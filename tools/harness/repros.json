@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "lovestoswimdraw-force",
+    "bug": "TraitLovesToSwim (the Loves to Swim trait's commodity) has no <Motive> tuning, so Motives.CreateMotive is a no-op for it and its six tuned ITUN advertisers (SwimAroundInOcean, ScubaDive, SkinnyDip, SwimAround, GetInPool, Sim.GoSwimming, 200 locked) score nothing: Loves to Swim Sims do not swim more on their own",
+    "fix": "ts3fixes LovesToSwimDraw.cs: lovestoswimdraw (default on, restores EA intent), docs/2908",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: Motives.CreateMotive needs Sim.GetMotiveTuning(commodity), whose per-Sim table (UpdateMotiveTunings) comes only from MotiveTuning's static table filled from the Motives XML; the XML has no TraitLovesToSwim entry. AddElement (outside CharacterImport) runs OnTraitAddition (UpdateMotiveTunings) and then CreateMotive. Setup syncs the tuning table to the runtime switch (off: EA's table, on: the TraitAngler copy with the commodity changed), trigger is EA's own AddElement(LovesToSwim) for an NPC without it, read checks Motives.HasMotive(TraitLovesToSwim).",
+    "expect": "off: 'verdict: BROKEN' (would 30632 up, no motive). on: 'verdict: FIXED' (fixed 30630 up, EA's motive created). errors 30633 = 0. Pure check rows=True.",
+    "switches": [
+      "lovestoswimdraw"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimdraw": false
+        },
+        "mustMatch": "\"lovestoswimdraw\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the motive tuning table follows the runtime switch (Fixes.LovesToSwimDrawSync)"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TraitManager.AddElement(LovesToSwim) for an NPC (EA creates the motive only when a tuning exists)"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LovesToSwimDrawCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RemoveElement of the added trait"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimdraw": true
+        },
+        "mustMatch": "\"lovestoswimdraw\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the motive tuning table follows the runtime switch (Fixes.LovesToSwimDrawSync)"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's TraitManager.AddElement(LovesToSwim) for an NPC (EA creates the motive only when a tuning exists)"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LovesToSwimDrawCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RemoveElement of the added trait"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LovesToSwimDrawCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "decision rows and, per row (TraitLovesToSwim, TraitMermaid), whose tuning is there, the template and Sims holding the trait without the motive"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimdraw": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lovestoswimdraw": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lovestoswimdraw_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "EA's RemoveElement of the added trait"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"lovestoswimdraw force (switch off): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim absent; tunings registered 0, would 2, errors 0; verdict: BROKEN\",\"would_30632\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lovestoswimdraw force (switch on): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim created; tunings registered 2, would 0, errors 0; verdict: FIXED\",\"would_30632\":0}",
+          "{\"line\":\"lovestoswimdraw force (switch off): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim absent; tunings registered 0, would 2, errors 0; verdict: NOBUG\",\"would_30632\":2}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"lovestoswimdraw force (switch on): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim created; tunings registered 2, would 0, errors 0; verdict: FIXED\",\"would_30632\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"lovestoswimdraw force (switch off): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim absent; tunings registered 0, would 2, errors 0; verdict: BROKEN\",\"would_30632\":2}",
+          "{\"line\":\"lovestoswimdraw force (switch on): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim created; tunings registered 2, would 0, errors 0; verdict: NOBUG\",\"would_30632\":0}"
+        ]
+      },
+      "\"lovestoswimdraw\":false": {
+        "match": [
+          "{\"lovestoswimdraw\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lovestoswimdraw\":true}"
+        ]
+      },
+      "\"lovestoswimdraw\":true": {
+        "match": [
+          "{\"lovestoswimdraw\":true}"
+        ],
+        "noMatch": [
+          "{\"lovestoswimdraw\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lovestoswimdraw result (switch off): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0"
+        ],
+        "noMatch": [
+          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0",
+          "lovestoswimdraw result (switch off): would 30632=0, fixed 30630=0, sims 30631=0, errors 30633=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
+        ],
+        "noMatch": [
+          "lovestoswimdraw result (switch off): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0",
+          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=1",
+          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "lovestoswimdraw check (switch on): rows=True; TraitLovesToSwim: tuning ours from TraitAngler, template True, Sims without the motive 0; would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
+        ],
+        "noMatch": [
+          "lovestoswimdraw check (switch on): rows=False; TraitLovesToSwim: tuning ours from TraitAngler, template True, Sims without the motive 0; would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,228 +274086,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "lovestoswimdraw-force",
-    "bug": "TraitLovesToSwim (the Loves to Swim trait's commodity) has no <Motive> tuning, so Motives.CreateMotive is a no-op for it and its six tuned ITUN advertisers (SwimAroundInOcean, ScubaDive, SkinnyDip, SwimAround, GetInPool, Sim.GoSwimming, 200 locked) score nothing: Loves to Swim Sims do not swim more on their own",
-    "fix": "ts3fixes LovesToSwimDraw.cs: lovestoswimdraw (default on, restores EA intent), docs/2908",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: Motives.CreateMotive needs Sim.GetMotiveTuning(commodity), whose per-Sim table (UpdateMotiveTunings) comes only from MotiveTuning's static table filled from the Motives XML; the XML has no TraitLovesToSwim entry. AddElement (outside CharacterImport) runs OnTraitAddition (UpdateMotiveTunings) and then CreateMotive. Setup syncs the tuning table to the runtime switch (off: EA's table, on: the TraitAngler copy with the commodity changed), trigger is EA's own AddElement(LovesToSwim) for an NPC without it, read checks Motives.HasMotive(TraitLovesToSwim).",
-    "expect": "off: 'verdict: BROKEN' (would 30632 up, no motive). on: 'verdict: FIXED' (fixed 30630 up, EA's motive created). errors 30633 = 0. Pure check rows=True.",
-    "switches": [
-      "lovestoswimdraw"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lovestoswimdraw": false
-        },
-        "mustMatch": "\"lovestoswimdraw\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the motive tuning table follows the runtime switch (Fixes.LovesToSwimDrawSync)"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's TraitManager.AddElement(LovesToSwim) for an NPC (EA creates the motive only when a tuning exists)"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LovesToSwimDrawCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's RemoveElement of the added trait"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lovestoswimdraw": true
-        },
-        "mustMatch": "\"lovestoswimdraw\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the motive tuning table follows the runtime switch (Fixes.LovesToSwimDrawSync)"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's TraitManager.AddElement(LovesToSwim) for an NPC (EA creates the motive only when a tuning exists)"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LovesToSwimDrawCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's RemoveElement of the added trait"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LovesToSwimDrawCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "note": "decision rows and, per row (TraitLovesToSwim, TraitMermaid), whose tuning is there, the template and Sims holding the trait without the motive"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lovestoswimdraw": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lovestoswimdraw": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lovestoswimdraw_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "EA's RemoveElement of the added trait"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"lovestoswimdraw force (switch off): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim absent; tunings registered 0, would 2, errors 0; verdict: BROKEN\",\"would_30632\":2}"
-        ],
-        "noMatch": [
-          "{\"line\":\"lovestoswimdraw force (switch on): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim created; tunings registered 2, would 0, errors 0; verdict: FIXED\",\"would_30632\":0}",
-          "{\"line\":\"lovestoswimdraw force (switch off): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim absent; tunings registered 0, would 2, errors 0; verdict: NOBUG\",\"would_30632\":2}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"lovestoswimdraw force (switch on): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim created; tunings registered 2, would 0, errors 0; verdict: FIXED\",\"would_30632\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"lovestoswimdraw force (switch off): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim absent; tunings registered 0, would 2, errors 0; verdict: BROKEN\",\"would_30632\":2}",
-          "{\"line\":\"lovestoswimdraw force (switch on): Ann Lee got LovesToSwim from EA's AddElement; motive TraitLovesToSwim created; tunings registered 2, would 0, errors 0; verdict: NOBUG\",\"would_30632\":0}"
-        ]
-      },
-      "\"lovestoswimdraw\":false": {
-        "match": [
-          "{\"lovestoswimdraw\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lovestoswimdraw\":true}"
-        ]
-      },
-      "\"lovestoswimdraw\":true": {
-        "match": [
-          "{\"lovestoswimdraw\":true}"
-        ],
-        "noMatch": [
-          "{\"lovestoswimdraw\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lovestoswimdraw result (switch off): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0"
-        ],
-        "noMatch": [
-          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0",
-          "lovestoswimdraw result (switch off): would 30632=0, fixed 30630=0, sims 30631=0, errors 30633=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
-        ],
-        "noMatch": [
-          "lovestoswimdraw result (switch off): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0",
-          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=1",
-          "lovestoswimdraw result (switch on): would 30632=2, fixed 30630=0, sims 30631=0, errors 30633=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "lovestoswimdraw check (switch on): rows=True; TraitLovesToSwim: tuning ours from TraitAngler, template True, Sims without the motive 0; would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
-        ],
-        "noMatch": [
-          "lovestoswimdraw check (switch on): rows=False; TraitLovesToSwim: tuning ours from TraitAngler, template True, Sims without the motive 0; would 30632=2, fixed 30630=2, sims 30631=0, errors 30633=0"
-        ]
-      }
-    }
   }
 ]
