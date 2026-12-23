@@ -70,3 +70,7 @@ repros `ForceFeedingCareHandlers.cs`. No tuning value changes, no numbers of our
 dies: the service call and the death order are taken back in the same tick, and `socialsecondlook-force` runs only the second look, on a
 visit made for the test. So the way from the door to "he scolds and leaves" is not covered by a repro. `teenschoolstarve-force` needs a
 school day.
+
+First game run (2026-12-23): no verdict, the town had no fitting Sims. Now missing children are made for the test and taken away again. When no teen
+is in school, a teen elsewhere gets the two marks EA's rule reads (inside a building, at school) for the length of one call; the result line
+then says "marks set". That proves the rule, not a whole school day.

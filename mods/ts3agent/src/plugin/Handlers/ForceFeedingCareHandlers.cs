@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
@@ -11,6 +12,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Services;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
@@ -35,12 +37,29 @@ namespace Ts3Agent
         static Sim sFfedOne, sFfedTwo, sFfedAdult;
         static readonly List<KeyValuePair<Sim, float[]>> sFfedOld = new List<KeyValuePair<Sim, float[]>>();
         static readonly CommodityKind[] kFfedNeeds = { CommodityKind.Hunger, CommodityKind.Social, CommodityKind.Temperature };
+        static readonly List<SimDescription> sFfedMade = new List<SimDescription>();
         delegate void FfedVoidFn();
         delegate bool FfedLookFn(SocialWorkerChildAbuseSituation v, Household h);
 
-        // An NPC family at its lot with an adult and two who depend on him (children or pets).
+        // A new member of an NPC household, beside this Sim; undo takes him away again.
+        static Sim FfedMake(CASAgeGenderFlags age, Sim beside)
+        {
+            SimDescription d = Genetics.MakeSim(age, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("no Sim was made (setup failure, no verdict)");
+            sFfedMade.Add(d);
+            beside.Household.Add(d);
+            World.FindGoodLocationParams at = new World.FindGoodLocationParams(beside.Position);
+            Vector3 pos, dir;
+            if (!GlobalFunctions.FindGoodLocation(beside, at, out pos, out dir)) pos = beside.Position;
+            Sim s = d.Instantiate(pos);
+            if (s == null) throw new McpException("the new Sim did not come into the world (setup failure, no verdict)");
+            return s;
+        }
+
+        // An NPC family at its lot with an adult and two who depend on him (children or pets). Missing children are made.
         static void FfedFamily()
         {
+            Sim home = null;
             foreach (Household h in Household.GetHouseholdsLivingInWorld())
             {
                 if (h == null || h.IsActive || h.IsSpecialHousehold || h.LotHome == null) continue;
@@ -52,8 +71,13 @@ namespace Ts3Agent
                     else if (s.IsPet || s.SimDescription.ChildOrBelow) { if (sFfedOne == null) sFfedOne = s; else sFfedTwo = s; }
                 }
                 if (sFfedAdult != null && sFfedTwo != null) return;
+                if (sFfedAdult != null && home == null && h.AllSimDescriptions.Count < 7) home = sFfedAdult;
             }
-            throw new McpException("no NPC family with an adult and two children or pets in this town");
+            if (home == null) throw new McpException("no NPC family with an adult in the world (setup failure, no verdict)");
+            sFfedAdult = home; sFfedOne = sFfedTwo = null;
+            foreach (Sim s in home.Household.AllActors) if (s != null && !s.HasBeenDestroyed && !s.SimDescription.IsGhost && (s.IsPet || s.SimDescription.ChildOrBelow)) sFfedOne = s;
+            if (sFfedOne == null) sFfedOne = FfedMake(CASAgeGenderFlags.Child, home);
+            sFfedTwo = FfedMake(CASAgeGenderFlags.Child, home);
         }
 
         static void FfedTeen()
@@ -62,7 +86,18 @@ namespace Ts3Agent
                 if (s != null && s.IsHuman && !s.IsSelectable && s.SimDescription.Teen && s.School != null && s.School.IsAtWork && s.SimInRabbitHolePosture && !s.SimDescription.IsVampire && !s.SimDescription.IsFrankenstein && !s.SimDescription.IsPregnant
                     && (s.Occupation == null || !s.Occupation.IsAtWork) && s.CanBeKilled() && !(s.CurrentInteraction is Sims3.Gameplay.Interfaces.IPreventsDeath))
                 { sFfedOne = s; return; }
-            throw new McpException("no teen in school now (setup failure, no verdict): run it on a school day in the morning");
+            // nobody is in school now: a teen on a lot, for whom the trigger sets the state of a lesson
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FfedPupil(s)) { sFfedOne = s; return; }
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.Household != null && !s.Household.IsSpecialHousehold && s.Household.AllSimDescriptions.Count < 7 && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.LotCurrent == s.LotHome)
+                { sFfedOne = FfedMake(CASAgeGenderFlags.Teen, s); return; }
+            throw new McpException("no teen, and no family at home to make one in (setup failure, no verdict)");
+        }
+
+        static bool FfedPupil(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.Teen && s.School != null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.SimDescription.IsVampire && !s.SimDescription.IsFrankenstein
+                && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && (s.Occupation == null || !s.Occupation.IsAtWork) && s.CanBeKilled() && !(s.CurrentInteraction is Sims3.Gameplay.Interfaces.IPreventsDeath);
         }
 
         static void FfedKeep(Sim s)
@@ -140,12 +175,24 @@ namespace Ts3Agent
         static void FfedStarve()
         {
             Sim s = sFfedOne;
-            if (s.HasBeenDestroyed || !s.SimInRabbitHolePosture || !s.School.IsAtWork) throw new McpException("the teen has left school (setup failure, no verdict)");
-            s.Motives.GetMotive(CommodityKind.Hunger).MotiveDistress(s, CommodityKind.Hunger);
-            IList queue = (IList)typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", kFfedAll).GetValue(s.InteractionQueue);
-            for (int k = queue.Count - 1; k >= 0; k--) if (queue[k] is Urnstone.KillSim) { queue.RemoveAt(k); sFfedBad = true; }
-            if (sFfedBad) s.RemoveExitReason(ExitReason.HigherPriorityNext);
-            sFfedLine = "a teen in school at the end of his hunger: death ordered " + sFfedBad;
+            if (!FfedPupil(s)) throw new McpException("the teen has no school or left the lot (setup failure, no verdict)");
+            bool real = s.SimInRabbitHolePosture && s.School.IsAtWork;
+            FieldInfo pose = typeof(Sim).GetField("mPosture", kFfedAll), work = typeof(Sims3.Gameplay.Careers.Career).GetField("mIsAtWork", kFfedAll);
+            object wasPose = pose.GetValue(s), wasWork = work.GetValue(s.School);
+            RabbitHole hole = null;
+            if (!real) foreach (RabbitHole h in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) { hole = h; break; }
+            if (!real && hole == null) throw new McpException("no building for the lesson in this town (setup failure, no verdict)");
+            try
+            {
+                // only these two marks, for the length of this call (nothing yields): inside a building, and at school
+                if (!real) { pose.SetValue(s, new Sims3.Gameplay.ActorSystems.InRabbitHolePosture(s, hole)); work.SetValue(s.School, true); }
+                s.Motives.GetMotive(CommodityKind.Hunger).MotiveDistress(s, CommodityKind.Hunger);
+                IList queue = (IList)typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", kFfedAll).GetValue(s.InteractionQueue);
+                for (int k = queue.Count - 1; k >= 0; k--) if (queue[k] is Urnstone.KillSim) { queue.RemoveAt(k); sFfedBad = true; }
+                if (sFfedBad) s.RemoveExitReason(ExitReason.HigherPriorityNext);
+            }
+            finally { if (!real) { pose.SetValue(s, wasPose); work.SetValue(s.School, wasWork); } }
+            sFfedLine = "a teen in school" + (real ? "" : " (marks set)") + " at the end of his hunger: death ordered " + sFfedBad;
         }
 
         // A visit that is only a list: one dependent on it, fed while the worker was on his way. EA's taking is not started.
@@ -186,6 +233,13 @@ namespace Ts3Agent
         static void FfedUndo()
         {
             FfedNeedsBack();
+            foreach (SimDescription d in sFfedMade)
+            {
+                if (d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed) d.CreatedSim.Destroy();
+                if (d.Household != null) d.Household.Remove(d);
+                d.Dispose(true, false, false);
+            }
+            sFfedMade.Clear();
             sFfedOne = sFfedTwo = sFfedAdult = null;
             sFfedSet = false; sFfedBase = null; sFfedLine = null;
         }
