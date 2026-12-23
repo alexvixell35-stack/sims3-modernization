@@ -270679,6 +270679,240 @@
     ]
   },
   {
+    "id": "bathpjpick-force",
+    "bug": "Getting out of a bath or shower with nothing queued, Sim.GetOutfitForClothingChange(GettingOutOfBath) runs a full Autonomy.FindBestAction() search (scores every interaction, builds and drops an InteractionInstance) only to ask whether the next action sleeps (docs/4201)",
+    "fix": "ts3fixes BathPjPick.cs: bathpjpick (default on, logic and performance improvement), docs/4201",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: the GettingOutOfBath branch reads InteractionQueue.GetNextInteraction() and, when it is null, calls Autonomy.FindBestAction() (Generic search, no yield); the answer is used only for PosturePreconditions.ContainsPosture(Sleeping) on this lot. The force step picks an NPC at home with nothing queued next, outside his bed time, and calls EA's own GetOutfitForClothingChange(GettingOutOfBath) with Energy 30 (no pyjamas in the afternoon) and Energy -70 (Sleepy: pyjamas), a pure query (no spin), counting the hooks' counters around that one call. An NPC whose current interaction disallows clothing changes returns before the branch (NOBUG both arms). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (skipped, and pyjamas for the sleepy Sim only). errors 0. Counters: off would 38813 up; on fixed 38810 (NPC) up; errors 38812 = 0.",
+    "switches": [
+      "bathpjpick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 14
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "afternoon, Sims instantiated, no bed time"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathpjpick": false
+        },
+        "mustMatch": "\"bathpjpick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "off arm: an NPC at home, no bed time, nothing queued next"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Sim.GetOutfitForClothingChange(GettingOutOfBath), the shower-exit query"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathpjpick": true
+        },
+        "mustMatch": "\"bathpjpick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "on arm: an NPC at home, no bed time, nothing queued next"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Sim.GetOutfitForClothingChange(GettingOutOfBath), the shower-exit query"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BathPjPickCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "waitS": 1,
+        "note": "pure rule rows and hook state"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bathpjpick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bathpjpick": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
+          "{\"result\": \"bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
+          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
+          "{\"result\": \"bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
+          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"bathpjpick\":false": {
+        "match": [
+          "{\"bathpjpick\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bathpjpick\":true}"
+        ]
+      },
+      "\"bathpjpick\":true": {
+        "match": [
+          "{\"bathpjpick\":true}"
+        ],
+        "noMatch": [
+          "{\"bathpjpick\":false}"
+        ]
+      },
+      "force setup": {
+        "match": [
+          "bathpjpick force setup: Ann Lee (nothing queued next, lot residential)"
+        ],
+        "noMatch": [
+          "bathpjpick force: run op setup first"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bathpjpick result (switch off): would 38813=1, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+        ],
+        "noMatch": [
+          "bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0",
+          "bathpjpick result (switch off): would 38813=0, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
+        ],
+        "noMatch": [
+          "bathpjpick result (switch off): would 38813=1, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0",
+          "bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=1, pyjamas 38814=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "bathpjpick check (switch on, hooks in): rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "bathpjpick check (switch on, hooks in): rows=False; verdict: OK"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,239 +274097,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "bathpjpick-force",
-    "bug": "Getting out of a bath or shower with nothing queued, Sim.GetOutfitForClothingChange(GettingOutOfBath) runs a full Autonomy.FindBestAction() search (scores every interaction, builds and drops an InteractionInstance) only to ask whether the next action sleeps (docs/4201)",
-    "fix": "ts3fixes BathPjPick.cs: bathpjpick (default on, logic and performance improvement), docs/4201",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: the GettingOutOfBath branch reads InteractionQueue.GetNextInteraction() and, when it is null, calls Autonomy.FindBestAction() (Generic search, no yield); the answer is used only for PosturePreconditions.ContainsPosture(Sleeping) on this lot. The force step picks an NPC at home with nothing queued next, outside his bed time, and calls EA's own GetOutfitForClothingChange(GettingOutOfBath) with Energy 30 (no pyjamas in the afternoon) and Energy -70 (Sleepy: pyjamas), a pure query (no spin), counting the hooks' counters around that one call. An NPC whose current interaction disallows clothing changes returns before the branch (NOBUG both arms). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (skipped, and pyjamas for the sleepy Sim only). errors 0. Counters: off would 38813 up; on fixed 38810 (NPC) up; errors 38812 = 0.",
-    "switches": [
-      "bathpjpick"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 14
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "afternoon, Sims instantiated, no bed time"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bathpjpick": false
-        },
-        "mustMatch": "\"bathpjpick\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "mustMatch": "force setup",
-        "waitS": 1,
-        "note": "off arm: an NPC at home, no bed time, nothing queued next"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickForce",
-          "args": [
-            "trigger"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Sim.GetOutfitForClothingChange(GettingOutOfBath), the shower-exit query"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickForce",
-          "args": [
-            "read"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 1,
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "waitS": 1,
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bathpjpick": true
-        },
-        "mustMatch": "\"bathpjpick\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickForce",
-          "args": [
-            "setup"
-          ]
-        },
-        "mustMatch": "force setup",
-        "waitS": 1,
-        "note": "on arm: an NPC at home, no bed time, nothing queued next"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickForce",
-          "args": [
-            "trigger"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Sim.GetOutfitForClothingChange(GettingOutOfBath), the shower-exit query"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickForce",
-          "args": [
-            "read"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 1,
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "waitS": 1,
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BathPjPickCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "waitS": 1,
-        "note": "pure rule rows and hook state"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bathpjpick": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bathpjpick": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
-          "{\"result\": \"bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
-          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
-          "{\"result\": \"bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
-          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: NOBUG"
-        ]
-      },
-      "\"bathpjpick\":false": {
-        "match": [
-          "{\"bathpjpick\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bathpjpick\":true}"
-        ]
-      },
-      "\"bathpjpick\":true": {
-        "match": [
-          "{\"bathpjpick\":true}"
-        ],
-        "noMatch": [
-          "{\"bathpjpick\":false}"
-        ]
-      },
-      "force setup": {
-        "match": [
-          "bathpjpick force setup: Ann Lee (nothing queued next, lot residential)"
-        ],
-        "noMatch": [
-          "bathpjpick force: run op setup first"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bathpjpick result (switch off): would 38813=1, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
-        ],
-        "noMatch": [
-          "bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0",
-          "bathpjpick result (switch off): would 38813=0, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0"
-        ],
-        "noMatch": [
-          "bathpjpick result (switch off): would 38813=1, fixed 38810=0, fixed hh 38811=0, errors 38812=0, pyjamas 38814=0",
-          "bathpjpick result (switch on): would 38813=1, fixed 38810=1, fixed hh 38811=0, errors 38812=1, pyjamas 38814=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "bathpjpick check (switch on, hooks in): rows=True; verdict: OK"
-        ],
-        "noMatch": [
-          "bathpjpick check (switch on, hooks in): rows=False; verdict: OK"
-        ]
-      }
-    }
   }
 ]
