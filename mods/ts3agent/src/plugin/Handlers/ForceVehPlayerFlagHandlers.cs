@@ -85,6 +85,7 @@ namespace Ts3Agent
                 Sim prev = PlumbBob.SelectedActor;
                 Util.SelectGuard(prev, a);
                 Util.SelectGuard(prev, a);
+                Util.SelectGuard(prev, a);
                 PlumbBob.SelectActor(null);
                 try
                 {
