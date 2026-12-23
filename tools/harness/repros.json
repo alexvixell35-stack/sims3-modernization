@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "ridingjumpkeep-force",
+    "bug": "RidingSkill.ImportContent reads the jumping wins into the cross-country list, and the next key overwrites that list (docs/8201)",
+    "fix": "ts3fixes HobbyTravel.cs: ridingjumpkeep (default on, EA bug fix), docs/8201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: mJumpCompetitionsWon stays at zero abroad, and MergeTravelData copies the zeros home. Players reported it: \"Rider of Legends\" (a win in all three disciplines) starts again after every trip. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69030 up). on: 'verdict: FIXED' (fixed 69031 up). errors 69032 = 0.",
+    "switches": [
+      "ridingjumpkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridingjumpkeep": false
+        },
+        "mustMatch": "\"ridingjumpkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC (owner of two test copies of the riding skill)"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports a riding skill with 1, 2 and 3 jumping wins and imports it into another copy, as a trip does"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RidingjumpkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridingjumpkeep": true
+        },
+        "mustMatch": "\"ridingjumpkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC (owner of two test copies of the riding skill)"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports a riding skill with 1, 2 and 3 jumping wins and imports it into another copy, as a trip does"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RidingjumpkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridingjumpkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ridingjumpkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ridingjumpkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ridingjumpkeep force (switch off): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ridingjumpkeep force (switch on): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ridingjumpkeep force (switch off): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ridingjumpkeep force (switch on): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ridingjumpkeep force (switch off): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ridingjumpkeep force (switch on): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ridingjumpkeep\":false": {
+        "match": [
+          "{\"ridingjumpkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ridingjumpkeep\":true}"
+        ]
+      },
+      "\"ridingjumpkeep\":true": {
+        "match": [
+          "{\"ridingjumpkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"ridingjumpkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ridingjumpkeep result (switch off): would 69030=1, fixed 69031=0, errors 69032=0"
+        ],
+        "noMatch": [
+          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=1, errors 69032=0",
+          "ridingjumpkeep result (switch off): would 69030=0, fixed 69031=0, errors 69032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=1, errors 69032=0"
+        ],
+        "noMatch": [
+          "ridingjumpkeep result (switch off): would 69030=1, fixed 69031=0, errors 69032=0",
+          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=1, errors 69032=2",
+          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=0, errors 69032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "biographykeep-force",
+    "bug": "BookWrittenData.ImportContent refuses a biography whose subject it cannot find, and Inventory.ImportContent destroys what is refused (docs/8201)",
+    "fix": "ts3fixes HobbyTravel.cs: biographykeep (default on, EA bug fix), docs/8201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Abroad only the travellers are known. A biography of anyone else is gone on arrival, with no notice. The same goes for a book in a household from the bin, and for a subject with no Sim at the moment of the export (EA writes 0 for it). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69033 up). on: 'verdict: FIXED' (fixed 69034 up). errors 69035 = 0.",
+    "switches": [
+      "biographykeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "biographykeep": false
+        },
+        "mustMatch": "\"biographykeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports a biography whose subject has no Sim in this world and imports it"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BiographykeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "biographykeep": true
+        },
+        "mustMatch": "\"biographykeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports a biography whose subject has no Sim in this world and imports it"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BiographykeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "biographykeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "biographykeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "biographykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"biographykeep force (switch off): biography of a Sim who stayed at home accepted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"biographykeep force (switch on): biography of a Sim who stayed at home accepted False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"biographykeep force (switch off): biography of a Sim who stayed at home accepted False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"biographykeep force (switch on): biography of a Sim who stayed at home accepted False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"biographykeep force (switch off): biography of a Sim who stayed at home accepted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"biographykeep force (switch on): biography of a Sim who stayed at home accepted False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"biographykeep\":false": {
+        "match": [
+          "{\"biographykeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"biographykeep\":true}"
+        ]
+      },
+      "\"biographykeep\":true": {
+        "match": [
+          "{\"biographykeep\":true}"
+        ],
+        "noMatch": [
+          "{\"biographykeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "biographykeep result (switch off): would 69033=1, fixed 69034=0, errors 69035=0"
+        ],
+        "noMatch": [
+          "biographykeep result (switch on): would 69033=1, fixed 69034=1, errors 69035=0",
+          "biographykeep result (switch off): would 69033=0, fixed 69034=0, errors 69035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "biographykeep result (switch on): would 69033=1, fixed 69034=1, errors 69035=0"
+        ],
+        "noMatch": [
+          "biographykeep result (switch off): would 69033=1, fixed 69034=0, errors 69035=0",
+          "biographykeep result (switch on): would 69033=1, fixed 69034=1, errors 69035=2",
+          "biographykeep result (switch on): would 69033=1, fixed 69034=0, errors 69035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "portraitkeep-force",
+    "bug": "ImageObject exports the painter but not mPortraitSubject (docs/8201)",
+    "fix": "ts3fixes HobbyTravel.cs: portraitkeep (default on, EA bug fix), docs/8201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The wishes and challenges for \"a portrait of X\" and the memory of the picture no longer see a subject once the painting has travelled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69036 up). on: 'verdict: FIXED' (fixed 69037 up). errors 69038 = 0.",
+    "switches": [
+      "portraitkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portraitkeep": false
+        },
+        "mustMatch": "\"portraitkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC (painter and subject)"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports a portrait and imports it into another canvas"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortraitkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portraitkeep": true
+        },
+        "mustMatch": "\"portraitkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC (painter and subject)"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports a portrait and imports it into another canvas"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PortraitkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "portraitkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "portraitkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "portraitkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"portraitkeep force (switch off): portrait knows its subject after export and import False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portraitkeep force (switch on): portrait knows its subject after export and import False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"portraitkeep force (switch off): portrait knows its subject after export and import False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"portraitkeep force (switch on): portrait knows its subject after export and import False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"portraitkeep force (switch off): portrait knows its subject after export and import False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"portraitkeep force (switch on): portrait knows its subject after export and import False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"portraitkeep\":false": {
+        "match": [
+          "{\"portraitkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"portraitkeep\":true}"
+        ]
+      },
+      "\"portraitkeep\":true": {
+        "match": [
+          "{\"portraitkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"portraitkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "portraitkeep result (switch off): would 69036=1, fixed 69037=0, errors 69038=0"
+        ],
+        "noMatch": [
+          "portraitkeep result (switch on): would 69036=1, fixed 69037=1, errors 69038=0",
+          "portraitkeep result (switch off): would 69036=0, fixed 69037=0, errors 69038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "portraitkeep result (switch on): would 69036=1, fixed 69037=1, errors 69038=0"
+        ],
+        "noMatch": [
+          "portraitkeep result (switch off): would 69036=1, fixed 69037=0, errors 69038=0",
+          "portraitkeep result (switch on): would 69036=1, fixed 69037=1, errors 69038=2",
+          "portraitkeep result (switch on): would 69036=1, fixed 69037=0, errors 69038=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ridingjumpkeep-force",
-    "bug": "RidingSkill.ImportContent reads the jumping wins into the cross-country list, and the next key overwrites that list (docs/8201)",
-    "fix": "ts3fixes HobbyTravel.cs: ridingjumpkeep (default on, EA bug fix), docs/8201",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: mJumpCompetitionsWon stays at zero abroad, and MergeTravelData copies the zeros home. Players reported it: \"Rider of Legends\" (a win in all three disciplines) starts again after every trip. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69030 up). on: 'verdict: FIXED' (fixed 69031 up). errors 69032 = 0.",
-    "switches": [
-      "ridingjumpkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ridingjumpkeep": false
-        },
-        "mustMatch": "\"ridingjumpkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC (owner of two test copies of the riding skill)"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: exports a riding skill with 1, 2 and 3 jumping wins and imports it into another copy, as a trip does"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RidingjumpkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ridingjumpkeep": true
-        },
-        "mustMatch": "\"ridingjumpkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC (owner of two test copies of the riding skill)"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: exports a riding skill with 1, 2 and 3 jumping wins and imports it into another copy, as a trip does"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RidingjumpkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ridingjumpkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ridingjumpkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ridingjumpkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ridingjumpkeep force (switch off): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ridingjumpkeep force (switch on): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ridingjumpkeep force (switch off): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ridingjumpkeep force (switch on): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ridingjumpkeep force (switch off): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ridingjumpkeep force (switch on): jumping wins 1, 2, 3 after export and import 0, 0, 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ridingjumpkeep\":false": {
-        "match": [
-          "{\"ridingjumpkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ridingjumpkeep\":true}"
-        ]
-      },
-      "\"ridingjumpkeep\":true": {
-        "match": [
-          "{\"ridingjumpkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"ridingjumpkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ridingjumpkeep result (switch off): would 69030=1, fixed 69031=0, errors 69032=0"
-        ],
-        "noMatch": [
-          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=1, errors 69032=0",
-          "ridingjumpkeep result (switch off): would 69030=0, fixed 69031=0, errors 69032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=1, errors 69032=0"
-        ],
-        "noMatch": [
-          "ridingjumpkeep result (switch off): would 69030=1, fixed 69031=0, errors 69032=0",
-          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=1, errors 69032=2",
-          "ridingjumpkeep result (switch on): would 69030=1, fixed 69031=0, errors 69032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "biographykeep-force",
-    "bug": "BookWrittenData.ImportContent refuses a biography whose subject it cannot find, and Inventory.ImportContent destroys what is refused (docs/8201)",
-    "fix": "ts3fixes HobbyTravel.cs: biographykeep (default on, EA bug fix), docs/8201",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Abroad only the travellers are known. A biography of anyone else is gone on arrival, with no notice. The same goes for a book in a household from the bin, and for a subject with no Sim at the moment of the export (EA writes 0 for it). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69033 up). on: 'verdict: FIXED' (fixed 69034 up). errors 69035 = 0.",
-    "switches": [
-      "biographykeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "biographykeep": false
-        },
-        "mustMatch": "\"biographykeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: exports a biography whose subject has no Sim in this world and imports it"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BiographykeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "biographykeep": true
-        },
-        "mustMatch": "\"biographykeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: exports a biography whose subject has no Sim in this world and imports it"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BiographykeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "biographykeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "biographykeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "biographykeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"biographykeep force (switch off): biography of a Sim who stayed at home accepted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"biographykeep force (switch on): biography of a Sim who stayed at home accepted False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"biographykeep force (switch off): biography of a Sim who stayed at home accepted False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"biographykeep force (switch on): biography of a Sim who stayed at home accepted False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"biographykeep force (switch off): biography of a Sim who stayed at home accepted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"biographykeep force (switch on): biography of a Sim who stayed at home accepted False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"biographykeep\":false": {
-        "match": [
-          "{\"biographykeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"biographykeep\":true}"
-        ]
-      },
-      "\"biographykeep\":true": {
-        "match": [
-          "{\"biographykeep\":true}"
-        ],
-        "noMatch": [
-          "{\"biographykeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "biographykeep result (switch off): would 69033=1, fixed 69034=0, errors 69035=0"
-        ],
-        "noMatch": [
-          "biographykeep result (switch on): would 69033=1, fixed 69034=1, errors 69035=0",
-          "biographykeep result (switch off): would 69033=0, fixed 69034=0, errors 69035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "biographykeep result (switch on): would 69033=1, fixed 69034=1, errors 69035=0"
-        ],
-        "noMatch": [
-          "biographykeep result (switch off): would 69033=1, fixed 69034=0, errors 69035=0",
-          "biographykeep result (switch on): would 69033=1, fixed 69034=1, errors 69035=2",
-          "biographykeep result (switch on): would 69033=1, fixed 69034=0, errors 69035=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "portraitkeep-force",
-    "bug": "ImageObject exports the painter but not mPortraitSubject (docs/8201)",
-    "fix": "ts3fixes HobbyTravel.cs: portraitkeep (default on, EA bug fix), docs/8201",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The wishes and challenges for \"a portrait of X\" and the memory of the picture no longer see a subject once the painting has travelled. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 69036 up). on: 'verdict: FIXED' (fixed 69037 up). errors 69038 = 0.",
-    "switches": [
-      "portraitkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "portraitkeep": false
-        },
-        "mustMatch": "\"portraitkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC (painter and subject)"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: exports a portrait and imports it into another canvas"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PortraitkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "portraitkeep": true
-        },
-        "mustMatch": "\"portraitkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC (painter and subject)"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: exports a portrait and imports it into another canvas"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PortraitkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "portraitkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "portraitkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "portraitkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"portraitkeep force (switch off): portrait knows its subject after export and import False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"portraitkeep force (switch on): portrait knows its subject after export and import False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"portraitkeep force (switch off): portrait knows its subject after export and import False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"portraitkeep force (switch on): portrait knows its subject after export and import False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"portraitkeep force (switch off): portrait knows its subject after export and import False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"portraitkeep force (switch on): portrait knows its subject after export and import False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"portraitkeep\":false": {
-        "match": [
-          "{\"portraitkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"portraitkeep\":true}"
-        ]
-      },
-      "\"portraitkeep\":true": {
-        "match": [
-          "{\"portraitkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"portraitkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "portraitkeep result (switch off): would 69036=1, fixed 69037=0, errors 69038=0"
-        ],
-        "noMatch": [
-          "portraitkeep result (switch on): would 69036=1, fixed 69037=1, errors 69038=0",
-          "portraitkeep result (switch off): would 69036=0, fixed 69037=0, errors 69038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "portraitkeep result (switch on): would 69036=1, fixed 69037=1, errors 69038=0"
-        ],
-        "noMatch": [
-          "portraitkeep result (switch off): would 69036=1, fixed 69037=0, errors 69038=0",
-          "portraitkeep result (switch on): would 69036=1, fixed 69037=1, errors 69038=2",
-          "portraitkeep result (switch on): would 69036=1, fixed 69037=0, errors 69038=0"
-        ]
-      }
-    }
   }
 ]
