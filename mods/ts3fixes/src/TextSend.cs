@@ -4,9 +4,11 @@ using Sims3.Gameplay.Actors;
 using Sims3.UI.CAS;
 using Sims3.SimIFace.Enums;
 using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.ShelvesStorage;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
@@ -14,19 +16,22 @@ using Sims3.UI;
 
 namespace Ts3Fixes
 {
-    // Three texts and the open dresser drawer (docs/12275). All ON by default. No tuning value changes. [verified, decompiled].
+    // Three texts, the open dresser drawer and the hopscotch court (docs/12275). All ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   admirertext     [115883-115885] a secret admirer's text shows EA's secret admirer picture and does not name the sender
     //   woohootysent    [115886-115888] a WooHooty text counts as a sent text
     //   woohootyout     [115889-115891] the guest of a WooHooty text arrives while the texter is out: his orders stay
     //   drawerfootprint [115892-115894] the footprint of an open drawer goes off when the order ends without closing it
+    //   hopscotchfootprint [115895-115897] the footprint of a hopscotch court goes off when a turn ends before the jump
     public static partial class Fixes
     {
-        const int kTxsdAdmirer = 115883, kTxsdSent = 115886, kTxsdOut = 115889, kTxsdDrawer = 115892;
+        const int kTxsdAdmirer = 115883, kTxsdSent = 115886, kTxsdOut = 115889, kTxsdDrawer = 115892, kTxsdCourt = 115895;
+        const string kTxsdCourtPrint = "rugHopscotch_ftp_pathingShape";
         const BindingFlags kTxsdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sTxsdOther = typeof(Phone.ViewText).GetField("mOtherIcon", kTxsdAll);
         static readonly Type sTxsdUniform = typeof(Dresser).GetNestedType("PutOnUniform", kTxsdAll), sTxsdRobes = typeof(Dresser).GetNestedType("PutOnGraduationRobes", kTxsdAll), sTxsdSpecial = typeof(Dresser).GetNestedType("WearSpecialUniform", kTxsdAll);
+        static readonly Type sTxsdTurn = typeof(HopscotchCourt).GetNestedType("TakeTurn", kTxsdAll);
         static readonly uint[] kTxsdOpen =
         {
             ResourceUtils.HashString32("dresser1x1_ftp_pathing_drwrOpenShape"), ResourceUtils.HashString32("dresser2x1_ftp_pathing_drwrOpenShape"),
@@ -56,6 +61,11 @@ namespace Ts3Fixes
                 if (sTxsdSpecial != null) Patch(sTxsdSpecial, "Cleanup", Type.EmptyTypes, typeof(TxsdSpecialHook), "CleanHook", "CleanOrig");
                 if (sTxsdUniform == null || sTxsdRobes == null || sTxsdSpecial == null) AppliedLog().Add("drawerfootprint: not found: Dresser+PutOnUniform, PutOnGraduationRobes or WearSpecialUniform");
             }
+            if (ShortcutOn("hopscotchfootprint"))
+            {
+                if (sTxsdTurn != null) Patch(sTxsdTurn, "Cleanup", Type.EmptyTypes, typeof(TxsdTurnHook), "TurnHook", "TurnOrig");
+                else AppliedLog().Add("hopscotchfootprint: not found: HopscotchCourt+TakeTurn");
+            }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -63,11 +73,11 @@ namespace Ts3Fixes
         // Is the picture that was asked for lost on the way?
         internal static bool TxsdLost(string asked) { return asked != null; }
 
-        // Is the texter out when the guest arrives at his home?
-        internal static bool TxsdIsOut(bool hasHome, bool atHome) { return hasHome && !atHome; }
+        // Is the texter somewhere else than the lot the guest has come to? Without a lot of his own (travelling) he is.
+        internal static bool TxsdIsOut(bool onSomeLot, bool onGuestsLot) { return !onSomeLot || !onGuestsLot; }
 
-        // Does the drawer's footprint go off? It is on, and nobody else is at the dresser.
-        internal static bool TxsdShuts(bool open, bool othersThere) { return open && !othersThere; }
+        // Does the footprint go off? This order got as far as using the object, the footprint is on, and nobody else needs it.
+        internal static bool TxsdShuts(bool used, bool on, bool othersThere) { return used && on && !othersThere; }
 
         // ---- admirertext: EA's short Init takes the second picture and passes null on ------------------------------------
 
@@ -127,6 +137,13 @@ namespace Ts3Fixes
 
         // ---- woohootyout: EA asks only for the relationship, then wipes the texter's queue wherever he is -----------------
 
+        // The lot the guest was sent to. Not the texter's home of today: he can have moved, or have lost his home, since he sent the text.
+        static Lot TxsdGoal(Sim texter, Sim guest)
+        {
+            Lot l = guest.LotCurrent;
+            return l != null && !l.IsWorldLot ? l : texter.LotHome;
+        }
+
         public class TxsdOutHook
         {
             public void ArriveHook(Sim sim, float f)
@@ -136,7 +153,7 @@ namespace Ts3Fixes
                 {
                     Phone.SendWooHootyText me = (Phone.SendWooHootyText)(object)this;
                     Sim actor = me.Actor;
-                    if (actor != null && !actor.HasBeenDestroyed && sim != null && TxsdIsOut(actor.LotHome != null, actor.LotCurrent == actor.LotHome))
+                    if (actor != null && !actor.HasBeenDestroyed && sim != null && TxsdIsOut(actor.LotCurrent != null, actor.LotCurrent == TxsdGoal(actor, sim)))
                     {
                         if (!ShortcutOn("woohootyout")) PatchCounters()[kTxsdOut]++;
                         else
@@ -173,7 +190,8 @@ namespace Ts3Fixes
                 if (d == null || d.HasBeenDestroyed) return;
                 bool others = false;
                 foreach (Sim s in d.ActorsUsingMe) if (s != i.InstanceActor && (d.PetSurfaceComponent == null || d.PetSurfaceComponent.GetPartSimIsIn(s) == null)) others = true;
-                if (!TxsdShuts(TxsdDrawerOpen(d), others)) return;
+                // StandardEntryCalled: a second order cancelled in the queue must not touch the drawer the first one has open
+                if (!TxsdShuts(i.StandardEntryCalled, TxsdDrawerOpen(d), others)) return;
                 if (!ShortcutOn("drawerfootprint")) { PatchCounters()[kTxsdDrawer]++; return; }
                 d.UpdateFootprint(false, i.InstanceActor);
                 PatchCounters()[TxsdDrawerOpen(d) ? kTxsdDrawer + 2 : kTxsdDrawer + 1]++;
@@ -209,6 +227,31 @@ namespace Ts3Fixes
         {
             public void CleanHook() { CleanOrig(); TxsdShut(this); }
             public void CleanOrig() { }
+        }
+
+        // ---- hopscotchfootprint: RouteToStart leaves it on for the jump; a turn that ends before the jump does not turn it off -----
+
+        public class TxsdTurnHook
+        {
+            public void TurnHook()
+            {
+                TurnOrig();
+                try
+                {
+                    InteractionInstance i = (InteractionInstance)(object)this;
+                    HopscotchCourt h = i.Target as HopscotchCourt;
+                    if (h == null || h.HasBeenDestroyed) return;
+                    bool others = false;  // the waiting players use the court too: only one who has his turn counts
+                    foreach (Sim s in h.ActorsUsingMe) if (s != i.InstanceActor && s.CurrentInteraction != null && s.CurrentInteraction.GetType() == sTxsdTurn) others = true;
+                    uint print = ResourceUtils.HashString32(kTxsdCourtPrint);
+                    if (!TxsdShuts(i.StandardEntryCalled, h.IsFootprintEnabled(print), others)) return;
+                    if (!ShortcutOn("hopscotchfootprint")) { PatchCounters()[kTxsdCourt]++; return; }
+                    h.DisableFootprint(print);
+                    PatchCounters()[h.IsFootprintEnabled(print) ? kTxsdCourt + 2 : kTxsdCourt + 1]++;
+                }
+                catch (Exception) { PatchCounters()[kTxsdCourt + 2]++; }
+            }
+            public void TurnOrig() { }
         }
     }
 }

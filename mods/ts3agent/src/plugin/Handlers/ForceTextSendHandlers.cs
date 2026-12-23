@@ -13,6 +13,7 @@ using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.ShelvesStorage;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
@@ -31,11 +32,12 @@ namespace Ts3Agent
             Dispatcher.Register("woohootysent_force", delegate (Args a) { return FtxsRun(a, 1); });
             Dispatcher.Register("woohootyout_force", delegate (Args a) { return FtxsRun(a, 2); });
             Dispatcher.Register("drawerfootprint_force", delegate (Args a) { return FtxsRun(a, 3); });
+            Dispatcher.Register("hopscotchfootprint_force", delegate (Args a) { return FtxsRun(a, 4); });
         }
 
-        static readonly string[] kFtxsSwitch = { "admirertext", "woohootysent", "woohootyout", "drawerfootprint" };
+        static readonly string[] kFtxsSwitch = { "admirertext", "woohootysent", "woohootyout", "drawerfootprint", "hopscotchfootprint" };
         const int kFtxsFirstSlot = 115883;
-        const string kFtxsPicture = "ep9_balloon_text_secretadmirer";
+        const string kFtxsPicture = "ep9_balloon_text_secretadmirer", kFtxsCourtPrint = "rugHopscotch_ftp_pathingShape";
         const BindingFlags kFtxsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate void FtxsVoidFn();
         delegate void FtxsArriveFn(Sim s, float f);
@@ -45,17 +47,18 @@ namespace Ts3Agent
         static int sFtxsHeard;
         static Sim sFtxsOne, sFtxsTwo;
         static Dresser sFtxsDresser;
+        static HopscotchCourt sFtxsCourt;
         static EventListener sFtxsEar;
         static readonly List<GameObject> sFtxsMade = new List<GameObject>();
         static readonly List<InteractionInstance> sFtxsOrders = new List<InteractionInstance>();
 
-        // An idle grown human NPC on a lot, not the given one and not of his household. away: he has a home and is not there.
+        // An idle grown human NPC on a lot, not the given one, not of his household and not on his lot. away: he has a home and is not there.
         static Sim FtxsPick(Sim not, bool away)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s == not || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || s.IsSleeping || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsPregnant || s.SimDescription.IsGhost) continue;
-                if (s.Service != null || s.SimDescription.AssignedRole != null || s.Household == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Parent != null || not != null && s.Household == not.Household) continue;
+                if (s.Service != null || s.SimDescription.AssignedRole != null || s.Household == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Parent != null || not != null && (s.Household == not.Household || s.LotCurrent == not.LotCurrent)) continue;
                 if (away && (s.LotHome == null || s.LotCurrent == s.LotHome)) continue;
                 s.InteractionQueue.CancelAllInteractions();
                 return s;
@@ -86,29 +89,30 @@ namespace Ts3Agent
             return t;
         }
 
-        // A real dresser from the catalogue (it needs its footprints), near the test Sim.
-        static Dresser FtxsDresser()
+        // A real dresser or hopscotch court from the catalogue (it needs its footprints), near the test Sim.
+        static GameObject FtxsBuy(string word)
         {
             foreach (BuildBuyProduct p in Catalog())
             {
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("dresser") < 0) continue;
+                if (((p.ObjectInstanceName ?? "") + " " + (p.CatalogName ?? "")).ToLowerInvariant().IndexOf(word) < 0) continue;
                 GameObject o = null;
                 try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
                 if (o == null) continue;
-                if (!(o is Dresser1x1) && !(o is Dresser2x1)) { o.Destroy(); continue; }
+                if (!(word == "dresser" ? o is Dresser1x1 || o is Dresser2x1 : o is HopscotchCourt)) { o.Destroy(); continue; }
                 sFtxsMade.Add(o);
                 World.FindGoodLocationParams at = new World.FindGoodLocationParams(sFtxsOne.Position);
-                if (!GlobalFunctions.PlaceAtGoodLocation(o, at, false)) throw new McpException("no room for a dresser near the test Sim");
-                return (Dresser)o;
+                if (!GlobalFunctions.PlaceAtGoodLocation(o, at, false)) throw new McpException("no room for a " + word + " near the test Sim");
+                return o;
             }
-            throw new McpException("no dresser in the catalogue");
+            throw new McpException("no " + word + " in the catalogue");
         }
 
         static void FtxsSetup(int part)
         {
             sFtxsOne = FtxsPick(null, part == 2);
-            if (part != 3) sFtxsTwo = FtxsPick(sFtxsOne, false);
-            else sFtxsDresser = FtxsDresser();
+            if (part < 3) sFtxsTwo = FtxsPick(sFtxsOne, false);
+            else if (part == 3) sFtxsDresser = (Dresser)FtxsBuy("dresser");
+            else sFtxsCourt = (HopscotchCourt)FtxsBuy("hopscotch");
             if (part != 2) return;
             Relationship.Get(sFtxsOne, sFtxsTwo, true);
             foreach (Lot l in LotManager.AllLots)
@@ -153,7 +157,7 @@ namespace Ts3Agent
                 }
                 case 2:
                 {
-                    if (sFtxsOne.LotCurrent == sFtxsOne.LotHome || FtxsWaiting() < 2) throw new McpException("the texter is at home or has lost his orders before the test");
+                    if (sFtxsOne.LotCurrent == sFtxsOne.LotHome || sFtxsOne.LotCurrent == sFtxsTwo.LotCurrent || FtxsWaiting() < 2) throw new McpException("the texter is at home, is on the guest's lot or has lost his orders before the test");
                     FtxsArriveFn arrive = (FtxsArriveFn)Delegate.CreateDelegate(typeof(FtxsArriveFn), FtxsText(), typeof(Phone.SendWooHootyText).GetMethod("GoToLotSuccess", kFtxsAll));  // bind-ok: EA's concrete method
                     Sim guest = sFtxsTwo;
                     sFtxsRan = false; sFtxsThrew = null;
@@ -169,13 +173,27 @@ namespace Ts3Agent
                     sFtxsDresser.EnableFootprint(Dresser.k1x1FootprintOpen);
                     sFtxsDresser.EnableFootprint(Dresser.k2x1FootprintOpen);
                     if (!FtxsOpen()) throw new McpException("the dresser has no footprint for an open drawer");
-                    FtxsOrder(Dresser.CreateAnOutfit.Singleton, sFtxsDresser, sFtxsOne).Cleanup();  // what the queue runs when the order has ended
+                    FtxsEnd(FtxsOrder(Dresser.CreateAnOutfit.Singleton, sFtxsDresser, sFtxsOne));
                     sFtxsBug = FtxsOpen();
                     sFtxsLine = "the footprint of the open drawer stays on " + sFtxsBug;
                     break;
                 }
+                case 4:
+                {
+                    uint print = ResourceUtils.HashString32(kFtxsCourtPrint);
+                    Type turn = typeof(HopscotchCourt).GetNestedType("TakeTurn", kFtxsAll);
+                    sFtxsCourt.EnableFootprint(print);
+                    if (!sFtxsCourt.IsFootprintEnabled(print)) throw new McpException("the hopscotch court has no footprint");
+                    FtxsEnd(FtxsOrder((InteractionDefinition)turn.GetField("Singleton", kFtxsAll).GetValue(null), sFtxsCourt, sFtxsOne));
+                    sFtxsBug = sFtxsCourt.IsFootprintEnabled(print);
+                    sFtxsLine = "the footprint of the hopscotch court stays on " + sFtxsBug;
+                    break;
+                }
             }
         }
+
+        // EA's way out of an order that has begun and is cancelled: entry, exit, then what the queue runs at its end.
+        static void FtxsEnd(InteractionInstance i) { i.StandardEntry(); i.StandardExit(); i.Cleanup(); }
 
         static bool FtxsOpen()
         {
@@ -221,7 +239,7 @@ namespace Ts3Agent
             sFtxsOrders.Clear();
             foreach (GameObject o in sFtxsMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFtxsMade.Clear();
-            sFtxsOne = sFtxsTwo = null; sFtxsDresser = null;
+            sFtxsOne = sFtxsTwo = null; sFtxsDresser = null; sFtxsCourt = null;
             sFtxsSet = false; sFtxsBase = null; sFtxsLine = null;
         }
     }

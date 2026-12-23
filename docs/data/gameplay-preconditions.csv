@@ -347,3 +347,4 @@ admirertext_force,ForceTextSendHandlers,Live,none (test setup: makes a text betw
 woohootysent_force,ForceTextSendHandlers,Live,none (test setup: listens for one event of an NPC; undo removes the listener),harness,,handler,none
 woohootyout_force,ForceTextSendHandlers,Live,none (test setup: gives an NPC away from home two waiting orders; undo cancels them),harness,,handler,none
 drawerfootprint_force,ForceTextSendHandlers,Live,none (test setup: puts a new dresser near an NPC; undo removes it),harness,,handler,none
+hopscotchfootprint_force,ForceTextSendHandlers,Live,none (test setup: puts a new hopscotch court near an NPC; undo removes it),harness,,handler,none

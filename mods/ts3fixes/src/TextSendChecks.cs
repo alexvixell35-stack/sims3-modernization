@@ -9,6 +9,7 @@ namespace Ts3Fixes
         public static object WoohootysentCheck(string what) { return TxsdCheck("woohootysent", what, kTxsdSent); }
         public static object WoohootyoutCheck(string what) { return TxsdCheck("woohootyout", what, kTxsdOut); }
         public static object DrawerfootprintCheck(string what) { return TxsdCheck("drawerfootprint", what, kTxsdDrawer); }
+        public static object HopscotchfootprintCheck(string what) { return TxsdCheck("hopscotchfootprint", what, kTxsdCourt); }
 
         // would / fixed / errors are three slots in a row
         static object TxsdCheck(string sw, string what, int would)
@@ -24,8 +25,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = TxsdLost("a") && !TxsdLost(null)
-                && TxsdIsOut(true, false) && !TxsdIsOut(true, true) && !TxsdIsOut(false, false)
-                && TxsdShuts(true, false) && !TxsdShuts(true, true) && !TxsdShuts(false, false);
+                && TxsdIsOut(true, false) && !TxsdIsOut(true, true) && TxsdIsOut(false, false) && TxsdIsOut(false, true)
+                && TxsdShuts(true, true, false) && !TxsdShuts(true, true, true) && !TxsdShuts(true, false, false) && !TxsdShuts(false, true, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
