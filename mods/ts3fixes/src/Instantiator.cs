@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kDigslope = true;  // ON by default (EA bug fix); digslope (docs/12213): a dig site on a slope of a lot can be dug
+        [Tunable] public static bool kTubbrokenfx = true;  // ON by default (EA bug fix); tubbrokenfx (docs/12213): two Island Paradise hot tubs show the effect of a broken tub
+        [Tunable] public static bool kConsignlistnull = true;  // ON by default (EA bug fix); consignlistnull (docs/12213): a consignment shop whose list is missing after a load works again
+        [Tunable] public static bool kTreeorphan = true;  // ON by default (EA bug fix); treeorphan (docs/12213): a Tree of Prosperity that is gone does not start its loop again
+        [Tunable] public static bool kOppskillmax = true;  // ON by default (EA bug fix); oppskillmax (docs/12213): a "gain a level" step of an opportunity counts as met when the skill is at its top
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

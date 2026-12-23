@@ -217,7 +217,7 @@ namespace Ts3Fixes
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
                 case "digsiteemptypick": return EpLive(typeof(BDsHook), 1, "sDsLeft", sDsLeft, null, "sDsLeft", sDsLeft, typeof(int));
-                case "digslope": return EpJoin(EpJoin(EpLive(typeof(Rp3DigHook), 0, "sRp3Jig", sRp3Jig, null), EpLive(typeof(Rp3GraniteHook), 0)), EpLive(typeof(Rp3RimHook), 0));
+                case "digslope": return EpLive(typeof(Rp3DigHook), 0, "sRp3Jig", sRp3Jig, null);
                 case "dislikeschildrenvisit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "dislikeschildrenvisithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "disposebase": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
@@ -598,7 +598,7 @@ namespace Ts3Fixes
                 case "oppchainworld": return EpLive(typeof(BOcHook), 1, "sOcReqWorld", sOcReqWorld, 0);
                 case "oppdeadlisteners": return EpLive(typeof(OdlHook), 1);
                 case "oppfailcharge": return EpLive(typeof(B13OfHook), 1);
-                case "oppskillmax": return EpJoin(EpJoin(EpLive(typeof(Rp3GraniteHook), 0), EpLive(typeof(Rp3RimHook), 0)), EpLive(typeof(Rp3StepHook), 0));
+                case "oppskillmax": return EpLive(typeof(Rp3StepHook), 0);
                 case "opptrackerrelisten": return EpLive(typeof(BOtHook), 1);
                 case "optionsnoopapply": return EpLive(typeof(OnaHook), 1);
                 case "outerwearautoloop": return EpLive(typeof(OwTestHook), 3);
@@ -936,7 +936,7 @@ namespace Ts3Fixes
                 case "trashpileimport": return EpLive(typeof(BTpHook), 1, "sTpAlarm", sTpAlarm, null, "sTpBroad", sTpBroad, null);
                 case "travelbuffsideeffects": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "travelbuffsideeffectshh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
-                case "treeorphan": return EpJoin(EpJoin(EpLive(typeof(Rp3GraniteHook), 0), EpLive(typeof(Rp3RimHook), 0)), EpLive(typeof(Rp3TreeHook), 0));
+                case "treeorphan": return EpLive(typeof(Rp3TreeHook), 0);
                 case "trickortreatalarm": return EpLive(typeof(TrickOrTreatHook), 1);
                 case "tricksocials": return EpLive(typeof(B12MtHook), 1);
                 case "tripbillsmerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvBillsHook), 1), EpLive(typeof(TrvCarHook), 2)), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));

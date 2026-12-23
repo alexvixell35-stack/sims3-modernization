@@ -65,10 +65,9 @@ namespace Ts3Fixes
             if (ShortcutOn("digslope") && Rp3Have("digslope", sRp3Jig, "DigSite.ExcavateBase.mSimJig"))
                 Patch(kRp3Dig0, "DoRoute", new Type[] { typeof(Route), typeof(Vector3).MakeByRefType() }, typeof(Rp3DigHook), "RouteHook", "RouteOrig");
             if (ShortcutOn("tubbrokenfx"))
-            {
                 Patch(typeof(HotTubGrottoTIGranite), "get_BrokenFXName", Type.EmptyTypes, typeof(Rp3GraniteHook), "NameHook", "NameOrig");
+            if (ShortcutOn("tubbrokenfx"))
                 Patch(typeof(HotTubGrottoLightRim), "get_BrokenFXName", Type.EmptyTypes, typeof(Rp3RimHook), "NameHook", "NameOrig");
-            }
             if (ShortcutOn("treeorphan"))
                 Patch(typeof(TreeOfProsperity), "DoReset", new Type[] { typeof(GameObject).GetNestedType("ResetInformation", kRp3All) }, typeof(Rp3TreeHook), "ResetHook", "ResetOrig");
             if (ShortcutOn("oppskillmax") && Rp3Have("oppskillmax", sRp3Steps, "Opportunity.mListenerList") && Rp3Have("oppskillmax", sRp3Guid, "GuidListener.mGuid"))

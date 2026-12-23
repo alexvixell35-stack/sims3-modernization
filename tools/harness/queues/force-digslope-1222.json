@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro digslope-force (2026-12-22): digslope off then on (runtime switch, default on): the NPC is told to excavate the site; off = BROKEN (would 112600), on = FIXED (fixed 112601). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-digslope",
+      "note": "[est 8 min] digslope off then on (runtime switch, default on): the NPC is told to excavate the site; off = BROKEN (would 112600), on = FIXED (fixed 112601).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "digslope-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDigslope(, |$)": 1,
+        "^ts3fixes: digslope result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: digslope result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: digslope result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDigslope(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDigslope, kZzz",
+            "ts3fixes: settings on: kDigslope"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDigslopeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: digslope result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: digslope result (switch off): would 112600=1, fixed 112601=0, errors 112602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: digslope result (switch off): would 112600=0, fixed 112601=0, errors 112602=0",
+            "ts3fixes: digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=0",
+            "digslope result (switch off): would 112600=1, fixed 112601=0, errors 112602=0"
+          ]
+        },
+        "^ts3fixes: digslope result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: digslope result (switch on): would 112600=1, fixed 112601=0, errors 112602=0",
+            "ts3fixes: digslope result (switch off): would 112600=1, fixed 112601=0, errors 112602=0",
+            "digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=0"
+          ]
+        },
+        "^ts3fixes: digslope result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=2"
+          ],
+          "noMatch": [
+            "ts3fixes: digslope result (switch on): would 112600=1, fixed 112601=1, errors 112602=0",
+            "ts3fixes: digslope result (switch off): would 112600=1, fixed 112601=0, errors 112602=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
