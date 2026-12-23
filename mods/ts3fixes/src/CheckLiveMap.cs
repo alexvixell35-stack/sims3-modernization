@@ -751,6 +751,7 @@ namespace Ts3Fixes
                 case "routefailflagfix": return EpLive(typeof(MopRunHook), 1, "sMuJig", sMuJig, null);
                 case "routefaillog": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BRsHook), 1), EpLive(typeof(SafeSpotCapHook), 1)), EpLive(typeof(VfwFadeHook), 0)), EpLive(typeof(VfwLotHook), 1)), EpLive(typeof(VfwShellHook), 1));
                 case "routesrc": return EpJoin(EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(BouncerHook), 1)), EpLive(typeof(VehicleLegHook), 1));
+                case "routinerepairshock": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BpkCleanHook), 1), EpLive(typeof(BpkDraftHook), 1)), EpLive(typeof(BpkRepairHook), 1)), EpLive(typeof(BpkSketchHook), 1));
                 case "royaltyorphan": return EpLive(typeof(RoyaltyOrphanHook), 0, "sRoAlarm", sRoAlarm, null);
                 case "rummagebcast": return EpJoin(EpLive(typeof(RmbCleanupHook), 1), EpLive(typeof(RmbCreateHook), 1));
                 case "saaallgroups": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));

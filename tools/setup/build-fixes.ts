@@ -259,6 +259,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNextPlanClaimMinutes value="5" />
     <kFacilityPlan value="True" />
     <kFacilityPlanHh value="True" />
+    <kNeatCleanPacks value="True" />
+    <kRoutineRepairShock value="True" />
+    <kBrushmasterDrawing value="True" />
     <kFacilityPlanLog value="False" />
     <kFacilityQuick value="False" />
     <kFacilityQuickHh value="False" />

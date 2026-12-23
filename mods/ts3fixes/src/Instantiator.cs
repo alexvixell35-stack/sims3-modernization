@@ -988,6 +988,9 @@ namespace Ts3Fixes
         [Tunable] public static float kNextPlanClaimMinutes = 5f;  // nextplan: a claimed single-use target expires after this many sim-min (or when its entry leaves the queue)
         [Tunable] public static bool kFacilityPlan = true;  // facilityplan (docs/686 §36): NPCs pick the toilet, shower, bath or sink that frees soonest including the walk, move from a slow line to a sooner object or do something else first when not urgent
         [Tunable] public static bool kFacilityPlanHh = true;  // facilityplanhh: household and selected Sims too (a visible change; a player's order keeps its object)
+        [Tunable] public static bool kNeatCleanPacks = true;  // ON by default; neatcleanpacks (docs/12354): a Neat Sim also has fun cleaning the box stall, beekeeping box, fish bowl, Plumbot oil puddle and the Store grill, fryer and ice cream maker
+        [Tunable] public static bool kRoutineRepairShock = true;  // ON by default; routinerepairshock (docs/12354): the Store routine machine shocks only for a repair that really fails, not for one that is stopped
+        [Tunable] public static bool kBrushmasterDrawing = true;  // ON by default; brushmasterdrawing (docs/12354): a Brushmaster is also twice as fast at the sketch book and the drafting table
         [Tunable] public static bool kFacilityPlanLog = false;  // facilityplanlog: one ts3native.log line per case (picks, waits, uses, quick ends, chains)
         [Tunable] public static bool kFacilityQuick = false;  // facilityquick (docs/686 §36.5): an NPC user ends its shower, bath or toilet use through EA's finish at 85 % of the motive when a waiter is urgent
         [Tunable] public static bool kFacilityQuickHh = false;  // facilityquickhh: household and selected users too
