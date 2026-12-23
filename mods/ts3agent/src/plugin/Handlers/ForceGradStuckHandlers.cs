@@ -52,7 +52,7 @@ namespace Ts3Agent
         static int FgsPending()
         {
             int n = 0;
-            foreach (System.Collections.IList list in new System.Collections.ArrayList(((System.Collections.IDictionary)FgsGet(AlarmManager.Global, typeof(AlarmManager), "mTimers")).Values))
+            foreach (System.Collections.IList list in ((System.Collections.IDictionary)FgsGet(AlarmManager.Global, typeof(AlarmManager), "mTimers")).Values)
                 foreach (object timer in list)
                 {
                     Delegate c = timer.GetType().GetField("CallBack").GetValue(timer) as Delegate;
@@ -187,7 +187,10 @@ namespace Ts3Agent
             {
                 sFgsTable.SetValue(null, null);
                 System.Collections.IDictionary timers = (System.Collections.IDictionary)FgsGet(AlarmManager.Global, typeof(AlarmManager), "mTimers");
-                foreach (AlarmHandle h in new System.Collections.ArrayList(timers.Keys))
+                // copied by hand: the game's mscorlib casts the target array in KeyCollection's CopyTo, so new ArrayList(Keys) throws
+                System.Collections.Generic.List<AlarmHandle> handles = new System.Collections.Generic.List<AlarmHandle>(timers.Count);
+                foreach (AlarmHandle h in timers.Keys) handles.Add(h);
+                foreach (AlarmHandle h in handles)
                 {
                     System.Collections.IList l = (System.Collections.IList)timers[h];
                     Delegate c = l.Count == 0 ? null : l[0].GetType().GetField("CallBack").GetValue(l[0]) as Delegate;
