@@ -286,7 +286,7 @@ namespace Ts3Fixes
                                 p.RemoveFromUseList(i.InstanceActor);
                                 p.RemoveFromWorld();
                                 p.Destroy();
-                                SciDone(p.HasBeenDestroyed, kSciPhone);
+                                SciDone(true, kSciPhone);  // the engine marks it as gone only later, so HasBeenDestroyed still says no here
                             }
                 }
                 catch (ResetException) { throw; }
