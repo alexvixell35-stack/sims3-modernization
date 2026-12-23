@@ -270679,6 +270679,650 @@
     ]
   },
   {
+    "id": "lunacywitness-force",
+    "bug": "Sim.LunacyFreakOut.Run creates its reaction broadcaster and disposes it in the same call (docs/6705)",
+    "fix": "ts3fixes MoonSmall.cs: lunacywitness (default on, EA bug fix), docs/6705",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A broadcaster pulses only from Lot's reaction update; Run has no wait between new and Dispose, so OnWitnessLunacyFreakOut never runs. TraitFunctions.FreakOut keeps its broadcaster through the exit animation. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56100 up). on: 'verdict: FIXED' (fixed 56101 up). errors 56102 = 0.",
+    "switches": [
+      "lunacywitness"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacywitness": false
+        },
+        "mustMatch": "\"lunacywitness\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "off arm: two idle NPCs next to each other outside"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 14,
+        "note": "off arm: queues EA's lunacy freak-out on one of them"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LunacyWitnessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacywitness": true
+        },
+        "mustMatch": "\"lunacywitness\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "on arm: two idle NPCs next to each other outside"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 14,
+        "note": "on arm: queues EA's lunacy freak-out on one of them"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LunacyWitnessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacywitness": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lunacywitness": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lunacywitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lunacywitness force (switch off): nobody reacted to the freak-out true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lunacywitness force (switch on): nobody reacted to the freak-out true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lunacywitness force (switch off): nobody reacted to the freak-out true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lunacywitness force (switch on): nobody reacted to the freak-out true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lunacywitness force (switch off): nobody reacted to the freak-out true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lunacywitness force (switch on): nobody reacted to the freak-out true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lunacywitness\":false": {
+        "match": [
+          "{\"lunacywitness\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lunacywitness\":true}"
+        ]
+      },
+      "\"lunacywitness\":true": {
+        "match": [
+          "{\"lunacywitness\":true}"
+        ],
+        "noMatch": [
+          "{\"lunacywitness\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0"
+        ],
+        "noMatch": [
+          "lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0",
+          "lunacywitness result (switch off): would 56100=0, fixed 56101=0, errors 56102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0"
+        ],
+        "noMatch": [
+          "lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0",
+          "lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=2",
+          "lunacywitness result (switch on): would 56100=1, fixed 56101=0, errors 56102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moondiallight-force",
+    "bug": "MoonDial.OnStartup and DoReset restart the moon effect and leave the light's strength alone (docs/6705)",
+    "fix": "ts3fixes MoonSmall.cs: moondiallight (default on, EA bug fix), docs/6705",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Only OnMoonRiseEvent calls LightSetDimmer, and that event comes at world load and once each morning. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56103 up). on: 'verdict: FIXED' (fixed 56104 up). errors 56105 = 0.",
+    "switches": [
+      "moondiallight"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "MoonDial",
+          "name": "dial",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a moon dial on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moondiallight": false
+        },
+        "mustMatch": "\"moondiallight\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a moon dial with a wrong light strength"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: resets it with EA's reset"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonDialLightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moondiallight": true
+        },
+        "mustMatch": "\"moondiallight\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a moon dial with a wrong light strength"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: resets it with EA's reset"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoonDialLightCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moondiallight": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moondiallight": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moondiallight_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moondiallight force (switch off): dial light after a reset wrong true (0.25, tonight 2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moondiallight force (switch on): dial light after a reset wrong true (0.25, tonight 2); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moondiallight force (switch off): dial light after a reset wrong true (0.25, tonight 2); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moondiallight force (switch on): dial light after a reset wrong true (0.25, tonight 2); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moondiallight force (switch off): dial light after a reset wrong true (0.25, tonight 2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moondiallight force (switch on): dial light after a reset wrong true (0.25, tonight 2); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moondiallight\":false": {
+        "match": [
+          "{\"moondiallight\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moondiallight\":true}"
+        ]
+      },
+      "\"moondiallight\":true": {
+        "match": [
+          "{\"moondiallight\":true}"
+        ],
+        "noMatch": [
+          "{\"moondiallight\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moondiallight result (switch off): would 56103=1, fixed 56104=0, errors 56105=0"
+        ],
+        "noMatch": [
+          "moondiallight result (switch on): would 56103=1, fixed 56104=1, errors 56105=0",
+          "moondiallight result (switch off): would 56103=0, fixed 56104=0, errors 56105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moondiallight result (switch on): would 56103=1, fixed 56104=1, errors 56105=0"
+        ],
+        "noMatch": [
+          "moondiallight result (switch off): would 56103=1, fixed 56104=0, errors 56105=0",
+          "moondiallight result (switch on): would 56103=1, fixed 56104=1, errors 56105=2",
+          "moondiallight result (switch on): would 56103=1, fixed 56104=0, errors 56105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "harvestmoonwish-force",
+    "bug": "EA's wish data gives Collect a $Plantable during a full moon (shown as Harvest a Plant During a Full Moon) the trigger event kCollectedRock (docs/6705)",
+    "fix": "ts3fixes MoonSmall.cs: harvestmoonwish (default on, EA bug fix), docs/6705",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Its feedback function asks only for night and full moon, so any rock, gem or metal fulfils it and a harvest never does. It is offered to Sims with the Gardening skill. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 56106 up). on: 'verdict: FIXED' (fixed 56107 up). errors 56108 = 0.",
+    "switches": [
+      "harvestmoonwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestmoonwish": false
+        },
+        "mustMatch": "\"harvestmoonwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to set up"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: notes the counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarvestMoonWishSync",
+          "args": []
+        },
+        "mustMatch": "harvestmoonwish: the wish waits for k",
+        "note": "what a world load runs: sets the wish's event for the switch"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarvestMoonWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestmoonwish": true
+        },
+        "mustMatch": "\"harvestmoonwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to set up"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: notes the counters"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarvestMoonWishSync",
+          "args": []
+        },
+        "mustMatch": "harvestmoonwish: the wish waits for k",
+        "note": "what a world load runs: sets the wish's event for the switch"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarvestMoonWishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestmoonwish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "harvestmoonwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "harvestmoonwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"harvestmoonwish force (switch off): harvest wish waits for another event true (kCollectedRock); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harvestmoonwish force (switch on): harvest wish waits for another event true (kCollectedRock); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"harvestmoonwish force (switch off): harvest wish waits for another event true (kCollectedRock); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"harvestmoonwish force (switch on): harvest wish waits for another event true (kCollectedRock); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harvestmoonwish force (switch off): harvest wish waits for another event true (kCollectedRock); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"harvestmoonwish force (switch on): harvest wish waits for another event true (kCollectedRock); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"harvestmoonwish\":false": {
+        "match": [
+          "{\"harvestmoonwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"harvestmoonwish\":true}"
+        ]
+      },
+      "\"harvestmoonwish\":true": {
+        "match": [
+          "{\"harvestmoonwish\":true}"
+        ],
+        "noMatch": [
+          "{\"harvestmoonwish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "harvestmoonwish result (switch off): would 56106=1, fixed 56107=0, errors 56108=0"
+        ],
+        "noMatch": [
+          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=1, errors 56108=0",
+          "harvestmoonwish result (switch off): would 56106=0, fixed 56107=0, errors 56108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=1, errors 56108=0"
+        ],
+        "noMatch": [
+          "harvestmoonwish result (switch off): would 56106=1, fixed 56107=0, errors 56108=0",
+          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=1, errors 56108=2",
+          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=0, errors 56108=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,649 +274507,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "lunacywitness-force",
-    "bug": "Sim.LunacyFreakOut.Run creates its reaction broadcaster and disposes it in the same call (docs/6705)",
-    "fix": "ts3fixes MoonSmall.cs: lunacywitness (default on, EA bug fix), docs/6705",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A broadcaster pulses only from Lot's reaction update; Run has no wait between new and Dispose, so OnWitnessLunacyFreakOut never runs. TraitFunctions.FreakOut keeps its broadcaster through the exit animation. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56100 up). on: 'verdict: FIXED' (fixed 56101 up). errors 56102 = 0.",
-    "switches": [
-      "lunacywitness"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lunacywitness": false
-        },
-        "mustMatch": "\"lunacywitness\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 4,
-        "note": "off arm: two idle NPCs next to each other outside"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 14,
-        "note": "off arm: queues EA's lunacy freak-out on one of them"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LunacyWitnessCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lunacywitness": true
-        },
-        "mustMatch": "\"lunacywitness\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 4,
-        "note": "on arm: two idle NPCs next to each other outside"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 14,
-        "note": "on arm: queues EA's lunacy freak-out on one of them"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LunacyWitnessCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lunacywitness": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lunacywitness": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lunacywitness_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lunacywitness force (switch off): nobody reacted to the freak-out true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lunacywitness force (switch on): nobody reacted to the freak-out true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lunacywitness force (switch off): nobody reacted to the freak-out true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lunacywitness force (switch on): nobody reacted to the freak-out true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lunacywitness force (switch off): nobody reacted to the freak-out true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lunacywitness force (switch on): nobody reacted to the freak-out true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lunacywitness\":false": {
-        "match": [
-          "{\"lunacywitness\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lunacywitness\":true}"
-        ]
-      },
-      "\"lunacywitness\":true": {
-        "match": [
-          "{\"lunacywitness\":true}"
-        ],
-        "noMatch": [
-          "{\"lunacywitness\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0"
-        ],
-        "noMatch": [
-          "lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0",
-          "lunacywitness result (switch off): would 56100=0, fixed 56101=0, errors 56102=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=0"
-        ],
-        "noMatch": [
-          "lunacywitness result (switch off): would 56100=1, fixed 56101=0, errors 56102=0",
-          "lunacywitness result (switch on): would 56100=1, fixed 56101=1, errors 56102=2",
-          "lunacywitness result (switch on): would 56100=1, fixed 56101=0, errors 56102=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "moondiallight-force",
-    "bug": "MoonDial.OnStartup and DoReset restart the moon effect and leave the light's strength alone (docs/6705)",
-    "fix": "ts3fixes MoonSmall.cs: moondiallight (default on, EA bug fix), docs/6705",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Only OnMoonRiseEvent calls LightSetDimmer, and that event comes at world load and once each morning. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56103 up). on: 'verdict: FIXED' (fixed 56104 up). errors 56105 = 0.",
-    "switches": [
-      "moondiallight"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "MoonDial",
-          "name": "dial",
-          "free": true,
-          "near": "home",
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a moon dial on the home lot (class match, docs/267)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moondiallight": false
-        },
-        "mustMatch": "\"moondiallight\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a moon dial with a wrong light strength"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "note": "off arm: resets it with EA's reset"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonDialLightCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moondiallight": true
-        },
-        "mustMatch": "\"moondiallight\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a moon dial with a wrong light strength"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 4,
-        "note": "on arm: resets it with EA's reset"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoonDialLightCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moondiallight": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moondiallight": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "moondiallight_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"moondiallight force (switch off): dial light after a reset wrong true (0.25, tonight 2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moondiallight force (switch on): dial light after a reset wrong true (0.25, tonight 2); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"moondiallight force (switch off): dial light after a reset wrong true (0.25, tonight 2); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"moondiallight force (switch on): dial light after a reset wrong true (0.25, tonight 2); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"moondiallight force (switch off): dial light after a reset wrong true (0.25, tonight 2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"moondiallight force (switch on): dial light after a reset wrong true (0.25, tonight 2); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"moondiallight\":false": {
-        "match": [
-          "{\"moondiallight\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"moondiallight\":true}"
-        ]
-      },
-      "\"moondiallight\":true": {
-        "match": [
-          "{\"moondiallight\":true}"
-        ],
-        "noMatch": [
-          "{\"moondiallight\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "moondiallight result (switch off): would 56103=1, fixed 56104=0, errors 56105=0"
-        ],
-        "noMatch": [
-          "moondiallight result (switch on): would 56103=1, fixed 56104=1, errors 56105=0",
-          "moondiallight result (switch off): would 56103=0, fixed 56104=0, errors 56105=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "moondiallight result (switch on): would 56103=1, fixed 56104=1, errors 56105=0"
-        ],
-        "noMatch": [
-          "moondiallight result (switch off): would 56103=1, fixed 56104=0, errors 56105=0",
-          "moondiallight result (switch on): would 56103=1, fixed 56104=1, errors 56105=2",
-          "moondiallight result (switch on): would 56103=1, fixed 56104=0, errors 56105=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "harvestmoonwish-force",
-    "bug": "EA's wish data gives Collect a $Plantable during a full moon (shown as Harvest a Plant During a Full Moon) the trigger event kCollectedRock (docs/6705)",
-    "fix": "ts3fixes MoonSmall.cs: harvestmoonwish (default on, EA bug fix), docs/6705",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Its feedback function asks only for night and full moon, so any rock, gem or metal fulfils it and a harvest never does. It is offered to Sims with the Gardening skill. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 56106 up). on: 'verdict: FIXED' (fixed 56107 up). errors 56108 = 0.",
-    "switches": [
-      "harvestmoonwish"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestmoonwish": false
-        },
-        "mustMatch": "\"harvestmoonwish\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing to set up"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: notes the counters"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarvestMoonWishSync",
-          "args": []
-        },
-        "mustMatch": "harvestmoonwish: the wish waits for k",
-        "note": "what a world load runs: sets the wish's event for the switch"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarvestMoonWishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestmoonwish": true
-        },
-        "mustMatch": "\"harvestmoonwish\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing to set up"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: notes the counters"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarvestMoonWishSync",
-          "args": []
-        },
-        "mustMatch": "harvestmoonwish: the wish waits for k",
-        "note": "what a world load runs: sets the wish's event for the switch"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HarvestMoonWishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestmoonwish": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "harvestmoonwish": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "harvestmoonwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"harvestmoonwish force (switch off): harvest wish waits for another event true (kCollectedRock); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"harvestmoonwish force (switch on): harvest wish waits for another event true (kCollectedRock); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"harvestmoonwish force (switch off): harvest wish waits for another event true (kCollectedRock); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"harvestmoonwish force (switch on): harvest wish waits for another event true (kCollectedRock); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"harvestmoonwish force (switch off): harvest wish waits for another event true (kCollectedRock); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"harvestmoonwish force (switch on): harvest wish waits for another event true (kCollectedRock); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"harvestmoonwish\":false": {
-        "match": [
-          "{\"harvestmoonwish\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"harvestmoonwish\":true}"
-        ]
-      },
-      "\"harvestmoonwish\":true": {
-        "match": [
-          "{\"harvestmoonwish\":true}"
-        ],
-        "noMatch": [
-          "{\"harvestmoonwish\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "harvestmoonwish result (switch off): would 56106=1, fixed 56107=0, errors 56108=0"
-        ],
-        "noMatch": [
-          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=1, errors 56108=0",
-          "harvestmoonwish result (switch off): would 56106=0, fixed 56107=0, errors 56108=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=1, errors 56108=0"
-        ],
-        "noMatch": [
-          "harvestmoonwish result (switch off): would 56106=1, fixed 56107=0, errors 56108=0",
-          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=1, errors 56108=2",
-          "harvestmoonwish result (switch on): would 56106=1, fixed 56107=0, errors 56108=0"
-        ]
-      }
-    }
   }
 ]
