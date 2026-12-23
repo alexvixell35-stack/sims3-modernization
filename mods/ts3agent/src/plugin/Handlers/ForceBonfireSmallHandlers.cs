@@ -95,7 +95,13 @@ namespace Ts3Agent
 
         static void FbonBeside(GameObject o, Sim s)
         {
-            TstgPlace(o, s.LotHome != null ? s.LotHome : s.LotCurrent);  // in the open: indoors a fire finds no room beside a Sim
+            // in the open: indoors a fire finds no room beside a Sim. A small or built-up lot has no room for it: then another home lot.
+            List<Lot> lots = new List<Lot>();
+            if (s.LotHome != null) lots.Add(s.LotHome);
+            foreach (Sim x in LotManager.Actors) if (x != null && x.LotHome != null && !x.LotHome.IsWorldLot && !lots.Contains(x.LotHome)) lots.Add(x.LotHome);
+            McpException none = new McpException("setup: no home lot in town");
+            foreach (Lot lot in lots) try { TstgPlace(o, lot); none = null; break; } catch (McpException e) { none = e; }
+            if (none != null) throw none;
             o.AddToWorld();
             if (o.LotCurrent == null) throw new McpException("setup: the object is on no lot");
         }
