@@ -9,6 +9,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Appliances;
 using Sims3.Gameplay.Objects.CookingObjects;
@@ -45,6 +46,10 @@ namespace Ts3Agent
         static bool sFpfdSet, sFpfdDone, sFpfdListed;
         static readonly Sim[] sFpfdSims = new Sim[3];
         static readonly int[] sFpfdFunds = new int[3];
+        static readonly List<Sim> sFpfdNot = new List<Sim>();  // no way to a tip jar beside them
+        static readonly GameObject[] sFpfdJar = new GameObject[2];
+        static readonly bool[] sFpfdThere = new bool[2], sFpfdOver = new bool[2];
+        static readonly int[] sFpfdTries = new int[2];
         static readonly List<GameObject> sFpfdMade = new List<GameObject>();
         static readonly InteractionInstance[] sFpfdOrder = new InteractionInstance[2];
         static readonly bool[] sFpfdLeft = new bool[2];
@@ -60,10 +65,13 @@ namespace Ts3Agent
         }
 
         // An NPC on a lot with a household unlike the others' picked so far; his actions are cancelled.
+        // One at home first: on a lot where he is not greeted EA refuses most orders.
         static Sim FpfdPick(bool cat)
         {
+            for (int pass = 0; pass < 2; pass++)
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
+                if (s == null || sFpfdNot.Contains(s) || pass == 0 && (s.LotCurrent == null || !s.LotCurrent.CanSimTreatAsHome(s))) continue;
                 if (s == null || Array.IndexOf(sFpfdSims, s) >= 0 || s.HasBeenDestroyed || !s.InWorld || s.IsSelectable || s.IsSleeping || s.Household == null || s.Parent != null || s.LotCurrent == null || s.LotCurrent.IsWorldLot) continue;
                 SimDescription d = s.SimDescription;
                 if (cat ? !s.IsCat || d.Child : !s.IsHuman || !d.YoungAdultOrAbove || d.Elder || d.IsPregnant || d.IsGhost || d.IsRobot || d.IsMummy || d.IsImaginaryFriend || s.Service != null || d.AssignedRole != null) continue;
@@ -92,7 +100,7 @@ namespace Ts3Agent
                 if (go == null) continue;
                 T t = go as T;
                 if (t == null) { go.Destroy(); continue; }
-                FpfdNear(t, near);
+                if (near != null) FpfdNear(t, near); else sFpfdMade.Add(t);
                 return t;
             }
             throw new McpException("no " + typeof(T).Name + " in the catalogue (setup failure)");
@@ -121,9 +129,19 @@ namespace Ts3Agent
 
         static InteractionInstance FpfdGive(InteractionDefinition d, GameObject target, Sim s)
         {
-            InteractionInstance i = d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the NPC does not take the order at " + target.GetType().Name + " (setup failure)");
-            return i;
+            // a pet's order may be one that only autonomy gives: then as autonomy gives it, but urgent
+            string why = "";
+            for (int k = 0; k < 2; k++)
+            {
+                InteractionInstance i = d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), k == 1, true);
+                InteractionInstanceParameters q = i.GetInteractionParameters();
+                GreyedOutTooltipCallback tip = null;
+                InteractionTestResult t = d.Test(ref q, ref tip);
+                why += (k == 0 ? "by order " : ", on its own ") + t;
+                if (IUtil.IsPass(t) && s.InteractionQueue.Add(i)) return i;
+                if (s.IsHuman) break;
+            }
+            throw new McpException("the NPC does not take the order at " + target.GetType().Name + " (setup failure): " + why);
         }
 
         static object FpfdRun(Args a, int part)
@@ -143,7 +161,7 @@ namespace Ts3Agent
             int would = c[ws] - sFpfdBase[ws], fixd = c[ws + 1] - sFpfdBase[ws + 1], err = c[ws + 2] - sFpfdBase[ws + 2];
             bool bug;
             string detail = FpfdRead(part, out bug);
-            int least = part == 3 ? 2 : 1;  // two places for the tip
+            int least = part == 3 && sFpfdThere[1] ? 2 : 1;  // two places for the tip
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would >= least && fixd == 0 && bug ? "BROKEN" : fixd >= least && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -170,7 +188,7 @@ namespace Ts3Agent
                 FpfdBuy<PetBowl>("petbowl", s);
                 FpfdBuy<PetBowl>("petbowl", s);
                 sFpfdMeal = FpfdCook(true, Recipe.MealQuantity.Single);
-                if (!s.Inventory.TryToAdd(sFpfdMeal)) throw new McpException("the pet food does not go into the inventory (setup failure)");
+                if (!s.Inventory.TryToAddTemporary(sFpfdMeal) || sFpfdMeal.HasBeenDestroyed || s.Inventory.Find<PetFood>() == null) throw new McpException("the pet food does not go into the inventory (setup failure)");
                 return;
             }
             if (part == 2)
@@ -180,27 +198,58 @@ namespace Ts3Agent
                 bowl.CookingProcess = meal.CookingProcess;
                 FpfdNear(bowl, s);
                 sFpfdMeal = bowl;
-                FpfdBuy<FoodProcessor>("foodprocessor", s);
+                EaCounter under = FpfdBuy<EaCounter>("counter", s);  // it stands on a counter, not on the floor
+                FoodProcessor mill = FpfdBuy<FoodProcessor>("foodprocessor", null);
+                mill.AddToWorld();
+                mill.ParentToSlot(under, Cabinetry.kContainmentSlotCenterBase);
+                if (mill.Parent != under) throw new McpException("the food processor does not stand on the counter, " + under.Section + " (setup failure)");
                 FpfdBuy<HighChair>("highchair", s).Toddler = s;  // only so that the order is offered; it is stopped before the chair
                 return;
             }
-            Sim t = sFpfdSims[1] = FpfdPick(false), p = sFpfdSims[2] = FpfdPick(false);
+            sFpfdSims[0] = null;
+            GameObject[] jars = { FpfdJar(0), FpfdJar(1) };
+            s = sFpfdSims[0];
+            Sim t = sFpfdSims[1], p = sFpfdSims[2] = FpfdPick(false);
             for (int k = 0; k < 3; k++) sFpfdFunds[k] = sFpfdSims[k].FamilyFunds;
             PoolTable pool = FpfdBuy<PoolTable>("pool", s);
             GraffitiSurface mural = FpfdModel<GraffitiSurface>("BookWritten", t);  // any model will do: nobody paints
-            GameObject[] at = { pool, mural };
-            for (int k = 0; k < 2; k++)
-            {
-                GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("TipJar") as GameObject;
-                if (jar == null) throw new McpException("no tip jar (setup failure)");
-                FpfdNear(jar, sFpfdSims[k]);
-                FpfdField(at[k].GetType(), "mTipJar").SetValue(at[k], jar);
-            }
+            FpfdField(typeof(PoolTable), "mTipJar").SetValue(pool, jars[0]);
+            FpfdField(typeof(GraffitiSurface), "mTipJar").SetValue(mural, jars[1]);
             FpfdField(typeof(PoolTable), "mCurrentShooter").SetValue(pool, p);
             FpfdField(typeof(PoolTable), "mCurrentGameState").SetValue(pool, PoolTable.GameState.PerformingForTips);
             FpfdField(typeof(GraffitiSurface), "mPainter").SetValue(mural, p);
             FpfdField(typeof(GraffitiSurface), "mPainterSkillLevel").SetValue(mural, 10);
             mural.AddToUseList(p);
+        }
+
+        // A tip jar some steps away from an NPC who has a way to it.
+        static GameObject FpfdJar(int k)
+        {
+            for (int n = 0; n < 8; n++)
+            {
+                Sim s = sFpfdSims[k] = FpfdPick(false);
+                GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("TipJar") as GameObject;
+                if (jar == null) throw new McpException("no tip jar (setup failure)");
+                sFpfdMade.Add(jar);
+                if (GlobalFunctions.PlaceAtGoodLocation(jar, new World.FindGoodLocationParams(s.Position + s.ForwardVector * 5f), false) && FpfdFar(s, jar) > 3f)
+                {
+                    Route way = s.CreateRoute();
+                    way.PlanToPointRadialRange(jar.Position, 1.25f, 2f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.TowardsObject, s.LotCurrent.LotId, null);
+                    if (way.PlanResult.Succeeded()) return jar;
+                }
+                sFpfdNot.Add(s);
+                sFpfdSims[k] = null;
+            }
+            throw new McpException("no NPC with a way to a tip jar (setup failure)");
+        }
+
+        static float FpfdFar(Sim s, GameObject o) { return (s.Position - o.Position).Length(); }
+
+        static void FpfdPerform(int k, IGameObject at, bool on)
+        {
+            if (k == 0) { FpfdField(typeof(PoolTable), "mCurrentGameState").SetValue(at, on ? PoolTable.GameState.PerformingForTips : PoolTable.GameState.None); return; }
+            FpfdField(typeof(GraffitiSurface), "mPainter").SetValue(at, on ? sFpfdSims[2] : null);
+            FpfdField(typeof(GraffitiSurface), "mPainterSkillLevel").SetValue(at, on ? 10 : 0);
         }
 
         static void FpfdTrigger(int part)
@@ -238,6 +287,11 @@ namespace Ts3Agent
                     if (g is PoolTable) sFpfdOrder[0] = FpfdGive((InteractionDefinition)d, g, s);
                     if (g is GraffitiSurface) sFpfdOrder[1] = FpfdGive((InteractionDefinition)mural.GetField("Singleton", kFpfdAll).GetValue(null), g, sFpfdSims[1]);
                 }
+                foreach (GameObject g in sFpfdMade)
+                {
+                    if (g is PoolTable) sFpfdJar[0] = (GameObject)FpfdField(typeof(PoolTable), "mTipJar").GetValue(g);
+                    if (g is GraffitiSurface) sFpfdJar[1] = (GameObject)FpfdField(typeof(GraffitiSurface), "mTipJar").GetValue(g);
+                }
             }
             Simulator.AddObject(new OneShotFunctionTask(delegate { FpfdWatch(part); }));
         }
@@ -248,7 +302,7 @@ namespace Ts3Agent
             InteractionInstance w = sFpfdOrder[0];
             DateAndTime start = SimClock.CurrentTime();
             float ate = -1f;
-            while (sFpfdSet && w != null && sFpfdOrder[0] == w && !sFpfdDone && SimClock.ElapsedTime(TimeUnit.Hours, start) < 3f)
+            while (sFpfdSet && w != null && (part == 3 || sFpfdOrder[0] == w) && !sFpfdDone && SimClock.ElapsedTime(TimeUnit.Hours, start) < 3f)
             {
                 Sim s = sFpfdSims[0];
                 if (part == 0 && s.CurrentInteraction == w && w.mCurrentStateMachine != null)
@@ -273,16 +327,22 @@ namespace Ts3Agent
                     {
                         Sim p = sFpfdSims[k];
                         InteractionInstance i = sFpfdOrder[k];
-                        if (sFpfdLeft[k] || i == null || p.CurrentInteraction != i || !p.IsRouting) continue;
-                        if (k == 0) FpfdField(typeof(PoolTable), "mCurrentGameState").SetValue(i.Target, PoolTable.GameState.None);
-                        else
+                        if (i == null || sFpfdOver[k]) continue;
+                        if (!sFpfdLeft[k])
                         {
-                            FpfdField(typeof(GraffitiSurface), "mPainter").SetValue(i.Target, null);
-                            FpfdField(typeof(GraffitiSurface), "mPainterSkillLevel").SetValue(i.Target, 0);
+                            if (p.CurrentInteraction == i && p.IsRouting) { FpfdPerform(k, i.Target, false); sFpfdLeft[k] = true; }
+                            continue;
                         }
-                        sFpfdLeft[k] = true;
+                        if (FpfdFar(p, sFpfdJar[k]) < 2.5f) sFpfdThere[k] = true;
+                        if (p.CurrentInteraction == i) continue;
+                        // over: at the jar, or the walk was cut short by something else; then he is sent again, three times at most
+                        if (sFpfdThere[k] || ++sFpfdTries[k] > 2) { sFpfdOver[k] = true; continue; }
+                        FpfdPerform(k, i.Target, true);
+                        sFpfdLeft[k] = false;
+                        try { sFpfdOrder[k] = FpfdGive(i.InteractionDefinition, (GameObject)i.Target, p); }
+                        catch (McpException) { sFpfdOver[k] = true; }
                     }
-                    sFpfdDone = sFpfdLeft[0] && sFpfdLeft[1];
+                    sFpfdDone = sFpfdOver[0] && sFpfdOver[1];
                 }
                 Simulator.Sleep(0u);
             }
@@ -318,10 +378,9 @@ namespace Ts3Agent
                 bug = !sFpfdListed;
                 return "a full baby bowl on the lot: offered " + sFpfdListed + ", carried to the high chair without the food processor " + sFpfdDone;
             }
-            if (!sFpfdDone) throw new McpException("walks to the jar seen: pool " + sFpfdLeft[0] + ", mural " + sFpfdLeft[1] + " (setup failure, no verdict)");
-            for (int k = 0; k < 2; k++) if (sFpfdSims[k].CurrentInteraction == sFpfdOrder[k]) throw new McpException("a tip order still runs (setup failure, no verdict)");
+            if (!sFpfdDone || !sFpfdThere[0]) throw new McpException("walks to the jar: pool seen " + sFpfdLeft[0] + ", arrived " + sFpfdThere[0] + "; mural seen " + sFpfdLeft[1] + ", arrived " + sFpfdThere[1] + " (setup failure, no verdict); he does " + does);
             bug = s.FamilyFunds < sFpfdFunds[0];
-            return "player and painter stopped during the walk to the jar: pool tip paid " + bug;
+            return "player and painter stopped during the walk to the jar: pool tip paid " + bug + ", mural jar reached " + sFpfdThere[1];
         }
 
         static void FpfdUndo()
@@ -345,6 +404,8 @@ namespace Ts3Agent
             }
             sFpfdMade.Clear();
             Array.Clear(sFpfdSims, 0, 3); Array.Clear(sFpfdFunds, 0, 3); Array.Clear(sFpfdOrder, 0, 2); Array.Clear(sFpfdLeft, 0, 2);
+            Array.Clear(sFpfdThere, 0, 2); Array.Clear(sFpfdOver, 0, 2); Array.Clear(sFpfdTries, 0, 2); Array.Clear(sFpfdJar, 0, 2);
+            sFpfdNot.Clear();
             sFpfdMeal = null; sFpfdBase = null;
             sFpfdSet = sFpfdDone = sFpfdListed = false;
         }

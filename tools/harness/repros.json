@@ -271347,7 +271347,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
+        "waitS": 150,
         "note": "off arm: two NPCs walk to the jars and the performers stop during the walk"
       },
       {
@@ -271399,7 +271399,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
+        "waitS": 150,
         "note": "on arm: two NPCs walk to the jars and the performers stop during the walk"
       },
       {

@@ -103,3 +103,8 @@ simler90's list of changed methods (`docs/data/mod-method-diff.csv`) has no row 
 - `gourmetused-force`: one NPC, two bowls, one portion, two orders. The choice of another portion of the same dish is not tested.
 - `babybowlagain-force`: the NPC carries the bowl and is stopped before the chair. No toddler is fed.
 - `tipgone-force`: the test sets the state of the table and the mural; nobody really plays or paints. The off arm makes one script error of EA's on purpose, so the queue allows 1.
+
+First game run (2026-12-23): no verdict, all faults of the test. The pet food was destroyed on its way into the inventory of an NPC; the food
+processor was put on the floor and belongs on a counter; the walk to the pool table's tip jar was cut short. Now the food goes in with
+EA's call that keeps it, the jar is only used where the NPC has a way to it, a cut walk is repeated (three times at most), and an order that is
+refused says why. The reason for the cat's refused order is not known yet: the test now takes a cat at home first and tries the order as autonomy gives it.
