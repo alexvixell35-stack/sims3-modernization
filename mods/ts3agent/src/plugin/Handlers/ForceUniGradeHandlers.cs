@@ -30,8 +30,8 @@ namespace Ts3Agent
     {
         static void RegisterForceUniGrade()
         {
-            Dispatcher.Register("followergrade_force", delegate(Args a) { return UgfRun(a, "followergrade", 118531); });
-            Dispatcher.Register("skeletongrade_force", delegate(Args a) { return UgfRun(a, "skeletongrade", 118534); });
+            Dispatcher.Register("followergrade_force", UgfFollowerCmd);
+            Dispatcher.Register("skeletongrade_force", UgfSkeletonCmd);
         }
 
         const BindingFlags kUgfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -49,9 +49,20 @@ namespace Ts3Agent
         static float sUgfDrift;  // what the grade moves by itself in an hour
         static readonly List<UgfBack> sUgfBack = new List<UgfBack>();  // what undo has to take back, the newest first
 
-        static object UgfRun(Args a, string sw, int slot)
+        static object UgfFollowerCmd(Args a)
         {
             RequireLive();
+            return UgfRun(a, "followergrade", 118531);
+        }
+
+        static object UgfSkeletonCmd(Args a)
+        {
+            RequireLive();
+            return UgfRun(a, "skeletongrade", 118534);
+        }
+
+        static object UgfRun(Args a, string sw, int slot)
+        {
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "undo") { r["undone"] = UgfUndo(); return r; }
