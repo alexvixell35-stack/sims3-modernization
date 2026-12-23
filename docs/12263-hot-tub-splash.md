@@ -79,9 +79,10 @@ repros `ForceTubSplashHandlers.cs`. No tuning value changes. Counters are would 
 
 `<switch>-force`, queues `force-<switch>-1223`. Two NPCs get into a real hot tub placed near one of them.
 
-- `splashreact-force` (which also orders a second splash during the last reaction: 28 on, 14 if that order were lost), `splashreactauto-force`: for the test every reaction is good, worth 7 liking and followed by a splash back (values put back
-  afterwards). Liking says how many reactions there were: 0 off, 14 on (the reaction, then the first splasher's answer, then the end). Much
-  more than 14 would mean that the chain does not end. `splashreactauto` works at run time without a package of its own, because
+- `splashreact-force` (which also orders a second splash during the last reaction: 4 reactions on, 2 if that order were lost), `splashreactauto-force`: for the test every reaction is good, worth 7 liking and followed by a splash back (values put back
+  afterwards). The reactions are counted while they run: 0 off, 2 on (the reaction, then the first splasher's answer, then the end). More
+  would mean that the chain does not end. Liking is no count: Sims who relax in the tub also chat (EA's group talk), and attraction
+  multiplies every gain. A run on 2026-12-23 had 4 reactions handed out, as wanted, and 38 liking instead of 28. `splashreactauto` works at run time without a package of its own, because
   `splashreact` has put the hook in.
   The second NPC is put beside the first and greeted on that lot; from another lot he may not reach the tub in time.
 - `tubteenlot-force`: one of them is undressed and EA's listener is told that a teen of this town has come.

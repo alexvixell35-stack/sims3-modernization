@@ -20,10 +20,10 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12263 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Two NPCs get into a real hot tub placed near one of them. For the splash tests every reaction is a good one, is worth 7 liking and is
-    // followed by a splash back, so the change in liking says how many reactions there were: 14 = the reaction and the first
-    // splasher's answer, and then it ends. In the splashreact test the first splasher is given one more splash, as the menu gives it, while he
-    // reacts to the splash back: it must not be lost, so there it is 28.
+    // Two NPCs get into a real hot tub placed near one of them. For the splash tests every reaction is a good one and is
+    // followed by a splash back. The reactions are counted while they run: 2 = the reaction and the first splasher's answer, and then it
+    // ends. In the splashreact test the first splasher is given one more splash, as the menu gives it, while he reacts to the splash back: it
+    // must not be lost, so there it is 4. Liking only has to rise: the two also chat in the tub (EA's Relax), and attraction raises every gain.
     public static partial class Handlers
     {
         static void RegisterForceTubSplash()
@@ -41,6 +41,7 @@ namespace Ts3Agent
         static bool sFhtsSet, sFhtsBad, sFhtsGood, sFhtsOwn, sFhtsAsked;  // own = this test gives the order from the menu; asked = it was given
         static string sFhtsLine;
         static float sFhtsLiking;
+        static readonly List<InteractionInstance> sFhtsSeen = new List<InteractionInstance>();  // the reactions that ran
         static readonly Sim[] sFhtsSims = new Sim[2];
         static HotTubBase sFhtsTub;
         static readonly List<GameObject> sFhtsMade = new List<GameObject>();
@@ -106,9 +107,9 @@ namespace Ts3Agent
             if (op == "trigger") { FhtsSeated(); sFhtsBase = (int[])c.Clone(); sFhtsLine = null; sFhtsBad = sFhtsGood = false; FhtsTrigger(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFhtsBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (part < 2) FhtsCount();
             int ws = kFhtsWould[part];
             int would = c[ws] - sFhtsBase[ws], fixd = c[ws + 1] - sFhtsBase[ws + 1], err = c[ws + 2] - sFhtsBase[ws + 2];
+            if (part < 2) FhtsCount(fixd);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFhtsBad ? "BROKEN" : fixd > 0 && would == 0 && sFhtsGood ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFhtsLine + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -139,11 +140,13 @@ namespace Ts3Agent
 
         static float FhtsLikes() { return Relationship.Get(sFhtsSims[0], sFhtsSims[1], true).LTR.Liking; }
 
-        // Runs every half minute: the player's own splash, given while the first splasher reacts to the splash back.
-        static void FhtsMenuSplash()
+        // Runs every half minute: notes each reaction, and gives the player's own splash while the first splasher reacts to the splash back.
+        static void FhtsWatch()
         {
+            foreach (Sim s in sFhtsSims)
+                if (s != null && !s.HasBeenDestroyed && s.CurrentInteraction != null && s.CurrentInteraction.GetType().Name == "SplashReact" && !sFhtsSeen.Contains(s.CurrentInteraction)) sFhtsSeen.Add(s.CurrentInteraction);
             Sim one = sFhtsSims[0];
-            if (sFhtsAsked || sFhtsTub == null || one == null || one.HasBeenDestroyed || one.CurrentInteraction == null || one.CurrentInteraction.GetType().Name != "SplashReact") return;
+            if (!sFhtsOwn || sFhtsAsked || sFhtsTub == null || one == null || one.HasBeenDestroyed || one.CurrentInteraction == null || one.CurrentInteraction.GetType().Name != "SplashReact") return;
             foreach (Sims3.Gameplay.Autonomy.InteractionObjectPair p in sFhtsTub.Interactions)
             {
                 if (p.InteractionDefinition.GetType().DeclaringType != typeof(HotTubBase).GetNestedType("Splash", kFhtsAll)) continue;
@@ -153,12 +156,14 @@ namespace Ts3Agent
             }
         }
 
-        static void FhtsCount()
+        static void FhtsCount(int pushed)
         {
             float d = FhtsLikes() - sFhtsLiking;
-            sFhtsBad = d < 4f;
-            sFhtsGood = sFhtsOwn ? sFhtsAsked && d > 22f && d < 36f : d > 11f && d < 18f;
-            sFhtsLine = "liking after one splash changed by " + Math.Round(d, 1) + " (7 for each reaction)" + (sFhtsOwn ? ", a second splash ordered during the last reaction " + sFhtsAsked : "");
+            int want = sFhtsOwn ? 4 : 2;
+            sFhtsBad = sFhtsSeen.Count == 0;
+            // the look every half minute may miss one short reaction, the fix's own counter misses none
+            sFhtsGood = pushed == want && sFhtsSeen.Count >= want - 1 && sFhtsSeen.Count <= want && d > 0f && (!sFhtsOwn || sFhtsAsked);
+            sFhtsLine = "reactions seen after one splash " + sFhtsSeen.Count + " (all: " + want + "), liking changed by " + Math.Round(d, 1) + " (7 for each reaction, chats and attraction add to it)" + (sFhtsOwn ? ", a second splash ordered during the last reaction " + sFhtsAsked : "");
         }
 
         static void FhtsTrigger(int part)
@@ -175,8 +180,8 @@ namespace Ts3Agent
                 InteractionDefinition d = (InteractionDefinition)t.GetNestedType("Splash", kFhtsAll).GetField("Singleton", kFhtsAll).GetValue(null);
                 if (!one.InteractionQueue.AddNext(FhtsOrder(d, sFhtsTub, one, auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected, auto))) throw new McpException("the splash was not taken");
                 one.AddExitReason(ExitReason.Finished);  // his Relax makes room for it
-                sFhtsOwn = !auto; sFhtsAsked = false;
-                if (sFhtsOwn) sFhtsTub.AddAlarmRepeating(0.5f, TimeUnit.Minutes, FhtsMenuSplash, "ts3agent menu splash", AlarmType.DeleteOnReset);  // goes with the tub
+                sFhtsOwn = !auto; sFhtsAsked = false; sFhtsSeen.Clear();
+                sFhtsTub.AddAlarmRepeating(0.5f, TimeUnit.Minutes, FhtsWatch, "ts3agent tub watch", AlarmType.DeleteOnReset);  // goes with the tub
                 return;
             }
             if (part == 2)
@@ -227,6 +232,7 @@ namespace Ts3Agent
             sFhtsMade.Clear();
             FrspBack();
             sFhtsSims[0] = sFhtsSims[1] = null;
+            sFhtsSeen.Clear();
             sFhtsTub = null;
             sFhtsSet = false; sFhtsBase = null; sFhtsLine = null;
         }
