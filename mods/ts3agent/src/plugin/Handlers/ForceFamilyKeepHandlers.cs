@@ -176,9 +176,13 @@ namespace Ts3Agent
             Urnstone u = Urnstone.CreateGrave(g[5], false, true);
             if (u == null) throw new McpException("setup: the game made no grave");
             sFfkMade.Add(u);
+            // the search finds only what is in the world
+            TstgPlace(u, Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome);
+            u.AddToWorld();
             bool seen = false;
             foreach (Urnstone x in Sims3.Gameplay.Queries.GetObjects<Urnstone>()) if (x == u) seen = true;
-            if (!seen || u.DeadSimsDescription != g[5]) throw new McpException("setup: the game does not find the test grave");
+            if (!seen) throw new McpException("setup: the game does not find the test grave (in the world " + u.InWorld + ")");
+            if (u.DeadSimsDescription != g[5]) throw new McpException("setup: the grave does not hold the test Sim");
             SimDescription.PurgeDistantGenealogyRelations();
             bool down = FfkLinked(g[4], g[5]), up = FfkLinked(g[5], g[6]), far = FfkLinked(g[6], g[7]), near = FfkLinked(g[0], g[1]) && FfkLinked(g[1], g[2]) && FfkLinked(g[2], g[3]);
             sFfkBug = !down && !up;
