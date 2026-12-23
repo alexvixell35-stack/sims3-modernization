@@ -30,6 +30,9 @@ namespace Ts3Fixes
     //  animation. A second Sim who chooses meanwhile changes the first one's cut. With the switch on the shared Definition is
     //  replaced by a new one right after the cut was chosen: Run creates its order from it in the next statement, without a yield,
     //  so every order has its own. Orders that already run keep the Definition they were created with.
+    //  Singleton is `static readonly`. That is no obstacle in this game: MonoField.SetValue refuses only constants, its native part
+    //  writes the static's own memory (docs/206 sec. 10), and the interpreter's ldsfld.o reads that memory on every execution
+    //  (docs/data/mint-opcode-spec.csv 0x068), also in methods that already ran. A mod's own Definition in the field is left alone.
     //
     // Counters (block 116846-116875), would / fixed / errors: plumbobkeep 116846-116848, gemcutown 116849-116851; 116852-116875 spare.
     // Checks: Hideouts1223Checks.cs.
@@ -128,9 +131,11 @@ namespace Ts3Fixes
         {
             try
             {
+                object shared = Gem.CutWithMachine.Singleton;
+                if (shared == null || shared.GetType() != typeof(Gem.CutWithMachine.Definition)) return;  // another mod put its own Definition there: leave it
                 if (!ShortcutOn("gemcutown")) { PatchCounters()[kHdoGem]++; return; }
                 sHdoCutDef.SetValue(null, new Gem.CutWithMachine.Definition());
-                PatchCounters()[kHdoGem + 1]++;
+                PatchCounters()[Gem.CutWithMachine.Singleton != shared ? kHdoGem + 1 : kHdoGem + 2]++;  // read back the way EA's code reads it
             }
             catch (Exception) { PatchCounters()[kHdoGem + 2]++; }
         }
