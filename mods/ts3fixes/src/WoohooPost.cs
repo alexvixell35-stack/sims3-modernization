@@ -36,7 +36,7 @@ namespace Ts3Fixes
     // switch off. Check: WoohooPostChecks.cs.
     public static partial class Fixes
     {
-        const int kWpFixed = 43650, kWpWould = 43651, kWpErrors = 43652, kWpCave = 43653, kWpTrain = 43654, kWpNoTrip = 43655, kWpNoTripOff = 43656;
+        const int kWpFixed = 43650, kWpWould = 43651, kWpErrors1602 = 43652, kWpCave = 43653, kWpTrain = 43654, kWpNoTrip = 43655, kWpNoTripOff = 43656;
         static Type sWpTrip;
         static readonly List<InteractionDefinition> sWpHeld = new List<InteractionDefinition>();  // orders whose WooHoo flag is off until their Run has ended
         static FieldInfo sWpMaster, sWpWooer, sWpWooee, sWpIsWoo, sWpDest;
@@ -107,7 +107,7 @@ namespace Ts3Fixes
                     if (r && (bool)sWpMaster.GetValue(this)) WpAfter(sWpWooer.GetValue(this) as Sim, sWpWooee.GetValue(this) as Sim, ii.Target, true, 0);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kWpErrors]++; }
+                catch (Exception) { PatchCounters()[kWpErrors1602]++; }
                 return r;
             }
             public bool RunOrig() { return false; } // UnderwaterCave+WoohooInCave.Run
@@ -135,7 +135,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kWpErrors]++; }
+                catch (Exception) { PatchCounters()[kWpErrors1602]++; }
                 return r;
             }
             public bool RunOrig() { return false; } // HoverTrainStation+TravelToWith.Run
@@ -159,7 +159,7 @@ namespace Ts3Fixes
                     PatchCounters()[kWpNoTrip]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kWpErrors]++; }
+                catch (Exception) { PatchCounters()[kWpErrors1602]++; }
                 return r;
             }
             public bool RouteOrig(Sim s, List<Sim> followers) { return false; } // RabbitHole.RouteOutside(Sim, List<Sim>)

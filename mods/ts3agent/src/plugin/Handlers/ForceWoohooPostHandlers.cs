@@ -20,20 +20,20 @@ namespace Ts3Agent
     {
         static void RegisterForceWoohooPost() { Dispatcher.Register("woohoopost_force", ForceWoohooPost); }
 
-        const int kWpfFixed = 43650, kWpfWould = 43651, kWpfErr = 43652;
-        static Sim sWpfA, sWpfB;
-        static int[] sWpfBase;
-        static bool sWpfHadWoo, sWpfHadKiss;
-        static string sWpfAfter = "not run";
+        const int kWpfxFixed = 43650, kWpfxWould = 43651, kWpfxErr = 43652;
+        static Sim sWpfxA, sWpfxB;
+        static int[] sWpfxBase;
+        static bool sWpfxHadWoo, sWpfxHadKiss;
+        static string sWpfxAfter = "not run";
 
-        static int[] WpfCounters()
+        static int[] WpfxCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kWpfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kWpfxErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool WpfNpc(Sim s, bool female)
+        static bool WpfxNpc(Sim s, bool female)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
                 && s.SimDescription.IsFemale == female && (s.SimDescription.YoungAdult || s.SimDescription.Adult) && s.Household != null
@@ -41,9 +41,9 @@ namespace Ts3Agent
                 && !s.SimDescription.IsPregnant;  // a resident: a service Sim can be taken away between two steps
         }
 
-        static LongTermRelationship WpfLtr()
+        static LongTermRelationship WpfxLtr()
         {
-            Relationship r = Relationship.Get(sWpfA, sWpfB, true);
+            Relationship r = Relationship.Get(sWpfxA, sWpfxB, true);
             return r != null ? r.LTR : null;
         }
 
@@ -53,25 +53,25 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                WpfUndo();
-                sWpfA = sWpfB = null;
+                WpfxUndo();
+                sWpfxA = sWpfxB = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
-                    if (sWpfA == null && WpfNpc(s, false)) sWpfA = s;
-                    else if (sWpfB == null && WpfNpc(s, true)) sWpfB = s;
+                    if (sWpfxA == null && WpfxNpc(s, false)) sWpfxA = s;
+                    else if (sWpfxB == null && WpfxNpc(s, true)) sWpfxB = s;
                 }
-                if (sWpfA == null || sWpfB == null) throw new McpException("woohoopost_force: need an NPC young adult or adult man and woman");
-                LongTermRelationship l = WpfLtr();
+                if (sWpfxA == null || sWpfxB == null) throw new McpException("woohoopost_force: need an NPC young adult or adult man and woman");
+                LongTermRelationship l = WpfxLtr();
                 if (l == null) throw new McpException("woohoopost_force: no relationship");
-                sWpfHadWoo = l.HasInteractionBit(LongTermRelationship.InteractionBits.WooHoo);
-                sWpfHadKiss = l.HasInteractionBit(LongTermRelationship.InteractionBits.Kissed);
+                sWpfxHadWoo = l.HasInteractionBit(LongTermRelationship.InteractionBits.WooHoo);
+                sWpfxHadKiss = l.HasInteractionBit(LongTermRelationship.InteractionBits.Kissed);
                 l.RemoveInteractionBit(LongTermRelationship.InteractionBits.WooHoo);
-                sWpfBase = (int[])WpfCounters().Clone();
-                sWpfAfter = "not run";
-                Dictionary<string, object> r = Util.Obj(); r["a"] = sWpfA.FullName; r["b"] = sWpfB.FullName; return r;
+                sWpfxBase = (int[])WpfxCounters().Clone();
+                sWpfxAfter = "not run";
+                Dictionary<string, object> r = Util.Obj(); r["a"] = sWpfxA.FullName; r["b"] = sWpfxB.FullName; return r;
             }
-            if (op == "undo") { bool had = WpfUndo(); Dictionary<string, object> u = Util.Obj(); u["restored"] = had; return u; }
-            if (sWpfA == null || sWpfBase == null) throw new McpException("woohoopost_force: run op setup first");
+            if (op == "undo") { bool had = WpfxUndo(); Dictionary<string, object> u = Util.Obj(); u["restored"] = had; return u; }
+            if (sWpfxA == null || sWpfxBase == null) throw new McpException("woohoopost_force: run op setup first");
             if (op == "trigger")
             {
                 MethodInfo m = null;
@@ -82,30 +82,30 @@ namespace Ts3Agent
                     if (m != null) break;
                 }
                 if (m == null) throw new McpException("woohoopost_force: Fixes.WoohooPostAfterRun not found (older ts3fixes)");
-                sWpfAfter = m.Invoke(null, new object[] { sWpfA, sWpfB, (int)a.Long("kind", 0) }) as string;
-                Dictionary<string, object> t2 = Util.Obj(); t2["after"] = sWpfAfter; return t2;
+                sWpfxAfter = m.Invoke(null, new object[] { sWpfxA, sWpfxB, (int)a.Long("kind", 0) }) as string;
+                Dictionary<string, object> t2 = Util.Obj(); t2["after"] = sWpfxAfter; return t2;
             }
             if (op != "read") throw new McpException("woohoopost_force: op setup|trigger|read|undo");
-            int[] c = WpfCounters();
-            int would = c[kWpfWould] - sWpfBase[kWpfWould], fixd = c[kWpfFixed] - sWpfBase[kWpfFixed], err = c[kWpfErr] - sWpfBase[kWpfErr];
-            LongTermRelationship ltr = WpfLtr();
+            int[] c = WpfxCounters();
+            int would = c[kWpfxWould] - sWpfxBase[kWpfxWould], fixd = c[kWpfxFixed] - sWpfxBase[kWpfxFixed], err = c[kWpfxErr] - sWpfxBase[kWpfxErr];
+            LongTermRelationship ltr = WpfxLtr();
             bool woo = ltr != null && ltr.HasInteractionBit(LongTermRelationship.InteractionBits.WooHoo);
             bool? on = ModOn("woohoopost");
             string verdict = err > 0 ? "NOCASE" : !woo && would >= 1 && fixd == 0 ? "BROKEN" : woo && fixd >= 1 && would == 0 ? "FIXED" : "NOCASE";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "woohoopost force (switch " + (on == true ? "on" : "off") + "): " + sWpfA.FullName + " + " + sWpfB.FullName + "; after-step " + sWpfAfter
+            res["line"] = "woohoopost force (switch " + (on == true ? "on" : "off") + "): " + sWpfxA.FullName + " + " + sWpfxB.FullName + "; after-step " + sWpfxAfter
                 + "; WooHoo bit " + woo + "; skipped seen " + would + ", run " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would_43651"] = would; res["fixed_43650"] = fixd; res["errors_43652"] = err;
             return res;
         }
 
-        static bool WpfUndo()
+        static bool WpfxUndo()
         {
-            if (sWpfA == null || sWpfB == null || sWpfA.HasBeenDestroyed || sWpfB.HasBeenDestroyed) return false;
-            LongTermRelationship l = WpfLtr();
+            if (sWpfxA == null || sWpfxB == null || sWpfxA.HasBeenDestroyed || sWpfxB.HasBeenDestroyed) return false;
+            LongTermRelationship l = WpfxLtr();
             if (l == null) return false;
-            if (sWpfHadWoo) l.AddInteractionBit(LongTermRelationship.InteractionBits.WooHoo); else l.RemoveInteractionBit(LongTermRelationship.InteractionBits.WooHoo);
-            if (sWpfHadKiss) l.AddInteractionBit(LongTermRelationship.InteractionBits.Kissed); else l.RemoveInteractionBit(LongTermRelationship.InteractionBits.Kissed);
+            if (sWpfxHadWoo) l.AddInteractionBit(LongTermRelationship.InteractionBits.WooHoo); else l.RemoveInteractionBit(LongTermRelationship.InteractionBits.WooHoo);
+            if (sWpfxHadKiss) l.AddInteractionBit(LongTermRelationship.InteractionBits.Kissed); else l.RemoveInteractionBit(LongTermRelationship.InteractionBits.Kissed);
             return true;
         }
     }
