@@ -715,6 +715,7 @@ namespace Ts3Fixes
             ApplyReachPlay();          // docs/733 (ReachPlay.cs): reachplay / reachplayhh, off by default (counts either way in ApplyBlockedUse's DoRoute hook); swaps PlayCatchInteraction.CreateJig and arms the tag plan step only with reachplay on at load
             ApplyFrontRoom();          // docs/737 §4 (FrontRoom.cs): frontroomonce / frontroomoncehh, off by default; swaps Lot.ValidateRoomForFrontDoor only with frontroomonce on at load
             ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
+            ApplyDoorLineCancel();     // JobBits.cs (docs/9703): doorlinecancel; must come before ApplyObjShare, whose hook on the same method calls it
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyMailStuck();          // MailStuck.cs (docs/12201): mailgonesender, mailleftover, thankyoulist; hooks only when on at load
@@ -724,6 +725,7 @@ namespace Ts3Fixes
             ApplyGardenFixes();        // GardenFixes.cs (docs/8001): roommatetend, dormantchain, neighborwater, harvestquality, waterkeepmost, waterfloor, seedpickeven, seedhelperall, plantseedkeep, compostquality, roommatemeal; hooks only when on at load
             ApplyAlarmSurvive();       // AlarmSurvive.cs (docs/12300): alarmsurvive, agingsteps; hooks only when on at load
             ApplyVampSun();            // VampSun.cs (docs/6603): vampgoinside, vampumbrella, eclipsefog, altarexitwait; hooks only when on at load
+            ApplyJobBits();            // JobBits.cs (docs/9703): errandtowork, meetingunlockall, fakesickfired, jobpayevent, casesolvedtext, investwhy, doorlinecancel, drugstextsim, donatetext, careeruiskip; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2085,6 +2087,7 @@ namespace Ts3Fixes
         // [10650-10653] svcleavealarm (SvcLeaveAlarm.cs, docs/12100): maid finish alarms skipped while leaving / fired, babysitter checks
         //   skipped while leaving / fired, babysitter alarms removed after the situation ended, errors.
         // [16151-16152] svcleavealarm (SvcLeaveAlarm.cs): would-fix (off) maid finish alarms / babysitter checks the fix would skip or remove (repro-1221, fixes-16000).
+        // [84080-84109] errandtowork / meetingunlockall / fakesickfired / jobpayevent / casesolvedtext / investwhy / doorlinecancel / drugstextsim / donatetext / careeruiskip (JobBits.cs, docs/9703; block 84080-84119): would / fixed / errors each, in that order.
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2833,6 +2836,16 @@ namespace Ts3Fixes
                 case "vampumbrella": return Instantiator.kVampUmbrella;  // VampSun.cs (docs/6603): a vampire uses its umbrella in daylight fog too, where EA burns it as in the sun, ON (EA bug fix)
                 case "eclipsefog": return Instantiator.kEclipseFog;  // VampSun.cs (docs/6603): no vampire heats up while an Eclipsing Fog summoned at the Weather Stone lies, off
                 case "altarexitwait": return Instantiator.kAltarExitWait;  // VampSun.cs (docs/6603): a vampire can get up from an altar bed whose two sides are both blocked, after the usual short wait, ON (EA bug fix)
+                case "errandtowork": return Instantiator.kErrandtowork;  // JobBits.cs (docs/9703): after handing in a job opportunity at another building the Sim goes back to work, ON (improvement: EA's own step from the other errands)
+                case "meetingunlockall": return Instantiator.kMeetingunlockall;  // JobBits.cs (docs/9703): every Business Sim at the top of the career can hold meetings in all buildings, ON (EA bug fix)
+                case "fakesickfired": return Instantiator.kFakesickfired;  // JobBits.cs (docs/9703): a Sim who is fired for a faked sick day counts as fired, ON (EA bug fix)
+                case "jobpayevent": return Instantiator.kJobpayevent;  // JobBits.cs (docs/9703): bonuses, game pay, meetings, lectures, concerts and drug trials count as earned money, ON (EA bug fix)
+                case "casesolvedtext": return Instantiator.kCasesolvedtext;  // JobBits.cs (docs/9703): a solved independent case no longer says it was lost, ON (EA bug fix)
+                case "investwhy": return Instantiator.kInvestwhy;  // JobBits.cs (docs/9703): partnership and buyout are shown greyed out with the reason when money is short, ON (improvement: a missing reason)
+                case "doorlinecancel": return Instantiator.kDoorlinecancel;  // JobBits.cs (docs/9703): a Sim whose order was cancelled leaves the line at the door, ON (EA bug fix)
+                case "drugstextsim": return Instantiator.kDrugstextsim;  // JobBits.cs (docs/9703): the text about the drug trial is on the Sim who passed out, ON (EA bug fix)
+                case "donatetext": return Instantiator.kDonatetext;  // JobBits.cs (docs/9703): the message about a donation uses the right grammar, ON (EA bug fix)
+                case "careeruiskip": return Instantiator.kCareeruiskip;  // JobBits.cs (docs/9703): job metrics are not worked out when no panel shows them, ON (exact skip)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

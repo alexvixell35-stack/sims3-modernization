@@ -36,6 +36,7 @@ namespace Ts3Agent
             RegisterForceWorkPushRetry(); // ForceWorkPushRetryHandlers.cs, repro workpushretry-force (docs/2816)
             RegisterForceWorkTripMeasure(); // ForceWorkTripMeasureHandlers.cs, repro worktripmeasure-force (docs/2817)
             RegisterForceAntiTvOrder(); // ForceAntiTvOrderHandlers.cs, repro antitvorder-force (docs/3112)
+            RegisterForceJobBits(); // ForceJobBitsHandlers.cs, repros meetingunlockall-force, fakesickfired-force, jobpayevent-force, casesolvedtext-force, investwhy-force, drugstextsim-force, careeruiskip-force (docs/9703)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

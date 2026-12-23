@@ -36,6 +36,16 @@ namespace Ts3Fixes
         [Tunable] public static bool kVampUmbrella = true;  // ON by default (EA bug fix); vampumbrella (docs/6603): a vampire uses its umbrella in daylight fog too, where EA burns it as in the sun
         [Tunable] public static bool kEclipseFog = false;  // off by default; eclipsefog (docs/6603): no vampire heats up while an Eclipsing Fog summoned at the Weather Stone lies
         [Tunable] public static bool kAltarExitWait = true;  // ON by default (EA bug fix); altarexitwait (docs/6603): a vampire can get up from an altar bed whose two sides are both blocked, after the usual short wait
+        [Tunable] public static bool kErrandtowork = true;  // ON by default (improvement: EA's own step from the other errands); errandtowork (docs/9703): after handing in a job opportunity at another building the Sim goes back to work
+        [Tunable] public static bool kMeetingunlockall = true;  // ON by default (EA bug fix); meetingunlockall (docs/9703): every Business Sim at the top of the career can hold meetings in all buildings
+        [Tunable] public static bool kFakesickfired = true;  // ON by default (EA bug fix); fakesickfired (docs/9703): a Sim who is fired for a faked sick day counts as fired
+        [Tunable] public static bool kJobpayevent = true;  // ON by default (EA bug fix); jobpayevent (docs/9703): bonuses, game pay, meetings, lectures, concerts and drug trials count as earned money
+        [Tunable] public static bool kCasesolvedtext = true;  // ON by default (EA bug fix); casesolvedtext (docs/9703): a solved independent case no longer says it was lost
+        [Tunable] public static bool kInvestwhy = true;  // ON by default (improvement: a missing reason); investwhy (docs/9703): partnership and buyout are shown greyed out with the reason when money is short
+        [Tunable] public static bool kDoorlinecancel = true;  // ON by default (EA bug fix); doorlinecancel (docs/9703): a Sim whose order was cancelled leaves the line at the door
+        [Tunable] public static bool kDrugstextsim = true;  // ON by default (EA bug fix); drugstextsim (docs/9703): the text about the drug trial is on the Sim who passed out
+        [Tunable] public static bool kDonatetext = true;  // ON by default (EA bug fix); donatetext (docs/9703): the message about a donation uses the right grammar
+        [Tunable] public static bool kCareeruiskip = true;  // ON by default (exact skip); careeruiskip (docs/9703): job metrics are not worked out when no panel shows them
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

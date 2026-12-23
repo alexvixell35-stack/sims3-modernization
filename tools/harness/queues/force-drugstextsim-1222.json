@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro drugstextsim-force (2026-12-22): drugstextsim off then on (runtime switch, default on): gives the patient the trial drug that knocks out; off = BROKEN (would 84101), on = FIXED (fixed 84102). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-drugstextsim",
+      "note": "[est 8 min] drugstextsim off then on (runtime switch, default on): gives the patient the trial drug that knocks out; off = BROKEN (would 84101), on = FIXED (fixed 84102).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "drugstextsim-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDrugstextsim(, |$)": 1,
+        "^ts3fixes: drugstextsim result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: drugstextsim result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: drugstextsim result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDrugstextsim(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDrugstextsim, kZzz",
+            "ts3fixes: settings on: kDrugstextsim"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDrugstextsimX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: drugstextsim result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0"
+          ],
+          "noMatch": [
+            "ts3fixes: drugstextsim result (switch off): would 84101=0, fixed 84102=0, errors 84103=0",
+            "ts3fixes: drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0",
+            "drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0"
+          ]
+        },
+        "^ts3fixes: drugstextsim result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0"
+          ],
+          "noMatch": [
+            "ts3fixes: drugstextsim result (switch on): would 84101=1, fixed 84102=0, errors 84103=0",
+            "ts3fixes: drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0",
+            "drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0"
+          ]
+        },
+        "^ts3fixes: drugstextsim result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=2"
+          ],
+          "noMatch": [
+            "ts3fixes: drugstextsim result (switch on): would 84101=1, fixed 84102=1, errors 84103=0",
+            "ts3fixes: drugstextsim result (switch off): would 84101=1, fixed 84102=0, errors 84103=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
