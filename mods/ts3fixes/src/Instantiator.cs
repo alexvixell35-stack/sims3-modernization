@@ -53,6 +53,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kFuturetub = true;  // ON by default (EA bug fix); futuretub (docs/12180): Sims bathe in the Into the Future bathtub by themselves, and a bath there fills Hygiene while it runs
         [Tunable] public static bool kHoloforum = true;  // ON by default (EA bug fix); holoforum (docs/12180): the inappropriate forum post at the holo computer has the adverts it has at the normal computer
         [Tunable] public static bool kTeddyauto = false;  // off by default; teddyauto (docs/12180): children and toddlers may pick Play With at the teddy bear by themselves
+        [Tunable] public static bool kSkelkeycount = true;  // ON by default (EA bug fix); skelkeycount (docs/12161): skeleton keys used survive a trip and the library
+        [Tunable] public static bool kGigvenues = true;  // ON by default (EA's text); gigvenues (docs/12161): a band gig played counts as a venue for the instrument each member played
+        [Tunable] public static bool kMasterplanternotice = true;  // ON by default (EA bug fix); masterplanternotice (docs/12161): Master Planter is announced when the last kind is planted
+        [Tunable] public static bool kHorsefriendcount = true;  // ON by default (EA's text); horsefriendcount (docs/12161): Horse Friend counts best friends made before the Riding skill, too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

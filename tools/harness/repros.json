@@ -284991,5 +284991,821 @@
         ]
       }
     }
+  },
+  {
+    "id": "skelkeycount-force",
+    "bug": "the count of skeleton keys used is the only key count that is written neither at the export nor at the import of a Sim, and the imported object replaces the one at home (docs/12161)",
+    "fix": "ts3fixes SkillCounters.cs: skelkeycount (default on, EA bug fix), docs/12161",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim uses skeleton keys in a tomb and goes home: the Adventure Journal shows 0 for them, and \"keys used\" drops by the same number. Tombs are on trips only, so the number never survived. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112500 up). on: 'verdict: FIXED' (fixed 112501 up). errors 112502 = 0.",
+    "switches": [
+      "skelkeycount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skelkeycount": false
+        },
+        "mustMatch": "\"skelkeycount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: key counts at 0"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: three skeleton keys and one crescent key are used, then the counts go through EA's export and import, as on a trip"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkelkeycountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skelkeycount": true
+        },
+        "mustMatch": "\"skelkeycount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: key counts at 0"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: three skeleton keys and one crescent key are used, then the counts go through EA's export and import, as on a trip"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkelkeycountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skelkeycount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skelkeycount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skelkeycount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skelkeycount force (switch off): 3 skeleton keys and 1 crescent key used, then the export and import of a trip: skeleton keys 0, crescent keys 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skelkeycount force (switch on): 3 skeleton keys and 1 crescent key used, then the export and import of a trip: skeleton keys 0, crescent keys 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"skelkeycount force (switch off): 3 skeleton keys and 1 crescent key used, then the export and import of a trip: skeleton keys 0, crescent keys 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skelkeycount force (switch on): 3 skeleton keys and 1 crescent key used, then the export and import of a trip: skeleton keys 0, crescent keys 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skelkeycount force (switch off): 3 skeleton keys and 1 crescent key used, then the export and import of a trip: skeleton keys 0, crescent keys 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"skelkeycount force (switch on): 3 skeleton keys and 1 crescent key used, then the export and import of a trip: skeleton keys 0, crescent keys 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"skelkeycount\":false": {
+        "match": [
+          "{\"skelkeycount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skelkeycount\":true}"
+        ]
+      },
+      "\"skelkeycount\":true": {
+        "match": [
+          "{\"skelkeycount\":true}"
+        ],
+        "noMatch": [
+          "{\"skelkeycount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skelkeycount result (switch off): would 112500=1, fixed 112501=0, errors 112502=0"
+        ],
+        "noMatch": [
+          "skelkeycount result (switch on): would 112500=1, fixed 112501=1, errors 112502=0",
+          "skelkeycount result (switch off): would 112500=0, fixed 112501=0, errors 112502=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skelkeycount result (switch on): would 112500=1, fixed 112501=1, errors 112502=0"
+        ],
+        "noMatch": [
+          "skelkeycount result (switch off): would 112500=1, fixed 112501=0, errors 112502=0",
+          "skelkeycount result (switch on): would 112500=1, fixed 112501=1, errors 112502=2",
+          "skelkeycount result (switch on): would 112500=1, fixed 112501=0, errors 112502=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gigvenues-force",
+    "bug": "the venue count of an instrument rises only when an opportunity pays money and asks for that skill. Late Night's gigs ask for a band and for no skill, so they raise the band's own gig count only (docs/12161)",
+    "fix": "ts3fixes SkillCounters.cs: gigvenues (default on, EA's text), docs/12161",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim in a band plays ten paid gigs at bars and lounges: Guitar Star, Bass Star, Drum Star and Piano Star stay at 0 of 10. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112503 up). on: 'verdict: FIXED' (fixed 112504 up). errors 112505 = 0.",
+    "switches": [
+      "gigvenues"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigvenues": false
+        },
+        "mustMatch": "\"gigvenues\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a guitar player and a drummer in a gig, venues at 0"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the gig is completed with EA's own method"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigvenuesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigvenues": true
+        },
+        "mustMatch": "\"gigvenues\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a guitar player and a drummer in a gig, venues at 0"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the gig is completed with EA's own method"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigvenuesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigvenues": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gigvenues": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gigvenues_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gigvenues force (switch off): a gig of two players is completed with EA's own method: venues of the guitar player 0, of the drummer 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigvenues force (switch on): a gig of two players is completed with EA's own method: venues of the guitar player 0, of the drummer 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gigvenues force (switch off): a gig of two players is completed with EA's own method: venues of the guitar player 0, of the drummer 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gigvenues force (switch on): a gig of two players is completed with EA's own method: venues of the guitar player 0, of the drummer 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigvenues force (switch off): a gig of two players is completed with EA's own method: venues of the guitar player 0, of the drummer 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gigvenues force (switch on): a gig of two players is completed with EA's own method: venues of the guitar player 0, of the drummer 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gigvenues\":false": {
+        "match": [
+          "{\"gigvenues\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gigvenues\":true}"
+        ]
+      },
+      "\"gigvenues\":true": {
+        "match": [
+          "{\"gigvenues\":true}"
+        ],
+        "noMatch": [
+          "{\"gigvenues\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gigvenues result (switch off): would 112503=1, fixed 112504=0, errors 112505=0"
+        ],
+        "noMatch": [
+          "gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=0",
+          "gigvenues result (switch off): would 112503=0, fixed 112504=0, errors 112505=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=0"
+        ],
+        "noMatch": [
+          "gigvenues result (switch off): would 112503=1, fixed 112504=0, errors 112505=0",
+          "gigvenues result (switch on): would 112503=1, fixed 112504=1, errors 112505=2",
+          "gigvenues result (switch on): would 112503=1, fixed 112504=0, errors 112505=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "masterplanternotice-force",
+    "bug": "the count of kinds planted rises without the test for a finished challenge that every other gardening count makes (docs/12161)",
+    "fix": "ts3fixes SkillCounters.cs: masterplanternotice (default on, EA bug fix), docs/12161",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A gardener plants the last kind: the challenge works at once, but the message comes only at the next harvest. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112506 up). on: 'verdict: FIXED' (fixed 112507 up). errors 112508 = 0.",
+    "switches": [
+      "masterplanternotice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "masterplanternotice": false
+        },
+        "mustMatch": "\"masterplanternotice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a gardener with 18 kinds planted, a plant of a 19th kind"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the 19th kind is planted with EA's own method"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MasterplanternoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "masterplanternotice": true
+        },
+        "mustMatch": "\"masterplanternotice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a gardener with 18 kinds planted, a plant of a 19th kind"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the 19th kind is planted with EA's own method"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MasterplanternoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "masterplanternotice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "masterplanternotice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "masterplanternotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"masterplanternotice force (switch off): the 19th kind is planted with EA's own method: challenge met True, announced False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"masterplanternotice force (switch on): the 19th kind is planted with EA's own method: challenge met True, announced False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"masterplanternotice force (switch off): the 19th kind is planted with EA's own method: challenge met True, announced False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"masterplanternotice force (switch on): the 19th kind is planted with EA's own method: challenge met True, announced False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"masterplanternotice force (switch off): the 19th kind is planted with EA's own method: challenge met True, announced False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"masterplanternotice force (switch on): the 19th kind is planted with EA's own method: challenge met True, announced False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"masterplanternotice\":false": {
+        "match": [
+          "{\"masterplanternotice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"masterplanternotice\":true}"
+        ]
+      },
+      "\"masterplanternotice\":true": {
+        "match": [
+          "{\"masterplanternotice\":true}"
+        ],
+        "noMatch": [
+          "{\"masterplanternotice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "masterplanternotice result (switch off): would 112506=1, fixed 112507=0, errors 112508=0"
+        ],
+        "noMatch": [
+          "masterplanternotice result (switch on): would 112506=1, fixed 112507=1, errors 112508=0",
+          "masterplanternotice result (switch off): would 112506=0, fixed 112507=0, errors 112508=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "masterplanternotice result (switch on): would 112506=1, fixed 112507=1, errors 112508=0"
+        ],
+        "noMatch": [
+          "masterplanternotice result (switch off): would 112506=1, fixed 112507=0, errors 112508=0",
+          "masterplanternotice result (switch on): would 112506=1, fixed 112507=1, errors 112508=2",
+          "masterplanternotice result (switch on): would 112506=1, fixed 112507=0, errors 112508=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "horsefriendcount-force",
+    "bug": "the count rises only at the moment a horse becomes a best friend, and only if the Sim has the Riding skill by then. That moment comes once per horse (docs/12161)",
+    "fix": "ts3fixes SkillCounters.cs: horsefriendcount (default on, EA's text), docs/12161",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim becomes best friends with a horse by grooming and talking, and learns to ride afterwards: this horse is never counted. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112509 up). on: 'verdict: FIXED' (fixed 112510 up). errors 112511 = 0.",
+    "switches": [
+      "horsefriendcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsefriendcount": false
+        },
+        "mustMatch": "\"horsefriendcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim without the Riding skill who has a horse as best friend"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Sim learns to ride"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorsefriendcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsefriendcount": true
+        },
+        "mustMatch": "\"horsefriendcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim without the Riding skill who has a horse as best friend"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Sim learns to ride"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HorsefriendcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "horsefriendcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "horsefriendcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "horsefriendcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"horsefriendcount force (switch off): a Sim with a horse as best friend learns to ride: best friend horses counted 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"horsefriendcount force (switch on): a Sim with a horse as best friend learns to ride: best friend horses counted 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"horsefriendcount force (switch off): a Sim with a horse as best friend learns to ride: best friend horses counted 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"horsefriendcount force (switch on): a Sim with a horse as best friend learns to ride: best friend horses counted 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"horsefriendcount force (switch off): a Sim with a horse as best friend learns to ride: best friend horses counted 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"horsefriendcount force (switch on): a Sim with a horse as best friend learns to ride: best friend horses counted 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"horsefriendcount\":false": {
+        "match": [
+          "{\"horsefriendcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"horsefriendcount\":true}"
+        ]
+      },
+      "\"horsefriendcount\":true": {
+        "match": [
+          "{\"horsefriendcount\":true}"
+        ],
+        "noMatch": [
+          "{\"horsefriendcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "horsefriendcount result (switch off): would 112509=1, fixed 112510=0, errors 112511=0"
+        ],
+        "noMatch": [
+          "horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=0",
+          "horsefriendcount result (switch off): would 112509=0, fixed 112510=0, errors 112511=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=0"
+        ],
+        "noMatch": [
+          "horsefriendcount result (switch off): would 112509=1, fixed 112510=0, errors 112511=0",
+          "horsefriendcount result (switch on): would 112509=1, fixed 112510=1, errors 112511=2",
+          "horsefriendcount result (switch on): would 112509=1, fixed 112510=0, errors 112511=0"
+        ]
+      }
+    }
   }
 ]

@@ -40,6 +40,7 @@ namespace Ts3Agent
             RegisterForceWaitTurn(); // ForceWaitTurnHandlers.cs, repros evictwait-force, cookwait-force, cookotherstove-force (docs/12170)
             RegisterForceGradStuck(); // ForceGradStuckHandlers.cs, repros gradstuckbatch-force (docs/12301)
             RegisterForceEmptyRows(); // ForceEmptyRowsHandlers.cs, repros futuretub-force, holoforum-force, teddyauto-force (docs/12180)
+            RegisterForceSkillCounters(); // ForceSkillCountersHandlers.cs, repros skelkeycount-force, gigvenues-force, masterplanternotice-force, horsefriendcount-force (docs/12161)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

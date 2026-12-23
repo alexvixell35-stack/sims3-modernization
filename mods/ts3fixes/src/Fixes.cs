@@ -730,6 +730,7 @@ namespace Ts3Fixes
             ApplyWaitTurn();           // WaitTurn.cs (docs/12170): evictwait, cookwait, cookotherstove; hooks only when on at load
             ApplyGradStuck();          // GradStuck.cs (docs/12301): gradstuckbatch; hooks only when on at load
             ApplyEmptyRows();          // EmptyRows.cs (docs/12180): futuretub, holoforum, teddyauto; hooks only when on at load
+            ApplySkillCounters();      // SkillCounters.cs (docs/12161): skelkeycount, gigvenues, masterplanternotice, horsefriendcount; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2099,7 +2100,8 @@ namespace Ts3Fixes
         // [112000-112008] evictwait / cookwait / cookotherstove (WaitTurn.cs, docs/12170; block 112000-112029): would / fixed / errors each, in that order.
         // [110030-110032] gradstuckbatch (GradStuck.cs, docs/12301; block 110030-110059): would / fixed / errors each, in that order.
         // [112100-112108] futuretub / holoforum / teddyauto (EmptyRows.cs, docs/12180; block 112100-112119): would / fixed / errors each, in that order.
-        const int kCounterSlots = 112120;
+        // [112500-112511] skelkeycount / gigvenues / masterplanternotice / horsefriendcount (SkillCounters.cs, docs/12161; block 112500-112529): would / fixed / errors each, in that order.
+        const int kCounterSlots = 112530;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2864,6 +2866,10 @@ namespace Ts3Fixes
                 case "futuretub": return Instantiator.kFuturetub;  // EmptyRows.cs (docs/12180): Sims bathe in the Into the Future bathtub by themselves, and a bath there fills Hygiene while it runs, ON (EA bug fix)
                 case "holoforum": return Instantiator.kHoloforum;  // EmptyRows.cs (docs/12180): the inappropriate forum post at the holo computer has the adverts it has at the normal computer, ON (EA bug fix)
                 case "teddyauto": return Instantiator.kTeddyauto;  // EmptyRows.cs (docs/12180): children and toddlers may pick Play With at the teddy bear by themselves, off
+                case "skelkeycount": return Instantiator.kSkelkeycount;  // SkillCounters.cs (docs/12161): skeleton keys used survive a trip and the library, ON (EA bug fix)
+                case "gigvenues": return Instantiator.kGigvenues;  // SkillCounters.cs (docs/12161): a band gig played counts as a venue for the instrument each member played, ON (EA's text)
+                case "masterplanternotice": return Instantiator.kMasterplanternotice;  // SkillCounters.cs (docs/12161): Master Planter is announced when the last kind is planted, ON (EA bug fix)
+                case "horsefriendcount": return Instantiator.kHorsefriendcount;  // SkillCounters.cs (docs/12161): Horse Friend counts best friends made before the Riding skill, too, ON (EA's text)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

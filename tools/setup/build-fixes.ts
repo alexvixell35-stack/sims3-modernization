@@ -70,6 +70,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFuturetub value="True" />
     <kHoloforum value="True" />
     <kTeddyauto value="False" />
+    <kSkelkeycount value="True" />
+    <kGigvenues value="True" />
+    <kMasterplanternotice value="True" />
+    <kHorsefriendcount value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
