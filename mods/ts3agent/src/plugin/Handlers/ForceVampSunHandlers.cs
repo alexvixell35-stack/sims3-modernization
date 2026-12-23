@@ -60,7 +60,7 @@ namespace Ts3Agent
         static int[] sVsuBase;
         static ulong sVsuKeep;   // altarexitwait: the Sim of the last arm; an id that is not in this world is just not found
         static bool sVsuHeld;    // his autonomy is off
-        static int sVsuOrders;
+        static int sVsuOrders, sVsuBack;
 
         static int[] VsuCounters()
         {
@@ -70,14 +70,14 @@ namespace Ts3Agent
         }
 
         // A living NPC adult without any occult, on a lot; with a home that has a front door when it is needed.
-        static Sim VsuPick(bool home)
+        static Sim VsuPick(bool home, bool stands)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
                     && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.Service == null
                     && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
                     && !s.HasTrait(TraitNames.AbsentMinded) && !s.HasTrait(TraitNames.Daredevil) && !s.HasTrait(TraitNames.Insane) && !s.HasTrait(TraitNames.ImmuneToHeat)
-                    && !s.BuffManager.HasAnyElement(BuffNames.TooMuchSun, BuffNames.Sparkly) && (!home || (s.LotHome != null && s.LotHome.FindFrontDoor() != null))) return s;
+                    && !s.BuffManager.HasAnyElement(BuffNames.TooMuchSun, BuffNames.Sparkly) && (!stands || (s.RabbitHoleCurrent == null && s.Posture is Sim.StandingPosture)) && (!home || (s.LotHome != null && s.LotHome.FindFrontDoor() != null))) return s;
             return null;
         }
 
@@ -112,7 +112,7 @@ namespace Ts3Agent
                 if (part == 3 && sVsuKeep != 0)
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                         if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.SimDescriptionId == sVsuKeep && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None) sVsuSim = s;
-                if (sVsuSim == null) sVsuSim = VsuPick(part == 0);
+                if (sVsuSim == null) sVsuSim = VsuPick(part == 0, part == 3);
                 if (sVsuSim == null) throw new McpException(sw + "_force: no fitting adult NPC");
                 sVsuPos = sVsuSim.Position; sVsuFwd = sVsuSim.ForwardVector;
                 sVsuSim.InteractionQueue.CancelAllInteractions();
@@ -155,11 +155,22 @@ namespace Ts3Agent
                 if (now == null)
                 {
                     InteractionDefinition d = (InteractionDefinition)VsuField(sleep, "Singleton").GetValue(null);
-                    r["queued"] = sVsuSim.InteractionQueue.AddNext(d.CreateInstance(sVsuAltar, sVsuSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    if (sVsuSim.LotCurrent != sVsuAltar.LotCurrent || (sVsuSim.Position - sVsuAltar.Position).Length() > 6f)  // our number: he left (580 m in the run of 12-23)
+                    {
+                        if (!VsuPut(sVsuSim, sVsuAltar.Position)) throw new McpException(sw + "_force: no spot next to the altar bed");
+                        sVsuSim.GreetSimOnLot(sVsuAltar.LotCurrent);
+                        sVsuBack++;
+                    }
+                    InteractionInstance go = d.CreateInstance(sVsuAltar, sVsuSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    InteractionInstanceParameters gp = go.GetInteractionParameters();
+                    GreyedOutTooltipCallback gt = null;
+                    InteractionTestResult gw = go.InteractionDefinition.Test(ref gp, ref gt);
+                    r["refused"] = InteractionDefinitionUtilities.IsPass(gw) ? null : gw.ToString();
+                    r["queued"] = sVsuSim.InteractionQueue.AddNext(go);
                     sVsuOrders++;
                 }
                 else if (!there) sVsuSim.InteractionQueue.CancelAllInteractions();
-                r["orders"] = sVsuOrders; r["from bed"] = Util.Round((sVsuSim.Position - sVsuAltar.Position).Length());
+                r["orders"] = sVsuOrders; r["put back"] = sVsuBack; r["vampire"] = sVsuSim.SimDescription.IsVampire; r["from bed"] = Util.Round((sVsuSim.Position - sVsuAltar.Position).Length());
                 return r;
             }
             if (op == "trigger")
@@ -318,7 +329,7 @@ namespace Ts3Agent
                 }
                 else if (sVsuSim.Position != sVsuPos) { sVsuSim.SetPosition(sVsuPos); sVsuSim.SetForward(sVsuFwd); }
             }
-            sVsuHeld = false; sVsuOrders = 0; sVsuSim = null; sVsuAltar = null; sVsuChairs = null; sVsuChairPos = null; sVsuDone = false; sVsuBroken = false; sVsuOk = false; sVsuDetail = null; sVsuBase = null;
+            sVsuHeld = false; sVsuOrders = 0; sVsuBack = 0; sVsuSim = null; sVsuAltar = null; sVsuChairs = null; sVsuChairPos = null; sVsuDone = false; sVsuBroken = false; sVsuOk = false; sVsuDetail = null; sVsuBase = null;
         }
     }
 }
