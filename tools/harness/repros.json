@@ -270679,6 +270679,166 @@
     ]
   },
   {
+    "id": "leafduecache-force",
+    "bug": "SeasonsManager.TreeManager.DropLeaves walks every lot on every Seasons update tick to compare NextLeavesUpdateTime with now, though each lot is due only every 10-12 sim-hours (docs/129: ~3 ms per real second)",
+    "fix": "ts3fixes: leafduecache (default ON), docs/4704",
+    "save": "Baseline-BP",
+    "note": "No setup needed beyond a live world with Seasons: the check calls the live TreeManager.DropLeaves three times at one sim time; after the first, nothing can be due, so the on arm skips the next two and the off arm counts them as would. The check also counts any lot due at that time after the calls (41844, must stay 0: proves no skipped tick missed work).",
+    "expect": "off: 'verdict: BROKEN' (would 41841 up by 2+). on: 'verdict: FIXED' (skipped 41840 up by 2+), due on skip 0, errors 41842 = 0.",
+    "switches": [
+      "leafduecache"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leafduecache": false
+        },
+        "mustMatch": "\"leafduecache\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leafduecache": true
+        },
+        "mustMatch": "\"leafduecache\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "leafduecache": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"leafduecache\":false": {
+        "match": [
+          "{\"leafduecache\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"leafduecache\":true}",
+          "{\"leafduecachex\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "leafduecache force (switch off): 112 lots, 3 ticks at one sim time; skipped +0, would +3, walks +0, due on skip 0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "leafduecache force (switch on): 112 lots, 3 ticks at one sim time; skipped +0, would +3, walks +0, due on skip 0, errors +0; verdict: BROKEN",
+          "leafduecache force (switch off): 112 lots, 3 ticks at one sim time; skipped +0, would +3, walks +0, due on skip 0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "leafduecache result (switch off): would 41841=40, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0"
+        ],
+        "noMatch": [
+          "leafduecache result (switch on): would 41841=40, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0",
+          "leafduecache result (switch off): would 41841=0, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0"
+        ]
+      },
+      "\"leafduecache\":true": {
+        "match": [
+          "{\"leafduecache\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"leafduecache\":false}",
+          "{\"leafduecachex\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "leafduecache force (switch on): 112 lots, 3 ticks at one sim time; skipped +3, would +0, walks +0, due on skip 0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "leafduecache force (switch off): 112 lots, 3 ticks at one sim time; skipped +3, would +0, walks +0, due on skip 0, errors +0; verdict: FIXED",
+          "leafduecache force (switch on): 112 lots, 3 ticks at one sim time; skipped +3, would +0, walks +0, due on skip 0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "leafduecache result (switch on): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=0"
+        ],
+        "noMatch": [
+          "leafduecache result (switch off): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=0",
+          "leafduecache result (switch on): would 41841=0, fixed 41840=0, walks 41843=2, due on skip 41844=0, errors 41842=0",
+          "leafduecache result (switch on): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,165 +274023,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "leafduecache-force",
-    "bug": "SeasonsManager.TreeManager.DropLeaves walks every lot on every Seasons update tick to compare NextLeavesUpdateTime with now, though each lot is due only every 10-12 sim-hours (docs/129: ~3 ms per real second)",
-    "fix": "ts3fixes: leafduecache (default ON), docs/4704",
-    "save": "Baseline-BP",
-    "note": "No setup needed beyond a live world with Seasons: the check calls the live TreeManager.DropLeaves three times at one sim time; after the first, nothing can be due, so the on arm skips the next two and the off arm counts them as would. The check also counts any lot due at that time after the calls (41844, must stay 0: proves no skipped tick missed work).",
-    "expect": "off: 'verdict: BROKEN' (would 41841 up by 2+). on: 'verdict: FIXED' (skipped 41840 up by 2+), due on skip 0, errors 41842 = 0.",
-    "switches": [
-      "leafduecache"
-    ],
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "popups answered (speed none: never touches the clock)"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "leafduecache": false
-        },
-        "mustMatch": "\"leafduecache\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: forced case"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "leafduecache": true
-        },
-        "mustMatch": "\"leafduecache\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: forced case"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LeafDueCacheCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "leafduecache": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\"leafduecache\":false": {
-        "match": [
-          "{\"leafduecache\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"leafduecache\":true}",
-          "{\"leafduecachex\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "leafduecache force (switch off): 112 lots, 3 ticks at one sim time; skipped +0, would +3, walks +0, due on skip 0, errors +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "leafduecache force (switch on): 112 lots, 3 ticks at one sim time; skipped +0, would +3, walks +0, due on skip 0, errors +0; verdict: BROKEN",
-          "leafduecache force (switch off): 112 lots, 3 ticks at one sim time; skipped +0, would +3, walks +0, due on skip 0, errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "leafduecache result (switch off): would 41841=40, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0"
-        ],
-        "noMatch": [
-          "leafduecache result (switch on): would 41841=40, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0",
-          "leafduecache result (switch off): would 41841=0, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0"
-        ]
-      },
-      "\"leafduecache\":true": {
-        "match": [
-          "{\"leafduecache\":true,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"leafduecache\":false}",
-          "{\"leafduecachex\":true}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "leafduecache force (switch on): 112 lots, 3 ticks at one sim time; skipped +3, would +0, walks +0, due on skip 0, errors +0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "leafduecache force (switch off): 112 lots, 3 ticks at one sim time; skipped +3, would +0, walks +0, due on skip 0, errors +0; verdict: FIXED",
-          "leafduecache force (switch on): 112 lots, 3 ticks at one sim time; skipped +3, would +0, walks +0, due on skip 0, errors +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "leafduecache result (switch on): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=0"
-        ],
-        "noMatch": [
-          "leafduecache result (switch off): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=0",
-          "leafduecache result (switch on): would 41841=0, fixed 41840=0, walks 41843=2, due on skip 41844=0, errors 41842=0",
-          "leafduecache result (switch on): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=3"
-        ]
-      }
-    }
   }
 ]
