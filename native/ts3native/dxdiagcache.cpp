@@ -49,7 +49,7 @@ static DWORD __cdecl DdcHook(const u8* ident) {
     QueryPerformanceCounter(&t1);
     k.ddcMB = (LONG)mb;
     static const char* const kPath[] = {"", "hit", "miss, probed and written", "miss, probe or write failed (nothing cached)", "zero"};
-    Log("DxDiagCache: %s -> %lu MB (mode %d, %d device(s), sig %ls%s%ls) in %lld ms, ~%ld ms saved", kPath[k.ddcPath], mb, g_ddcMode, n, sig,
+    Log("DxDiagCache: %s -> %lu MB (mode %d, %d device(s), sig %ls%s%ls) in %lld ms, ~%ld ms saved", kPath[k.ddcPath], mb, g_ddcMode, n, sig,  // log-path: ok GPU signature and helper name
         have ? ", sidecar by " : "", have ? by : L"", (t1.QuadPart - t0.QuadPart) * 1000 / f.QuadPart, k.ddcSavedMs);
     return mb;
 }

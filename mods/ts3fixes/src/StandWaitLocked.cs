@@ -31,8 +31,8 @@ namespace Ts3Fixes
     // that may ignore privacy, door locks set by the player and every other lock (no privacy situation in the room: the
     // game's wait), a Sim already inside the room. With standwaitfix on, a pending push or cancel is answered first.
     //
-    // Scope: standwaitlocked covers Sims the player does not control; household and selected Sims need standwaitlockedhh
-    // as well (or [Experimental] HouseholdToo). Off = compare mode: counts and the standwait: line say what it would do.
+    // Scope: standwaitlocked covers every Sim, household and selected too (docs/1024; standwaitlockedhh no longer read).
+    // Off = compare mode: counts and the standwait: line say what it would do.
     // Counters 4340-4351. Check: StandWaitLockedCheck.
     public static partial class Fixes
     {
@@ -102,7 +102,7 @@ namespace Ts3Fixes
                 c[kSwlPrivacyCycles]++;
                 if (st.Privacy == 1) c[kSwlPrivacyWaits]++;
                 bool fixOn = ShortcutOn("standwaitlocked");
-                st.LockOn = fixOn && SwfInScope(sim, ShortcutOn("standwaitlockedhh"));
+                st.LockOn = fixOn;  // docs/1024: the wait ends as a route fail, no teleport, so every Sim (standwaitlockedhh unused)
                 switch (StandWaitLockedCore.Decide(kind, st.LockRun, Instantiator.kStandWaitLockedCycles, fixOn, st.LockOn, yieldDue))
                 {
                     case StandWaitLockedCore.kWould:
@@ -114,6 +114,7 @@ namespace Ts3Fixes
                     case StandWaitLockedCore.kGiveUp:
                         st.GaveUp = true; st.GaveUpCycle = st.Blocked;
                         c[kSwlGaveUp]++;
+                        BtwGiveUp(sim);  // docs/953 (BathTwin.cs): a toilet / sink / shower / bath use walks on to a free twin
                         return true;
                 }
             }
