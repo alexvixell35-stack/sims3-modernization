@@ -1,0 +1,41 @@
+# inventorybuffsweep (docs/793 §2b) sibling rule, shape A: Sim state set when an object enters a Sim's inventory or hands
+# (an ItemComp.OnAddToInventoryEvent handler, an ItemComponent.OnAddToInventory override, a pick-up / carry / hold path).
+# Plain buffs, traits, motive / decay / skill modifiers, walk styles, solo interactions, conversation topics, alarms,
+# broadcasters, VFX, situations, listeners, and fields. Each hit is a lead: pair it with its undo
+# (inventory-held-state-undo.astgrep.yml); state undone only by the remove event stays when the event is missed
+# (Inventory.RemoveDeadItems, travel, a destroy that skips the undo). Rows covered: mods/ts3fixes/src/InvBuffSweep.cs.
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/inventory-held-state-add.astgrep.yml game-copy/decompiled --json=stream
+id: held-state-set-on-add
+language: csharp
+severity: info
+message: Sim state set from an inventory-add / pick-up / carry path (find its undo; is it only in the remove handler?)
+rule:
+  kind: invocation_expression
+  regex: '\b(BuffManager\.AddElement\w*|TraitManager\.AddElement|AddHiddenElement|Motives?\.\w*(Decay|Multiplier|Modifier)\w*|SetDecay\w*|\w*MotiveModifier|SkillManager\.\w*Modifier\w*|AddSkillModifier|RequestWalkStyle|AddSoloInteraction|ActiveTopic\.AddToSim|AddEventTopic|AddAlarm\w*|VisualEffect\.Create|StartVfx|StartEffect|SetPosture|AddSituation|AddExclusive\w*|AddTemporary\w*|SetFlag\w*|EventTracker\.AddListener|Add\w*MapTag)\s*\('
+  inside:
+    stopBy: end
+    kind: method_declaration
+    regex: '^[^{(]*\b(\w*(Add|Added)To\w*I(n)?ventory\w*|HauntedAddToInventoryEvent|StopUsingHoverboard|\w*Pick(ed)?Up\w*|\w*Carry\w*|\w*Hold\w*|OnParented\w*)\s*\('
+---
+id: held-broadcaster-on-add
+language: csharp
+severity: info
+message: a broadcaster created from an inventory-add / pick-up path
+rule:
+  kind: object_creation_expression
+  regex: '^new\s+\w*Broadcaster\b'
+  inside:
+    stopBy: end
+    kind: method_declaration
+    regex: '^[^{(]*\b(\w*(Add|Added)To\w*I(n)?ventory\w*|HauntedAddToInventoryEvent|StopUsingHoverboard|\w*Pick(ed)?Up\w*|\w*Carry\w*|\w*Hold\w*|OnParented\w*)\s*\('
+---
+id: held-flag-set-on-add
+language: csharp
+severity: info
+message: a field set from an inventory-add path (does only the remove path clear it?)
+rule:
+  kind: assignment_expression
+  inside:
+    stopBy: end
+    kind: method_declaration
+    regex: '^[^{(]*\b(\w*(Add|Added)To\w*I(n)?ventory\w*|HauntedAddToInventoryEvent|StopUsingHoverboard)\s*\('

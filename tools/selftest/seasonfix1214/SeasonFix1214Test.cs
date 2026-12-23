@@ -134,6 +134,21 @@ static class SeasonFix1214Test
         Check(SeasonFix1214Core.VacSecond(num, routed) == 4 && routed + SeasonFix1214Core.VacSecond(num, routed) == num, "fix: 4 more, 6 routed");
         Check(SeasonFix1214Core.VacSecond(6, 0) == 6, "no sick NPC: the whole request, as EA");
         Check(SeasonFix1214Core.VacSecond(3, 5) == 0, "more routed than asked: 0, never negative");
+        // the scoped route hook: which call of BringRandomSimsToSession it cuts, simulated as EA's method calls it
+        Check(SeasonFix1214Core.VacPass(true, true, false) == 1, "the session's sick pass: recorded, count kept");
+        Check(SeasonFix1214Core.VacPass(true, false, true) == 2, "the session's any-NPC pass: count cut");
+        Check(SeasonFix1214Core.VacPass(false, true, false) == 0 && SeasonFix1214Core.VacPass(false, false, true) == 0, "another session's test: EA's call");
+        Check(SeasonFix1214Core.VacPass(true, false, false) == 0, "another method of the session: EA's call");
+        int[] asked = new int[2]; int calls = 0, recorded = 0;
+        int[] routes = new int[] { 2, 4 };  // the sick pass routes 2 of 6; the any-NPC pass routes what it is asked
+        int[] passes = new int[] { SeasonFix1214Core.VacPass(true, true, false), SeasonFix1214Core.VacPass(true, false, true) };
+        for (int i = 0; i < 2; i++)
+        {
+            int n = passes[i] == 2 ? SeasonFix1214Core.VacSecond(6, recorded) : 6;
+            asked[calls++] = n;
+            if (passes[i] == 1) recorded = routes[i] < n ? routes[i] : n;
+        }
+        Check(asked[0] == 6 && asked[1] == 4 && recorded + asked[1] == 6, "simulated: sick pass asks 6, routes 2; any-NPC pass asks 4; 6 places filled");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;

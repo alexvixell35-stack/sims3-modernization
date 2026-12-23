@@ -69,7 +69,7 @@ namespace Ts3Fixes
 
         static int SnrDecide(string sw, Sim sim, bool kind, bool speciesOk)
         {
-            return StairNearCore.Decide(kind, speciesOk, IsPlayerSim(sim), ShortcutOn(sw), ShortcutOn(sw + "hh"));
+            return StairNearCore.Decide(kind, speciesOk, sw == "stairreset" && IsPlayerSim(sim), ShortcutOn(sw), ShortcutOn(sw + "hh"));  // docs/1024: stairreset relocates, so it keeps the exemption
         }
 
         static void SnrLine(string text)

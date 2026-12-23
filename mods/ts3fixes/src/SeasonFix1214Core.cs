@@ -98,5 +98,19 @@ namespace Ts3Fixes
             int rest = num - routed;
             return rest < 0 ? 0 : rest;
         }
+
+        // The Lot.RouteRandomNPCSimsHere call seen while a session's BringRandomSimsToSession runs: 1 = its sick pass,
+        // 2 = its any-NPC pass (the one whose count the fix cuts), 0 = a call with another situation's or method's test.
+        public static int VacPass(bool sameSession, bool sickTest, bool anyTest)
+        {
+            if (!sameSession) return 0;
+            if (sickTest) return 1;
+            return anyTest ? 2 : 0;
+        }
     }
 }
+// mutant: ["the second pass asks for num again (EA)", "int rest = num - routed;", "int rest = num;"]
+// mutant: ["the rest can go negative", "return rest < 0 ? 0 : rest;", "return rest;"]
+// mutant: ["another session's route call is cut", "if (!sameSession) return 0;", ""]
+// mutant: ["any other test counts as the any-NPC pass", "return anyTest ? 2 : 0;", "return 2;"]
+// mutant: ["the sick pass's count is cut", "if (sickTest) return 1;", "if (sickTest) return 2;"]

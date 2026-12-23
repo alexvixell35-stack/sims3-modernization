@@ -9,7 +9,7 @@ Switches, one pair per fix: `kissboothpay`, `lovetesteroccult`, `giftodds` (defa
 routes NPCs, by EA's own test). The base switch never acts when a household, selected or unknown-scope Sim is
 involved; the `hh` switch widens it to them (each is an EA bug and the fix keeps EA's own path). Code:
 `mods/ts3fixes/src/SeasonFix1214.cs`, rules in `SeasonFix1214Core.cs`, self-check `tools/selftest/seasonfix1214`
-(86 rows), repro `seasonfix1214-check`, status op `SeasonFix1214Check`. Counters 23160-23184 (would / fixed / errors per fix), nothing saved, no save format change.
+(91 rows), repro `seasonfix1214-check`, status op `SeasonFix1214Check`. Counters 23160-23184 (would / fixed / errors per fix), nothing saved, no save format change.
 
 Paths below are in the decompiled core (`sys/` = Sims3GameplaySystems, `obj/` = Sims3GameplayObjects). Tuning values are
 the shipped XML unless marked "code default".
@@ -160,14 +160,24 @@ the shipped XML unless marked "code default".
   `num2 = RouteRandomNPCSimsHere(num, BringRandomSickSimTest)` (Germy NPCs first), then `if (num2 != num)
   RouteRandomNPCSimsHere(num, BringRandomSimTest)`: num more, not `num - num2`. Six places and two sick NPCs send eight.
   The arrivals past the cap are not let in (`OnEnterBroadcaster`, `:96`): they travel for nothing **[inferred]**.
-- Fix: EA's body (copied, the three private members bound by reflection) with the second count `num - num2`. Off:
-  EA's method.
+- Fix: EA's method runs; nothing of its body is carried. While it runs (switch on), a scoped hook on
+  `Lot.RouteRandomNPCSimsHere(int, RouteRandomNPCSimsToLotTest, Callback)` tells the two passes apart by the test
+  delegate (target the same session, method `BringRandomSickSimTest` or `BringRandomSimTest`): it records what the sick
+  pass routed and asks the any-NPC pass for `num - num2` (`SeasonFix1214Core.VacPass`, `VacSecond`). Calls from other
+  situations, other methods and calls outside the session's method are EA's. Off: EA's method, and the route hook
+  passes every call through unchanged.
+- Fact request R7-VAC (no decompiling; answer from the game): (1) the exact signature of `Lot.RouteRandomNPCSimsHere`
+  (`int (int, Lot.RouteRandomNPCSimsToLotTest, Callback)`), whether it is virtual or overridden (a `RabbitHole` method
+  of the same name exists, docs/356) and whether it yields; (2) that `BringRandomSimsToSession` passes delegates bound
+  to the session itself (`Target` is the situation, `Method.Name` the test's name), as the scoped hook assumes; (3)
+  whether its return value is the number of NPCs routed. Why: if (2) fails the hook never matches and the fix is a
+  no-op (`vaccinationfill=0`); if (1) fails the swap refuses (`hooks=10/11`). Neither breaks EA's behaviour.
 - Scope: `BringRandomSimTest` takes NPCs only (`!sim.IsNPC` refused); no `hh` switch. The vaccinator may be a player
   doctor; the session then gets the number it asked for.
 
 ## 8. Checks
 
-- `node tools/selftest/seasonfix1214/run.ts`: 86 rows (household gate, each rule, EA's code as mutants, the share table).
+- `node tools/selftest/seasonfix1214/run.ts`: 91 rows (household gate, each rule, EA's code as mutants, the share table).
 - Repro `seasonfix1214-check`: switches off, `SeasonFix1214Check status`, all on, `status`, defaults, `status`.
 - Forced repros (2026-12-21): `<switch>-force` for kissboothpay, lovetesteroccult, giftodds, giftpileempty, snowdayoff
   (the flag-clear half), snowballhitchance and insideoutsidespam; queue `tools/harness/queues/force-pr1119-1221.json`.
@@ -175,13 +185,13 @@ the shipped XML unless marked "code default".
   show `verdict: BROKEN` and a would counter, the on arm `verdict: FIXED` and a fixed counter. `SeasonFix1214Check result
   <switch>` writes one line per fix to ts3native.log. vaccinationfill has no forced job: it needs a running vaccination
   session, so it shows only in normal play (`vaccinationfill_would` / `_fixed`). Built from code, not yet run in game.
-  Expected `hooks=10/10 errors=0 not-found=none`.
+  Expected `hooks=11/11 errors=0 not-found=none`.
 - `SeasonFix1214Check status`: per fix, how often it acted this session.
 
 ## 9. Still inferred
 
 - The in-game effect of every fix: nothing was run in game.
-- That each hook goes in (`hooks=10/10`): the targets resolve at build time, the swap runs in game.
+- That each hook goes in (`hooks=11/11`): the targets resolve at build time, the swap runs in game.
 - §3b: what the exception in `GetGift.Cleanup` does to the Sim.
 - §4: that the player's "bus on a snow day" was the next-morning stale flag.
 - §6: the allergy rate in play (the roll count is the self-check's model).
