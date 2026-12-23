@@ -270679,6 +270679,178 @@
     ]
   },
   {
+    "id": "rhjobnext-force",
+    "bug": "Occupation.InitializeBaseJobCreationSpec, RabbitHole and RabbitHoleLot destinations: after the shuffle, the first valid rabbit hole is taken; when the household already has a job on its lot the loop breaks and no job is made, although other valid rabbit holes exist (docs/4810)",
+    "fix": "ts3fixes RhJobNext.cs (switch rhjobnext, tuning kRhJobNext, default on), chained in combojob's ComboJobHook: when EA's body gave no job, the same lists, shuffle and tests run again and a worked rabbit hole is passed over; counters 42500 would, 42501 fixed, 42502 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Pure-check repro (a forced repro is not possible: it needs an active-career Sim of the household with a set-up job at one rabbit hole and EA's random job alarm to draw that rabbit hole first). Fixes.RhJobNextCheck(\"probe\") runs the scan the live pass uses (RjnScan) on the world's rabbit holes, one per lot, all valid, the first one worked by the household: EA's rule (next = false) gives no job, the fixed rule the second lot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm rhjobnext_would (42500) +1; on arm rhjobnext_fixed (42501) +1.",
+    "switches": [
+      "rhjobnext"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhjobnext": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off",
+        "mustMatch": "\"rhjobnext\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: pure check on constructed state (the world's rabbit holes, the first one worked by the household): EA result and fixed result",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhjobnext": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"rhjobnext\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: pure check on constructed state (the world's rabbit holes, the first one worked by the household): EA result and fixed result",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhjobnext": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rhjobnext": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"rhjobnext\":false": {
+        "match": [
+          "{\"rhjobnext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rhjobnext\":true,\"x\":false}"
+        ]
+      },
+      "\"rhjobnext\":true": {
+        "match": [
+          "{\"rhjobnext\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"rhjobnext\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"rhjobnext probe (switch off): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"rhjobnext probe (switch on): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: FIXED\"",
+          "\"rhjobnext probe (switch off): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"rhjobnext probe (switch on): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"rhjobnext probe (switch off): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: BROKEN\"",
+          "\"rhjobnext probe (switch on): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0",
+          "\"rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0\""
+        ],
+        "noMatch": [
+          "rhjobnext result (switch off): would 42500=0, fixed 42501=0, errors 42502=0, piece 42503=0",
+          "rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0",
+          "\"rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0\""
+        ],
+        "noMatch": [
+          "rhjobnext result (switch on): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0",
+          "rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=1, piece 42503=0",
+          "rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,177 +274035,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "rhjobnext-force",
-    "bug": "Occupation.InitializeBaseJobCreationSpec, RabbitHole and RabbitHoleLot destinations: after the shuffle, the first valid rabbit hole is taken; when the household already has a job on its lot the loop breaks and no job is made, although other valid rabbit holes exist (docs/4810)",
-    "fix": "ts3fixes RhJobNext.cs (switch rhjobnext, tuning kRhJobNext, default on), chained in combojob's ComboJobHook: when EA's body gave no job, the same lists, shuffle and tests run again and a worked rabbit hole is passed over; counters 42500 would, 42501 fixed, 42502 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Pure-check repro (a forced repro is not possible: it needs an active-career Sim of the household with a set-up job at one rabbit hole and EA's random job alarm to draw that rabbit hole first). Fixes.RhJobNextCheck(\"probe\") runs the scan the live pass uses (RjnScan) on the world's rabbit holes, one per lot, all valid, the first one worked by the household: EA's rule (next = false) gives no job, the fixed rule the second lot. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm rhjobnext_would (42500) +1; on arm rhjobnext_fixed (42501) +1.",
-    "switches": [
-      "rhjobnext"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "waitS": 5,
-        "note": "household still, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rhjobnext": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off",
-        "mustMatch": "\"rhjobnext\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: pure check on constructed state (the world's rabbit holes, the first one worked by the household): EA result and fixed result",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rhjobnext": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"rhjobnext\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
-          "args": [
-            "probe"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: pure check on constructed state (the world's rabbit holes, the first one worked by the household): EA result and fixed result",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RhJobNextCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rhjobnext": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "rhjobnext": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"rhjobnext\":false": {
-        "match": [
-          "{\"rhjobnext\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"rhjobnext\":true,\"x\":false}"
-        ]
-      },
-      "\"rhjobnext\":true": {
-        "match": [
-          "{\"rhjobnext\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"rhjobnext\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "\"rhjobnext probe (switch off): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: BROKEN\""
-        ],
-        "noMatch": [
-          "\"rhjobnext probe (switch on): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: FIXED\"",
-          "\"rhjobnext probe (switch off): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: UNEXPECTED\""
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "\"rhjobnext probe (switch on): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: FIXED\""
-        ],
-        "noMatch": [
-          "\"rhjobnext probe (switch off): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: BROKEN\"",
-          "\"rhjobnext probe (switch on): 5 rabbit-hole lots, the household works the first; EA pick none (no job), fixed pick CityHall; verdict: UNEXPECTED\""
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0",
-          "\"rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0\""
-        ],
-        "noMatch": [
-          "rhjobnext result (switch off): would 42500=0, fixed 42501=0, errors 42502=0, piece 42503=0",
-          "rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0",
-          "\"rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=0, piece 42503=0\""
-        ],
-        "noMatch": [
-          "rhjobnext result (switch on): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0",
-          "rhjobnext result (switch on): would 42500=1, fixed 42501=2, errors 42502=1, piece 42503=0",
-          "rhjobnext result (switch off): would 42500=1, fixed 42501=0, errors 42502=0, piece 42503=0"
-        ]
-      }
-    }
   }
 ]
