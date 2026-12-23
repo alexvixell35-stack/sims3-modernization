@@ -57,6 +57,7 @@ namespace Ts3Agent
         static Sim sFgnqSim, sFgnqKeeper;
         static HauntedGnome sFgnqGnome;
         static bool sFgnqTrait, sFgnqBug;
+        static readonly List<TraitNames> sFgnqOut = new List<TraitNames>();  // traits taken out for Coward, put back by undo
         static int sFgnqThrown;
         static string sFgnqWhat;
         // ghostsleep: a second broadcaster like the ghost's own, which only counts
@@ -198,6 +199,30 @@ namespace Ts3Agent
             return r;
         }
 
+        // Makes room for Coward: traits that exclude it go, then one more when all places are taken.
+        static void FgnqRoom(Sim s)
+        {
+            TraitManager t = s.TraitManager;
+            Trait x;
+            while (t.IsConflictingTrait(TraitNames.Coward, out x) && FgnqTake(t, x)) { }
+            while (t.TraitsMaxed())
+            {
+                x = null;
+                foreach (Trait y in t.List) if (y.IsVisible && !y.IsReward) x = y;
+                if (x == null || !FgnqTake(t, x)) break;
+            }
+        }
+
+        static bool FgnqTake(TraitManager t, Trait x)
+        {
+            if (!x.IsVisible || x.IsReward) return false;  // the game's own, not to be given back like the others
+            TraitNames n = x.Guid;
+            t.RemoveElement(n);
+            if (t.HasElement(n)) return false;
+            sFgnqOut.Add(n);
+            return true;
+        }
+
         static void FgnqSetup(int part, Dictionary<string, object> r)
         {
             string sw = kFgnqSwitch[part];
@@ -217,7 +242,15 @@ namespace Ts3Agent
                     FgnqGhost(sFgnqSim.Position);
                     if (!GlobalFunctions.PlaceAtGoodLocation(sFgnqKeeper, new World.FindGoodLocationParams(sFgnqSim.Position), false)) throw new McpException("no place for the protector");
                     sFgnqTrait = !sFgnqSim.HasTrait(TraitNames.Coward);
-                    if (sFgnqTrait && !sFgnqSim.TraitManager.AddElement(TraitNames.Coward)) throw new McpException("the test Sim cannot be a Coward");
+                    if (sFgnqTrait)
+                    {
+                        FgnqRoom(sFgnqSim);
+                        if (!sFgnqSim.TraitManager.AddElement(TraitNames.Coward))
+                        {
+                            Trait x;
+                            throw new McpException("the test Sim cannot be a Coward: excluded by another trait " + sFgnqSim.TraitManager.IsConflictingTrait(TraitNames.Coward, out x) + ", all places taken " + sFgnqSim.TraitManager.TraitsMaxed() + ", taken out " + sFgnqOut.Count);
+                        }
+                    }
                     sFgnqSim.BuffManager.RemoveElement(BuffNames.Scared);
                     sFgnqSim.BuffManager.AddElement(BuffNames.SomeoneToWatchOverMe, Origin.None);
                     sFgnqKeeper.BuffManager.AddElement(BuffNames.PromiseToProtect, Origin.None);
@@ -316,6 +349,7 @@ namespace Ts3Agent
             {
                 sFgnqSim.BuffManager.RemoveElement(BuffNames.SomeoneToWatchOverMe);
                 if (sFgnqTrait) sFgnqSim.TraitManager.RemoveElement(TraitNames.Coward);
+                foreach (TraitNames n in sFgnqOut) sFgnqSim.TraitManager.AddElement(n);
             }
             if (sFgnqKeeper != null && !sFgnqKeeper.HasBeenDestroyed) sFgnqKeeper.BuffManager.RemoveElement(BuffNames.PromiseToProtect);
             for (Urnstone u = FgnqFind(); u != null; u = FgnqFind())
@@ -328,6 +362,7 @@ namespace Ts3Agent
                 if (!u.HasBeenDestroyed) break;
             }
             if (sFgnqGnome != null && !sFgnqGnome.HasBeenDestroyed) sFgnqGnome.Destroy();
+            sFgnqOut.Clear();
             sFgnqStone = null; sFgnqSim = null; sFgnqKeeper = null; sFgnqGnome = null; sFgnqTrait = false; sFgnqBug = false; sFgnqThrown = 0; sFgnqWhat = null;
             sFgnqSet = false; sFgnqBase = null;
         }
