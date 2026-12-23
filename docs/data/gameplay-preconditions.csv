@@ -679,3 +679,7 @@ yardhost_force,ForceLabStarsHandlers,Live,none (test setup: marks an NPC outside
 birthleftfollower_force,ForceBirthsHandlers,Live,"none: a woman nobody plays is made pregnant and has the baby in the hospital, babies are taken away again (docs/12282 repro)",stress,"a hospital and two adults nobody plays",handler,none
 pregdadback_force,ForceBirthsHandlers,Live,"none: a woman nobody plays is made pregnant and the father is cleared (docs/12282 repro); op census only reads",stress,"two adults nobody plays",handler,none
 trasheatcancel_force,ForceBirthsHandlers,Live,"none: a pile of rubbish is placed and EA's order to eat is given and stopped (docs/12282 repro)",stress,"a cat or dog nobody plays (Pets)",handler,none
+petbathaway_force,ForceSmallLeadsHandlers,Live,none: EA's test of the order to bathe a cat is read away from home (docs/12283 repro),stress,,handler,none
+npcmoveinbusy_force,ForceSmallLeadsHandlers,Live,none: an NPC asks the active Sim to move in while the flag of a running move is set (docs/12283 repro),stress,,handler,none
+couponorphan_force,ForceSmallLeadsHandlers,Live,none: EA's order to clip a coupon is started for a newspaper that is not there (docs/12283 repro),stress,,handler,none
+harplasers_force,ForceSmallLeadsHandlers,Live,none: a serenade at the laser harp is cleaned up before it began (docs/12283 repro),stress,,handler,none

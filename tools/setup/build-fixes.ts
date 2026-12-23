@@ -349,6 +349,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBirthleftfollower value="True" />
     <kPregdadback value="True" />
     <kTrasheatcancel value="True" />
+    <kPetbathaway value="True" />
+    <kNpcmoveinbusy value="True" />
+    <kCouponorphan value="True" />
+    <kHarplasers value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -356643,5 +356643,837 @@
         ]
       }
     }
+  },
+  {
+    "id": "petbathaway-force",
+    "bug": "PushBathOnSmallPet.HasTubInLot asks for a tub at the Sim's home, the order looks for one where they stand (docs/12283)",
+    "fix": "ts3fixes SmallLeads.cs: petbathaway (default on, EA bug fix), docs/12283",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim is in the park with his cat, the bathtub is at home. Bathe is offered on the cat, and nothing happens. EA's own test of the order is read for an NPC and a cat made for the test; nobody is bathed. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116123 up). on: 'verdict: FIXED' (fixed 116124 up). errors 116125 = 0.",
+    "switches": [
+      "petbathaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbathaway": false
+        },
+        "mustMatch": "\"petbathaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC away from home with a cat, the bathtub at his home"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's test of the order Bathe is read"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetbathawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbathaway": true
+        },
+        "mustMatch": "\"petbathaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC away from home with a cat, the bathtub at his home"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's test of the order Bathe is read"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetbathawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petbathaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petbathaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petbathaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petbathaway force (switch off): cat away from home, bathtub only at home: Bathe is offered True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petbathaway force (switch on): cat away from home, bathtub only at home: Bathe is offered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petbathaway force (switch off): cat away from home, bathtub only at home: Bathe is offered True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petbathaway force (switch on): cat away from home, bathtub only at home: Bathe is offered False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petbathaway force (switch off): cat away from home, bathtub only at home: Bathe is offered True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petbathaway force (switch on): cat away from home, bathtub only at home: Bathe is offered False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petbathaway\":false": {
+        "match": [
+          "{\"petbathaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petbathaway\":true}"
+        ]
+      },
+      "\"petbathaway\":true": {
+        "match": [
+          "{\"petbathaway\":true}"
+        ],
+        "noMatch": [
+          "{\"petbathaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petbathaway result (switch off): would 116123=1, fixed 116124=0, errors 116125=0"
+        ],
+        "noMatch": [
+          "petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=0",
+          "petbathaway result (switch off): would 116123=0, fixed 116124=0, errors 116125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=0"
+        ],
+        "noMatch": [
+          "petbathaway result (switch off): would 116123=1, fixed 116124=0, errors 116125=0",
+          "petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=2",
+          "petbathaway result (switch on): would 116123=1, fixed 116124=0, errors 116125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcmoveinbusy-force",
+    "bug": "NPCAskToMoveIn.Run opens no window after a yes while a move is under way, and books a refusal because the households still differ (docs/12283)",
+    "fix": "ts3fixes SmallLeads.cs: npcmoveinbusy (default on, EA bug fix), docs/12283",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a move begins while a neighbour walks over to ask whether he may move in. The player says yes, no window comes, and the neighbour likes him less. A real NPC asks the active Sim; the move is only EA's flag, set while the question is open and taken back afterwards. The waits of 6 and 8 s are guesses. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116126 up). on: 'verdict: FIXED' (fixed 116127 up). errors 116128 = 0.",
+    "switches": [
+      "npcmoveinbusy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcmoveinbusy": false
+        },
+        "mustMatch": "\"npcmoveinbusy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: no move is under way"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: an NPC asks the active Sim whether he may move in"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 8,
+        "note": "off arm: a move begins while the question is open, then yes is clicked"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcmoveinbusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcmoveinbusy": true
+        },
+        "mustMatch": "\"npcmoveinbusy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: no move is under way"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: an NPC asks the active Sim whether he may move in"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 8,
+        "note": "on arm: a move begins while the question is open, then yes is clicked"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcmoveinbusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcmoveinbusy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcmoveinbusy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcmoveinbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcmoveinbusy force (switch off): asked to move in during another move, the player says yes: counts as a no True (liking -10); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcmoveinbusy force (switch on): asked to move in during another move, the player says yes: counts as a no False (liking 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcmoveinbusy force (switch off): asked to move in during another move, the player says yes: counts as a no True (liking -10); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcmoveinbusy force (switch on): asked to move in during another move, the player says yes: counts as a no False (liking 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcmoveinbusy force (switch off): asked to move in during another move, the player says yes: counts as a no True (liking -10); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcmoveinbusy force (switch on): asked to move in during another move, the player says yes: counts as a no False (liking 0); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcmoveinbusy\":false": {
+        "match": [
+          "{\"npcmoveinbusy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcmoveinbusy\":true}"
+        ]
+      },
+      "\"npcmoveinbusy\":true": {
+        "match": [
+          "{\"npcmoveinbusy\":true}"
+        ],
+        "noMatch": [
+          "{\"npcmoveinbusy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcmoveinbusy result (switch off): would 116126=1, fixed 116127=0, errors 116128=0"
+        ],
+        "noMatch": [
+          "npcmoveinbusy result (switch on): would 116126=1, fixed 116127=1, errors 116128=0",
+          "npcmoveinbusy result (switch off): would 116126=0, fixed 116127=0, errors 116128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcmoveinbusy result (switch on): would 116126=1, fixed 116127=1, errors 116128=0"
+        ],
+        "noMatch": [
+          "npcmoveinbusy result (switch off): would 116126=1, fixed 116127=0, errors 116128=0",
+          "npcmoveinbusy result (switch on): would 116126=1, fixed 116127=1, errors 116128=2",
+          "npcmoveinbusy result (switch on): would 116126=1, fixed 116127=0, errors 116128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "couponorphan-force",
+    "bug": "ClipCoupon.Run makes the coupon before it takes up the newspaper and leaves it nowhere when that fails (docs/12283)",
+    "fix": "ts3fixes SmallLeads.cs: couponorphan (default on, EA bug fix), docs/12283",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a frugal Sim clips a coupon and does not get to his place: the newspaper keeps its coupon, the made one lies outside the map for up to three days. EA's order runs for a newspaper that is not in the inventory. The verdict comes from the counters of the hook. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116129 up). on: 'verdict: FIXED' (fixed 116130 up). errors 116131 = 0.",
+    "switches": [
+      "couponorphan"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couponorphan": false
+        },
+        "mustMatch": "\"couponorphan\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: he clips a coupon from a newspaper he does not have"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CouponorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couponorphan": true
+        },
+        "mustMatch": "\"couponorphan\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: he clips a coupon from a newspaper he does not have"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CouponorphanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couponorphan": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "couponorphan": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "couponorphan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"couponorphan force (switch off): clipping a coupon fails at the start, the newspaper still has its coupon: the made one is, left where nobody has it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"couponorphan force (switch on): clipping a coupon fails at the start, the newspaper still has its coupon: the made one is, deleted; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"couponorphan force (switch off): clipping a coupon fails at the start, the newspaper still has its coupon: the made one is, left where nobody has it; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"couponorphan force (switch on): clipping a coupon fails at the start, the newspaper still has its coupon: the made one is, deleted; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"couponorphan force (switch off): clipping a coupon fails at the start, the newspaper still has its coupon: the made one is, left where nobody has it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"couponorphan force (switch on): clipping a coupon fails at the start, the newspaper still has its coupon: the made one is, deleted; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"couponorphan\":false": {
+        "match": [
+          "{\"couponorphan\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"couponorphan\":true}"
+        ]
+      },
+      "\"couponorphan\":true": {
+        "match": [
+          "{\"couponorphan\":true}"
+        ],
+        "noMatch": [
+          "{\"couponorphan\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "couponorphan result (switch off): would 116129=1, fixed 116130=0, errors 116131=0"
+        ],
+        "noMatch": [
+          "couponorphan result (switch on): would 116129=1, fixed 116130=1, errors 116131=0",
+          "couponorphan result (switch off): would 116129=0, fixed 116130=0, errors 116131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "couponorphan result (switch on): would 116129=1, fixed 116130=1, errors 116131=0"
+        ],
+        "noMatch": [
+          "couponorphan result (switch off): would 116129=1, fixed 116130=0, errors 116131=0",
+          "couponorphan result (switch on): would 116129=1, fixed 116130=1, errors 116131=2",
+          "couponorphan result (switch on): would 116129=1, fixed 116130=0, errors 116131=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "harplasers-force",
+    "bug": "three ends of BandInstrument.Serenade.Run leave the harp without DonePlaying, the only place that puts the lasers out (docs/12283)",
+    "fix": "ts3fixes SmallLeads.cs: harplasers (default on, EA bug fix), docs/12283",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Into the Future. A Sim serenades somebody at the laser harp and the listener does not come in time: he leaves, the lasers stay on. EA's clean-up runs for a serenade made for the test, nobody plays. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116132 up). on: 'verdict: FIXED' (fixed 116133 up). errors 116134 = 0.",
+    "switches": [
+      "harplasers"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harplasers": false
+        },
+        "mustMatch": "\"harplasers\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a laser harp beside an NPC"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a serenade that had its place and its lasers is cleaned up"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarplasersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harplasers": true
+        },
+        "mustMatch": "\"harplasers\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a laser harp beside an NPC"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a serenade that had its place and its lasers is cleaned up"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HarplasersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "harplasers": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "harplasers": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "harplasers_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"harplasers force (switch off): serenade without a listener is over: lasers still on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harplasers force (switch on): serenade without a listener is over: lasers still on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"harplasers force (switch off): serenade without a listener is over: lasers still on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"harplasers force (switch on): serenade without a listener is over: lasers still on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"harplasers force (switch off): serenade without a listener is over: lasers still on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"harplasers force (switch on): serenade without a listener is over: lasers still on False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"harplasers\":false": {
+        "match": [
+          "{\"harplasers\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"harplasers\":true}"
+        ]
+      },
+      "\"harplasers\":true": {
+        "match": [
+          "{\"harplasers\":true}"
+        ],
+        "noMatch": [
+          "{\"harplasers\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "harplasers result (switch off): would 116132=1, fixed 116133=0, errors 116134=0"
+        ],
+        "noMatch": [
+          "harplasers result (switch on): would 116132=1, fixed 116133=1, errors 116134=0",
+          "harplasers result (switch off): would 116132=0, fixed 116133=0, errors 116134=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "harplasers result (switch on): would 116132=1, fixed 116133=1, errors 116134=0"
+        ],
+        "noMatch": [
+          "harplasers result (switch off): would 116132=1, fixed 116133=0, errors 116134=0",
+          "harplasers result (switch on): would 116132=1, fixed 116133=1, errors 116134=2",
+          "harplasers result (switch on): would 116132=1, fixed 116133=0, errors 116134=0"
+        ]
+      }
+    }
   }
 ]

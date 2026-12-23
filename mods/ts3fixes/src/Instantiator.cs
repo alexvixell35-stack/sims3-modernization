@@ -63,6 +63,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBirthleftfollower = true;  // ON by default (EA bug fix); birthleftfollower (docs/12282): who is not in the hospital when the baby comes gets no baby in his arms and is not pulled home
         [Tunable] public static bool kPregdadback = true;  // ON by default (EA bug fix); pregdadback (docs/12282): the father of an unborn child is known again after a move
         [Tunable] public static bool kTrasheatcancel = true;  // ON by default (EA bug fix); trasheatcancel (docs/12282): a pet stopped before it has eaten rubbish has not eaten it
+        [Tunable] public static bool kPetbathaway = true;  // ON by default (EA bug fix); petbathaway (docs/12283): Bathe on a pet asks for a tub where the pet is
+        [Tunable] public static bool kNpcmoveinbusy = true;  // ON by default (EA bug fix); npcmoveinbusy (docs/12283): a yes to an NPC who asks to move in is not booked as a no while another move runs
+        [Tunable] public static bool kCouponorphan = true;  // ON by default (EA bug fix); couponorphan (docs/12283): the coupon of a clipping that did not start is deleted
+        [Tunable] public static bool kHarplasers = true;  // ON by default (EA bug fix); harplasers (docs/12283): the lasers of the laser harp go off after a serenade that did not come about
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened
