@@ -10,9 +10,11 @@ using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.Enums;
 using Sims3.Store.Objects;
 using Sims3.UI;
 
@@ -185,7 +187,14 @@ namespace Ts3Fixes
                     stale = RpwDone(open, job.GetCurrentReportSubject() != null, offer);
                 }
                 if (!stale) return false;
-                if (ShortcutOn("reportonce")) { PatchCounters()[kRpwOnce + 1]++; return true; }
+                if (ShortcutOn("reportonce"))
+                {
+                    // a laptop from the pocket stands on the desk by now; EA marks it for the way back only when the work starts
+                    Computer.ComputerInteraction c = i as Computer.ComputerInteraction;
+                    if (c != null && c.ComputerInteractionOrigin == Computer.InteractionOrigin.Inventory) c.DoLaptopCleanup = true;
+                    PatchCounters()[kRpwOnce + 1]++;
+                    return true;
+                }
                 PatchCounters()[kRpwOnce]++;
             }
             catch (ResetException) { throw; }
@@ -273,6 +282,7 @@ namespace Ts3Fixes
                     if (!RpwGhost(current, RpwBabbles(pen, null))) continue;
                     if (!ShortcutOn("talkcastghost")) { PatchCounters()[kRpwCast]++; continue; }
                     b.Dispose();
+                    if (all.Contains(b)) all.Remove(b);  // EA takes it off the lot the playpen is on now, which can be another one
                     if (current) sRpwCastOf.SetValue(pen, null);
                     PatchCounters()[kRpwCast + 1]++;
                 }
@@ -317,11 +327,12 @@ namespace Ts3Fixes
             return null;
         }
 
+        // In the toddler's use list only between EA's StandardEntry and StandardExit: a grown-up who still waits for this toddler to be free doesn't count.
         static bool RpwPlaysWith(Sim s, Sim toddler)
         {
             InteractionInstance i = s == null || s.HasBeenDestroyed || s.InteractionQueue == null ? null : s.CurrentInteraction;
             return i != null && sRpwAdult.IsInstanceOfType(i) && sRpwChild.DeclaringType.IsInstanceOfType(i.InteractionDefinition)
-                && object.ReferenceEquals(sRpwChild.GetValue(i.InteractionDefinition), toddler);
+                && object.ReferenceEquals(sRpwChild.GetValue(i.InteractionDefinition), toddler) && toddler.IsActorUsingMe(s);
         }
 
         public class RpwPlayHook
@@ -357,15 +368,17 @@ namespace Ts3Fixes
 
         // ---- laptopmouse -------------------------------------------------------------------------------------------------
 
+        // EA's code has no way to read the shape of a laptop. Work that has begun has put the mouse out, and EA's Run never puts it back.
         public class RpwMouseHook
         {
             public bool RunHook()
             {
-                Computer pc = ((InteractionInstance)(object)this).Target as Computer;
+                Computer.UpgradeGraphics i = (Computer.UpgradeGraphics)(object)this;
+                Computer pc = i.Target;
                 bool ok = RunOrig();
                 try
                 {
-                    if (pc is ComputerLaptop && !pc.HasBeenDestroyed && pc.GetGeometryState() == "Laptop&Mouse")
+                    if (pc is ComputerLaptop && !pc.HasBeenDestroyed && i.mCurrentStateMachine != null)
                     {
                         if (ShortcutOn("laptopmouse")) { pc.SetGeometryState("LaptopOnly"); PatchCounters()[kRpwMouse + 1]++; }
                         else PatchCounters()[kRpwMouse]++;

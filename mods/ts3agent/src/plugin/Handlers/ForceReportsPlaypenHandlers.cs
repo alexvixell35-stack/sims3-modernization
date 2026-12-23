@@ -12,6 +12,7 @@ using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -120,8 +121,8 @@ namespace Ts3Agent
             if (op == "stop" && (part == 0 || part == 4 || part == 5)) { RpwfStop(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|stop|read|undo|census");
             if (sRpwfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            RpwfRead(part);
             int ws = kRpwfFirst + 3 * part;
+            RpwfRead(part, c[ws] - sRpwfBase[ws]);
             int would = c[ws] - sRpwfBase[ws], fixd = c[ws + 1] - sRpwfBase[ws + 1], err = c[ws + 2] - sRpwfBase[ws + 2];
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sRpwfBug ? "BROKEN" : fixd > 0 && would == 0 && !sRpwfBug ? "FIXED" : "NOBUG";
@@ -216,12 +217,12 @@ namespace Ts3Agent
             {
                 if (!RpwfDoes(sRpwfSims[1], "PlayingWithOutsideSim") || !RpwfDoes(sRpwfSims[3], "PlayingWithOutsideSim")) throw new McpException("setup: the two pairs are not playing yet");
             }
-            else if (sRpwfPc.GetGeometryState() != "Laptop&Mouse") throw new McpException("setup: the Sim is not at work on the laptop yet (" + (s.CurrentInteraction == null ? "no order" : s.CurrentInteraction.GetType().Name) + ")");
+            else if (!RpwfDoes(s, part == 0 ? "Overclock" : "UpgradeGraphics") || s.CurrentInteraction.mCurrentStateMachine == null) throw new McpException("setup: the Sim is not at work on the laptop yet (" + (s.CurrentInteraction == null ? "no order" : s.CurrentInteraction.GetType().Name) + ")");
             s.AddExitReason(ExitReason.UserCanceled);
             sRpwfStopped = true;
         }
 
-        static void RpwfRead(int part)
+        static void RpwfRead(int part, int left)
         {
             Sim s = sRpwfSims.Count == 0 ? null : sRpwfSims[0];
             if ((part == 0 || part == 4 || part == 5) && !sRpwfStopped) throw new McpException("setup: run op stop before read");
@@ -234,8 +235,8 @@ namespace Ts3Agent
             else if (part == 5)
             {
                 if (RpwfDoes(s, "UpgradeGraphics")) throw new McpException("setup: still at the computer");
-                sRpwfBug = sRpwfPc.GetGeometryState() == "Laptop&Mouse";
-                sRpwfWhat = "upgrade over, the mouse still lies beside the laptop " + sRpwfBug;
+                sRpwfBug = left > 0;  // the game can't tell the laptop's shape: this is the hook's count, the look is for the eye
+                sRpwfWhat = "upgrade over, by the hook's count the mouse was left beside the laptop " + sRpwfBug;
             }
             else if (part == 1)
             {
@@ -244,7 +245,7 @@ namespace Ts3Agent
                 int paid = s.Household.FamilyFunds - sRpwfFunds;
                 if (eye.ReportsToWrite == 1) throw new McpException("setup: no report was written");
                 sRpwfBug = eye.ReportsToWrite < 0;
-                sRpwfWhat = "one report waiting, ordered twice: paid " + paid + ", waiting now " + eye.ReportsToWrite;
+                sRpwfWhat = "one report waiting, ordered twice: paid " + paid + ", waiting now " + eye.ReportsToWrite + ", laptop back in the pocket " + s.Inventory.Contains(sRpwfPc);
             }
             else if (part == 2)
             {
