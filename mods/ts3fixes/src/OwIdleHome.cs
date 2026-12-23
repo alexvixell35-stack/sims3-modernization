@@ -45,7 +45,7 @@ namespace Ts3Fixes
                 string posture = sim.Posture != null ? sim.Posture.GetType().Name : "";
                 bool standing = sim.Parent == null && (posture == "StandingPosture" || posture == "PetStandingPosture" || posture == "PetSittingOnGroundPosture");
                 bool safe = atHome && !lot.IsRoomHidden(sim.RoomId) && sim.IsPointInLotSafelyRoutable(lot, sim.PositionOnFloor);
-                int r = OwIdleHomeCore.Decide(true, atHome, idle, standing, safe, sim.InWorld, IsPlayerSim(sim));
+                int r = OwIdleHomeCore.Decide(true, atHome, idle, standing, safe, sim.InWorld, false);  // docs/1024: every Sim
                 if (r == OwIdleHomeCore.kReset) { c[5403]++; return false; }
                 if (r == OwIdleHomeCore.kExempt) { c[5402]++; return false; }
                 bool on = ShortcutOn("owidlehome");

@@ -1,0 +1,204 @@
+{
+ "note": "v036-steam-0.3.6-rc4 (2026-12-19, written, not started): Steam 1.67 smoke on rc4 (PR 1178: buffgridtick and buffgridreuse OFF read back) + the NPC-stall venue job with the fixed repro (bugfix/npcstall-venue-lot/visit-1219). Other rc3 jobs carry over, see docs/handoff/release-0.3.6-rc4.md.",
+ "stopQueueOnFail": true,
+ "gateBranch": "merge/v036rc4-1219",
+ "gateWaived": "Rodney 2026-12-19, v0.3.6 rc3/rc4 only: incremental selftest (145 PASS, 0 FAIL, selftest-v036rc3-c.log) accepted in place of the full stamp, no mutation records; row build+queues waived only for the 7 old queues with missing packages (ntt-1213b, offload-a2-kinds-correct-1118, offload-a2-route-diag-1118, offload-a2-kinds-time-1118, offload-a2-kinds4-correct-1118, offload-a2-kinds4-time-1118, routableasync-ab-1119; still needed, not archived). Cites gate run gate-v036rc3-b.out at abbe7e8826: only FAIL rows selftest, mutation, build+queues. Nothing else waived.",
+ "agentPackage": "game-copy/ts3agent.package.v036rc4-steam167",
+ "edition": "steam",
+ "rewind": "off",
+ "jobs": [
+  {
+   "id": "v036-smoke-steam",
+   "note": "[est 11 min] [natural play, no cheats] Load Baseline-BP-Spring, hooks and shipped switches read back, 2 min fast play, save, load again, read back again. Pass: every step, 0 script errors, 0 FAIL lines, native version and package hash read back. Also: no kClouded*, kMoveFinishHh, kSaveStackMap in the settings-on line.",
+   "asi": "game-copy/ts3native.asi.v036rc4-steam167",
+   "iniBase": "game-copy/ts3native.ini.v036rc4-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.v036rc4-steam167",
+   "pinReason": "v0.3.6 release candidate, set v036rc4-steam167 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc4-steam167 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+   "releaseDefaults": true,
+   "save": "Baseline-BP-Spring",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "repro": "v035-final3-smoke"
+   },
+   "timeoutMin": 15,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3native 0[.]36[.]372-v036rc4 ": 1
+   },
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^ts3fixes: settings on: .*kClouded": 0,
+    "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+    "^ts3fixes: settings on: .*kSaveStackMap": 0,
+    "^ts3fixes: settings on: .*kBuffGrid(Tick|Reuse)(, |$)": 0
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]372-v036rc4 ": {
+     "match": [
+      "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+      "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+      "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+      "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+     ]
+    },
+    "^ts3fixes: settings on: .*kClouded": {
+     "match": [
+      "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAgeUpAbort, kZzz",
+      "ts3fixes: settings off: kCloudedBorn"
+     ]
+    },
+    "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+      "ts3fixes: settings on: kMoveFinishHh"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kMoveFinish, kZ",
+      "ts3fixes: settings off: kMoveFinishHh"
+     ]
+    },
+    "^ts3fixes: settings on: .*kSaveStackMap": {
+     "match": [
+      "ts3fixes: settings on: kA, kSaveStackMap"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kA, kSaveStackDump"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    },
+    "^ts3fixes: settings on: .*kBuffGrid(Tick|Reuse)(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+      "ts3fixes: settings on: kBuffGridReuse"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kA, kBuffGridInPlace, kZ",
+      "ts3fixes: settings off: kBuffGridTick, kBuffGridReuse"
+     ]
+    }
+   }
+  },
+  {
+   "id": "v036-npcstall-venue-steam",
+   "note": "[est 22 min] npcstallend + npcloopexit on Baseline-BP: the active Sim visits the busy venue, goes home, time runs past 3 sim-hours; NPC (and household) stalls end, no script error, shipped switches read back. Pass: repro steps ok, 0 FAIL lines, 0 script errors, no kClouded in settings on, npcstallend: cut lines are logged by the shipped build. Does not exercise the household 12 h cut (no repro exists).",
+   "save": "Baseline-BP",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "noiseCheck": false,
+   "run": {
+    "profile": {
+     "minutes": 22,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repro": "npcloopexit-venue"
+    }
+   },
+   "timeoutMin": 35,
+   "logRequire": {
+    "^ts3native 0[.]36[.]372-v036rc4 ": 1,
+    "^ts3fixes: settings on: (.*, )?kNpcStallEnd(, |$)": 1
+   },
+   "regexCases": {
+    "^ts3native 0[.]36[.]372-v036rc4 ": {
+     "match": [
+      "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00"
+     ],
+     "noMatch": [
+      "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+      "ts3native 0.36.372-v036rc4x 2026-12-19 12:00:00",
+      "ts3native 0.36.371-v036rc0 2026-12-19 12:00:00",
+      "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+     ]
+    },
+    "^ts3fixes: settings on: (.*, )?kNpcStallEnd(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kA, kNpcStallEnd, kZ",
+      "ts3fixes: settings on: kNpcStallEnd"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kNpcStallEndHours",
+      "ts3fixes: settings off: kNpcStallEnd"
+     ]
+    },
+    "^ts3fixes: settings on: .*kClouded": {
+     "match": [
+      "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAgeUpAbort, kZzz",
+      "ts3fixes: settings off: kCloudedBorn"
+     ]
+    },
+    "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+      "ts3fixes: settings on: kMoveFinishHh"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kMoveFinish, kZ",
+      "ts3fixes: settings off: kMoveFinishHh"
+     ]
+    },
+    "^ts3fixes: settings on: .*kSaveStackMap": {
+     "match": [
+      "ts3fixes: settings on: kA, kSaveStackMap"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kA, kSaveStackDump"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL uaf check: ring (err 8)"
+     ],
+     "noMatch": [
+      "FAILED to open x",
+      "SKIP uaf check: x"
+     ]
+    },
+    "^ts3fixes: settings on: .*kBuffGrid(Tick|Reuse)(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+      "ts3fixes: settings on: kBuffGridReuse"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kA, kBuffGridInPlace, kZ",
+      "ts3fixes: settings off: kBuffGridTick, kBuffGridReuse"
+     ]
+    }
+   },
+   "asi": "game-copy/ts3native.asi.v036rc4-steam167",
+   "iniBase": "game-copy/ts3native.ini.v036rc4-steam167",
+   "fixesPackage": "game-copy/ts3fixes.package.v036rc4-steam167",
+   "pinReason": "v0.3.6 release candidate, set v036rc4-steam167 (release/0.3.6): ts3native.asi / ini, ts3fixes, ts3agent .v036rc4-steam167 (docs/data/builds.json), clouding off, Born=0, kMoveFinishHh off",
+   "releaseDefaults": true,
+   "logForbid": {
+    "^FAIL\\b": 0,
+    "^ts3fixes: settings on: .*kClouded": 0,
+    "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+    "^ts3fixes: settings on: .*kSaveStackMap": 0,
+    "^ts3fixes: settings on: .*kBuffGrid(Tick|Reuse)(, |$)": 0
+   },
+   "scriptErrorsMax": 0
+  }
+ ]
+}
