@@ -43,7 +43,14 @@ namespace Ts3Fixes
             public float T0, T1 = -1f, ApproachLen, ApproachDeg = -1f, StepDeg = -1f, StepOff = -1f, ExitDeg = -1f;
             public Vector3 LaneA, LaneB;
             public uint Lane;
+            public ulong Portal;      // the portal's object id
+            public bool ChainNext;    // stairchain: the walk after this flight is the approach to another straight flight
+            public bool Chained;      // stairchain: this approach is the walk right after another straight flight
+            public float TEnd = -1f;
         }
+        // stairchain (docs/877): per Sim, the flight action whose exit start animation is dropped. A separate record because
+        // the next portal's SflBefore replaces sSflUseOf before the game reads that flag (see SflBefore).
+        static readonly Dictionary<ulong, object> sSchExitOf = new Dictionary<ulong, object>();
         static readonly Dictionary<ulong, SflUse> sSflUseOf = new Dictionary<ulong, SflUse>();  // per Sim: its last portal use
         static readonly List<object> sSflNoStopActions = new List<object>(4);                     // approaches walked without the stop anim
         static readonly LineCapCore sSflCap = new LineCapCore(30, 60000, 400);
@@ -51,6 +58,9 @@ namespace Ts3Fixes
         static double sSflApproachSum, sSflStairsSum, sSflStepDegSum;
         static float sSflStepOffMax;
         static string sSflMissing = "", sSflLast = "";
+
+        // world quit: each record pins EA's portal action (Sim, Route, adaptors, portal) of the old world
+        internal static void SflWorldQuit() { sSflUseOf.Clear(); sSflNoStopActions.Clear(); }
 
         static void ApplyStairFlow()
         {
@@ -67,9 +77,9 @@ namespace Ts3Fixes
             kind = null; straight = false;
             if (pc == null) return false;
             Type t = pc.GetType();
-            if (t == typeof(Stairs.StairsPortalComponent)) { kind = "Stairs"; straight = true; }
-            else if (t == typeof(Ladder.LadderPortalComponent)) kind = "Ladder";
-            else if (t == typeof(StaircaseSpiral.StaircaseSpiralPortalComponent)) kind = "SpiralStairs";
+            if (TypeIsMod(t, typeof(Stairs.StairsPortalComponent), 5829)) { kind = "Stairs"; straight = true; }  // modsubclass: a mod subclass too (docs/948 §2.1)
+            else if (TypeIsMod(t, typeof(Ladder.LadderPortalComponent), 5829)) kind = "Ladder";
+            else if (TypeIsMod(t, typeof(StaircaseSpiral.StaircaseSpiralPortalComponent), 5829)) kind = "SpiralStairs";
             return kind != null;
         }
 
@@ -86,7 +96,16 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 c[kSflUses]++;
                 SflUse u = new SflUse();
-                u.Action = action; u.Kind = kind; u.Straight = straight; u.T0 = SflNow(); u.Lane = laneInfo.mLaneIndex;
+                u.Action = action; u.Kind = kind; u.Straight = straight; u.T0 = SflNow(); u.Lane = laneInfo.mLaneIndex; u.Portal = portal.ObjectId.Value;
+                SflUse prev;
+                if (sSflUseOf.TryGetValue(sim.ObjectId.Value, out prev) && prev != null && prev.Action != action)
+                {
+                    // [verified] the game reads the previous flight's UseStartAnimWhenExitingPortal inside this DoPortal
+                    // (GetDefaultRouteStartFlags of this action), after this hook replaced the Sim's record: stairflow's
+                    // exit decision was lost whenever another stair, ladder or spiral approach came right after a flight.
+                    if (prev.NoStart && prev.Done) SchCarryExit(sim, prev);
+                    u.Chained = straight && StairChainCore.IsChainedApproach(prev.ChainNext, prev.Done, u.T0 - prev.TEnd, kSchMaxGapMin);
+                }
                 if (laneInfo.mLaneSlots != null && laneInfo.mLaneSlots.Length >= 2)
                 {
                     u.LaneA = portal.GetPositionOfSlot(laneInfo.mLaneSlots[0]);
@@ -107,6 +126,7 @@ namespace Ts3Fixes
                 // the game replans the approach itself (another lane, or the lane says so): its heading is not known here
                 if (!straight || u.ApproachDeg < 0f || !preferredLaneSelected || laneInfo.ForcePortalPlan) return;
                 int d = StairFlowCore.Decide(ShortcutOn("stairflow"), ShlScope(sim, ShortcutOn("stairflowhh")), true, u.ApproachDeg, Instantiator.kStairFlowDeg);
+                if (d != StairFlowCore.kGo && u.Chained && SchDecide(sim, c, kSchStop, kSchStopWould)) d = StairFlowCore.kGo;  // stairchain: any angle
                 if (d == StairFlowCore.kKept) c[kSflKept]++;
                 else if (d == StairFlowCore.kWould) c[kSflWould]++;
                 else if (d == StairFlowCore.kExempt) c[kSflExempt]++;
@@ -137,7 +157,9 @@ namespace Ts3Fixes
                 r.GetPathStartDirection(1u, ref outDir);
                 u.ExitDeg = SflAngle(outDir, u.LaneB - u.LaneA);
                 int[] c = PatchCounters();
+                u.ChainNext = u.Straight && SchNextIsFlight(r, u.Portal);
                 int d = StairFlowCore.Decide(ShortcutOn("stairflow"), ShlScope(s, ShortcutOn("stairflowhh")), u.Straight, u.ExitDeg, Instantiator.kStairFlowDeg);
+                if (d != StairFlowCore.kGo && u.ChainNext && SchDecide(s, c, kSchExit, kSchExitWould)) d = StairFlowCore.kGo;  // stairchain: any angle
                 if (d == StairFlowCore.kKept) c[kSflKept]++;
                 else if (d == StairFlowCore.kWould) c[kSflExitWould]++;
                 else if (d == StairFlowCore.kExempt) c[kSflExempt]++;
@@ -159,6 +181,7 @@ namespace Ts3Fixes
                 u.Done = true;
                 if (u.TAsk >= 0f && u.TGot < 0f && sSflLineOpen > 0) sSflLineOpen--;  // the line refused, or the climb was reset in it
                 float t2 = SflNow();
+                u.Done = true; u.TEnd = t2;
                 float approach = (u.T1 >= 0f ? u.T1 : t2) - u.T0, on = u.T1 >= 0f ? t2 - u.T1 : -1f;
                 sSflN++; sSflApproachSum += approach;
                 if (on >= 0f) { sSflStairsN++; sSflStairsSum += on; sSflStepDegSum += u.StepDeg; if (u.StepOff > sSflStepOffMax) sSflStepOffMax = u.StepOff; }
@@ -182,6 +205,8 @@ namespace Ts3Fixes
                             .Append(", climb ").Append(climb >= 0f ? climb.ToString("0.00") + " s" : "none").Append(')');
                     }
                 }
+                if (u.Chained) b.Append(", chained from the flight before");
+                if (u.ChainNext) b.Append(", next flight adjacent");
                 b.Append(", result ").Append(result).Append(", at ").Append(V(sim.Position));
                 sSflLast = b.ToString();
                 if (ShortcutOn("stairtimelog") && sSflCap.Take(System.Environment.TickCount)) DiagLine(sSflLast);
@@ -249,6 +274,14 @@ namespace Ts3Fixes
                     {
                         u.NoStart = false;  // once: the walk right after the stairs
                         PatchCounters()[kSflNoStart]++;
+                        return false;
+                    }
+                    object carried;
+                    if (s != null && sSchExitOf.TryGetValue(s.ObjectId.Value, out carried) && carried == (object)this)
+                    {
+                        sSchExitOf.Remove(s.ObjectId.Value);  // once, as above
+                        int[] c = PatchCounters();
+                        c[kSflNoStart]++; c[kSchCarried]++;
                         return false;
                     }
                 }

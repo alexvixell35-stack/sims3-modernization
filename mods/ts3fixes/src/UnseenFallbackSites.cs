@@ -117,7 +117,7 @@ namespace Ts3Fixes
             e.At = now;
             e.Inst = inst;
             e.Routing = routing;
-            return e.Why = UfWhy(s);
+            return e.Why = UfWhyCut(s);  // docs/1024 §1: the C1-C4 skip list takes household Sims too
         }
 
         static bool UfSitesSend(int code, uint value)
@@ -177,7 +177,7 @@ namespace Ts3Fixes
                     if (s.IsRouting && finishOn && (held || finishBudget > 0))
                     {
                         if (!held) finishBudget--;
-                        if (UfFinishable(s) && UfSitesSend(15, 1)) { c[367]++; sUfFinishFlagged.Add(s); }
+                        if (!IsPlayerSim(s) && UfFinishable(s) && UfSitesSend(15, 1)) { c[367]++; sUfFinishFlagged.Add(s); }  // FinishWalk moves the Sim: household kept
                     }
                 }
             if (!UfSitesSend(10, n)) { c[325]++; return true; }

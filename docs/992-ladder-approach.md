@@ -83,7 +83,7 @@ untouched. Scope: the walking Sim; a household or selected Sim needs the `hh` sw
 | Switch | Default | Why |
 |---|---|---|
 | `ladderkeep` | off | new, not yet run in game |
-| `ladderkeephh` | **on** | portal clipping only, the same kind as the stair variants of docs/989 §3; does nothing while `ladderkeep` is off |
+| `ladderkeephh` | **off** (the contributor had it on; imported off, no household run) | portal clipping only, the same kind as the stair variants of docs/989 §3; does nothing while `ladderkeep` is off |
 | `spiralkeep` | off | sibling (§5), 1 case in the logs, not yet run in game |
 | `spiralkeephh` | off | no household spiral use in the logs |
 
