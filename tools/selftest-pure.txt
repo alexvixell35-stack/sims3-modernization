@@ -571,6 +571,7 @@ tools/harness/audit/lint-flake.ts PURE
 tools/harness/audit/lint-machine.ts SLOW
 tools/harness/run-mutants.ts TIMING
 tools/counter-slots.ts TIMING
+tools/branch-set-check.ts TIMING
 tools/harness/fold-queue.ts TIMING
 tools/harness/queue-wiring-selftest.ts TIMING
 tools/proctree.ts TIMING
