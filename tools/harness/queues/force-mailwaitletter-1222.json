@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mailwaitletter-force (2026-12-23): mailwaitletter off then on (runtime switch, default on): the mailbox holds one reply to a love letter that is not due; the mail carrier is asked twice whether he comes, then once more when the reply is due; off = BROKEN (would 113133), on = FIXED (fixed 113134). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mailwaitletter",
+      "note": "[est 8 min] mailwaitletter off then on (runtime switch, default on): the mailbox holds one reply to a love letter that is not due; the mail carrier is asked twice whether he comes, then once more when the reply is due; off = BROKEN (would 113133), on = FIXED (fixed 113134).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mailwaitletter-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMailwaitletter(, |$)": 1,
+        "^ts3fixes: mailwaitletter result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mailwaitletter result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mailwaitletter result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMailwaitletter(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMailwaitletter, kZzz",
+            "ts3fixes: settings on: kMailwaitletter"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMailwaitletterX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mailwaitletter result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailwaitletter result (switch off): would 113133=1, fixed 113134=0, errors 113135=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mailwaitletter result (switch off): would 113133=0, fixed 113134=0, errors 113135=0",
+            "ts3fixes: mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=0",
+            "mailwaitletter result (switch off): would 113133=1, fixed 113134=0, errors 113135=0"
+          ]
+        },
+        "^ts3fixes: mailwaitletter result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mailwaitletter result (switch on): would 113133=1, fixed 113134=0, errors 113135=0",
+            "ts3fixes: mailwaitletter result (switch off): would 113133=1, fixed 113134=0, errors 113135=0",
+            "mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=0"
+          ]
+        },
+        "^ts3fixes: mailwaitletter result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mailwaitletter result (switch on): would 113133=1, fixed 113134=1, errors 113135=0",
+            "ts3fixes: mailwaitletter result (switch off): would 113133=1, fixed 113134=0, errors 113135=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
