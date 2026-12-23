@@ -14,6 +14,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -44,7 +45,7 @@ namespace Ts3Agent
         static int[] sRpwfBase;
         static bool sRpwfSet, sRpwfBug, sRpwfStopped;
         static string sRpwfWhat;
-        static int sRpwfFunds;
+        static int sRpwfFunds, sRpwfAgain;  // again = how often a lost order was given again
         static readonly List<Sim> sRpwfSims = new List<Sim>();
         static ComputerLaptop sRpwfPc;
         static readonly List<GameObject> sRpwfMade = new List<GameObject>();  // desk and chair
@@ -90,6 +91,16 @@ namespace Ts3Agent
             if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("setup: " + s.FirstName + " does not take the order " + d.GetType().FullName + (i == null ? "" : FrspWhy(i, s)));
         }
 
+        // The skill the shipped tuning of this order asks for (EA refuses it below that level). It goes with the test Sim.
+        static void RpwfSkill(InteractionDefinition d, IGameObject target, Sim s)
+        {
+            InteractionTuning t = d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).InteractionObjectPair.Tuning;
+            if (t == null || t.Availability.SkillThresholdType == SkillNames.None || s.SkillManager.GetSkillLevel(t.Availability.SkillThresholdType) >= t.Availability.SkillThresholdValue) return;
+            Skill k = s.SkillManager.AddElement(t.Availability.SkillThresholdType);
+            if (k != null) k.ForceSkillLevelUp(t.Availability.SkillThresholdValue);
+            if (s.SkillManager.GetSkillLevel(t.Availability.SkillThresholdType) < t.Availability.SkillThresholdValue) throw new McpException("setup: the Sim did not get " + t.Availability.SkillThresholdType + " " + t.Availability.SkillThresholdValue);
+        }
+
         static InteractionDefinition RpwfDef(Type interaction, Type[] types, params object[] args)
         {
             return (InteractionDefinition)interaction.GetNestedType("Definition", kRpwfAll).GetConstructor(types).Invoke(args);
@@ -119,7 +130,7 @@ namespace Ts3Agent
             if (!sRpwfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kRpwfLast) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sRpwfBase = (int[])c.Clone(); sRpwfWhat = null; sRpwfStopped = false; RpwfTrigger(part); return r; }
+            if (op == "trigger") { sRpwfBase = (int[])c.Clone(); sRpwfWhat = null; sRpwfStopped = false; sRpwfAgain = 0; RpwfTrigger(part); return r; }
             if (op == "stop" && (part == 0 || part == 4 || part == 5)) { RpwfStop(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|stop|read|undo|census");
             if (sRpwfBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -201,7 +212,7 @@ namespace Ts3Agent
         {
             Sim s = sRpwfSims.Count == 0 ? null : sRpwfSims[0];
             if (part == 0) RpwfGive(Computer.Overclock.Singleton, sRpwfPc, s);
-            else if (part == 5) RpwfGive(Computer.UpgradeGraphics.Singleton, sRpwfPc, s);
+            else if (part == 5) { RpwfSkill(Computer.UpgradeGraphics.Singleton, sRpwfPc, s); RpwfGive(Computer.UpgradeGraphics.Singleton, sRpwfPc, s); }
             else if (part == 1)
             {
                 PrivateEye eye = (PrivateEye)s.Occupation;
@@ -247,7 +258,17 @@ namespace Ts3Agent
             {
                 if (!RpwfDoes(sRpwfSims[1], "PlayingWithOutsideSim") || !RpwfDoes(sRpwfSims[3], "PlayingWithOutsideSim")) throw new McpException("setup: the two pairs are not playing yet");
             }
-            else if (!RpwfDoes(s, part == 0 ? "Overclock" : "UpgradeGraphics") || s.CurrentInteraction.mCurrentStateMachine == null) throw new McpException("setup: the Sim is not at work on the laptop yet (" + (s.CurrentInteraction == null ? "no order" : s.CurrentInteraction.GetType().Name) + ")");
+            else if (!RpwfDoes(s, part == 0 ? "Overclock" : "UpgradeGraphics") || s.CurrentInteraction.mCurrentStateMachine == null)
+            {
+                if (s.CurrentInteraction == null && s.InteractionQueue.Count == 0)
+                {
+                    // the order is gone before the work began (no way to the chair): once more, from beside the desk; after three times it is no accident
+                    if (++sRpwfAgain > 3) throw new McpException("the order ended " + sRpwfAgain + " times before the work began (setup failure, no verdict; posture " + s.Posture + ", broken " + sRpwfPc.Repairable.Broken + ")");
+                    FrspStand(s, sRpwfPc.Position);
+                    RpwfGive(part == 0 ? Computer.Overclock.Singleton : Computer.UpgradeGraphics.Singleton, sRpwfPc, s);
+                }
+                throw new McpException("setup: the Sim is not at work on the laptop yet (" + (s.CurrentInteraction == null ? "no order" : s.CurrentInteraction.GetType().Name) + ", order given again " + sRpwfAgain + " times)");
+            }
             s.AddExitReason(ExitReason.UserCanceled);
             sRpwfStopped = true;
         }
