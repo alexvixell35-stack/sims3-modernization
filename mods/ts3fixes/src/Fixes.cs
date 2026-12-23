@@ -2163,6 +2163,8 @@ namespace Ts3Fixes
         // [5440-5459] reachcensus (ReachCensus.cs, docs/904): plans / key answers / predicted / fails / locked fails / right / right locked / WRONG / WRONG household / missed locked / from target room / errors / floods / flood hits / rows overflow; 5455-5459 spare.
         // [5700-5719] reachskip / reachskiphh (ReachCensus.cs, docs/904 §6): skipped / skipped household / refused but a player order / refused but no live interaction / refused, scope off / pair memo records / autonomy pairs left out by the memo / of them household / skips handed locked doors / skips with no door; 5710-5719 spare. reachcensus v2 uses 5455-5459 too (lot destinations left unknown / route-memo interaction / re-asked refuse / right plans' time in us / plans timed).
         // [4820-4839] reachcache (ReachCache.cs, docs/688): verdicts / refuse / acted / right / WRONG / missed locked / unknown dest / start unplaced / order exempt / out of scope / autonomy pairs left out / memo records / memo stale / floods / flood hits / errors / household acted / right with locked / dest overflow; 4839 spare.
+        // [4255-4258] dognospot / dognospothh (DogNoSpot.cs): no-spot dig searches remembered / DogDig offers refused /
+        // no-spot searches left (scope switch off) / errors (in the 4240-4339 gap left free above; 4259 spare).
         // [5250-5255] followveh (FollowVeh.cs, docs/886): deleted followers dropped / trips fixed / trips left with no follower /
         // trips with a deleted follower seen while off / household trips left alone (followvehhh off) / errors.
         // [5120-5123] castfill (CastFill.cs, docs/875; reserved 2026-11-29 after lanewaitspot 5110-5119): fills run by the hook / tiles added / yields / debug-only name builds skipped
@@ -2697,6 +2699,8 @@ namespace Ts3Fixes
                 case "horsejumploop": return Instantiator.kHorseJumpLoop;  // ON in the v0.3.4 RC Stab1205.cs (docs/993): a cavaletti Jump that never ran is cleaned up without EA's next-jump continuation (unbounded Cleanup re-entry, StackOverflowException), NPC riders
                 case "horsejumploophh": return Instantiator.kHorseJumpLoopHh;  // the same for household and selected riders
                 case "errfirstlog": return Instantiator.kErrFirstLog;  // Stab1205.cs (docs/993): each script error's type and message noted before the handler runs, diagnostics only, off
+                case "dognospot": return Instantiator.kDogNoSpot;  // DogNoSpot.cs: a dog's no-spot DogDig not offered again on that lot for 2 sim-hours, NPC dogs (default off)
+                case "dognospothh": return Instantiator.kDogNoSpotHh;  // DogNoSpot.cs: the same for household and selected dogs (default off)
                 case "cleandefer": return Instantiator.kCleanDefer;  // CleanDefer.cs (docs/686 §45): a Sim's own pick to clean a toilet waits while other Sims wait for that toilet, NPCs, ON (2026-11-28 import)
                 case "cleandeferhh": return Instantiator.kCleanDeferHh;  // CleanDefer.cs: the same for household and selected Sims (stands alone), ON (2026-11-28 import)
                 case "cleandeferlog": return Instantiator.kCleanDeferLog;  // CleanDefer.cs: one line per deferred, would-be, ordered or capped clean
