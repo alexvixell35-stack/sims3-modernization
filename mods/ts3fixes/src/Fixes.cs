@@ -750,6 +750,7 @@ namespace Ts3Fixes
             ApplyComingHome();         // ComingHome.cs (docs/12194): broadcastcatchup, sitterhalfhour, sitternochild, fridgekeepplayed; hooks only when on at load
             ApplyHomeRepairs();        // HomeRepairs.cs (docs/12191): electricianshock, bonerepair, troughleak, botrepaironce, handyself; hooks only when on at load
             ApplyLastSimUrns();        // LastSimUrns.cs (docs/12221): lasturnkeep, swurnkeep, lastsimhomelot, swabsentkids, swkin; hooks only when on at load
+            ApplyHomeEmergency();      // HomeEmergency.cs (docs/12190): partybreak, malepregsafe, stuffback, stolenputback, puddlestep; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2139,6 +2140,7 @@ namespace Ts3Fixes
         // [113700-113711] broadcastcatchup / sitterhalfhour / sitternochild / fridgekeepplayed (ComingHome.cs, docs/12194; block 113700-113719): would / fixed / errors each, in that order.
         // [112900-112914] electricianshock / bonerepair / troughleak / botrepaironce / handyself (HomeRepairs.cs, docs/12191; block 112900-112929): would / fixed / errors each, in that order.
         // [112700-112714] lasturnkeep / swurnkeep / lastsimhomelot / swabsentkids / swkin (LastSimUrns.cs, docs/12221; block 112700-112729): would / fixed / errors each, in that order.
+        // [112200-112214] partybreak / malepregsafe / stuffback / stolenputback / puddlestep (HomeEmergency.cs, docs/12190; block 112200-112229): would / fixed / errors each, in that order.
         const int kCounterSlots = 113720;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2973,6 +2975,11 @@ namespace Ts3Fixes
                 case "lastsimhomelot": return Instantiator.kLastsimhomelot;  // LastSimUrns.cs (docs/12221): when the last Sim dies away from home, his home is tidied and not the place of death, ON (EA bug fix)
                 case "swabsentkids": return Instantiator.kSwabsentkids;  // LastSimUrns.cs (docs/12221): when the social worker ends a family, children who are not in the world get a new family too, ON (EA bug fix)
                 case "swkin": return Instantiator.kSwkin;  // LastSimUrns.cs (docs/12221): brothers and sisters whom the social worker takes come into one family, off
+                case "partybreak": return Instantiator.kPartybreak;  // HomeEmergency.cs (docs/12190): at a juice kegger each object gets EA's 40 percent once, at its first use, ON (EA bug fix)
+                case "malepregsafe": return Instantiator.kMalepregsafe;  // HomeEmergency.cs (docs/12190): a man who carries an alien baby cannot be killed, like every other pregnant Sim, ON (EA bug fix)
+                case "stuffback": return Instantiator.kStuffback;  // HomeEmergency.cs (docs/12190): "Stuff Taken" goes when everything the burglar took is back, ON (EA bug fix)
+                case "stolenputback": return Instantiator.kStolenputback;  // HomeEmergency.cs (docs/12190): returned goods stand where they stood, when the place is still free, off
+                case "puddlestep": return Instantiator.kPuddlestep;  // HomeEmergency.cs (docs/12190): a leak on a blocked tile tries each tile beside it from the right place, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

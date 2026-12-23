@@ -122,6 +122,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kLastsimhomelot = true;  // ON by default (EA bug fix); lastsimhomelot (docs/12221): when the last Sim dies away from home, his home is tidied and not the place of death
         [Tunable] public static bool kSwabsentkids = true;  // ON by default (EA bug fix); swabsentkids (docs/12221): when the social worker ends a family, children who are not in the world get a new family too
         [Tunable] public static bool kSwkin = false;  // off by default; swkin (docs/12221): brothers and sisters whom the social worker takes come into one family
+        [Tunable] public static bool kPartybreak = true;  // ON by default (EA bug fix); partybreak (docs/12190): at a juice kegger each object gets EA's 40 percent once, at its first use
+        [Tunable] public static bool kMalepregsafe = true;  // ON by default (EA bug fix); malepregsafe (docs/12190): a man who carries an alien baby cannot be killed, like every other pregnant Sim
+        [Tunable] public static bool kStuffback = true;  // ON by default (EA bug fix); stuffback (docs/12190): "Stuff Taken" goes when everything the burglar took is back
+        [Tunable] public static bool kStolenputback = false;  // off by default; stolenputback (docs/12190): returned goods stand where they stood, when the place is still free
+        [Tunable] public static bool kPuddlestep = true;  // ON by default (EA bug fix); puddlestep (docs/12190): a leak on a blocked tile tries each tile beside it from the right place
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

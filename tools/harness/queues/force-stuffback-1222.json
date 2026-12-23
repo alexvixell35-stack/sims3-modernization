@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stuffback-force (2026-12-22): stuffback off then on (runtime switch, default on): the goods of a test burglar are returned three times: all of them, after another thief, and with one missing; off = BROKEN (would 112206), on = FIXED (fixed 112207). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stuffback",
+      "note": "[est 8 min] stuffback off then on (runtime switch, default on): the goods of a test burglar are returned three times: all of them, after another thief, and with one missing; off = BROKEN (would 112206), on = FIXED (fixed 112207).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stuffback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStuffback(, |$)": 1,
+        "^ts3fixes: stuffback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stuffback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stuffback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStuffback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStuffback, kZzz",
+            "ts3fixes: settings on: kStuffback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStuffbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stuffback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stuffback result (switch off): would 112206=0, fixed 112207=0, errors 112208=0",
+            "ts3fixes: stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0",
+            "stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0"
+          ]
+        },
+        "^ts3fixes: stuffback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stuffback result (switch on): would 112206=1, fixed 112207=0, errors 112208=0",
+            "ts3fixes: stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0",
+            "stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0"
+          ]
+        },
+        "^ts3fixes: stuffback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stuffback result (switch on): would 112206=1, fixed 112207=1, errors 112208=0",
+            "ts3fixes: stuffback result (switch off): would 112206=1, fixed 112207=0, errors 112208=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

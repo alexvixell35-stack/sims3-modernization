@@ -139,6 +139,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLastsimhomelot value="True" />
     <kSwabsentkids value="True" />
     <kSwkin value="False" />
+    <kPartybreak value="True" />
+    <kMalepregsafe value="True" />
+    <kStuffback value="True" />
+    <kStolenputback value="False" />
+    <kPuddlestep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

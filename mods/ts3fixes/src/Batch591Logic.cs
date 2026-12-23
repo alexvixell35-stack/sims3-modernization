@@ -647,6 +647,13 @@ namespace Ts3Fixes
         {
             public bool BreakHook(int additional, Sim actor)
             {
+                int keg = HemPartyBreak((RepairableComponent)(object)this, additional, actor);  // partybreak (docs/12190)
+                if (keg >= 0) return keg == 1;
+                return BreakHook_v036(additional, actor);
+            }
+
+            public bool BreakHook_v036(int additional, Sim actor)
+            {
                 if (!ShortcutOn("kegbreakage")) { PatchCounters()[3155]++; return BreakOrig(additional, actor); }
                 RepairableComponent rc = (RepairableComponent)(object)this;
                 GameObject o = rc.Owner;
