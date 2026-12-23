@@ -113,6 +113,7 @@ namespace Ts3Agent
                 GameObject bush = null;
                 foreach (GameObject b in Sims3.Gameplay.Queries.GetObjects<GameObject>()) if (b != null && b.GetType().Name == "JellyBeanBush" && b.InWorld && !b.InUse) { bush = b; break; }
                 if (bush == null) throw new McpException(sw + "_force: no free jelly bean bush (the repro's buy_object step buys one)");
+                if (!ForceHelp.Unfog(bush) || !ForceHelp.Unfog(sWwdSim)) throw new McpException(sw + "_force: the NPC or the bush is in an unexplored room and there is no free spot outside it");
                 sWwdBush = bush;
                 sWwdSim.Autonomy.IncrementAutonomyDisabled(); sWwdCalm = true;
                 sWwdSim.InteractionQueue.CancelAllInteractions();  // op ready orders the bean when he is free
