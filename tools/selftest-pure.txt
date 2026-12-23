@@ -1,0 +1,648 @@
+# Self-check classes (tools/selftest-all.ts, tools/selftest-lock.ts). One repo-relative path per line, then its class; a bare path = PURE.
+#   PURE   never reads the clock (no waits, sleeps, timeouts or measured durations): no lock, cores/2 in parallel. Verified by a static
+#          clock scan + runtime trap; a violation is RED. A wrong PURE line can cause a flake, a missing one only costs speed.
+#   SLOW   the clock only feeds a timeout or deadline, or the check is just slow: no lock, at most cores/4 SLOW checks per machine
+#          (slot semaphore). Verified by the same static scan with the timeout-only rule (timeoutOnly in selftest-lock.ts, also the
+#          relative .ts imports); an unverified SLOW line runs as TIMING. Mark a timeout-only line the rule misses '// selftest-slow-ok: <why>'.
+#   TIMING PASS depends on measured time (ms budgets, hitch thresholds, perf ratios, sleeps that race), or unsure: the exclusive
+#          machine-wide lock, held for ONE check at a time (FIFO tickets), so parallel runs interleave.
+# Unlisted = TIMING. Never list a TIMEOUT_S script PURE. PURE block generated 2026-12-11 by a grep heuristic; SLOW/TIMING blocks
+# generated 2026-12-11 by the static scan + timeout-only rule over every self-check not listed PURE (bugfix/selftest-lock-per-test-1211).
+tools/adaptdiag-expect.ts
+tools/addr-codemod.ts
+tools/alloc-owner-tags.ts
+tools/apex-testkit/kit.ts
+tools/autonomy-allow-local.ts
+tools/autonomy-cold-paths.ts
+tools/autshadow-il-hashes.ts
+tools/binder-bodies.ts
+tools/claude-tools.ts
+tools/cc-count-report.ts
+tools/cc-mesh-scan.ts
+tools/check-docs-code.ts
+tools/compat-scan.ts
+tools/crash-symbolize.ts
+tools/dbpf.ts
+tools/docs-find.ts
+tools/dump-locks.ts
+tools/ea-ini.ts
+tools/frame-readers.ts
+tools/harness/addr-budget.ts
+tools/harness/clouded-objdiff.ts
+tools/harness/deterministic-dll.ts
+tools/harness/devcfg-check.ts
+tools/harness/f4b-report.ts
+tools/harness/fartrace-pair.ts
+tools/harness/fixedwork-report.ts
+tools/harness/gc-rate.ts
+tools/harness/inroom-report.ts
+tools/harness/known-causes.ts
+tools/harness/known-script-errors.ts
+tools/harness/layout-map.ts
+tools/harness/live-reads2-report.ts
+tools/harness/lot-use-report.ts
+tools/harness/mint-pairs.ts
+tools/harness/mods-restore.ts
+tools/harness/native-switches.ts
+tools/harness/nointro.ts
+tools/harness/audit/history.ts
+tools/harness/audit/hollow.ts
+tools/harness/audit/judge.ts
+tools/harness/reach-check.ts
+tools/harness/realism.ts
+tools/harness/scratch-files.ts
+tools/harness/session-reuse.ts
+tools/harness/snap-report.ts
+tools/harness/snapshot-worlds.ts
+tools/harness/stove-repeat-core.ts
+tools/harness/verify-verdicts.ts
+tools/hook-sites.ts
+tools/indirect-live-vs-static.ts
+tools/install-lot.ts
+tools/local-re/coverage.ts
+tools/local-re/score.ts
+tools/mem-report.ts
+tools/memory/gc-build-strings.ts
+tools/mod-method-diff.ts
+tools/native-names.ts
+tools/nraas-source-map.ts
+tools/offload-override-scan.ts
+tools/p5-mismatch-report.ts
+tools/port-ghidra-names.ts
+tools/probe-swap-order.ts
+tools/product-names.ts
+tools/release-features.ts
+tools/release/atlas-kit.ts
+tools/retail-port-check.ts
+tools/rea/launch-mcp.ts
+tools/rtdata-decode.ts
+tools/selftest/ageupabort/run.ts
+tools/selftest/ageupswap/run.ts
+tools/selftest/algosweep/run.ts
+tools/selftest/alibiwalk/run.ts
+tools/selftest/aptjobtargets/run.ts
+tools/selftest/asyncjigsync/run.ts
+tools/selftest/autoffload/run.ts
+tools/selftest/autonomyfailcooldown/run.ts
+tools/selftest/autonomyfix/run.ts
+tools/selftest/autshadowlocal/run.ts
+tools/selftest/bakesale/run.ts
+tools/selftest/blanktns/run.ts
+tools/selftest/blockeduse/run.ts
+tools/selftest/boatgetoutdiag/run.ts
+tools/selftest/boatroamcap/run.ts
+tools/selftest/bookcarry/run.ts
+tools/selftest/bookhand/run.ts
+tools/selftest/buffupdate/run.ts
+tools/selftest/burglarapt/run.ts
+tools/selftest/camsafe/run.ts
+tools/selftest/careerfix/run.ts
+tools/selftest/carnoroute/run.ts
+tools/selftest/savestacke/run.ts
+tools/selftest/cartrip/run.ts
+tools/selftest/casdefaultskin/run.ts
+tools/selftest/casoccultlog/run.ts
+tools/selftest/caspropagateextra/run.ts
+tools/selftest/caspropagateoutfits/run.ts
+tools/selftest/castintreset/run.ts
+tools/selftest/cleandefer/run.ts
+tools/selftest/cloudedhouseboats/run.ts
+tools/selftest/cloudedidentity/run.ts SLOW
+tools/selftest/cloudedtimestatue/run.ts
+tools/selftest/cloudedworldtypes/run.ts
+tools/selftest/commodmapfast/run.ts
+tools/selftest/compaction/run.ts
+tools/selftest/compatresolve/run.ts
+tools/selftest/convturn/run.ts
+tools/selftest/dancefloorlistdiag/run.ts
+tools/selftest/dishpilecap/run.ts
+tools/selftest/doormirror/run.ts
+tools/selftest/doorseat/run.ts
+tools/selftest/doorshare/run.ts
+tools/selftest/easpread/run.ts
+tools/selftest/elevatorlightrig/run.ts
+tools/selftest/elevparked/run.ts
+tools/selftest/elevskip/run.ts
+tools/selftest/envlistexact/run.ts
+tools/selftest/errortrapspread/run.ts
+tools/selftest/eventcost/run.ts
+tools/selftest/facilityplan/run.ts
+tools/selftest/failreplanboat/run.ts
+tools/selftest/familybath/run.ts
+tools/selftest/farhold/run.ts
+tools/selftest/farthestpick/run.ts
+tools/selftest/firecount/run.ts
+tools/selftest/firedoorkeep/run.ts
+tools/selftest/savestackb/run.ts
+tools/selftest/fireleftover/run.ts
+tools/selftest/firenre/run.ts
+tools/selftest/focusrules/run.ts
+tools/selftest/fooddata/run.ts
+tools/selftest/foodfix/run.ts
+tools/selftest/fridgeshare/run.ts
+tools/selftest/horseshoesolo/run.ts
+tools/selftest/householdtoo/run.ts
+tools/selftest/jazzparam/run.ts
+tools/selftest/lanea/run.ts
+tools/selftest/lanesnap/run.ts
+tools/selftest/lanewaitspot/run.ts
+tools/selftest/lineswitch/run.ts
+tools/selftest/lotgameplay/run.ts
+tools/selftest/makebedboth/run.ts
+tools/selftest/maptag/run.ts
+tools/selftest/menumaven/run.ts
+tools/selftest/minihomelot/run.ts
+tools/selftest/moneyfix1214/run.ts
+tools/selftest/mopclaim/run.ts
+tools/selftest/nearestlot/run.ts
+tools/selftest/nextplan/run.ts
+tools/selftest/nostart/run.ts
+tools/selftest/npcdriverpool/run.ts
+tools/selftest/nullservice/run.ts
+tools/selftest/objfailmemo/run.ts
+tools/selftest/optionsnoopapply/run.ts
+tools/selftest/overwatchnotice/run.ts
+tools/selftest/owelevidle/run.ts
+tools/selftest/ownbugs/run.ts
+tools/selftest/owprobe/run.ts
+tools/selftest/paparazzicooldown/run.ts
+tools/selftest/partnerpull/run.ts
+tools/selftest/perfjobmissedlistener/run.ts
+tools/selftest/petarrivepoint/run.ts
+tools/selftest/petlonghome/run.ts
+tools/selftest/petrelax/run.ts
+tools/selftest/petstartleskip/run.ts
+tools/selftest/photosession/run.ts
+tools/selftest/picnicexit/run.ts
+tools/selftest/poolfailmemo/run.ts
+tools/selftest/poolshare/run.ts
+tools/selftest/preplancb/run.ts
+tools/selftest/privacyshoo/run.ts
+tools/selftest/rabbitholedirect/run.ts
+tools/selftest/rabbitholedoor/run.ts
+tools/selftest/reachcache/run.ts
+tools/selftest/reachuse/run.ts
+tools/selftest/reactoverlay/run.ts
+tools/selftest/readwalk/run.ts
+tools/selftest/replandefer/run.ts
+tools/selftest/reprostep/run.ts
+tools/selftest/rhexitshare/run.ts
+tools/selftest/rhhousehold/run.ts SLOW
+tools/selftest/rhlive/run.ts SLOW
+tools/selftest/rhquery/run.ts SLOW
+tools/selftest/routerelax/run.ts
+tools/selftest/savecleanup/run.ts
+tools/selftest/savercount/run.ts
+tools/selftest/screenfit/run.ts
+tools/selftest/seasonimposter/run.ts
+tools/selftest/seatclash/run.ts
+tools/selftest/sharelanes/run.ts
+tools/selftest/showershare/run.ts
+tools/selftest/shuffleboardnpccap/run.ts
+tools/selftest/simbotworld/run.ts
+tools/selftest/simdescindex/run.ts
+tools/selftest/sinkfree/run.ts
+tools/selftest/slicequeue/run.ts
+tools/selftest/slotretry/run.ts
+tools/selftest/socialreach/run.ts
+tools/selftest/socialunlinkend/run.ts
+tools/selftest/spawncap/run.ts
+tools/selftest/stairflow/run.ts
+tools/selftest/standwaitlocked/run.ts
+tools/selftest/standwaitsocial/run.ts
+tools/selftest/strandlog/run.ts
+tools/selftest/strayleave/run.ts
+tools/selftest/stuttersweep/run.ts
+tools/selftest/swapinvoke/run.ts
+tools/selftest/switchcache/run.ts
+tools/selftest/termlenguard/run.ts
+tools/selftest/traitscan/run.ts
+tools/selftest/trashoutsidefallback/run.ts
+tools/selftest/tripstage/run.ts
+tools/selftest/typecache/run.ts SLOW
+tools/selftest/uniformbackup/run.ts
+tools/selftest/unseenboatwide/run.ts
+tools/selftest/unseenskip/run.ts
+tools/selftest/unstuck/run.ts
+tools/selftest/venuememo/run.ts
+tools/selftest/viewlenient/run.ts
+tools/selftest/weddingcleanup/run.ts
+tools/selftest/datingfix/run.ts
+tools/selftest/deadtuning/run.ts
+tools/selftest/familyfix/run.ts
+tools/selftest/wildlotskip/run.ts
+tools/selftest/woohoosnap/run.ts
+tools/setup/content-health.ts
+tools/setup/publicize.ts
+tools/sigmap.ts
+tools/static/check-live-map.ts
+tools/static/game-data-check.ts
+tools/static/household-sleep-hooks.ts
+tools/static/reflect-members-check.ts
+tools/static/refs-resolve-check.ts
+tools/static/ui-subscription-scan.ts
+tools/ts3addr-check.ts
+tools/ts3diag-read.ts
+tools/uselist-writers.ts
+tools/worker-read-set.ts
+tools/world-gen.ts
+tools/world-loop-scaling.ts
+tools/world-query-census.ts
+tools/x86-len.ts
+# SLOW
+.claude/hooks/selftest-scope-guard.ts PURE
+tools/apex-address-map.ts SLOW
+tools/autonomy-entry-list.ts SLOW
+tools/autonomy-tier2.ts SLOW
+tools/builds.ts SLOW
+tools/cc-gen-script.ts SLOW
+tools/cc-gen.ts SLOW
+tools/cc-lot-gen.ts SLOW
+tools/clouded-asm-behaviour.ts SLOW
+tools/clouded-holders-matrix.ts SLOW
+tools/clouded-world-scan.ts SLOW
+tools/compile-candidates.ts SLOW
+tools/d3d9on12-test/build.ts SLOW
+tools/default-branch.ts SLOW
+tools/exe-addr-map.ts SLOW
+tools/exe-port-diff.ts SLOW
+tools/harness/age-report.ts SLOW
+tools/harness/arm-ms.ts SLOW
+tools/harness/atlas-set.ts SLOW
+tools/harness/backup-docs.ts SLOW
+tools/harness/baseline-save.ts SLOW
+tools/harness/camera-sweep-report.ts SLOW
+tools/harness/clouded-digest.ts SLOW
+tools/harness/crash-ledger.ts SLOW
+tools/harness/dump-stacks.ts SLOW
+tools/harness/farobj-report.ts SLOW
+tools/harness/fix-repro-check.ts SLOW
+tools/harness/focus-game.ts SLOW
+tools/harness/frame-lead.ts SLOW
+tools/harness/freeze-report.ts SLOW
+tools/harness/g3-report.ts SLOW
+tools/harness/game-exe.ts SLOW
+tools/harness/gate2-report.ts SLOW
+tools/harness/hitch-ab.ts SLOW
+tools/harness/hitch-attr-report.ts SLOW
+tools/harness/hitch-attr.ts SLOW
+tools/harness/hitch-cause-report.ts SLOW
+tools/harness/hitch-tasks.ts SLOW
+tools/harness/hw-align.ts SLOW
+tools/harness/interaction-sweep-report.ts SLOW
+tools/harness/kd-arm-cuts.ts SLOW
+tools/harness/kd-household-ab.ts SLOW
+tools/harness/load-profile-report.ts SLOW
+tools/harness/load-split.ts SLOW
+tools/harness/lock-wait-line.ts SLOW
+tools/harness/log-issues.ts SLOW
+tools/harness/loopcost-report.ts SLOW
+tools/harness/lot-route-report.ts SLOW
+tools/harness/mem-at-load-report.ts SLOW
+tools/harness/mem-at-load.ts SLOW
+tools/harness/milestone.ts SLOW
+tools/harness/mono-cost-report.ts SLOW
+tools/harness/net-block.ts SLOW
+tools/harness/nonsim-split-report.ts SLOW
+tools/harness/nostart-report.ts SLOW
+tools/harness/p10-report.ts SLOW
+tools/harness/p1b-report.ts SLOW
+tools/harness/pagein-cost.ts SLOW
+tools/harness/pin.ts SLOW
+tools/harness/plan-repeat-report.ts SLOW
+tools/harness/preflight.ts SLOW
+tools/harness/proof-chart.ts SLOW
+tools/harness/quiet-window.ts SLOW
+tools/harness/read-chain.ts SLOW
+tools/harness/recloud-all.ts SLOW
+tools/harness/regex-intersect.ts SLOW
+tools/harness/release-numbers.ts SLOW
+tools/harness/repin.ts SLOW
+tools/harness/rewind-refusals.ts SLOW
+tools/harness/route-phases-report.ts SLOW
+tools/harness/route-stutter-report.ts SLOW
+tools/harness/run-verdict.ts SLOW
+tools/harness/sample-split.ts SLOW
+tools/harness/satb-giveups.ts SLOW
+tools/harness/save-reload-report.ts SLOW
+tools/harness/shadow-compare-report.ts SLOW
+tools/harness/sim-budget-report.ts SLOW
+tools/harness/sim-gone-diff.ts SLOW
+tools/harness/sim-health-report.ts SLOW
+tools/harness/snap-audit-report.ts SLOW
+tools/harness/snap-counters-report.ts SLOW
+tools/harness/stall-split.ts SLOW
+tools/harness/story-census.ts SLOW
+tools/harness/story-households.ts SLOW
+tools/harness/taskstall-report.ts SLOW
+tools/harness/thumb-outfits.ts SLOW
+tools/harness/tmp-headroom.ts SLOW
+tools/harness/triage-diff.ts SLOW
+tools/harness/unseen-band-report.ts SLOW
+tools/harness/unseen-cost-report.ts SLOW
+tools/harness/unseen-report.ts SLOW
+tools/harness/unseen-scorecard.ts SLOW
+tools/harness/v015-allon-check.ts SLOW
+tools/harness/values-report.ts SLOW
+tools/harness/verdict.ts SLOW
+tools/harness/wait-report.ts SLOW
+tools/harness/wake-report.ts SLOW
+tools/harness/watch-stalk-report.ts SLOW
+tools/harness/watch.ts SLOW
+tools/harness/waitfor.ts SLOW
+tools/harness/weather-stats.ts SLOW
+tools/ilpatch-convert.ts SLOW
+tools/jit-exit-census.ts SLOW
+tools/jit-gains-total.ts SLOW
+tools/jit-hot.ts SLOW
+tools/jit-opcode-table.ts SLOW
+tools/jit-time.ts SLOW
+tools/managed-callgraph.ts SLOW
+tools/memory-report.ts SLOW
+tools/mts-images.ts SLOW
+tools/offline-accessors.ts SLOW
+tools/offload3-closure.ts SLOW
+tools/open-items.ts SLOW
+tools/p5-gain-model.ts SLOW
+tools/patch-bytes-check.ts SLOW
+tools/player-log-digest.ts SLOW
+tools/player/build-kit-ab.ts SLOW
+tools/portal-answer-check.ts SLOW
+tools/probe/g11-check.mjs SLOW
+tools/release-defaults-check.ts SLOW
+tools/release/pre-gate.ts SLOW
+tools/report-crash.ts SLOW
+tools/satb-ic-classes.ts SLOW
+tools/script-leak-scan.ts SLOW
+tools/selftest/actdelay/run.ts SLOW
+tools/selftest/autlocalprobe/run.ts SLOW
+tools/selftest/autshadow/run.ts SLOW
+tools/selftest/clipwait/run.ts SLOW
+tools/selftest/cloudedcensus/run.ts SLOW
+tools/selftest/crowdport/run.ts SLOW
+tools/selftest/deadrefs/run.ts SLOW
+tools/selftest/farhub/run.ts SLOW
+tools/selftest/farobj/run.ts SLOW
+tools/selftest/h4core/run.ts SLOW
+tools/selftest/hhaudit/run.ts SLOW
+tools/selftest/hhshared/run.ts SLOW
+tools/selftest/hotspots/run.ts SLOW
+tools/selftest/houseboatgangwayrescue/run.ts SLOW
+tools/selftest/houseboatlegmemo/run.ts SLOW
+tools/selftest/instprobe/run.ts SLOW
+tools/selftest/kitarm/run.ts SLOW
+tools/selftest/ladderfoot/run.ts SLOW
+tools/selftest/loopcost/run.ts SLOW
+tools/selftest/lothub/run.ts SLOW
+tools/selftest/npcstallend/run.ts SLOW
+tools/selftest/objshare/run.ts SLOW
+tools/selftest/outfitwait/run.ts SLOW
+tools/selftest/overwatchspread/run.ts SLOW
+tools/selftest/replanlog/run.ts SLOW
+tools/selftest/routesrc/run.ts SLOW
+tools/selftest/savecomplete/run.ts SLOW
+tools/selftest/standwait/run.ts SLOW
+tools/selftest/stepaside/run.ts SLOW
+tools/selftest/unloaddesim/run.ts SLOW
+tools/selftest/unseen/run.ts SLOW
+tools/selftest/unseenfb/run.ts SLOW
+tools/selftest/vacation/run.ts SLOW
+tools/selftest/wakepark/run.ts SLOW
+tools/tier2-blockers.ts SLOW
+tools/usb-backup.ts SLOW
+tools/virtual-resolution-report.ts SLOW
+# TIMING
+.claude/hooks/orchestrator-guard.ts TIMING
+tools/agent-merge.cjs TIMING
+tools/harness/apex-run.ts TIMING
+tools/harness/cleanup.ts TIMING
+tools/harness/fixes-require.ts TIMING
+tools/harness/game-alive.ts TIMING
+tools/selftest/savehold/run.ts TIMING
+tools/selftest/savestacka/run.ts TIMING
+tools/harness/gate-check.ts TIMING
+tools/harness/idle-watchdog.ts TIMING
+tools/harness/machine-load.ts TIMING
+tools/harness/night-run.ts TIMING
+tools/harness/proven-fixes.ts TIMING
+tools/harness/queue-rewind.ts TIMING
+tools/harness/queue.ts TIMING
+tools/harness/quit-cycle.ts TIMING
+tools/harness/reap-watchers.ts TIMING
+tools/harness/rewind-census.ts TIMING
+tools/harness/rewind-smoke.ts TIMING
+tools/harness/status.ts TIMING
+tools/harness/story-fuzzer.ts TIMING
+tools/harness/track.ts TIMING
+tools/jit-corpus.ts TIMING
+tools/model/p5-lock-model.ts TIMING
+tools/publish-public.ts TIMING
+tools/registry.ts TIMING
+tools/release/natural-hits.ts TIMING
+tools/release/release-combine.ts TIMING
+tools/selftest-all.ts TIMING
+tools/selftest-lock.ts TIMING
+tools/selftest/autlive/run.ts TIMING
+tools/selftest/farsim/run.ts TIMING
+tools/selftest/kitbench/run.ts TIMING
+tools/selftest/queuewake/run.ts TIMING
+tools/selftest/recloud/run.ts TIMING
+tools/selftest/reftable/run.ts TIMING
+tools/selftest/unseentraffic/run.ts TIMING
+# Reclass 2026-12-12 (bugfix/selftest-timing-reclass-1212): former TIMING checks, each run once under the clock trap (NODE_OPTIONS,
+# node children too). -TRAP = the trap is the proof (static scan only for .cs); SLOW = static timeout-only rule. docs/1006.
+tools/callsite-db.ts PURE
+tools/check-log-paths.ts PURE
+tools/github/create-issues.ts PURE-TRAP
+tools/harness/chain.ts PURE-TRAP
+tools/harness/clouded-sweep.ts PURE-TRAP
+tools/harness/crash-buckets.ts PURE
+tools/harness/deadsim-stress.ts PURE-TRAP
+tools/harness/dryrun-memo.ts PURE
+tools/harness/extra-asi.ts PURE
+tools/harness/hold.ts PURE-TRAP
+tools/harness/hotcall-join.ts PURE
+tools/harness/idle-watch.ts PURE-TRAP
+tools/harness/jitter-sim.ts PURE
+tools/harness/lead-queue.ts PURE
+tools/harness/live-wait.ts PURE-TRAP
+tools/harness/log-sinks.ts PURE
+tools/harness/main-profile.ts PURE-TRAP
+tools/harness/mono-ledger-report.ts PURE-TRAP
+tools/harness/night-plan.ts PURE-TRAP
+tools/harness/player-baseline.ts PURE-TRAP
+tools/harness/propagate.ts SLOW-TRAP
+tools/harness/queue-digest.ts PURE
+tools/harness/queue-merge.ts PURE
+tools/harness/repro-loop.ts PURE-TRAP
+tools/harness/rng-compare.ts PURE
+tools/harness/routing-failfast.ts PURE-TRAP
+tools/harness/save-matrix.ts PURE-TRAP
+tools/harness/save-reload.ts PURE-TRAP
+tools/harness/select-guard.ts PURE
+tools/harness/skip-fixed.ts PURE-TRAP
+tools/harness/spool.ts PURE-TRAP
+tools/harness/story-day.ts PURE-TRAP
+tools/harness/story-lint.ts PURE
+tools/harness/story-report.ts PURE
+tools/harness/stuck-rule.ts PURE-TRAP
+tools/harness/fire-round-report.ts PURE
+tools/harness/fire-watch.ts PURE
+tools/harness/gen-fire-rounds.ts PURE
+tools/harness/tests-be.ts PURE-TRAP
+tools/harness/vanilla-steps.ts PURE-TRAP
+tools/harness/vanilla.ts PURE
+tools/harness/wait-ab.ts PURE
+tools/harness/worst-hitches.ts PURE
+tools/jit-bench.ts PURE
+tools/jit-coverage.ts PURE-TRAP
+tools/jit-piece-bench.ts PURE-TRAP
+tools/jit-replay.ts PURE-TRAP
+tools/local-re/run.ts PURE-TRAP
+tools/mod-set.ts PURE-TRAP
+tools/monohost-stress.ts PURE-TRAP
+tools/mts-zip.ts PURE
+tools/port-fingerprints.ts PURE-TRAP
+tools/port-report.ts PURE-TRAP
+tools/port-run.ts PURE
+tools/port-sigs.ts PURE
+tools/pr-preflight.ts PURE-TRAP
+tools/probe/vcache-check.mjs PURE-TRAP
+tools/release-check.ts PURE
+tools/release-vs-baseline-report.ts PURE
+tools/release/dogfood.ts PURE
+tools/release/experimental.ts PURE-TRAP
+tools/selftest/alarmquit/run.ts PURE
+tools/selftest/alarmsib1205/run.ts PURE
+tools/selftest/autqueue/run.ts PURE
+tools/selftest/basementsweep/run.ts PURE
+tools/selftest/bathtwin/run.ts PURE
+tools/selftest/boxstallwait/run.ts PURE
+tools/selftest/career2/run.ts PURE
+tools/selftest/gotoworkstale/run.ts PURE
+tools/selftest/celebrityfans/run.ts PURE
+tools/selftest/contribfix1210/run.ts PURE
+tools/selftest/eabugs500/run.ts PURE
+tools/selftest/elevhold/run.ts PURE
+tools/selftest/emptypick2/run.ts PURE
+tools/selftest/epcareer/run.ts PURE
+tools/selftest/fglfamily/run.ts PURE
+tools/selftest/fireclip/run.ts PURE
+tools/selftest/frontdoornull/run.ts PURE
+tools/selftest/hourly/run.ts PURE
+tools/selftest/inusesweep/run.ts PURE
+tools/selftest/kids/run.ts PURE
+tools/selftest/ladderkeep/run.ts PURE
+tools/selftest/linestale/run.ts PURE
+tools/selftest/modsubclass/run.ts PURE
+tools/selftest/npcpop/run.ts PURE
+tools/selftest/oldsib1205/run.ts PURE
+tools/selftest/owidlehome/run.ts PURE
+tools/selftest/portalask/run.ts PURE
+tools/selftest/reachassist/run.ts PURE
+tools/selftest/routefailflagfix/run.ts PURE
+tools/selftest/sib1205/run.ts PURE
+tools/selftest/sib3fix1205/run.ts PURE
+tools/selftest/sibhits/run.ts PURE
+tools/selftest/situwatch/run.ts PURE
+tools/selftest/smooth2/run.ts PURE
+tools/selftest/sprinklerbasement/run.ts PURE
+tools/selftest/stab1205/run.ts PURE
+tools/selftest/stairchain/run.ts PURE
+tools/selftest/stairnear/run.ts PURE
+tools/selftest/stairstop/run.ts PURE
+tools/selftest/stairwaitend/run.ts PURE
+tools/selftest/standwaitnodest/run.ts PURE
+tools/selftest/vhomefadewalk/run.ts PURE
+tools/swap-stack-audit.ts PURE-TRAP
+tools/tuned-gate-check.ts PURE
+tools/turbo-compat.ts PURE-TRAP
+tools/worktree-clean.ts SLOW-TRAP
+tools/harness/audit/regex-freshness.ts
+tools/harness/audit/lint-util.ts SLOW
+tools/harness/audit/lint-timing.ts PURE
+tools/harness/audit/lint-repro.ts PURE
+tools/harness/audit/lint-save.ts PURE
+tools/harness/audit/lint-flake.ts PURE
+tools/harness/audit/lint-machine.ts SLOW
+tools/harness/run-mutants.ts TIMING
+tools/counter-slots.ts TIMING
+tools/harness/fold-queue.ts TIMING
+tools/harness/queue-wiring-selftest.ts TIMING
+tools/proctree.ts TIMING
+tools/harness/chain-resume.ts TIMING
+tools/harness/test-audit.ts TIMING
+tools/harness/world-coverage.ts SLOW
+tools/merge-driver.ts
+tools/selftest-cache.ts TIMING
+tools/selftest-trace.ts TIMING
+tools/harness/apply-queue.ts SLOW
+tools/harness/audit/split.ts
+tools/harness/audit/input-exists.ts SLOW
+tools/harness/log-lines.ts TIMING
+tools/harness/log-request.ts TIMING
+tools/harness/send-to-lenovo.ts
+.claude/hooks/log-read-guard.ts
+.claude/hooks/auto-handoff.ts SLOW
+tools/usage-latest.ts TIMING
+tools/pet-idle-clips.ts
+tools/selftest/houseboathelmend/run.ts
+tools/selftest/leftovers/run.ts
+tools/selftest/levelpin/run.ts
+tools/selftest/lifestagefix/run.ts
+tools/selftest/ltwfix/run.ts
+tools/selftest/mathscan/run.ts
+tools/selftest/movefix/run.ts
+tools/selftest/movehang/run.ts
+tools/selftest/npcloopexit/run.ts
+tools/selftest/occultfix/run.ts
+tools/selftest/petfix/run.ts
+tools/selftest/reachmemo/run.ts
+tools/selftest/reactions/run.ts
+tools/selftest/seasonfix1214/run.ts
+tools/selftest/simbotwater/run.ts
+tools/selftest/socialavail/run.ts
+tools/selftest/socialrel/run.ts
+tools/selftest/socialrules/run.ts
+tools/selftest/spawnpop/run.ts
+tools/selftest/stalelevel/run.ts
+tools/selftest/straycap/run.ts
+tools/selftest/tendskip/run.ts
+tools/selftest/travelfix1214/run.ts
+tools/selftest/buffgridtick/run.ts
+tools/selftest/bunkmakebed/run.ts PURE
+tools/selftest/frontroomonce/run.ts PURE
+tools/selftest/invbuffsweep/run.ts PURE
+tools/selftest/socialjigclip/run.ts PURE
+tools/selftest/wishcontent/run.ts PURE
+tools/selftest/savenames/run.ts PURE
+tools/selftest/hookbodies/run.ts PURE
+tools/selftest/savestackglue/run.ts PURE
+tools/selftest/savestackmap/run.ts PURE
+tools/selftest/walkhand/run.ts PURE
+tools/saved-hook-names.ts PURE
+tools/harness/save-names.ts PURE
+tools/harness/save-stackmap-verdict.ts PURE
+tools/harness/tiers.ts PURE
+tools/harness/walk-target.ts PURE
+tools/selftest/savedlanding/run.ts PURE
+tools/selftest/ssremap/run.ts PURE
+tools/selftest/plantalarms/run.ts PURE
+tools/selftest/socialworker/run.ts PURE
+tools/selftest/servicefix/run.ts PURE
+tools/selftest/bufffix/run.ts PURE
+# R7 build-laptop CI tools (redemptor/ci-build-1216, docs/1022): the trap is the proof; self-check paths use injected clocks and fakes.
+tools/usage-meter.ts TIMING
+tools/gen-retired-modules.ts PURE
+.claude/hooks/pr3-news.ts PURE
+.claude/hooks/pr3-news.ts TIMING
+.claude/hooks/agent-procs.ts TIMING
+tools/selftest/icguard/run.ts PURE
+tools/srm3-match.ts PURE
+tools/harness/srm3-scan.ts PURE
+tools/selftest/waitinglocals/run.ts SLOW
+tools/waiting-hook-locals.ts PURE
+.claude/hooks/no-switch-off.ts TIMING
+tools/harness/detach.ts PURE
+tools/release/evidence.ts SLOW
+tools/static/sibling-scan.ts SLOW
