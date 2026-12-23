@@ -19,6 +19,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12325. karaokeskill_force and duetskill_force: ops setup|trigger|read|undo, duetskill_force also cancel;
     // read prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger.
+    // singfast_force: ops setup|trigger (duet=true: a duet, else two solo songs)|sample (cancel=true: then both drop out)|done|read|undo;
+    // it reads the rate each singer really gains with during the song. The other two repros run with singfast off (EA's karaoke speed).
     // singcheat_force: ops run|undo, no switch: what EA's cheat order does, then the singer career. Test Sims are NPCs, the orders are EA's.
     public static partial class Handlers
     {
@@ -26,6 +28,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("karaokeskill_force", delegate (Args a) { return FsnkRun(a, 0); });
             Dispatcher.Register("duetskill_force", delegate (Args a) { return FsnkRun(a, 1); });
+            Dispatcher.Register("singfast_force", delegate (Args a) { return FsnkFast(a); });
             Dispatcher.Register("singcheat_force", delegate (Args a) { return FsnkCheat(a); });
         }
 
@@ -150,6 +153,77 @@ namespace Ts3Agent
             string verdict = err > 0 || !still ? "NOBUG" : would > 0 && fixd == 0 && broken ? "BROKEN" : fixd > 0 && would == 0 && good ? "FIXED" : "NOBUG";
             string who = part == 0 ? "without the career " : "first singer ", who2 = part == 0 ? ", with the singer career " : ", second singer ";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): singing points before and after: " + who + FsnkText(sFsnkFrom[0]) + " > " + FsnkText(p1) + who2 + FsnkText(sFsnkFrom[1]) + " > " + FsnkText(p2)
+                + "; gain stopped=" + still + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static readonly float[] sFsnkRate = new float[2];  // singing points an hour seen during the song, 0 = not yet
+
+        static float FsnkListed(string interaction, string target)
+        {
+            InteractionTuning t = AutonomyTuning.GetTuning(interaction, target);
+            if (t != null && t.mTradeoff != null)
+                foreach (CommodityChange c in t.mTradeoff.mOutputs) if (c.Commodity == CommodityKind.SkillEntertainer) return c.mActualValue;
+            throw new McpException("no singing skill in the loaded tuning of " + interaction);
+        }
+
+        static object FsnkFast(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { r["undone"] = sFsnkSet; FsnkUndo(); return r; }
+            if (op == "setup")
+            {
+                if (ModOn("karaokeskill") != true || ModOn("duetskill") != true) throw new McpException("setup: karaokeskill and duetskill must be on");
+                FsnkUndo();
+                sFsnkSet = true;
+                sFsnkSims[0] = FsnkPick(null);
+                sFsnkSims[1] = FsnkPick(sFsnkSims[0]);
+                FsnkCareer(sFsnkSims[1]);
+                return r;
+            }
+            if (!sFsnkSet) throw new McpException("singfast_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 117303) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            Sim one = sFsnkSims[0], two = sFsnkSims[1];
+            if (op == "trigger")
+            {
+                sFsnkBase = (int[])c.Clone();
+                for (int k = 0; k < 2; k++) { sFsnkFrom[k] = FsnkPoints(sFsnkSims[k]); sFsnkRate[k] = 0f; }
+                if (a.Bool("duet", false)) FsnkOrder("SingWith", one, two);
+                else { FsnkOrder("SingAlone", one, null); FsnkOrder("SingAlone", two, null); }
+                return r;
+            }
+            if (sFsnkBase == null) throw new McpException("singfast_force: run op trigger first");
+            if (op == "sample")
+            {
+                // asked again until each singer has gained points in his song; cancel: then both drop out
+                for (int k = 0; k < 2; k++)
+                {
+                    Sim s = sFsnkSims[k];
+                    if (sFsnkRate[k] > 0f || !FsnkSings(s) || !(FsnkGain(s) > 0f) || !(FsnkPoints(s) > Math.Max(0f, sFsnkFrom[k]))) continue;
+                    sFsnkRate[k] = FsnkGain(s) * 60f;
+                }
+                bool seen = sFsnkRate[0] > 0f && sFsnkRate[1] > 0f;
+                r["sampled"] = seen;
+                if (seen && a.Bool("cancel", false)) foreach (Sim s in sFsnkSims) s.InteractionQueue.CancelAllInteractions();
+                return r;
+            }
+            if (op == "done") { r["done"] = !FsnkSings(one) && !FsnkSings(two); return r; }
+            if (op != "read") throw new McpException("singfast_force: op setup|trigger|sample|done|read|undo");
+            if (FsnkSings(one) || FsnkSings(two)) throw new McpException("the test Sims still sing (no verdict yet)");
+            string machine = typeof(KaraokeMachine).FullName;
+            float slow = FsnkListed(machine + "+SingAlone+Definition", machine), slow2 = FsnkListed(machine + "+SingWith+Definition", machine);
+            float stage = FsnkListed("Sims3.Gameplay.ActiveCareer.ActiveCareers.SingerCareer+PerformSong+Definition", "Sims3.Gameplay.Interfaces.IGameObject");
+            if (slow != slow2 || !(stage > slow)) throw new McpException("setup: the loaded rates are not the shipped ones: alone " + FsnkText(slow) + ", duet " + FsnkText(slow2) + ", stage " + FsnkText(stage));
+            int would = c[117301] - sFsnkBase[117301], fixd = c[117302] - sFsnkBase[117302], err = c[117303] - sFsnkBase[117303];
+            bool still = FsnkGain(one) == 0f && FsnkGain(two) == 0f;
+            bool atSlow = Math.Abs(sFsnkRate[0] - slow) < 0.1f && Math.Abs(sFsnkRate[1] - slow) < 0.1f, atStage = Math.Abs(sFsnkRate[0] - stage) < 0.1f && Math.Abs(sFsnkRate[1] - stage) < 0.1f;
+            string verdict = err > 0 || !still ? "NOBUG" : would == 2 && fixd == 0 && atSlow ? "BROKEN" : fixd == 2 && would == 0 && atStage ? "FIXED" : "NOBUG";
+            r["line"] = "singfast force (switch " + (ModOn("singfast") == true ? "on" : "off") + "): singing points an hour during the song: without the career " + FsnkText(sFsnkRate[0]) + ", with the singer career " + FsnkText(sFsnkRate[1])
+                + " (karaoke " + FsnkText(slow) + ", stage " + FsnkText(stage) + "); points " + FsnkText(sFsnkFrom[0]) + " > " + FsnkText(FsnkPoints(one)) + ", " + FsnkText(sFsnkFrom[1]) + " > " + FsnkText(FsnkPoints(two))
                 + "; gain stopped=" + still + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;

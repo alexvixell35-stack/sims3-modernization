@@ -1787,3 +1787,4 @@ FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOri
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
 SnksSoloHook.SoloHook,KaraokeMachine,StartSingingSolo,SingingSkill.cs,SoloOrig,no,,karaokeskill: a Sim who sings alone gets the singing skill first (docs/12325)
 SnksDuetHook.DuetHook,KaraokeMachine,StartDuetBroadcaster,SingingSkill.cs,DuetOrig,no,,duetskill: the duet gives both singers the singing skill (docs/12325)
+SnksAudioHook.AudioHook,KaraokeMachine,StartAudio,SingingSkill.cs,AudioOrig,no,,singfast: singing alone trains the singing skill at the speed of EA's stage order (docs/12325)

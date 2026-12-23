@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro singfast-force (2026-12-23): singfast off then on (runtime switch, default on): two NPCs sing alone and in a duet at machines placed for the test, and both drop out once; off = BROKEN (10 an hour, would 117301), on = FIXED (34.8 an hour, fixed 117302). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-singfast",
+      "note": "[est 40 min] singfast off then on (runtime switch, default on): two NPCs sing alone and in a duet at machines placed for the test, and both drop out once; off = BROKEN (10 an hour, would 117301), on = FIXED (34.8 an hour, fixed 117302).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "singfast-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSingfast(, |$)": 1,
+        "^ts3fixes: singfast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: singfast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: singfast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSingfast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSingfast, kZzz",
+            "ts3fixes: settings on: kSingfast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSingfastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: singfast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singfast result (switch off): would 117301=1, fixed 117302=0, errors 117303=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singfast result (switch off): would 117301=0, fixed 117302=0, errors 117303=0",
+            "ts3fixes: singfast result (switch on): would 117301=1, fixed 117302=1, errors 117303=0",
+            "singfast result (switch off): would 117301=1, fixed 117302=0, errors 117303=0"
+          ]
+        },
+        "^ts3fixes: singfast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singfast result (switch on): would 117301=1, fixed 117302=1, errors 117303=0"
+          ],
+          "noMatch": [
+            "ts3fixes: singfast result (switch on): would 117301=1, fixed 117302=0, errors 117303=0",
+            "ts3fixes: singfast result (switch off): would 117301=1, fixed 117302=0, errors 117303=0",
+            "singfast result (switch on): would 117301=1, fixed 117302=1, errors 117303=0"
+          ]
+        },
+        "^ts3fixes: singfast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: singfast result (switch on): would 117301=1, fixed 117302=1, errors 117303=2"
+          ],
+          "noMatch": [
+            "ts3fixes: singfast result (switch on): would 117301=1, fixed 117302=1, errors 117303=0",
+            "ts3fixes: singfast result (switch off): would 117301=1, fixed 117302=0, errors 117303=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

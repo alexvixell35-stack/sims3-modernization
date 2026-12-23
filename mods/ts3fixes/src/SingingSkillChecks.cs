@@ -8,6 +8,18 @@ namespace Ts3Fixes
         public static object KaraokeskillCheck(string what) { return SnksCheck("karaokeskill", "SingAlone", what, kSnksSolo); }
         public static object DuetskillCheck(string what) { return SnksCheck("duetskill", "SingWith", what, kSnksDuet); }
 
+        public static object SingfastCheck(string what)
+        {
+            if (what == "result") return SnksCheck("singfast", "SingAlone", what, kSnksFast);
+            if (what != "run") return "singfast <run|result>";
+            Sims3.Gameplay.Autonomy.CommodityChange solo = SnksRate(SnksTuning("SingAlone")), duet = SnksRate(SnksTuning("SingWith")), stage = SnksRate(SnksStage());
+            bool on = ShortcutOn("singfast"), rows = SnksTimes(null, stage) == 1f && SnksTimes(solo, null) == 1f && SnksTimes(solo, solo) == 1f && (solo == null || SnksTimes(stage, solo) == 1f);
+            bool faster = SnksTimes(solo, stage) > 1f && SnksTimes(duet, stage) > 1f;
+            return "singfast check (switch " + (on ? "on" : "off") + "): rows=" + rows + ", loaded rates an hour: alone " + SnksText(solo) + ", duet " + SnksText(duet) + ", stage " + SnksText(stage)
+                + "; verdict: " + (!rows || !faster ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+        }
+        static string SnksText(Sims3.Gameplay.Autonomy.CommodityChange c) { return c == null ? "none" : c.mActualValue.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture); }
+
         static object SnksCheck(string sw, string order, string what, int would)
         {
             int[] c = PatchCounters();

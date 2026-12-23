@@ -1,13 +1,15 @@
 # 12325: singing at a karaoke machine teaches the singing skill without the singer career
 
 **Status:** built 2026-12-23 from code, NOT RUN in game. Source `mods/ts3fixes/src/SingingSkill.cs`, checks `SingingSkillChecks.cs`,
-repros `ForceSingingSkillHandlers.cs`. No tuning value, no skill data and nothing in the career changes; no numbers of our own.
+repros `ForceSingingSkillHandlers.cs`. No tuning value, no skill data and nothing in the career changes; no numbers of our own, but `singfast` uses
+EA's stage speed for karaoke, which is our choice.
 Counters are would / fixed / errors.
 
 | Switch | Default | Slots | What it does |
 |---|---|---|---|
 | `karaokeskill` | on | 117026 / 117027 / 117028 | a Sim who sings alone gets the singing skill first, so that EA's own gain counts |
 | `duetskill` | on | 117029 / 117030 / 117031 | the duet gives both singers the singing skill at the rate of EA's "Sing with" order |
+| `singfast` | on | 117301 / 117302 / 117303 | both gains run at the speed of EA's stage order; our choice, off = EA's karaoke speed |
 
 117032-117055 are spare.
 
@@ -38,10 +40,35 @@ description and no icon. `PerformanceCareer` adds it when a Sim takes the job.
 - The other values that `SingWith` lists and never uses (fun 40, social 25) are left alone: `Sing` has its own.
 - That EA wants the duet to teach singing is read from this list only; both files are marked "First Pass Tuning".
 
-## How slow it is
+## singfast
 
-EA's rate is 10 points per game hour, before traits and moodlets. Level 1 needs 400 points: 40 hours of singing. Level 2 needs 900 in
-all, level 3 1500, level 10 12400 (1240 hours). One song is three segments of 15 minutes plus its animations.
+- What it does: the singing skill grows at the rate of EA's stage order for singers (`SingerCareer.PerformSong`: 34.8 points an hour in the
+  shipped tuning) while a Sim sings at the karaoke machine, alone or in a duet, with or without the career.
+- **This is our choice, not EA's.** EA gives karaoke 10 an hour. The speed is EA's stage speed, borrowed for karaoke. `singfast` off brings
+  EA's karaoke speed back.
+- The rate is read from the loaded tuning per song. If a mod removed that entry, or it is not higher than the karaoke rate, nothing changes.
+  The Karaoke skill keeps its own rate.
+- Alone: right after EA begins the updates (`StartAudio`, no pause between), EA's own `AlterSkillUpdateMultiplier` raises the multiplier of
+  the running update. In a duet `duetskill` begins its update with that multiplier.
+- The end: EA keeps the multiplier per order, and `EndSkillUpdate` subtracts entry times multiplier, the same amount that was started. So
+  the end of the song, a cancel, a reset and a partner who is gone stop all of it, also when the switch was changed during the song. A
+  changed switch counts from the next song on.
+- Traits, moodlets and the fairy bonus are applied later, when points are added, so they count once, as before.
+- It needs the skill: with `karaokeskill` off, a Sim without it still gets nothing alone; with `duetskill` off, a duet gives nothing.
+
+## How long it takes
+
+
+Game hours of singing, before traits and moodlets, from the shipped points per level (400, 500, 600, 800, 1000, 1200, 1500, 1800, 2100, 2500):
+
+| Up to level | Points in all | `singfast` off (EA's karaoke, 10 an hour) | `singfast` on (EA's stage speed, 34.8 an hour) |
+|---|---|---|---|
+| 1 | 400 | 40 | about 11.5 |
+| 2 | 900 | 90 | about 26 |
+| 3 | 1500 | 150 | about 43 |
+| 10 | 12400 | 1240 | about 356 |
+
+One song is three segments of 15 minutes plus its animations.
 
 ## Even with cheats
 
@@ -65,4 +92,6 @@ all, level 3 1500, level 10 12400 (1240 hours). One song is three segments of 15
 ## Repros
 
 `karaokeskill-force` (control: a Sim with the singer career gains with the switch off too), `duetskill-force` (with a cancel arm),
-`singcheat-check` (cheat steps to level 3, join the career, leave it). Queues `force-karaokeskill-1223`, `force-duetskill-1223`, `singcheat-check-1223`.
+`singfast-force` (reads the rate during the song, alone and in a duet;
+control: the rate is 0 after the song, after a cancel, and after the switch went off during the song), `singcheat-check` (cheat steps to level 3, join the career, leave it). Queues `force-karaokeskill-1223`, `force-duetskill-1223`, `force-singfast-1223`,
+`singcheat-check-1223`. The first two run with `singfast` off, at 10 an hour.
