@@ -73,7 +73,7 @@ namespace Ts3Agent
             return o;
         }
 
-        static Type FleType(string name) { return FleNeed(typeof(TrashcanOutside).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous." + name), name + " not found"); }
+        static Type FleType(string name) { return FleNeed(typeof(Sims3.Gameplay.Objects.Appliances.Fridge).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous." + name), name + " not found"); }
         static FieldInfo FleField(Type t, string name) { return FleNeed(t.GetField(name, kFleAll), t.Name + "." + name + " not found"); }
         static object FleMake(Type t) { return FleNeed(FleNeed(t.GetConstructor(kFleAll, null, Type.EmptyTypes, null), t.Name + "() not found").Invoke(null), t.Name + " not made"); }
 

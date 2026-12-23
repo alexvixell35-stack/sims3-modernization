@@ -42,7 +42,7 @@ namespace Ts3Fixes
             sLe2Do = Le2Method(typeof(PromSituation), "ExecuteEventForActor"),
             sLe2Undate = typeof(PromSituation).GetMethod("RemoveDate", kLe2All, null, new Type[] { typeof(SimDescription) }, null);
 
-        static Type Le2Type(string name) { return typeof(Sims3.Gameplay.Objects.Miscellaneous.TrashcanOutside).Assembly.GetType(kLe2Obj + name); }
+        static Type Le2Type(string name) { return typeof(Sims3.Gameplay.Objects.Appliances.Fridge).Assembly.GetType(kLe2Obj + name); }  // Sims3GameplayObjects, where both stands are
         static FieldInfo Le2Field(Type t, string name) { return t == null ? null : t.GetField(name, kLe2All); }
         static MethodInfo Le2Method(Type t, string name) { return t == null ? null : t.GetMethod(name, kLe2All); }
         static bool Le2EatOk { get { return sLe2State != null && sLe2Last != null && sLe2End != null && sLe2Time != null && sLe2Need != null; } }
