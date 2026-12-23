@@ -1295,16 +1295,10 @@ static void TestA10() {
         assert(!fstart(kH1, 2, p1) && !JobFor(kH1) && g_rfbWhy == RFB_ACTIVE && g_afUnseenPass[1] == 2);
         g_arActive = 0;
         assert(ArCollect(2, out, kH1, p1) == out && ArSync(out, 2) && g_arPassWhy[1][RFB_ACTIVE] == 1);
-        // [Experimental] HouseholdToo lifts the exemption (a worker-computed answer), counted
-        const LONG lift0 = k.hhTooLift;
+        // the gate is the unseen scope alone (docs/1024: HouseholdToo is no longer asked): household stays refused with it on
         g_hhToo = 1;
         KdScopeSet(kH1, 1);
-        g_icSleepMs = 5;
-        assert(fstart(kH1, 2, p1) && JobFor(kH1) && k.hhTooLift == lift0 + 1);
-        WaitReady(kH1);
-        assert(ArCollect(2, out, kH1, p1) == out && ArFromJob(out, kH1, 2, p1));
-        Cancel(kH1);
-        g_icSleepMs = 0;
+        assert(!fstart(kH1, 2, p1) && !JobFor(kH1) && g_rfbWhy == RFB_FOREIGN);
         // hooked only for this switch (no WatchdogKind2): calls without a job still pass straight to the game
         g_hhToo = hh0, g_arWdKind2 = 0;
         KdScopeClear(kH1), KdScopeClear(kH2);
