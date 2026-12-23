@@ -23,7 +23,7 @@ namespace Ts3Fixes
     // Sailing a houseboat (docs/11102). No tuning value changes. [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   autopilotport  [98050-98052] ON: with the autopilot upgrade the helm offers "Return Houseboat To Port (Autopilot)"
-    //   autopilothome  [98053-98055] OFF (changes what an existing button does): the Home button at sea sends the boat home on the autopilot
+    //   autopilothome  [98053-98055] ON (the user's decision, not tested in game): the Home button at sea sends the boat home on the autopilot
     //   autopilotreach [98056-98058] ON: a place the houseboat cannot reach is greyed out in the cruise orders
     //   hbleavenotice  [98059-98061] ON: a notice when the houseboat sails while somebody of the family swims beside it
     public static partial class Fixes
@@ -107,6 +107,24 @@ namespace Ts3Fixes
             if (last != null) sHbpOurs.Add(last);
         }
 
+        // A stop: EA empties its list of everything but orders home, so ours that wait are taken out here. The one that runs stays noted, so a
+        // second stop still works when the first one came between two legs.
+        internal static bool HbpDropOurs(IList routes)
+        {
+            if (routes == null || routes.Count == 0) return false;
+            for (int i = routes.Count - 1; i > 0; i--) if (sHbpOurs.Remove(routes[i])) routes.RemoveAt(i);
+            return sHbpOurs.Contains(routes[0]);
+        }
+
+        // The Home button takes the boat over at once, as EA's does (a Sim at the helm ends the autopilot's trip): the trips ordered before go.
+        static void HbpHomeNow(Houseboat h)
+        {
+            IList routes = sHbpRoutes.GetValue(h) as IList;
+            if (routes == null || routes.Count < 2) return;
+            for (int i = routes.Count - 2; i > 0; i--) routes.RemoveAt(i);  // 0 runs, the last one is the order home
+            if (h.CurrentRoute != null) h.CurrentRoute.Stop(StopMode.kStop_Soft);
+        }
+
         public class HbpStopHook
         {
             public void StopHook()
@@ -115,8 +133,7 @@ namespace Ts3Fixes
                 bool ours = false;
                 try
                 {
-                    IEnumerable routes = sHbpRoutes.GetValue(h) as IEnumerable;
-                    if (routes != null) foreach (object r in routes) if (sHbpOurs.Remove(r)) ours = true;
+                    ours = HbpDropOurs(sHbpRoutes.GetValue(h) as IList);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kHbpPort + 2]++; }
@@ -194,12 +211,17 @@ namespace Ts3Fixes
                     {
                         Helm helm = Helm.GetPreferredHelm(s, home);
                         Houseboat h = helm != null ? HbpBoat(helm) : null;
-                        if (h != null && HbpOnItsWay(h) && ShortcutOn("autopilothome")) return PushInteractionErrorCode.AlreadyInQueue;
+                        if (h != null && HbpOnItsWay(h) && ShortcutOn("autopilothome"))
+                        {
+                            EventTracker.SendEvent(EventTypeId.kGoHomeButtonClicked);
+                            return PushInteractionErrorCode.AlreadyInQueue;
+                        }
                         if (h != null && HbpCanSend(s, helm) && h.AutopilotQueueCount < Houseboat.kAutopilotQueueMax && HbpTry("autopilothome", kHbpHome))
                         {
                             EventTracker.SendEvent(EventTypeId.kGoHomeButtonClicked);
                             HbpSend(h);
-                            HbpDone(h.IsAutopiloting, kHbpHome);
+                            HbpHomeNow(h);
+                            HbpDone(HbpOnItsWay(h), kHbpHome);
                             return PushInteractionErrorCode.NoError;
                         }
                     }

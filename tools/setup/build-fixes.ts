@@ -28,7 +28,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kAutopilotport value="True" />
-    <kAutopilothome value="False" />
+    <kAutopilothome value="True" />
     <kAutopilotreach value="True" />
     <kHbleavenotice value="True" />
     <kInstantiator value="True" />

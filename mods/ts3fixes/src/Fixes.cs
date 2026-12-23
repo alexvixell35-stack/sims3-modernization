@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "autopilotport": return Instantiator.kAutopilotport;  // HouseboatPilot.cs (docs/11102): with the autopilot upgrade the helm offers "Return Houseboat To Port (Autopilot)", ON (improvement: a new entry with EA's texts and EA's own route; no existing order changes)
-                case "autopilothome": return Instantiator.kAutopilothome;  // HouseboatPilot.cs (docs/11102): the Home button at sea sends the boat home on the autopilot, off
+                case "autopilothome": return Instantiator.kAutopilothome;  // HouseboatPilot.cs (docs/11102): the Home button at sea sends the boat home on the autopilot, on
                 case "autopilotreach": return Instantiator.kAutopilotreach;  // HouseboatPilot.cs (docs/11102): a place the houseboat cannot reach is greyed out in the cruise orders, ON (EA's own test from Go Cruising, looser by the 10 m within which the boat stops)
                 case "hbleavenotice": return Instantiator.kHbleavenotice;  // HouseboatPilot.cs (docs/11102): a notice when the houseboat sails while somebody of the family swims beside it, ON (the user's decision 2026-12-22: a notice only, the boat does not wait)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)

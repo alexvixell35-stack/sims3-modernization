@@ -270885,7 +270885,7 @@
   {
     "id": "autopilothome-force",
     "bug": "the Home button of a Sim on his houseboat at sea sends him to the helm, also when the boat could sail home by itself (docs/11102)",
-    "fix": "ts3fixes HouseboatPilot.cs: autopilothome (default off), docs/11102",
+    "fix": "ts3fixes HouseboatPilot.cs: autopilothome (default on, not tested in game), docs/11102",
     "save": "Baseline-IP-Spring",
     "note": "Case trace: The Sim stands at the helm all the way. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 98053 up). on: 'verdict: FIXED' (fixed 98054 up). errors 98055 = 0.",
@@ -271009,7 +271009,7 @@
       {
         "cmd": "patches",
         "args": {
-          "autopilothome": false
+          "autopilothome": true
         },
         "note": "switch back to the default"
       }
@@ -271018,7 +271018,7 @@
       {
         "cmd": "patches",
         "args": {
-          "autopilothome": false
+          "autopilothome": true
         },
         "note": "switch back to the default"
       },

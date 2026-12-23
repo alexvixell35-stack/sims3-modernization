@@ -1,14 +1,12 @@
 {
-  "note": "Forced repro autopilothome-force (2026-12-22): autopilothome off then on (runtime switch, default off, turned on at load for the job): presses the Home button for the resident; off = BROKEN (would 98053), on = FIXED (fixed 98054). Built from code, not yet run in game.",
+  "note": "Forced repro autopilothome-force (2026-12-22): autopilothome off then on (runtime switch, default on): presses the Home button for the resident; off = BROKEN (would 98053), on = FIXED (fixed 98054). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-autopilothome",
-      "note": "[est 8 min] autopilothome off then on (runtime switch, default off, turned on at load for the job): presses the Home button for the resident; off = BROKEN (would 98053), on = FIXED (fixed 98054).",
+      "note": "[est 8 min] autopilothome off then on (runtime switch, default on): presses the Home button for the resident; off = BROKEN (would 98053), on = FIXED (fixed 98054).",
       "asi": "tested",
-      "fixesPackage": "game-copy/ts3fixes.package.autopilothome",
-      "pinReason": "autopilothome is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kAutopilothome",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"

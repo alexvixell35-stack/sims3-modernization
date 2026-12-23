@@ -7,7 +7,7 @@ otherwise.
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `autopilotport` | on | 98050 / 98051 / 98052 | with the autopilot upgrade the helm offers "Return Houseboat To Port (Autopilot)" |
-| `autopilothome` | off | 98053 / 98054 / 98055 | the Home button at sea sends the boat home on the autopilot |
+| `autopilothome` | on | 98053 / 98054 / 98055 | the Home button at sea sends the boat home on the autopilot |
 | `autopilotreach` | on | 98056 / 98057 / 98058 | a place the houseboat cannot reach is greyed out in the cruise orders |
 | `hbleavenotice` | on | 98059 / 98060 / 98061 | a notice when the houseboat sails while somebody of the family swims beside it |
 
@@ -23,7 +23,13 @@ otherwise.
 
 - Cause: the Home button of a Sim on his houseboat at sea sends him to the helm, also when the boat could sail home by itself.
 - When: The Sim stands at the helm all the way.
-- Fix: OFF, because it changes what an existing button does. Under the same conditions as `autopilotport` the button gives the boat EA's autopilot order and leaves the Sim where he is. In every other case EA's button runs.
+- Fix: under the same conditions as `autopilotport` the button gives the boat EA's autopilot order and leaves the Sim where he is. In every other case EA's button runs (no upgrade, no port, a broken helm, somebody at the helm, a child).
+- A trip the autopilot is on ends, and the trips that wait are dropped: EA's button takes the boat over at once, too. When the boat is on its way home already, or that order waits, the button answers "already in the queue". When the click falls between two legs of a trip, that trip is sailed to its end first.
+- Why it is on: The user of this fork decided on 2026-12-23 that the game should work this way, so it is ON by default. Not tested in game: it is ON by that decision, not by a result. What the player loses: with the upgrade the Home button no longer sends the Sim to the helm; for that there is "Return Houseboat To Port" at the helm.
+
+## Stopping the boat on its way home
+
+EA's stop leaves an order home in the list, because EA lets nobody cancel it. Read again on 2026-12-23, both switches had two faults, now repaired: an order home that waited behind another trip survived "Stop Houseboat", and the boat then sailed home and could not be stopped; and a stop between two legs used up our note, so a second one did nothing. Orders home of the player that wait are now taken out by a stop, and the one that runs stays noted until it is over. The order after a rental stays EA's. The Sims on board stay on board. How far the port is plays no part; without a port of its own the boat is not sent. Read in the code, not tried in the game.
 
 ## autopilotreach
 
