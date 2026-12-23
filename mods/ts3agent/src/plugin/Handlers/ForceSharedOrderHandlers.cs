@@ -29,11 +29,10 @@ namespace Ts3Agent
             Dispatcher.Register("potionorder_force", delegate (Args a) { return ShfqRun(a, 0); });
             Dispatcher.Register("potioncontinuepay_force", delegate (Args a) { return ShfqRun(a, 1); });
             Dispatcher.Register("orderowncopy_force", delegate (Args a) { return ShfqRun(a, 2); });
-            Dispatcher.Register("followercooldown_force", delegate (Args a) { return ShfqRun(a, 3); });
         }
 
-        static readonly string[] kShfqSwitch = { "potionorder", "potioncontinuepay", "orderowncopy", "followercooldown" };
-        static readonly int[] kShfqWould = { 74030, 74033, 74036, 74039 };
+        static readonly string[] kShfqSwitch = { "potionorder", "potioncontinuepay", "orderowncopy" };
+        static readonly int[] kShfqWould = { 74030, 74033, 74036 };
         const BindingFlags kShfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sShfqBase;
         static bool sShfqSet;
@@ -78,16 +77,6 @@ namespace Ts3Agent
         delegate void ShfqVoidFn();
         static object ShfqGet(object o, Type t, string f) { return t.GetField(f, kShfqAll).GetValue(o); }
         static void ShfqSet(object o, Type t, string f, object v) { t.GetField(f, kShfqAll).SetValue(o, v); }
-        // The method with exactly the delegate's parameters: a definition has two methods called Test.
-        static Delegate ShfqFn(Type d, object o, Type t, string m)
-        {
-            ParameterInfo[] ps = d.GetMethod("Invoke").GetParameters();
-            Type[] types = new Type[ps.Length];
-            for (int i = 0; i < ps.Length; i++) types[i] = ps[i].ParameterType;
-            MethodInfo f = t.GetMethod(m, kShfqAll, null, types, null);
-            if (f == null) throw new McpException("force step: " + t.FullName + "." + m + " with these parameters not found");
-            return Delegate.CreateDelegate(d, o, f);  // bind-ok: EA's concrete methods
-        }
         // AddNext answers no without a word: ask EA's test first and tell its reason.
         static void ShfqPush(Sim s, InteractionInstance i)
         {
@@ -110,7 +99,6 @@ namespace Ts3Agent
         static int sShfqFunds = -1;
         static bool sShfqBug;
         static string sShfqWhat;
-        delegate bool ShfqTestFn(Sim a, PhoneSmart p, bool isAutonomous, ref GreyedOutTooltipCallback tip);
 
         static object ShfqRun(Args a, int part)
         {
@@ -121,7 +109,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sShfqSet; ShfqUndo(); return r; }
             if (!sShfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 74041) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 74038) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sShfqBase = (int[])c.Clone(); ShfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sShfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -179,13 +167,6 @@ namespace Ts3Agent
                     sShfqSims[0] = ShfqPick(); sShfqSims[1] = ShfqPick(sShfqSims);
                     break;
                 }
-                case "followercooldown":
-                {
-                    sShfqSims[0] = ShfqPick();
-                    sShfqDef = Phone.AskFollowersForMoreDonations.Singleton;
-                    ShfqSet(sShfqDef, sShfqDef.GetType(), "mTicksUntilReuse", SimClock.CurrentTicks + SimClock.ConvertToTicks(60f, TimeUnit.Minutes));  // another Sim has just asked
-                    break;
-                }
             }
         }
 
@@ -227,15 +208,6 @@ namespace Ts3Agent
                     sShfqWhat = "two Sims who take a snack write into one order " + sShfqBug;
                     break;
                 }
-                case "followercooldown":
-                {
-                    PhoneSmart p = ShfqNew<PhoneSmart>("PhoneCell");
-                    GreyedOutTooltipCallback tip = null;
-                    ((ShfqTestFn)ShfqFn(typeof(ShfqTestFn), sShfqDef, sShfqDef.GetType(), "Test"))(sShfqSims[0], p, false, ref tip);  // his menu
-                    sShfqBug = (long)ShfqGet(sShfqDef, sShfqDef.GetType(), "mTicksUntilReuse") > SimClock.CurrentTicks;
-                    sShfqWhat = "a Sim who never asked has to wait because another one did " + sShfqBug;
-                    break;
-                }
             }
         }
 
@@ -253,13 +225,11 @@ namespace Ts3Agent
 
         static void ShfqUndo()
         {
-            string sw = sShfqDef == null ? "" : sShfqDef.GetType().DeclaringType.Name;
-            if (sw == "MakePotion")
+            if (sShfqDef != null)
             {
                 ShfqSet(sShfqDef, sShfqDef.GetType(), "IsContinuation", false);
                 ShfqSet(sShfqDef, sShfqDef.GetType(), "CurrPotionType", (LogicSkill.PotionType)0);
             }
-            else if (sShfqDef != null) ShfqSet(sShfqDef, sShfqDef.GetType(), "mTicksUntilReuse", 0L);
             if (sShfqKnown != null) (sShfqSims[0].SkillManager.AddElement(SkillNames.Logic) as LogicSkill).DiscoveredPotionTypes = sShfqKnown;
             if (sShfqOrder != null) sShfqSims[0].InteractionQueue.CancelAllInteractions();
             if (sShfqFunds >= 0) sShfqSims[0].Household.SetFamilyFunds(sShfqFunds);

@@ -14168,7 +14168,7 @@
       "from": 8701,
       "to": 8701,
       "by": "island-build-1222",
-      "what": "potionorder, potioncontinuepay, orderowncopy, followercooldown",
+      "what": "potionorder, potioncontinuepay, orderowncopy",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 74030,
       "to": 74059,
       "by": "island-build-1222",
-      "what": "potionorder 74030-74032, potioncontinuepay 74033-74035, orderowncopy 74036-74038, followercooldown 74039-74041, the rest spare",
+      "what": "potionorder 74030-74032, potioncontinuepay 74033-74035, orderowncopy 74036-74038, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

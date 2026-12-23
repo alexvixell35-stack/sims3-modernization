@@ -21,7 +21,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Orders that write into the one definition all Sims share (docs/8701). Four switches, all ON by default. No tuning value
+    // Orders that write into the one definition all Sims share (docs/8701). Three switches, all ON by default. No tuning value
     // changes. [verified, decompiled]. Autonomy starts an action from its Singleton definition (CommodityInteractionMap keeps
     // the pairs of GameObject.Interactions; AddInteractions, which makes a definition per menu entry, runs only for menus), so a
     // field that Init, ConfigureInteraction or Run writes is there for every later Sim. Counters are would / fixed / errors.
@@ -29,10 +29,9 @@ namespace Ts3Fixes
     //   potionorder       [74030-74032] a potion a Sim makes on his own is paid for, and a half-done potion stays what it is
     //   potioncontinuepay [74033-74035] going on with a potion that is paid for does not ask for the money again
     //   orderowncopy      [74036-74038] resort check-in, microwave snacks, the drink synthesizer bar and trend followers: one copy per Sim
-    //   followercooldown  [74039-74041] "Ask Followers" waits per Sim, not for the whole town
     public static partial class Fixes
     {
-        const int kShdPotion = 74030, kShdPay = 74033, kShdCopy = 74036, kShdPhone = 74039;
+        const int kShdPotion = 74030, kShdPay = 74033, kShdCopy = 74036;
         const BindingFlags kShdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). ShdDone counts fixed, or an error when the changed state
@@ -58,9 +57,6 @@ namespace Ts3Fixes
         static readonly MethodInfo sShdClone = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly Type sShdCheckIn = typeof(ResortFrontDesk).GetNestedType("AskToCheckIn", kShdAll), sShdSnack = typeof(ChemistryLab).Assembly.GetType("Sims3.Gameplay.Objects.Appliances.Microwave_Have"),
             sShdDrink = typeof(FutureBar).GetNestedType("OrderDrinks", kShdAll), sShdTrend = typeof(BuffTrendsetter).GetNestedType("FollowTrendsetter", kShdAll);
-        static readonly Type sShdHelpDef = typeof(Phone.AskFollowersForHelpWithSchool).GetNestedType("Definition", kShdAll), sShdGiveDef = typeof(Phone.AskFollowersForMoreDonations).GetNestedType("Definition", kShdAll);
-        static readonly FieldInfo sShdHelpAt = sShdHelpDef != null ? sShdHelpDef.GetField("mTicksUntilReuse", kShdAll) : null, sShdGiveAt = sShdGiveDef != null ? sShdGiveDef.GetField("mTicksUntilReuse", kShdAll) : null,
-            sShdHelpMax = typeof(Phone.AskFollowersForHelpWithSchool).GetField("kMaxMinsBeforeWeCanAskAgain", kShdAll), sShdGiveMax = typeof(Phone.AskFollowersForMoreDonations).GetField("kMaxMinsBeforeWeCanAskAgain", kShdAll);
 
         static void ApplySharedOrders()
         {
@@ -84,20 +80,7 @@ namespace Ts3Fixes
                 Patch(sShdDrink, "ConfigureInteraction", Type.EmptyTypes, typeof(ShdDrinkHook), "SetHook", "SetOrig");
                 Patch(typeof(BuffTrendsetter), "OnHonoredReactionEnter", new Type[] { typeof(Sim), typeof(ReactionBroadcaster) }, typeof(ShdTrendHook), "SeeHook", "SeeOrig");
             }
-            if (ShortcutOn("followercooldown") && ShdHave("followercooldown", sShdHelpAt, "AskFollowersForHelpWithSchool.Definition.mTicksUntilReuse") && ShdHave("followercooldown", sShdGiveAt, "AskFollowersForMoreDonations.Definition.mTicksUntilReuse"))
-            {
-                Type[] test = new Type[] { typeof(Sim), typeof(PhoneSmart), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() };
-                Patch(sShdHelpDef, "Test", test, typeof(ShdHelpTestHook), "TestHook", "TestOrig");
-                Patch(sShdGiveDef, "Test", test, typeof(ShdGiveTestHook), "TestHook", "TestOrig");
-                Patch(typeof(Phone.AskFollowersForHelpWithSchool), "Run", Type.EmptyTypes, typeof(ShdHelpRunHook), "RunHook", "RunOrig");
-                Patch(typeof(Phone.AskFollowersForMoreDonations), "Run", Type.EmptyTypes, typeof(ShdGiveRunHook), "RunHook", "RunOrig");
-            }
         }
-
-        // ---- pure rules (also used by the check) -------------------------------------------------------------------------
-
-        // The end of this Sim's own wait. A time further away than the longest wait comes from another save: no wait.
-        internal static long ShdWait(bool known, long until, long now, long longest) { return known && until - now <= longest ? until : 0L; }
 
         // ---- potionorder -------------------------------------------------------------------------------------------------
 
@@ -263,84 +246,5 @@ namespace Ts3Fixes
         }
 
         static object ShdTrendShared() { return sShdTrend.GetField("Singleton", kShdAll | BindingFlags.DeclaredOnly).GetValue(null); }
-
-        // ---- followercooldown --------------------------------------------------------------------------------------------
-
-        static readonly Dictionary<ulong, long> sShdHelp = new Dictionary<ulong, long>(), sShdGive = new Dictionary<ulong, long>();  // Sim -> when he may ask again
-
-        // Before EA's test: the definition gets this Sim's own time.
-        static void ShdMine(object def, Sim a, FieldInfo at, FieldInfo max, Dictionary<ulong, long> own)
-        {
-            try
-            {
-                if (a == null || a.SimDescription == null) return;
-                long now = SimClock.CurrentTicks, shared = (long)at.GetValue(def), mine;
-                bool known = own.TryGetValue(a.SimDescription.SimDescriptionId, out mine);
-                int mins = max != null ? (int)max.GetValue(null) : 120;
-                mine = ShdWait(known, mine, now, SimClock.ConvertToTicks(mins, TimeUnit.Minutes));
-                if (mine == shared || ((mine > now) == (shared > now) && !ShortcutOn("followercooldown"))) return;
-                if ((mine > now) == (shared > now)) { at.SetValue(def, mine); return; }  // same answer for this Sim
-                if (!ShdTry("followercooldown", kShdPhone)) return;
-                at.SetValue(def, mine);
-                ShdDone((long)at.GetValue(def) == mine, kShdPhone);
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kShdPhone + 2]++; }
-        }
-
-        static void ShdAsked(object self, FieldInfo at, Dictionary<ulong, long> own)
-        {
-            try
-            {
-                InteractionInstance i = (InteractionInstance)self;
-                Sim s = i.InstanceActor;
-                long until = (long)at.GetValue(i.InteractionDefinition);
-                if (s != null && s.SimDescription != null && until > SimClock.CurrentTicks) own[s.SimDescription.SimDescriptionId] = until;
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kShdPhone + 2]++; }
-        }
-
-        public class ShdHelpTestHook
-        {
-            public bool TestHook(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip)
-            {
-                ShdMine(this, a, sShdHelpAt, sShdHelpMax, sShdHelp);
-                return TestOrig(a, target, isAutonomous, ref tip);
-            }
-            public bool TestOrig(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
-        }
-
-        public class ShdGiveTestHook
-        {
-            public bool TestHook(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip)
-            {
-                ShdMine(this, a, sShdGiveAt, sShdGiveMax, sShdGive);
-                return TestOrig(a, target, isAutonomous, ref tip);
-            }
-            public bool TestOrig(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
-        }
-
-        public class ShdHelpRunHook
-        {
-            public bool RunHook()
-            {
-                bool r = RunOrig();
-                if (r) ShdAsked(this, sShdHelpAt, sShdHelp);
-                return r;
-            }
-            public bool RunOrig() { return false; }
-        }
-
-        public class ShdGiveRunHook
-        {
-            public bool RunHook()
-            {
-                bool r = RunOrig();
-                if (r) ShdAsked(this, sShdGiveAt, sShdGive);
-                return r;
-            }
-            public bool RunOrig() { return false; }
-        }
     }
 }
