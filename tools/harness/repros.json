@@ -270679,6 +270679,192 @@
     ]
   },
   {
+    "id": "resortstaffpass-force",
+    "bug": "ResortWorker.ValidateWorkersInternal(removeOld: false), run at the end of every resort staffing pass (ResortWorker and ResortWorkerBar), calls SimDescription.Find once per staffed resort object in the world: one household walk per object (a miss adds a world Urnstone query) (docs/2800)",
+    "fix": "ts3fixes ResortStaffPass.cs: resortstaffpass (default on, exact performance fix), docs/2800",
+    "save": "Baseline-IP-Spring (Isla Paradiso: resorts with staffed objects registered with the resort worker services)",
+    "note": "Case trace: FindAssignment ends every pass in ValidateWorkersInternal(false) whether it hired or not; the loop runs SimDescription.Find(DesiredSimDescriptionID) and mPool.Contains for every entry of mWorkerInfo (every staffed resort object in the world). The force step calls EA's ValidateWorkersInternal(false) directly on each resort worker service 3 times and compares each object's desired worker id before and after (the staffing result: must be unchanged when nobody needs a new worker). ResortStaffPassCheck run (exactness, read-only): every description id in every household looked up through the map vs EA's Find, mismatches 0. Hooked unit: ValidateWorkersInternal (removeOld false only).",
+    "expect": "off: 'verdict: BROKEN' (would 30101 up). on: 'verdict: FIXED' (saved 30100 up). errors 30102 = 0. ResortStaffPassCheck run: mismatches 0.",
+    "switches": [
+      "resortstaffpass"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortStaffPassCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "mismatches 0;",
+        "note": "exactness: map vs EA's SimDescription.Find for every household id, mismatches 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffpass": false
+        },
+        "mustMatch": "\"resortstaffpass\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortstaffpass_force",
+        "args": {
+          "op": "trigger",
+          "times": 3
+        },
+        "waitS": 1,
+        "note": "off arm: 3 calls of EA's ResortWorker.ValidateWorkersInternal(false) per resort worker service"
+      },
+      {
+        "cmd": "resortstaffpass_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortStaffPassCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffpass": true
+        },
+        "mustMatch": "\"resortstaffpass\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortstaffpass_force",
+        "args": {
+          "op": "trigger",
+          "times": 3
+        },
+        "waitS": 1,
+        "note": "on arm: 3 calls of EA's ResortWorker.ValidateWorkersInternal(false) per resort worker service"
+      },
+      {
+        "cmd": "resortstaffpass_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortStaffPassCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffpass": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstaffpass": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortstaffpass force (switch off): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 0, would save 84, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstaffpass force (switch on): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 84, would save 0, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"resortstaffpass force (switch off): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 0, would save 84, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstaffpass force (switch on): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 84, would save 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstaffpass force (switch off): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 0, would save 84, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"resortstaffpass force (switch on): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 84, would save 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"resortstaffpass\":false": {
+        "match": [
+          "{\"resortstaffpass\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstaffpass\":true}"
+        ]
+      },
+      "\"resortstaffpass\":true": {
+        "match": [
+          "{\"resortstaffpass\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstaffpass\":false}"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0"
+        ],
+        "noMatch": [
+          "resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6",
+          "resortstaffpass result (switch off): saved 30100=0, would 30101=0, errors 30102=0, passes 30103=0"
+        ]
+      },
+      "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6"
+        ],
+        "noMatch": [
+          "resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0",
+          "resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=2, passes 30103=6"
+        ]
+      },
+      "mismatches 0;": {
+        "match": [
+          "resortstaffpass check (switch on): rows=True; live: 812 ids looked up, map vs EA Find mismatches 0; verdict: FIXED; saved 30100=0"
+        ],
+        "noMatch": [
+          "resortstaffpass check (switch on): rows=True; live: 812 ids looked up, map vs EA Find mismatches 3; verdict: UNEXPECTED; saved 30100=0",
+          "resortstaffpass check (switch on): rows=True; live: 812 ids looked up, map vs EA Find mismatches 10; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,191 +274049,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "resortstaffpass-force",
-    "bug": "ResortWorker.ValidateWorkersInternal(removeOld: false), run at the end of every resort staffing pass (ResortWorker and ResortWorkerBar), calls SimDescription.Find once per staffed resort object in the world: one household walk per object (a miss adds a world Urnstone query) (docs/2800)",
-    "fix": "ts3fixes ResortStaffPass.cs: resortstaffpass (default on, exact performance fix), docs/2800",
-    "save": "Baseline-IP-Spring (Isla Paradiso: resorts with staffed objects registered with the resort worker services)",
-    "note": "Case trace: FindAssignment ends every pass in ValidateWorkersInternal(false) whether it hired or not; the loop runs SimDescription.Find(DesiredSimDescriptionID) and mPool.Contains for every entry of mWorkerInfo (every staffed resort object in the world). The force step calls EA's ValidateWorkersInternal(false) directly on each resort worker service 3 times and compares each object's desired worker id before and after (the staffing result: must be unchanged when nobody needs a new worker). ResortStaffPassCheck run (exactness, read-only): every description id in every household looked up through the map vs EA's Find, mismatches 0. Hooked unit: ValidateWorkersInternal (removeOld false only).",
-    "expect": "off: 'verdict: BROKEN' (would 30101 up). on: 'verdict: FIXED' (saved 30100 up). errors 30102 = 0. ResortStaffPassCheck run: mismatches 0.",
-    "switches": [
-      "resortstaffpass"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime",
-        "setup": true
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortStaffPassCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "mismatches 0;",
-        "note": "exactness: map vs EA's SimDescription.Find for every household id, mismatches 0"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffpass": false
-        },
-        "mustMatch": "\"resortstaffpass\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortstaffpass_force",
-        "args": {
-          "op": "trigger",
-          "times": 3
-        },
-        "waitS": 1,
-        "note": "off arm: 3 calls of EA's ResortWorker.ValidateWorkersInternal(false) per resort worker service"
-      },
-      {
-        "cmd": "resortstaffpass_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortStaffPassCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffpass": true
-        },
-        "mustMatch": "\"resortstaffpass\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortstaffpass_force",
-        "args": {
-          "op": "trigger",
-          "times": 3
-        },
-        "waitS": 1,
-        "note": "on arm: 3 calls of EA's ResortWorker.ValidateWorkersInternal(false) per resort worker service"
-      },
-      {
-        "cmd": "resortstaffpass_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortStaffPassCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffpass": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortstaffpass": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortstaffpass force (switch off): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 0, would save 84, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortstaffpass force (switch on): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 84, would save 0, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"resortstaffpass force (switch off): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 0, would save 84, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortstaffpass force (switch on): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 84, would save 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortstaffpass force (switch off): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 0, would save 84, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"resortstaffpass force (switch on): 6 calls of EA's ValidateWorkersInternal(false) over 2 resort services, 28 staffed objects; desired workers changed 0; Find calls saved 84, would save 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"resortstaffpass\":false": {
-        "match": [
-          "{\"resortstaffpass\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortstaffpass\":true}"
-        ]
-      },
-      "\"resortstaffpass\":true": {
-        "match": [
-          "{\"resortstaffpass\":true}"
-        ],
-        "noMatch": [
-          "{\"resortstaffpass\":false}"
-        ]
-      },
-      "\\(switch off\\): .*would \\d+=[1-9]": {
-        "match": [
-          "resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0"
-        ],
-        "noMatch": [
-          "resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6",
-          "resortstaffpass result (switch off): saved 30100=0, would 30101=0, errors 30102=0, passes 30103=0"
-        ]
-      },
-      "\\(switch on\\): .*saved \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6"
-        ],
-        "noMatch": [
-          "resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0",
-          "resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=2, passes 30103=6"
-        ]
-      },
-      "mismatches 0;": {
-        "match": [
-          "resortstaffpass check (switch on): rows=True; live: 812 ids looked up, map vs EA Find mismatches 0; verdict: FIXED; saved 30100=0"
-        ],
-        "noMatch": [
-          "resortstaffpass check (switch on): rows=True; live: 812 ids looked up, map vs EA Find mismatches 3; verdict: UNEXPECTED; saved 30100=0",
-          "resortstaffpass check (switch on): rows=True; live: 812 ids looked up, map vs EA Find mismatches 10; verdict: UNEXPECTED"
-        ]
-      }
-    }
   }
 ]
