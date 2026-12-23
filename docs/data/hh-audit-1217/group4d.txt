@@ -1,0 +1,13 @@
+mods/ts3fixes/src/UserDiag.cs
+mods/ts3fixes/src/VehicleLeaks.cs
+mods/ts3fixes/src/VenueIntensity.cs
+mods/ts3fixes/src/VenuePickTime.cs
+mods/ts3fixes/src/VhomeFadeWalk.cs
+mods/ts3fixes/src/VhomeFadeWalkCore.cs
+mods/ts3fixes/src/ViewLenient.cs
+mods/ts3fixes/src/VisitTooLate.cs
+mods/ts3fixes/src/VisitTooLateChecks.cs
+mods/ts3fixes/src/WakePark.cs
+mods/ts3fixes/src/WalkHand.cs
+mods/ts3fixes/src/WalkHandCore.cs
+mods/ts3fixes/src/WildLotSkip.cs

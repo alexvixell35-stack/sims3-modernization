@@ -21,6 +21,9 @@ namespace Ts3Fixes
     // [23403] errors. The off-path detection is the same read-only field reads as the on path. MoneyFix1214Check reads them.
     public static partial class Fixes
     {
+        static int sMnyAvail;  // of v0.3.6, used only by the kept released bodies
+        static int sMnyCould;  // of v0.3.6, used only by the kept released bodies
+        static int sMnyErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sMnyOver = typeof(InteriorDesigner).GetField("kAllowPlayerToUseFamilyFundsToGoOverBudget", kStaticAll);
         static readonly FieldInfo sMnyBalance = typeof(InteriorDesigner.Renovation).GetField("mBalance", kInstAll);
         static readonly FieldInfo sMnyDebit = typeof(InteriorDesigner.Renovation).GetField("mDebitToFamilyFunds", kInstAll);
@@ -64,6 +67,20 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kMnyErrors]++; return ea; }
             }
+
+            // AvailHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public int AvailHook_v036()
+            {
+                int ea = AvailOrig();
+                try
+                {
+                    if (!ShortcutOn("designerfunds") || sMnyBalance == null || sMnyDebit == null || sMnyOver == null || !(bool)sMnyOver.GetValue(null)) return ea;
+                    int fix = MoneyFix1214Core.Available((int)sMnyBalance.GetValue(this), (int)sMnyDebit.GetValue(this), ((InteriorDesigner.Renovation)(object)this).Worker.FamilyFunds);
+                    if (fix != ea) sMnyAvail++;
+                    return fix;
+                }
+                catch (Exception) { sMnyErrors++; return ea; }
+            }
             public int AvailOrig() { return 0; } // receives Renovation.get_AvailableFunds's original header
 
             // EA's handler body is AvailableFunds' (both decompiles), so the fixed getter answers.
@@ -76,6 +93,13 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kMnyErrors]++; }
                 return ea;
+            }
+
+            // QueryHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public int QueryHook_v036(object sender, EventArgs eventArgs)
+            {
+                if (!ShortcutOn("designerfunds")) return QueryOrig(sender, eventArgs);
+                return ((InteriorDesigner.Renovation)(object)this).AvailableFunds;
             }
             public int QueryOrig(object sender, EventArgs eventArgs) { return 0; } // receives Renovation.World_FamilyFundsQueryAvailableEventHandler's original header
 
@@ -94,6 +118,20 @@ namespace Ts3Fixes
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kMnyErrors]++; return ea; }
+            }
+
+            // CouldHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool CouldHook_v036(int delta)
+            {
+                bool ea = CouldOrig(delta);
+                try
+                {
+                    if (!ShortcutOn("designerfunds") || sMnyBalance == null || sMnyDebit == null || sMnyOver == null || !(bool)sMnyOver.GetValue(null)) return ea;
+                    bool fix = MoneyFix1214Core.CouldChange((int)sMnyBalance.GetValue(this), (int)sMnyDebit.GetValue(this), ((InteriorDesigner.Renovation)(object)this).Worker.FamilyFunds, delta);
+                    if (fix != ea) sMnyCould++;
+                    return fix;
+                }
+                catch (Exception) { sMnyErrors++; return ea; }
             }
             public bool CouldOrig(int delta) { return false; } // receives Renovation.CouldChangeBalance's original header
         }

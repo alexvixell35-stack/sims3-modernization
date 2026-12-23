@@ -132,6 +132,10 @@ NaN distance; never seen]; `HangAroundThenExtinguish.Init` reads the `as RouteCl
 
 ## 5. Proof status and repro
 
+docs/642 (#1003) routed FireReach through ReachAssist (policy kTaskFire, doorway openings, no any-room clip). Those
+FireReach.cs / FireClip.cs hunks were cut at the v0.3.5 release merge (2026-12-12: changed shipped v0.3.4 behaviour without
+its own proof; s2426 partial): fireclip runs exactly the v0.3.4 path below. The kTaskFire code in ReachAssist / ReachDoor stays, unused.
+
 Built from code, not yet run in game. Offline: `node tools/selftest/fireclip/run.ts` (30 rule checks). Agent step
 `start_room_fire {max, radius, call, force, doors, outside, clear, status}` (StoryHandlers.cs), built after the player's
 case (a detonation on an upstairs double bed set two rooms on fire; five household Sims stood outside 16-20 m off and every
