@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+catchguests_force,ForceYardPlayHandlers,Live,"none: a ball and a townsperson are placed and EA's list of partners is read (docs/12261 repro)",stress,"an adult of the player on a residential lot; an idle adult townsperson",handler,live
+timeoutneeds_force,ForceYardPlayHandlers,Live,"none: a child is made starving and gets EA's time-out (docs/12261 repro)",stress,"a child or teen and an adult of the player on one lot (Generations)",handler,live
+bakesalestay_force,ForceYardPlayHandlers,Live,"none: a bake sale is set up and EA's order to buy is given (docs/12261 repro)",stress,"an adult of the player on a residential lot; an idle adult townsperson (World Adventures)",handler,live
+toyfootprint_force,ForceYardPlayHandlers,Live,"none: a peg box and a xylophone are placed and EA's orders are cleaned up (docs/12261 repro)",stress,"an idle adult townsperson",handler,live
+bakesalereturn_force,ForceYardPlayHandlers,Live,"none: a bake sale is set up and EA's order to steal the money is given (docs/12261 repro)",stress,"two idle adult townspeople of different households (World Adventures)",handler,live
