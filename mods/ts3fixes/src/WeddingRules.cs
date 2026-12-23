@@ -151,6 +151,7 @@ namespace Ts3Fixes
             {
                 float left = AlarmManager.Global.GetTimeLeft((AlarmHandle)sWdfHourF.GetValue(State), TimeUnit.Minutes);
                 if (left > 0f) { Left = left; return; }
+                if (Left > 0f && Left <= kWdfEvery) { Left = 0f; return; }  // it may be due in this very minute: EA's own end first
                 Left = Math.Max(Left - kWdfEvery, kWdfEvery);  // at least one more look at the rings
                 AlarmTimerCallback end = (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), State, sWdfHourM);
                 sWdfHourF.SetValue(State, AlarmManager.Global.AddAlarm(Left, TimeUnit.Minutes, end, "ImpatienceAtNoRingsExchanged", AlarmType.DeleteOnReset, Parent.RingGiver));
