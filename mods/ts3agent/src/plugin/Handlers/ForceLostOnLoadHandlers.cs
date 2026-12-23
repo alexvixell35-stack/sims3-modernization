@@ -180,11 +180,11 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FloUndo(); sFloSet = true; FloSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFloSet; FloUndo(); return r; }
+            if (op == "do") return FloDo(a.Str("what"), r);  // the save test has no setup
             if (!sFloSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 114508) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFloBase = (int[])c.Clone(); FloTrigger(part, r); return r; }
-            if (op == "do") return FloDo(a.Str("what"), r);
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
             if (sFloBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFloWould[part];
