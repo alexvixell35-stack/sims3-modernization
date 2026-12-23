@@ -271037,20 +271037,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"starlist force (switch off): the star he named is unknown to the telescope True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"starlist force (switch off): the star he named is unknown to the telescope True, a find of another save is known False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"starlist force (switch off): the star he named is unknown to the telescope True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope True, a find of another save is known False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"starlist force (switch off): the star he named is unknown to the telescope True, a find of another save is known False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope True, a find of another save is known False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"starlist force (switch off): the star he named is unknown to the telescope True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"starlist force (switch off): the star he named is unknown to the telescope True, a find of another save is known False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope True, a find of another save is known False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"starlist\":false": {
@@ -271704,6 +271704,347 @@
           "yardhost result (switch off): would 116045=1, fixed 116046=0, errors 116047=0",
           "yardhost result (switch on): would 116045=1, fixed 116046=1, errors 116047=2",
           "yardhost result (switch on): would 116045=1, fixed 116046=0, errors 116047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "labcoatkeep-save",
+    "bug": "A save made after a lab coat was taken out of the career outfits has to load, with the outfits as before the order (docs/12280)",
+    "fix": "ts3fixes LabStars.cs: labcoatkeep (default on, EA bug fix), docs/12280",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "The save made after an order at the table loads, and the Sim has as many career outfits as before the order. No script error.",
+    "switches": [
+      "labcoatkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "labcoatkeep": true
+        },
+        "mustMatch": "\"labcoatkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "labcoatkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "an NPC and a chemistry table"
+      },
+      {
+        "cmd": "labcoatkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "timeoutS": 90,
+        "note": "he puts on the lab coat and the order ends"
+      },
+      {
+        "cmd": "labcoatkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "the coat is out of his career outfits",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-labcoat1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-labcoat1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-labcoat1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "labcoatkeep_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "the save holds as many career outfits as before the order",
+        "mustMatch": "career outfits as before the order True"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "labcoatkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"labcoatkeep\":true": {
+        "match": [
+          "{\"labcoatkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"labcoatkeep\":false}"
+        ]
+      },
+      "career outfits as before the order True": {
+        "match": [
+          "{\"line\": \"labcoatkeep afterload: career outfits as before the order True (1, now 1)\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"labcoatkeep afterload: career outfits as before the order False (1, now 2)\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"labcoatkeep force (switch on): a lab coat stays in his career outfits after the order False (career outfits 1, then 1); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"labcoatkeep force (switch on): a lab coat stays in his career outfits after the order True (career outfits 1, then 2); would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "starlist-save",
+    "bug": "A named star has to come back from the save, and the list of another save has to go (docs/12280)",
+    "fix": "ts3fixes LabStars.cs: starlist (default on, EA bug fix), docs/12280",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "After the load the star a Sim named is known to the telescope and the find of another save is not. No script error.",
+    "switches": [
+      "starlist"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "starlist": true
+        },
+        "mustMatch": "\"starlist\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "starlist_force",
+        "args": {
+          "op": "setup",
+          "foreign": true
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "a Sim with a named star; the list holds a find of another save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-starlist1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-starlist1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-starlist1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "starlist_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "the find is in the save",
+        "mustMatch": "the find is saved with the Sim True"
+      },
+      {
+        "cmd": "starlist_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "timeoutS": 90,
+        "note": "one look at the galaxy"
+      },
+      {
+        "cmd": "starlist_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "his star is known, the find of the other save is not",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "starlist": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"starlist\":true": {
+        "match": [
+          "{\"starlist\":true}"
+        ],
+        "noMatch": [
+          "{\"starlist\":false}"
+        ]
+      },
+      "the find is saved with the Sim True": {
+        "match": [
+          "{\"line\": \"starlist afterload: the find is saved with the Sim True\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"starlist afterload: the find is saved with the Sim False\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope False, a find of another save is known False (finds known 1); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"starlist force (switch on): the star he named is unknown to the telescope True, a find of another save is known False (finds known 2); would 0, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       }
     }

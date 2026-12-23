@@ -50,6 +50,9 @@ namespace Ts3Agent
         static readonly List<object[]> sFlbTuned = new List<object[]>();  // field, old value
         static readonly List<Sim> sFlbAsleep = new List<Sim>();
         static Lot sFlbLot;
+        static ulong sFlbId;    // for the save tests: the Sim of the lab coat and his career outfits without it (both outlive a load)
+        static int sFlbHad;
+        const string kFlbFind = "Test find", kFlbForeign = "Find of another save";
 
         static object FlbGet(object o, Type t, string f) { return t.GetField(f, kFlbAll).GetValue(o); }
         static void FlbPut(object o, Type t, string f, object v) { t.GetField(f, kFlbAll).SetValue(o, v); }
@@ -61,7 +64,8 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFlbSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FlbUndo(); sFlbSet = true; FlbSetup(part); return r; }
+            if (op == "setup") { FlbUndo(); sFlbSet = true; FlbSetup(part, a.Bool("foreign", false)); return r; }
+            if (op == "afterload") { FlbForget(); sFlbSet = true; r["line"] = FlbAfterLoad(part); return r; }
             if (op == "undo") { r["undone"] = sFlbSet; FlbUndo(); return r; }
             if (!sFlbSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -80,7 +84,7 @@ namespace Ts3Agent
                     }));
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo|afterload");
             if (sFlbError != null) throw new McpException(sw + "_force: " + sFlbError);
             if (sFlbBase == null || sFlbWhat == null) throw new McpException(sw + "_force: not finished yet, or no trigger before read");
             int would = c[ws] - sFlbBase[ws], fixd = c[ws + 1] - sFlbBase[ws + 1], err = c[ws + 2] - sFlbBase[ws + 2];
@@ -118,7 +122,7 @@ namespace Ts3Agent
             g.SetPosition(pos); g.SetForward(fwd); g.AddToWorld();
         }
 
-        static void FlbSetup(int part)
+        static void FlbSetup(int part, bool foreign)
         {
             if (part == 0 || part == 3)
             {
@@ -158,15 +162,43 @@ namespace Ts3Agent
             foreach (Sim s in Household.ActiveHousehold.Sims) if (finder == null && s.InWorld && s.SimDescription.YoungAdultOrAbove) finder = s;
             if (finder == null) throw FlbStop("no grown Sim in the household");
             sFlbSkill = (LogicSkill)finder.SkillManager.AddElement(SkillNames.Logic);
-            sFlbStar = new Telescope.TelescopeDiscovery("Test find", finder.SimDescription, Telescope.TelescopeDiscoveryType.Comet);
+            sFlbStar = new Telescope.TelescopeDiscovery(kFlbFind, finder.SimDescription, Telescope.TelescopeDiscoveryType.Comet);
             ((IList)FlbGet(sFlbSkill, typeof(LogicSkill), "mDiscoveredObjects")).Add(sFlbStar);
             Telescope.DiscoveredObjects = new List<Telescope.TelescopeDiscovery>();  // as after a load
+            if (foreign) Telescope.DiscoveredObjects.Add(new Telescope.TelescopeDiscovery(kFlbForeign, finder.SimDescription, Telescope.TelescopeDiscoveryType.Comet));
             foreach (Assembly m in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = m.GetType("Ts3Fixes.Fixes");
                 FieldInfo f = t == null ? null : t.GetField("sLbsListed", kFlbAll);
                 if (f != null) f.SetValue(null, false);
             }
+        }
+
+        // The save tests: what the save holds, after a load in the same session. starlist goes on with trigger and read.
+        static string FlbAfterLoad(int part)
+        {
+            if (part == 0)
+            {
+                SimDescription d = SimDescription.Find(sFlbId);
+                if (d == null) throw FlbStop("the Sim of the lab coat is not in the save");
+                int now = d.GetOutfitCount(OutfitCategories.Career);
+                return "labcoatkeep afterload: career outfits as before the order " + (now == sFlbHad) + " (" + sFlbHad + ", now " + now + ")";
+            }
+            if (part != 1) throw FlbStop("no save test for this switch");
+            foreach (Sim s in Household.ActiveHousehold.Sims)
+            {
+                LogicSkill k = s.SkillManager.GetSkill<LogicSkill>(SkillNames.Logic);
+                if (k == null) continue;
+                foreach (object o in (IList)FlbGet(k, typeof(LogicSkill), "mDiscoveredObjects"))
+                {
+                    Telescope.TelescopeDiscovery f = o as Telescope.TelescopeDiscovery;
+                    if (f != null && f.Name == kFlbFind) { sFlbStar = f; sFlbSkill = k; }
+                }
+            }
+            sFlbSim = FlbPick(null);
+            sFlbScope = FlbNew<Telescope>("Telescope", ProductVersion.BaseGame);
+            FlbPlace(sFlbScope, sFlbSim);
+            return "starlist afterload: the find is saved with the Sim " + (sFlbStar != null);
         }
 
         static bool VisitSituation_None(Sim s) { return Sims3.Gameplay.Situations.VisitSituation.FindVisitSituationInvolvingGuest(s) == null; }
@@ -184,6 +216,7 @@ namespace Ts3Agent
             Type brew = typeof(ChemistryLab).GetNestedType("MakePotionBase", kFlbAll), find = typeof(ChemistryLab).GetNestedType("DiscoverPotion", kFlbAll);
             sFlbSim.InteractionQueue.CancelAllInteractions();
             int all = sFlbSim.SimDescription.GetOutfitCount(OutfitCategories.Career);
+            sFlbId = sFlbSim.SimDescription.SimDescriptionId; sFlbHad = all;
             sFlbOrder = ((InteractionDefinition)FlbGet(null, find, "Singleton")).CreateInstance(sFlbLab, sFlbSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             FlbDress dress = (FlbDress)Delegate.CreateDelegate(typeof(FlbDress), sFlbOrder, brew.GetMethod("SwitchToLabOutfit", kFlbAll));  // bind-ok: ChemistryLab.MakePotionBase.SwitchToLabOutfit is concrete
             SimOutfit coat;
@@ -225,8 +258,10 @@ namespace Ts3Agent
                 else
                 {
                     sFlbScope.RunSearchGalaxyCallback();
-                    sFlbBug = !Telescope.DiscoveredObjects.Contains(sFlbStar);
-                    sFlbWhat = "the star he named is unknown to the telescope " + sFlbBug + " (finds known " + Telescope.DiscoveredObjects.Count + ")";
+                    bool foreign = false;
+                    foreach (Telescope.TelescopeDiscovery f in Telescope.DiscoveredObjects) if (f.Name == kFlbForeign) foreign = true;
+                    sFlbBug = foreign || !Telescope.DiscoveredObjects.Contains(sFlbStar);
+                    sFlbWhat = "the star he named is unknown to the telescope " + !Telescope.DiscoveredObjects.Contains(sFlbStar) + ", a find of another save is known " + foreign + " (finds known " + Telescope.DiscoveredObjects.Count + ")";
                 }
             }
             finally
@@ -277,6 +312,12 @@ namespace Ts3Agent
             }
             if (sFlbLab != null && !sFlbLab.HasBeenDestroyed) sFlbLab.Destroy();
             if (sFlbScope != null && !sFlbScope.HasBeenDestroyed) { sFlbScope.StopStargazing(); sFlbScope.Destroy(); }
+            FlbForget();
+        }
+
+        static void FlbForget()
+        {
+            sFlbAsleep.Clear(); sFlbTuned.Clear();
             sFlbBase = null; sFlbSet = sFlbBug = false; sFlbWhat = sFlbError = null;
             sFlbSim = sFlbGhost = null; sFlbLab = null; sFlbScope = null; sFlbOrder = null; sFlbCoat = null; sFlbSkill = null; sFlbKnown = null; sFlbStar = null; sFlbList = null; sFlbLot = null;
         }
