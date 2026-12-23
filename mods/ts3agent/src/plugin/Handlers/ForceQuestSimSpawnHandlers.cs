@@ -220,6 +220,7 @@ namespace Ts3Agent
 
         static bool QsfChain(Sim me, QsfPicked p)
         {
+            QtjStep("SetLastOpportunityGiven");
             me.SimDescription.OpportunityHistory.SetLastOpportunityGiven(p.Prev.Guid, p.Step.OpportunityCategory);  // as after the finished step
             List<OpportunityNames> chain = new List<OpportunityNames>(); chain.Add(p.Prev.Guid);
             Opportunity added;
@@ -259,9 +260,7 @@ namespace Ts3Agent
                 sQsfCase = op == "hold" ? "save" : a.Str("case", "before"); sQsfDropped = 0;
                 return QtjStart("questsimspawn force " + sQsfCase, delegate
                 {
-                    try { QsfRun(me); }
-                    catch (ResetException) { throw; }  // taken away: op undo puts everything back
-                    catch { QsfUndo(me); throw; }
+                    QsfRun(me);  // no undo in a catch here: the game's Mono loses the exception (docs/8100). op undo puts everything back
                     return "questsimspawn force: " + sQsfCase + ", " + sQsfPicks[0].Prev.Guid + " -> " + sQsfPicks[0].Step.Guid + ", role " + sQsfType;
                 });
             }
@@ -322,6 +321,7 @@ namespace Ts3Agent
             {
                 QsfPicked no = QsfPick(me, true);
                 OpportunityHistory hist = me.SimDescription.OpportunityHistory;
+                QtjStep("mark the finished steps");
                 hist.DEBUG_ForceCompleteOpportunity(p.Prev.Guid); hist.DEBUG_ForceCompleteOpportunity(no.Prev.Guid);
                 if (!QsfChain(me, no)) throw new McpException("setup: EA refuses the second quest's step with nothing missing");
                 QtjStep("CancelOpportunity " + no.Step.Guid);
