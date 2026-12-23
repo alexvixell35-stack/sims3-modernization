@@ -9,7 +9,6 @@ namespace Ts3Fixes
         public static object CampussoundCheck(string what) { return GstqCheck("campussound", what, kGstqSound); }
         public static object ConcertopenCheck(string what) { return GstqCheck("concertopen", what, kGstqConcert); }
         public static object JuicepongwinCheck(string what) { return GstqCheck("juicepongwin", what, kGstqPong); }
-        public static object ArcadetablefxCheck(string what) { return GstqCheck("arcadetablefx", what, kGstqFx); }
         public static object ArcadetabletimeCheck(string what) { return GstqCheck("arcadetabletime", what, kGstqTime); }
         public static object PoolblockedCheck(string what) { return GstqCheck("poolblocked", what, kGstqBall); }
         public static object PoolrefusedCheck(string what) { return GstqCheck("poolrefused", what, kGstqRefused); }

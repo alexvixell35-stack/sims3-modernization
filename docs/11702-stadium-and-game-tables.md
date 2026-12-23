@@ -12,12 +12,11 @@ In juice pong the names of the clips could not be read back from the game data, 
 | `campussound` | on | 104123 / 104124 / 104125 | the noise of a campus game ends with the game |
 | `concertopen` | on | 104126 / 104127 / 104128 | on a concert day the stadium counts as open in the evening, not from 10:00 to 10:00 of the next day |
 | `juicepongwin` | on | 104129 / 104130 / 104131 | juice pong: the winner celebrates, whoever threw last |
-| `arcadetablefx` | on | 104132 / 104133 / 104134 | the arcade table shows "win" for a win and "lose" for a loss |
 | `arcadetabletime` | on | 104135 / 104136 / 104137 | two players at the arcade table play as long as one |
 | `poolblocked` | on | 104138 / 104139 / 104140 | a pool player who cannot reach the ball three times ends the game |
 | `poolrefused` | on | 104141 / 104142 / 104143 | nobody waits for a pool player who never comes |
 
-104144-104179 are spare.
+104132-104134 and 104144-104179 are spare.
 
 ## campusgame
 
@@ -43,12 +42,6 @@ In juice pong the names of the clips could not be read back from the game data, 
 - When: Half of all games: the guest hits or misses the deciding ball and the loser jumps for joy. (The lead said "after a miss"; the hit of the guest is wrong too.)
 - Fix: Between the last throw and the exit the two scores are changed over when the guest threw last, so that EA's rule picks the winner. The scores are not used for anything else after that.
 
-## arcadetablefx
-
-- Cause: the names of the two effects are swapped where the table uses them. The upright machine uses the right one; the Candy machine has its two names swapped in itself and is not touched.
-- When: Every game at the three tables of Late Night.
-- Fix: For "win" and "lose" EA's steps run with the right effect. Title and play are EA's own.
-
 ## arcadetabletime
 
 - Cause: both players add the passed time to the one clock of the table.
@@ -72,6 +65,7 @@ In juice pong the names of the clips could not be read back from the game data, 
 - simler90's core mod changes `Stadium.PlayerWinPercentage` only (docs/data/mod-method-diff.csv). It is not hooked here. All hooks run the installed body.
 - `pingpongopponent` (on `main`, on) already keeps babies, toddlers, children and pets out of both games when a Sim picks by himself, so that part of the lead needs nothing. `juicepongslave` (own branch) frees the table after a broken-off game: another method.
 - #1752 (pool odds, trampoline) does not touch `DoAction` or the invitation.
+- The swapped win and lose pictures of the arcade tables are fixed by `arcadefx` (#2005); this branch does not change `SetScreenState`.
 - `FinishLinkedInteraction` is shared by many actions; the hook looks at the class first and passes everything else on.
 
 ## Looked at and left alone

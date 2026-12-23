@@ -14,7 +14,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kCampussound = true;  // ON by default (EA bug fix); campussound (docs/11702): the noise of a campus game ends with the game
         [Tunable] public static bool kConcertopen = true;  // ON by default (EA bug fix); concertopen (docs/11702): on a concert day the stadium counts as open in the evening, not from 10:00 to 10:00 of the next day
         [Tunable] public static bool kJuicepongwin = true;  // ON by default (EA bug fix); juicepongwin (docs/11702): juice pong: the winner celebrates, whoever threw last
-        [Tunable] public static bool kArcadetablefx = true;  // ON by default (EA bug fix); arcadetablefx (docs/11702): the arcade table shows "win" for a win and "lose" for a loss
         [Tunable] public static bool kArcadetabletime = true;  // ON by default (EA bug fix); arcadetabletime (docs/11702): two players at the arcade table play as long as one
         [Tunable] public static bool kPoolblocked = true;  // ON by default (EA bug fix); poolblocked (docs/11702): a pool player who cannot reach the ball three times ends the game
         [Tunable] public static bool kPoolrefused = true;  // ON by default (EA bug fix); poolrefused (docs/11702): nobody waits for a pool player who never comes

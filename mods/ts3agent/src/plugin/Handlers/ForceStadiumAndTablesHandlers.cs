@@ -31,14 +31,13 @@ namespace Ts3Agent
             Dispatcher.Register("campussound_force", delegate (Args a) { return FsgwRun(a, 1); });
             Dispatcher.Register("concertopen_force", delegate (Args a) { return FsgwRun(a, 2); });
             Dispatcher.Register("juicepongwin_force", delegate (Args a) { return FsgwRun(a, 3); });
-            Dispatcher.Register("arcadetablefx_force", delegate (Args a) { return FsgwRun(a, 4); });
-            Dispatcher.Register("arcadetabletime_force", delegate (Args a) { return FsgwRun(a, 5); });
-            Dispatcher.Register("poolblocked_force", delegate (Args a) { return FsgwRun(a, 6); });
-            Dispatcher.Register("poolrefused_force", delegate (Args a) { return FsgwRun(a, 7); });
+            Dispatcher.Register("arcadetabletime_force", delegate (Args a) { return FsgwRun(a, 4); });
+            Dispatcher.Register("poolblocked_force", delegate (Args a) { return FsgwRun(a, 5); });
+            Dispatcher.Register("poolrefused_force", delegate (Args a) { return FsgwRun(a, 6); });
         }
 
-        static readonly string[] kFsgwSwitch = { "campusgame", "campussound", "concertopen", "juicepongwin", "arcadetablefx", "arcadetabletime", "poolblocked", "poolrefused" };
-        static readonly int[] kFsgwWould = { 104120, 104123, 104126, 104129, 104132, 104135, 104138, 104141 };
+        static readonly string[] kFsgwSwitch = { "campusgame", "campussound", "concertopen", "juicepongwin", "arcadetabletime", "poolblocked", "poolrefused" };
+        static readonly int[] kFsgwWould = { 104120, 104123, 104126, 104129, 104135, 104138, 104141 };
         const BindingFlags kFsgwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFsgwBase;
         static bool sFsgwSet;
@@ -116,7 +115,6 @@ namespace Ts3Agent
         static GameObject sFsgwThing;
         delegate bool FsgwTestFn(Sim a, Stadium target, bool hasMoney, ref GreyedOutTooltipCallback tip);
         delegate bool FsgwOpenFn(float hours24);
-        delegate void FsgwStateFn(CocktailTableArcadeMachine.ScreenState state, Slot joint);
         delegate void FsgwLoopFn(StateMachineClient smc, InteractionInstance.LoopData data);
         delegate bool FsgwRunFn();
 
@@ -198,11 +196,6 @@ namespace Ts3Agent
                 {
                     sFsgwSim = FsgwPick(); sFsgwOther = FsgwPick(sFsgwSim);
                     sFsgwThing = FsgwCls<PingPongTable>();
-                    break;
-                }
-                case "arcadetablefx":
-                {
-                    sFsgwThing = FsgwCls<ArcadeTableRobotsVsMonsters>();
                     break;
                 }
                 case "arcadetabletime":
@@ -294,17 +287,6 @@ namespace Ts3Agent
                     sFsgwSim.ClearExitReasons();
                     sFsgwBug = wrong > 0;
                     sFsgwWhat = "four ends of a game, host or guest wins, host or guest threw last: the wrong one celebrates in " + wrong;
-                    break;
-                }
-                case "arcadetablefx":
-                {
-                    int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-                    int was = c[104133];
-                    CocktailTableArcadeMachine m = (CocktailTableArcadeMachine)sFsgwThing;
-                    ((FsgwStateFn)FsgwFn(typeof(FsgwStateFn), m, typeof(CocktailTableArcadeMachine), "SetScreenState"))(CocktailTableArcadeMachine.ScreenState.Win, Slot.FXJoint_0);
-                    bool shown = FsgwGet(m, typeof(CocktailTableArcadeMachine), "mCurrentScreenState").ToString() == "Win";
-                    sFsgwBug = c[104133] == was;  // an effect that was fired cannot be read back
-                    sFsgwWhat = "a game was won, the screen is in the state for it " + shown + ", with the right effect " + !sFsgwBug;
                     break;
                 }
                 case "arcadetabletime":

@@ -255,7 +255,6 @@ campusgame_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test se
 campussound_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test set-up): a Sim of the player and a stadium; plays a campus game and leaves at once",stress,,handler,none
 concertopen_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test set-up): a stadium with a concert tonight; asks whether it is open at 4:00 and in the evening",stress,,handler,none
 juicepongwin_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test set-up): two NPCs and a table; ends four games: host or guest wins, host or guest threw last",stress,,handler,none
-arcadetablefx_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test set-up): Case trace: Every game at the three tables of Late Night. Built 2026-12-22 from code, not yet run in game",stress,,handler,none
 arcadetabletime_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test set-up): two NPCs at an arcade table; lets 10 minutes pass for both",stress,,handler,none
 poolblocked_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test set-up): an NPC who is the shooter and has failed three times; lets him act",stress,,handler,none
 poolrefused_force,ForceStadiumAndTablesHandlers,Live,"none (forced repro, test set-up): two NPCs, the guest with an order of his own; lets the first one invite the guest by himself",stress,,handler,none

@@ -16,20 +16,19 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // The stadium and the game tables (docs/11702). Eight switches, all ON by default. No tuning value changes. [verified, decompiled].
+    // The stadium and the game tables (docs/11702). Seven switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   campusgame       [104120-104122] at University the stadium opens for the campus games, not on the days of the professionals
     //   campussound      [104123-104125] the noise of a campus game ends with the game
     //   concertopen      [104126-104128] on a concert day the stadium counts as open in the evening, not from 10:00 to 10:00 of the next day
     //   juicepongwin     [104129-104131] juice pong: the winner celebrates, whoever threw last
-    //   arcadetablefx    [104132-104134] the arcade table shows "win" for a win and "lose" for a loss
     //   arcadetabletime  [104135-104137] two players at the arcade table play as long as one
     //   poolblocked      [104138-104140] pool: a player who cannot reach the ball three times ends the game
     //   poolrefused      [104141-104143] pool: a player who never comes is not waited for
     public static partial class Fixes
     {
-        const int kGstqGame = 104120, kGstqSound = 104123, kGstqConcert = 104126, kGstqPong = 104129, kGstqFx = 104132, kGstqTime = 104135, kGstqBall = 104138, kGstqRefused = 104141;
+        const int kGstqGame = 104120, kGstqSound = 104123, kGstqConcert = 104126, kGstqPong = 104129, kGstqTime = 104135, kGstqBall = 104138, kGstqRefused = 104141;
         const BindingFlags kGstqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). GstqDone counts fixed, or an error when the changed state
@@ -56,7 +55,6 @@ namespace Ts3Fixes
         static readonly FieldInfo[] sGstqPro = GstqFields(typeof(ProSports)), sGstqCampus = GstqFields(sGstqSport);
         static readonly FieldInfo sGstqShow = typeof(Stadium).GetField("mShowType", kGstqAll), sGstqScore = typeof(Stadium).GetField("mGameScoreHandle", kGstqAll),
             sGstqSwapped = sGstqPong == null ? null : sGstqPong.GetField("mSwapped", kGstqAll), sGstqScoreX = sGstqPong == null ? null : sGstqPong.GetField("ScoreX", kGstqAll), sGstqScoreY = sGstqPong == null ? null : sGstqPong.GetField("ScoreY", kGstqAll),
-            sGstqMaterials = typeof(CocktailTableArcadeMachine).GetField("kMaterialStates", kGstqAll), sGstqState = typeof(CocktailTableArcadeMachine).GetField("mCurrentScreenState", kGstqAll),
             sGstqPassed = typeof(CocktailTableArcadeMachine).GetField("mGameTimePassed", kGstqAll), sGstqSeats = typeof(CocktailTableArcadeMachine).GetField("mPlayers", kGstqAll),
             sGstqShooter = typeof(PoolTable).GetField("mCurrentShooter", kGstqAll), sGstqFailed = typeof(PoolTable).GetField("mFailedShots", kGstqAll), sGstqExpected = typeof(PoolTable).GetField("mExpectedPlayers", kGstqAll);
         static readonly FieldInfo sGstqSeatSim = sGstqSeats == null ? null : sGstqSeats.FieldType.GetElementType().GetField("Player", kGstqAll);
@@ -88,8 +86,6 @@ namespace Ts3Fixes
                 Patch(typeof(Stadium), "IsOpenAt", new Type[] { typeof(float) }, typeof(GstqOpenHook), "OpenHook", "OpenOrig");
             if (ShortcutOn("juicepongwin") && GstqHave("juicepongwin", sGstqSwapped, "PlayJuicePong.mSwapped") && GstqHave("juicepongwin", sGstqScoreX, "PlayJuicePong.ScoreX") && GstqHave("juicepongwin", sGstqScoreY, "PlayJuicePong.ScoreY"))
                 Patch(typeof(InteractionInstance), "FinishLinkedInteraction", new Type[] { typeof(bool) }, typeof(GstqPongHook), "FinishHook", "FinishOrig");
-            if (ShortcutOn("arcadetablefx") && GstqHave("arcadetablefx", sGstqMaterials, "CocktailTableArcadeMachine.kMaterialStates") && GstqHave("arcadetablefx", sGstqState, "CocktailTableArcadeMachine.mCurrentScreenState"))
-                Patch(typeof(CocktailTableArcadeMachine), "SetScreenState", new Type[] { typeof(CocktailTableArcadeMachine.ScreenState), typeof(Slot) }, typeof(GstqFxHook), "StateHook", "StateOrig");
             if (ShortcutOn("arcadetabletime") && GstqHave("arcadetabletime", sGstqArcade, "CocktailTableArcadeMachine.PlayGame") && GstqHave("arcadetabletime", sGstqPassed, "CocktailTableArcadeMachine.mGameTimePassed") && GstqHave("arcadetabletime", sGstqSeatSim, "CocktailTableArcadeMachine.PlayerInfo.Player"))
                 Patch(sGstqArcade, "LoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(GstqTimeHook), "LoopHook", "LoopOrig");
             if (ShortcutOn("poolblocked") && GstqHave("poolblocked", sGstqShooter, "PoolTable.mCurrentShooter") && GstqHave("poolblocked", sGstqFailed, "PoolTable.mFailedShots"))
@@ -311,24 +307,7 @@ namespace Ts3Fixes
             public void FinishOrig(bool isMaster) { }
         }
 
-        // ---- arcadetablefx, arcadetabletime ------------------------------------------------------------------------------
-
-        public class GstqFxHook
-        {
-            public void StateHook(CocktailTableArcadeMachine.ScreenState state, Slot fxJoint)
-            {
-                bool win = state == CocktailTableArcadeMachine.ScreenState.Win;
-                if (!win && state != CocktailTableArcadeMachine.ScreenState.Lose || !GstqTry("arcadetablefx", kGstqFx)) { StateOrig(state, fxJoint); return; }
-                // EA's steps with the names the right way round
-                CocktailTableArcadeMachine m = (CocktailTableArcadeMachine)(object)this;
-                sGstqState.SetValue(m, state);
-                m.SetMaterial(((string[])sGstqMaterials.GetValue(null))[(int)state]);
-                m.StopAndCleanupFX();
-                VisualEffect.FireOneShotEffect(win ? m.WinScreenFXName : m.LoseScreenFXName, m, fxJoint, VisualEffect.TransitionType.SoftTransition);
-                PatchCounters()[kGstqFx + 1]++;
-            }
-            public void StateOrig(CocktailTableArcadeMachine.ScreenState state, Slot fxJoint) { }
-        }
+        // ---- arcadetabletime ------------------------------------------------------------------------------
 
         static void GstqHalf(InteractionInstance i, float minutes)
         {

@@ -26,7 +26,6 @@ namespace Ts3Fixes
                 case "angleentryhh": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "aptleave": return EpJoin(EpLive(typeof(AlLeaveHook), 1), EpLive(typeof(AlRoomHook), 1));
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
-                case "arcadetablefx": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GstqAttendHook), 0), EpLive(typeof(GstqClassHook), 0)), EpLive(typeof(GstqFxHook), 0)), EpLive(typeof(GstqNameHook), 0)), EpLive(typeof(GstqNowHook), 0)), EpLive(typeof(GstqPerformHook), 0)), EpLive(typeof(GstqStageHook), 0)), EpLive(typeof(GstqStartHook), 0));
                 case "arcadetabletime": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GstqAttendHook), 0), EpLive(typeof(GstqClassHook), 0)), EpLive(typeof(GstqNameHook), 0)), EpLive(typeof(GstqNowHook), 0)), EpLive(typeof(GstqPerformHook), 0)), EpLive(typeof(GstqStageHook), 0)), EpLive(typeof(GstqStartHook), 0)), EpLive(typeof(GstqTimeHook), 0));
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);

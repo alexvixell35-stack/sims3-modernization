@@ -31,7 +31,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCampussound value="True" />
     <kConcertopen value="True" />
     <kJuicepongwin value="True" />
-    <kArcadetablefx value="True" />
     <kArcadetabletime value="True" />
     <kPoolblocked value="True" />
     <kPoolrefused value="True" />
