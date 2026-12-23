@@ -91,7 +91,7 @@ namespace Ts3Agent
                 if (day == null) throw new McpException("hiddenroomambience_force: StartDaySound not found");
                 sHraBase = (int[])HraCounters().Clone();
                 // bind-ok: EA's concrete HiddenRoomMarker.StartDaySound (hooked: Invoke threw TargetException in the 12-22 load)
-                ((HraDayFn)Delegate.CreateDelegate(typeof(HraDayFn), sHraM, day))();  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above
+                ((HraDayFn)Delegate.CreateDelegate(typeof(HraDayFn), sHraM, day))();  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above  // bind-ok: concrete, see above
                 sHraAfter = (int[])HraCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["armed"] = HraArmed(sHraM);
