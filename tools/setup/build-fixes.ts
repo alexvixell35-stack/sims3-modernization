@@ -207,6 +207,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMushroomrevive value="True" />
     <kAdoptpetarrive value="True" />
     <kNewsimvoice value="False" />
+    <kUpgradewait value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

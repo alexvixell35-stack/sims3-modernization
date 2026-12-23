@@ -82,6 +82,7 @@ namespace Ts3Agent
             RegisterForceCrossPack(); // ForceCrossPackHandlers.cs, repros occultbabypool-force, joblotep5-force, prefbikegroup-force, swimwearplaces-force (docs/12227)
             RegisterForcePlantBirth(); // ForcePlantBirthHandlers.cs, repros plantbareripe-force, birthbabyshow-force, piefacefresh-force, mushroomrevive-force (docs/12231)
             RegisterForceComplaints3(); // ForceComplaints3Handlers.cs, repros adoptpetarrive-force, newsimvoice-force (docs/12235)
+            RegisterForceUpgradeWait(); // ForceUpgradeWaitHandlers.cs, repros upgradewait-force (docs/12234)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
