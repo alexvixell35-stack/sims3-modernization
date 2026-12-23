@@ -226,6 +226,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStayfamily value="True" />
     <kRudeasleep value="True" />
     <kPrankamused value="True" />
+    <kIgloohelper value="True" />
+    <kPartyfriendodds value="True" />
+    <kGiftturnkeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

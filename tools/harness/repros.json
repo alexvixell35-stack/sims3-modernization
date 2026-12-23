@@ -324502,5 +324502,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "igloohelper-force",
+    "bug": "when an igloo is finished, EA's code sends the event for the first builder only: once for him alone and once for him together with each helper. The helper is never the one the event is for, so his wish or challenge for an igloo is not fulfilled. The snowman code sends the event for both (docs/12242)",
+    "fix": "ts3fixes SmallParty.cs: igloohelper (default on, EA bug fix), docs/12242",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every igloo built by two: the Sim who chose \"Help Build Igloo\" gets no credit. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114980 up). on: 'verdict: FIXED' (fixed 114981 up). errors 114982 = 0.",
+    "switches": [
+      "igloohelper"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "igloohelper": false
+        },
+        "mustMatch": "\"igloohelper\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: an igloo of the test's own gets its last bricks from EA's own handler with both Sims as builders"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IgloohelperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "igloohelper": true
+        },
+        "mustMatch": "\"igloohelper\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: an igloo of the test's own gets its last bricks from EA's own handler with both Sims as builders"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IgloohelperCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "igloohelper": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "igloohelper": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "igloohelper_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"igloohelper force (switch off): igloo finished by two: events for the first builder 2, for the helper 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"igloohelper force (switch on): igloo finished by two: events for the first builder 2, for the helper 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"igloohelper force (switch off): igloo finished by two: events for the first builder 2, for the helper 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"igloohelper force (switch on): igloo finished by two: events for the first builder 2, for the helper 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"igloohelper force (switch off): igloo finished by two: events for the first builder 2, for the helper 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"igloohelper force (switch on): igloo finished by two: events for the first builder 2, for the helper 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"igloohelper\":false": {
+        "match": [
+          "{\"igloohelper\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"igloohelper\":true}"
+        ]
+      },
+      "\"igloohelper\":true": {
+        "match": [
+          "{\"igloohelper\":true}"
+        ],
+        "noMatch": [
+          "{\"igloohelper\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "igloohelper result (switch off): would 114980=1, fixed 114981=0, errors 114982=0"
+        ],
+        "noMatch": [
+          "igloohelper result (switch on): would 114980=1, fixed 114981=1, errors 114982=0",
+          "igloohelper result (switch off): would 114980=0, fixed 114981=0, errors 114982=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "igloohelper result (switch on): would 114980=1, fixed 114981=1, errors 114982=0"
+        ],
+        "noMatch": [
+          "igloohelper result (switch off): would 114980=1, fixed 114981=0, errors 114982=0",
+          "igloohelper result (switch on): would 114980=1, fixed 114981=1, errors 114982=2",
+          "igloohelper result (switch on): would 114980=1, fixed 114981=0, errors 114982=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partyfriendodds-force",
+    "bug": "the phone call that plans a party draws for each guest with the house party's chance to bring a friend. Every party class has its own shipped value (funeral 0, sleepover 15, teen and LAN party 40), but only the house party's 30 and the bachelor party's are read (docs/12242)",
+    "fix": "ts3fixes SmallParty.cs: partyfriendodds (default on, EA bug fix), docs/12242",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every funeral and sleepover given by phone: strangers at the funeral, about twice the extra children at the sleepover. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114983 up). on: 'verdict: FIXED' (fixed 114984 up). errors 114985 = 0.",
+    "switches": [
+      "partyfriendodds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyfriendodds": false
+        },
+        "mustMatch": "\"partyfriendodds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: EA's party dialog is opened for a funeral, a sleepover, a teen party and a house party and closed with Okay; then the number is read that the call draws with"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyfriendoddsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyfriendodds": true
+        },
+        "mustMatch": "\"partyfriendodds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: EA's party dialog is opened for a funeral, a sleepover, a teen party and a house party and closed with Okay; then the number is read that the call draws with"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyfriendoddsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyfriendodds": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyfriendodds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partyfriendodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partyfriendodds force (switch off): chance of a guest bringing a friend: kFuneral own 0 used 30, kChildSlumberParty own 15 used 30, kTeenParty own 40 used 30, kHouseParty own 30 used 30; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyfriendodds force (switch on): chance of a guest bringing a friend: kFuneral own 0 used 0, kChildSlumberParty own 15 used 15, kTeenParty own 40 used 40, kHouseParty own 30 used 30; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partyfriendodds force (switch off): chance of a guest bringing a friend: kFuneral own 0 used 30, kChildSlumberParty own 15 used 30, kTeenParty own 40 used 30, kHouseParty own 30 used 30; would 3, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partyfriendodds force (switch on): chance of a guest bringing a friend: kFuneral own 0 used 0, kChildSlumberParty own 15 used 15, kTeenParty own 40 used 40, kHouseParty own 30 used 30; would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyfriendodds force (switch off): chance of a guest bringing a friend: kFuneral own 0 used 30, kChildSlumberParty own 15 used 30, kTeenParty own 40 used 30, kHouseParty own 30 used 30; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partyfriendodds force (switch on): chance of a guest bringing a friend: kFuneral own 0 used 0, kChildSlumberParty own 15 used 15, kTeenParty own 40 used 40, kHouseParty own 30 used 30; would 0, fixed 3, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partyfriendodds\":false": {
+        "match": [
+          "{\"partyfriendodds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partyfriendodds\":true}"
+        ]
+      },
+      "\"partyfriendodds\":true": {
+        "match": [
+          "{\"partyfriendodds\":true}"
+        ],
+        "noMatch": [
+          "{\"partyfriendodds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partyfriendodds result (switch off): would 114983=1, fixed 114984=0, errors 114985=0"
+        ],
+        "noMatch": [
+          "partyfriendodds result (switch on): would 114983=1, fixed 114984=1, errors 114985=0",
+          "partyfriendodds result (switch off): would 114983=0, fixed 114984=0, errors 114985=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyfriendodds result (switch on): would 114983=1, fixed 114984=1, errors 114985=0"
+        ],
+        "noMatch": [
+          "partyfriendodds result (switch off): would 114983=1, fixed 114984=0, errors 114985=0",
+          "partyfriendodds result (switch on): would 114983=1, fixed 114984=1, errors 114985=2",
+          "partyfriendodds result (switch on): would 114983=1, fixed 114984=0, errors 114985=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giftturnkeep-force",
+    "bug": "the Sim whose turn it is breaks off. EA's code takes him out of the list and then looks for the one after him; it no longer finds him and begins with the first Sim again, who has had a gift already. The pile holds one gift per Sim, so the last ones get none (docs/12242)",
+    "fix": "ts3fixes SmallParty.cs: giftturnkeep (default on, EA bug fix), docs/12242",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A gift party where a Sim is called away or cancelled while it is his turn to open a gift. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114986 up). on: 'verdict: FIXED' (fixed 114987 up). errors 114988 = 0.",
+    "switches": [
+      "giftturnkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftturnkeep": false
+        },
+        "mustMatch": "\"giftturnkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: four idle NPCs"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: four Sims stand around a pile of the test's own; the first, the last and the third one break off in their turn, through EA's own cleanup"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftturnkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftturnkeep": true
+        },
+        "mustMatch": "\"giftturnkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: four idle NPCs"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: four Sims stand around a pile of the test's own; the first, the last and the third one break off in their turn, through EA's own cleanup"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftturnkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftturnkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giftturnkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giftturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giftturnkeep force (switch off): four Sims open gifts, the third breaks off: number 1 is next; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftturnkeep force (switch on): four Sims open gifts, the third breaks off: number 4 is next; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"giftturnkeep force (switch off): four Sims open gifts, the third breaks off: number 1 is next; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giftturnkeep force (switch on): four Sims open gifts, the third breaks off: number 4 is next; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftturnkeep force (switch off): four Sims open gifts, the third breaks off: number 1 is next; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"giftturnkeep force (switch on): four Sims open gifts, the third breaks off: number 4 is next; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"giftturnkeep\":false": {
+        "match": [
+          "{\"giftturnkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giftturnkeep\":true}"
+        ]
+      },
+      "\"giftturnkeep\":true": {
+        "match": [
+          "{\"giftturnkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"giftturnkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giftturnkeep result (switch off): would 114986=1, fixed 114987=0, errors 114988=0"
+        ],
+        "noMatch": [
+          "giftturnkeep result (switch on): would 114986=1, fixed 114987=1, errors 114988=0",
+          "giftturnkeep result (switch off): would 114986=0, fixed 114987=0, errors 114988=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giftturnkeep result (switch on): would 114986=1, fixed 114987=1, errors 114988=0"
+        ],
+        "noMatch": [
+          "giftturnkeep result (switch off): would 114986=1, fixed 114987=0, errors 114988=0",
+          "giftturnkeep result (switch on): would 114986=1, fixed 114987=1, errors 114988=2",
+          "giftturnkeep result (switch on): would 114986=1, fixed 114987=0, errors 114988=0"
+        ]
+      }
+    }
   }
 ]
