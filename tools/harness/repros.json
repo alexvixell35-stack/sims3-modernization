@@ -271109,11 +271109,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 16
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "after school: only a child can tend the table"
       },
       {
         "cmd": "patches",
@@ -271517,11 +271517,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 16
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "after school: only a child can tend the table"
       },
       {
         "cmd": "patches",

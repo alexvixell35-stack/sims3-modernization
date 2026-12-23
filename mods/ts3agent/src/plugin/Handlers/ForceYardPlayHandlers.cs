@@ -41,6 +41,7 @@ namespace Ts3Agent
         static readonly Sim[] sFyrdSims = new Sim[2];
         static readonly List<GameObject> sFyrdMade = new List<GameObject>();
         static readonly List<GameObject> sFyrdPegs = new List<GameObject>();
+        static readonly List<KeyValuePair<Sim, Lot>> sFyrdGuests = new List<KeyValuePair<Sim, Lot>>();
         static readonly Dictionary<string, float> sFyrdChance = new Dictionary<string, float>();
         static float sFyrdHunger, sFyrdPoints, sFyrdLiking;
         static int sFyrdBlocked, sFyrdOpened;
@@ -65,19 +66,22 @@ namespace Ts3Agent
             throw new McpException("no awake " + (young ? "child or teen" : "adult") + " of the player's household on a residential lot (setup failure)");
         }
 
-        static Sim FyrdNpc()
+        // The shipped tuning lets only children tend a bake sale or steal from it.
+        static Sim FyrdNpc() { return FyrdNpc(false); }
+
+        static Sim FyrdNpc(bool child)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || Array.IndexOf(sFyrdSims, s) >= 0 || s.HasBeenDestroyed || !s.InWorld || s.IsSelectable || !s.IsHuman || s.IsSleeping || s.Household == null || s.LotHome == null || s.Parent != null || s.LotCurrent == null || s.LotCurrent.IsWorldLot) continue;
                 Sims3.Gameplay.CAS.SimDescription d = s.SimDescription;
-                if (!d.YoungAdultOrAbove || d.Elder || d.IsPregnant || d.IsGhost || d.IsRobot || d.IsMummy || d.IsImaginaryFriend || s.Service != null || d.AssignedRole != null) continue;
+                if ((child ? !d.Child : !d.YoungAdultOrAbove) || d.Elder || d.IsPregnant || d.IsGhost || d.IsRobot || d.IsMummy || d.IsImaginaryFriend || s.Service != null || d.AssignedRole != null) continue;
                 if (s.TraitManager.HasElement(TraitNames.Coward) || s.TraitManager.HasElement(TraitNames.Loser)) continue;
                 if (sFyrdSims[0] != null && sFyrdSims[0].Household == s.Household) continue;
                 s.InteractionQueue.CancelAllInteractions();
                 return s;
             }
-            throw new McpException("no idle adult NPC on a lot (setup failure)");
+            throw new McpException("no idle " + (child ? "child" : "adult") + " NPC on a lot (setup failure)");
         }
 
         static void FyrdBeside(GameObject o, Sim s)
@@ -104,7 +108,11 @@ namespace Ts3Agent
 
         static void FyrdGive(InteractionInstance i, Sim s, string what)
         {
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the Sim does not take the order: " + what + " (setup failure)");
+            if (i == null) throw new McpException("the order was not made: " + what + " (setup failure)");
+            if (s.InteractionQueue.Add(i)) return;
+            InteractionInstanceParameters ps = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            throw new McpException("the Sim does not take the order: " + what + ": " + i.InteractionDefinition.Test(ref ps, ref tip) + " (setup failure)");
         }
 
         static InteractionInstance FyrdOrder(Type outer, string nested, GameObject target, Sim s, bool auto)
@@ -115,6 +123,14 @@ namespace Ts3Agent
             return d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), auto, true);
         }
 
+        // The Sim may use things on this lot until the undo.
+        static void FyrdGreet(Sim s, Lot lot)
+        {
+            if (lot == null || s.IsGreetedOnLot(lot)) return;
+            s.GreetSimOnLot(lot);
+            sFyrdGuests.Add(new KeyValuePair<Sim, Lot>(s, lot));
+        }
+
         // EA's own table for townspeople, with its seller on the way to it.
         static BakeSaleTable FyrdSale(Sim seller, Sim near)
         {
@@ -122,7 +138,7 @@ namespace Ts3Agent
             if (t == null) throw new McpException("no bake sale table made (World Adventures missing? setup failure)");
             sFyrdMade.Add(t);
             FyrdBeside(t, near);
-            if (seller != near) FyrdBeside(seller, near);
+            if (seller != near) { FyrdGreet(seller, near.LotCurrent); FyrdBeside(seller, near); }
             t.SetUpForNPC(seller);
             t.SetOwnerLot(seller.LotHome);
             t.OnHandToolPlacement();
@@ -184,19 +200,19 @@ namespace Ts3Agent
             }
             if (part == 2)
             {
-                Sim buyer = sFyrdSims[0] = FyrdMine(false), seller = sFyrdSims[1] = FyrdNpc();
+                Sim buyer = sFyrdSims[0] = FyrdMine(false), seller = sFyrdSims[1] = FyrdNpc(true);
                 ActiveTopic.RemoveTopicFromSim(buyer, "Purchased Bake Sale Item");
                 FyrdSale(seller, buyer);
                 return;
             }
-            Sim s = sFyrdSims[0] = FyrdNpc();
+            Sim s = sFyrdSims[0] = FyrdNpc(part == 4);
             if (part == 3)
             {
                 FyrdBuy<ToyPegBox>("pegbox", s);
                 FyrdBuy<Xylophone>("xylophone", s);
                 return;
             }
-            Sim bully = sFyrdSims[1] = FyrdNpc();
+            Sim bully = sFyrdSims[1] = FyrdNpc(true);
             Relationship rel = Relationship.Get(s, bully, true);
             sFyrdLiking = rel.LTR.Liking;
             rel.LTR.SetLiking(-50f);
@@ -204,6 +220,7 @@ namespace Ts3Agent
             FyrdSetChance("kFinalOutcomeChance", 1f);
             FyrdSetChance("kAthleticSkillWeight", 0f);
             FyrdSale(s, s);
+            FyrdGreet(bully, s.LotCurrent);
             FyrdBeside(bully, s);
         }
 
@@ -378,6 +395,8 @@ namespace Ts3Agent
                 g.Destroy();
             }
             foreach (GameObject g in sFyrdPegs) if (!g.HasBeenDestroyed) g.Destroy();
+            foreach (KeyValuePair<Sim, Lot> g in sFyrdGuests) if (!g.Key.HasBeenDestroyed) g.Key.RemoveSimGreetedOnLot(g.Value);
+            sFyrdGuests.Clear();
             sFyrdMade.Clear(); sFyrdPegs.Clear(); sFyrdChance.Clear();
             Array.Clear(sFyrdSims, 0, 2);
             sFyrdHunger = sFyrdPoints = sFyrdLiking = 0f; sFyrdBlocked = sFyrdOpened = 0; sFyrdBase = null;
