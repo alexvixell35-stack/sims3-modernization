@@ -11,9 +11,9 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Life-stage fixes (docs/2037). Eight EA defects in aging, death and pregnancy, each behind a base switch (default on,
-    // never a household, selected or unknown-scope Sim) and an `...hh` switch (default on: each is an EA bug and the fix
-    // keeps EA's own path) that widens it to those Sims; lifespantext (options text only) has no hh switch. simler90's
+    // Life-stage fixes (docs/2037). Eight EA defects in aging, death and pregnancy, each behind a base switch and an `...hh` switch that
+    // widens it to household, selected and unknown-scope Sims. Defaults (Instantiator.cs): on, except npcageoccult and
+    // tripregnancymerge (base and hh OFF); lifespantext (options text only) has no hh switch. simler90's
     // core has the same code in every place [verified, decompiled]. Rules: LifeStageFixCore.cs, tools/selftest/lifestagefix.
     // Nothing saved. Counters (PatchCounters, block 22840-22879), three per fix in the order below: would (the bug case
     // seen and EA's result kept: switch off, or hh twin off for a household Sim), fixed, errors; 22864 npcageoccult
@@ -44,6 +44,20 @@ namespace Ts3Fixes
     //    loop's day is swapped for the days to half of the level's own chance.
     public static partial class Fixes
     {
+        static int sLsfVamp;  // of v0.3.6, used only by the kept released bodies
+        // LsfVampKeep of v0.3.6, used only by the kept released bodies
+        static bool LsfVampKeep(AgingState state)
+        {
+            if (state == null || !ShortcutOn("supervampelder")) return false;
+            SimDescription sd = LsfDesc(state);
+            if (sd == null || !sd.Elder) return false;  // the trait test only for elders (hot path: every aging check)
+            if (!LifeStageFixCore.SuperVampKeep(true, sd.HasTrait(TraitNames.SuperVampire))) return false;
+            if (!LifeStageFixCore.Applies(ShortcutOn("supervampelder"), ShortcutOn("supervampelderhh"), IsPlayerDesc(sd))) return false;
+            sLsfVamp++;
+            return true;
+        }
+
+        static int sLsfErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly FieldInfo sLsfGender = typeof(Pregnancy).GetField("mGender", kInstAll);
         static readonly FieldInfo sLsfExt = typeof(AgingState).GetField("ElderLifeSpanExtensionInSimDays", kInstAll);
         static readonly FieldInfo sLsfDadOccult = typeof(Pregnancy).GetField("mDadOccultType", kInstAll);
@@ -104,6 +118,13 @@ namespace Ts3Fixes
             {
                 GhostOrig(sim, bResetAge, modifyHousehold);
                 try { LsfMarry(sim); } catch (Exception) { LsfCount(kLsfMarry, kLsfErr); }
+            }
+
+            // GhostHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void GhostHook_v036(Sim sim, bool bResetAge, bool modifyHousehold)
+            {
+                GhostOrig(sim, bResetAge, modifyHousehold);
+                try { LsfMarry(sim); } catch (Exception) { sLsfErrors++; }
             }
             public void GhostOrig(Sim sim, bool bResetAge, bool modifyHousehold) { } // receives Urnstone.GhostToSim's original header
         }
@@ -205,6 +226,13 @@ namespace Ts3Fixes
                 try { if (LsfTwinSkip((Pregnancy)(object)this) && gen != null) gen.NextDouble(); } catch (Exception) { LsfCount(kLsfTwin, kLsfErr); }
                 return GenderOrig(gen);
             }
+
+            // GenderHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public CASAgeGenderFlags GenderHook_v036(Random gen)
+            {
+                try { if (LsfTwinSkip((Pregnancy)(object)this) && gen != null) gen.NextDouble(); } catch (Exception) { sLsfErrors++; }
+                return GenderOrig(gen);
+            }
             public CASAgeGenderFlags GenderOrig(Random gen) { return CASAgeGenderFlags.None; } // receives Pregnancy.DetermineGenderOfBaby(Random)'s original header
         }
 
@@ -237,6 +265,16 @@ namespace Ts3Fixes
                 if (float.IsNaN(before)) return;
                 try { LsfExtAfter((AgingState)(object)this, before, simDaysToExtendLifeBy); } catch (Exception) { LsfCount(kLsfFruit, kLsfErr); }
             }
+
+            // ExtendHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void ExtendHook_v036(float simDaysToExtendLifeBy)
+            {
+                float before = float.NaN;
+                try { before = LsfExtBefore((AgingState)(object)this); } catch (Exception) { sLsfErrors++; before = float.NaN; }
+                ExtendOrig(simDaysToExtendLifeBy);
+                if (float.IsNaN(before)) return;
+                try { LsfExtAfter((AgingState)(object)this, before, simDaysToExtendLifeBy); } catch (Exception) { sLsfErrors++; }
+            }
             public void ExtendOrig(float simDaysToExtendLifeBy) { } // receives AgingState.ExtendElderLifeSpan's original header
         }
 
@@ -262,7 +300,8 @@ namespace Ts3Fixes
         static int LsfVampCase(AgingState state)
         {
             SimDescription sd = LsfDesc(state);
-            if (sd == null || !LifeStageFixCore.SuperVampKeep(sd.Elder, sd.HasTrait(TraitNames.SuperVampire))) return 0;
+            if (sd == null || !sd.Elder) return 0;  // the trait test only for elders (hot path: every aging check)
+            if (!LifeStageFixCore.SuperVampKeep(true, sd.HasTrait(TraitNames.SuperVampire))) return 0;
             if (!LifeStageFixCore.Applies(ShortcutOn("supervampelder"), ShortcutOn("supervampelderhh"), IsPlayerDesc(sd))) return 2;
             LsfCount(kLsfVamp, kLsfFixed);
             return 1;
@@ -278,6 +317,15 @@ namespace Ts3Fixes
                 bool ea = CloseOrig(state, howCloseInDays);
                 if (k == 2 && ea) LsfCount(kLsfVamp, kLsfWould);  // EA lets the Super Vampire elder die
                 return ea;
+            }
+
+            // CloseHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool CloseHook_v036(AgingState state, float howCloseInDays)
+            {
+                bool keep = false;
+                try { keep = LsfVampKeep(state); } catch (Exception) { sLsfErrors++; keep = false; }
+                if (keep) return false;  // as EA's MiniSimDescription path: a Super Vampire elder does not die of old age
+                return CloseOrig(state, howCloseInDays);
             }
             public bool CloseOrig(AgingState state, float howCloseInDays) { return false; } // receives AgingManager.SimIsCloseToAging's original header
         }
@@ -305,6 +353,13 @@ namespace Ts3Fixes
                 OptionsOrig(key, species, age, defaultValue);
                 try { LsfPetAging(key, species, age); } catch (Exception) { LsfCount(kLsfPet, kLsfErr); }
             }
+
+            // OptionsHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void OptionsHook_v036(string key, CASAgeGenderFlags species, CASAgeGenderFlags age, float defaultValue)
+            {
+                OptionsOrig(key, species, age, defaultValue);
+                try { LsfPetAging(key, species, age); } catch (Exception) { sLsfErrors++; }
+            }
             public static void OptionsOrig(string key, CASAgeGenderFlags species, CASAgeGenderFlags age, float defaultValue) { } // receives AgingManager.SetAgingLengthFromOptions's original header
         }
 
@@ -327,6 +382,13 @@ namespace Ts3Fixes
             {
                 float ea = AverageOrig(spanLevel);
                 try { return LsfLifespan((AgingManager)(object)this, spanLevel, ea); } catch (Exception) { LsfCount(kLsfText, kLsfErr); return ea; }
+            }
+
+            // AverageHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public float AverageHook_v036(int spanLevel)
+            {
+                float ea = AverageOrig(spanLevel);
+                try { return LsfLifespan((AgingManager)(object)this, spanLevel, ea); } catch (Exception) { sLsfErrors++; return ea; }
             }
             public float AverageOrig(int spanLevel) { return 0f; } // receives AgingManager.GetAverageSimLifespanInDays's original header
         }

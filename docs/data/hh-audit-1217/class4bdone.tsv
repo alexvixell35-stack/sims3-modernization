@@ -1,0 +1,35 @@
+file:line	class	mechanism	switch default	reason	edit
+mods/ts3fixes/src/UnseenFallbackSites.cs:8	NA	comment	unseenfbsites off	comment	
+mods/ts3fixes/src/UnseenFallbackSites.cs:18	NA	comment	unseenfbsites off	comment	
+mods/ts3fixes/src/UnseenFallbackSites.cs:23	NA	comment	unseenfbsites off	comment	
+mods/ts3fixes/src/UnseenFallbackSites.cs:120	REMOVE	C1-C4 route lock skip list	unseenfbsites off; unseenfbfinish off	UfSiteWhy feeds the C1-C4 skip list (REMOVE, no-household UfWhy variant) AND the FinishWalk flags at :180 (teleport, keep household)	use no-household UfWhy variant in UfSiteWhy; add `&& !IsPlayerSim(s)` to the UfFinishable gate at :180 so FinishWalk keeps the exemption
+mods/ts3fixes/src/UnseenSkip.cs:94	NA	viewer geometry, self excluded	rhskip/bookskip	UnsFar leaves the Sim itself out of viewers; not an exemption	
+mods/ts3fixes/src/UnseenSkip.cs:134	REMOVE	selected Sim never unseen	rhskiphhunseen off; bookskiphhunseen off; servingsharehhunseen off	skip of a line wait (real walk + EA pick-up), not teleport/fake	drop `s == PlumbBob.SelectedActor ||` at :134
+mods/ts3fixes/src/UnseenSkip.cs:168	REMOVE	rabbit hole slot wait skip	rhskipunseen on; rhskiphhunseen off	walk to held slot, wait skip only	pass npcOn as hhUnseenOn and selected=false to UnseenSkipCore.Skip (or flip kRhSkipHhUnseen default ON); TEST tools/selftest/unseenskip/UnseenSkipTest.cs:23,26
+mods/ts3fixes/src/UnseenSkip.cs:208	REMOVE	bookshelf line wait skip	bookskipunseen on; bookskiphhunseen off	real walk beside shelf + EA's own pick-up	same as :168 for bookskip; UnseenSkipTest.cs:23,26
+mods/ts3fixes/src/UnseenSkip.cs:229	NA	counter/log label npc vs hh	bookskip*	label only	
+mods/ts3fixes/src/UnseenSkip.cs:297	REMOVE	slide hang-out cap (EA bug)	slidehang off; slidehanghh off	EA bug fix ending HangOutOn via EA's own exit; selected and player-order heads kept (+1l :298)	UnseenSkipCore.Slide: drop the `if (!hhOn || selected || !autonomous) return kKeep` line (or call with npc=true); ask: player-ordered HangOutOn ended too; TEST UnseenSkipTest.cs:43,45,46
+mods/ts3fixes/src/UnseenTeleportGoal.cs:66	NA	comment	tpaptgoal on	comment	
+mods/ts3fixes/src/UnseenTeleportGoal.cs:74	KEEP-teleport	teleport goal apartment rule	tpaptgoal on (unseenfbteleport on)	part of the unseen teleport goal check	
+mods/ts3fixes/src/UnseenTeleportGoal.cs:100	NA	comment	unseenfbteleport on	comment	
+mods/ts3fixes/src/UnseenTeleportGoal.cs:134	NA	EA lock-type semantic	-	EA door lock type SelectedActor/SelectedHousehold, not a Sim exemption	
+mods/ts3fixes/src/UnseenTeleportGoal.cs:208	KEEP-teleport	load cleanup safe-spot placement	unseenfbteleport on	moves/resets NPCs our teleport put in closed rooms (placement)	
+mods/ts3fixes/src/UnseenTeleportGoal.cs:249	NA	harness probe pick	-	UnseenTpCheck test mode	
+mods/ts3fixes/src/UnseenTeleportGoal.cs:375	NA	harness probe pick	-	UfTpAptResident for the apt check	
+mods/ts3fixes/src/UnseenThrottle.cs:75	REMOVE	unseen env/motive throttle	unseenenv off; unseenmotives off	EA integrators still run over the gap; throttle	drop `if (IsPlayerSim(s)) return false;` at :75; BirthRoute.cs:349 (placement = teleport) then needs its own `!IsPlayerSim(mom)`
+mods/ts3fixes/src/UnseenThrottle.cs:192	REMOVE	idle autonomy park hold	unseenpark off	throttle of idle searches; UfWhy gate needs the no-household variant	SafeUfWhy -> no-household variant at :192; drop `!UnseenFallbackCore.HouseholdScope(why) &&` from hold at :196
+mods/ts3fixes/src/UnseenThrottle.cs:217	REMOVE	park household leak guard	unseenpark off	lets household through, counts [1049] (+4l :221)	delete HouseholdLeak and its two calls in AddHook; [1049] must-stay-0 checks in tools/harness/repros.json and queues mono-park-* must drop
+mods/ts3fixes/src/UnseenThrottle.cs:248	NA	arrival counter	unseenpark off	counter [823] only	
+mods/ts3fixes/src/UnseenTraffic.cs:197	REMOVE	npccarexit memo exit point	npccarexit on	memo of bad off-screen goals; household aboard exempt (+2l :199)	drop `else if (NeHouseholdAboard(car)) { c[1317]++; exempt = true; }` at :238 and NeHouseholdAboard
+mods/ts3fixes/src/UnseenViewers.cs:97	NA	household positions as viewers	native UnseenThrottle	defines who sees (NPC near household = seen), not a household Sim exemption; ask: keep viewer role	
+mods/ts3fixes/src/UnseenViewers.cs:120	NA	household positions as viewers (delta)	viewerpushdelta on	same as :97	
+mods/ts3fixes/src/UnseenViewers.cs:178	NA	lot table measurement	[Diag] NonSimSplit	measurement only	
+mods/ts3fixes/src/UnseenViewers.cs:207	REMOVE	native throttle held table	native [UnseenThrottle]	household held at full rate = steering-obstacle throttle exemption (+1l :208)	drop the household HoldSim loop at :208 and in PushHeldDelta :253 (keep rides); native unseen.cpp:844 AnxHousehold UTW_HH also exempts (other group)
+mods/ts3fixes/src/UnseenViewers.cs:407	REMOVE	diag shadow of held table	native [UnseenThrottle]	must match :207 or [1668] false mismatch (+1l :408)	drop the household HoldSim loop at :408 together with :208
+mods/ts3fixes/src/UnseenVisitTrip.cs:95	KEEP-teleport	visitwalkfinish safe-spot placement	visitwalkfinish off	finishes the walk by placing the Sim on the lot	
+mods/ts3fixes/src/UnseenVisitTrip.cs:139	KEEP-teleport	active household lot as goal	visitwalkfinish off	no placement onto the player's home lot; ask: lot rule not Sim rule	
+mods/ts3fixes/src/UnseenVisitTrip.cs:148	NA	reason code	visitwalkfinish off	diagnostic reason for :139	
+mods/ts3fixes/src/Unstuck.cs:189	REMOVE	pass-through unstuck walk	unstuck on; unstuckhh on	real walk through objects (relaxed routing); hh already ON by default	call BlockedUseCore.Decide(true, false, ShortcutOn("unstuck"), false) or drop unstuckhh; TEST tools/selftest/blockeduse/BlockedUseTest.cs:33-34
+mods/ts3fixes/src/Unstuck.cs:273	NA	harness lot dump	-	UnLot diagnostic	
+tools/selftest/unseenskip/UnseenSkipTest.cs:23	TEST	Skip/Slide hh+selected rows	-	asserts kExempt/kKeep for hh/selected (+:26,:43,:45,:46)	flip to kGo when :134/:168/:208/:297 change
+tools/selftest/blockeduse/BlockedUseTest.cs:33	TEST	Decide hh rows	-	asserts household kExempt without hh switch (+:34)	update with Unstuck.cs:189 (shared with blockeduse/viewlenient)
