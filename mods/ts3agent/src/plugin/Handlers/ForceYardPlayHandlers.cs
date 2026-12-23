@@ -179,7 +179,7 @@ namespace Ts3Agent
                 FyrdBeside(child, adult);
                 sFyrdHunger = child.Motives.GetValue(CommodityKind.Hunger);
                 sFyrdPoints = FyrdPoints(child);
-                child.Motives.SetValue(CommodityKind.Hunger, -95f);
+                child.Motives.SetValue(CommodityKind.Hunger, -100f);
                 return;
             }
             if (part == 2)

@@ -310,7 +310,7 @@ namespace Ts3Fixes
         {
             if (seller.HasBeenDestroyed || seller.InteractionQueue == null) return false;
             if (!bully.HasBeenDestroyed && bully.InteractionQueue != null && bully.InteractionQueue.HasInteraction(fight)) return true;
-            foreach (InteractionInstance i in seller.InteractionQueue.InteractionList) if (i.Target == bully && !i.CancellableByPlayer) return true;  // his half of it
+            foreach (InteractionInstance i in seller.InteractionQueue.InteractionList) if (i is SocialInteractionB && i.Target == bully) return true;  // his half of it
             return false;
         }
     }
