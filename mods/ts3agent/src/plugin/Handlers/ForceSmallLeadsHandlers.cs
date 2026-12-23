@@ -47,6 +47,8 @@ namespace Ts3Agent
         static bool sFsmlSet, sFsmlBad, sFsmlMoveSet, sFsmlLikingSaved;
         static string sFsmlLine;
         static Sim sFsmlSim, sFsmlCat;
+        static InteractionInstance sFsmlAsk;
+        static ulong sFsmlAbove, sFsmlControl;  // object ids: the newspaper and the control coupon
         static float sFsmlLiking, sFsmlOldLiking;
         static readonly List<GameObject> sFsmlMade = new List<GameObject>();
 
@@ -66,9 +68,12 @@ namespace Ts3Agent
                 if (part == 0) FsmlBath(); else if (part == 1) FsmlAsk(); else if (part == 2) FsmlClip(); else FsmlHarp();
                 return r;
             }
+            if (op == "asked" && part == 1) { r["ready"] = FsmlAsked(); return r; }
+            if (op == "over" && part == 1) { r["ready"] = !(sFsmlSim.CurrentInteraction is NPCAskToMoveIn); return r; }
             if (op == "act" && part == 1) { r["clicked"] = FsmlYes(); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo" + (part == 1 ? "|act" : ""));
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo" + (part == 1 ? "|asked|act|over" : ""));
             if (part == 1) FsmlLiking();
+            if (part == 2) FsmlLeft();
             if (sFsmlBase == null || sFsmlLine == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFsmlWould[part];
             int would = c[ws] - sFsmlBase[ws], fixd = c[ws + 1] - sFsmlBase[ws + 1], err = c[ws + 2] - sFsmlBase[ws + 2];
@@ -88,8 +93,8 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && !s.SimDescription.HasActiveRole
                     && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Household != null && !s.Household.IsSpecialHousehold && s.LotHome != null && s.Parent == null && s.GetObjectInRightHand() == null
-                    && (!away || s.LotCurrent != s.LotHome && s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat) && FsmlTubs(s.LotCurrent) == 0)) return s;
-            throw new McpException(away ? "setup: no NPC away from home on a lot without a bathtub" : "setup: no adult NPC on a lot");
+                    && (!away || s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat))) return s;
+            throw new McpException("setup: no adult NPC on a lot");
         }
 
         static GameObject FsmlReal(Type t, string hint)
@@ -107,20 +112,20 @@ namespace Ts3Agent
             throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
         }
 
-        static void FsmlPlace(GameObject o, Vector3 near)
-        {
-            World.FindGoodLocationParams at = new World.FindGoodLocationParams(near);
-            if (!GlobalFunctions.PlaceAtGoodLocation(o, at, false)) throw new McpException("setup: no room for the " + o.GetType().Name);
-        }
-
         static void FsmlSetup(int part)
         {
             if (part != 1) sFsmlSim = FsmlPick(part == 0);
             if (part == 0)
             {
+                // a visit: EA offers the order only where the cat's family is welcome, that is on somebody's lot and not in the park
+                Lot host = null;
+                foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsResidentialLot && l != sFsmlSim.LotHome && l.Household != null && FsmlTubs(l) == 0) { host = l; break; }
+                if (host == null) foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsResidentialLot && l != sFsmlSim.LotHome && FsmlTubs(l) == 0) { host = l; break; }
+                if (host == null) throw new McpException("setup: every other home in this town has a bathtub");
+                FrspStand(sFsmlSim, host.EntryPoint());
                 if (FsmlTubs(sFsmlSim.LotHome) == 0)
                 {
-                    FsmlPlace(FsmlReal(typeof(Bathtub), "bathtub"), sFsmlSim.LotHome.EntryPoint());
+                    FrspPlace(FsmlReal(typeof(Bathtub), "bathtub"), sFsmlSim.LotHome.EntryPoint(), false);
                     if (FsmlTubs(sFsmlSim.LotHome) == 0) throw new McpException("setup: the bathtub does not stand on the test Sim's home lot");
                 }
                 SimDescription sd = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
@@ -136,7 +141,7 @@ namespace Ts3Agent
                 if (sFsmlMoving == null) throw new McpException("setup: MovingSituation.sbMovingInProgress not found");
                 if (MovingSituation.MovingInProgress) throw new McpException("setup: a real move is under way");
             }
-            if (part == 3) FsmlPlace(FsmlReal(typeof(LaserHarp), "harp"), sFsmlSim.Position);
+            if (part == 3) FrspPlace(FsmlReal(typeof(LaserHarp), "harp"), sFsmlSim.Position, false);
         }
 
         // ---- petbathaway --------------------------------------------------------------------------------------------------------
@@ -162,9 +167,10 @@ namespace Ts3Agent
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Household != null && s.LotHome != null && !s.Household.IsSpecialHousehold
                     && s.Service == null && !s.SimDescription.HasActiveRole && s.Parent == null) { sFsmlSim = s; break; }
             if (sFsmlSim == null) throw new McpException("setup: no NPC adult with a home lot");
-            me.InteractionQueue.CancelAllInteractions();
-            sFsmlSim.InteractionQueue.CancelAllInteractions();
-            sFsmlSim.SetPosition(me.Position + new Vector3(1.3f, 0f, 0.6f));
+            if (me.SimInRabbitHolePosture || me.IsSleeping || me.LotHome == null) throw new McpException("setup: the active Sim sleeps or is inside a building without rooms");
+            if (me.LotCurrent != me.LotHome) FrspStand(me, me.LotHome.EntryPoint());
+            else me.InteractionQueue.CancelAllInteractions();
+            FrspStand(sFsmlSim, me.Position);
             Relationship rel = Relationship.Get(sFsmlSim, me, true);
             sFsmlOldLiking = rel.LTR.Liking;
             sFsmlLikingSaved = true;
@@ -172,7 +178,23 @@ namespace Ts3Agent
             sFsmlLiking = rel.LTR.Liking;
             InteractionInstance i = NPCAskToMoveIn.Singleton.CreateInstance(me, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.High), true, false);
             if (!i.Test()) throw new McpException("setup: EA does not let the NPC ask now");
-            if (!sFsmlSim.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
+            if (!sFsmlSim.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken" + FrspWhy(i, sFsmlSim));
+            sFsmlAsk = i;
+            // The agent's autopilot answers every question by itself. It leaves this one alone for 90 s at most; after that, or after undo, it
+            // closes whatever is open again, so no question stays.
+            DialogExpect(new Args(new Dictionary<string, object> { { "seconds", 90L } }));
+        }
+
+        // The question is on the screen. An order that ended before is a setup error at once.
+        static bool FsmlAsked()
+        {
+            if (sFsmlSim == null || sFsmlAsk == null) throw new McpException("setup: run op trigger first");
+            if (!sFsmlSim.InteractionQueue.HasInteraction(sFsmlAsk))
+            {
+                Sim me = Util.ActiveSim();
+                throw new McpException("setup: the order to ask ended without a question; the NPC does " + (sFsmlSim.CurrentInteraction == null ? "nothing" : sFsmlSim.CurrentInteraction.GetType().Name) + ", the active Sim " + (me == null || me.CurrentInteraction == null ? "nothing" : me.CurrentInteraction.GetType().Name));
+            }
+            return sFsmlSim.CurrentInteraction == sFsmlAsk && UIManager.GetModalWindow() != null;
         }
 
         // The question is open: a move begins, then the player says yes.
@@ -183,7 +205,9 @@ namespace Ts3Agent
             if (modal == null) throw new McpException("setup: the question is not open");
             sFsmlMoving.SetValue(null, true);
             sFsmlMoveSet = true;
-            return RespondDialog(new Args(new Dictionary<string, object> { { "button", "#2" } }));  // 2 = AcceptCancelDialog's OK button
+            object r = RespondDialog(new Args(new Dictionary<string, object> { { "button", "#2" } }));  // 2 = AcceptCancelDialog's OK button
+            DialogExpect(new Args(new Dictionary<string, object> { { "seconds", 0L } }));
+            return r;
         }
 
         static void FsmlLiking()
@@ -224,8 +248,9 @@ namespace Ts3Agent
             Coupon ctl = Coupon.Create();
             if (ctl == null) throw new McpException("setup: the game made no control coupon");
             if (FsmlLooseCoupons(lo).Count != 1) { ctl.Destroy(); throw new McpException("control: the look for a loose coupon does not find a coupon made on purpose"); }
-            ctl.Destroy();
-            if (FsmlLooseCoupons(lo).Count != 0) throw new McpException("control: a destroyed control coupon is still found");
+            sFsmlAbove = lo;
+            sFsmlControl = ctl.ObjectId.Value;
+            ctl.Destroy();  // the game takes objects away only at the end of the tick: FsmlLeft looks one step later
             InteractionInstance i = ClipCoupon.Singleton.CreateInstance(paper, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             // RunFromInventory is EA's way in and is not hooked; it calls the hooked Run itself
             FsmlBoolFn run = (FsmlBoolFn)Delegate.CreateDelegate(typeof(FsmlBoolFn), i, typeof(ClipCoupon).GetMethod("RunFromInventory", kFsmlAll)); // bind-ok
@@ -233,10 +258,15 @@ namespace Ts3Agent
             i.Cleanup();
             sFsmlSim.RemoveExitReason(ExitReason.FailedToRemoveFromInventory);
             if (ok || !paper.HasCoupon) throw new McpException("setup: the order did not fail");
-            List<Coupon> loose = FsmlLooseCoupons(lo);
-            foreach (Coupon c in loose) sFsmlMade.Add(c);  // undo deletes what the off arm leaves
-            sFsmlBad = loose.Count > 0;
             sFsmlLine = "clipping a coupon fails at the start, the newspaper still has its coupon: the made one is";
+        }
+
+        static void FsmlLeft()
+        {
+            List<Coupon> loose = FsmlLooseCoupons(sFsmlAbove);
+            foreach (Coupon c in loose) if (!sFsmlMade.Contains(c)) sFsmlMade.Add(c);  // undo deletes what the off arm leaves
+            foreach (Coupon c in loose) if (c.ObjectId.Value == sFsmlControl) throw new McpException("control: a destroyed control coupon is still found one step later");
+            sFsmlBad = loose.Count > 0;
         }
 
         // ---- harplasers ---------------------------------------------------------------------------------------------------------
@@ -295,6 +325,9 @@ namespace Ts3Agent
             if (sFsmlMoveSet) { sFsmlMoving.SetValue(null, false); sFsmlMoveSet = false; }
             Sim me = Util.ActiveSim();
             FsmlCloseAsk(me);
+            if (sFsmlAsk != null) DialogExpect(new Args(new Dictionary<string, object> { { "seconds", 0L } }));
+            sFsmlAsk = null;
+            FrspBack();
             if (sFsmlLikingSaved && sFsmlSim != null && me != null) Relationship.Get(sFsmlSim, me, true).LTR.SetLiking(sFsmlOldLiking);
             sFsmlLikingSaved = false; sFsmlOldLiking = 0f;
             foreach (GameObject o in sFsmlMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();

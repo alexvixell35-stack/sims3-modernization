@@ -270683,7 +270683,7 @@
     "bug": "PushBathOnSmallPet.HasTubInLot asks for a tub at the Sim's home, the order looks for one where they stand (docs/12283)",
     "fix": "ts3fixes SmallLeads.cs: petbathaway (default on, EA bug fix), docs/12283",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim is in the park with his cat, the bathtub is at home. Bathe is offered on the cat, and nothing happens. EA's own test of the order is read for an NPC and a cat made for the test; nobody is bathed. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a Sim visits friends with his cat, their house has no bathtub, his own has. Bathe is offered on the cat, and nothing happens. EA's own test of the order is read for an NPC and a cat made for the test; nobody is bathed. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116123 up). on: 'verdict: FIXED' (fixed 116124 up). errors 116125 = 0.",
     "switches": [
       "petbathaway"
@@ -270887,7 +270887,7 @@
     "bug": "NPCAskToMoveIn.Run opens no window after a yes while a move is under way, and books a refusal because the households still differ (docs/12283)",
     "fix": "ts3fixes SmallLeads.cs: npcmoveinbusy (default on, EA bug fix), docs/12283",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a move begins while a neighbour walks over to ask whether he may move in. The player says yes, no window comes, and the neighbour likes him less. A real NPC asks the active Sim; the move is only EA's flag, set while the question is open and taken back afterwards. The waits of 6 and 8 s are guesses. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a move begins while a neighbour walks over to ask whether he may move in. The player says yes, no window comes, and the neighbour likes him less. A real NPC asks the active Sim; the move is only EA's flag, set while the question is open and taken back afterwards. The autopilot leaves the question alone for 90 s at most; undo closes it. The two are brought together at the active Sim's home and put back. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116126 up). on: 'verdict: FIXED' (fixed 116127 up). errors 116128 = 0.",
     "switches": [
       "npcmoveinbusy"
@@ -270924,16 +270924,44 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 6,
-        "note": "off arm: an NPC asks the active Sim whether he may move in"
+        "waitS": 1,
+        "note": "off arm: an NPC asks the active Sim whether he may move in; waits until the question is open",
+        "until": {
+          "cmd": "npcmoveinbusy_force",
+          "args": {
+            "op": "asked"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "npcmoveinbusy_force",
         "args": {
           "op": "act"
         },
-        "waitS": 8,
-        "note": "off arm: a move begins while the question is open, then yes is clicked"
+        "waitS": 1,
+        "note": "off arm: a move begins while the question is open, then yes is clicked; waits until the order is over",
+        "until": {
+          "cmd": "npcmoveinbusy_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "npcmoveinbusy_force",
@@ -270984,16 +271012,44 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 6,
-        "note": "on arm: an NPC asks the active Sim whether he may move in"
+        "waitS": 1,
+        "note": "on arm: an NPC asks the active Sim whether he may move in; waits until the question is open",
+        "until": {
+          "cmd": "npcmoveinbusy_force",
+          "args": {
+            "op": "asked"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "npcmoveinbusy_force",
         "args": {
           "op": "act"
         },
-        "waitS": 8,
-        "note": "on arm: a move begins while the question is open, then yes is clicked"
+        "waitS": 1,
+        "note": "on arm: a move begins while the question is open, then yes is clicked; waits until the order is over",
+        "until": {
+          "cmd": "npcmoveinbusy_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "npcmoveinbusy_force",
@@ -271107,7 +271163,7 @@
     "bug": "ClipCoupon.Run makes the coupon before it takes up the newspaper and leaves it nowhere when that fails (docs/12283)",
     "fix": "ts3fixes SmallLeads.cs: couponorphan (default on, EA bug fix), docs/12283",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a frugal Sim clips a coupon and does not get to his place: the newspaper keeps its coupon, the made one lies outside the map for up to three days. EA's order runs for a newspaper that is not in the inventory. The verdict comes from looking for the made coupon (a coupon that exists and is in nobody's inventory), not from the hook's counters; a control coupon made on purpose must be found first, the counters are shown beside it. Undo deletes what the off arm leaves. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a frugal Sim clips a coupon and does not get to his place: the newspaper keeps its coupon, the made one lies outside the map for up to three days. EA's order runs for a newspaper that is not in the inventory. The verdict comes from looking for the made coupon (a coupon that exists and is in nobody's inventory), not from the hook's counters; a control coupon made on purpose must be found first, the counters are shown beside it. Undo deletes what the off arm leaves. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116129 up). on: 'verdict: FIXED' (fixed 116130 up). errors 116131 = 0.",
     "switches": [
       "couponorphan"
@@ -271311,7 +271367,7 @@
     "bug": "three ends of BandInstrument.Serenade.Run leave the harp without DonePlaying, the only place that puts the lasers out (docs/12283)",
     "fix": "ts3fixes SmallLeads.cs: harplasers (default on, EA bug fix), docs/12283",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Into the Future. A Sim serenades somebody at the laser harp and the listener does not come in time: he leaves, the lasers stay on. EA's clean-up runs for a serenade made for the test, nobody plays. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: Into the Future. A Sim serenades somebody at the laser harp and the listener does not come in time: he leaves, the lasers stay on. EA's clean-up runs for a serenade made for the test, nobody plays. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116132 up). on: 'verdict: FIXED' (fixed 116133 up). errors 116134 = 0.",
     "switches": [
       "harplasers"

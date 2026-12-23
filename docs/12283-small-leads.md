@@ -21,6 +21,7 @@ repros `ForceSmallLeadsHandlers.cs`. No tuning value changes, no numbers of our 
 - Fix: the tests ask for a tub on the pet's lot, for a small pet also on the Sim's lot: a Sim at home fetches the cat from the street or
   the park and carries it to the tub, as in EA's game (corrected 12-23; before, the order was missing then). For a small pet on another lot than the Sim, the order looks at the pet, as EA does for large
   dogs. So a Sim in the park who is told to bathe the cat at home goes home; with both in the park and no tub there the order is not offered.
+  EA offers the order only where the pet's family has been let in, so in the original game the fault shows on a visit to a home without a bathtub, not in the park.
 - Why not "go home with the pet" when both are away: EA's order only knows tubs on the lot where one of them is.
 - A broken or burnt tub does not count: EA's search skips it, and the order would come to nothing (also at home).
 - Left as it is: all tubs in use when the order runs. EA's rule that a large dog has to be welcome at the Sim's home.
@@ -70,8 +71,9 @@ repros `ForceSmallLeadsHandlers.cs`. No tuning value changes, no numbers of our 
 
 Repros `<switch>-force`, queues `force-<switch>-1223`; off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-- `petbathaway-force` reads EA's test for a cat beside an NPC away from home. Nobody is bathed.
+- `petbathaway-force` reads EA's test for a cat beside an NPC on a visit to a home without a bathtub. Nobody is bathed.
 - `npcmoveinbusy-force` lets an NPC ask the active Sim. While the question is open, EA's flag "a move is under way" is set, then yes is clicked.
-  There is no real move. The waits of 6 and 8 s are guesses.
-- `couponorphan-force` runs the order for a newspaper that is not in the inventory. The verdict comes from the hook's counters.
+  There is no real move. The agent's autopilot, which answers questions by itself, leaves this one alone for 90 s at most; undo closes it.
+- `couponorphan-force` runs the order for a newspaper that is not in the inventory. A step later the repro looks for the coupon itself: the game takes deleted objects away only at the end of the tick.
 - `harplasers-force` cleans up a serenade made for the test. Control: one that never started leaves the lasers on. Nobody plays.
+- Room for big objects and test Sims: agent file `FreeSpot.cs` (up to 40 places per lot, our number); moved Sims go back with op undo.
