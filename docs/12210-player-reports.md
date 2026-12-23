@@ -48,3 +48,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`hunted-saveload` (queue `hunted-saveload-1222`) is a real save and two loads of it: a Sim of the household is hunted by a vampire that does not
+exist any more. Expected: `verdict: BROKEN` after the load with the switch off, `verdict: FIXED` after the load with it on.
+`consoleonline-force` has to run without simler90's core.
