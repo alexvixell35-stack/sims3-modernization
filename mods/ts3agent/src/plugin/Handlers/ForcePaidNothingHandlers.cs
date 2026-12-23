@@ -241,7 +241,7 @@ namespace Ts3Agent
             if (eaten)
             {
                 typeof(ServingContainerSingle).GetField("FoodUnitsLeft", kPdnfAll).SetValue(m, 0);
-                m.AmountLeft = ServingContainer.AmountLeftState.Empty;
+                m.AmountLeft = AmountLeftState.Empty;
                 if (m.HasFoodLeft()) throw new McpException("the used plate still has food");
             }
             return m;
@@ -259,67 +259,74 @@ namespace Ts3Agent
             TableDining table = PdnfTable(out chair, out place);
             Sim guest = PdnfPick(), waiter = PdnfPick();
             PdnfFunds(guest, 5000);
-            // case 0: nothing at the place (control); 1: an old used plate; 2 (switch on): somebody's plate with food on it stays, and nothing is paid
-            for (int n = 0; n < (ModOn("synthwaiter") == true ? 3 : 2); n++)
+            // case 0: nothing at the place (control); 1: an old used plate; with the switch on also 2: somebody's plate with food on it stays, the guest
+            // takes his meal where the waiter put it and pays; 3: nobody has the order any more, the wait ends at once and costs nothing
+            for (int n = 0; n < (ModOn("synthwaiter") == true ? 4 : 2); n++)
             {
-                string name = n == 0 ? "free place" : n == 1 ? "old used plate" : "plate with food";
+                string name = n == 0 ? "free place" : n == 1 ? "old used plate" : n == 2 ? "plate with food" : "no waiter";
                 guest.InteractionQueue.CancelAllInteractions();
                 waiter.InteractionQueue.CancelAllInteractions();
                 foreach (string w in PdnfUntil(name + ": both are idle", 60f, delegate { return guest.CurrentInteraction == null && waiter.CurrentInteraction == null; })) yield return w;
                 IGameObject left = table.GetContainedObject(place);
                 if (left != null) left.Destroy();
-                if (!(guest.Posture is SittingPosture))
+                if (guest.Posture.Container != chair)
                 {
-                    PdnfStand(guest, table, 2.5f);
+                    if (!(guest.Posture is SittingPosture)) PdnfStand(guest, table, 2.5f);
                     InteractionInstance sit = Sit.Singleton.CreateInstance(chair, guest, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     PdnfAdd(guest, sit);
-                    foreach (string w in PdnfUntil(name + ": the guest sits down", 60f, delegate { return guest.Posture is SittingPosture && !PdnfQueued(guest, sit); })) yield return w;
-                    if (guest.Posture.Container != chair) throw new McpException("the guest sits elsewhere");
+                    foreach (string w in PdnfUntil(name + ": the guest sits down", 60f, delegate { return !PdnfQueued(guest, sit); })) yield return w;
+                    if (!(guest.Posture is SittingPosture) || guest.Posture.Container != chair) throw new McpException("the guest sits elsewhere");
                 }
                 guest.Household.SetFamilyFunds(5000);
-                ServingContainerSingle old = n == 0 ? null : PdnfMeal(meal, n == 1);
+                ServingContainerSingle old = n == 0 || n == 3 ? null : PdnfMeal(meal, n == 1);
                 if (old != null && !old.ParentToSlot(table, place)) throw new McpException("the plate does not stand at the place");
                 PdnfMark();
                 sPdnfAte = null;
                 InteractionInstance wait = new FutureFoodSynthesizer.WaitForFood.Definition(place).CreateInstance(table, guest, new InteractionPriority(InteractionPriorityLevel.High), true, true);
-                PdnfAdd(guest, wait);
-                foreach (string w in PdnfUntil(name + ": the wait begins", 30f, delegate { return guest.CurrentInteraction == wait || !PdnfQueued(guest, wait); })) yield return w;
-                yield return name + ": the guest waits";
-                yield return name + ": the guest waits";
-                bool waits = PdnfQueued(guest, wait);
+                if (n == 3)
+                {
+                    PdnfAdd(guest, wait);
+                    // our own number, well below EA's 60 minutes
+                    foreach (string w in PdnfUntil(name + ": the wait ends", 20f, delegate { return !PdnfQueued(guest, wait); })) yield return w;
+                    if (guest.FamilyFunds != 5000 || PdnfMoved(4) != 0) throw new McpException("no waiter: paid " + (5000 - guest.FamilyFunds) + ", errors " + PdnfMoved(4));
+                    sPdnfWhat += "; without a waiter the wait ended at once, unpaid";
+                    yield break;
+                }
                 ServingContainerSingle dish = PdnfMeal(meal, false);
-                PdnfStand(waiter, table, 5f);
+                try { PdnfStand(waiter, table, 8f); }
+                catch (McpException) { PdnfStand(waiter, table, 4f); }  // a small room
                 dish.SetPosition(waiter.Position);
                 dish.AddToWorld();
                 CarrySystem.EnterWhileHolding(waiter, dish);
+                // the waiter has the order before the wait begins, as in EA's game
                 InteractionInstance bring = new FutureFoodSynthesizer.TakeFoodToTable.Definition(place, guest.SimDescription.SimDescriptionId, meal).CreateInstance(table, waiter, new InteractionPriority(InteractionPriorityLevel.High), true, false);
                 PdnfAdd(waiter, bring);
-                foreach (string w in PdnfUntil(name + ": the waiter brings the meal", 60f, delegate
+                PdnfAdd(guest, wait);
+                bool early = false;
+                PdnfCond look = delegate
                 {
                     Eat e = guest.CurrentInteraction as Eat;
                     if (e != null && sPdnfAte == null) sPdnfAte = e.Target;
+                    if (PdnfQueued(waiter, bring) && !PdnfQueued(guest, wait) && sPdnfAte != dish) early = true;
                     return !PdnfQueued(waiter, bring);
-                })) yield return w;
-                bool served = !dish.HasBeenDestroyed && (dish.Parent == table || dish.Parent == guest);
+                };
+                foreach (string w in PdnfUntil(name + ": the waiter brings the meal", 60f, look)) yield return w;
+                bool served = !dish.HasBeenDestroyed && (table.GetContainedObject(place) == dish || dish.Parent == guest && n != 2);
+                foreach (string w in PdnfUntil(name + ": the wait ends", 90f, delegate { look(); return !PdnfQueued(guest, wait) && (!served && n != 2 || sPdnfAte != null); })) yield return w;
                 int paid = 5000 - guest.FamilyFunds;
                 if (n == 2)
                 {
-                    if (old.HasBeenDestroyed || !old.HasFoodLeft() || old.Parent != table && old.Parent != guest || paid != 0 || served) throw new McpException("the plate with food: still there " + !old.HasBeenDestroyed + ", paid " + paid + ", served " + served);
+                    if (old.HasBeenDestroyed || !old.HasFoodLeft() || table.GetContainedObject(place) != old || served || sPdnfAte != dish || paid != meal.VenueValue)
+                        throw new McpException("the plate with food: still there " + !old.HasBeenDestroyed + ", served " + served + ", took his meal " + (sPdnfAte == dish) + ", paid " + paid);
                     if (PdnfMoved(4) != 0) throw new McpException("errors counted: " + PdnfMoved(4));
-                    sPdnfWhat += "; a plate with food stayed and nothing was paid";
-                    yield break;
+                    sPdnfWhat += "; a plate with food stayed, the guest took his meal elsewhere and paid " + paid;
+                    continue;
                 }
-                foreach (string w in PdnfUntil(name + ": the wait ends", 90f, delegate
-                {
-                    Eat e = guest.CurrentInteraction as Eat;
-                    if (e != null && sPdnfAte == null) sPdnfAte = e.Target;
-                    return !PdnfQueued(guest, wait) && (!served || sPdnfAte != null);
-                })) yield return w;
-                if (n == 0) { PdnfControl("a free place (waited " + waits + ", served " + served + ", paid " + paid + ")", waits && served && paid == meal.VenueValue && sPdnfAte == dish); continue; }
+                if (n == 0) { PdnfControl("a free place (waited " + !early + ", served " + served + ", paid " + paid + ")", !early && served && paid == meal.VenueValue && sPdnfAte == dish); continue; }
                 PdnfTake();
-                sPdnfBug = !waits && !served && paid == meal.VenueValue;
-                sPdnfGood = waits && served && paid == meal.VenueValue && sPdnfAte == dish;
-                sPdnfWhat = "a meal for " + meal.VenueValue + " at a place with an old plate: the guest waited for it " + waits + ", served at the place " + served + ", paid " + paid;
+                sPdnfBug = !served && paid == meal.VenueValue;
+                sPdnfGood = !early && served && paid == meal.VenueValue && sPdnfAte == dish;
+                sPdnfWhat = "a meal for " + meal.VenueValue + " at a place with an old plate: the guest waited for it " + !early + ", served at the place " + served + ", paid " + paid;
             }
         }
 

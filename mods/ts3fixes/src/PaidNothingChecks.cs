@@ -10,7 +10,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "result")
                 return PdnLine(c, "synthwaiter", kPdnOldWould, kPdnOldFixed, kPdnMealErr, PdnPart(c, ", paid but not served ", kPdnPaidWould) + PdnPart(c, ", not served and not paid ", kPdnPaidFixed)
-                        + PdnPart(c, ", plates cleared ", kPdnCleared) + PdnPart(c, ", free places chosen ", kPdnSeat))
+                        + PdnPart(c, ", plates cleared ", kPdnCleared) + PdnPart(c, ", free places chosen ", kPdnSeat) + PdnPart(c, ", fetched and paid ", kPdnFetched) + PdnPart(c, ", nobody brings it ", kPdnNobody))
                     + "\n" + PdnLine(c, "tattoofunds", kPdnRowWould, kPdnRowFixed, kPdnTatErr, PdnPart(c, ", unpaid but a success ", kPdnRunWould) + PdnPart(c, ", unpaid and no success ", kPdnRunFixed));
             if (what != "run") return "paidnothing <run|result>";
             string gone = "";

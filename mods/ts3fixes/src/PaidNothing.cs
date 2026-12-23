@@ -27,30 +27,35 @@ namespace Ts3Fixes
     // synthwaiter: a meal ordered from the waiter of a food synthesizer. The guest took whatever food stood at the place for the meal, an old used
     //   plate too, and the waiter took the money and put the meal elsewhere, because the place was taken. Now a guest who has to sit down prefers a
     //   chair whose place is free, waits for something that was not there when the wait began, and the waiter clears an old plate without food
-    //   that nobody uses. The meal is paid once it stands on the table. Food that is left, and a plate in use, stay.
+    //   that nobody uses. The meal is paid once it stands on the table. Food that is left, and a plate in use, stay: the waiter then puts the meal
+    //   down elsewhere as in EA's game, and the guest gets up at once, takes it and pays. If nobody brings the meal any more, the wait ends at once.
     // tattoofunds: "Get Tattoo from..." shows a price but never asked for the money: the whole session ran, nothing was drawn, and it counted as
     //   a success. Now the row asks as EA's tattoo artist and self-tattoo rows do, with EA's text. If the money goes later, the session is no success.
     // Counters: synthwaiter [117056] old plate taken for the meal (off), [117057] not taken, [117058] errors, [117059] meal paid but not on the table
-    //   (off), [117060] not paid, [117061] old plates cleared, [117062] chair with a free place chosen instead of EA's; tattoofunds [117063] row
+    //   (off), [117060] not paid there, [117061] old plates cleared, [117062] chair with a free place chosen instead of EA's,
+    //   [117068] guest takes and pays the meal put down elsewhere, [117069] wait ended because nobody brings the meal; tattoofunds [117063] row
     //   offered without the money (off), [117064] refused, [117065] errors, [117066] unpaid session was a success (off), [117067] was none.
     public static partial class Fixes
     {
         const int kPdnOldWould = 117056, kPdnOldFixed = 117057, kPdnMealErr = 117058, kPdnPaidWould = 117059, kPdnPaidFixed = 117060, kPdnCleared = 117061, kPdnSeat = 117062;
         const int kPdnRowWould = 117063, kPdnRowFixed = 117064, kPdnTatErr = 117065, kPdnRunWould = 117066, kPdnRunFixed = 117067;
+        const int kPdnFetched = 117068, kPdnNobody = 117069;
         const BindingFlags kPdnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const string kPdnTopic = "Got a Tattoo";
 
         static FieldInfo sPdnMaxWait, sPdnTatDone;
         static Type sPdnGetTattoo;
 
-        // One wait for a meal: what stood at the place when it began.
-        class PdnWait { public InteractionInstance Order; public IGameObject Old; public bool Counted; }
+        // One wait for a meal: what stood at the place when it began, who brings the meal, and the meal when it was put down elsewhere.
+        class PdnWait { public FutureFoodSynthesizer.WaitForFood Order; public IGameObject Old, Elsewhere; public Sims3.Gameplay.Objects.FoodObjects.Recipe Recipe; public Sim Waiter; public bool Counted; }
         // One tattoo session that could not be paid.
         class PdnUnpaid { public InteractionInstance Session; public bool HadTopic; }
         static readonly List<PdnWait> sPdnWaits = new List<PdnWait>();
+        static IGameObject sPdnServed;  // the last meal put at its place, until its guest has seen it
+        static ulong sPdnServedTo;
         static readonly List<PdnUnpaid> sPdnUnpaid = new List<PdnUnpaid>();
 
-        static void PdnForget(object sender, EventArgs e) { sPdnWaits.Clear(); sPdnUnpaid.Clear(); }
+        static void PdnForget(object sender, EventArgs e) { sPdnWaits.Clear(); sPdnUnpaid.Clear(); sPdnServed = null; }
 
         // Nothing may leave this step: an exception here would keep every later fix out
         static void ApplyPaidNothing()
@@ -142,14 +147,16 @@ namespace Ts3Fixes
         }
 
         // ---- synthwaiter: the wait
+        static Slot PdnPlace(FutureFoodSynthesizer.WaitForFood order) { return ((FutureFoodSynthesizer.WaitForFood.Definition)order.InteractionDefinition).mFoodSlotForOrder; }
+
         // The first look of a wait notes what stands at the place: the waiter still has to make the meal and walk.
-        static PdnWait PdnWaitOf(InteractionInstance order, IGameObject there)
+        static PdnWait PdnWaitOf(FutureFoodSynthesizer.WaitForFood order, IGameObject there)
         {
             foreach (PdnWait w in sPdnWaits) if (ReferenceEquals(w.Order, order)) return w;
             sPdnWaits.RemoveAll(PdnWaitOver);
             PdnWait n = new PdnWait();
             n.Order = order;
-            n.Old = there;
+            if (!ReferenceEquals(there, sPdnServed) || order.InstanceActor.SimDescription.SimDescriptionId != sPdnServedTo) n.Old = there;
             sPdnWaits.Add(n);
             return n;
         }
@@ -160,27 +167,70 @@ namespace Ts3Fixes
             return s == null || s.HasBeenDestroyed || !ReferenceEquals(s.CurrentInteraction, w.Order);
         }
 
+        // Has this Sim the order for the meal of this place, at the synthesizer or on the way to the table?
+        static bool PdnHasOrder(Sim s, TableDining table, Slot place)
+        {
+            if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) return false;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+            {
+                if (i == null) continue;
+                FutureFoodSynthesizer.TakeFoodToTable.Definition take = i.InteractionDefinition as FutureFoodSynthesizer.TakeFoodToTable.Definition;
+                if (take != null) { if (ReferenceEquals(i.Target, table) && take.mFoodSlotForOrder == place) return true; continue; }
+                FutureFoodSynthesizer.SynthesizerOrder.Definition make = i.InteractionDefinition as FutureFoodSynthesizer.SynthesizerOrder.Definition;
+                if (make != null && make.mOrderingFromWaiter && ReferenceEquals(make.mTableThatOrdered, table) && make.mFoodSlotForOrder == place) return true;
+            }
+            return false;
+        }
+
+        static bool PdnComing(PdnWait w)
+        {
+            TableDining table = w.Order.Target;
+            Slot place = PdnPlace(w.Order);
+            if (PdnHasOrder(w.Waiter, table, place)) return true;
+            w.Waiter = null;
+            foreach (Sim s in table.LotCurrent.GetObjects<Sim>())
+                if (PdnHasOrder(s, table, place)) { w.Waiter = s; return true; }
+            return false;
+        }
+
+        // The waiter put the meal down elsewhere: its guest gets up for it and pays as for a served one. EA's own order to eat, as after a served meal.
+        static bool PdnFetch(PdnWait w)
+        {
+            IGameObject meal = w.Elsewhere;
+            w.Elsewhere = null;
+            Sim guest = w.Order.InstanceActor;
+            if (meal == null || meal.HasBeenDestroyed || !meal.InWorld || meal.Parent is Sim) return false;
+            InteractionInstance eat = Eat.Singleton.CreateInstance(meal, guest, guest.InheritedPriority(), true, true);
+            if (eat == null || !guest.InteractionQueue.PushAsContinuation(eat, false)) return false;
+            if (!w.Recipe.IsSnack) guest.ModifyFunds(-w.Recipe.VenueValue);
+            PatchCounters()[kPdnFetched]++;
+            return true;
+        }
+
         public class PdnWaitHook
         {
             public void Hook(StateMachineClient smc, InteractionInstance.LoopData ld)
             {
-                bool old = false;
+                bool ours = false;
                 try
                 {
                     FutureFoodSynthesizer.WaitForFood self = (FutureFoodSynthesizer.WaitForFood)(object)this;
-                    IGameObject there = self.Target.GetContainedObject(((FutureFoodSynthesizer.WaitForFood.Definition)self.InteractionDefinition).mFoodSlotForOrder);
+                    IGameObject there = self.Target.GetContainedObject(PdnPlace(self));
                     PdnWait w = PdnWaitOf(self, there);
-                    if (there is PreparedFood && ReferenceEquals(there, w.Old))
+                    bool on = ShortcutOn("synthwaiter"), old = there is PreparedFood && ReferenceEquals(there, w.Old);
+                    if (old && !w.Counted) { w.Counted = true; PatchCounters()[on ? kPdnOldFixed : kPdnOldWould]++; }
+                    if (there is PreparedFood && !old) { if (ReferenceEquals(there, sPdnServed)) sPdnServed = null; }
+                    else if (on)
                     {
-                        old = ShortcutOn("synthwaiter");
-                        if (!w.Counted) { w.Counted = true; PatchCounters()[old ? kPdnOldFixed : kPdnOldWould]++; }
-                        // EA's other way out of the wait
-                        if (old && ld.mLifeTime > (float)sPdnMaxWait.GetValue(null)) self.InstanceActor.AddExitReason(ExitReason.Finished);
+                        // EA's other way out of the wait, without the old plate taken for the meal
+                        ours = true;
+                        if (PdnFetch(w) || ld.mLifeTime > (float)sPdnMaxWait.GetValue(null)) self.InstanceActor.AddExitReason(ExitReason.Finished);
+                        else if (!PdnComing(w)) { PatchCounters()[kPdnNobody]++; self.InstanceActor.AddExitReason(ExitReason.Finished); }
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kPdnMealErr]++; old = false; }
-                if (!old) Orig(smc, ld);
+                catch (Exception) { PatchCounters()[kPdnMealErr]++; ours = false; }
+                if (!ours) Orig(smc, ld);
             }
             public void Orig(StateMachineClient smc, InteractionInstance.LoopData ld) { }
         }
@@ -203,6 +253,19 @@ namespace Ts3Fixes
                 d.CreatedSim.ModifyFunds(-def.mChosenRecipe.VenueValue);
         }
 
+        // The meal was not served: tell the guest who still waits for it at that place where it is.
+        static void PdnTell(ulong guest, FutureFoodSynthesizer.TakeFoodToTable order, FutureFoodSynthesizer.TakeFoodToTable.Definition def, IGameObject meal)
+        {
+            if (meal == null) return;
+            foreach (PdnWait w in sPdnWaits)
+            {
+                if (PdnWaitOver(w) || !ReferenceEquals(w.Order.Target, order.Target) || PdnPlace(w.Order) != def.mFoodSlotForOrder || w.Order.InstanceActor.SimDescription.SimDescriptionId != guest) continue;
+                w.Elsewhere = meal;
+                w.Recipe = def.mChosenRecipe;
+                return;
+            }
+        }
+
         public class PdnServeHook
         {
             public bool Hook()
@@ -211,9 +274,10 @@ namespace Ts3Fixes
                 FutureFoodSynthesizer.TakeFoodToTable.Definition def = self.InteractionDefinition as FutureFoodSynthesizer.TakeFoodToTable.Definition;
                 ulong guest = def == null ? 0 : def.mSimWhoOrderedFood;
                 bool on = guest != 0 && ShortcutOn("synthwaiter"), served = false;
+                IGameObject meal = null;
                 if (on)
                 {
-                    try { PdnClear(self.Target, def.mFoodSlotForOrder); }
+                    try { meal = self.Actor.GetObjectInRightHand(); PdnClear(self.Target, def.mFoodSlotForOrder); }
                     catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kPdnMealErr]++; }
                     def.mSimWhoOrderedFood = 0;  // EA takes the money before it looks at the place; without a guest it takes none
@@ -222,8 +286,12 @@ namespace Ts3Fixes
                 finally { if (on) def.mSimWhoOrderedFood = guest; }
                 try
                 {
-                    if (served) { if (on) PdnCharge(guest, self, def); }
-                    else if (guest != 0 && self.Target.GetContainedObject(def.mFoodSlotForOrder) != null) PatchCounters()[on ? kPdnPaidFixed : kPdnPaidWould]++;
+                    if (served) { if (on) { sPdnServed = meal; sPdnServedTo = guest; PdnCharge(guest, self, def); } }
+                    else if (guest != 0)
+                    {
+                        if (self.Target.GetContainedObject(def.mFoodSlotForOrder) != null) PatchCounters()[on ? kPdnPaidFixed : kPdnPaidWould]++;
+                        if (on) PdnTell(guest, self, def, meal);
+                    }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPdnMealErr]++; }

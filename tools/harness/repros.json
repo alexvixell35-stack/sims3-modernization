@@ -270679,6 +270679,488 @@
     ]
   },
   {
+    "id": "synthwaiter-force",
+    "bug": "a Sim who ordered a meal from a food synthesizer's waiter takes an old used plate for it and stops waiting; the meal is paid and put down elsewhere (docs/12326)",
+    "fix": "ts3fixes PaidNothing.cs: synthwaiter (default on, EA bug fix), docs/12326",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Into the Future and a dining table with a chair on a community lot of the world. The test: a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid). A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117056 up). on: 'verdict: FIXED' (117057 up).",
+    "switches": [
+      "synthwaiter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaidNothingCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "synthwaiter": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"synthwaiter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "synthwaiter_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "synthwaiter_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid)"
+      },
+      {
+        "cmd": "synthwaiter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "synthwaiter force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaidNothingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "synthwaiter result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "synthwaiter_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "synthwaiter": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"synthwaiter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "synthwaiter_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "synthwaiter_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid)"
+      },
+      {
+        "cmd": "synthwaiter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "synthwaiter force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaidNothingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "synthwaiter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "synthwaiter_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "synthwaiter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "synthwaiter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "paidnothing check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "paidnothing check: hooks missing: PdnWaitHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"synthwaiter\":false": {
+        "match": [
+          "{\"synthwaiter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"synthwaiter\":true}"
+        ]
+      },
+      "\"synthwaiter\":true": {
+        "match": [
+          "{\"synthwaiter\":true}"
+        ],
+        "noMatch": [
+          "{\"synthwaiter\":false}"
+        ]
+      },
+      "synthwaiter force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"synthwaiter force (switch off): a meal for 25 at a place with an old plate: the guest waited for it False, served at the place False, paid 25; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"synthwaiter force (switch on): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"synthwaiter force (switch off): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "synthwaiter force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"synthwaiter force (switch on): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"synthwaiter force (switch off): a meal for 25 at a place with an old plate: the guest waited for it False, served at the place False, paid 25; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"synthwaiter force (switch on): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "synthwaiter result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"synthwaiter result (switch off): would 117056=1, fixed 117057=0, errors 117058=0, paid but not served 117059=1, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"synthwaiter result (switch off): would 117056=0, fixed 117057=0, errors 117058=0, paid but not served 117059=0, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}",
+          "{\"result\": \"synthwaiter result (switch on): would 117056=1, fixed 117057=1, errors 117058=0, paid but not served 117059=1, not served and not paid 117060=1, plates cleared 117061=1, free places chosen 117062=0, fetched and paid 117068=1, nobody brings it 117069=1\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}"
+        ]
+      },
+      "synthwaiter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"synthwaiter result (switch on): would 117056=1, fixed 117057=1, errors 117058=0, paid but not served 117059=1, not served and not paid 117060=1, plates cleared 117061=1, free places chosen 117062=0, fetched and paid 117068=1, nobody brings it 117069=1\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"synthwaiter result (switch on): would 117056=1, fixed 117057=0, errors 117058=0, paid but not served 117059=1, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}",
+          "{\"result\": \"synthwaiter result (switch off): would 117056=1, fixed 117057=1, errors 117058=0, paid but not served 117059=1, not served and not paid 117060=1, plates cleared 117061=1, free places chosen 117062=0, fetched and paid 117068=1, nobody brings it 117069=1\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tattoofunds-force",
+    "bug": "'Get Tattoo from...' is offered without the money it costs; the session runs, nothing is drawn and it counts as a tattoo (docs/12326)",
+    "fix": "ts3fixes PaidNothing.cs: tattoofunds (default on, EA bug fix), docs/12326",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Ambitions (the tattoo chair); the selected Sim must be a grown-up human with a home. The test: the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117063 up). on: 'verdict: FIXED' (117064 up).",
+    "switches": [
+      "tattoofunds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaidNothingCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tattoofunds": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tattoofunds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tattoofunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tattoofunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price"
+      },
+      {
+        "cmd": "tattoofunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tattoofunds force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaidNothingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tattoofunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tattoofunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tattoofunds": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"tattoofunds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tattoofunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "tattoofunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price"
+      },
+      {
+        "cmd": "tattoofunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "tattoofunds force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaidNothingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tattoofunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tattoofunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tattoofunds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tattoofunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "paidnothing check: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "paidnothing check: hooks missing: PdnWaitHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"tattoofunds\":false": {
+        "match": [
+          "{\"tattoofunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tattoofunds\":true}"
+        ]
+      },
+      "\"tattoofunds\":true": {
+        "match": [
+          "{\"tattoofunds\":true}"
+        ],
+        "noMatch": [
+          "{\"tattoofunds\":false}"
+        ]
+      },
+      "tattoofunds force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tattoofunds force (switch off): a tattoo for 75 with 74: row offered True, EA's text False; a session without the money counts as a tattoo True, left 74; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tattoofunds force (switch on): a tattoo for 75 with 74: row offered False, EA's text True; a session without the money counts as a tattoo False, left 74; controls ok; would 0, fixed 2; verdict: FIXED\"}",
+          "{\"line\": \"tattoofunds force (switch off): a tattoo for 75 with 74: row offered False, EA's text True; a session without the money counts as a tattoo False, left 74; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "tattoofunds force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tattoofunds force (switch on): a tattoo for 75 with 74: row offered False, EA's text True; a session without the money counts as a tattoo False, left 74; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tattoofunds force (switch off): a tattoo for 75 with 74: row offered True, EA's text False; a session without the money counts as a tattoo True, left 74; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"tattoofunds force (switch on): a tattoo for 75 with 74: row offered False, EA's text True; a session without the money counts as a tattoo False, left 74; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "tattoofunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"synthwaiter result (switch on): would 117056=0, fixed 117057=0, errors 117058=0, paid but not served 117059=0, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch off): would 117063=1, fixed 117064=0, errors 117065=0, unpaid but a success 117066=1, unpaid and no success 117067=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"synthwaiter result (switch on): would 117056=0, fixed 117057=0, errors 117058=0, paid but not served 117059=0, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch off): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}",
+          "{\"result\": \"synthwaiter result (switch on): would 117056=0, fixed 117057=0, errors 117058=0, paid but not served 117059=0, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch on): would 117063=1, fixed 117064=1, errors 117065=0, unpaid but a success 117066=1, unpaid and no success 117067=1\"}"
+        ]
+      },
+      "tattoofunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"synthwaiter result (switch on): would 117056=0, fixed 117057=0, errors 117058=0, paid but not served 117059=0, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch on): would 117063=1, fixed 117064=1, errors 117065=0, unpaid but a success 117066=1, unpaid and no success 117067=1\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"synthwaiter result (switch on): would 117056=0, fixed 117057=0, errors 117058=0, paid but not served 117059=0, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch on): would 117063=1, fixed 117064=0, errors 117065=0, unpaid but a success 117066=1, unpaid and no success 117067=0\"}",
+          "{\"result\": \"synthwaiter result (switch on): would 117056=0, fixed 117057=0, errors 117058=0, paid but not served 117059=0, not served and not paid 117060=0, plates cleared 117061=0, free places chosen 117062=0, fetched and paid 117068=0, nobody brings it 117069=0\\ntattoofunds result (switch off): would 117063=1, fixed 117064=1, errors 117065=0, unpaid but a success 117066=1, unpaid and no success 117067=1\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
