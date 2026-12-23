@@ -245,6 +245,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFleawash value="True" />
     <kSingedtwin value="True" />
     <kMagnetroof value="True" />
+    <kSpacesimpay value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

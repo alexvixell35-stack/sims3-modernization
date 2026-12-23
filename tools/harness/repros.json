@@ -329047,5 +329047,209 @@
         ]
       }
     }
+  },
+  {
+    "id": "spacesimpay-force",
+    "bug": "Ride.Run and RideWith.Run of the space simulator take the fee and then pay the household of the lot; a community lot has none, so the order breaks off with an error before the ride (docs/12253)",
+    "fix": "ts3fixes SpaceRidePay.cs: spacesimpay (default on, EA bug fix), docs/12253",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim walks up to a space simulator on a community lot, pays 10 simoleons and walks away without a ride. The off arm makes one script error of EA's, on purpose. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115280 up). on: 'verdict: FIXED' (fixed 115281 up). errors 115282 = 0.",
+    "switches": [
+      "spacesimpay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spacesimpay": false
+        },
+        "mustMatch": "\"spacesimpay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a space simulator beside a townsperson on a community lot"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: the townsperson rides alone at low speed"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpacesimpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spacesimpay": true
+        },
+        "mustMatch": "\"spacesimpay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a space simulator beside a townsperson on a community lot"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: the townsperson rides alone at low speed"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpacesimpayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spacesimpay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spacesimpay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spacesimpay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spacesimpay force (switch off): a ride on a community lot: paid 10 of 10, ride began False, full time False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spacesimpay force (switch on): a ride on a community lot: paid 10 of 10, ride began True, full time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spacesimpay force (switch off): a ride on a community lot: paid 10 of 10, ride began False, full time False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spacesimpay force (switch on): a ride on a community lot: paid 10 of 10, ride began True, full time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spacesimpay force (switch off): a ride on a community lot: paid 10 of 10, ride began False, full time False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spacesimpay force (switch on): a ride on a community lot: paid 10 of 10, ride began True, full time True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spacesimpay\":false": {
+        "match": [
+          "{\"spacesimpay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spacesimpay\":true}"
+        ]
+      },
+      "\"spacesimpay\":true": {
+        "match": [
+          "{\"spacesimpay\":true}"
+        ],
+        "noMatch": [
+          "{\"spacesimpay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spacesimpay result (switch off): would 115280=1, fixed 115281=0, errors 115282=0"
+        ],
+        "noMatch": [
+          "spacesimpay result (switch on): would 115280=1, fixed 115281=1, errors 115282=0",
+          "spacesimpay result (switch off): would 115280=0, fixed 115281=0, errors 115282=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spacesimpay result (switch on): would 115280=1, fixed 115281=1, errors 115282=0"
+        ],
+        "noMatch": [
+          "spacesimpay result (switch off): would 115280=1, fixed 115281=0, errors 115282=0",
+          "spacesimpay result (switch on): would 115280=1, fixed 115281=1, errors 115282=2",
+          "spacesimpay result (switch on): would 115280=1, fixed 115281=0, errors 115282=0"
+        ]
+      }
+    }
   }
 ]
