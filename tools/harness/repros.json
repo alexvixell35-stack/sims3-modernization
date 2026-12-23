@@ -270679,6 +270679,644 @@
     ]
   },
   {
+    "id": "upgradecancel-force",
+    "bug": "cancelling an upgrade of a stereo, wall speaker, TV, stove, microwave or food replicator can shock the Sim at once (docs/12265)",
+    "fix": "ts3fixes UpgradeCancel.cs: upgradecancel (default on, EA bug fix), docs/12265",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the player cancels an upgrade after a few minutes and the Sim is shocked and singed, with the progress lost. The repro runs the whole order of the stereo; the other six orders end with the same lines. An NPC gets the moodlet Singed in the off arm (undo takes it away; the singed clothes may stay): do not save. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115583 up). on: 'verdict: FIXED' (fixed 115584 up). errors 115585 = 0.",
+    "switches": [
+      "upgradecancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradecancel": false
+        },
+        "mustMatch": "\"upgradecancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC without the traits Handy and Unlucky"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: an NPC starts \"better speakers\" at a stereo, the roll is a bad failure due at the end, and the order is cancelled early"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 20,
+        "mustMatch": "cancelled while a bad failure was still to come",
+        "note": "off arm: the order is cancelled; 40 s before and 20 s after are our own estimates for the walk and the end of the animation"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradecancel": true
+        },
+        "mustMatch": "\"upgradecancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC without the traits Handy and Unlucky"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: an NPC starts \"better speakers\" at a stereo, the roll is a bad failure due at the end, and the order is cancelled early"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 20,
+        "mustMatch": "cancelled while a bad failure was still to come",
+        "note": "on arm: the order is cancelled; 40 s before and 20 s after are our own estimates for the walk and the end of the animation"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UpgradecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradecancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "upgradecancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "upgradecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"upgradecancel force (switch off): upgrade of a stereo cancelled early: result Shocked, singed True, done so far 0 %; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"upgradecancel force (switch on): upgrade of a stereo cancelled early: result Cancelled, singed False, done so far 14 %; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"upgradecancel force (switch off): upgrade of a stereo cancelled early: result Shocked, singed True, done so far 0 %; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"upgradecancel force (switch on): upgrade of a stereo cancelled early: result Cancelled, singed False, done so far 14 %; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"upgradecancel force (switch off): upgrade of a stereo cancelled early: result Shocked, singed True, done so far 0 %; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"upgradecancel force (switch on): upgrade of a stereo cancelled early: result Cancelled, singed False, done so far 14 %; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"upgradecancel\":false": {
+        "match": [
+          "{\"upgradecancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"upgradecancel\":true}"
+        ]
+      },
+      "\"upgradecancel\":true": {
+        "match": [
+          "{\"upgradecancel\":true}"
+        ],
+        "noMatch": [
+          "{\"upgradecancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "upgradecancel result (switch off): would 115583=1, fixed 115584=0, errors 115585=0"
+        ],
+        "noMatch": [
+          "upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=0",
+          "upgradecancel result (switch off): would 115583=0, fixed 115584=0, errors 115585=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=0"
+        ],
+        "noMatch": [
+          "upgradecancel result (switch off): would 115583=1, fixed 115584=0, errors 115585=0",
+          "upgradecancel result (switch on): would 115583=1, fixed 115584=1, errors 115585=2",
+          "upgradecancel result (switch on): would 115583=1, fixed 115584=0, errors 115585=0"
+        ]
+      },
+      "cancelled while a bad failure was still to come": {
+        "match": [
+          "{\"line\": \"cancelled while a bad failure was still to come\"}"
+        ],
+        "noMatch": [
+          "setup: the upgrade is not running yet (he does nothing, roll Cancelled)"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rilecrowd-force",
+    "bug": "nobody in the crowd reacts to \"Rile the Crowd\" at a protest (docs/12265)",
+    "fix": "ts3fixes UpgradeCancel.cs: rilecrowd (default on, EA bug fix), docs/12265",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: at a protest the crowd answers a speech and a chant, riling gets nothing. The repro calls the podium's own callback for two listeners, with the order in the speaker's queue; no protest is held, so the order itself does not play and the reaction ends at once. Needs University. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115586 up). on: 'verdict: FIXED' (fixed 115587 up). errors 115588 = 0.",
+    "switches": [
+      "rilecrowd"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rilecrowd": false
+        },
+        "mustMatch": "\"rilecrowd\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three idle NPCs"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a speaker riles at a podium and two NPCs hear it (chance to react set to 1 for the test)"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RilecrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rilecrowd": true
+        },
+        "mustMatch": "\"rilecrowd\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three idle NPCs"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a speaker riles at a podium and two NPCs hear it (chance to react set to 1 for the test)"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RilecrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rilecrowd": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rilecrowd": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rilecrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rilecrowd force (switch off): riling at a podium, two listeners: 0 get the reaction; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rilecrowd force (switch on): riling at a podium, two listeners: 2 get the reaction; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rilecrowd force (switch off): riling at a podium, two listeners: 0 get the reaction; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rilecrowd force (switch on): riling at a podium, two listeners: 2 get the reaction; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rilecrowd force (switch off): riling at a podium, two listeners: 0 get the reaction; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rilecrowd force (switch on): riling at a podium, two listeners: 2 get the reaction; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rilecrowd\":false": {
+        "match": [
+          "{\"rilecrowd\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rilecrowd\":true}"
+        ]
+      },
+      "\"rilecrowd\":true": {
+        "match": [
+          "{\"rilecrowd\":true}"
+        ],
+        "noMatch": [
+          "{\"rilecrowd\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rilecrowd result (switch off): would 115586=1, fixed 115587=0, errors 115588=0"
+        ],
+        "noMatch": [
+          "rilecrowd result (switch on): would 115586=1, fixed 115587=1, errors 115588=0",
+          "rilecrowd result (switch off): would 115586=0, fixed 115587=0, errors 115588=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rilecrowd result (switch on): would 115586=1, fixed 115587=1, errors 115588=0"
+        ],
+        "noMatch": [
+          "rilecrowd result (switch off): would 115586=1, fixed 115587=0, errors 115588=0",
+          "rilecrowd result (switch on): would 115586=1, fixed 115587=1, errors 115588=2",
+          "rilecrowd result (switch on): would 115586=1, fixed 115587=0, errors 115588=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "urinalprefer-force",
+    "bug": "EA's scoring function for urinals is never used, because the shipped tuning leaves its name empty (docs/12265; intent unclear)",
+    "fix": "ts3fixes UpgradeCancel.cs: urinalprefer (default off, EA's intent unclear), docs/12265",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: men choose between toilet and urinal without the preference EA wrote down. The repro reads the factor, it does not watch free choices. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115589 up). on: 'verdict: FIXED' (fixed 115590 up). errors 115591 = 0.",
+    "switches": [
+      "urinalprefer"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "urinalprefer": false
+        },
+        "mustMatch": "\"urinalprefer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle male NPC"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the factor for a man at bladder -40 and -90 is read from the tuning of the urinal"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UrinalpreferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "urinalprefer": true
+        },
+        "mustMatch": "\"urinalprefer\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle male NPC"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the factor for a man at bladder -40 and -90 is read from the tuning of the urinal"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UrinalpreferCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "urinalprefer": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "urinalprefer": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "urinalprefer_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"urinalprefer force (switch off): a man's score for the urinal is multiplied by 1.0 at bladder -40 and by 1.0 at -90; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"urinalprefer force (switch on): a man's score for the urinal is multiplied by 2.0 at bladder -40 and by 0.5 at -90; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"urinalprefer force (switch off): a man's score for the urinal is multiplied by 1.0 at bladder -40 and by 1.0 at -90; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"urinalprefer force (switch on): a man's score for the urinal is multiplied by 2.0 at bladder -40 and by 0.5 at -90; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"urinalprefer force (switch off): a man's score for the urinal is multiplied by 1.0 at bladder -40 and by 1.0 at -90; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"urinalprefer force (switch on): a man's score for the urinal is multiplied by 2.0 at bladder -40 and by 0.5 at -90; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"urinalprefer\":false": {
+        "match": [
+          "{\"urinalprefer\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"urinalprefer\":true}"
+        ]
+      },
+      "\"urinalprefer\":true": {
+        "match": [
+          "{\"urinalprefer\":true}"
+        ],
+        "noMatch": [
+          "{\"urinalprefer\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "urinalprefer result (switch off): would 115589=1, fixed 115590=0, errors 115591=0"
+        ],
+        "noMatch": [
+          "urinalprefer result (switch on): would 115589=1, fixed 115590=1, errors 115591=0",
+          "urinalprefer result (switch off): would 115589=0, fixed 115590=0, errors 115591=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "urinalprefer result (switch on): would 115589=1, fixed 115590=1, errors 115591=0"
+        ],
+        "noMatch": [
+          "urinalprefer result (switch off): would 115589=1, fixed 115590=0, errors 115591=0",
+          "urinalprefer result (switch on): would 115589=1, fixed 115590=1, errors 115591=2",
+          "urinalprefer result (switch on): would 115589=1, fixed 115590=0, errors 115591=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

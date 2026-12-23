@@ -122,6 +122,8 @@ namespace Ts3Fixes
 
             public UpgradeResult ResultHook(Handiness.UpgradeTuning tuning, Sim s)
             {
+                object self = this;
+                UpcnResult((UpgradableComponent)self);  // upgradecancel (UpgradeCancel.cs, docs/12265): its own switch, before EA's body
                 if (ShortcutOn("upgradefailalarm"))
                 {
                     try
