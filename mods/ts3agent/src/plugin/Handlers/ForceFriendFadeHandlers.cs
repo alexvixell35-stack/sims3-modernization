@@ -47,6 +47,18 @@ namespace Ts3Agent
         static object GfdGet(object o, Type t, string f) { return t.GetField(f, kGfdAll).GetValue(o); }
         static void GfdSet(object o, Type t, string f, object v) { t.GetField(f, kGfdAll).SetValue(o, v); }
         // By the parameters of the delegate: a social's Definition has a second, inherited Test with other ones, and calling that one ends the game.
+        // EA's own test of "Reminisce about ...". "GoodOldDays" needs nothing but two Sims who can talk: the control.
+        static bool GfdReminisce(Sim a, Sim target, string what)
+        {
+            Type topic = typeof(Sim.ReminiseAbout).GetNestedType("Definition", kGfdAll);
+            object def = Activator.CreateInstance(topic, true);
+            FieldInfo about = topic.GetField("Rambling", kGfdAll);
+            about.SetValue(def, Enum.Parse(about.FieldType, what));
+            GreyedOutTooltipCallback tip = null;
+            return ((GfdTestFn)GfdFn(typeof(GfdTestFn), def, topic, "Test"))(a, target, false, ref tip);
+        }
+        static bool GfdTalks(Sim a, Sim target) { return a != null && target != null && GfdReminisce(a, target, "GoodOldDays"); }
+
         static Delegate GfdFn(Type d, object o, Type t, string m)
         {
             ParameterInfo[] p = d.GetMethod("Invoke").GetParameters();
@@ -168,8 +180,9 @@ namespace Ts3Agent
                     GfdStarted(15f);
                     GfdSet(sGfdRel.LTR, typeof(LongTermRelationship), "mCurrentLtr", LongTermRelationshipTypes.BestFriend);
                     Sim listener = null;
-                    foreach (Sim s in sGfdA.Household.Sims) if (s.SimDescription != sGfdA && s.IsHuman && s.SimDescription.TeenOrAbove) listener = s;
-                    if (listener == null) listener = sGfdB.CreatedSim;
+                    foreach (Sim s in sGfdA.Household.Sims) if (s.SimDescription != sGfdA && s.IsHuman && s.SimDescription.TeenOrAbove && GfdTalks(sGfdA.CreatedSim, s)) listener = s;
+                    if (listener == null && GfdTalks(sGfdA.CreatedSim, sGfdB.CreatedSim)) listener = sGfdB.CreatedSim;
+                    if (listener == null) throw new McpException("setup: EA offers this NPC no reminiscing at all now (posture, service or greeting), run setup again later");
                     sGfdC = listener.SimDescription;
                     r["listener"] = listener.FullName;
                     break;
@@ -256,13 +269,8 @@ namespace Ts3Agent
                 }
                 case "oldfriendtopic":
                 {
-                    Type topic = typeof(Sim.ReminiseAbout).GetNestedType("Definition", kGfdAll);
-                    object def = Activator.CreateInstance(topic, true);
-                    FieldInfo about = topic.GetField("Rambling", kGfdAll);
-                    about.SetValue(def, Enum.Parse(about.FieldType, "OldFriends"));
-                    GreyedOutTooltipCallback tip = null;
-                    GfdTestFn test = (GfdTestFn)GfdFn(typeof(GfdTestFn), def, topic, "Test");
-                    bool offered = test(sGfdA.CreatedSim, sGfdC.CreatedSim, false, ref tip);
+                    if (!GfdTalks(sGfdA.CreatedSim, sGfdC.CreatedSim)) throw new McpException("setup: EA offers no reminiscing at all any more (posture, service or greeting), run again");
+                    bool offered = GfdReminisce(sGfdA.CreatedSim, sGfdC.CreatedSim, "OldFriends");
                     sGfdBug = !offered;
                     sGfdWhat = "best friends for 15 days, the topic old friends is offered " + offered + ", state afterwards " + sGfdRel.LTR.CurrentLTR;
                     break;
