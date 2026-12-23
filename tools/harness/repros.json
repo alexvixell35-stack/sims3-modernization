@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "renonoclient-force",
+    "bug": "jobs that follow from a birthday take a parent as the client; with no parent, or none in town any more, the noted job has no client, and the next look at the list ends with a script error (docs/8803)",
+    "fix": "ts3fixes ArchitectBench.cs: renonoclient (default on, EA bug fix: no jobs any more), docs/8803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A child or teen without parents grows up in any house of the town (adopted, orphaned, parents moved away): from the next day on no architect of the household gets a random job any more, because the list is looked through before every choice and the entry never expires. The list is saved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75090 up). on: 'verdict: FIXED' (fixed 75091 up). errors 75092 = 0.",
+    "switches": [
+      "renonoclient"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renonoclient": false
+        },
+        "mustMatch": "\"renonoclient\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: looks for new architect jobs while a job for a child without parents is noted"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenonoclientCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renonoclient": true
+        },
+        "mustMatch": "\"renonoclient\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: looks for new architect jobs while a job for a child without parents is noted"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenonoclientCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renonoclient": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "renonoclient": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "renonoclient_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"renonoclient force (switch off): the choice of new jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renonoclient force (switch on): the choice of new jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"renonoclient force (switch off): the choice of new jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"renonoclient force (switch on): the choice of new jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renonoclient force (switch off): the choice of new jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"renonoclient force (switch on): the choice of new jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"renonoclient\":false": {
+        "match": [
+          "{\"renonoclient\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"renonoclient\":true}"
+        ]
+      },
+      "\"renonoclient\":true": {
+        "match": [
+          "{\"renonoclient\":true}"
+        ],
+        "noMatch": [
+          "{\"renonoclient\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "renonoclient result (switch off): would 75090=1, fixed 75091=0, errors 75092=0"
+        ],
+        "noMatch": [
+          "renonoclient result (switch on): would 75090=1, fixed 75091=1, errors 75092=0",
+          "renonoclient result (switch off): would 75090=0, fixed 75091=0, errors 75092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "renonoclient result (switch on): would 75090=1, fixed 75091=1, errors 75092=0"
+        ],
+        "noMatch": [
+          "renonoclient result (switch off): would 75090=1, fixed 75091=0, errors 75092=0",
+          "renonoclient result (switch on): would 75090=1, fixed 75091=1, errors 75092=2",
+          "renonoclient result (switch on): would 75090=1, fixed 75091=0, errors 75092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "renojobs-force",
+    "bug": "the code names two jobs for a toddler birthday and for a new housemate, but the second line overwrites the first; for the toddler the one that is left does not exist in the data (docs/8803)",
+    "fix": "ts3fixes ArchitectBench.cs: renojobs (default on, restores EA's intent), docs/8803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Nursery jobs never come, and after a Sim has moved in there is only the redesign, never the added room, although both have their text, tasks, pay and tickets in the data of every career level. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75093 up). on: 'verdict: FIXED' (fixed 75094 up). errors 75095 = 0.",
+    "switches": [
+      "renojobs"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renojobs": false
+        },
+        "mustMatch": "\"renojobs\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a Sim move in with another one"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenojobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renojobs": true
+        },
+        "mustMatch": "\"renojobs\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a Sim move in with another one"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenojobsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renojobs": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "renojobs": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "renojobs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"renojobs force (switch off): jobs noted after a Sim moved in True, a new room among them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renojobs force (switch on): jobs noted after a Sim moved in True, a new room among them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"renojobs force (switch off): jobs noted after a Sim moved in True, a new room among them False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"renojobs force (switch on): jobs noted after a Sim moved in True, a new room among them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renojobs force (switch off): jobs noted after a Sim moved in True, a new room among them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"renojobs force (switch on): jobs noted after a Sim moved in True, a new room among them False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"renojobs\":false": {
+        "match": [
+          "{\"renojobs\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"renojobs\":true}"
+        ]
+      },
+      "\"renojobs\":true": {
+        "match": [
+          "{\"renojobs\":true}"
+        ],
+        "noMatch": [
+          "{\"renojobs\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0"
+        ],
+        "noMatch": [
+          "renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0",
+          "renojobs result (switch off): would 75093=0, fixed 75094=0, errors 75095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0"
+        ],
+        "noMatch": [
+          "renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0",
+          "renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=2",
+          "renojobs result (switch on): would 75093=1, fixed 75094=0, errors 75095=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "renoreserve-force",
+    "bug": "during a renovation things that cost more than what is left are marked as in use, and nothing takes the mark away at the end (docs/8803)",
+    "fix": "ts3fixes ArchitectBench.cs: renoreserve (default on, EA bug fix), docs/8803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Renovate with little money left: valuable things in the family inventory cannot be used, sold or placed afterwards. The Sim's own things, which lie there during the renovation, do not come back to the Sim. The mark is saved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75096 up). on: 'verdict: FIXED' (fixed 75097 up). errors 75098 = 0.",
+    "switches": [
+      "renoreserve"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renoreserve": false
+        },
+        "mustMatch": "\"renoreserve\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes an architect"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the build mode of a renovation while an item of the family inventory is too expensive for the budget"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoreserveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renoreserve": true
+        },
+        "mustMatch": "\"renoreserve\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes an architect"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the build mode of a renovation while an item of the family inventory is too expensive for the budget"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RenoreserveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "renoreserve": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "renoreserve": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "renoreserve_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"renoreserve force (switch off): after the renovation the item of the family inventory is still locked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renoreserve force (switch on): after the renovation the item of the family inventory is still locked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"renoreserve force (switch off): after the renovation the item of the family inventory is still locked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"renoreserve force (switch on): after the renovation the item of the family inventory is still locked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"renoreserve force (switch off): after the renovation the item of the family inventory is still locked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"renoreserve force (switch on): after the renovation the item of the family inventory is still locked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"renoreserve\":false": {
+        "match": [
+          "{\"renoreserve\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"renoreserve\":true}"
+        ]
+      },
+      "\"renoreserve\":true": {
+        "match": [
+          "{\"renoreserve\":true}"
+        ],
+        "noMatch": [
+          "{\"renoreserve\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "renoreserve result (switch off): would 75096=1, fixed 75097=0, errors 75098=0"
+        ],
+        "noMatch": [
+          "renoreserve result (switch on): would 75096=1, fixed 75097=1, errors 75098=0",
+          "renoreserve result (switch off): would 75096=0, fixed 75097=0, errors 75098=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "renoreserve result (switch on): would 75096=1, fixed 75097=1, errors 75098=0"
+        ],
+        "noMatch": [
+          "renoreserve result (switch off): would 75096=1, fixed 75097=0, errors 75098=0",
+          "renoreserve result (switch on): would 75096=1, fixed 75097=1, errors 75098=2",
+          "renoreserve result (switch on): would 75096=1, fixed 75097=0, errors 75098=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "benchmodel-force",
+    "bug": "the piece on the workbench is not kept when a household moves or the bench is packed, but the progress is; every way to go on needs the piece (docs/8803)",
+    "fix": "ts3fixes ArchitectBench.cs: benchmodel (default on, EA bug fix), docs/8803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Move house with a half-done invention: Continue does nothing at all, the gnome that finishes inventions ends with a script error, and a half-done SimBot is lost with all its ingredients in the last moment. Only Scrap helps. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75099 up). on: 'verdict: FIXED' (fixed 75100 up). errors 75101 = 0.",
+    "switches": [
+      "benchmodel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "benchmodel": false
+        },
+        "mustMatch": "\"benchmodel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a workbench"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: goes on with an invention whose piece on the bench is missing"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BenchmodelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "benchmodel": true
+        },
+        "mustMatch": "\"benchmodel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a workbench"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: goes on with an invention whose piece on the bench is missing"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BenchmodelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "benchmodel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "benchmodel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "benchmodel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"benchmodel force (switch off): going on with the invention ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"benchmodel force (switch on): going on with the invention ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"benchmodel force (switch off): going on with the invention ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"benchmodel force (switch on): going on with the invention ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"benchmodel force (switch off): going on with the invention ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"benchmodel force (switch on): going on with the invention ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"benchmodel\":false": {
+        "match": [
+          "{\"benchmodel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"benchmodel\":true}"
+        ]
+      },
+      "\"benchmodel\":true": {
+        "match": [
+          "{\"benchmodel\":true}"
+        ],
+        "noMatch": [
+          "{\"benchmodel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "benchmodel result (switch off): would 75099=1, fixed 75100=0, errors 75101=0"
+        ],
+        "noMatch": [
+          "benchmodel result (switch on): would 75099=1, fixed 75100=1, errors 75101=0",
+          "benchmodel result (switch off): would 75099=0, fixed 75100=0, errors 75101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "benchmodel result (switch on): would 75099=1, fixed 75100=1, errors 75101=0"
+        ],
+        "noMatch": [
+          "benchmodel result (switch off): would 75099=1, fixed 75100=0, errors 75101=0",
+          "benchmodel result (switch on): would 75099=1, fixed 75100=1, errors 75101=2",
+          "benchmodel result (switch on): would 75099=1, fixed 75100=0, errors 75101=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "widgetwish-force",
+    "bug": "the wish asks for the middle one of three qualities only (docs/8803)",
+    "fix": "ts3fixes ArchitectBench.cs: widgetwish (default on, restores EA's intent), docs/8803",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who has finished the Master Inventor challenge builds nothing but masterful widgets, so this wish can never be fulfilled any more. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75102 up). on: 'verdict: FIXED' (fixed 75103 up). errors 75104 = 0.",
+    "switches": [
+      "widgetwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "widgetwish": false
+        },
+        "mustMatch": "\"widgetwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds a masterful widget for a Sim with the wish"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WidgetwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "widgetwish": true
+        },
+        "mustMatch": "\"widgetwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds a masterful widget for a Sim with the wish"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WidgetwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "widgetwish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "widgetwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "widgetwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"widgetwish force (switch off): a masterful widget fulfils the wish for an improved one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"widgetwish force (switch on): a masterful widget fulfils the wish for an improved one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"widgetwish force (switch off): a masterful widget fulfils the wish for an improved one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"widgetwish force (switch on): a masterful widget fulfils the wish for an improved one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"widgetwish force (switch off): a masterful widget fulfils the wish for an improved one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"widgetwish force (switch on): a masterful widget fulfils the wish for an improved one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"widgetwish\":false": {
+        "match": [
+          "{\"widgetwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"widgetwish\":true}"
+        ]
+      },
+      "\"widgetwish\":true": {
+        "match": [
+          "{\"widgetwish\":true}"
+        ],
+        "noMatch": [
+          "{\"widgetwish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "widgetwish result (switch off): would 75102=1, fixed 75103=0, errors 75104=0"
+        ],
+        "noMatch": [
+          "widgetwish result (switch on): would 75102=1, fixed 75103=1, errors 75104=0",
+          "widgetwish result (switch off): would 75102=0, fixed 75103=0, errors 75104=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "widgetwish result (switch on): would 75102=1, fixed 75103=1, errors 75104=0"
+        ],
+        "noMatch": [
+          "widgetwish result (switch off): would 75102=1, fixed 75103=0, errors 75104=0",
+          "widgetwish result (switch on): would 75102=1, fixed 75103=1, errors 75104=2",
+          "widgetwish result (switch on): would 75102=1, fixed 75103=0, errors 75104=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "renonoclient-force",
-    "bug": "jobs that follow from a birthday take a parent as the client; with no parent, or none in town any more, the noted job has no client, and the next look at the list ends with a script error (docs/8803)",
-    "fix": "ts3fixes ArchitectBench.cs: renonoclient (default on, EA bug fix: no jobs any more), docs/8803",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A child or teen without parents grows up in any house of the town (adopted, orphaned, parents moved away): from the next day on no architect of the household gets a random job any more, because the list is looked through before every choice and the entry never expires. The list is saved. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75090 up). on: 'verdict: FIXED' (fixed 75091 up). errors 75092 = 0.",
-    "switches": [
-      "renonoclient"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renonoclient": false
-        },
-        "mustMatch": "\"renonoclient\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: looks for new architect jobs while a job for a child without parents is noted"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenonoclientCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renonoclient": true
-        },
-        "mustMatch": "\"renonoclient\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: looks for new architect jobs while a job for a child without parents is noted"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenonoclientCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renonoclient": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "renonoclient": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "renonoclient_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"renonoclient force (switch off): the choice of new jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renonoclient force (switch on): the choice of new jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"renonoclient force (switch off): the choice of new jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"renonoclient force (switch on): the choice of new jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renonoclient force (switch off): the choice of new jobs ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"renonoclient force (switch on): the choice of new jobs ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"renonoclient\":false": {
-        "match": [
-          "{\"renonoclient\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"renonoclient\":true}"
-        ]
-      },
-      "\"renonoclient\":true": {
-        "match": [
-          "{\"renonoclient\":true}"
-        ],
-        "noMatch": [
-          "{\"renonoclient\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "renonoclient result (switch off): would 75090=1, fixed 75091=0, errors 75092=0"
-        ],
-        "noMatch": [
-          "renonoclient result (switch on): would 75090=1, fixed 75091=1, errors 75092=0",
-          "renonoclient result (switch off): would 75090=0, fixed 75091=0, errors 75092=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "renonoclient result (switch on): would 75090=1, fixed 75091=1, errors 75092=0"
-        ],
-        "noMatch": [
-          "renonoclient result (switch off): would 75090=1, fixed 75091=0, errors 75092=0",
-          "renonoclient result (switch on): would 75090=1, fixed 75091=1, errors 75092=2",
-          "renonoclient result (switch on): would 75090=1, fixed 75091=0, errors 75092=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "renojobs-force",
-    "bug": "the code names two jobs for a toddler birthday and for a new housemate, but the second line overwrites the first; for the toddler the one that is left does not exist in the data (docs/8803)",
-    "fix": "ts3fixes ArchitectBench.cs: renojobs (default on, restores EA's intent), docs/8803",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Nursery jobs never come, and after a Sim has moved in there is only the redesign, never the added room, although both have their text, tasks, pay and tickets in the data of every career level. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75093 up). on: 'verdict: FIXED' (fixed 75094 up). errors 75095 = 0.",
-    "switches": [
-      "renojobs"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renojobs": false
-        },
-        "mustMatch": "\"renojobs\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a Sim move in with another one"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenojobsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renojobs": true
-        },
-        "mustMatch": "\"renojobs\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a Sim move in with another one"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenojobsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renojobs": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "renojobs": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "renojobs_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"renojobs force (switch off): jobs noted after a Sim moved in True, a new room among them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renojobs force (switch on): jobs noted after a Sim moved in True, a new room among them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"renojobs force (switch off): jobs noted after a Sim moved in True, a new room among them False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"renojobs force (switch on): jobs noted after a Sim moved in True, a new room among them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renojobs force (switch off): jobs noted after a Sim moved in True, a new room among them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"renojobs force (switch on): jobs noted after a Sim moved in True, a new room among them False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"renojobs\":false": {
-        "match": [
-          "{\"renojobs\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"renojobs\":true}"
-        ]
-      },
-      "\"renojobs\":true": {
-        "match": [
-          "{\"renojobs\":true}"
-        ],
-        "noMatch": [
-          "{\"renojobs\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0"
-        ],
-        "noMatch": [
-          "renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0",
-          "renojobs result (switch off): would 75093=0, fixed 75094=0, errors 75095=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0"
-        ],
-        "noMatch": [
-          "renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0",
-          "renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=2",
-          "renojobs result (switch on): would 75093=1, fixed 75094=0, errors 75095=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "renoreserve-force",
-    "bug": "during a renovation things that cost more than what is left are marked as in use, and nothing takes the mark away at the end (docs/8803)",
-    "fix": "ts3fixes ArchitectBench.cs: renoreserve (default on, EA bug fix), docs/8803",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Renovate with little money left: valuable things in the family inventory cannot be used, sold or placed afterwards. The Sim's own things, which lie there during the renovation, do not come back to the Sim. The mark is saved. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75096 up). on: 'verdict: FIXED' (fixed 75097 up). errors 75098 = 0.",
-    "switches": [
-      "renoreserve"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renoreserve": false
-        },
-        "mustMatch": "\"renoreserve\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes an architect"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends the build mode of a renovation while an item of the family inventory is too expensive for the budget"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoreserveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renoreserve": true
-        },
-        "mustMatch": "\"renoreserve\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes an architect"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends the build mode of a renovation while an item of the family inventory is too expensive for the budget"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RenoreserveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "renoreserve": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "renoreserve": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "renoreserve_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"renoreserve force (switch off): after the renovation the item of the family inventory is still locked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renoreserve force (switch on): after the renovation the item of the family inventory is still locked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"renoreserve force (switch off): after the renovation the item of the family inventory is still locked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"renoreserve force (switch on): after the renovation the item of the family inventory is still locked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"renoreserve force (switch off): after the renovation the item of the family inventory is still locked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"renoreserve force (switch on): after the renovation the item of the family inventory is still locked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"renoreserve\":false": {
-        "match": [
-          "{\"renoreserve\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"renoreserve\":true}"
-        ]
-      },
-      "\"renoreserve\":true": {
-        "match": [
-          "{\"renoreserve\":true}"
-        ],
-        "noMatch": [
-          "{\"renoreserve\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "renoreserve result (switch off): would 75096=1, fixed 75097=0, errors 75098=0"
-        ],
-        "noMatch": [
-          "renoreserve result (switch on): would 75096=1, fixed 75097=1, errors 75098=0",
-          "renoreserve result (switch off): would 75096=0, fixed 75097=0, errors 75098=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "renoreserve result (switch on): would 75096=1, fixed 75097=1, errors 75098=0"
-        ],
-        "noMatch": [
-          "renoreserve result (switch off): would 75096=1, fixed 75097=0, errors 75098=0",
-          "renoreserve result (switch on): would 75096=1, fixed 75097=1, errors 75098=2",
-          "renoreserve result (switch on): would 75096=1, fixed 75097=0, errors 75098=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "benchmodel-force",
-    "bug": "the piece on the workbench is not kept when a household moves or the bench is packed, but the progress is; every way to go on needs the piece (docs/8803)",
-    "fix": "ts3fixes ArchitectBench.cs: benchmodel (default on, EA bug fix), docs/8803",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Move house with a half-done invention: Continue does nothing at all, the gnome that finishes inventions ends with a script error, and a half-done SimBot is lost with all its ingredients in the last moment. Only Scrap helps. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75099 up). on: 'verdict: FIXED' (fixed 75100 up). errors 75101 = 0.",
-    "switches": [
-      "benchmodel"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "benchmodel": false
-        },
-        "mustMatch": "\"benchmodel\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a workbench"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: goes on with an invention whose piece on the bench is missing"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BenchmodelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "benchmodel": true
-        },
-        "mustMatch": "\"benchmodel\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a workbench"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: goes on with an invention whose piece on the bench is missing"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BenchmodelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "benchmodel": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "benchmodel": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "benchmodel_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"benchmodel force (switch off): going on with the invention ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"benchmodel force (switch on): going on with the invention ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"benchmodel force (switch off): going on with the invention ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"benchmodel force (switch on): going on with the invention ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"benchmodel force (switch off): going on with the invention ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"benchmodel force (switch on): going on with the invention ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"benchmodel\":false": {
-        "match": [
-          "{\"benchmodel\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"benchmodel\":true}"
-        ]
-      },
-      "\"benchmodel\":true": {
-        "match": [
-          "{\"benchmodel\":true}"
-        ],
-        "noMatch": [
-          "{\"benchmodel\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "benchmodel result (switch off): would 75099=1, fixed 75100=0, errors 75101=0"
-        ],
-        "noMatch": [
-          "benchmodel result (switch on): would 75099=1, fixed 75100=1, errors 75101=0",
-          "benchmodel result (switch off): would 75099=0, fixed 75100=0, errors 75101=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "benchmodel result (switch on): would 75099=1, fixed 75100=1, errors 75101=0"
-        ],
-        "noMatch": [
-          "benchmodel result (switch off): would 75099=1, fixed 75100=0, errors 75101=0",
-          "benchmodel result (switch on): would 75099=1, fixed 75100=1, errors 75101=2",
-          "benchmodel result (switch on): would 75099=1, fixed 75100=0, errors 75101=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "widgetwish-force",
-    "bug": "the wish asks for the middle one of three qualities only (docs/8803)",
-    "fix": "ts3fixes ArchitectBench.cs: widgetwish (default on, restores EA's intent), docs/8803",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim who has finished the Master Inventor challenge builds nothing but masterful widgets, so this wish can never be fulfilled any more. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75102 up). on: 'verdict: FIXED' (fixed 75103 up). errors 75104 = 0.",
-    "switches": [
-      "widgetwish"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "widgetwish": false
-        },
-        "mustMatch": "\"widgetwish\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: builds a masterful widget for a Sim with the wish"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WidgetwishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "widgetwish": true
-        },
-        "mustMatch": "\"widgetwish\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: builds a masterful widget for a Sim with the wish"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WidgetwishCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "widgetwish": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "widgetwish": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "widgetwish_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"widgetwish force (switch off): a masterful widget fulfils the wish for an improved one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"widgetwish force (switch on): a masterful widget fulfils the wish for an improved one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"widgetwish force (switch off): a masterful widget fulfils the wish for an improved one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"widgetwish force (switch on): a masterful widget fulfils the wish for an improved one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"widgetwish force (switch off): a masterful widget fulfils the wish for an improved one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"widgetwish force (switch on): a masterful widget fulfils the wish for an improved one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"widgetwish\":false": {
-        "match": [
-          "{\"widgetwish\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"widgetwish\":true}"
-        ]
-      },
-      "\"widgetwish\":true": {
-        "match": [
-          "{\"widgetwish\":true}"
-        ],
-        "noMatch": [
-          "{\"widgetwish\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "widgetwish result (switch off): would 75102=1, fixed 75103=0, errors 75104=0"
-        ],
-        "noMatch": [
-          "widgetwish result (switch on): would 75102=1, fixed 75103=1, errors 75104=0",
-          "widgetwish result (switch off): would 75102=0, fixed 75103=0, errors 75104=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "widgetwish result (switch on): would 75102=1, fixed 75103=1, errors 75104=0"
-        ],
-        "noMatch": [
-          "widgetwish result (switch off): would 75102=1, fixed 75103=0, errors 75104=0",
-          "widgetwish result (switch on): would 75102=1, fixed 75103=1, errors 75104=2",
-          "widgetwish result (switch on): would 75102=1, fixed 75103=0, errors 75104=0"
-        ]
-      }
-    }
   }
 ]
