@@ -459,6 +459,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kCavebusy = true;  // ON by default (EA bug fix); cavebusy (docs/12299): underwater cave: the first Sim's own use of the cave doesn't throw out his partner's order
         [Tunable] public static bool kTrailersting = true;  // ON by default (EA bug fix); trailersting (docs/12299): the sound of a conception in the seven WooHoo places without it
         [Tunable] public static bool kCaravanfxreset = true;  // ON by default (EA bug fix); caravanfxreset (docs/12299): gypsy caravan: the WooHoo effect ends with a reset
+        [Tunable] public static bool kAutospeedswitch = true;  // ON by default (EA bug fix); autospeedswitch (docs/12305): after a switch of the family or a load the automatic night speed belongs to the family that is played now
+        [Tunable] public static bool kAlarmpartner = false;  // OFF by default (EA meant it; the player decides); alarmpartner (docs/12305): the alarm clock of a Sim who is up and at home doesn't wake the others in its room
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

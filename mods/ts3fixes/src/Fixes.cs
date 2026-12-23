@@ -849,6 +849,7 @@ namespace Ts3Fixes
             ApplyWaitClean();          // WaitClean.cs (docs/12295): skeletonkeep, samplekept; hooks only when on at load
             ApplyWoohooEnd();          // WoohooEnd.cs (docs/12299): caravancancel, cavecancel, cavebusy, trailersting, caravanfxreset; always patched, switches read per call
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
+            ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
             ApplyCrowdPort();          // docs/686 §19 (CrowdPort.cs): crowdport / crowdporthh, off by default; its line and enter-slot steps are in ApplyShareLanes's and ApplyObjShare's hooks
@@ -2270,7 +2271,8 @@ namespace Ts3Fixes
         // [116423-116434] oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest: would / fixed / errors each (OppItems.cs, docs/12297; block 116423-116452).
         // [116383-116388] skeletonkeep / samplekept (WaitClean.cs, docs/12295; block 116383-116412): would / fixed / errors each, in that order.
         // [116463-116477] caravancancel / cavecancel / cavebusy / trailersting / caravanfxreset (WoohooEnd.cs, docs/12299; block 116463-116492): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116493;
+        // [116553-116558] autospeedswitch / alarmpartner (NightSpeed.cs, docs/12305; block 116553-116572): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2513,6 +2515,8 @@ namespace Ts3Fixes
                 case "cleanwishdone": return Instantiator.kCleanwishdone;  // DoneOnly.cs (docs/12293): a cancelled clean of a toilet or sink does not fulfil the wish to clean it, ON (EA bug fix)
                 case "rabbitwoohoofx": return Instantiator.kRabbitwoohoofx;  // DoneOnly.cs (docs/12293): a visitor who leaves a building does not switch off the WooHoo effect of a couple inside, ON (EA bug fix)
                 case "scratchwear": return Instantiator.kScratchwear;  // DoneOnly.cs (docs/12293): a cancelled scratch does not wear the scratching post, ON (EA bug fix)
+                case "autospeedswitch": return Instantiator.kAutospeedswitch;  // NightSpeed.cs (docs/12305): after a switch of the family or a load the automatic night speed belongs to the family that is played now, ON (EA bug fix)
+                case "alarmpartner": return Instantiator.kAlarmpartner;  // NightSpeed.cs (docs/12305): the alarm clock of a Sim who is up and at home doesn't wake the others in its room, OFF (EA meant it; the player decides)
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;
                 case "visitonlot": return Instantiator.kVisitOnLot;

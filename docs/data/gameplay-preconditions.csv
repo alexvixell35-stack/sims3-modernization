@@ -816,3 +816,5 @@ caravanfxreset_force,ForceWoohooEndHandlers,Live,none: EA's caravan orders of tw
 cavecancel_force,ForceWoohooEndHandlers,Live,none: EA's cave orders of two diving test Sims and a click on the queue (docs/12299 repro),stress,,handler,none
 cavebusy_force,ForceWoohooEndHandlers,Live,none: EA's cave orders of two diving test Sims after a swim (docs/12299 repro),stress,,handler,none
 trailersting_force,ForceWoohooEndHandlers,Live,none: EA's Try for Baby orders of two test Sims in two places (docs/12299 repro),stress,,handler,none
+autospeedswitch_force,ForceNightSpeedHandlers,Live,none: plays another family for a moment and marks Sims asleep; all put back in the same call (docs/12305 repro),stress,,handler,none
+alarmpartner_force,ForceNightSpeedHandlers,Live,none: a cheap alarm clock beside an NPC marked asleep; put back by undo (docs/12305 repro),stress,,handler,none

@@ -15,7 +15,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..'), AGENT_SRC = join(ROOT, 'mods', 'ts3agent', 'src');
-const ALLOW_METHODS: Record<string, string> = { PlayHousehold: 'the intended household switch (play_household)' };
+const ALLOW_METHODS: Record<string, string> = { PlayHousehold: 'the intended household switch (play_household)',
+  FngSelect: 'the family switch is what autospeedswitch-force tests; FngSpeedTrigger switches back in its finally (docs/12305)' };
 // "<repro or job id>:<cmd>" -> why the step may select outside the household
 const ALLOW_STEPS: Record<string, string> = {};
 const SELECT = /\bPlumbBob\.\w*SelectActor\s*\(/, GUARD = /\bSelectGuard\s*\(/;

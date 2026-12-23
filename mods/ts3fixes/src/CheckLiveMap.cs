@@ -23,6 +23,7 @@ namespace Ts3Fixes
                 case "akttfixhh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "alarmkilllog": return EpLive(typeof(AkHook), 1, "sAkCallBack", sAkCallBack, null);
                 case "alarmsurvive": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AlsAbroadHook), 0), EpLive(typeof(AlsCloseHook), 0)), EpLive(typeof(AlsDayHook), 0)), EpLive(typeof(AlsGraduateHook), 0)), EpLive(typeof(AlsSimHook), 0));
+                case "alarmpartner": return EpJoin(EpJoin(EpLive(typeof(NgtNoiseHook), 0), EpLive(typeof(NgtRingHook), 0, "sNgtSim", sNgtSim, null)), EpLive(typeof(NgtSpeedHook), 0));
                 case "alarmteardown2": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
                 case "alarmtime": return EpJoin(EpJoin(EpLive(typeof(AzTimerHook), 1), EpLive(typeof(HcLotHook), 0)), EpLive(typeof(SpkPlaceHook), 2));
                 case "alarmzeroperiod": return EpLive(typeof(AzTimerHook), 1);
@@ -56,6 +57,7 @@ namespace Ts3Fixes
                 case "autonomyfailcooldownhh": return EpLive(typeof(AutonomyFailCooldownHook), 1);
                 case "autonomyfailcooldownimm": return EpLive(typeof(AutonomyFailCooldownHook), 1);
                 case "autonomyinuseblock": return EpLive(typeof(AibHook), 1, "sAibHeadActive", sAibHeadActive, typeof(bool));
+                case "autospeedswitch": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(NgtFamilyHook), 0, "sNgtHousehold", sNgtHousehold, null, "sNgtHousehold", sNgtHousehold, "static", "sNgtFlag", sNgtFlag, typeof(bool), "sNgtFlag", sNgtFlag, "static", "sNgtFlag", sNgtFlag, null), EpLive(typeof(NgtLoadHook), 1, "sNgtFlag", sNgtFlag, typeof(bool), "sNgtFlag", sNgtFlag, "static", "sNgtFlag", sNgtFlag, null)), EpLive(typeof(NgtNoiseHook), 0)), EpLive(typeof(NgtRingHook), 0, "sNgtSim", sNgtSim, null)), EpLive(typeof(NgtSpeedHook), 0));
                 case "autqueuehh": return EpLive(typeof(AqMgrHook), 0);
                 case "autroommemo": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "autslicetime": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));

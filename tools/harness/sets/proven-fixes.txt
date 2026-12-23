@@ -15,6 +15,7 @@
 # +1 2026-12-09: reachmemofirehh, s2606 reachmemo-fire 3 off/on cycles, medians EA plan calls 80 -> 17, planner ms 5,971 -> 1,487, every reachable fire put out, 0 errors (docs/721 §4).
 # murphyhalffree, gradguestgone, gradsoundonce, harpcolouralarm, selfregcancel (docs/12287), built 2026-12-23: default ON, so not listed.
 reachmemofirehh
+# autospeedswitch (docs/12305), built 2026-12-23: default ON, so not listed.
 
 # stayfamily, rudeasleep (docs/12240), built 2026-12-23: default ON, so not listed.
 # woohoobathboth, photoboothboth, fireworkcancel, routinegnome, boothrefund (docs/12250), built 2026-12-23: default ON, so not listed.
@@ -244,6 +245,8 @@ reachmemofirehh
 #   simresetalarms
 #   wwagonexit burglarreact copbreakleave timetravelleave
 #   firegreet
+# alarmpartner (docs/12305): an option, EA wrote the branch on purpose; built 2026-12-23, forced repro alarmpartner-force not run in game yet
+#   alarmpartner
 # docs/891 (v0.3.5 import: petidlerearm and petidleversion moved to default ON, off/on repros PASS on the contributor machine; petreactionclips changes pet reaction rows, no off/on verdict, stays off):
 #   petreactionclips
 # measurement / diagnostics (docs/891 section 7, log only, off):

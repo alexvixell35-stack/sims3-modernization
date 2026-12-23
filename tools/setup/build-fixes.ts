@@ -481,6 +481,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCavebusy value="True" />
     <kTrailersting value="True" />
     <kCaravanfxreset value="True" />
+    <kAutospeedswitch value="True" />
+    <kAlarmpartner value="False" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />

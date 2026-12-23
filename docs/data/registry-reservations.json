@@ -16915,6 +16915,26 @@
       "what": "caravancancel 116463-116465, cavecancel 116466-116468, cavebusy 116469-116471, trailersting 116472-116474, caravanfxreset 116475-116477, the rest spare",
       "at": "2026-12-23T18:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12305",
+      "kind": "doc",
+      "from": 12305,
+      "to": 12305,
+      "by": "nightspeed-build-1223",
+      "what": "autospeedswitch, alarmpartner",
+      "at": "2026-12-23T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116553",
+      "kind": "fixes",
+      "from": 116553,
+      "to": 116572,
+      "by": "nightspeed-build-1223",
+      "what": "autospeedswitch 116553-116555, alarmpartner 116556-116558, the rest spare",
+      "at": "2026-12-23T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
