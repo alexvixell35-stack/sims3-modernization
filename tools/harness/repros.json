@@ -270679,6 +270679,454 @@
     ]
   },
   {
+    "id": "skeletonkeep-force",
+    "bug": "EA's code for a Sim who gives up in line for an anatomy skeleton (and its Cleanup) clears the mark 'came out of the pocket' of the skeleton another Sim is working with (docs/12295)",
+    "fix": "ts3fixes WaitClean.cs: skeletonkeep (default on, EA bug fix), docs/12295",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A Sim takes his anatomy skeleton out of the pocket and studies it, a second Sim gets in line and is called off: the owner leaves the skeleton on the lot. Real orders, waited for by state; same Sims and spot in both arms. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116383 up). on: 'verdict: FIXED' (fixed 116384 up). errors 116385 = 0. 'setup:' in the line = no verdict.",
+    "switches": [
+      "skeletonkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletonkeep": false
+        },
+        "mustMatch": "\"skeletonkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a skeleton in the pocket of the active Sim, a townie next to him"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "skeletonkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): the skeleton is left on the lot;.*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkeletonkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletonkeep": true
+        },
+        "mustMatch": "\"skeletonkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a skeleton in the pocket of the active Sim, a townie next to him",
+        "mustMatch": "\"sameSims\":true"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "skeletonkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): the skeleton is back in the pocket;.*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkeletonkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*SuperSleepTM, SuperNapTM;.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"turnqueued\":false": {
+        "match": [
+          "{\"turnqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"turnqueued\":true}"
+        ]
+      },
+      "\"turnqueued\":true": {
+        "match": [
+          "{\"turnqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"turnqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0"
+        ],
+        "noMatch": [
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0",
+          "turnqueued result (switch off): would 70099=0, fixed 70100=0, errors 70101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0"
+        ],
+        "noMatch": [
+          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0",
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=2",
+          "turnqueued result (switch on): would 70099=1, fixed 70100=0, errors 70101=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "samplekept-force",
+    "bug": "EA destroys the sample at the end of every analysis, also of one that was broken off (docs/12295)",
+    "fix": "ts3fixes WaitClean.cs: samplekept (default on, EA bug fix), docs/12295",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The player calls off the analysis of a scientific sample after a minute: the sample is gone, and the game may say that the analysis went well. Real orders, waited for by state; same Sims and spot in both arms. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116386 up). on: 'verdict: FIXED' (fixed 116387 up). errors 116388 = 0. 'setup:' in the line = no verdict.",
+    "switches": [
+      "samplekept"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplekept": false
+        },
+        "mustMatch": "\"samplekept\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a research station near the active Sim, three samples in his pocket"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "samplekept_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: three analyses: one called off after a minute, one finished, one finished and then reset"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): called off: sample gone; finished: gone; finished, then reset: gone;.*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplekeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplekept": true
+        },
+        "mustMatch": "\"samplekept\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a research station near the active Sim, three samples in his pocket",
+        "mustMatch": "\"sameSims\":true"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "samplekept_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: three analyses: one called off after a minute, one finished, one finished and then reset"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): called off: sample in the pocket; finished: gone; finished, then reset: gone;.*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplekeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*SuperSleepTM, SuperNapTM;.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"turnqueued\":false": {
+        "match": [
+          "{\"turnqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"turnqueued\":true}"
+        ]
+      },
+      "\"turnqueued\":true": {
+        "match": [
+          "{\"turnqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"turnqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0"
+        ],
+        "noMatch": [
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0",
+          "turnqueued result (switch off): would 70099=0, fixed 70100=0, errors 70101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0"
+        ],
+        "noMatch": [
+          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0",
+          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=2",
+          "turnqueued result (switch on): would 70099=1, fixed 70100=0, errors 70101=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
