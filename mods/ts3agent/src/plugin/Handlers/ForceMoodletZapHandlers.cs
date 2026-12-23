@@ -90,6 +90,7 @@ namespace Ts3Agent
                 if (held != null) waited = SimClock.ElapsedTime(TimeUnit.Minutes, stop);
                 if (target.CurrentOutfitCategory == OutfitCategories.Naked) naked = true;
                 foreach (InteractionInstance i in zapper.InteractionQueue.InteractionList) if (i is BuffExhausted.PassOut) passedOut = true;
+                if ((zapper.Position - from).Length() > 5f) sMzfWalking = true;
                 if (sMzfCase == "cancel" && !cancelled && (zapper.Position - from).Length() > 5f) { cancelled = true; zapper.InteractionQueue.CancelAllInteractions(); }
                 return !MzfBusy(zapper, order) && held == null;
             }, 300f);
@@ -108,6 +109,52 @@ namespace Ts3Agent
             else if (sMzfCase == "ordinary") sMzfGood = !naked && !stopped && back;
             else if (sMzfCase == "fail") { sMzfGood = !naked && !stopped && passedOut; sMzfFacts += ", zapper passed out " + MzfYes(passedOut); }
             else sMzfGood = cancelled && !stopped && !naked && back;
+        }
+
+        // The save test: case far, op leave during the walk, save, load, then this op, trigger and read. After the load nothing of the old world may
+        // be touched, so the steps of undo are dropped (the tuning values go back) and the two test Sims are looked up again by their names.
+        // Right: both are there, no order of the zap is left in their queues after at most 60 Sim minutes (our own number), both are dressed and
+        // the Moodlet Manager isn't held in use (EA clears the bags of Sims nobody plays, so it may be gone). Whether the zap is carried on or dropped after a load is the game's choice.
+        static void MzfZapAfterLoad()
+        {
+            sMzfRun++;
+            sMzfUndo.Clear();
+            List<string> failed = new List<string>();
+            MzfClear(failed);
+            if (failed.Count > 0) throw new McpException("afterload: " + string.Join(" / ", failed.ToArray()));
+            Sim zapper = null, target = null;
+            foreach (Sim s in Queries.GetObjects<Sim>())
+            {
+                SimDescription d = s.SimDescription;
+                if (d == null || d.LastName != "Test" || (d.FirstName != "Zapper" && d.FirstName != "Target")) continue;
+                if (d.FirstName == "Zapper") zapper = s; else target = s;
+                Household family = d.Household;
+                sMzfUndo.Add(delegate
+                {
+                    SpawnedSims().Remove(d.SimDescriptionId);
+                    if (d.CreatedSim != null) { d.CreatedSim.InteractionQueue.CancelAllInteractions(); d.CreatedSim.Destroy(); }
+                    if (family != null) family.RemoveSimKeepHousehold(d);
+                    d.Dispose(true, false, true);
+                    if (family != null && family.AllSimDescriptions.Count == 0 && Household.sHouseholdList.Contains(family)) family.Dispose();
+                });
+            }
+            sMzfSwitch = "zapwalkfirst"; sMzfCase = "afterload"; sMzfWould = 116942; sMzfControl = true;
+            sMzfTrigger = delegate
+            {
+                if (zapper == null || target == null) { sMzfVoid = "the test Sims aren't in the loaded save"; return; }
+                bool before = MzfZapOrder(zapper) || MzfZapOrder(target);
+                bool over = MzfUntil(delegate { return !MzfZapOrder(zapper) && !MzfZapOrder(target); }, 60f);
+                MoodModifier item = zapper.Inventory.Find<MoodModifier>();
+                bool back = item == null || !zapper.Inventory.GetInUse(item), dressed = target.CurrentOutfitCategory != OutfitCategories.Naked && zapper.CurrentOutfitCategory != OutfitCategories.Naked;
+                sMzfFacts = "an order of the zap was there after the load " + MzfYes(before) + ", gone in the end " + MzfYes(over) + ", both dressed " + MzfYes(dressed) + ", Moodlet Manager " + (item == null ? "no longer there" : back ? "free" : "in use");
+                sMzfGood = over && dressed && back;
+            };
+        }
+
+        static bool MzfZapOrder(Sim s)
+        {
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is MoodModifier.CureZap || i.GetType().Name.StartsWith("ZapToNaked")) return true;
+            return false;
         }
     }
 }

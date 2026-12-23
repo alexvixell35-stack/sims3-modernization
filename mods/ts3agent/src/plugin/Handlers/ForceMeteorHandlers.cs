@@ -25,7 +25,8 @@ namespace Ts3Agent
     // Half a Sim minute before EA's warning the test Sims are put back on their places and get their orders. The order that lets a Sim stand
     // there is the harness's own; the walk in meteorwalkaway is EA's Go Here with a player's priority.
     // The meteor is removed 2 Sim minutes after the warning, so nothing falls. Only the case hit lets it fall: then without fires and without small
-    // stones (both arms), with every object in the blast marked as in use for that moment, so that EA neither destroys nor breaks it. Undo
+    // stones (both arms), with every object in the blast marked for that moment as in use and as exploding already, so that EA neither
+    // destroys, breaks nor blows it up; what it blackens is cleaned by undo. With any other Sim near, the meteor is removed instead (VOID). Undo
     // removes the big stone, fills the crater, takes the burnt ground back and puts out any fire.
     // meteorindoors: meteor|shower (one Sim indoors, one outside); hit (one indoors, one outside in the blast); outside (control: nobody indoors).
     // meteorwalkaway: walk (a test Sim of the played family with a player's order outside); own (control: with an order that is not the player's).
@@ -86,7 +87,8 @@ namespace Ts3Agent
                 MzfKeepGround(hit);
             }
             Sim a = indoors ? MzfSim("Indoors", room, false) : null;
-            Vector3 place = sMzfCase == "hit" ? blast : near;
+            // the walk begins shortly before the warning: near the middle, so that she is still in the crater then
+            Vector3 place = sMzfCase == "hit" ? blast : sMzfCase == "walk" ? hit + (near - hit) * 0.5f : near;
             Sim b = MzfSim("Outdoors", place, walk);
             sMzfControl = sMzfCase == "outside" || sMzfCase == "own";
             sMzfTrigger = delegate { MzfMeteorGo(a, room, b, place, hit); };
@@ -167,11 +169,22 @@ namespace Ts3Agent
             // the impact: 13 Sim minutes after the warning
             FieldInfo fell = typeof(Meteor).GetField("mHasImpacted", kMzfAll);
             MzfUntil(delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, warning) >= 12.5f; }, 30f);
-            List<GameObject> spared = new List<GameObject>();
-            foreach (GameObject g in Queries.GetObjects<GameObject>(hit, Meteor.kMeteorBlastZoneRadius + 1f))
-                if (!(g is Sim) && g != rock && !g.InUse) { g.AddToUseList(b); spared.Add(g); }
-            MzfDo free = delegate { foreach (GameObject g in spared) if (!g.HasBeenDestroyed && g.IsActorUsingMe(b)) g.RemoveFromUseList(b); spared.Clear(); };
+            // it may hit nobody but the two: no other Sim in the blast, nobody of the played family near it
+            foreach (Sim s in Queries.GetObjects<Sim>(hit, 30f))
+                if (s != a && s != b && (s.Household == Household.ActiveHousehold || (s.Position - hit).Length() < Meteor.kMeteorBlastZoneRadius + 5f))
+                { rock.Destroy(); sMzfVoid = "another Sim came near, the meteor was taken away"; return; }
+            List<GameObject> spared = new List<GameObject>(), clean = new List<GameObject>(), whole = new List<GameObject>();
+            List<GameObject> exploding = Sims3.Gameplay.Skills.InventingSkill.sObjectsBeingDetonated;
+            MzfDo free = delegate { foreach (GameObject g in spared) if (!g.HasBeenDestroyed && g.IsActorUsingMe(b)) g.RemoveFromUseList(b); spared.Clear(); foreach (GameObject g in whole) exploding.Remove(g); whole.Clear(); };
             sMzfUndo.Add(free);
+            foreach (GameObject g in Queries.GetObjects<GameObject>(hit, Meteor.kMeteorBlastZoneRadius + 1f))
+            {
+                if (g is Sim || g == rock) continue;
+                if (!g.Charred) clean.Add(g);
+                if (!g.InUse) { g.AddToUseList(b); spared.Add(g); }
+                if (!exploding.Contains(g)) { exploding.Add(g); whole.Add(g); }  // EA blows up only what isn't exploding already
+            }
+            sMzfUndo.Add(delegate { foreach (GameObject g in clean) if (!g.HasBeenDestroyed && g.Charred) g.Charred = false; });
             bool insideAtHit = !a.IsOutside, over = MzfUntil(delegate { if (!rock.HasBeenDestroyed && !(bool)fell.GetValue(rock)) insideAtHit = !a.IsOutside; return rock.HasBeenDestroyed; }, 10f);
             free();
             DateAndTime after = SimClock.CurrentTime();

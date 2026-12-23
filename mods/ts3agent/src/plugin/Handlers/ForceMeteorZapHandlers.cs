@@ -20,7 +20,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12322, one command per switch: surgeryexact_force (here), zapself_force and zapwalkfirst_force
     // (ForceMoodletZapHandlers.cs), cloudraystay_force (ForceCloudRayHandlers.cs), meteorindoors_force and meteorwalkaway_force
-    // (ForceMeteorHandlers.cs). Ops of all: setup {case}, trigger, read, undo. Only Sims made for the test are touched; undo takes back
+    // (ForceMeteorHandlers.cs). Ops of all: setup {case}, trigger, read, leave (stops the watching), undo. Only Sims made for the test are touched; undo takes back
     // every step in reverse order.
     // read prints "<switch> force <case> (switch off|on): <what was seen>; would n, fixed n, errors n; verdict: BROKEN|FIXED|CONTROL|NOBUG|VOID".
     // BROKEN and FIXED need both: what was seen, and the counters of this switch alone (would 1 / fixed 1). VOID: the test says nothing.
@@ -35,10 +35,11 @@ namespace Ts3Agent
         static int sMzfWould;            // first counter of the switch
         static int[] sMzfBase;
         static int sMzfRun;              // number of the setup: a driver of an older one stops
-        static bool sMzfStarted, sMzfDone, sMzfBad, sMzfGood;  // seen: the bug / what should happen (in a control: what EA does)
+        static bool sMzfStarted, sMzfDone, sMzfWalking, sMzfBad, sMzfGood;  // seen: the bug / what should happen (in a control: what EA does)
         static string sMzfFacts, sMzfVoid;
         static MzfDo sMzfTrigger;
         static readonly List<MzfDo> sMzfUndo = new List<MzfDo>();
+        static readonly List<MzfDo> sMzfTunes = new List<MzfDo>();  // the tuning values; apart, because they also have to go back after a load
         static Household sMzfFamily;
 
         static void RegisterForceMeteorZap()
@@ -65,6 +66,7 @@ namespace Ts3Agent
                 r["case"] = sMzfCase;
                 return r;
             }
+            if (op == "afterload" && sw == "zapwalkfirst") { MzfZapAfterLoad(); r["case"] = sMzfCase; return r; }
             if (sMzfSwitch != sw || sMzfTrigger == null) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= would + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -82,13 +84,15 @@ namespace Ts3Agent
                 });
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "leave") { sMzfRun++; return r; }  // the driver stops, the Sims go on: before a save
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|leave|undo" + (sw == "zapwalkfirst" ? "|afterload" : ""));
             if (!sMzfStarted) throw new McpException(sw + "_force: run op trigger before read");
             bool on = ModOn(sw) == true;
             int w = c[would] - sMzfBase[would], f = c[would + 1] - sMzfBase[would + 1], err = c[would + 2] - sMzfBase[would + 2];
             string verdict = sMzfVoid != null ? "VOID" : !sMzfDone || err > 0 ? "NOBUG"
-                : sMzfControl ? (sMzfGood && w == 0 && f == (on ? sMzfFixedInControl : 0) ? "CONTROL" : "NOBUG")
+                : sMzfControl ? (sMzfGood && w == 0 && (sMzfCase == "afterload" || f == (on ? sMzfFixedInControl : 0)) ? "CONTROL" : "NOBUG")
                 : !on && sMzfBad && w == 1 && f == 0 ? "BROKEN" : on && sMzfGood && w == 0 && f == 1 ? "FIXED" : "NOBUG";
+            r["walking"] = sMzfWalking;
             r["done"] = sMzfDone;  // the repro waits for this before it reads the verdict
             r["line"] = sw + " force " + sMzfCase + " (switch " + (on ? "on" : "off") + "): " + (sMzfFacts ?? "nothing seen yet") + ", finished " + (sMzfDone ? "yes" : "no")
                 + (sMzfVoid == null ? "" : ", " + sMzfVoid) + "; would " + w + ", fixed " + f + ", errors " + err + "; verdict: " + verdict;
@@ -103,9 +107,17 @@ namespace Ts3Agent
             for (int i = sMzfUndo.Count - 1; i >= 0; i--)
                 try { sMzfUndo[i](); } catch (Exception e) { failed.Add(DescribeError(e)); }
             sMzfUndo.Clear();
-            sMzfSwitch = sMzfCase = sMzfFacts = sMzfVoid = null; sMzfTrigger = null; sMzfBase = null; sMzfFamily = null;
-            sMzfControl = sMzfStarted = sMzfDone = sMzfBad = sMzfGood = false; sMzfFixedInControl = 0;
+            MzfClear(failed);
             if (failed.Count > 0) throw new McpException("undo: " + string.Join(" / ", failed.ToArray()));
+        }
+
+        static void MzfClear(List<string> failed)
+        {
+            for (int i = sMzfTunes.Count - 1; i >= 0; i--)
+                try { sMzfTunes[i](); } catch (Exception e) { failed.Add(DescribeError(e)); }
+            sMzfTunes.Clear();
+            sMzfSwitch = sMzfCase = sMzfFacts = sMzfVoid = null; sMzfTrigger = null; sMzfBase = null; sMzfFamily = null;
+            sMzfControl = sMzfStarted = sMzfDone = sMzfBad = sMzfGood = false; sMzfWalking = false; sMzfFixedInControl = 0;
         }
 
         static string MzfYes(bool b) { return b ? "yes" : "no"; }
@@ -178,7 +190,7 @@ namespace Ts3Agent
             FieldInfo f = t.GetField(field, kMzfAll);
             if (f == null) throw new McpException("setup: no " + t.Name + "." + field);
             object old = f.GetValue(null);
-            sMzfUndo.Add(delegate { f.SetValue(null, old); });
+            sMzfTunes.Add(delegate { f.SetValue(null, old); });
             f.SetValue(null, value);
         }
 

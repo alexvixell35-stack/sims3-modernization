@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro zapself-force (2026-12-23): zapself off then on (runtime switch, default on): the Moodlet Manager zap into the nude at oneself always fails; off = BROKEN (would 116951), on = FIXED (fixed 116952), ordinary = CONTROL. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-zapself",
+      "note": "[est 12 min] zapself off then on (runtime switch, default on): the Moodlet Manager zap into the nude at oneself always fails; off = BROKEN (would 116951), on = FIXED (fixed 116952), ordinary = CONTROL.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "zapself-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kZapself(, |$)": 1,
+        "^ts3fixes: zapself result \\(switch off\\): would 116951=[1-9]": 1,
+        "^ts3fixes: zapself result \\(switch on\\): .*fixed 116952=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: zapself result .*errors 116953=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kZapself(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kZapself, kZzz",
+            "ts3fixes: settings on: kZapself"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZapselfX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: zapself result \\(switch off\\): would 116951=[1-9]": {
+          "match": [
+            "ts3fixes: zapself result (switch off): would 116951=1, fixed 116952=0, errors 116953=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zapself result (switch off): would 116951=0, fixed 116952=0, errors 116953=0",
+            "ts3fixes: zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=0",
+            "zapself result (switch off): would 116951=1, fixed 116952=0, errors 116953=0"
+          ]
+        },
+        "^ts3fixes: zapself result \\(switch on\\): .*fixed 116952=[1-9]": {
+          "match": [
+            "ts3fixes: zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zapself result (switch on): would 116951=1, fixed 116952=0, errors 116953=0",
+            "ts3fixes: zapself result (switch off): would 116951=1, fixed 116952=1, errors 116953=0",
+            "zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=0"
+          ]
+        },
+        "^ts3fixes: zapself result .*errors 116953=[1-9]": {
+          "match": [
+            "ts3fixes: zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=2"
+          ],
+          "noMatch": [
+            "ts3fixes: zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=0",
+            "ts3fixes: zapself result (switch off): would 116951=1, fixed 116952=0, errors 116953=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
