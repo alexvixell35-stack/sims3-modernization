@@ -25,18 +25,34 @@ Seven days between two calls per household; an occasion is kept three days; at l
 | Played Sim never comes | EA: no guest was ever brought; the host calls once, the party ends |
 | All hosts have left | EA: `AllHostsHaveLeft` sends everybody home |
 | Host dies, moves or is taken out of the world | EA ends the party and leaves the guests. **Ours:** `OnParticipantRemoved` sends them home (for every NPC party) |
+| An error in EA's pulse of the party | EA ends the party and leaves the guests. **Ours:** `NpcParty.Pulse` hooked, whoever has no way home yet is sent home |
+| An error while our party is being made | the half party is ended, EA's place is free again |
 | Host called to work | not asked if he works then; EA also keeps the host of the linked party from work (after a load only with #1389) |
-| Save and load | EA saves the party and its alarms. Before the yes only the ringing call is saved; a waiting occasion and the pause are forgotten |
+| Save and load | EA saves the party and its alarms. Before the yes only the ringing call is saved; a waiting occasion is forgotten, the pause holds |
 | Trip | EA saves the party with the town; if its time is over at the return, it ends as "never comes". See also #1944 |
 | Another household is played | EA: nobody is invited any more, the party ends when its time is up |
 
-Not covered: an error inside EA's party pulse ends the party without sending anybody home.
+## What the friend says
+| Occasion | EA text | True? |
+|---|---|---|
+| Wedding | the general "I'm having a party on ..." (`HouseParty:InvitedToHouseParty`, in every language) | EA's wedding text says "I'm getting married soon", but the event comes after the wedding, and EA has no text for a party afterwards. The engagement was no way out: the text speaks of a reception, and no wedding would follow. The friend doesn't name the reason. Formal clothes as EA wanted. Dropped if they are no longer married |
+| Baby | "We just had a baby, ..." | yes, at most three days old; the parent must live with the baby |
+| Promotion | "I just received a promotion" | yes; dropped after a demotion or when the job is gone |
+| New house | "We've moved to a new house!" | yes, at most three days ago |
+
+## The pause and the save
+Occasions among friends can come several times a week (a guess, not measured), and a session is often shorter than a week. A pause kept only in memory would let every session ring once. So the end of the pause is written into the save: one date in EA's own list of the last socials of that pair (`Relationship.mSocialActionMemory`), under a name EA never asks for. The list and its types are EA's, so the save loads without the mod; EA itself removes such dates once they are over. At most one call per household and seven days. EA empties that list when one of the two Sims is reset or taken out of the world: within the session our copy in memory still holds, after a load the pause is gone then.
 
 ## With simler90's core mod
-Read from code, not run. The switch doesn't stand down and copies nothing. The four handlers of `Notifications` and the empty `ThrowParty` are the same in both. With the mod a wedding still comes from `ForceChangeState`, which it leaves alone, and its own move actions still send the event of a new house. Its `StartNpcParty` and `StartNpcHouseParty` add a pool test for the daily party; ours is made by the constructor of `NpcParty`, never in swimwear, so that test has nothing to decide. The call and its answer (`InvitationPhoneCall`) are EA's in both.
+Read from code, not run. The switch doesn't stand down and copies nothing. The four handlers of `Notifications` and the empty `ThrowParty` are the same in both. All four occasions reach the handlers with the mod [verified in its decompiled code]:
+- Wedding: `ForceChangeState` sends the event as EA's does.
+- Baby: a birth sends `kNewBaby` for the first baby only. A child made directly by story progression (`AddSim.Execute`, in the mod its own `AddSimExecute`) sends it too, after the child has joined the household. An adoption sends another event and brings no invitation. One waiting occasion per household and kind, and the pause, keep twins from calling twice.
+- Promotion: ordinary careers send it from `OnPromoteDemote`, professions from `OnLevelUp`. In the mod townspeople earn no experience in professions (`UpdateXp` returns), so there a promotion comes only from story progression, through the same `OnLevelUp`.
+- New house: its own move actions send the event.
+
+Its `StartNpcParty` and `StartNpcHouseParty` add a pool test for the daily party; ours is made by the constructor of `NpcParty`, never in swimwear, so that test has nothing to decide. The call and its answer (`InvitationPhoneCall`) are EA's in both.
 
 ## Limits
-- EA's wedding text says "I'm getting married soon", but the event comes after the wedding. No text was changed.
-- After a load the pause is forgotten, so a call can come sooner than after seven days.
+- An hour before the party EA's own call or text comes as well (`PartyStartingSoon`), as for its daily party.
 - Counters: 118991 would, 118992 parties, 118993 errors, 118994 calls, 118995 refused, 118996 guests sent home, 118997 guests who would have been.
-- Repro `friendparty-force`: answers are given by the test; it shows neither the ringing phone nor the window.
+- Repro `friendparty-force`: answers are given by the test; it shows neither the ringing phone nor the window. Its step `triggers` sends wedding, baby and promotion through EA's handlers. `friendparty-save` writes Repro-frp1223, loads it, asks for the pause and deletes the save.

@@ -1,5 +1,5 @@
 {
-  "note": "The forced repros of docs/12382 (2026-12-23), each off then on. Not yet run in game.",
+  "note": "The repros of docs/12382 (2026-12-23): force, then the save test, alone and last. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -70,6 +70,53 @@
         "maxJobs": 5,
         "onFail": "restart"
       }
+    },
+    {
+      "id": "friendparty-save",
+      "note": "[est 8 min] the save test of docs/12382, alone and last; its own save is deleted in the clean-up. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "friendparty-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFriendParty(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFriendParty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFriendParty, kZzz",
+            "ts3fixes: settings on: kFriendParty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFriendPartyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      },
+      "rewind": false
     }
   ]
 }

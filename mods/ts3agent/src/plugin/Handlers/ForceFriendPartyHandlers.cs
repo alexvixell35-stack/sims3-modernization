@@ -48,6 +48,54 @@ namespace Ts3Agent
             ((ProcessEventDelegate)Delegate.CreateDelegate(typeof(ProcessEventDelegate), o, t.GetMethod("OnFamilyMovedInToNewHouse", kFpfAll)))(new HouseholdUpdateEvent(EventTypeId.kFamilyMovedInToNewHouse, h)); // bind-ok: a delegate on EA's step
         }
 
+        static int FpfTell(string handler, Event e)
+        {
+            Type t = typeof(NpcParty).Assembly.GetType("Sims3.Gameplay.StoryProgression.Notifications"); object o = t.GetField("sNotifications", kFpfAll).GetValue(null);
+            FpfFix("FriendPartyWaiting", true);
+            ((ProcessEventDelegate)Delegate.CreateDelegate(typeof(ProcessEventDelegate), o, t.GetMethod(handler, kFpfAll)))(e); // bind-ok: a delegate on EA's step
+            return (int)FpfFix("FriendPartyWaiting", true);
+        }
+
+        // Wedding, baby and promotion through EA's own handlers, each with a household of the town that fits. The host is made a friend for the moment.
+        static object FpfTriggers()
+        {
+            Sim guest = Sim.ActiveActor; int[] got = { -1, -1, -1 };
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (s == null || s.HasBeenDestroyed || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.Service != null || s.LotHome == null || s.Household == null || s.Household.IsSpecialHousehold) continue;
+                SimDescription d = s.SimDescription, child = null;
+                foreach (SimDescription c in s.Household.SimDescriptions) if (c.IsHuman && c.Genealogy != null && d.Genealogy != null && c.Genealogy.Parents.Contains(d.Genealogy)) child = c;
+                bool wed = got[0] < 0 && d.IsMarried && d.Partner != null && d.SimDescriptionId < d.Partner.SimDescriptionId, baby = got[1] < 0 && child != null, job = got[2] < 0 && s.Occupation != null;
+                if (!wed && !baby && !job) continue;
+                Relationship r = Relationship.Get(d, guest.SimDescription, false); bool made = r == null || r.CurrentLTR == LongTermRelationshipTypes.Stranger;
+                if (!made) continue;
+                r = Relationship.Get(d, guest.SimDescription, true); r.LTR.ForceChangeState(LongTermRelationshipTypes.Friend); r.LTR.SetLiking(60f);
+                try
+                {
+                    if (wed) got[0] = FpfTell("OnMarriage", new SimDescriptionEvent(EventTypeId.kMarriage, d));
+                    if (baby) got[1] = FpfTell("OnNewBaby", new SimDescriptionEvent(EventTypeId.kNewBaby, child));
+                    if (job) got[2] = FpfTell("OnEventCareerPromotion", new CareerEvent(EventTypeId.kEventCareerPromotion, s.Occupation));
+                }
+                finally { r.LTR.ForceChangeState(LongTermRelationshipTypes.Stranger); r.LTR.SetLiking(0f); }
+            }
+            string l = "friendparty triggers (1 = heard, -1 = nobody in town fits): wedding " + got[0] + ", baby " + got[1] + ", promotion " + got[2];
+            return FpfLine(l + "; " + (got[0] != 0 && got[1] != 0 && got[2] != 0 && got[0] + got[1] + got[2] > -3 ? "ok" : "BAD"));
+        }
+
+        // Save test: the pause is set, the game saved and loaded, the pause must still be there.
+        static object FpfPause(bool set)
+        {
+            if (!set) { bool still = (bool)FpfFix("FriendPartyPause", null, null); return FpfLine("friendparty save (check): the pause is there " + still + "; " + (still ? "verdict: OK" : "BAD")); }
+            Sim guest = Sim.ActiveActor; FpfFix("FriendPartyWaiting", true); bool before = (bool)FpfFix("FriendPartyPause", null, null);
+            foreach (Sim s in LotManager.Actors)
+                if (s != null && s.IsHuman && !s.IsSelectable && s.Service == null && s.LotHome != null && s.SimDescription.YoungAdultOrAbove)
+                {
+                    bool now = (bool)FpfFix("FriendPartyPause", guest.SimDescription, s.SimDescription);
+                    return FpfLine("friendparty save (plant): pause before " + before + ", now " + now + "; " + (!before && now ? "verdict: OK" : "BAD"));
+                }
+            throw new McpException("setup: nobody in town");
+        }
+
         static object FpfUndo()
         {
             NpcParty p = FpfParty(); if (p != null && p == sFpfParty) p.Exit();
@@ -68,6 +116,8 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "start"); bool on = ModOn("friendparty") == true;
             if (op == "undo") return FpfUndo();
+            if (op == "triggers") return FpfTriggers();
+            if (op == "plant" || op == "check") return FpfPause(op == "plant");
             if (op == "start")
             {
                 FpfUndo();

@@ -270714,7 +270714,7 @@
             "run"
           ]
         },
-        "mustMatch": "friendparty check: hooks 6 of 6; members True; hours True; verdict: OK",
+        "mustMatch": "friendparty check: hooks 7 of 7; members True; hours True; verdict: OK",
         "note": "every hook is in"
       },
       {
@@ -270765,6 +270765,16 @@
         "mustMatch": "\"friendparty\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "friendparty_force",
+        "args": {
+          "op": "triggers"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "mustMatch": "friendparty triggers .*; ok",
+        "note": "arm on: wedding, baby and promotion through EA's handlers"
       },
       {
         "cmd": "friendparty_force",
@@ -270903,20 +270913,20 @@
       },
       "friendparty force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"friendparty force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"friendparty force (switch off): a friend moved, invitations 0; control ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"friendparty force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"friendparty force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"friendparty force (switch off): a friend moved, invitations 0; control ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"friendparty force (switch on): no and yes; control ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "friendparty force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"friendparty force (switch on): horse packed kept, trip kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"friendparty force (switch on): no and yes; control ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"friendparty force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"friendparty force (switch off): horse packed lost, trip lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"friendparty force (switch on): a friend moved, invitations 0; control ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"friendparty force (switch off): a friend moved, invitations 0; control ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "friendparty result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -270937,12 +270947,12 @@
           "{\"result\": \"friendparty result (switch off): would 118991=0, fixed 118992=1, errors 118993=0\"}"
         ]
       },
-      "friendparty check: hooks 6 of 6; members True; hours True; verdict: OK": {
+      "friendparty check: hooks 7 of 7; members True; hours True; verdict: OK": {
         "match": [
-          "{\"result\": \"friendparty check: hooks 6 of 6; members True; hours True; verdict: OK\"}"
+          "{\"result\": \"friendparty check: hooks 7 of 7; members True; hours True; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"result\": \"friendparty check: hooks 6 of 6; members True; hours True; verdict: UNEXPECTED\"}"
+          "{\"result\": \"friendparty check: hooks 7 of 7; members True; hours True; verdict: UNEXPECTED\"}"
         ]
       },
       "friendparty start: .*; ok": {
@@ -270959,6 +270969,183 @@
         ],
         "noMatch": [
           "{\"line\": \"friendparty ended: 0 stay; BAD\"}"
+        ]
+      },
+      "friendparty triggers .*; ok": {
+        "match": [
+          "{\"line\": \"friendparty triggers (x): wedding 1, baby 1, promotion 1; ok\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"friendparty triggers (x): wedding 0, baby 1, promotion 1; BAD\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "friendparty-save",
+    "bug": "The seven days without a call hold over a save and a load (docs/12382)",
+    "fix": "ts3fixes FriendParty.cs: friendparty (default on, EA bug fix), docs/12382",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (Repro-frp1223) and deletes it in the clean-up, also after a failure. Alone and last. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' at plant and check.",
+    "switches": [
+      "friendparty"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendPartyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "friendparty check: hooks 7 of 7; members True; hours True; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendparty": true
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "friendparty_force",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "friendparty save \\(plant\\): .*verdict: OK",
+        "note": "the pause is set for the played Sim and a townie"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-frp1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-frp1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-frp1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-frp1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10
+      },
+      {
+        "cmd": "friendparty_force",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "friendparty save \\(check\\): .*verdict: OK",
+        "note": "the pause is still there"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendparty": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "friendparty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-frp1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "friendparty check: hooks 7 of 7; members True; hours True; verdict: OK": {
+        "match": [
+          "{\"result\":\"friendparty check: hooks 7 of 7; members True; hours True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"friendparty check: hooks 0 of 2; members True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "friendparty save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"friendparty save (plant): hidden 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"friendparty save (plant): hidden 1; verdict: BAD\"}"
+        ]
+      },
+      "friendparty save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\":\"friendparty save (check): hidden 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"friendparty save (check): hidden 1; verdict: BAD\"}"
         ]
       }
     }
