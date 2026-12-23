@@ -1,0 +1,545 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.HobbiesSkills.Science;
+using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12327: promisedgains_force op setup|trigger|read|undo, sw = one of the 13 switches. The active Sim gets the
+    // real order (Definition.CreateInstance) and skill points or motives are read before and after. Five orders belong to university
+    // buildings: the building is made by its class and only EA's InRabbitHole runs, without the walk; no building = VOID, never a pass.
+    // Hourly gains are compared with the same Sim's idle rate, measured just before. undo puts everything back.
+    public static partial class Handlers
+    {
+        static void RegisterForcePromisedGains()
+        {
+            Dispatcher.Register("promisedgains_force", PgfRun);
+        }
+
+        static readonly string[] kPgfSwitch = { "selfiegains", "cheergains", "streettipgain", "candyfeeds", "whackwatchfun", "skeletonwatchfun",
+            "advisorgains", "gigglesfun", "blogphotoskill", "bioboostcost", "plasmacost", "salivacost", "furnituredirt" };
+        const int kPgfFirst = 117086;
+        const BindingFlags kPgfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const float kPgfWait = 90f;    // Sim minutes one step may take before the run is void (our number)
+        const float kPgfIdle = 10f;    // Sim minutes the idle rate, and the time after an order, is measured (our number)
+        const float kPgfWatch = 30f;   // Sim minutes of watching (our number)
+        static readonly List<GameObject> sPgfMade = new List<GameObject>();
+        static readonly List<Action0> sPgfUndo = new List<Action0>();
+        static int[] sPgfBase;
+        static int sPgfPart, sPgfRunNo;
+        static bool sPgfDone, sPgfGain, sPgfClean;  // the gain came; the control gave nothing
+        static string sPgfWhat, sPgfVoid;
+        static Sim sPgfSim;
+
+        delegate void Action0();
+        delegate bool PgfTest();
+        delegate bool PgfInside();
+        sealed class PgfVoid : Exception { public PgfVoid(string m) : base(m) { } }
+
+        static string PgfN(float v) { return v.ToString("0.0", CultureInfo.InvariantCulture); }
+
+        static object PgfRun(Args a)
+        {
+            RequireLive();
+            string sw = a.Str("sw", ""), op = a.Str("op", "read");
+            int part = Array.IndexOf(kPgfSwitch, sw);
+            if (part < 0) throw new McpException("promisedgains_force: sw = one of " + string.Join(" ", kPgfSwitch));
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { PgfPutBack(); r["undone"] = true; return r; }
+            if (op == "setup")
+            {
+                PgfPutBack();
+                Sim s = Sim.ActiveActor;
+                if (s == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || !s.IsHuman || s.SimDescription.ChildOrBelow) throw new McpException("the active Sim must be a human teen or older on a lot");
+                sPgfSim = s; sPgfPart = part;
+                s.InteractionQueue.CancelAllInteractions();
+                r["sim"] = s.SimDescription.SimDescriptionId.ToString();
+                return r;
+            }
+            if (op == "afterload")
+            {
+                // the session is the same, the world is new: nothing of the old one may be touched
+                sPgfRunNo++; sPgfUndo.Clear(); sPgfMade.Clear();
+                sPgfSim = Sim.ActiveActor; sPgfPart = part; sPgfBase = null; sPgfDone = false; sPgfVoid = null; sPgfWhat = null; sPgfAfterLoad = true;
+                if (sPgfSim == null) throw new McpException("no active Sim after the load");
+                r["orderStillThere"] = PgfCheers();
+                return r;
+            }
+            if (sPgfSim == null || part != sPgfPart) throw new McpException("promisedgains_force: run op setup for " + sw + " first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= kPgfFirst + 38) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
+            {
+                if (sPgfBase != null) throw new McpException("promisedgains_force: run op setup before the next trigger");
+                sPgfBase = (int[])c.Clone();
+                int run = sPgfRunNo;
+                Simulator.AddObject(new OneShotFunctionTask(delegate
+                {
+                    try { if (sPgfAfterLoad) PgfAfterLoad(run); else if (a.Str("until", "") == "running") PgfBeforeSave(run); else PgfDrive(run, part); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { if (run == sPgfRunNo) sPgfVoid = e is PgfVoid ? e.Message : e.ToString(); }
+                    if (run == sPgfRunNo) sPgfDone = true;
+                }));
+                r["started"] = true;
+                return r;
+            }
+            if (op != "read") throw new McpException("promisedgains_force: op setup|trigger|read|undo");
+            if (sPgfBase == null) throw new McpException("promisedgains_force: run op trigger before read");
+            r["done"] = sPgfDone;
+            if (!sPgfDone) return r;
+            int w = kPgfFirst + 3 * part;
+            int would = c[w] - sPgfBase[w], fixd = c[w + 1] - sPgfBase[w + 1], err = c[w + 2] - sPgfBase[w + 2];
+            string verdict = sPgfVoid != null ? "VOID" : err > 0 || !sPgfClean ? "UNEXPECTED" : sPgfAfterLoad ? "CONTROL" : !sPgfGain && would > 0 && fixd == 0 ? "BROKEN" : sPgfGain && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + (sPgfVoid != null ? "setup: " + sPgfVoid : sPgfWhat) + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            return r;
+        }
+
+        static void PgfDrive(int run, int part)
+        {
+            Sim s = sPgfSim;
+            PgfMinutes(run, 2f);
+            switch (part)
+            {
+                case 0: PgfSelfie(run); break;
+                case 1:
+                    PgfInfluence(SkillNames.InfluenceSocialite, 1);
+                    PgfPoints(run, SkillNames.InfluenceSocialite, 38f, delegate { return PgfOrder(typeof(Sim.PracticeSchoolCheer), s); });
+                    break;
+                case 2: PgfTip(run); break;
+                case 3: PgfAtOnce(run, CommodityKind.Hunger, 5f, delegate
+                    {
+                        GameObject o = PgfMake(typeof(Candy), "candy");
+                        PgfPlace(o, s.Position); o.AddToWorld();
+                        return PgfOrder(typeof(Candy).GetNestedType("EatCandy", kPgfAll), o);
+                    }); break;
+                case 4: PgfWatch(run, PgfMake(typeof(WhackASupernatural), "whack", "supernatural"), typeof(WhackASupernatural.Watch)); break;
+                case 5: PgfWatch(run, PgfMake(typeof(AnatomySkeleton), "skeleton"), typeof(AnatomySkeleton.WatchSkeleton)); break;
+                case 6: PgfHole(run, typeof(AdminstrationCenter), "TalkToAcademicAdvisor", CommodityKind.Social, 50f, 10f, "admin"); break;
+                case 7: PgfHole(run, typeof(CollegeOfScience), "DonateGiggles", CommodityKind.Fun, 100f, 10f, "science"); break;
+                case 8: PgfBlog(run); break;
+                case 9: PgfBoost(run); break;
+                case 10: PgfHole(run, typeof(CollegeOfScience), "DonatePlasma", CommodityKind.Energy, -25f, 20f, "science"); break;
+                case 11: PgfHole(run, typeof(CollegeOfScience), "DonateSaliva", CommodityKind.Hunger, -20f, 5f, "science"); break;
+                default: PgfHole(run, typeof(CollegeOfArts), "FindMakeShiftFurniture", CommodityKind.Hygiene, -20f, 10f, "arts", "collegeofart"); break;
+            }
+        }
+
+        // ---- small helpers -------------------------------------------------------------------------------------------------
+
+        static void PgfUntil(int run, string what, PgfTest there)
+        {
+            DateAndTime from = SimClock.CurrentTime();
+            while (!there())
+            {
+                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > kPgfWait) throw new PgfVoid("this did not happen: " + what);
+                Simulator.Sleep(0u);
+                if (run != sPgfRunNo) throw new PgfVoid("a newer run took over");
+            }
+        }
+
+        static float PgfMinutes(int run, float minutes)
+        {
+            DateAndTime from = SimClock.CurrentTime();
+            PgfUntil(run, "time goes on", delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, from) >= minutes; });
+            return SimClock.ElapsedTime(TimeUnit.Minutes, from);
+        }
+
+        static InteractionInstance PgfOrder(Type t, GameObject target)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kPgfAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionInstance i = d.CreateInstance(target, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (i == null || !sPgfSim.InteractionQueue.Add(i)) throw new PgfVoid("the order was not taken: " + t.Name);
+            return i;
+        }
+
+        static void PgfRuns(int run, InteractionInstance i)
+        {
+            PgfUntil(run, "the order starts: " + i.GetType().Name, delegate { return sPgfSim.CurrentInteraction == i || !sPgfSim.InteractionQueue.HasInteraction(i); });
+            if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the game dropped the order: " + i.GetType().Name);
+        }
+
+        static void PgfEnds(int run, InteractionInstance i)
+        {
+            PgfUntil(run, "the order ends: " + i.GetType().Name, delegate { return !sPgfSim.InteractionQueue.HasInteraction(i); });
+        }
+
+        static GameObject PgfMake(Type t, params string[] names)
+        {
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                if (p.ObjectInstanceName == null) continue;
+                bool hit = false;
+                foreach (string n in names) if (p.ObjectInstanceName.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0) hit = true;
+                if (!hit) continue;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
+                if (g != null && t.IsInstanceOfType(g)) { sPgfMade.Add(g); return g; }
+                if (g != null) g.Destroy();
+            }
+            throw new PgfVoid("no " + t.Name + " in the catalog (not testable here)");
+        }
+
+        static void PgfPlace(GameObject o, Vector3 near)
+        {
+            Vector3 pos, fwd;
+            World.FindGoodLocationParams fp = new World.FindGoodLocationParams(near);
+            if (!GlobalFunctions.FindGoodLocation(o, fp, out pos, out fwd)) throw new PgfVoid("no free place near the active Sim");
+            o.SetPosition(pos); o.SetForward(fwd);
+        }
+
+        static Skill PgfSkill(Sim s, SkillNames n)
+        {
+            Skill k = s.SkillManager.GetElement(n);
+            if (k != null) return k;
+            sPgfUndo.Add(delegate { if (!s.HasBeenDestroyed) s.SkillManager.RemoveElement(n); });
+            return s.SkillManager.AddElement(n);
+        }
+
+        static float PgfOf(SkillNames n) { Skill k = sPgfSim.SkillManager.GetElement(n); return k == null ? 0f : k.SkillPoints; }
+
+        static void PgfInfluence(SkillNames n, uint level)
+        {
+            Skill k = PgfSkill(sPgfSim, n);
+            FieldInfo f = typeof(InfluenceSkill).GetField("mCurrentUnlockLevel", kPgfAll);
+            uint was = (uint)f.GetValue(k);
+            if (was >= level) return;
+            f.SetValue(k, level);
+            sPgfUndo.Add(delegate { f.SetValue(k, was); });
+        }
+
+        delegate InteractionInstance PgfGive();
+
+        // Points at the end: one order to its end, then the same order called off after a Sim minute (control: nothing).
+        static void PgfPoints(int run, SkillNames n, float want, PgfGive give)
+        {
+            float p0 = PgfOf(n);
+            InteractionInstance i = give();
+            PgfRuns(run, i); PgfEnds(run, i);
+            float got = PgfOf(n) - p0;
+            PgfMinutes(run, 1f);
+            float p1 = PgfOf(n);
+            i = give();
+            PgfRuns(run, i);
+            PgfMinutes(run, 1f);
+            if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the second order was over before it could be called off");
+            sPgfSim.InteractionQueue.CancelInteraction(i, false);
+            PgfEnds(run, i);
+            float off = PgfOf(n) - p1;
+            sPgfGain = got >= want * 0.9f; sPgfClean = Math.Abs(off) < 0.5f && (sPgfGain || got < 0.5f);
+            sPgfWhat = "points at the end " + PgfN(got) + " (EA's tuning " + PgfN(want) + "), called off " + PgfN(off);
+        }
+
+        // ---- motives: 0 at the start, against the Sim's own idle rate --------------------------------------------------------
+
+        static float PgfDrift(int run, CommodityKind k)
+        {
+            sPgfSim.Motives.SetValue(k, 0f);
+            float t = PgfMinutes(run, kPgfIdle);
+            return sPgfSim.Motives.GetValue(k) / t;
+        }
+
+        static void PgfMotiveBack(CommodityKind k)
+        {
+            float was = sPgfSim.Motives.GetValue(k);
+            Sim s = sPgfSim;
+            sPgfUndo.Add(delegate { if (!s.HasBeenDestroyed) s.Motives.SetValue(k, was); });
+        }
+
+        // got = change of the motive by the order alone; after = the same ten minutes later (a gain that was left running shows here)
+        static void PgfMotive(int run, CommodityKind k, float got, float want, float idle, float minutes)
+        {
+            float after = PgfDrift(run, k) * kPgfIdle - idle * kPgfIdle;
+            sPgfGain = want > 0f ? got > want / 2f : got < want / 2f;
+            sPgfClean = Math.Abs(after) < 1f && (sPgfGain || Math.Abs(got) < Math.Abs(want) / 4f);
+            sPgfWhat = k + " by the order " + PgfN(got) + " in " + PgfN(minutes) + " min (EA's tuning " + PgfN(want) + "), still running afterwards " + PgfN(after);
+        }
+
+        static void PgfAtOnce(int run, CommodityKind k, float want, PgfGive give)
+        {
+            PgfMotiveBack(k);
+            float idle = PgfDrift(run, k);
+            sPgfSim.Motives.SetValue(k, 0f);
+            DateAndTime from = SimClock.CurrentTime();
+            InteractionInstance i = give();
+            PgfRuns(run, i); PgfEnds(run, i);
+            float t = SimClock.ElapsedTime(TimeUnit.Minutes, from);
+            PgfMotive(run, k, sPgfSim.Motives.GetValue(k) - idle * t, want, idle, t);
+        }
+
+        static void PgfHole(int run, Type building, string order, CommodityKind k, float perHour, float minutes, params string[] names)
+        {
+            GameObject o = PgfMake(building, names);
+            PgfMotiveBack(k);
+            float idle = PgfDrift(run, k);
+            Type t = building.GetNestedType(order, kPgfAll);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kPgfAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionInstance i = d.CreateInstance(o, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            PgfInside inside = (PgfInside)Delegate.CreateDelegate(typeof(PgfInside), i, t.GetMethod("InRabbitHole", kPgfAll | BindingFlags.DeclaredOnly)); // bind-ok
+            sPgfSim.ClearExitReasons();
+            sPgfSim.Motives.SetValue(k, 0f);
+            DateAndTime from = SimClock.CurrentTime();
+            float got, took;
+            try
+            {
+                inside();
+                took = SimClock.ElapsedTime(TimeUnit.Minutes, from);
+                got = sPgfSim.Motives.GetValue(k) - idle * took;
+            }
+            finally { i.Cleanup(); sPgfSim.ClearExitReasons(); }
+            if (took < minutes * 0.8f) throw new PgfVoid("EA's order ended after " + PgfN(took) + " of " + PgfN(minutes) + " min");
+            PgfMotive(run, k, got, perHour * took / 60f, idle, took);
+        }
+
+        static Sim PgfOther(bool otherFamily)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.SimDescription.IsRobot || s.SimDescription.IsMummy || s.SimDescription.IsAlien
+                    || s.Service != null || s.SimDescription.AssignedRole != null || s.IsSleeping || s.Household == null || s.Parent != null || s.RabbitHoleCurrent != null || !(s.Posture is Sim.StandingPosture)) continue;
+                if (otherFamily && s.Household == sPgfSim.Household) continue;
+                Vector3 was = s.Position;
+                Sim it = s;
+                sPgfUndo.Add(delegate { if (!it.HasBeenDestroyed) { it.InteractionQueue.CancelAllInteractions(); it.SetPosition(was); } });
+                it.InteractionQueue.CancelAllInteractions();
+                PgfPlace(it, sPgfSim.Position);
+                return it;
+            }
+            throw new PgfVoid("no standing adult townie");
+        }
+
+        static void PgfWatch(int run, GameObject o, Type order)
+        {
+            Sim owner = PgfOther(true);
+            PgfPlace(o, sPgfSim.Position); o.AddToWorld();
+            PgfMotiveBack(CommodityKind.Fun);
+            float idle = PgfDrift(run, CommodityKind.Fun);
+            FieldInfo id = o.GetType().GetField("mSimDescId", kPgfAll), who = o.GetType().GetField("mOwner", kPgfAll);
+            if (id == null || who == null) throw new PgfVoid("the owner fields are not there: " + o.GetType().Name);
+            owner.ClearExitReasons();
+            id.SetValue(o, owner.SimDescription.SimDescriptionId);
+            InteractionInstance i = PgfOrder(order, o);
+            PgfRuns(run, i);
+            Vector3 last = sPgfSim.Position;
+            // arrived: watching runs in a loop of a Sim minute, on the spot
+            for (int still = 0; still < 3; still++)
+            {
+                PgfMinutes(run, 1f);
+                if ((sPgfSim.Position - last).Length() > 0.05f) { still = -1; last = sPgfSim.Position; }
+                if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the watcher gave up on the way");
+            }
+            sPgfSim.Motives.SetValue(CommodityKind.Fun, 0f);
+            float t = PgfMinutes(run, kPgfWatch);
+            if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the watcher stopped before " + PgfN(kPgfWatch) + " min");
+            float got = sPgfSim.Motives.GetValue(CommodityKind.Fun) - idle * t;
+            who.SetValue(o, null); id.SetValue(o, 0uL);
+            PgfEnds(run, i);
+            PgfMotive(run, CommodityKind.Fun, got, 10f * t / 60f, idle, t);
+        }
+
+        // ---- the others --------------------------------------------------------------------------------------------------------
+
+        static PhoneSmart PgfPhone()
+        {
+            PhoneSmart p = sPgfSim.Inventory.Find<PhoneSmart>();
+            if (p != null) return p;
+            p = PgfMake(typeof(PhoneSmart), "phonesmart", "smartphone") as PhoneSmart;
+            if (!sPgfSim.Inventory.TryToAddTemporary(p) || !sPgfSim.Inventory.Contains(p)) throw new PgfVoid("the phone does not go into the pocket");
+            return p;
+        }
+
+        static void PgfSelfie(int run)
+        {
+            PhoneSmart p = PgfPhone();
+            PgfInfluence(SkillNames.InfluenceSocialite, 2);
+            PgfPoints(run, SkillNames.InfluenceSocialite, 50f, delegate { return PgfOrder(typeof(Phone.TakeSelfPhoto), p); });
+            foreach (Photograph f in PgfPhotos(p)) sPgfMade.Add(f);
+        }
+
+        static List<Photograph> PgfPhotos(PhoneSmart p)
+        {
+            List<Photograph> all = new List<Photograph>(sPgfSim.Inventory.FindAll<Photograph>(false));
+            if (p.HasInventory) all.AddRange(p.Inventory.FindAll<Photograph>(false));
+            return all;
+        }
+
+        // A real selfie, then the real post. Prints the Sim minutes of both: they decide how fast endless photos would be.
+        static float PgfPost(int run, PhoneSmart p, ref float minutes)
+        {
+            List<Photograph> before = PgfPhotos(p);
+            DateAndTime from = SimClock.CurrentTime();
+            Photograph fresh = null;
+            for (int n = 0; n < 4 && fresh == null; n++)
+            {
+                InteractionInstance i = PgfOrder(typeof(Phone.TakeSelfPhoto), p);
+                PgfRuns(run, i); PgfEnds(run, i);
+                foreach (Photograph f in PgfPhotos(p)) if (!before.Contains(f)) { fresh = f; sPgfMade.Add(f); }
+            }
+            if (fresh == null) throw new PgfVoid("the selfie order made no photo");
+            float p0 = PgfOf(SkillNames.SocialNetworking);
+            SocialNetworkingSkill k = (SocialNetworkingSkill)sPgfSim.SkillManager.GetElement(SkillNames.SocialNetworking);
+            InteractionInstance post = PgfOrder(typeof(Photograph).GetNestedType("AddPhotoToBlog", kPgfAll), fresh);
+            PgfRuns(run, post); PgfEnds(run, post);
+            if (!k.PhotoAlreadyUploaded(fresh.ObjectId)) throw new PgfVoid("the photo is not on the blog");
+            minutes = SimClock.ElapsedTime(TimeUnit.Minutes, from);
+            return PgfOf(SkillNames.SocialNetworking) - p0;
+        }
+
+        static void PgfBlog(int run)
+        {
+            PhoneSmart p = PgfPhone();
+            PgfInfluence(SkillNames.InfluenceSocialite, 2);
+            Skill k = PgfSkill(sPgfSim, SkillNames.SocialNetworking);
+            FieldInfo type = typeof(SocialNetworkingSkill).GetField("mCurrentBlogType", kPgfAll);
+            object was = type.GetValue(k);
+            List<Sims3.UI.BlogPhotoInfo> list = ((SocialNetworkingSkill)k).GetPhotosForBlog();
+            List<Sims3.UI.BlogPhotoInfo> kept = new List<Sims3.UI.BlogPhotoInfo>(list);
+            sPgfUndo.Add(delegate { type.SetValue(k, was); list.Clear(); list.AddRange(kept); });
+            if (Convert.ToInt32(was) == 0) type.SetValue(k, Enum.ToObject(type.FieldType, 1));
+            // a new day first: an earlier arm or the player may have posted today; and before noon, so that both photos fall on one day
+            PgfNextMorning(run);
+            float m = 0f, m2 = 0f, m3 = 0f;
+            int day = SimClock.ElapsedCalendarDays();
+            float a = PgfPost(run, p, ref m), b = PgfPost(run, p, ref m2);
+            if (SimClock.ElapsedCalendarDays() != day) throw new PgfVoid("midnight passed between the two photos");
+            PgfNextMorning(run);
+            float c = PgfPost(run, p, ref m3);
+            sPgfGain = a >= 378f && c >= 378f; sPgfClean = Math.Abs(b) < 0.5f && (sPgfGain || a < 0.5f && c < 0.5f);
+            sPgfWhat = "first photo of the day " + PgfN(a) + " (EA's tuning 420.0), second photo that day " + PgfN(b) + ", next day " + PgfN(c) + "; selfie and post took " + PgfN(m) + " min";
+        }
+
+        static void PgfNextMorning(int run)
+        {
+            int day = SimClock.ElapsedCalendarDays(), n = 0;
+            while ((SimClock.ElapsedCalendarDays() == day || SimClock.Hours24 != 9) && n++ < 48) SimClock.AddOneHour();
+            if (SimClock.ElapsedCalendarDays() == day) throw new PgfVoid("the clock did not go to the next day");
+            PgfMinutes(run, 2f);
+        }
+
+        static void PgfTip(int run)
+        {
+            Sim me = sPgfSim, painter = PgfOther(true);
+            if (painter.Household == me.Household) throw new PgfVoid("the painter lives with the giver");
+            PgfSkill(painter, SkillNames.StreetArt);
+            GraffitiSurface g = PgfMake(typeof(GraffitiSurface), "graffiti", "mural", "streetart") as GraffitiSurface;
+            GameObject jar = GlobalFunctions.CreateObject("TipJar", me.Position, me.Level, me.ForwardVector) as GameObject;
+            if (jar == null) throw new PgfVoid("no tip jar");
+            sPgfMade.Add(jar);
+            PgfPlace(jar, me.Position);
+            g.SetPosition(jar.Position); g.AddToWorld();
+            typeof(GraffitiSurface).GetField("mPainter", kPgfAll).SetValue(g, painter);
+            typeof(GraffitiSurface).GetField("mPainterSkillLevel", kPgfAll).SetValue(g, 4);
+            typeof(GraffitiSurface).GetField("mTipJar", kPgfAll).SetValue(g, jar);
+            g.AddToUseList(painter);
+            sPgfUndo.Add(delegate { if (!g.HasBeenDestroyed) g.RemoveFromUseList(painter); });
+            int mine = me.FamilyFunds, his = painter.FamilyFunds;
+            sPgfUndo.Add(delegate { me.Household.SetFamilyFunds(mine); painter.Household.SetFamilyFunds(his); });
+            Type t = typeof(GraffitiSurface).GetNestedType("Tip", kPgfAll);
+            // control first: a giver without money pays nothing and gets nothing
+            me.Household.SetFamilyFunds(0);
+            float p0 = PgfOf(SkillNames.InfluenceRebel);
+            bool had = me.SkillManager.GetElement(SkillNames.InfluenceRebel) != null;
+            if (!had) sPgfUndo.Add(delegate { me.SkillManager.RemoveElement(SkillNames.InfluenceRebel); });
+            InteractionInstance i = PgfOrder(t, g);
+            PgfRuns(run, i); PgfEnds(run, i);
+            float poor = PgfOf(SkillNames.InfluenceRebel) - p0;
+            me.Household.SetFamilyFunds(5000);
+            p0 = PgfOf(SkillNames.InfluenceRebel);
+            i = PgfOrder(t, g);
+            PgfRuns(run, i); PgfEnds(run, i);
+            int paid = 5000 - me.FamilyFunds;
+            float got = PgfOf(SkillNames.InfluenceRebel) - p0;
+            if (paid <= 0) throw new PgfVoid("the tip was not paid");
+            sPgfGain = got >= 36f; sPgfClean = Math.Abs(poor) < 0.5f && (sPgfGain || got < 0.5f);
+            sPgfWhat = "points for a paid tip " + PgfN(got) + " (EA's tuning 40.0), giver without money " + PgfN(poor);
+        }
+
+        static void PgfBoost(int run)
+        {
+            Sim me = sPgfSim;
+            FieldInfo dna = typeof(SimDescription).GetField("mAlienDNAPercentage", kPgfAll);
+            if (dna == null) throw new PgfVoid("no alien field");
+            object was = dna.GetValue(me.SimDescription);
+            bool alien = me.SimDescription.IsAlien;
+            if (!alien)
+            {
+                dna.SetValue(me.SimDescription, 1f);
+                me.Motives.CreateMotive(CommodityKind.AlienBrainPower);
+                sPgfUndo.Add(delegate { dna.SetValue(me.SimDescription, was); me.Motives.RemoveMotive(CommodityKind.AlienBrainPower); });
+            }
+            if (!me.SimDescription.IsAlienEvolved) throw new PgfVoid("the active Sim cannot be made an alien (Seasons missing, or too young)");
+            Sim other = PgfOther(false);
+            sPgfUndo.Add(delegate
+            {
+                me.BuffManager.RemoveElement(BuffNames.BioBoostAnother); me.BuffManager.RemoveElement(BuffNames.BioDrainAnother);
+                if (!other.HasBeenDestroyed) { other.BuffManager.RemoveElement(BuffNames.BeingBioBoosted); other.BuffManager.RemoveElement(BuffNames.BeingBioDrained); }
+            });
+            PgfAtOnce(run, CommodityKind.AlienBrainPower, -25f, delegate { return PgfOrder(typeof(AlienUtils.BioBoost), other); });
+        }
+
+        // ---- save test: the school cheer is saved in the middle, with our frame on the Sim's stack -----------------------------
+
+        static bool sPgfAfterLoad;
+        static float sPgfIdleSaved, sPgfPointsSaved;
+
+        static bool PgfCheers()
+        {
+            foreach (InteractionInstance i in sPgfSim.InteractionQueue.InteractionList) if (i is Sim.PracticeSchoolCheer) return true;
+            return false;
+        }
+
+        static void PgfBeforeSave(int run)
+        {
+            PgfMinutes(run, 2f);
+            PgfInfluence(SkillNames.InfluenceSocialite, 1);
+            sPgfIdleSaved = PgfDrift(run, CommodityKind.Fun);
+            sPgfPointsSaved = PgfOf(SkillNames.InfluenceSocialite);
+            InteractionInstance i = PgfOrder(typeof(Sim.PracticeSchoolCheer), sPgfSim);
+            PgfRuns(run, i);
+            FieldInfo f = typeof(InteractionInstance).GetField("mActiveCommodityUpdates", kPgfAll);
+            PgfUntil(run, "the gains run", delegate { return ((List<CommodityKind>)f.GetValue(i)).Count > 0 || !sPgfSim.InteractionQueue.HasInteraction(i); });
+            if (!sPgfSim.InteractionQueue.HasInteraction(i)) throw new PgfVoid("the order was over before the save");
+            sPgfWhat = "the gains run"; sPgfClean = true;
+        }
+
+        // Kept or dropped by the game: both are fine. Not fine: the points twice, or fun that goes on after the order.
+        static void PgfAfterLoad(int run)
+        {
+            bool kept = PgfCheers();
+            PgfUntil(run, "the cheer ends", delegate { return !PgfCheers(); });
+            float got = PgfOf(SkillNames.InfluenceSocialite) - sPgfPointsSaved;
+            float after = (PgfDrift(run, CommodityKind.Fun) - sPgfIdleSaved) * kPgfIdle;
+            sPgfClean = (Math.Abs(got) < 0.5f || Math.Abs(got - 38f) < 4f) && Math.Abs(after) < 1f;
+            sPgfWhat = "after the load: order still there " + kept + ", points " + PgfN(got) + " (0 or 38), fun still running " + PgfN(after);
+        }
+
+        static void PgfPutBack()
+        {
+            sPgfAfterLoad = false;
+            sPgfRunNo++;
+            if (sPgfSim != null && !sPgfSim.HasBeenDestroyed) sPgfSim.InteractionQueue.CancelAllInteractions();
+            for (int n = sPgfUndo.Count - 1; n >= 0; n--) { try { sPgfUndo[n](); } catch (ResetException) { throw; } catch (Exception) { } }
+            sPgfUndo.Clear();
+            foreach (GameObject g in sPgfMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sPgfMade.Clear();
+            sPgfSim = null; sPgfBase = null; sPgfWhat = null; sPgfVoid = null;
+            sPgfDone = false; sPgfGain = false; sPgfClean = false;
+        }
+    }
+}

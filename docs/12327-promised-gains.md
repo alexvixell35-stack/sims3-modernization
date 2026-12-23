@@ -1,6 +1,6 @@
 # 12327 Orders whose shipped gains never arrive (ts3fixes, 13 switches)
 
-Status: built 2026-12-23 from EA's code and the shipped tuning, not yet run in game. No tuning value changes and no number of ours.
+Status: built 2026-12-23 from EA's code and the shipped tuning, not yet run in game. No tuning value changes. One limit of our own: the blog points come once a game day (see Blog).
 Code: `mods/ts3fixes/src/PromisedGains.cs`. Counters are would / fixed / errors, three slots a switch.
 
 ## Cause
@@ -21,7 +21,7 @@ the kind "at once" also need the end call to say that the order succeeded. These
 | `skeletonwatchfun` | 117101-117103 | ON | watch somebody at the anatomy skeleton | fun 10, social 5 an hour | the same for each hour watched |
 | `advisorgains` | 117104-117106 | ON | talk to the academic advisor (10 min) | social 50, fun 10 an hour | social 8.3, fun 1.7 |
 | `gigglesfun` | 117107-117109 | ON | donate giggles (10 min) | fun 100 an hour | fun 16.7 |
-| `blogphotoskill` | 117110-117112 | ON | add a photo to the blog | 420 Social Networking points | 420 for each new photo |
+| `blogphotoskill` | 117110-117112 | ON | add a photo to the blog | 420 Social Networking points | 420 for the first new photo of a game day |
 | `bioboostcost` | 117113-117115 | OFF | alien bio boost and bio drain | brain power -25 | -25 each time; from -75 down EA greys the power out |
 | `plasmacost` | 117116-117118 | OFF | donate plasma (20 min) | energy -25 an hour | -8.3 |
 | `salivacost` | 117119-117121 | OFF | donate saliva (5 min) | hunger -20 an hour | -1.7 |
@@ -45,13 +45,46 @@ One helper (`PrgBegin`, `PrgEnd`) calls EA's two methods around EA's unchanged c
 - Tip: EA calls the painter's `StreetArtSkill.MoneyEarned` only when the money is really paid, in the task of the giver. A giver without
   money, or a painter who has left, gives no points. `GraffitiSurface.Tip.Run` is not swapped.
 - Blog: EA greys out a photo that is on the blog already. Points are given only when EA's own photo list has neither this object nor
-  this picture before the order, and has it after. The list is emptied when the Sim sells the blog: then the same photo counts again,
-  once a sale. New selfies can be made and posted without a limit, by EA's design.
+  this picture before the order, and has it after.
+- **Once a game day is our own limit, not EA's.** Only the first new photo a Sim posts on a calendar day gives the 420 points; posting
+  itself stays as it is. The day is kept in memory, per Sim, and forgotten at every load: nothing goes into the save, and a load allows
+  at most one more. A post that is called off doesn't use up the day. With the switch off the "would" counter counts every new photo.
+
+### Why a limit (shipped tuning)
+
+| Order | Social Networking points | How often |
+|---|---|---|
+| Browse the Web | 600 an hour | without limit |
+| Stream Video | 400 an hour | without limit |
+| Ask Followers for Help with School / for More Donations | 420 at once | again after 480 Sim minutes |
+| write a blog post | 250 (`kSkillGainForPostingBlogs`) | without a wait; each post can bring the "blogged out" moodlet |
+| a text message | 100 at once | without limit |
+| **add a photo to the blog** | **420 at once** | EA sets no wait |
+
+Level 1 needs 600 points. The skill's row has no other values; if the table's first row fills them, as we read it, level 2 needs 1350
+more, level 3 2400, level 5 5700 and level 10 27000. One selfie and one post beat Browse the Web when both together take less than 42 Sim
+minutes. Each is a few animations, so endless photos would be the fastest way by far; the real time is not measured yet, the forced repro
+prints it. EA lets its other 420-point orders be used once in 8 hours, so a photo a day is on the strict side.
 
 ## Known limits
 
 - A selfie, a tip or a photo post that is called off in its last animation is done, but gives no end gain.
+- A Sim who tips, also a townie on his own, gets the Rebel influence skill if he didn't have it: EA's begin adds it.
 - The influence of the selfie also comes for a failed (blinded) photo, as in EA's selfie with another Sim.
+
+## Saves
+
+Our frame stands on the Sim's stack while one of these orders runs, and for the watch orders on every walk through
+`Sim.RouteToObjectRadius` (one call deep, the hook does nothing for other targets). A save made then holds it; `SavedStacks.cs` points it
+back at EA's code at the load. That needs the save test `cheergains-saveload` in the game before a merge.
+
+## Repros
+
+`<switch>-force` for all 13 (agent command `promisedgains_force`), one queue `force-promisedgains-1223`; the save test alone in
+`promisedgains-saveload-1223`. Motives start at 0 and are compared with the same Sim's idle rate over 10 Sim minutes (our number).
+Controls: selfie and cheer called off after a minute, a giver without money, a second photo on the same day and one the next day, and ten
+minutes after the order for every motive (nothing may go on). The five orders of university buildings run only EA's `InRabbitHole`, on a
+building made from the catalog, without the walk. When an object can't be made the verdict is VOID: no result. Nothing has run yet.
 
 ## Looked at and dropped
 

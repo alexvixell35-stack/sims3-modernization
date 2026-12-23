@@ -12,6 +12,7 @@ using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.HobbiesSkills.Science;
 using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
@@ -53,6 +54,8 @@ namespace Ts3Fixes
             PrgPatch(typeof(CollegeOfScience), "DonateSaliva", "InRabbitHole", typeof(PrgSalivaHook));
             PrgPatch(typeof(CollegeOfArts), "FindMakeShiftFurniture", "InRabbitHole", typeof(PrgFurnitureHook));
             PrgPatch(typeof(Photograph), "AddPhotoToBlog", "Run", typeof(PrgBlogHook));
+            World.OnWorldLoadFinishedEventHandler -= PrgWorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += PrgWorldLoaded;
             Patch(typeof(AlienUtils.BioBoost), "Run", Type.EmptyTypes, typeof(PrgBoostHook), "RunHook", "RunOrig");
         }
 
@@ -87,16 +90,20 @@ namespace Ts3Fixes
             return false;
         }
 
-        static void PrgEnd(object order, int n, bool begun, bool done)
+        // True when the end gain was given.
+        static bool PrgEnd(object order, int n, bool begun, bool done)
         {
-            if (!begun) return;
+            if (!begun) return false;
             try
             {
                 InteractionInstance i = (InteractionInstance)order;
-                i.EndCommodityUpdates(PrgEarned(done, i.InstanceActor.HasExitReason(ExitReason.Canceled)));
+                bool earned = PrgEarned(done, i.InstanceActor.HasExitReason(ExitReason.Canceled));
+                i.EndCommodityUpdates(earned);
+                return earned;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kPrgFirst + 3 * n + 2]++; }
+            return false;
         }
 
         // ---- orders that do not walk, or only have an end gain: around EA's whole run ------------------------------------------
@@ -205,14 +212,31 @@ namespace Ts3Fixes
         }
 
         // ---- photo on the blog: EA's own list of the blog's photos says whether this one is new -----------------------------------
+        // ONE PHOTO A GAME DAY IS A LIMIT OF OUR OWN, not EA's: without it selfie, post, selfie, post is the fastest way up in the
+        // skill by far (docs/12327: EA's two other orders that give 420 can be used once in 8 hours). Only the points are limited; EA's
+        // posting is not. The day is kept in memory only and forgotten at every load: a load allows at most one more.
+        static readonly Dictionary<ulong, int> sPrgBlogDay = new Dictionary<ulong, int>();  // Sim description id > calendar day
+
+        static void PrgWorldLoaded(object sender, EventArgs e) { sPrgBlogDay.Clear(); }
+
+        // Pure rule: the day of the last gain (-1 = none) against today.
+        internal static bool PrgDayOpen(int last, int today) { return last != today; }
+
+        static bool PrgBlogOpen(object order)
+        {
+            Sim a = ((InteractionInstance)order).InstanceActor;
+            int day;
+            if (a == null || a.SimDescription == null) return false;
+            return PrgDayOpen(sPrgBlogDay.TryGetValue(a.SimDescription.SimDescriptionId, out day) ? day : -1, SimClock.ElapsedCalendarDays());
+        }
 
         public class PrgBlogHook
         {
             public bool RunHook()
             {
-                bool fresh = !PrgOnBlog(this);
+                bool fresh = PrgBlogOpen(this) && !PrgOnBlog(this);
                 bool b = fresh && PrgBegin(this, kPrgBlog), ok = RunOrig();
-                PrgEnd(this, kPrgBlog, b, ok && PrgOnBlog(this));
+                if (PrgEnd(this, kPrgBlog, b, ok && PrgOnBlog(this))) sPrgBlogDay[((InteractionInstance)(object)this).InstanceActor.SimDescription.SimDescriptionId] = SimClock.ElapsedCalendarDays();
                 return ok;
             }
             public bool RunOrig() { return false; }

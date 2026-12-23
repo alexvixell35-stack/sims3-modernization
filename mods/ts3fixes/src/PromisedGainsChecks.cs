@@ -33,7 +33,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = PrgEarned(true, false) && !PrgEarned(true, true) && !PrgEarned(false, false);
+            bool rows = PrgEarned(true, false) && !PrgEarned(true, true) && !PrgEarned(false, false)
+                && PrgDayOpen(-1, 0) && !PrgDayOpen(3, 3) && PrgDayOpen(3, 4);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

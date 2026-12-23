@@ -270679,6 +270679,3347 @@
     ]
   },
   {
+    "id": "selfiegains-force",
+    "bug": "a selfie alone gives no fun and no Socialite influence, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: selfiegains (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a selfie alone gives no fun and no Socialite influence. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117086 up). on: 'verdict: FIXED' (fixed 117087 up). errors 117088 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "selfiegains"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfiegains": false
+        },
+        "mustMatch": "\"selfiegains\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "selfiegains"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "selfiegains"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "selfiegains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "selfiegains"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfiegainsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "selfiegains"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfiegains": true
+        },
+        "mustMatch": "\"selfiegains\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "selfiegains"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "selfiegains"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "selfiegains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "selfiegains"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SelfiegainsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "selfiegains"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfiegains": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "selfiegains"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"selfiegains\":false": {
+        "match": [
+          "{\"selfiegains\":false}"
+        ],
+        "noMatch": [
+          "{\"selfiegains\":true}"
+        ]
+      },
+      "\"selfiegains\":true": {
+        "match": [
+          "{\"selfiegains\":true}"
+        ],
+        "noMatch": [
+          "{\"selfiegains\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "selfiegains force (switch off): points at the end 0.0 (EA's tuning 50.0), called off 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "selfiegains force (switch on): points at the end 50.0 (EA's tuning 50.0), called off 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "selfiegains force (switch on): points at the end 0.0 (EA's tuning 50.0), called off 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "selfiegains force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "selfiegains force (switch on): points at the end 50.0 (EA's tuning 50.0), called off 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "selfiegains force (switch off): points at the end 0.0 (EA's tuning 50.0), called off 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "selfiegains force (switch on): points at the end 0.0 (EA's tuning 50.0), called off 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "selfiegains force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "selfiegains result (switch off): would 117086=1, fixed 117087=0, errors 117088=0"
+        ],
+        "noMatch": [
+          "selfiegains result (switch off): would 117086=0, fixed 117087=0, errors 117088=0",
+          "selfiegains result (switch on): would 117086=1, fixed 117087=1, errors 117088=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "selfiegains result (switch on): would 117086=0, fixed 117087=1, errors 117088=0"
+        ],
+        "noMatch": [
+          "selfiegains result (switch on): would 117086=0, fixed 117087=0, errors 117088=0",
+          "selfiegains result (switch on): would 117086=0, fixed 117087=1, errors 117088=2",
+          "selfiegains result (switch off): would 117086=1, fixed 117087=0, errors 117088=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cheergains-force",
+    "bug": "practising the school cheer gives no fun and no Socialite influence, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: cheergains (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: practising the school cheer gives no fun and no Socialite influence. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117089 up). on: 'verdict: FIXED' (fixed 117090 up). errors 117091 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "cheergains"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheergains": false
+        },
+        "mustMatch": "\"cheergains\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "cheergains"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "cheergains"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "cheergains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "cheergains"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheergainsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "cheergains"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheergains": true
+        },
+        "mustMatch": "\"cheergains\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "cheergains"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "cheergains"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "cheergains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "cheergains"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CheergainsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "cheergains"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cheergains": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "cheergains"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"cheergains\":false": {
+        "match": [
+          "{\"cheergains\":false}"
+        ],
+        "noMatch": [
+          "{\"cheergains\":true}"
+        ]
+      },
+      "\"cheergains\":true": {
+        "match": [
+          "{\"cheergains\":true}"
+        ],
+        "noMatch": [
+          "{\"cheergains\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "cheergains force (switch off): points at the end 0.0 (EA's tuning 38.0), called off 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "cheergains force (switch on): points at the end 38.0 (EA's tuning 38.0), called off 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "cheergains force (switch on): points at the end 0.0 (EA's tuning 38.0), called off 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "cheergains force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "cheergains force (switch on): points at the end 38.0 (EA's tuning 38.0), called off 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "cheergains force (switch off): points at the end 0.0 (EA's tuning 38.0), called off 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "cheergains force (switch on): points at the end 0.0 (EA's tuning 38.0), called off 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "cheergains force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cheergains result (switch off): would 117089=1, fixed 117090=0, errors 117091=0"
+        ],
+        "noMatch": [
+          "cheergains result (switch off): would 117089=0, fixed 117090=0, errors 117091=0",
+          "cheergains result (switch on): would 117089=1, fixed 117090=1, errors 117091=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cheergains result (switch on): would 117089=0, fixed 117090=1, errors 117091=0"
+        ],
+        "noMatch": [
+          "cheergains result (switch on): would 117089=0, fixed 117090=0, errors 117091=0",
+          "cheergains result (switch on): would 117089=0, fixed 117090=1, errors 117091=2",
+          "cheergains result (switch off): would 117089=1, fixed 117090=0, errors 117091=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "streettipgain-force",
+    "bug": "a paid tip for a street artist gives no Rebel influence, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: streettipgain (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a paid tip for a street artist gives no Rebel influence. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117092 up). on: 'verdict: FIXED' (fixed 117093 up). errors 117094 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "streettipgain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streettipgain": false
+        },
+        "mustMatch": "\"streettipgain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "streettipgain"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "streettipgain"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "streettipgain"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "streettipgain"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreettipgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "streettipgain"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streettipgain": true
+        },
+        "mustMatch": "\"streettipgain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "streettipgain"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "streettipgain"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "streettipgain"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "streettipgain"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreettipgainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "streettipgain"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "streettipgain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "streettipgain"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"streettipgain\":false": {
+        "match": [
+          "{\"streettipgain\":false}"
+        ],
+        "noMatch": [
+          "{\"streettipgain\":true}"
+        ]
+      },
+      "\"streettipgain\":true": {
+        "match": [
+          "{\"streettipgain\":true}"
+        ],
+        "noMatch": [
+          "{\"streettipgain\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "streettipgain force (switch off): points for a paid tip 0.0 (EA's tuning 40.0), giver without money 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "streettipgain force (switch on): points for a paid tip 40.0 (EA's tuning 40.0), giver without money 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "streettipgain force (switch on): points for a paid tip 0.0 (EA's tuning 40.0), giver without money 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "streettipgain force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "streettipgain force (switch on): points for a paid tip 40.0 (EA's tuning 40.0), giver without money 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "streettipgain force (switch off): points for a paid tip 0.0 (EA's tuning 40.0), giver without money 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "streettipgain force (switch on): points for a paid tip 0.0 (EA's tuning 40.0), giver without money 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "streettipgain force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "streettipgain result (switch off): would 117092=1, fixed 117093=0, errors 117094=0"
+        ],
+        "noMatch": [
+          "streettipgain result (switch off): would 117092=0, fixed 117093=0, errors 117094=0",
+          "streettipgain result (switch on): would 117092=1, fixed 117093=1, errors 117094=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "streettipgain result (switch on): would 117092=0, fixed 117093=1, errors 117094=0"
+        ],
+        "noMatch": [
+          "streettipgain result (switch on): would 117092=0, fixed 117093=0, errors 117094=0",
+          "streettipgain result (switch on): would 117092=0, fixed 117093=1, errors 117094=2",
+          "streettipgain result (switch off): would 117092=1, fixed 117093=0, errors 117094=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "candyfeeds-force",
+    "bug": "candy does not feed, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: candyfeeds (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: candy does not feed. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117095 up). on: 'verdict: FIXED' (fixed 117096 up). errors 117097 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "candyfeeds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "candyfeeds": false
+        },
+        "mustMatch": "\"candyfeeds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "candyfeeds"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "candyfeeds"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "candyfeeds"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "candyfeeds"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CandyfeedsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "candyfeeds"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "candyfeeds": true
+        },
+        "mustMatch": "\"candyfeeds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "candyfeeds"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "candyfeeds"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "candyfeeds"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "candyfeeds"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CandyfeedsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "candyfeeds"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "candyfeeds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "candyfeeds"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"candyfeeds\":false": {
+        "match": [
+          "{\"candyfeeds\":false}"
+        ],
+        "noMatch": [
+          "{\"candyfeeds\":true}"
+        ]
+      },
+      "\"candyfeeds\":true": {
+        "match": [
+          "{\"candyfeeds\":true}"
+        ],
+        "noMatch": [
+          "{\"candyfeeds\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "candyfeeds force (switch off): Hunger by the order 0.0 in 3.0 min (EA's tuning 5.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "candyfeeds force (switch on): Hunger by the order 5.0 in 3.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "candyfeeds force (switch on): Hunger by the order 0.0 in 3.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "candyfeeds force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "candyfeeds force (switch on): Hunger by the order 5.0 in 3.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "candyfeeds force (switch off): Hunger by the order 0.0 in 3.0 min (EA's tuning 5.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "candyfeeds force (switch on): Hunger by the order 0.0 in 3.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "candyfeeds force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "candyfeeds result (switch off): would 117095=1, fixed 117096=0, errors 117097=0"
+        ],
+        "noMatch": [
+          "candyfeeds result (switch off): would 117095=0, fixed 117096=0, errors 117097=0",
+          "candyfeeds result (switch on): would 117095=1, fixed 117096=1, errors 117097=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "candyfeeds result (switch on): would 117095=0, fixed 117096=1, errors 117097=0"
+        ],
+        "noMatch": [
+          "candyfeeds result (switch on): would 117095=0, fixed 117096=0, errors 117097=0",
+          "candyfeeds result (switch on): would 117095=0, fixed 117096=1, errors 117097=2",
+          "candyfeeds result (switch off): would 117095=1, fixed 117096=0, errors 117097=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "whackwatchfun-force",
+    "bug": "watching Whack-a-Supernatural gives no fun, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: whackwatchfun (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: watching Whack-a-Supernatural gives no fun. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117098 up). on: 'verdict: FIXED' (fixed 117099 up). errors 117100 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "whackwatchfun"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchfun": false
+        },
+        "mustMatch": "\"whackwatchfun\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "whackwatchfun"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "whackwatchfun"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "whackwatchfun"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "whackwatchfun"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackwatchfunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "whackwatchfun"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchfun": true
+        },
+        "mustMatch": "\"whackwatchfun\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "whackwatchfun"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "whackwatchfun"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "whackwatchfun"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "whackwatchfun"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WhackwatchfunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "whackwatchfun"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "whackwatchfun": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "whackwatchfun"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"whackwatchfun\":false": {
+        "match": [
+          "{\"whackwatchfun\":false}"
+        ],
+        "noMatch": [
+          "{\"whackwatchfun\":true}"
+        ]
+      },
+      "\"whackwatchfun\":true": {
+        "match": [
+          "{\"whackwatchfun\":true}"
+        ],
+        "noMatch": [
+          "{\"whackwatchfun\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "whackwatchfun force (switch off): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "whackwatchfun force (switch on): Fun by the order 5.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "whackwatchfun force (switch on): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "whackwatchfun force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "whackwatchfun force (switch on): Fun by the order 5.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "whackwatchfun force (switch off): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "whackwatchfun force (switch on): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "whackwatchfun force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "whackwatchfun result (switch off): would 117098=1, fixed 117099=0, errors 117100=0"
+        ],
+        "noMatch": [
+          "whackwatchfun result (switch off): would 117098=0, fixed 117099=0, errors 117100=0",
+          "whackwatchfun result (switch on): would 117098=1, fixed 117099=1, errors 117100=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "whackwatchfun result (switch on): would 117098=0, fixed 117099=1, errors 117100=0"
+        ],
+        "noMatch": [
+          "whackwatchfun result (switch on): would 117098=0, fixed 117099=0, errors 117100=0",
+          "whackwatchfun result (switch on): would 117098=0, fixed 117099=1, errors 117100=2",
+          "whackwatchfun result (switch off): would 117098=1, fixed 117099=0, errors 117100=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skeletonwatchfun-force",
+    "bug": "watching somebody at the anatomy skeleton gives no fun, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: skeletonwatchfun (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: watching somebody at the anatomy skeleton gives no fun. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117101 up). on: 'verdict: FIXED' (fixed 117102 up). errors 117103 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "skeletonwatchfun"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletonwatchfun": false
+        },
+        "mustMatch": "\"skeletonwatchfun\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "skeletonwatchfun"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "skeletonwatchfun"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "skeletonwatchfun"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "skeletonwatchfun"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkeletonwatchfunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "skeletonwatchfun"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletonwatchfun": true
+        },
+        "mustMatch": "\"skeletonwatchfun\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "skeletonwatchfun"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "skeletonwatchfun"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "skeletonwatchfun"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "skeletonwatchfun"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkeletonwatchfunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "skeletonwatchfun"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletonwatchfun": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "skeletonwatchfun"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"skeletonwatchfun\":false": {
+        "match": [
+          "{\"skeletonwatchfun\":false}"
+        ],
+        "noMatch": [
+          "{\"skeletonwatchfun\":true}"
+        ]
+      },
+      "\"skeletonwatchfun\":true": {
+        "match": [
+          "{\"skeletonwatchfun\":true}"
+        ],
+        "noMatch": [
+          "{\"skeletonwatchfun\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "skeletonwatchfun force (switch off): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "skeletonwatchfun force (switch on): Fun by the order 5.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "skeletonwatchfun force (switch on): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonwatchfun force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "skeletonwatchfun force (switch on): Fun by the order 5.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "skeletonwatchfun force (switch off): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "skeletonwatchfun force (switch on): Fun by the order 0.0 in 30.0 min (EA's tuning 5.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonwatchfun force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skeletonwatchfun result (switch off): would 117101=1, fixed 117102=0, errors 117103=0"
+        ],
+        "noMatch": [
+          "skeletonwatchfun result (switch off): would 117101=0, fixed 117102=0, errors 117103=0",
+          "skeletonwatchfun result (switch on): would 117101=1, fixed 117102=1, errors 117103=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skeletonwatchfun result (switch on): would 117101=0, fixed 117102=1, errors 117103=0"
+        ],
+        "noMatch": [
+          "skeletonwatchfun result (switch on): would 117101=0, fixed 117102=0, errors 117103=0",
+          "skeletonwatchfun result (switch on): would 117101=0, fixed 117102=1, errors 117103=2",
+          "skeletonwatchfun result (switch off): would 117101=1, fixed 117102=0, errors 117103=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "advisorgains-force",
+    "bug": "the talk with the academic advisor gives no social and no fun, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: advisorgains (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the talk with the academic advisor gives no social and no fun. Needs University Life: the building is made by its class, only EA's InRabbitHole runs, without the walk; no building = VOID. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117104 up). on: 'verdict: FIXED' (fixed 117105 up). errors 117106 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "advisorgains"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "advisorgains": false
+        },
+        "mustMatch": "\"advisorgains\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "advisorgains"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "advisorgains"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "advisorgains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "advisorgains"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdvisorgainsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "advisorgains"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "advisorgains": true
+        },
+        "mustMatch": "\"advisorgains\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "advisorgains"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "advisorgains"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "advisorgains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "advisorgains"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AdvisorgainsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "advisorgains"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "advisorgains": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "advisorgains"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"advisorgains\":false": {
+        "match": [
+          "{\"advisorgains\":false}"
+        ],
+        "noMatch": [
+          "{\"advisorgains\":true}"
+        ]
+      },
+      "\"advisorgains\":true": {
+        "match": [
+          "{\"advisorgains\":true}"
+        ],
+        "noMatch": [
+          "{\"advisorgains\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "advisorgains force (switch off): Social by the order 0.0 in 10.0 min (EA's tuning 8.3), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "advisorgains force (switch on): Social by the order 8.3 in 10.0 min (EA's tuning 8.3), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "advisorgains force (switch on): Social by the order 0.0 in 10.0 min (EA's tuning 8.3), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "advisorgains force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "advisorgains force (switch on): Social by the order 8.3 in 10.0 min (EA's tuning 8.3), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "advisorgains force (switch off): Social by the order 0.0 in 10.0 min (EA's tuning 8.3), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "advisorgains force (switch on): Social by the order 0.0 in 10.0 min (EA's tuning 8.3), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "advisorgains force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "advisorgains result (switch off): would 117104=1, fixed 117105=0, errors 117106=0"
+        ],
+        "noMatch": [
+          "advisorgains result (switch off): would 117104=0, fixed 117105=0, errors 117106=0",
+          "advisorgains result (switch on): would 117104=1, fixed 117105=1, errors 117106=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "advisorgains result (switch on): would 117104=0, fixed 117105=1, errors 117106=0"
+        ],
+        "noMatch": [
+          "advisorgains result (switch on): would 117104=0, fixed 117105=0, errors 117106=0",
+          "advisorgains result (switch on): would 117104=0, fixed 117105=1, errors 117106=2",
+          "advisorgains result (switch off): would 117104=1, fixed 117105=0, errors 117106=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gigglesfun-force",
+    "bug": "donating giggles gives no fun, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: gigglesfun (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: donating giggles gives no fun. Needs University Life: the building is made by its class, only EA's InRabbitHole runs, without the walk; no building = VOID. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117107 up). on: 'verdict: FIXED' (fixed 117108 up). errors 117109 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "gigglesfun"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigglesfun": false
+        },
+        "mustMatch": "\"gigglesfun\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "gigglesfun"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "gigglesfun"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "gigglesfun"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "gigglesfun"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigglesfunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "gigglesfun"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigglesfun": true
+        },
+        "mustMatch": "\"gigglesfun\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "gigglesfun"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "gigglesfun"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "gigglesfun"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "gigglesfun"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigglesfunCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "gigglesfun"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gigglesfun": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "gigglesfun"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"gigglesfun\":false": {
+        "match": [
+          "{\"gigglesfun\":false}"
+        ],
+        "noMatch": [
+          "{\"gigglesfun\":true}"
+        ]
+      },
+      "\"gigglesfun\":true": {
+        "match": [
+          "{\"gigglesfun\":true}"
+        ],
+        "noMatch": [
+          "{\"gigglesfun\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "gigglesfun force (switch off): Fun by the order 0.0 in 10.0 min (EA's tuning 16.7), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "gigglesfun force (switch on): Fun by the order 16.7 in 10.0 min (EA's tuning 16.7), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "gigglesfun force (switch on): Fun by the order 0.0 in 10.0 min (EA's tuning 16.7), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "gigglesfun force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "gigglesfun force (switch on): Fun by the order 16.7 in 10.0 min (EA's tuning 16.7), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "gigglesfun force (switch off): Fun by the order 0.0 in 10.0 min (EA's tuning 16.7), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "gigglesfun force (switch on): Fun by the order 0.0 in 10.0 min (EA's tuning 16.7), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "gigglesfun force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gigglesfun result (switch off): would 117107=1, fixed 117108=0, errors 117109=0"
+        ],
+        "noMatch": [
+          "gigglesfun result (switch off): would 117107=0, fixed 117108=0, errors 117109=0",
+          "gigglesfun result (switch on): would 117107=1, fixed 117108=1, errors 117109=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gigglesfun result (switch on): would 117107=0, fixed 117108=1, errors 117109=0"
+        ],
+        "noMatch": [
+          "gigglesfun result (switch on): would 117107=0, fixed 117108=0, errors 117109=0",
+          "gigglesfun result (switch on): would 117107=0, fixed 117108=1, errors 117109=2",
+          "gigglesfun result (switch off): would 117107=1, fixed 117108=0, errors 117109=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "blogphotoskill-force",
+    "bug": "a photo on the blog gives no Social Networking points, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: blogphotoskill (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a photo on the blog gives no Social Networking points. The active Sim gets the real order. A new day first; the second photo on the same day must give 0, the next day counts again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117110 up). on: 'verdict: FIXED' (fixed 117111 up). errors 117112 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "blogphotoskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogphotoskill": false
+        },
+        "mustMatch": "\"blogphotoskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "blogphotoskill"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "blogphotoskill"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "blogphotoskill"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "blogphotoskill"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlogphotoskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "blogphotoskill"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogphotoskill": true
+        },
+        "mustMatch": "\"blogphotoskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "blogphotoskill"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "blogphotoskill"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "blogphotoskill"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "blogphotoskill"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlogphotoskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "blogphotoskill"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "blogphotoskill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "blogphotoskill"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"blogphotoskill\":false": {
+        "match": [
+          "{\"blogphotoskill\":false}"
+        ],
+        "noMatch": [
+          "{\"blogphotoskill\":true}"
+        ]
+      },
+      "\"blogphotoskill\":true": {
+        "match": [
+          "{\"blogphotoskill\":true}"
+        ],
+        "noMatch": [
+          "{\"blogphotoskill\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "blogphotoskill force (switch off): first photo of the day 0.0 (EA's tuning 420.0), second photo that day 0.0, next day 0.0; selfie and post took 12.0 min; would 3, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "blogphotoskill force (switch on): first photo of the day 420.0 (EA's tuning 420.0), second photo that day 0.0, next day 420.0; selfie and post took 12.0 min; would 0, fixed 2, errors 0; verdict: FIXED",
+          "blogphotoskill force (switch on): first photo of the day 0.0 (EA's tuning 420.0), second photo that day 0.0, next day 0.0; selfie and post took 12.0 min; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "blogphotoskill force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "blogphotoskill force (switch on): first photo of the day 420.0 (EA's tuning 420.0), second photo that day 0.0, next day 420.0; selfie and post took 12.0 min; would 0, fixed 2, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "blogphotoskill force (switch off): first photo of the day 0.0 (EA's tuning 420.0), second photo that day 0.0, next day 0.0; selfie and post took 12.0 min; would 3, fixed 0, errors 0; verdict: BROKEN",
+          "blogphotoskill force (switch on): first photo of the day 0.0 (EA's tuning 420.0), second photo that day 0.0, next day 0.0; selfie and post took 12.0 min; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "blogphotoskill force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "blogphotoskill result (switch off): would 117110=1, fixed 117111=0, errors 117112=0"
+        ],
+        "noMatch": [
+          "blogphotoskill result (switch off): would 117110=0, fixed 117111=0, errors 117112=0",
+          "blogphotoskill result (switch on): would 117110=1, fixed 117111=1, errors 117112=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "blogphotoskill result (switch on): would 117110=0, fixed 117111=1, errors 117112=0"
+        ],
+        "noMatch": [
+          "blogphotoskill result (switch on): would 117110=0, fixed 117111=0, errors 117112=0",
+          "blogphotoskill result (switch on): would 117110=0, fixed 117111=1, errors 117112=2",
+          "blogphotoskill result (switch off): would 117110=1, fixed 117111=0, errors 117112=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bioboostcost-force",
+    "bug": "bio boost and bio drain cost no brain power, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: bioboostcost (default off, only costs the player something), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: bio boost and bio drain cost no brain power. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117113 up). on: 'verdict: FIXED' (fixed 117114 up). errors 117115 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "bioboostcost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bioboostcost": false
+        },
+        "mustMatch": "\"bioboostcost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "bioboostcost"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "bioboostcost"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "bioboostcost"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "bioboostcost"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BioboostcostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "bioboostcost"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bioboostcost": true
+        },
+        "mustMatch": "\"bioboostcost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "bioboostcost"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "bioboostcost"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "bioboostcost"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "bioboostcost"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BioboostcostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "bioboostcost"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bioboostcost": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "bioboostcost"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"bioboostcost\":false": {
+        "match": [
+          "{\"bioboostcost\":false}"
+        ],
+        "noMatch": [
+          "{\"bioboostcost\":true}"
+        ]
+      },
+      "\"bioboostcost\":true": {
+        "match": [
+          "{\"bioboostcost\":true}"
+        ],
+        "noMatch": [
+          "{\"bioboostcost\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "bioboostcost force (switch off): AlienBrainPower by the order 0.0 in 4.0 min (EA's tuning -25.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bioboostcost force (switch on): AlienBrainPower by the order -25.0 in 4.0 min (EA's tuning -25.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "bioboostcost force (switch on): AlienBrainPower by the order 0.0 in 4.0 min (EA's tuning -25.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "bioboostcost force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "bioboostcost force (switch on): AlienBrainPower by the order -25.0 in 4.0 min (EA's tuning -25.0), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bioboostcost force (switch off): AlienBrainPower by the order 0.0 in 4.0 min (EA's tuning -25.0), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "bioboostcost force (switch on): AlienBrainPower by the order 0.0 in 4.0 min (EA's tuning -25.0), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "bioboostcost force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bioboostcost result (switch off): would 117113=1, fixed 117114=0, errors 117115=0"
+        ],
+        "noMatch": [
+          "bioboostcost result (switch off): would 117113=0, fixed 117114=0, errors 117115=0",
+          "bioboostcost result (switch on): would 117113=1, fixed 117114=1, errors 117115=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bioboostcost result (switch on): would 117113=0, fixed 117114=1, errors 117115=0"
+        ],
+        "noMatch": [
+          "bioboostcost result (switch on): would 117113=0, fixed 117114=0, errors 117115=0",
+          "bioboostcost result (switch on): would 117113=0, fixed 117114=1, errors 117115=2",
+          "bioboostcost result (switch off): would 117113=1, fixed 117114=0, errors 117115=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plasmacost-force",
+    "bug": "donating plasma costs no energy, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: plasmacost (default off, only costs the player something), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: donating plasma costs no energy. Needs University Life: the building is made by its class, only EA's InRabbitHole runs, without the walk; no building = VOID. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117116 up). on: 'verdict: FIXED' (fixed 117117 up). errors 117118 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "plasmacost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plasmacost": false
+        },
+        "mustMatch": "\"plasmacost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "plasmacost"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "plasmacost"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "plasmacost"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "plasmacost"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlasmacostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "plasmacost"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plasmacost": true
+        },
+        "mustMatch": "\"plasmacost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "plasmacost"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "plasmacost"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "plasmacost"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "plasmacost"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlasmacostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "plasmacost"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plasmacost": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "plasmacost"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"plasmacost\":false": {
+        "match": [
+          "{\"plasmacost\":false}"
+        ],
+        "noMatch": [
+          "{\"plasmacost\":true}"
+        ]
+      },
+      "\"plasmacost\":true": {
+        "match": [
+          "{\"plasmacost\":true}"
+        ],
+        "noMatch": [
+          "{\"plasmacost\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "plasmacost force (switch off): Energy by the order 0.0 in 20.0 min (EA's tuning -8.3), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "plasmacost force (switch on): Energy by the order -8.3 in 20.0 min (EA's tuning -8.3), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "plasmacost force (switch on): Energy by the order 0.0 in 20.0 min (EA's tuning -8.3), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "plasmacost force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "plasmacost force (switch on): Energy by the order -8.3 in 20.0 min (EA's tuning -8.3), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "plasmacost force (switch off): Energy by the order 0.0 in 20.0 min (EA's tuning -8.3), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "plasmacost force (switch on): Energy by the order 0.0 in 20.0 min (EA's tuning -8.3), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "plasmacost force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plasmacost result (switch off): would 117116=1, fixed 117117=0, errors 117118=0"
+        ],
+        "noMatch": [
+          "plasmacost result (switch off): would 117116=0, fixed 117117=0, errors 117118=0",
+          "plasmacost result (switch on): would 117116=1, fixed 117117=1, errors 117118=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plasmacost result (switch on): would 117116=0, fixed 117117=1, errors 117118=0"
+        ],
+        "noMatch": [
+          "plasmacost result (switch on): would 117116=0, fixed 117117=0, errors 117118=0",
+          "plasmacost result (switch on): would 117116=0, fixed 117117=1, errors 117118=2",
+          "plasmacost result (switch off): would 117116=1, fixed 117117=0, errors 117118=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "salivacost-force",
+    "bug": "donating saliva costs no hunger, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: salivacost (default off, only costs the player something), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: donating saliva costs no hunger. Needs University Life: the building is made by its class, only EA's InRabbitHole runs, without the walk; no building = VOID. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117119 up). on: 'verdict: FIXED' (fixed 117120 up). errors 117121 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "salivacost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "salivacost": false
+        },
+        "mustMatch": "\"salivacost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "salivacost"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "salivacost"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "salivacost"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "salivacost"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SalivacostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "salivacost"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "salivacost": true
+        },
+        "mustMatch": "\"salivacost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "salivacost"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "salivacost"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "salivacost"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "salivacost"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SalivacostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "salivacost"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "salivacost": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "salivacost"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"salivacost\":false": {
+        "match": [
+          "{\"salivacost\":false}"
+        ],
+        "noMatch": [
+          "{\"salivacost\":true}"
+        ]
+      },
+      "\"salivacost\":true": {
+        "match": [
+          "{\"salivacost\":true}"
+        ],
+        "noMatch": [
+          "{\"salivacost\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "salivacost force (switch off): Hunger by the order 0.0 in 5.0 min (EA's tuning -1.7), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "salivacost force (switch on): Hunger by the order -1.7 in 5.0 min (EA's tuning -1.7), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "salivacost force (switch on): Hunger by the order 0.0 in 5.0 min (EA's tuning -1.7), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "salivacost force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "salivacost force (switch on): Hunger by the order -1.7 in 5.0 min (EA's tuning -1.7), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "salivacost force (switch off): Hunger by the order 0.0 in 5.0 min (EA's tuning -1.7), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "salivacost force (switch on): Hunger by the order 0.0 in 5.0 min (EA's tuning -1.7), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "salivacost force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "salivacost result (switch off): would 117119=1, fixed 117120=0, errors 117121=0"
+        ],
+        "noMatch": [
+          "salivacost result (switch off): would 117119=0, fixed 117120=0, errors 117121=0",
+          "salivacost result (switch on): would 117119=1, fixed 117120=1, errors 117121=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "salivacost result (switch on): would 117119=0, fixed 117120=1, errors 117121=0"
+        ],
+        "noMatch": [
+          "salivacost result (switch on): would 117119=0, fixed 117120=0, errors 117121=0",
+          "salivacost result (switch on): would 117119=0, fixed 117120=1, errors 117121=2",
+          "salivacost result (switch off): would 117119=1, fixed 117120=0, errors 117121=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "furnituredirt-force",
+    "bug": "rummaging for furniture costs no hygiene, although EA's tuning says so (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: furnituredirt (default off, only costs the player something), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: rummaging for furniture costs no hygiene. Needs University Life: the building is made by its class, only EA's InRabbitHole runs, without the walk; no building = VOID. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117122 up). on: 'verdict: FIXED' (fixed 117123 up). errors 117124 = 0. 'verdict: VOID' = the test did not start, no result.",
+    "switches": [
+      "furnituredirt"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "furnituredirt": false
+        },
+        "mustMatch": "\"furnituredirt\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "furnituredirt"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "furnituredirt"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "furnituredirt"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "furnituredirt"
+        },
+        "mustMatch": "\\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FurnituredirtCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "furnituredirt"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "furnituredirt": true
+        },
+        "mustMatch": "\"furnituredirt\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "furnituredirt"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "furnituredirt"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "furnituredirt"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the order and its control"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "furnituredirt"
+        },
+        "mustMatch": "\\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FurnituredirtCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "furnituredirt"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "furnituredirt": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "furnituredirt"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"furnituredirt\":false": {
+        "match": [
+          "{\"furnituredirt\":false}"
+        ],
+        "noMatch": [
+          "{\"furnituredirt\":true}"
+        ]
+      },
+      "\"furnituredirt\":true": {
+        "match": [
+          "{\"furnituredirt\":true}"
+        ],
+        "noMatch": [
+          "{\"furnituredirt\":false}"
+        ]
+      },
+      "\\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "furnituredirt force (switch off): Hygiene by the order 0.0 in 10.0 min (EA's tuning -3.3), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "furnituredirt force (switch on): Hygiene by the order -3.3 in 10.0 min (EA's tuning -3.3), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED",
+          "furnituredirt force (switch on): Hygiene by the order 0.0 in 10.0 min (EA's tuning -3.3), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "furnituredirt force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "furnituredirt force (switch on): Hygiene by the order -3.3 in 10.0 min (EA's tuning -3.3), still running afterwards 0.0; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "furnituredirt force (switch off): Hygiene by the order 0.0 in 10.0 min (EA's tuning -3.3), still running afterwards 0.0; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "furnituredirt force (switch on): Hygiene by the order 0.0 in 10.0 min (EA's tuning -3.3), still running afterwards 0.0; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "furnituredirt force (switch on): setup: no building in the catalog (not testable here); would 0, fixed 0, errors 0; verdict: VOID"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "furnituredirt result (switch off): would 117122=1, fixed 117123=0, errors 117124=0"
+        ],
+        "noMatch": [
+          "furnituredirt result (switch off): would 117122=0, fixed 117123=0, errors 117124=0",
+          "furnituredirt result (switch on): would 117122=1, fixed 117123=1, errors 117124=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "furnituredirt result (switch on): would 117122=0, fixed 117123=1, errors 117124=0"
+        ],
+        "noMatch": [
+          "furnituredirt result (switch on): would 117122=0, fixed 117123=0, errors 117124=0",
+          "furnituredirt result (switch on): would 117122=0, fixed 117123=1, errors 117124=2",
+          "furnituredirt result (switch off): would 117122=1, fixed 117123=0, errors 117124=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cheergains-saveload",
+    "bug": "save test: a game saved in the middle of an order whose gains we began must load, end the order once and leave nothing running (docs/12327)",
+    "fix": "ts3fixes PromisedGains.cs: cheergains (default on, EA bug fix), docs/12327",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save while the school cheer runs with our frame on the Sim's stack, then a load in the same session. Kept or dropped by the game: both are fine, the line says which. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: CONTROL': points 0 or 38, never twice, no fun left running, no script errors. UNEXPECTED is a real finding.",
+    "switches": [
+      "cheergains"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cheergains": true
+        },
+        "mustMatch": "\"cheergains\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "setup",
+          "sw": "cheergains"
+        },
+        "waitS": 2,
+        "note": "the active Sim is free"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "cheergains",
+          "until": "running"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "cheergains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the gains of the cheer run"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "cheergains"
+        },
+        "mustMatch": "the gains run",
+        "note": "the gains run"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "still in the order when the save is made"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-pg1223-cheer"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-pg1223-cheer.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-pg1223-cheer.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-pg1223-cheer.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "afterload",
+          "sw": "cheergains"
+        },
+        "waitS": 1,
+        "note": "the active Sim is looked up again"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "trigger",
+          "sw": "cheergains"
+        },
+        "until": {
+          "cmd": "promisedgains_force",
+          "args": {
+            "op": "read",
+            "sw": "cheergains"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the order has ended"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "read",
+          "sw": "cheergains"
+        },
+        "mustMatch": "cheergains force \\(switch on\\): after the load: .*verdict: CONTROL",
+        "note": "given once or not at all, nothing left running"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "cheergains"
+        },
+        "waitS": 1,
+        "note": "the test is over"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-pg1223-cheer"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cheergains": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "promisedgains_force",
+        "args": {
+          "op": "undo",
+          "sw": "cheergains"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-pg1223-cheer"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "\"cheergains\":true": {
+        "match": [
+          "{\"cheergains\":true}"
+        ],
+        "noMatch": [
+          "{\"cheergains\":false}"
+        ]
+      },
+      "the gains run": {
+        "match": [
+          "cheergains force (switch on): the gains run; would 0"
+        ],
+        "noMatch": [
+          "cheergains force (switch on): setup: the order was over before the save"
+        ]
+      },
+      "cheergains force \\(switch on\\): after the load: .*verdict: CONTROL": {
+        "match": [
+          "cheergains force (switch on): after the load: order still there True, points 38.0 (0 or 38), fun still running 0.0; would 0, fixed 0, errors 0; verdict: CONTROL",
+          "cheergains force (switch on): after the load: order still there True, points 0.0 (0 or 38), fun still running 0.0; would 0, fixed 0, errors 0; verdict: CONTROL"
+        ],
+        "noMatch": [
+          "cheergains force (switch on): after the load: order still there True, points 76.0 (0 or 38), fun still running 0.0; would 0, fixed 0, errors 0; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

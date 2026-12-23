@@ -1,0 +1,774 @@
+{
+  "note": "The 13 switches of docs/12327 off then on, one game start (2026-12-23). VOID = the object could not be made: not testable here. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-selfiegains",
+      "note": "[est 8 min] selfiegains off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "selfiegains-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: selfiegains result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: selfiegains result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: selfiegains result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: selfiegains result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfiegains result (switch off): would 117086=1, fixed 117087=0, errors 117088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: selfiegains result (switch off): would 117086=0, fixed 117087=0, errors 117088=0",
+            "ts3fixes: selfiegains result (switch on): would 117086=1, fixed 117087=1, errors 117088=0"
+          ]
+        },
+        "^ts3fixes: selfiegains result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfiegains result (switch on): would 117086=0, fixed 117087=1, errors 117088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: selfiegains result (switch on): would 117086=0, fixed 117087=0, errors 117088=0",
+            "ts3fixes: selfiegains result (switch off): would 117086=1, fixed 117087=0, errors 117088=0"
+          ]
+        },
+        "^ts3fixes: selfiegains result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfiegains result (switch on): would 117086=0, fixed 117087=1, errors 117088=2"
+          ],
+          "noMatch": [
+            "ts3fixes: selfiegains result (switch on): would 117086=0, fixed 117087=1, errors 117088=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-cheergains",
+      "note": "[est 8 min] cheergains off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cheergains-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: cheergains result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cheergains result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cheergains result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: cheergains result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cheergains result (switch off): would 117089=1, fixed 117090=0, errors 117091=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cheergains result (switch off): would 117089=0, fixed 117090=0, errors 117091=0",
+            "ts3fixes: cheergains result (switch on): would 117089=1, fixed 117090=1, errors 117091=0"
+          ]
+        },
+        "^ts3fixes: cheergains result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cheergains result (switch on): would 117089=0, fixed 117090=1, errors 117091=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cheergains result (switch on): would 117089=0, fixed 117090=0, errors 117091=0",
+            "ts3fixes: cheergains result (switch off): would 117089=1, fixed 117090=0, errors 117091=0"
+          ]
+        },
+        "^ts3fixes: cheergains result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cheergains result (switch on): would 117089=0, fixed 117090=1, errors 117091=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cheergains result (switch on): would 117089=0, fixed 117090=1, errors 117091=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-streettipgain",
+      "note": "[est 8 min] streettipgain off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "streettipgain-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: streettipgain result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: streettipgain result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: streettipgain result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: streettipgain result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streettipgain result (switch off): would 117092=1, fixed 117093=0, errors 117094=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streettipgain result (switch off): would 117092=0, fixed 117093=0, errors 117094=0",
+            "ts3fixes: streettipgain result (switch on): would 117092=1, fixed 117093=1, errors 117094=0"
+          ]
+        },
+        "^ts3fixes: streettipgain result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streettipgain result (switch on): would 117092=0, fixed 117093=1, errors 117094=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streettipgain result (switch on): would 117092=0, fixed 117093=0, errors 117094=0",
+            "ts3fixes: streettipgain result (switch off): would 117092=1, fixed 117093=0, errors 117094=0"
+          ]
+        },
+        "^ts3fixes: streettipgain result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streettipgain result (switch on): would 117092=0, fixed 117093=1, errors 117094=2"
+          ],
+          "noMatch": [
+            "ts3fixes: streettipgain result (switch on): would 117092=0, fixed 117093=1, errors 117094=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-candyfeeds",
+      "note": "[est 8 min] candyfeeds off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "candyfeeds-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: candyfeeds result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: candyfeeds result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: candyfeeds result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: candyfeeds result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: candyfeeds result (switch off): would 117095=1, fixed 117096=0, errors 117097=0"
+          ],
+          "noMatch": [
+            "ts3fixes: candyfeeds result (switch off): would 117095=0, fixed 117096=0, errors 117097=0",
+            "ts3fixes: candyfeeds result (switch on): would 117095=1, fixed 117096=1, errors 117097=0"
+          ]
+        },
+        "^ts3fixes: candyfeeds result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: candyfeeds result (switch on): would 117095=0, fixed 117096=1, errors 117097=0"
+          ],
+          "noMatch": [
+            "ts3fixes: candyfeeds result (switch on): would 117095=0, fixed 117096=0, errors 117097=0",
+            "ts3fixes: candyfeeds result (switch off): would 117095=1, fixed 117096=0, errors 117097=0"
+          ]
+        },
+        "^ts3fixes: candyfeeds result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: candyfeeds result (switch on): would 117095=0, fixed 117096=1, errors 117097=2"
+          ],
+          "noMatch": [
+            "ts3fixes: candyfeeds result (switch on): would 117095=0, fixed 117096=1, errors 117097=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-whackwatchfun",
+      "note": "[est 8 min] whackwatchfun off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "whackwatchfun-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: whackwatchfun result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: whackwatchfun result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: whackwatchfun result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: whackwatchfun result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: whackwatchfun result (switch off): would 117098=1, fixed 117099=0, errors 117100=0"
+          ],
+          "noMatch": [
+            "ts3fixes: whackwatchfun result (switch off): would 117098=0, fixed 117099=0, errors 117100=0",
+            "ts3fixes: whackwatchfun result (switch on): would 117098=1, fixed 117099=1, errors 117100=0"
+          ]
+        },
+        "^ts3fixes: whackwatchfun result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: whackwatchfun result (switch on): would 117098=0, fixed 117099=1, errors 117100=0"
+          ],
+          "noMatch": [
+            "ts3fixes: whackwatchfun result (switch on): would 117098=0, fixed 117099=0, errors 117100=0",
+            "ts3fixes: whackwatchfun result (switch off): would 117098=1, fixed 117099=0, errors 117100=0"
+          ]
+        },
+        "^ts3fixes: whackwatchfun result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: whackwatchfun result (switch on): would 117098=0, fixed 117099=1, errors 117100=2"
+          ],
+          "noMatch": [
+            "ts3fixes: whackwatchfun result (switch on): would 117098=0, fixed 117099=1, errors 117100=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-skeletonwatchfun",
+      "note": "[est 8 min] skeletonwatchfun off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "skeletonwatchfun-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: skeletonwatchfun result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: skeletonwatchfun result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skeletonwatchfun result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: skeletonwatchfun result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skeletonwatchfun result (switch off): would 117101=1, fixed 117102=0, errors 117103=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skeletonwatchfun result (switch off): would 117101=0, fixed 117102=0, errors 117103=0",
+            "ts3fixes: skeletonwatchfun result (switch on): would 117101=1, fixed 117102=1, errors 117103=0"
+          ]
+        },
+        "^ts3fixes: skeletonwatchfun result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skeletonwatchfun result (switch on): would 117101=0, fixed 117102=1, errors 117103=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skeletonwatchfun result (switch on): would 117101=0, fixed 117102=0, errors 117103=0",
+            "ts3fixes: skeletonwatchfun result (switch off): would 117101=1, fixed 117102=0, errors 117103=0"
+          ]
+        },
+        "^ts3fixes: skeletonwatchfun result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skeletonwatchfun result (switch on): would 117101=0, fixed 117102=1, errors 117103=2"
+          ],
+          "noMatch": [
+            "ts3fixes: skeletonwatchfun result (switch on): would 117101=0, fixed 117102=1, errors 117103=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-advisorgains",
+      "note": "[est 8 min] advisorgains off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "advisorgains-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: advisorgains result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: advisorgains result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: advisorgains result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: advisorgains result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: advisorgains result (switch off): would 117104=1, fixed 117105=0, errors 117106=0"
+          ],
+          "noMatch": [
+            "ts3fixes: advisorgains result (switch off): would 117104=0, fixed 117105=0, errors 117106=0",
+            "ts3fixes: advisorgains result (switch on): would 117104=1, fixed 117105=1, errors 117106=0"
+          ]
+        },
+        "^ts3fixes: advisorgains result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: advisorgains result (switch on): would 117104=0, fixed 117105=1, errors 117106=0"
+          ],
+          "noMatch": [
+            "ts3fixes: advisorgains result (switch on): would 117104=0, fixed 117105=0, errors 117106=0",
+            "ts3fixes: advisorgains result (switch off): would 117104=1, fixed 117105=0, errors 117106=0"
+          ]
+        },
+        "^ts3fixes: advisorgains result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: advisorgains result (switch on): would 117104=0, fixed 117105=1, errors 117106=2"
+          ],
+          "noMatch": [
+            "ts3fixes: advisorgains result (switch on): would 117104=0, fixed 117105=1, errors 117106=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-gigglesfun",
+      "note": "[est 8 min] gigglesfun off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gigglesfun-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: gigglesfun result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gigglesfun result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gigglesfun result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: gigglesfun result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigglesfun result (switch off): would 117107=1, fixed 117108=0, errors 117109=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigglesfun result (switch off): would 117107=0, fixed 117108=0, errors 117109=0",
+            "ts3fixes: gigglesfun result (switch on): would 117107=1, fixed 117108=1, errors 117109=0"
+          ]
+        },
+        "^ts3fixes: gigglesfun result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigglesfun result (switch on): would 117107=0, fixed 117108=1, errors 117109=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gigglesfun result (switch on): would 117107=0, fixed 117108=0, errors 117109=0",
+            "ts3fixes: gigglesfun result (switch off): would 117107=1, fixed 117108=0, errors 117109=0"
+          ]
+        },
+        "^ts3fixes: gigglesfun result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gigglesfun result (switch on): would 117107=0, fixed 117108=1, errors 117109=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gigglesfun result (switch on): would 117107=0, fixed 117108=1, errors 117109=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-blogphotoskill",
+      "note": "[est 8 min] blogphotoskill off then on (runtime switch, default on), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "blogphotoskill-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: blogphotoskill result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: blogphotoskill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: blogphotoskill result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: blogphotoskill result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blogphotoskill result (switch off): would 117110=1, fixed 117111=0, errors 117112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: blogphotoskill result (switch off): would 117110=0, fixed 117111=0, errors 117112=0",
+            "ts3fixes: blogphotoskill result (switch on): would 117110=1, fixed 117111=1, errors 117112=0"
+          ]
+        },
+        "^ts3fixes: blogphotoskill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blogphotoskill result (switch on): would 117110=0, fixed 117111=1, errors 117112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: blogphotoskill result (switch on): would 117110=0, fixed 117111=0, errors 117112=0",
+            "ts3fixes: blogphotoskill result (switch off): would 117110=1, fixed 117111=0, errors 117112=0"
+          ]
+        },
+        "^ts3fixes: blogphotoskill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blogphotoskill result (switch on): would 117110=0, fixed 117111=1, errors 117112=2"
+          ],
+          "noMatch": [
+            "ts3fixes: blogphotoskill result (switch on): would 117110=0, fixed 117111=1, errors 117112=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-bioboostcost",
+      "note": "[est 8 min] bioboostcost off then on (runtime switch, default off), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bioboostcost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: bioboostcost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bioboostcost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bioboostcost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: bioboostcost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bioboostcost result (switch off): would 117113=1, fixed 117114=0, errors 117115=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bioboostcost result (switch off): would 117113=0, fixed 117114=0, errors 117115=0",
+            "ts3fixes: bioboostcost result (switch on): would 117113=1, fixed 117114=1, errors 117115=0"
+          ]
+        },
+        "^ts3fixes: bioboostcost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bioboostcost result (switch on): would 117113=0, fixed 117114=1, errors 117115=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bioboostcost result (switch on): would 117113=0, fixed 117114=0, errors 117115=0",
+            "ts3fixes: bioboostcost result (switch off): would 117113=1, fixed 117114=0, errors 117115=0"
+          ]
+        },
+        "^ts3fixes: bioboostcost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bioboostcost result (switch on): would 117113=0, fixed 117114=1, errors 117115=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bioboostcost result (switch on): would 117113=0, fixed 117114=1, errors 117115=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-plasmacost",
+      "note": "[est 8 min] plasmacost off then on (runtime switch, default off), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "plasmacost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: plasmacost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: plasmacost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: plasmacost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: plasmacost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plasmacost result (switch off): would 117116=1, fixed 117117=0, errors 117118=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plasmacost result (switch off): would 117116=0, fixed 117117=0, errors 117118=0",
+            "ts3fixes: plasmacost result (switch on): would 117116=1, fixed 117117=1, errors 117118=0"
+          ]
+        },
+        "^ts3fixes: plasmacost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plasmacost result (switch on): would 117116=0, fixed 117117=1, errors 117118=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plasmacost result (switch on): would 117116=0, fixed 117117=0, errors 117118=0",
+            "ts3fixes: plasmacost result (switch off): would 117116=1, fixed 117117=0, errors 117118=0"
+          ]
+        },
+        "^ts3fixes: plasmacost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plasmacost result (switch on): would 117116=0, fixed 117117=1, errors 117118=2"
+          ],
+          "noMatch": [
+            "ts3fixes: plasmacost result (switch on): would 117116=0, fixed 117117=1, errors 117118=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-salivacost",
+      "note": "[est 8 min] salivacost off then on (runtime switch, default off), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "salivacost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: salivacost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: salivacost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: salivacost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: salivacost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: salivacost result (switch off): would 117119=1, fixed 117120=0, errors 117121=0"
+          ],
+          "noMatch": [
+            "ts3fixes: salivacost result (switch off): would 117119=0, fixed 117120=0, errors 117121=0",
+            "ts3fixes: salivacost result (switch on): would 117119=1, fixed 117120=1, errors 117121=0"
+          ]
+        },
+        "^ts3fixes: salivacost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: salivacost result (switch on): would 117119=0, fixed 117120=1, errors 117121=0"
+          ],
+          "noMatch": [
+            "ts3fixes: salivacost result (switch on): would 117119=0, fixed 117120=0, errors 117121=0",
+            "ts3fixes: salivacost result (switch off): would 117119=1, fixed 117120=0, errors 117121=0"
+          ]
+        },
+        "^ts3fixes: salivacost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: salivacost result (switch on): would 117119=0, fixed 117120=1, errors 117121=2"
+          ],
+          "noMatch": [
+            "ts3fixes: salivacost result (switch on): would 117119=0, fixed 117120=1, errors 117121=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-furnituredirt",
+      "note": "[est 8 min] furnituredirt off then on (runtime switch, default off), docs/12327; VOID = not testable here",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "furnituredirt-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: furnituredirt result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: furnituredirt result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: furnituredirt result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: furnituredirt result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: furnituredirt result (switch off): would 117122=1, fixed 117123=0, errors 117124=0"
+          ],
+          "noMatch": [
+            "ts3fixes: furnituredirt result (switch off): would 117122=0, fixed 117123=0, errors 117124=0",
+            "ts3fixes: furnituredirt result (switch on): would 117122=1, fixed 117123=1, errors 117124=0"
+          ]
+        },
+        "^ts3fixes: furnituredirt result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: furnituredirt result (switch on): would 117122=0, fixed 117123=1, errors 117124=0"
+          ],
+          "noMatch": [
+            "ts3fixes: furnituredirt result (switch on): would 117122=0, fixed 117123=0, errors 117124=0",
+            "ts3fixes: furnituredirt result (switch off): would 117122=1, fixed 117123=0, errors 117124=0"
+          ]
+        },
+        "^ts3fixes: furnituredirt result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: furnituredirt result (switch on): would 117122=0, fixed 117123=1, errors 117124=2"
+          ],
+          "noMatch": [
+            "ts3fixes: furnituredirt result (switch on): would 117122=0, fixed 117123=1, errors 117124=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    }
+  ]
+}
