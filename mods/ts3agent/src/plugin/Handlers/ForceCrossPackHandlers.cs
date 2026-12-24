@@ -97,6 +97,9 @@ namespace Ts3Agent
                 {
                     Sim a = Sim.ActiveActor;
                     if (a == null || a.LotHome == null || !a.IsHuman || a.SimDescription.ChildOrBelow) throw new McpException("no active Sim who can ride a bike");
+                    foreach (Type t in typeof(Sim).Assembly.GetTypes())
+                        if (t.Name == "Other" && t.GetMethod("PartyOutfitIsInappropriate", BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) != null)
+                            throw new McpException("setup: simler90's core is in this game and asks the preferred vehicle itself, so EA's fault is not here and the fix has nothing to do: run this case without the core");
                     if (a.GetReservedVehicle() != null) throw new McpException("the active Sim has a reserved vehicle");
                     sFxpBike = GlobalFunctions.CreateObjectOutOfWorld("BicycleAdultStreet") as Bicycle;
                     if (sFxpBike == null || !(sFxpBike is IOwnableVehicle)) throw new McpException("no bicycle");

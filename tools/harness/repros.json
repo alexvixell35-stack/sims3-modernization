@@ -270887,7 +270887,7 @@
     "bug": "the search tests the reserved vehicle for \"is it a bike or broom\" and, ten lines on, for the preferred vehicle tests the reserved one again (docs/12227)",
     "fix": "ts3fixes CrossPack.cs: prefbikegroup (default on, EA bug fix), docs/12227",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim whose preferred vehicle is a bicycle or broom leads a group somewhere: the leader gets the bicycle although a vehicle for the group was asked for. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A Sim whose preferred vehicle is a bicycle or broom leads a group somewhere: the leader gets the bicycle although a vehicle for the group was asked for. Built 2026-12-23 from code, not yet run in game. Needs a game without simler90's core: the core has EA's line corrected, so the off arm cannot show the fault with it.",
     "expect": "off: 'verdict: BROKEN' (would 114356 up). on: 'verdict: FIXED' (fixed 114357 up). errors 114358 = 0.",
     "switches": [
       "prefbikegroup"
