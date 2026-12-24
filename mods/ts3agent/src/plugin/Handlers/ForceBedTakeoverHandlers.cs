@@ -25,9 +25,12 @@ namespace Ts3Agent
     //                           entry, EA's own test and score of the free bed 2 for A, and EA's own search for a place to sleep. A isn't
     //                           sent to bed: score and test are measured, not a walk to bed. op afterload: the same entry in a loaded save.
     //   woohoosleepowner_force: a couple owns double bed 1, a third Sim (if there is one at home) both halves of bed 2; EA's own
-    //                           MakeSimsWooHooOnMe on bed 2 with an idle leading Sim, which makes the WooHoo autonomous. Read when both sleep.
+    //                           MakeSimsWooHooOnMe on bed 2 with an idle leading Sim, which makes the WooHoo autonomous. Read when the partner sleeps.
+    //                           SIMULATED when EA's own choice to sleep after the WooHoo says no (both must be sleepy in that moment): the partner
+    //                           then gets the same Sleep EA would append for him (WooHoo.Run: not autonomous, same bed, the WooHoo's group).
     //                           Then the claim of "Set ownership" for the sleeping partner, from this task and not from the Sim's: it must take.
-    //   partnerbed_force:       one of a couple gets the order Sleep on a free double bed; read whether the partner has it as his bed.
+    //   partnerbed_force:       one of a couple gets the order Sleep on a free double bed; read whether the partner has it as his bed. By hand only, in a game
+    //                           without simler90's core mod: that mod's ClaimOwnership sets the entry itself (NOBUG there).
     // undo puts back the owners of all beds on the lot, the Sims' entries, the households' handlers, energy and place, and destroys the beds.
     public static partial class Handlers
     {
@@ -61,6 +64,8 @@ namespace Ts3Agent
         static int[] sBktBase;
         static bool sBktSet, sBktBug, sBktGood;
         static int sBktStage, sBktPolls;
+        static ulong sBktGroup;    // group of the partner's WooHoo: the Sleep that EA appends for him has the same
+        static bool sBktPushed;    // the Sleep came from the test, not from EA's choice
         static string sBktWhat;
 
         static object BktRun(Args a, int part)
@@ -82,7 +87,7 @@ namespace Ts3Agent
             if (!sBktSet) throw new McpException(sw + "_force: run op setup first");
             if (op == "trigger")
             {
-                sBktBase = (int[])c.Clone(); sBktStage = 0; sBktPolls = 0; sBktWhat = null; sBktBug = sBktGood = false;
+                sBktBase = (int[])c.Clone(); sBktStage = 0; sBktPolls = 0; sBktWhat = null; sBktBug = sBktGood = false; sBktGroup = 0; sBktPushed = false;
                 BktLead(part).InteractionQueue.CancelAllInteractions();
                 if (part == 1) sBktB.InteractionQueue.CancelAllInteractions();
                 r["triggered"] = true;
@@ -369,10 +374,23 @@ namespace Ts3Agent
                 else if (sBktPolls > 1 && !sBktA.InteractionQueue.HasInteractionOfType(WooHoo.Singleton)) sBktWhat = "the WooHoo never began";
                 return;
             }
-            if (w != null || sBktB.CurrentInteraction is WooHoo) { sBktPolls = 0; return; }
-            if (!sBktA.IsSleeping || !sBktB.IsSleeping)
+            WooHoo his = sBktB.CurrentInteraction as WooHoo;
+            if (his != null) sBktGroup = his.GroupId;
+            if (w != null || his != null) { sBktPolls = 0; return; }
+            // Only the partner's Sleep claims: EA makes his half of the WooHoo, and so his Sleep, as not autonomous.
+            if (!sBktB.IsSleeping)
             {
-                if (sBktPolls > kBktPatience) sBktWhat = "they did not both fall asleep after the WooHoo";
+                if (sBktPolls > kBktPatience) sBktWhat = "the partner did not fall asleep after the WooHoo (he does " + (sBktB.CurrentInteraction == null ? "nothing" : sBktB.CurrentInteraction.GetType().Name) + ", Sleep given by the test " + sBktPushed + ")";
+                else if (sBktPolls == 2 && !sBktB.InteractionQueue.HasInteractionOfType(BedSleep.Singleton))
+                {
+                    if (sBktGroup == 0) { sBktWhat = "the partner's half of the WooHoo was never seen"; return; }
+                    sBktB.InteractionQueue.CancelAllInteractions();
+                    InteractionInstance sleep = BedSleep.Singleton.CreateInstance(sBktTwo, sBktB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    sleep.GroupId = sBktGroup;
+                    sleep.MustRun = true;
+                    sBktPushed = sBktB.InteractionQueue.Add(sleep);
+                    if (!sBktPushed) sBktWhat = "the Sleep after the WooHoo was refused";
+                }
                 return;
             }
             bool keepA = sBktOne.GetPartOwnedBy(sBktA) != null, keepB = sBktOne.GetPartOwnedBy(sBktB) != null, took = sBktTwo.GetPartOwnedBy(sBktA) != null || sBktTwo.GetPartOwnedBy(sBktB) != null;
@@ -391,7 +409,7 @@ namespace Ts3Agent
             }
             sBktBug = took && (!keepA || !keepB);
             sBktGood = !took && keepA && keepB && (sBktC == null || third == 2) && byHand;
-            sBktWhat = "both sleep after an autonomous WooHoo in another bed: they still own their own bed " + keepA + "/" + keepB + ", they took the other " + took
+            sBktWhat = (sBktPushed ? "SIMULATED: Sleep after the WooHoo given by the test: " : "") + "the partner sleeps after an autonomous WooHoo in another bed: they still own their own bed " + keepA + "/" + keepB + ", they took the other " + took
                 + ", halves of the third Sim there " + (sBktC == null ? "none before" : third + " of 2") + "; Set ownership for the sleeping partner takes " + byHand;
         }
 

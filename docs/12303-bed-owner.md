@@ -40,6 +40,10 @@ They wrap the body that is installed, EA's or the one of another core mod.
 - What the player sees: the partner owns half a bed and is counted as having none.
 - Fix: the partner's entry is set. With another core mod this is already fixed and ours finds nothing to do. An entry that names a
   bed he does not own counts as none.
+- Shown by code only. EA's `ClaimOwnership` writes `Sim.Bed` for the new owner and for nobody else. simler90's core mod, which is in the
+  test game, writes it for the partner too: there the off arm found the entry already set (would 0, 2026-12-24). To see EA's fault a
+  player needs a game without that mod: one of a couple is ordered to sleep in a free double bed, and the partner later goes to
+  sleep by himself in some other bed of the house.
 
 ## Saves
 
@@ -56,6 +60,7 @@ line says NOBUG, which is no pass.
 
 ## Test
 
-Repros `<switch>-force`, queues `force-<switch>-1223`, off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `partnerbed-force` answers NOBUG
-with another core mod that sets the entry itself. Save test: repro `bedtakenover-saveload`, queue `bedowner-save-1223`: the stale
+Repros `<switch>-force`, queues `force-<switch>-1223`, off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `partnerbed` has no
+forced repro in the queue; the agent command `partnerbed_force` stays for a run by hand without simler90's core mod. In
+`woohoosleepowner-force` the partner's Sleep is given by the test when EA's own choice after the WooHoo is not to sleep; the line then says SIMULATED. Save test: repro `bedtakenover-saveload`, queue `bedowner-save-1223`: the stale
 entry is made with the switch off, saved, loaded with it off (BROKEN), then on (FIXED, 116496 up). The scratch save is deleted.
