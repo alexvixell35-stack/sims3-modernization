@@ -272869,10 +272869,10 @@
   },
   {
     "id": "linekeep-stale",
-    "bug": "a place that a computer gave to an order that never began must go back at once while an order for another object runs (docs/12323)",
+    "bug": "a place in line for an order that never began, as a computer gives it, must go back at once while an order for another object runs (docs/12323)",
     "fix": "ts3fixes WaitCancel.cs: linekeep (default on, EA bug fix), docs/12323",
     "save": "Baseline-BP-Spring",
-    "note": "Needs a computer in the world. The test, SIMULATED: a toilet order is set as the one at work, a computer gives a place to an order that never began, then EA's clean-up is called for that one; the place must go back at once, with the switch off and on. Nobody walks or waits. A control that goes wrong ends the run with an error. Not yet run in game in this form. Never save afterwards.",
+    "note": "Needs nothing. The test, SIMULATED: a Sim's order for one toilet is set as the one at work, he gets a place in the line of a second one for an order that never began (in the game a computer gives such a place), then EA's RemoveFromLine is called for that order, in one command; the place must go back at once, with the switch off and on. Nobody walks or waits. A control that goes wrong ends the run with an error. Not yet run in game in this form. Never save afterwards.",
     "expect": "both arms: verdict: OK, would and fixed 0.",
     "switches": [
       "linekeep"
@@ -273052,20 +273052,20 @@
       },
       "linekeep force \\(switch off\\): .*verdict: OK": {
         "match": [
-          "{\"line\": \"linekeep force (switch off): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+          "{\"line\": \"linekeep force (switch off): stale place at a second object: left behind False, that line is free True, place at the first one kept True, would 0, fixed 0; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"line\": \"linekeep force (switch off): stale place at a computer: left behind True, the next Sim gets the computer False, place at the toilet kept True, would 0, fixed 0; verdict: UNEXPECTED\"}",
-          "{\"line\": \"linekeep force (switch on): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+          "{\"line\": \"linekeep force (switch off): stale place at a second object: left behind True, that line is free False, place at the first one kept True, would 0, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"linekeep force (switch on): stale place at a second object: left behind False, that line is free True, place at the first one kept True, would 0, fixed 0; verdict: OK\"}"
         ]
       },
       "linekeep force \\(switch on\\): .*verdict: OK": {
         "match": [
-          "{\"line\": \"linekeep force (switch on): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+          "{\"line\": \"linekeep force (switch on): stale place at a second object: left behind False, that line is free True, place at the first one kept True, would 0, fixed 0; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"line\": \"linekeep force (switch on): stale place at a computer: left behind True, the next Sim gets the computer False, place at the toilet kept True, would 0, fixed 0; verdict: UNEXPECTED\"}",
-          "{\"line\": \"linekeep force (switch off): stale place at a computer: left behind False, the next Sim gets the computer True, place at the toilet kept True, would 0, fixed 0; verdict: OK\"}"
+          "{\"line\": \"linekeep force (switch on): stale place at a second object: left behind True, that line is free False, place at the first one kept True, would 0, fixed 0; verdict: UNEXPECTED\"}",
+          "{\"line\": \"linekeep force (switch off): stale place at a second object: left behind False, that line is free True, place at the first one kept True, would 0, fixed 0; verdict: OK\"}"
         ]
       }
     }

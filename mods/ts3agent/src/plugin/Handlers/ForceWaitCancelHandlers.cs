@@ -469,47 +469,52 @@ namespace Ts3Agent
             return i;
         }
 
-        // Guard, SIMULATED: a place that a computer gave to an order before it began, while an order for another object runs, goes back at once. The
-        // toilet order is put at the head of the queue as the one at work, for this one command only; then EA's Cleanup of the computer's order.
+        // Guard, SIMULATED: a place in line held for an order that never began, while an order for ANOTHER object runs, goes back at once. In the game a
+        // computer gives such a place. Both places are set by hand, the order at work is put at the head of the queue for this one command only, and
+        // EA's RemoveFromLine, the step of Cleanup our hook sits on, is called for the order that never began. No Sim has to stand, walk or wait.
         static IEnumerable<string> WcfStale()
         {
-            GameObject toilet = WcfMake("ToiletCheap", 0x35A, 0, typeof(Toilet));
-            Computer pc = WcfPc();
+            GameObject one = WcfMake("ToiletCheap", 0x35A, 0, typeof(Toilet)), two = WcfMake("ToiletCheap", 0x35A, 0, null);
             yield return "the objects are there";
-            Sim holder = WcfPick(), a = WcfPick(true), b = WcfPick(true);  // picked and used in one command, so they still stand
-            if (!a.Posture.AllowsRouting() || !b.Posture.AllowsRouting()) throw new McpException("setup: a test Sim does not stand");
-            Type q = typeof(InteractionQueue);
-            List<InteractionInstance> list = (List<InteractionInstance>)WcfGet(a.InteractionQueue, q, "mInteractionList");
-            FieldInfo active = q.GetField("mIsHeadInteractionActive", kWcfAll);
-            if (active == null) throw new McpException("no field InteractionQueue.mIsHeadInteractionActive");
-            WcfHold(toilet.SimLine, a);
-            WcfHold(toilet.SimLine, holder);  // the first in the line, a behind him
-            InteractionInstance running = WcfNew(WcfDef(WcfInner(typeof(Toilet), "UseToilet")), toilet, a), k = WcfNew(WcfDef(WcfInner(typeof(Computer), "BrowseWeb")), pc, a);
-            running.InteractionStartedAt = SimClock.CurrentTime();
-            bool was = (bool)active.GetValue(a.InteractionQueue), left, toiletKept, free;
-            list.Insert(0, running);
-            active.SetValue(a.InteractionQueue, true);
+            string at = "a Sim is picked";
+            bool left, kept, free;
+            Sim a = WcfPick();
+            InteractionQueue queue = a.InteractionQueue;
+            FieldInfo active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kWcfAll);
+            List<InteractionInstance> list = (List<InteractionInstance>)WcfGet(queue, typeof(InteractionQueue), "mInteractionList");
+            if (active == null || list == null) throw new McpException("setup: the queue has no head mark or no list");
+            bool was = (bool)active.GetValue(queue);
+            InteractionInstance running = null;
             try
             {
-                if (a.InteractionQueue.GetCurrentInteraction() != running) throw new McpException("setup: the toilet order is not the one at work");
+                at = "the orders are made";
+                InteractionDefinition def = WcfDef(WcfInner(typeof(Toilet), "UseToilet"));
+                running = WcfNew(def, one, a);
+                InteractionInstance never = WcfNew(def, two, a);
+                running.InteractionStartedAt = SimClock.CurrentTime();
+                at = "the places are set";
+                WcfHold(one.SimLine, a);
+                WcfHold(two.SimLine, a);
+                list.Insert(0, running);
+                active.SetValue(queue, true);
+                if (queue.GetCurrentInteraction() != running || !WcfInLine(one, a) || !WcfInLine(two, a) || never.InteractionStartedAt.Ticks != 0) throw new McpException("setup: the state could not be set");
+                at = "EA's step runs";
                 WcfMark();
-                if (!pc.PreTransition(k) || !WcfInLine(pc, a)) throw new McpException("setup: the computer gave the order no place");
-                k.Cleanup();
-                left = WcfInLine(pc, a); toiletKept = WcfInLine(toilet, a);
-                InteractionInstance next = WcfNew(WcfDef(WcfInner(typeof(Computer), "BrowseWeb")), pc, b);
-                free = !left && pc.PreTransition(next) && pc.Line.FirstSim == b;
+                ((WcfVoidFn)Delegate.CreateDelegate(typeof(WcfVoidFn), never, typeof(InteractionInstance).GetMethod("RemoveFromLine", kWcfAll)))();  // bind-ok: EA's own base method, the one linekeep hooks
+                left = WcfInLine(two, a); kept = WcfInLine(one, a); free = !two.SimLine.HasMembers();
             }
+            catch (NullReferenceException) { throw new McpException("a null value while " + at); }
             finally
             {
-                active.SetValue(a.InteractionQueue, was);
-                list.Remove(running);
-                pc.Line.RemoveFromQueue(a);
-                pc.Line.RemoveFromQueue(b);
+                active.SetValue(queue, was);
+                if (running != null) list.Remove(running);
             }
             WcfTake();
-            sWcfVerdict = !left && free && toiletKept && sWcfWould == 0 && sWcfFixed == 0 ? "OK" : "UNEXPECTED";
-            sWcfWhat = "SIMULATED, stale place at a computer: left behind " + left + ", the next Sim gets the computer " + free + ", place at the toilet kept " + toiletKept + ", would " + sWcfWould + ", fixed " + sWcfFixed;
+            sWcfVerdict = !left && free && kept && sWcfWould == 0 && sWcfFixed == 0 ? "OK" : "UNEXPECTED";
+            sWcfWhat = "SIMULATED, stale place at a second object: left behind " + left + ", that line is free " + free + ", place at the first one kept " + kept + ", would " + sWcfWould + ", fixed " + sWcfFixed;
         }
+
+        delegate void WcfVoidFn();
 
         // A computer nobody uses or waits for. Nobody walks to it: any lot, broken or not.
         static Computer WcfPc()

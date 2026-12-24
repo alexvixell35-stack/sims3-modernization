@@ -61,5 +61,7 @@ Agent commands `<switch>_force` (`ForceWaitCancelHandlers.cs`), repros `<switch>
 - Set by hand, not by play: the Sim at the head of the toilet and shower line; the computer's place in the guard (EA's `PreTransition` called directly); the second order at the kissing booth; the scene at the baby swing (both under Limits). Grown-ups get a hidden trait (Childish, Workaholic) for the dollhouse and the computer.
 - Numbers of our own, in the tests only: energy -60, a place in line held for 100000 Sim minutes, distances of 3 to 15 m, 5 Sim minutes of watching afterwards.
 - No repro for: pet bed, dream pod while asleep, altar, sofa and other nap places, `ReadWhileRocking`, and in `queuekeep` everything except the oil puddle (the lookout tower slot too).
-- Needs: save Baseline-BP-Spring. A rocking chair of an expansion or stuff pack (`rockmoodkeep`), Seasons and a grown-up played Sim (`flirtykeep`), Into the Future (`queuekeep`, `sleepkeep-dream`), a resident with a job and a free computer (`wfhkeep`), a free computer (`linekeep-stale`).
+- Needs: save Baseline-BP-Spring. A rocking chair of an expansion or stuff pack (`rockmoodkeep`), Seasons and a grown-up played Sim (`flirtykeep`), Into the Future (`queuekeep`, `sleepkeep-dream`), a resident with a job and a free computer (`wfhkeep`).
 - Queues: `force-waitcancel-line-1223`, `force-waitcancel-rest-1223`, then `force-waitcancel-saveload-1223` last and alone.
+
+`linekeep-stale` since 2026-12-24 (evening): no computer and no picked place any more. The two places in line are set by hand and EA's `RemoveFromLine` (the step of `Cleanup` that `linekeep` hooks) is called for the order that never began. That a computer gives such a place (`Computer.PreTransition`) is read in EA's code, not forced.
