@@ -110,6 +110,8 @@ namespace Ts3Fixes
 
         public class SlfCleanHook
         {
+            // a hooked method shows its hook's attributes: without this EA does not find the score (Autonomy.FindAllScoringFunctions)
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float CleanHook(Sim actor, InteractionObjectPair pair)
             {
                 float score = CleanOrig(actor, pair);
