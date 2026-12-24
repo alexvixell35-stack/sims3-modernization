@@ -324,6 +324,10 @@ namespace Ts3Agent
 
         // ---- save and load ---------------------------------------------------------------------------------------------------------
 
+        // EA takes the sneaking back on the way, not in the tick she leaves the lot: judged once it is gone, or an hour later (our own number)
+        static bool sFtntOut;
+        static Sims3.Gameplay.Utilities.DateAndTime sFtntOutAt;
+
         static object FtntSave(Args a)
         {
             RequireLive();
@@ -380,6 +384,7 @@ namespace Ts3Agent
             string gave = "gave up: watched " + watched + ", sneaks " + still;
             if (op == "count")
             {
+                sFtntOut = false;
                 int own = 0, ended = sFtntBase == null ? 0 : c[kFtntFirst + 1] - sFtntBase[kFtntFirst + 1];
                 foreach (Sim s in h.Sims) foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetType().Namespace == "Ts3Agent") own++;
                 string why = null;
@@ -394,10 +399,13 @@ namespace Ts3Agent
             if (op != "end") throw new McpException("teennight_save: op setup|start|run|count|end|meet|caught|undo");
             int err = 0;
             if (sFtntBase != null) for (int i = kFtntFirst + 2; i <= kFtntLast; i += 3) err += c[i] - sFtntBase[i];
-            bool wrong = watched || still || (left && (sneaks || asks)) || (!sneaks && asks) || err > 0;
+            if (left && !sFtntOut) { sFtntOut = true; sFtntOutAt = Sims3.Gameplay.Utilities.SimClock.CurrentTime(); }
+            float outside = sFtntOut ? Sims3.Gameplay.Utilities.SimClock.ElapsedTime(Sims3.Gameplay.Utilities.TimeUnit.Minutes, sFtntOutAt) : 0f;
+            bool stillSneaks = left && (sneaks || asks), late = outside >= 60f;
+            bool wrong = watched || still || (stillSneaks && late) || (!sneaks && asks) || err > 0;
             r["line"] = "teennight save, end: " + gave + "; on the way out: left home " + left + ", sneaks " + sneaks + ", walk asked for " + asks + ", order " + order
-                + "; child: at home " + arrived + ", goes home " + goesHome + "; errors " + err + "; verdict: " + (wrong ? "WRONG" : left && arrived ? "RIGHT" : "NOT THROUGH");
-            r["done"] = left && arrived;
+                + "; child: at home " + arrived + ", goes home " + goesHome + "; off the lot for " + outside.ToString("0") + " Sim minutes; errors " + err + "; verdict: " + (wrong ? "WRONG" : left && arrived && !stillSneaks ? "RIGHT" : "NOT THROUGH");
+            r["done"] = left && arrived && (!stillSneaks || late);
             return r;
         }
 
