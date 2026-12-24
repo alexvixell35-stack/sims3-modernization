@@ -38,7 +38,7 @@ otherwise.
 ## paparazziretry
 
 - Cause: RolePaparazzi.mFollowingSimId is cleared only when a follow ends by time or by a lot change.
-- When: Both route failure exits and every cancel leave the id. SimulateRole then skips that Sim for good; the role object is saved.
+- When: Both route failure exits and every cancel leave the id. SimulateRole then skips that Sim until the paparazzo has followed another celebrity; the role object is saved.
 - Fix: the id is cleared, with EA's own `ResetSimToFollow`, when the paparazzo has no follow in its queue. That is the state EA itself has after a follow that ended well. `kPaparazziFailedIdleTicks` ("waiting outside the house for the sim") shows that EA wants another try. While `paparazzicooldown` holds a celebrity, the id stays.
 
 ## paparazzicalled
@@ -50,7 +50,7 @@ otherwise.
 ## disgracesides
 
 - Cause: CelebrityManager.TriggerDisgrace takes SimDescriptionB as the other Sim.
-- When: With the celebrity on side B the test for the partner fails, so the partner loses liking too. Cheating also makes the celebrity jealous of itself. With simler90 core loaded the result is NOBUG.
+- When: With the celebrity on side B the test for the partner fails, so the partner loses liking too. Cheating also makes the celebrity jealous of itself.
 - Fix: the same steps as EA, with `GetOtherSimDescription`. EA's method runs when the celebrity is on side A everywhere. The switch stands down when simler90's core mod is loaded.
 
 ## autographrelease
@@ -68,7 +68,7 @@ otherwise.
 ## audiencehuman
 
 - Cause: The Sim tests handed to RouteRandomNPCSimsHere have no species test, and three of them no age test.
-- When: GoToRabbitHoleEntrance is pushed without a test, so the Sim takes one of the places.
+- When: EA counts the Sim as one of those it wants without looking whether its queue took the order, so a place is lost even when it does not come.
 - Fix: EA's test stays; pets, toddlers and babies are refused after it. Hooked where EA fetches Sims (lot and rabbit hole) and in the two tests for Sims who come by themselves.
 
 ## filmextracount
@@ -110,7 +110,7 @@ otherwise.
 ## Overlap
 
 - `paparazzicooldown` (docs/648, on master) refuses a repeat follow for two hours and leaves the id set, which made `paparazziretry`'s bug more common. Its code needs no change: `paparazziretry` asks its cooldown first and clears the id afterwards. The order of merging does not matter.
-- simler90's core mod (version 242) replaces `TriggerDisgrace`. With that mod installed nothing changes: `disgracesides` stands down and its repro reads NOBUG. It changes none of the other methods hooked here.
+- simler90's core mod (version 242) replaces `TriggerDisgrace`. With that mod installed nothing changes: `disgracesides` stands down. That mod leaves out pets and toddlers and still takes side B, so the bug is there too. It changes none of the other methods hooked here.
 - `deflectcooldown`, `celebimpress`, `celebpickfilter`, `tripmergefields` and docs/701 change other methods of the same classes.
 
 ## Looked at and left alone
@@ -123,4 +123,5 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `paparazziretry` and `audiencehuman` are SIMULATED: one direct call of EA's method.
+`disgracesides` has no repro: read in EA's code, not forced in game, because the test game holds simler90's core mod.

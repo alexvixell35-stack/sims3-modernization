@@ -27,6 +27,7 @@ namespace Ts3Agent
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // Each step builds the state of one switch and runs EA's own method on it; the note of the repro says what BROKEN means.
     // undo ends the test session and puts the celebrity level back; relationships changed by the test stay (the save is not kept).
+    // disgracesides has no step: the test game holds simler90's core mod, which has its own TriggerDisgrace, and the switch stands down beside it.
     public static partial class Handlers
     {
         static void RegisterForceCeleb()
@@ -35,7 +36,6 @@ namespace Ts3Agent
             Dispatcher.Register("postloadeach_force", delegate (Args a) { return WceRun(a, 1); });
             Dispatcher.Register("paparazziretry_force", delegate (Args a) { return WceRun(a, 2); });
             Dispatcher.Register("paparazzicalled_force", delegate (Args a) { return WceRun(a, 3); });
-            Dispatcher.Register("disgracesides_force", delegate (Args a) { return WceRun(a, 4); });
             Dispatcher.Register("autographrelease_force", delegate (Args a) { return WceRun(a, 5); });
             Dispatcher.Register("autographfansonly_force", delegate (Args a) { return WceRun(a, 6); });
             Dispatcher.Register("audiencehuman_force", delegate (Args a) { return WceRun(a, 7); });
@@ -166,23 +166,6 @@ namespace Ts3Agent
                     for (sWceB = WcePick(no.ToArray()); sWceB.LotCurrent == sWceSim.LotCurrent; sWceB = WcePick(no.ToArray())) no.Add(sWceB);
                     break;
                 }
-                case "disgracesides":
-                {
-                    foreach (Sim s in Household.ActiveHousehold.Sims) if (s.IsHuman && s.SimDescription.TeenOrAbove && s.CelebrityManager != null) { sWceSim = s; break; }
-                    if (sWceSim == null) throw new McpException("disgracesides_force: no household human");
-                    List<Sim> no = new List<Sim>();
-                    for (int n = 0; n < 60 && sWceB == null; n++)
-                    {
-                        Sim o = WcePick(no.ToArray());
-                        no.Add(o);
-                        Relationship rel = Relationship.Get(o, sWceSim, true);
-                        if (rel != null && rel.SimDescriptionB == sWceSim.SimDescription) sWceB = o;
-                    }
-                    if (sWceB == null) throw new McpException("disgracesides_force: no relationship with the household Sim on side B");
-                    sWceLevel = (uint)WceGet(sWceSim.CelebrityManager, typeof(CelebrityManager), "mLevel");
-                    if (sWceLevel == 0) WceSet(sWceSim.CelebrityManager, typeof(CelebrityManager), "mLevel", 1u);
-                    break;
-                }
                 case "autographrelease":
                 {
                     sWceSim = WcePick();
@@ -277,7 +260,16 @@ namespace Ts3Agent
                     WceSet(role, typeof(Role), "mIsActive", true);
                     WceSet(role, typeof(RolePaparazzi), "mFollowingSimId", sWceB.SimDescription.SimDescriptionId);
                     WceSet(role, typeof(RolePaparazzi), "mTimePickedLot", SimClock.ElapsedTime(TimeUnit.Hours));
-                    role.SimulateRole(30f);
+                    // SIMULATED: nobody else around him is famous for this one call, or EA lets him follow that Sim and the id changes
+                    List<CelebrityManager> stars = new List<CelebrityManager>();
+                    List<object> was = new List<object>();
+                    foreach (Sim o in sWceSim.LotCurrent.GetSims()) if (o != sWceSim && o.SimDescription.IsCelebrity) { stars.Add(o.SimDescription.CelebrityManager); was.Add(WceGet(o.SimDescription.CelebrityManager, typeof(CelebrityManager), "mLevel")); }
+                    try
+                    {
+                        foreach (CelebrityManager m in stars) WceSet(m, typeof(CelebrityManager), "mLevel", 0u);
+                        role.SimulateRole(30f);
+                    }
+                    finally { for (int n = 0; n < stars.Count; n++) WceSet(stars[n], typeof(CelebrityManager), "mLevel", was[n]); }
                     sWceBug = (ulong)WceGet(role, typeof(RolePaparazzi), "mFollowingSimId") == sWceB.SimDescription.SimDescriptionId;
                     sWceWhat = "celebrity still barred with no follow queued " + sWceBug;
                     break;
@@ -292,20 +284,6 @@ namespace Ts3Agent
                     float t = (float)WceGet(i, typeof(RolePaparazzi.FollowCelebrity), "mLoopTime");
                     sWceBug = t > RolePaparazzi.FollowCelebrity.kFollowCelebrityTimeRangeIfCalled[1];
                     sWceWhat = "called paparazzo keeps the ordinary follow time " + sWceBug + " (" + t + ")";
-                    break;
-                }
-                case "disgracesides":
-                {
-                    CelebrityManager m = sWceSim.CelebrityManager;
-                    WceSet(m, typeof(CelebrityManager), "mClearNameCooldown", 0f);
-                    DisgracefulActionEvent e = new DisgracefulActionEvent(EventTypeId.kSimCommittedDisgracefulAction, sWceSim, DisgracefulActionType.WooHooInPublic);
-                    e.TargetId = sWceB.SimDescription.SimDescriptionId;
-                    WceSet(m, typeof(CelebrityManager), "mDisgracefulActionQueue", new List<DisgracefulActionEvent>(new DisgracefulActionEvent[] { e }));
-                    Relationship rel = Relationship.Get(sWceB, sWceSim, true);
-                    float was = rel.LTR.Liking;
-                    ((WceVoidFn)WceFn(typeof(WceVoidFn), m, typeof(CelebrityManager), "TriggerDisgrace"))();
-                    sWceBug = rel.LTR.Liking < was;
-                    sWceWhat = "the partner of the scandal turns on the star " + sWceBug;
                     break;
                 }
                 case "autographrelease":
@@ -329,11 +307,24 @@ namespace Ts3Agent
                 case "audiencehuman":
                 {
                     RabbitHole hole = WceHole();
+                    // EA wants one Sim: is this one taken for the place, or does EA go on and ask others? Drawn last (EA asks 50 at most), it tells nothing.
+                    int before = 0, after = 0, most = Math.Min(50, LotManager.Actors.Count) - 1;
                     bool asked = false;
-                    for (int n = 0; n < 400 && !asked; n++) hole.RouteRandomNPCSimsHere(1, false, delegate(Sim s, RabbitHole h) { if (s != sWceSim) return false; asked = true; return true; });
+                    for (int n = 0; n < 400 && !asked; n++)
+                    {
+                        before = 0;
+                        hole.RouteRandomNPCSimsHere(1, false, delegate(Sim s, RabbitHole h)
+                        {
+                            if (asked) { after++; return false; }
+                            if (s != sWceSim || before >= most) { before++; return false; }
+                            asked = true;
+                            return true;
+                        });
+                    }
                     if (!asked) throw new McpException("audiencehuman_force: the Sim was never drawn");
-                    foreach (InteractionInstance i in sWceSim.InteractionQueue.InteractionList) if (i is RabbitHole.GoToRabbitHoleEntrance) sWceBug = true;
-                    sWceWhat = "pet or toddler called up as a fan " + sWceBug;
+                    sWceSim.InteractionQueue.CancelAllInteractions();
+                    sWceBug = after == 0;
+                    sWceWhat = "pet or toddler takes the place of a fan " + sWceBug + " (others asked after it " + after + ")";
                     break;
                 }
                 case "filmextracount":

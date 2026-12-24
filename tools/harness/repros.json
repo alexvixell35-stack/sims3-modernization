@@ -271091,7 +271091,7 @@
     "bug": "RolePaparazzi.mFollowingSimId is cleared only when a follow ends by time or by a lot change (docs/7900)",
     "fix": "ts3fixes CelebFixes.cs: paparazziretry (default on, EA bug fix), docs/7900",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Both route failure exits and every cancel leave the id. SimulateRole then skips that Sim for good; the role object is saved. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Both route failure exits and every cancel leave the id. SimulateRole then skips that Sim until it follows another celebrity; the role object is saved. SIMULATED: EA's SimulateRole is called once on a role with such an id, with nobody famous around. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 67006 up). on: 'verdict: FIXED' (fixed 67007 up). errors 67008 = 0.",
     "switches": [
       "paparazziretry"
@@ -271490,210 +271490,6 @@
           "paparazzicalled result (switch off): would 67009=1, fixed 67010=0, errors 67011=0",
           "paparazzicalled result (switch on): would 67009=1, fixed 67010=1, errors 67011=2",
           "paparazzicalled result (switch on): would 67009=1, fixed 67010=0, errors 67011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "disgracesides-force",
-    "bug": "CelebrityManager.TriggerDisgrace takes SimDescriptionB as the other Sim (docs/7900)",
-    "fix": "ts3fixes CelebFixes.cs: disgracesides (default on, EA bug fix), docs/7900",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With the celebrity on side B the test for the partner fails, so the partner loses liking too. Cheating also makes the celebrity jealous of itself. With simler90 core loaded the result is NOBUG. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 67012 up). on: 'verdict: FIXED' (fixed 67013 up). errors 67014 = 0.",
-    "switches": [
-      "disgracesides"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "disgracesides": false
-        },
-        "mustMatch": "\"disgracesides\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a household Sim and an NPC, the household Sim on side B"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the news of the household Sim's scandal with the NPC break"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DisgracesidesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "disgracesides": true
-        },
-        "mustMatch": "\"disgracesides\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a household Sim and an NPC, the household Sim on side B"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the news of the household Sim's scandal with the NPC break"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DisgracesidesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "disgracesides": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "disgracesides": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "disgracesides_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"disgracesides\":false": {
-        "match": [
-          "{\"disgracesides\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"disgracesides\":true}"
-        ]
-      },
-      "\"disgracesides\":true": {
-        "match": [
-          "{\"disgracesides\":true}"
-        ],
-        "noMatch": [
-          "{\"disgracesides\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0"
-        ],
-        "noMatch": [
-          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0",
-          "disgracesides result (switch off): would 67012=0, fixed 67013=0, errors 67014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0"
-        ],
-        "noMatch": [
-          "disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0",
-          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=2",
-          "disgracesides result (switch on): would 67012=1, fixed 67013=0, errors 67014=0"
         ]
       }
     }
@@ -272111,7 +271907,7 @@
     "bug": "The Sim tests handed to RouteRandomNPCSimsHere have no species test, and three of them no age test (docs/7900)",
     "fix": "ts3fixes CelebFixes.cs: audiencehuman (default on, EA bug fix), docs/7900",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: GoToRabbitHoleEntrance is pushed without a test, so the Sim takes one of the places. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: EA counts the Sim as one of those it wants, whether or not the Sim comes. SIMULATED: EA's RouteRandomNPCSimsHere is called for one Sim with a test that says yes to a pet or toddler; BROKEN = EA stops asking there. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 67021 up). on: 'verdict: FIXED' (fixed 67022 up). errors 67023 = 0.",
     "switches": [
       "audiencehuman"
@@ -272257,20 +272053,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"audiencehuman force (switch off): pet or toddler called up as a fan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"audiencehuman force (switch off): pet or toddler takes the place of a fan True (others asked after it 0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"audiencehuman force (switch on): pet or toddler called up as a fan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"audiencehuman force (switch off): pet or toddler called up as a fan True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"audiencehuman force (switch on): pet or toddler takes the place of a fan True (others asked after it 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"audiencehuman force (switch off): pet or toddler takes the place of a fan True (others asked after it 0); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"audiencehuman force (switch on): pet or toddler called up as a fan True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"audiencehuman force (switch on): pet or toddler takes the place of a fan True (others asked after it 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"audiencehuman force (switch off): pet or toddler called up as a fan True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"audiencehuman force (switch on): pet or toddler called up as a fan True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"audiencehuman force (switch off): pet or toddler takes the place of a fan True (others asked after it 0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"audiencehuman force (switch on): pet or toddler takes the place of a fan True (others asked after it 0); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"audiencehuman\":false": {
