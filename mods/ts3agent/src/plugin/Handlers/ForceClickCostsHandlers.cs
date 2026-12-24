@@ -177,6 +177,7 @@ namespace Ts3Agent
                         s.SetForward(fwd);
                         s.AddToWorld();
                     }
+                    TstgHold(a, true);  // no order and no free will of his own until undo: EA's test before the start looks only at the head of his queue
                     r["stations"] = Sims3.Gameplay.Queries.GetObjects<IResearchStation>(a.LotCurrent).Length;
                     break;
                 }
@@ -341,7 +342,7 @@ namespace Ts3Agent
                 string why = i.InteractionDefinition.Test(ref p, ref tip).ToString();
                 throw new McpException("setup: the test order was not accepted (EA's test: " + why + (tip == null ? "" : ", " + tip()) + "; Science " + (sFckSkill == null ? -1 : sFckSkill.SkillLevel) + ", herb " + h.IngredientKey + ", orders " + sFckSim.InteractionQueue.Count + ")");
             }
-            if (sFckSim.InteractionQueue.GetHeadInteraction() != i) throw new McpException("the test order is not the next one: the Sim must stand idle");
+            if (sFckSim.InteractionQueue.GetHeadInteraction() != i) throw new McpException("the test order is not the next one: the Sim still does " + sFckSim.InteractionQueue.GetHeadInteraction().GetType().Name);
             i.Test();
             IResearchStation got = ((Herb.HerbalMedicineExperiment)i).ResearchStation;
             sFckSim.InteractionQueue.CancelAllInteractions();
@@ -363,6 +364,7 @@ namespace Ts3Agent
 
         static void FckUndo()
         {
+            TstgBack();
             if (sFckBusy != null && sFckSim != null && sFckBusy.IsActorUsingMe(sFckSim)) sFckBusy.RemoveFromUseList(sFckSim);
             foreach (GameObject g in sFckTaken) if (g != null && !g.HasBeenDestroyed && sFckOther != null) g.RemoveFromUseList(sFckOther);
             sFckTaken.Clear();

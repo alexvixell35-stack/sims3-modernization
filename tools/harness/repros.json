@@ -270712,7 +270712,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: two research stations beside the active Sim"
       },
       {
@@ -270764,7 +270764,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: two research stations beside the active Sim"
       },
       {
