@@ -270683,12 +270683,21 @@
     "bug": "BandInstrument.Serenade puts the Sim on the list of the instrument's users before the walk and leaves without taking him off when the walk fails (docs/12281)",
     "fix": "ts3fixes SerenadeEnd.cs: serenadeinuse (default on, EA bug fix), docs/12281",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim is sent to serenade at the piano, the way is blocked or the order is cancelled on the walk: the piano says in use until the game is patched, also after a load. EA's own order runs in an NPC's own task at a real piano that hangs 40 m up for the test, so the walk fails every time. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
+    "note": "inusesweep and inusesweephh are off in both arms: our sweep of objects held by nobody (docs/961) takes him off the list as well after two passes of 30 Sim minutes. Case trace: a Sim is sent to serenade at the piano, the way is blocked or the order is cancelled on the walk: the piano says in use until the game is patched, also after a load. EA's own order runs in an NPC's own task at a real piano that hangs 40 m up for the test, so the walk fails every time. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116063 up). on: 'verdict: FIXED' (fixed 116064 up). errors 116065 = 0.",
     "switches": [
       "serenadeinuse"
     ],
     "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "the speed of the test before may be another one"
+      },
       {
         "cmd": "clock_hour",
         "args": {
@@ -270701,7 +270710,9 @@
       {
         "cmd": "patches",
         "args": {
-          "serenadeinuse": false
+          "serenadeinuse": false,
+          "inusesweep": false,
+          "inusesweephh": false
         },
         "mustMatch": "\"serenadeinuse\":false",
         "waitS": 1,
@@ -270830,7 +270841,9 @@
       {
         "cmd": "patches",
         "args": {
-          "serenadeinuse": true
+          "serenadeinuse": true,
+          "inusesweep": true,
+          "inusesweephh": true
         },
         "note": "switch back to the default"
       },
@@ -271399,12 +271412,21 @@
     "bug": "the piano of a serenade that failed on the walk is in use for ever, also after every load (docs/12281)",
     "fix": "ts3fixes SerenadeEnd.cs: serenadeinuse (default on, EA bug fix), docs/12281",
     "save": "Baseline-BP-Spring",
-    "note": "A real save and reload. A serenade fails on the walk with the fix off, saved, loaded with serenadeinuse off, then the same save with it on. That the list is saved is read from the code; the off load is the test of it. The test piano hangs 40 m up; that it is still there after the load is a guess (then the off census is not BROKEN and proves nothing). Built 2026-12-23 from code, not yet run in game.",
+    "note": "inusesweep and inusesweephh are off in both arms: our sweep of objects held by nobody (docs/961) takes him off the list as well after two passes of 30 Sim minutes. A real save and reload. A serenade fails on the walk with the fix off, saved, loaded with serenadeinuse off, then the same save with it on. That the list is saved is read from the code; the off load is the test of it. The test piano hangs 40 m up; that it is still there after the load is a guess (then the off census is not BROKEN and proves nothing). Built 2026-12-23 from code, not yet run in game.",
     "expect": "off load: verdict BROKEN, would 116063 up. on load: in use by nobody at it 0, verdict FIXED, fixed 116064 up, errors 0.",
     "switches": [
       "serenadeinuse"
     ],
     "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "the speed of the test before may be another one"
+      },
       {
         "cmd": "clock_hour",
         "args": {
@@ -271417,7 +271439,9 @@
       {
         "cmd": "patches",
         "args": {
-          "serenadeinuse": false
+          "serenadeinuse": false,
+          "inusesweep": false,
+          "inusesweephh": false
         },
         "mustMatch": "\"serenadeinuse\":false",
         "waitS": 1,
@@ -271661,7 +271685,9 @@
       {
         "cmd": "patches",
         "args": {
-          "serenadeinuse": true
+          "serenadeinuse": true,
+          "inusesweep": true,
+          "inusesweephh": true
         },
         "note": "switch back to the default"
       },
