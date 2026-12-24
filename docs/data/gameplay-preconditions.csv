@@ -344,4 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 selfemployedwash_force,ForceEveningsHandlers,Live,none: an NPC has a copy of a self-employed job for one question (docs/12272 repro),stress,,handler,none
-bathwaiting_force,ForceEveningsHandlers,Live,none: an NPC is put beside a bathtub placed near the player Sim (docs/12272 repro),stress,,handler,none
+bathwaiting_force,ForceEveningsHandlers,Live,none: EA's bath step is called for an NPC with a bath built for the test (docs/12272 repro),stress,,handler,none

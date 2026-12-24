@@ -63,4 +63,6 @@ other blocked way. Trying again would meet the same blocked sides.
 
 - `selfemployedwash-force` asks EA's own question at 21:00 for an NPC who has a copy of a self-employed job for that moment. No clothes are
   changed or made. Needs Ambitions.
-- `bathwaiting-force` puts an NPC with low Fun into a tub near the player's Sim. When he is clean he gets an order (a second bath).
+- `bathwaiting-force` is SIMULATED: in one command it calls EA's step during a bath (`Bathtub.TakeBath.DuringBath`) for a clean NPC with a bath of his
+  own choice and an order behind it in his queue. Off: the step does not end the bath; on: it does. He is not in a tub, and everything is taken back.
+  That EA lets such a bath last until Fun is back at 0 is read in EA's code, not measured.

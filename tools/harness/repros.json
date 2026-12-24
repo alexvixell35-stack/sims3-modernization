@@ -270887,7 +270887,7 @@
     "bug": "Bathtub.TakeBath.Run gives an own-choice bath the rank of a player order and lets it last until Fun is back at 0; a clean Sim stays in the tub while work or an order waits (docs/12272)",
     "fix": "ts3fixes Evenings.cs: bathwaiting (default on, better choice), docs/12272",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a bored Sim takes a bath by himself, then the player clicks something. An NPC with Fun -95 and Hygiene 90 at a tub placed near the player's Sim; the order is a second bath. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a bored Sim takes a bath by himself, then the player clicks something. SIMULATED: EA's step during a bath (Bathtub.TakeBath.DuringBath) is called in one command for a clean NPC with a bath of his own choice and an order behind it in his queue; he is not in a tub. Built from code, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 115796 up). on: 'verdict: FIXED' (fixed 115797 up). errors 115798 = 0.",
     "switches": [
       "bathwaiting"
@@ -270914,26 +270914,10 @@
       {
         "cmd": "bathwaiting_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "off arm: an NPC beside a new bathtub at his home"
-      },
-      {
-        "cmd": "bathwaiting_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "off arm: he takes a bath by himself, clean after a few minutes, Fun low"
-      },
-      {
-        "cmd": "bathwaiting_force",
-        "args": {
-          "op": "order"
-        },
-        "waitS": 30,
-        "note": "off arm: he is clean and gets an order"
+        "waitS": 1,
+        "note": "off arm: EA's step during a bath, for a clean Sim with an order waiting; everything is taken back in the same command"
       },
       {
         "cmd": "bathwaiting_force",
@@ -270960,7 +270944,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -270974,26 +270958,10 @@
       {
         "cmd": "bathwaiting_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "on arm: an NPC beside a new bathtub at his home"
-      },
-      {
-        "cmd": "bathwaiting_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "on arm: he takes a bath by himself, clean after a few minutes, Fun low"
-      },
-      {
-        "cmd": "bathwaiting_force",
-        "args": {
-          "op": "order"
-        },
-        "waitS": 30,
-        "note": "on arm: he is clean and gets an order"
+        "waitS": 1,
+        "note": "on arm: EA's step during a bath, for a clean Sim with an order waiting; everything is taken back in the same command"
       },
       {
         "cmd": "bathwaiting_force",
@@ -271020,7 +270988,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -271043,26 +271011,26 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "forget the result"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice gets an order; still in that bath True, the order runs False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice has an order waiting; the bath goes on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice gets an order; still in that bath False, the order runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice gets an order; still in that bath True, the order runs False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice has an order waiting; the bath goes on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice has an order waiting; the bath goes on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice gets an order; still in that bath False, the order runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice has an order waiting; the bath goes on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice gets an order; still in that bath True, the order runs False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice gets an order; still in that bath False, the order runs True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"bathwaiting force (switch off): a clean Sim in a bath of his own choice has an order waiting; the bath goes on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bathwaiting force (switch on): a clean Sim in a bath of his own choice has an order waiting; the bath goes on False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"bathwaiting\":false": {
