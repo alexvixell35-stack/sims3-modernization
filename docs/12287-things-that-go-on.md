@@ -20,6 +20,7 @@ the fixes. Counters are would / fixed / errors.
 - Cause: `Route` of `EnterRelaxing` and `EnterSleeping` claims the half when the Sim stands at the bed. `Run` can leave right behind it: the
   bed is folded up (Murphy bed) or packed (tent), or the Sim can't put away what he holds. Only the posture gives a half back, and there is none.
 - Today: nobody else can use the half. The Sim himself, at his next order, counts as lying there and starts without walking to the bed.
+- EA gives such a half back in two cases: the bed is reset, or a Sim finds every half taken, fails to get in, and clears the stale ones on the way.
 - Fix: when `Run` came to nothing, the half marked with this Sim is freed, unless one of his postures belongs to this bed. A Sim in the bed
   keeps his half. A Sim still on his way has none yet, and the half of another Sim is never touched.
 - Not healed: halves that are already stuck in an old save (the mark is saved). They go when that Sim has used the bed again.
@@ -73,7 +74,8 @@ the fixes. Counters are would / fixed / errors.
 Repros `<switch>-force`, queues `force-<switch>-1223`; off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. The waits (up to 40 s) and the
 4000 frames for which the test looks for its moment are guesses.
 
-- `murphyhalffree-force`: SIMULATED: the test claims an NPC's half of a folded Murphy bed and calls EA's EnterRelaxing.Run, nobody walks; read is how many halves another Sim can use.
+- `murphyhalffree-force`: SIMULATED: the test claims an NPC's half of a folded Murphy bed and calls EA's EnterRelaxing.Run, nobody walks; read is how many halves another
+  Sim can use right after it. In the first run EA left the half claimed (would 1), but 25 s later it was free again; what freed it is not known.
 - `gradguestgone-force`: the clean-up of an annex with one guest there (control: goes home) and one elsewhere; read are their queues.
 - `gradsoundonce-force`: the annex gets its sounds three times; read is the list.
 - `movekeeproommates-force`: SIMULATED, without the phone call itself: the Sim runs EA's method that asks and opens the window, "yes", the window is cancelled; read is the number of roommates. Needs `kMovekeeproommates` on.

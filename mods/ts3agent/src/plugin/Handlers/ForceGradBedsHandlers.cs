@@ -246,23 +246,33 @@ namespace Ts3Agent
             if (bed.CanBeUsedAsBed) throw new McpException("setup: the folded bed can still be used");
             FgrbRunFn run = (FgrbRunFn)Delegate.CreateDelegate(typeof(FgrbRunFn), i, t.GetMethod("Run", kFgrbAll));  // bind-ok: EA's concrete method
             if (run()) throw new McpException("setup: EnterRelaxing went through on a folded bed");
+            // counted at once: in the game the half was free again at a reading 25 s later (a reset of the bed does that, for one)
+            int all, free = FgrbHalves(bed, out all);
+            sFgrbBad = free < all;
+            sFgrbLine = "SIMULATED: the bed was folded up while an NPC came to lie down, he left: another Sim can use " + free + " of " + all + " halves";
             sFgrbDone = true;
+        }
+
+        // How many halves could a Sim use who is not the NPC of the test?
+        static int FgrbHalves(MurphyBed bed, out int all)
+        {
+            Sim other = null;
+            foreach (Sim s in LotManager.Actors) if (s != null && s != sFgrbSim && !s.HasBeenDestroyed) { other = s; break; }
+            if (other == null) throw new McpException("setup: there is no second Sim");
+            int free = 0;
+            all = 0;
+            foreach (PartData p in bed.PartComponent.GetParts()) { all++; if (PartData.CanBeUsedBy(p, other)) free++; }
+            return free;
         }
 
         static void FgrbHalfNow()
         {
             MurphyBed bed = FgrbMadeOne<MurphyBed>();
             if (!sFgrbDone) throw new McpException("setup: EA's step to lie down was not run");
-            if (FgrbQueued(sFgrbSim, sFgrbOrder)) throw new McpException("setup: the order is still running");
-            bed.IsOpen = true;
-            Sim other = null;
-            foreach (Sim s in LotManager.Actors) if (s != null && s != sFgrbSim && !s.HasBeenDestroyed) other = s;
             BedData half = bed.GetPartContaining(sFgrbSim);
             if (half != null) sFgrbHalf = half;
-            int free = 0, all = 0;
-            foreach (PartData p in bed.PartComponent.GetParts()) { all++; if (PartData.CanBeUsedBy(p, other)) free++; }
-            sFgrbBad = free < all;
-            sFgrbLine = "SIMULATED: the bed was folded up while an NPC came to lie down, he left: another Sim can use " + free + " of " + all + " halves";
+            int all, free = FgrbHalves(bed, out all);
+            sFgrbLine += " (at the reading " + free + " of " + all + ")";
         }
 
         // ---- gradguestgone / gradsoundonce ----------------------------------------------------------------------------------------

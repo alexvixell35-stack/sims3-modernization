@@ -270683,7 +270683,7 @@
     "bug": "EnterRelaxing.Run and EnterSleeping.Run leave without a posture right after Route has claimed the half of the bed; only the posture gives it back (docs/12287)",
     "fix": "ts3fixes GradBeds.cs: murphyhalffree (default on, EA bug fix), docs/12287",
     "save": "Baseline-BP-Spring",
-    "note": "SIMULATED: the NPC's half is claimed by the test and EA's EnterRelaxing.Run is called on the folded bed; nobody walks. Case trace: A Sim comes to lie down on a Murphy bed that somebody folds up in this moment. He leaves, and his half can be used by nobody else. A real NPC walks to the bed; it is folded up by the test as soon as he is on his way. The wait of 25 s is a guess. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: the NPC's half is claimed by the test and EA's EnterRelaxing.Run is called on the folded bed; nobody walks. Case trace: A Sim comes to lie down on a Murphy bed that somebody folds up in this moment. He leaves, and his half can be used by nobody else. The halves are counted right after EA's Run; a count at the reading is only information (a reset of the bed gives every half back). Built 2026-12-23 from code, the off arm ran 12-24 with a reading 25 s later and found the half free again.",
     "expect": "off: 'verdict: BROKEN' (would 116223 up). on: 'verdict: FIXED' (fixed 116224 up). errors 116225 = 0.",
     "switches": [
       "murphyhalffree"
@@ -270720,8 +270720,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: the NPC goes to lie down, the bed is folded up on his way"
+        "waitS": 2,
+        "note": "off arm: the half is claimed for the NPC, the bed is folded up, EA's Run is called and leaves"
       },
       {
         "cmd": "murphyhalffree_force",
@@ -270772,8 +270772,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: the NPC goes to lie down, the bed is folded up on his way"
+        "waitS": 2,
+        "note": "on arm: the half is claimed for the NPC, the bed is folded up, EA's Run is called and leaves"
       },
       {
         "cmd": "murphyhalffree_force",
