@@ -145,7 +145,6 @@ namespace Ts3Agent
                     sFmnDisc = GlobalFunctions.CreateObjectOutOfWorld("holoDisc", ProductVersion.EP11) as HoloDisc;
                     if (sFmnDisc == null) throw new McpException("no Holo Disc (Into the Future is not installed)");
                     sFmnForm = FutureSkill.kFutureSkillPets[0];
-                    if ((HoloPetType)FmnGet(sFmnDisc, typeof(HoloDisc), "mCurrentForm") == sFmnForm) throw new McpException("the new disc has the test form already");
                     sFmnSkill[0] = FmnSkill(sFmnSim, true, out sFmnFlags[0], out sFmnNew[0]);
                     sFmnSkill[1] = FmnSkill(sFmnOther, false, out sFmnFlags[1], out sFmnNew[1]);
                     break;
@@ -191,6 +190,8 @@ namespace Ts3Agent
                     HoloDisc.ChangeForm.Definition d = new HoloDisc.ChangeForm.Definition(sFmnForm);
                     FmnForm test = (FmnForm)FmnFn(typeof(FmnForm), d, typeof(HoloDisc.ChangeForm.Definition), "Test");
                     GreyedOutTooltipCallback why = null;
+                    // EA gives a new disc a random form when it starts up, after the setup step. With the test form in it EA's test says no to everybody.
+                    foreach (string f in new string[] { "mPreloadedForm", "mCurrentForm" }) FmnSet(sFmnDisc, typeof(HoloDisc), f, FutureSkill.kFutureSkillPets[1]);
                     FmnSet(sFmnDisc, typeof(HoloDisc), "mLastUsed", sFmnOther.ObjectId);
                     bool skilled = test(sFmnSim, sFmnDisc, false, ref why);
                     FmnSet(sFmnDisc, typeof(HoloDisc), "mLastUsed", sFmnSim.ObjectId);
