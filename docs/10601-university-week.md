@@ -65,13 +65,14 @@ otherwise.
 
 - Cause: the textbook adds a variable to all three tones that is never set; computer and phone put the bonus of the gnome there. The chance to win a gnome by studying hard is missing for the book, too.
 - When: With a graduation gnome near, studying hard gives 5 at the computer and 2 with the book (bonus 3, "Study increase for a graduation gnome in your inventory").
-- Fix: the bonus comes from the method computer and phone use (`GetGraduationGnomeStudyMultiplier`, 3 in the shipped tuning, in the pocket or within 8 tiles), and one roll for a new gnome (1 %) follows a session of hard study, as at the computer. **This is a big jump for owners of a gnome: "study hard" with the book goes from 2 to 5, the same as at the computer.**
+- Fix: the bonus comes from the method computer and phone use (`GetGraduationGnomeStudyMultiplier`, 3 in the shipped tuning, in the pocket or within 8 tiles), and one roll for a new gnome (1 %) follows a session of hard study, as at the computer. **This is a big jump for owners of a gnome: "study hard" with the book goes from 2 to 5, the same as at the computer.** With `gradgnomestudy` (docs/12352) the gnome is worth 0.25 everywhere, so the book goes from 2 to 2.25; this fix asks the same method and follows.
 
 ## gradestudy
 
 - Cause: EA made a need for it (UniversityStudy), but studying is advertised with so little of it that free will hardly ever picks it.
 - When: A student fails the term while he watches TV. The player has to order every session.
 - Fix: once a day, when an action of his has ended and nothing is in the queue, a student with a grade below C gets EA's own study action (`StudyWith`: textbook or phone from the pocket) with the low priority of free will. Only at home, only when no need and no mood is low, not tired, not in company or at a party, and only when there is time for a whole session before the next course and before EA's eight hours of sleep. Couch Potatoes, Rebellious Sims and Slobs do not think of it. With Free Will off nothing happens. The player can cancel it, and any order replaces it. The note "studied today" is forgotten when the world is left, so an earlier save of the same day asks again.
+- Where: EA's tuning allows `StudyWith` in the university town only, and a term runs only there. The forced repro lifts this limit for its one call, because its town is a home town.
 
 ## pregclasskeep
 

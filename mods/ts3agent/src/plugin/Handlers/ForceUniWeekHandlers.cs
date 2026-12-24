@@ -17,6 +17,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Academics;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Objects.Academics;
+using Sims3.Gameplay.Objects.Environment;
 using Sims3.SimIFace.CAS;
 using Sims3.UI.Hud;
 
@@ -307,9 +308,13 @@ namespace Ts3Agent
                 {
                     if (!sFgwSims[0].Inventory.ContainsType(typeof(IGraduationGnome), 1)) throw new McpException("bookgnome_force: the gnome is gone from the pocket");
                     AcademicStudyTone t = (AcademicStudyTone)((List<Tone>)FgwGet(FgwSession(), typeof(InteractionInstance), "mAvailableTones"))[0];
-                    r["normal"] = t.GetToneMotiveMultiplier();
-                    sFgwBug = t.GetToneMotiveMultiplier() < 2.5f;
-                    sFgwWhat = "the gnome does not help with the book " + sFgwBug;
+                    // EA's method, as computer and phone ask it: 3, or 0.25 with gradgnomestudy (docs/12352)
+                    float plain = (float)FgwGet(null, typeof(AcademicTextBook.StudyFromBook), "kAcademicPerformanceGainMultiplierForNormalStudying"), more = GraduationGnome.GetGraduationGnomeStudyMultiplier(sFgwSims[0]), now = t.GetToneMotiveMultiplier();
+                    if (more <= 0f || Math.Abs(now - plain) > 0.01f && Math.Abs(now - plain - more) > 0.01f) throw new McpException("bookgnome_force: setup: normal study counts " + now + ", without a gnome " + plain + ", the gnome is worth " + more);
+                    r["normal"] = now;
+                    r["gnome"] = more;
+                    sFgwBug = Math.Abs(now - plain) <= 0.01f;
+                    sFgwWhat = "normal study counts " + now + ", the gnome is worth " + more + ", the gnome does not help with the book " + sFgwBug;
                     break;
                 }
                 case "gradestudy":
@@ -323,7 +328,21 @@ namespace Ts3Agent
                     if (not != null) throw new McpException("gradestudy_force: not a moment to study: " + not);
                     s.InteractionQueue.Add(new Sim.ClothesSpin.Definition(Sim.ClothesChangeReason.Force, OutfitCategories.Everyday).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true));
                     if (s.InteractionQueue.GetHeadInteraction() == null || s.InteractionQueue.Count != 1) throw new McpException("gradestudy_force: the action that ends is not alone in the queue: " + s.InteractionQueue.Count);
-                    s.InteractionQueue.DeQueue(true);  // an action of his is over
+                    // EA's tuning allows "study with" in the university town only, where every student is; here the test's town counts for the call
+                    InteractionInstance ask = StudyWith.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                    InteractionTuning tuning = ask.InteractionObjectPair.Tuning;
+                    if (tuning == null) throw new McpException("gradestudy_force: setup: no tuning for StudyWith");
+                    WorldRestrictionType was = tuning.Availability.WorldRestrictionType;
+                    try
+                    {
+                        tuning.Availability.WorldRestrictionType = WorldRestrictionType.None;
+                        InteractionInstanceParameters p = ask.GetInteractionParameters();
+                        GreyedOutTooltipCallback why = null;
+                        InteractionTestResult can = ask.InteractionDefinition.Test(ref p, ref why);
+                        if (can != InteractionTestResult.Pass) throw new McpException("gradestudy_force: setup: EA refuses \"study with\" for this student: " + can);
+                        s.InteractionQueue.DeQueue(true);  // an action of his is over
+                    }
+                    finally { tuning.Availability.WorldRestrictionType = was; }
                     sFgwBug = !s.InteractionQueue.HasInteractionOfType(StudyWith.Singleton);
                     sFgwWhat = "he does not think of his studies " + sFgwBug;
                     s.InteractionQueue.CancelAllInteractions();

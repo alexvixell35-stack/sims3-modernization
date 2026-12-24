@@ -271514,7 +271514,7 @@
     "bug": "the textbook adds a variable to all three tones that is never set; computer and phone put the bonus of the gnome there. The chance to win a gnome by studying hard is missing for the book, too (docs/10601)",
     "fix": "ts3fixes UniWeek.cs: bookgnome (default on, EA bug fix), docs/10601",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: With a graduation gnome near, studying hard gives 5 at the computer and 2 with the book (bonus 3, \"Study increase for a graduation gnome in your inventory\"). Built 2026-12-22 from code. SIMULATED: an NPC counts as a student and has the book and the gnome in his pocket; only the tones of a session are made.",
+    "note": "Case trace: With a graduation gnome near, studying hard gives 5 at the computer and 2 with the book (bonus 3, \"Study increase for a graduation gnome in your inventory\"). Built 2026-12-22 from code. SIMULATED: an NPC counts as a student and has the book and the gnome in his pocket; only the tones of a session are made. The gnome is worth what EA's method says then: 3, or 0.25 with gradgnomestudy (docs/12352).",
     "expect": "off: 'verdict: BROKEN' (would 93051 up). on: 'verdict: FIXED' (fixed 93052 up). errors 93053 = 0.",
     "switches": [
       "bookgnome"
@@ -271718,7 +271718,7 @@
     "bug": "EA made a need for it (UniversityStudy), but studying is advertised with so little of it that free will hardly ever picks it (docs/10601)",
     "fix": "ts3fixes UniWeek.cs: gradestudy (default on, better free will), docs/10601",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A student fails the term while he watches TV. The player has to order every session. Built 2026-12-22 from code. SIMULATED: an NPC at home counts as a failing student of the player with all needs met; the end of an action is called directly.",
+    "note": "Case trace: A student fails the term while he watches TV. The player has to order every session. Built 2026-12-22 from code. SIMULATED: an NPC at home counts as a failing student of the player with all needs met; the end of an action is called directly, and EA's limit of the study action to the university town is lifted for this call.",
     "expect": "off: 'verdict: BROKEN' (would 93054 up). on: 'verdict: FIXED' (fixed 93055 up). errors 93056 = 0.",
     "switches": [
       "gradestudy"
