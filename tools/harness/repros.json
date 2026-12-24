@@ -270919,7 +270919,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a Sim of the household, an NPC as bouncer and velvet ropes on his lot",
+        "note": "off arm: clears the test, everything is made in trigger",
         "timeoutS": 90
       },
       {
@@ -270928,7 +270928,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in"
+        "note": "off arm: SIMULATED in one command: a Sim of the household, an NPC as bouncer, velvet ropes that count as on his lot; the Sim gets the moodlet Kicked Out, EA's callbacks take the bribe, then say yes to asking"
       },
       {
         "cmd": "bribekickedout_force",
@@ -270972,7 +270972,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a Sim of the household, an NPC as bouncer and velvet ropes on his lot",
+        "note": "on arm: clears the test, everything is made in trigger",
         "timeoutS": 90
       },
       {
@@ -270981,7 +270981,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: gives the Sim the moodlet Kicked Out and lets him pay the bribe, then ask to get in"
+        "note": "on arm: SIMULATED in one command: a Sim of the household, an NPC as bouncer, velvet ropes that count as on his lot; the Sim gets the moodlet Kicked Out, EA's callbacks take the bribe, then say yes to asking"
       },
       {
         "cmd": "bribekickedout_force",

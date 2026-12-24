@@ -57,7 +57,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFbjSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FbjUndo(); sFbjSet = true; FbjSetup(part); return r; }
+            if (op == "setup") { FbjUndo(); sFbjSet = true; if (part != 1) FbjSetup(part); return r; }  // bribekickedout: all in trigger, the test Sims do not stand still
             if (op == "undo") { r["undone"] = sFbjSet; FbjUndo(); return r; }
             if (!sFbjSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -66,7 +66,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sFbjBase = (int[])c.Clone();
-                if (part == 0) FbjHours(); else if (part == 1) FbjBribe(); else FbjJam();
+                if (part == 0) FbjHours(); else if (part == 1) { FbjSetup(1); FbjBribe(); } else FbjJam();
                 return r;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
@@ -146,7 +146,10 @@ namespace Ts3Agent
         {
             Type t = typeof(VelvetRopes);
             FieldInfo offers = t.GetField("mBribeDictionary", kFbjAll), price = t.GetField("mCurrentBribeAmount", kFbjAll), level = t.GetField("mCurrentAccessLevel", kFbjAll);
-            if (sFbjRopes.LotCurrent != sFbjBouncer.LotCurrent) throw FbjStop("the ropes are not on the bouncer's lot");
+            // SIMULATED: ropes and bouncer count as on the lot he was found on, for this command only; nobody walks.
+            FieldInfo where = typeof(GameObject).GetField("mLotCurrent", kFbjAll);
+            Lot lot = sFbjBouncer.LotCurrent;
+            object ropesWere = where.GetValue(sFbjRopes), bouncerWas = where.GetValue(sFbjBouncer);
             Bouncer role = (Bouncer)Activator.CreateInstance(typeof(Bouncer), true);
             FbjPut(role, typeof(Role), "mSim", sFbjBouncer.SimDescription);
             FbjPut(role, typeof(Role), "mType", Role.RoleType.Bouncer);
@@ -164,6 +167,8 @@ namespace Ts3Agent
             FbjPut(sFbjRopes, t, "mCurrentRole", role);
             try
             {
+                where.SetValue(sFbjRopes, lot);
+                where.SetValue(sFbjBouncer, lot);
                 if (!sFbjRopes.IsBouncerAvailable()) throw FbjStop("the bouncer does not count as there");
                 if (sFbjRopes.CanSimEnter(d, false)) throw FbjStop("the Sim may enter without a bribe");
                 IDictionary table = (IDictionary)Activator.CreateInstance(offers.FieldType);
@@ -184,6 +189,8 @@ namespace Ts3Agent
             }
             finally
             {
+                where.SetValue(sFbjRopes, ropesWere);
+                where.SetValue(sFbjBouncer, bouncerWas);
                 sFbjBouncer.SimDescription.AssignedRole = null;
                 FbjPut(sFbjRopes, t, "mCurrentRole", null);
             }
