@@ -39,6 +39,15 @@ namespace Ts3Agent
             Dispatcher.Register("feedpetaway_force", delegate (Args a) { return FpwRun(a, 8); });
         }
 
+        // EA's own answer to the order
+        static string FpwWhy(InteractionInstance i, Sim s)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            string why = i.InteractionDefinition.Test(ref p, ref tip).ToString();
+            return " (EA's test: " + why + (tip == null ? "" : ", " + tip()) + "; room " + s.RoomId + ", hidden room " + Sims3.Gameplay.Controllers.TombRoomManager.IsPointInAFoggedRoom(s.Position) + ", asleep " + s.IsSleeping + ")";
+        }
+
         static readonly string[] kFpwSwitch = { "petwayout", "petpeeoutside", "sniffclock", "tricktraits", "ledhorsestays", "puppybowlsound", "grazefull", "dogfindpickup", "feedpetaway" };
         static readonly int[] kFpwWould = { 97000, 97003, 97006, 97009, 97012, 97015, 97018, 97021, 97024 };
         const BindingFlags kFpwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -213,7 +222,7 @@ namespace Ts3Agent
                         if (d.Level <= 0 || d.GetAdjoiningRoom(0, eRoomDefinition.LightBlocking) == 36863) continue;
                         bool outFront = d.GetOutdoorSide() == CommonDoor.tSide.Front;
                         Vector3 inside = d.GetPositionOfSlot(outFront ? Door.RoutingSlots.Door0_Rear : Door.RoutingSlots.Door0_Front);
-                        if (World.IsPositionOutside(inside)) continue;
+                        if (World.IsPositionOutside(inside) || Sims3.Gameplay.Controllers.TombRoomManager.IsPointInAFoggedRoom(inside)) continue;  // EA takes no order for a pet in a hidden room
                         sFpwSet = true;
                         sFpwDoor = d; sFpwFront = front;
                         Sim pet = FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside, l.Household);
@@ -239,7 +248,7 @@ namespace Ts3Agent
                 sFpwDone = false; sFpwWhat = "the action has not ended; verdict: NOBUG";
                 dog.Motives.SetValue(CommodityKind.Bladder, -50f);
                 InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_balcony_force: the order was refused");
+                if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_balcony_force: the order was refused" + FpwWhy(i, dog));
                 FpwTask(delegate
                 {
                     FpwWaitEnd(dog, i, 3000);
@@ -294,14 +303,14 @@ namespace Ts3Agent
                             if (d != front && d.Level == 0 && d.GetAdjoiningRoom(0, eRoomDefinition.LightBlocking) != 36863 && (d.Position - front.Position).Length() > 6f)
                             {
                                 Vector3 inside = d.GetPositionOfSlot(d.GetOutdoorSide() == CommonDoor.tSide.Front ? Door.RoutingSlots.Door0_Rear : Door.RoutingSlots.Door0_Front);
-                                if (World.IsPositionOutside(inside)) continue;
+                                if (World.IsPositionOutside(inside) || Sims3.Gameplay.Controllers.TombRoomManager.IsPointInAFoggedRoom(inside)) continue;  // EA takes no order for a pet in a hidden room
                                 sFpwDoor = d; sFpwFront = front;
                                 FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside, l.Household);
                                 r["lot"] = l.Name;
                                 return;
                             }
                     }
-                    throw new McpException("petwayout_force: no lot with a second outside door 6 m from the front door");
+                    throw new McpException("petwayout_force: no lot with a second outside door 6 m from the front door, in a room that is not hidden");
                     break;
                 }
                 case "petpeeoutside":
@@ -397,7 +406,7 @@ namespace Ts3Agent
                     Sim dog = FpwStillThere();
                     dog.Motives.SetValue(CommodityKind.Bladder, -50f);
                     InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_force: the order was refused");
+                    if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_force: the order was refused" + FpwWhy(i, dog));
                     FpwTask(delegate
                     {
                         FpwWaitEnd(dog, i, 3000);
