@@ -94,6 +94,15 @@ namespace Ts3Fixes
             AppliedLog().Add(kSorName + ": " + row + " not installed");
         }
 
+        static bool sSorScore;  // the hook on the bed score is in
+
+        // From Apply, before EA's start-up binds every [ScoringFunction] to a delegate (Autonomy.FindAllScoringFunctions); from ApplyTuned the hook is refused as
+        // "already compiled". The hook reads its switches per call.
+        static void ApplySecondScore()
+        {
+            sSorScore = Patch(typeof(BedSleep), "BedSleepScoringFunction", null, typeof(SorBedScoreHook), "ScoreHook", "ScoreOrig");
+        }
+
         static void ApplySecondOrders()
         {
             SorHooks = "";
@@ -113,7 +122,7 @@ namespace Ts3Fixes
             sSorBedPart = def == null ? null : def.GetField("mPart", kSorAll);
             SorPatch("bed list", def, "GetValidCandidates", null, typeof(SorSleepersHook), "ListHook", "ListOrig");
             SorPatch("bed run", sSorBedPart == null ? null : set, "Run", null, typeof(SorBedRunHook), "RunHook", "RunOrig");
-            SorPatch("bed score", typeof(BedSleep), "BedSleepScoringFunction", null, typeof(SorBedScoreHook), "ScoreHook", "ScoreOrig");
+            if (!sSorScore) { SorHooks += (SorHooks.Length > 0 ? ", " : "") + "bed score"; AppliedLog().Add(kSorName + ": bed score not installed"); }  // ApplySecondScore
             SorPatch("bed gone", typeof(Bed), "Dispose", null, typeof(SorBedGoneHook), "GoneHook", "GoneOrig");
 
             Type wake = SorT(typeof(AlarmClock), null, "SetAlarmClock", "AlarmWakeUp");
@@ -668,6 +677,8 @@ namespace Ts3Fixes
         //   belongs to somebody else than him and his partner stays at 0. Who is tired enough is still EA's test (CanSleep).
         public class SorBedScoreHook  // BedSleep.BedSleepScoringFunction
         {
+            // a hooked method shows its hook's attributes: without this EA does not find the score (Autonomy.FindAllScoringFunctions)
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float ScoreHook(Sim Actor, InteractionObjectPair interactionObjectPair)
             {
                 float ea = ScoreOrig(Actor, interactionObjectPair);

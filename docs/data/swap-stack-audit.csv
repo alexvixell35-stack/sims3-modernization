@@ -775,6 +775,7 @@ SfxBallHook.HitHook,SnowWaterFight.SnowWaterFightThrow,DetermineHitChance,Season
 SfxIoHook.IoHook,HealthManager,OnSimInsideOutside,SeasonFix1214.cs,IoOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacHook.BringHook,VaccinationSessionSituation,BringRandomSimsToSession,SeasonFix1214.cs,BringOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
 SfxVacRouteHook.RouteHook,Lot,RouteRandomNPCSimsHere,SeasonFix1214.cs,RouteOrig,?,not recomputed (no call graph here),SeasonFix1214,"keep, stub remap (SavedStacks.cs)"
+SorBedScoreHook.ScoreHook,BedSleep,BedSleepScoringFunction,SecondOrders.cs,ScoreOrig,yes,BedSleep::BedSleepScoringFunction > Household::NetWorth > .. 12 .. > Simulator::Sleep,"EA scores every bed but Sim.Bed with 0 while that one is at home, so nobody goes to bed in the second home by","keep, stub remap (SavedStacks.cs)"
 SvfLectureHook.InitHook,PoliceSituation.LectureSim,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfMaidHook.NeedsHook,Maid,NeedsAssignment,ServiceFix.cs,NeedsOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
 SvfQuitHook.InitHook,MaidSituation.QuitCauseOfBonehilda,Init,ServiceFix.cs,InitOrig,?,not recomputed (no call graph here),ServiceFix,"keep, stub remap (SavedStacks.cs)"
