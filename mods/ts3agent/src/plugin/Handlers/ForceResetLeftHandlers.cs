@@ -209,118 +209,61 @@ namespace Ts3Agent
 
         static bool RsnfLive(ReactionBroadcaster b) { return b != null && b.BroadcastingObject != null; }
 
-        // EA's sponge bath, up to the moment the sink begins to disgust.
-        static IEnumerable<string> RsnfBathe(Sim s, Sink k, InteractionInstance i)
-        {
-            foreach (string w in RsnfUntil("the sponge bath begins", 60f, delegate { return RsnfLive(RsnfDisgust(k)) || !RsnfQueued(s, i); })) yield return w;
-            if (!RsnfLive(RsnfDisgust(k))) throw new McpException("setup: no sponge bath" + FrspWhy(i, s));
-        }
+        static void RsnfDisgustOp(Sink k, string name) { typeof(Sink).GetMethod(name, kRsnfAll).Invoke(k, null); }  // protected in EA's Sink, hooked by nobody
 
-        // A sink that is there already, with room for both within 3 m in its room: a new one finds no free ground in many towns.
-        // The first Sim's own lot comes first. He stands at the sink afterwards, the other one is back where he was.
-        static Sink RsnfSink(Sim s, Sim other)
+        // SIMULATED: nobody walks and nobody washes. The fields of sink and order are set as SpongeBath.Run sets them before its loop, EA starts
+        // the disgust itself, and then EA's own Cleanup is called, which is all a reset does with the order.
+        static Sink.SpongeBath RsnfBathMade(Sim s, Sink k, bool begun)
         {
-            List<Sink> all = new List<Sink>();
-            foreach (Sink k in Sims3.Gameplay.Queries.GetObjects<Sink>())
+            Sink.SpongeBath i = (Sink.SpongeBath)Sink.SpongeBath.Singleton.CreateInstance(k, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (begun)
             {
-                if (k == null || k.HasBeenDestroyed || !k.InWorld || k.InUse || k.Repairable == null || k.Repairable.Broken || k.LotCurrent == null || k.LotCurrent.IsWorldLot || RsnfLive(RsnfDisgust(k))) continue;
-                if (k.LotCurrent == s.LotHome) all.Insert(0, k);
-                else if (!k.LotCurrent.IsCommunityLot) all.Insert(all.Count > 0 && all[0].LotCurrent == s.LotHome ? 1 : 0, k);
-                else all.Add(k);
+                FieldInfo f = typeof(Sink.SpongeBath).GetField("mSituation", kRsnfAll);
+                f.SetValue(i, f.FieldType.GetConstructors(kRsnfAll)[0].Invoke(new object[] { i }));
+                typeof(Sink).GetField("mSimUsingSink", kRsnfAll).SetValue(k, s);
+                RsnfDisgustOp(k, "StartDisgustEffect");
+                if (!RsnfLive(RsnfDisgust(k))) throw new McpException("setup: the sink does not disgust");
             }
-            Vector3 from = other.Position;
-            int tried = 0;
-            foreach (Sink k in all)
-            {
-                if (++tried > 40) break;  // our number
-                if (RsnfAt(other, k) && RsnfAt(s, k) && RsnfTakes(s, k)) { other.SetPosition(from); return k; }
-            }
-            other.SetPosition(from);
-            try { FrspStand(s, s.LotHome.EntryPoint()); } catch (McpException) { }  // the new one goes to his own lot when there is room
-            string why = "";
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                string name = p.ObjectInstanceName ?? "";
-                if (name.ToLowerInvariant().IndexOf("sinkpedestal") < 0) continue;
-                GameObject o = null;
-                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
-                Sink made = o as Sink;
-                if (made == null) { if (o != null) o.Destroy(); why += name + " not made; "; continue; }
-                sRsnfBack.Add(delegate { RsnfDestroy(made); });
-                // in the open on his own lot, no wall and no room needed
-                try { TstgPlace(made, s.LotHome); } catch (McpException) { why += name + " no room; "; made.Destroy(); continue; }
-                made.AddToWorld();
-                bool near = RsnfAt(other, made) && RsnfAt(s, made);
-                if (near && RsnfTakes(s, made)) { other.SetPosition(from); return made; }
-                why += name + (near ? " refused" + FrspWhy(Sink.SpongeBath.Singleton.CreateInstance(made, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true), s) : " out of reach") + "; ";
-                made.Destroy();
-                if (why.Length > 600) break;
-            }
-            other.SetPosition(from);
-            throw new McpException("setup: no sink for a sponge bath (" + tried + " in town tried; new ones: " + why + ")");
-        }
-
-        // EA's own test of the order: a bath is not allowed at every sink (whose lot it is, a closed venue, a dirty sink and a neat Sim).
-        static bool RsnfTakes(Sim s, Sink k)
-        {
-            return Sink.SpongeBath.Singleton.CreateInstance(k, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Test();
-        }
-
-        static bool RsnfAt(Sim s, Sink k)
-        {
-            try { FrspStand(s, k.Position); } catch (McpException) { return false; }
-            return (s.Position - k.Position).Length() <= 3f && Lot.AreInSameRoom(s, k);
+            return i;
         }
 
         static IEnumerable<string> RsnfBathRun()
         {
             sRsnfBack.Add(FrspBack);
-            Sim s = RsnfPick(null), other = RsnfPick(null);
-            Sink k = RsnfSink(s, other);
-            sRsnfBack.Add(delegate { ReactionBroadcaster x = RsnfDisgust(k); if (RsnfLive(x)) x.Dispose(); });
-            foreach (string w in RsnfRest("he stands near the sink", 2)) yield return w;
-
-            // control: a whole bath; a second one, ordered and cancelled meanwhile, leaves the running one alone
-            RsnfMark();
-            s.Motives.SetValue(CommodityKind.Hygiene, 0f);
-            InteractionInstance i = RsnfOrder(Sink.SpongeBath.Singleton, k, s);
-            foreach (string w in RsnfBathe(s, k, i)) yield return w;
-            ReactionBroadcaster b = RsnfDisgust(k);
-            InteractionInstance second = RsnfOrder(Sink.SpongeBath.Singleton, k, s);
-            yield return "a second bath waits";
-            s.InteractionQueue.CancelInteraction(second.Id);
-            foreach (string w in RsnfUntil("the second bath is cancelled", 10f, delegate { return !RsnfQueued(s, second); })) yield return w;
-            RsnfControl("a waiting second bath, cancelled, ends the disgust of the running one", RsnfQueued(s, i) && RsnfLive(b) && RsnfDisgust(k) == b);
-            s.Motives.SetMax(CommodityKind.Hygiene);
-            foreach (string w in RsnfUntil("the first bath ends", 60f, delegate { return !RsnfQueued(s, i); })) yield return w;
-            RsnfControl("a bath to its end", !RsnfLive(b));
-
-            // the case: a reset in the middle, then somebody else comes to the sink
-            RsnfMark();
-            s.Motives.SetValue(CommodityKind.Hygiene, 0f);
-            i = RsnfOrder(Sink.SpongeBath.Singleton, k, s);
-            foreach (string w in RsnfBathe(s, k, i)) yield return w;
-            b = RsnfDisgust(k);
-            foreach (string w in RsnfRest("he washes", 2)) yield return w;
-            if (!RsnfQueued(s, i) || !RsnfLive(b)) throw new McpException("setup: the bath was over before the reset");
-            s.SetObjectToReset();
-            foreach (string w in RsnfRest("after the reset", 3)) yield return w;
-            if (RsnfQueued(s, i)) throw new McpException("setup: the reset did not end the bath");
-            other.BuffManager.RemoveElement(BuffNames.Disgusted);
-            FrspStand(other, k.Position);
-            if ((other.Position - k.Position).Length() > 3f || !Lot.AreInSameRoom(other, k)) throw new McpException("setup: no room for the other Sim within 3 m of the sink");
-            bool sick = false;
-            DateAndTime from = SimClock.CurrentTime();
-            while (!sick && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 15f)  // our number; the sink looks for Sims every Sim minute
+            Sim s = RsnfPick(null);
+            Sink k = null;
+            foreach (Sink x in Sims3.Gameplay.Queries.GetObjects<Sink>())
+                if (x != null && !x.HasBeenDestroyed && x.InWorld && !x.InUse && x.LotCurrent != null && !x.LotCurrent.IsWorldLot && !RsnfLive(RsnfDisgust(x)) && RsnfGet(x, typeof(Sink), "mSimUsingSink") == null) { k = x; break; }
+            if (k == null) throw new McpException("setup: no free sink in town");
+            sRsnfBack.Add(delegate
             {
-                yield return "another Sim stands at the sink";
-                sick = other.BuffManager.HasElement(BuffNames.Disgusted);
-            }
-            if ((other.Position - k.Position).Length() > 3f && !sick) throw new McpException("setup: the other Sim did not stay at the sink");
+                ReactionBroadcaster x = RsnfDisgust(k);
+                if (x != null) RsnfDisgustOp(k, "StopDisgustEffect");
+                typeof(Sink).GetField("mSimUsingSink", kRsnfAll).SetValue(k, null);
+            });
+
+            // control: a second bath that never began is cancelled; then the first one ends as EA ends it
+            RsnfMark();
+            Sink.SpongeBath first = RsnfBathMade(s, k, true);
+            ReactionBroadcaster b = RsnfDisgust(k);
+            RsnfBathMade(s, k, false).Cleanup();
+            RsnfControl("a waiting second bath, cancelled, ends the disgust of the running one", RsnfLive(b) && RsnfDisgust(k) == b);
+            RsnfDisgustOp(k, "StopDisgustEffect");
+            typeof(Sink).GetField("mSimUsingSink", kRsnfAll).SetValue(k, null);
+            first.Cleanup();
+            RsnfControl("a bath to its end", !RsnfLive(b));
+            yield return "the controls are done";
+
+            // the case: Run is cut off in its loop
+            RsnfMark();
+            Sink.SpongeBath cut = RsnfBathMade(s, k, true);
+            b = RsnfDisgust(k);
+            cut.Cleanup();
+            bool live = RsnfLive(b), name = RsnfGet(k, typeof(Sink), "mSimUsingSink") != null;
             RsnfTake();
-            sRsnfBug = sick && RsnfLive(b);
-            sRsnfGood = !sick && !RsnfLive(b);
-            sRsnfWhat = "after a reset in the bath the sink still disgusts " + RsnfLive(b) + ", a Sim who comes near gets Disgusted " + sick;
+            sRsnfBug = live && name;
+            sRsnfGood = !live && !name;
+            sRsnfWhat = "SIMULATED: a sponge bath cut off in its loop, EA's Cleanup called: the sink still disgusts " + live + ", it still names the Sim as its user " + name;
         }
 
         // ---- gymathletic

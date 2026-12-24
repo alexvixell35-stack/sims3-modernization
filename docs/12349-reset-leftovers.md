@@ -42,6 +42,9 @@ Counters are would (switch off) / fixed (switch on) / errors. All hooks are alwa
 
 `spongebathreset-force`, `gymathletic-force`, `fireworksreset-force`; the queue `resets-1223` runs all three in one session. Off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
 
+`spongebathreset-force` is SIMULATED: no Sim walks to a sink or washes. The fields of sink and order are set as `SpongeBath.Run` sets them, EA starts the disgust, and
+EA's `Cleanup` is called, as a reset does. That a Sim who then comes near gets Disgusted is read in code (the broadcaster is still live), not measured.
+
 - `spongebathreset`: a resident takes EA's sponge bath at a new sink and is reset in the middle; another resident is put beside the sink for 15 Sim minutes (our number). Controls: a whole bath, and a second bath ordered and cancelled while the first runs.
 - `gymathletic`: the test gives and takes the moodlet and teaches the skill through EA's managers; nobody walks to a gym. Control: the skill learned without the moodlet, which then comes and goes.
 - `fireworksreset` needs Seasons and a grown-up of the played household. He walks about 12 m (our number) to a firework with four more in his inventory and is reset on the way. Control: the same walk cancelled.
