@@ -236,16 +236,14 @@ namespace Ts3Agent
 
         static T SlffThing<T>() where T : GameObject
         {
-            string word = typeof(T) == typeof(PetBowl) ? "bowl" : typeof(T) == typeof(WaterTrough) ? "trough" : "stall";
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                if (p.ObjectInstanceName == null || p.ObjectInstanceName.IndexOf(word, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
-                T o = g as T;
-                if (o != null && !(o is BoxStall && ((BoxStall)(object)o).IsSelfCleaning)) { sSlffBack.Add(delegate { if (!o.HasBeenDestroyed) o.Destroy(); }); return o; }
-                if (g != null) g.Destroy();
-            }
-            throw new McpException("setup: no " + typeof(T).Name + " in the catalogue (Pets is needed)");
+            // by the key of the product (Pets, EP5's FullBuild0_p10.package: petBowlCheap, troughHorseClassic, boxStallAllWestern): a search by name did not find the bowl
+            ulong inst = typeof(T) == typeof(PetBowl) ? 0x98A4ADUL : typeof(T) == typeof(WaterTrough) ? 0x98A8AFUL : 0x98A9B3UL;
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(inst, 0x319E4F1D, 0x48000000)) as GameObject;
+            T o = g as T;
+            if (o != null) { sSlffBack.Add(delegate { if (!o.HasBeenDestroyed) o.Destroy(); }); return o; }
+            string got = g == null ? "nothing" : g.GetType().FullName;
+            if (g != null) g.Destroy();
+            throw new McpException("setup: the product of " + typeof(T).Name + " gave " + got + " (Pets is needed)");
         }
 
         static SlffTestFn<T> SlffOrder<T>(string order, string singleton)
