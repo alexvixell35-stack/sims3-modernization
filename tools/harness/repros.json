@@ -271740,7 +271740,7 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): orders over True.*verdict: ENDS",
+        "mustMatch": "\\(switch on\\): EA's loop over True.*verdict: ENDS",
         "note": "the order comes to its end (fixed 0)"
       },
       {
@@ -271784,12 +271784,12 @@
           "{\"laundryskip\":false}"
         ]
       },
-      "\\(switch on\\): orders over True.*verdict: ENDS": {
+      "\\(switch on\\): EA's loop over True.*verdict: ENDS": {
         "match": [
-          "{\"line\": \"laundryskip end (switch on): orders over True; would 0, fixed 0, errors 0; verdict: ENDS\"}"
+          "{\"line\": \"laundryskip end (switch on): EA's loop over True; would 0, fixed 0, errors 0; verdict: ENDS\"}"
         ],
         "noMatch": [
-          "{\"line\": \"laundryskip end (switch on): orders over False; would 0, fixed 0, errors 0; verdict: RUNSON\"}"
+          "{\"line\": \"laundryskip end (switch on): EA's loop over False; would 0, fixed 0, errors 0; verdict: RUNSON\"}"
         ]
       }
     }

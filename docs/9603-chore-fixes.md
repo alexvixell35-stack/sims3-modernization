@@ -72,3 +72,8 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+Game run of 2026-12-24: `laundryskip-force` stopped at its own control and `laundryskip-end-force` said RUNSON. Both were faults of the tests. The end case had
+the right answer (the reason stays, nothing fixed, no error), but the test also wanted the Sim's queue empty although it gives no order. In the other
+case EA's search found something else or nothing after the first pile; likely a hamper with clothes on the lot, which EA's search takes too (not seen in
+the answer, which now says what was found). Hampers are emptied until undo, all piles lie in the open, and the search runs over the whole lot.

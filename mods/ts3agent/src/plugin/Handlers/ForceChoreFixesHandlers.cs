@@ -232,9 +232,10 @@ namespace Ts3Agent
             if (sFhxEnd)
             {
                 // The order has to come to its end: no load made of nothing, and the second pile fetched once at most.
-                bool over = sFhxSims[0].InteractionQueue.Count == 0;
-                bool ok = over && err == 0 && (part == 2 ? fixd == 1 : fixd == 0 && bug);  // laundryskip: the reason of the failed walk is still there
-                r["line"] = sw + " end (switch " + (on == true ? "on" : "off") + "): orders over " + over + (part == 2 ? "" : "; " + detail) + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + (ok ? "ENDS" : "RUNSON");
+                // laundryskip gives no order: there EA's loop is asked, not the Sim's queue, where anything may stand by now.
+                bool over = part == 2 ? sFhxSims[0].InteractionQueue.Count == 0 : bug;
+                bool ok = over && err == 0 && (part == 2 ? fixd == 1 : fixd == 0);
+                r["line"] = sw + " end (switch " + (on == true ? "on" : "off") + "): " + (part == 2 ? "orders over " : "EA's loop over ") + over + (part == 2 ? "" : "; " + detail) + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + (ok ? "ENDS" : "RUNSON");
                 r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
                 return r;
             }
@@ -304,17 +305,14 @@ namespace Ts3Agent
                     FhxInTheOpen(w);
                     FhxPutAside(w.LotCurrent);
                     sFhxSims[0] = FhxWasher(Household.ActiveHousehold.LotHome.EntryPoint());
-                    if (sFhxEnd)
-                    {
-                        foreach (Hamper o in w.LotCurrent.GetObjects<Hamper>()) if (o.HasClothingPiles()) { sFhxFull[o] = (int)sFhxLoad.GetValue(o); sFhxLoad.SetValue(o, 0); }
-
-                    }
+                    // EA's search also takes hampers with clothes, and only the piles of this test shall be found.
+                    foreach (Hamper o in w.LotCurrent.GetObjects<Hamper>()) if (o.HasClothingPiles()) { sFhxFull[o] = (int)sFhxLoad.GetValue(o); sFhxLoad.SetValue(o, 0); }
                     for (int n = 0; n < (sFhxEnd ? 1 : 2); n++)
                     {
                         ClothingPileDry p = GlobalFunctions.CreateObjectOutOfWorld("clothingPileDry") as ClothingPileDry;
                         if (p == null) throw new McpException("laundryskip_force: no clothes");
                         sFhxMade.Add(p);
-                        FhxTo(p, n == 0 ? sFhxSims[0].Position : w.Position); p.AddToWorld();
+                        p.AddToWorld(); TstgPlace(p, w.LotCurrent);
                         if (n == 0) sFhxObj = p; else sFhxCan = p;
                     }
                     sFhxWasher = w;
@@ -408,8 +406,11 @@ namespace Ts3Agent
             InteractionInstance i = FhxMake(typeof(WashingMachine.DoLaundry), sFhxWasher, s);
             FhxAtWork(s, i, delegate (List<InteractionInstance> list)
             {
-                RoomVsLotStage<IGameObject> stage = i.ActiveStage as RoomVsLotStage<IGameObject>;
-                ClothingPileDry first = stage == null ? null : stage.GetNext() as ClothingPileDry;
+                List<Stage> stages = (List<Stage>)FhxGet(i, typeof(InteractionInstance), "mStages");
+                RoomVsLotStage<IGameObject> stage = stages == null ? null : stages[stages.Count - 1] as RoomVsLotStage<IGameObject>;
+                if (stage == null || !stage.ShouldSearchAllRooms) throw new McpException("setup: EA's order has no stage for the whole lot");
+                i.ActiveStage = stage;  // as when the player picks the whole lot: the piles need not lie in one room
+                ClothingPileDry first = stage.GetNext() as ClothingPileDry;
                 if (first == null || !sFhxMade.Contains(first)) throw new McpException("setup: EA's search does not begin with a pile of this test");
                 if (s.IsHoldingAnything()) throw new McpException("setup: the Sim holds something");
                 FhxTo(s, first.Position);
@@ -418,7 +419,8 @@ namespace Ts3Agent
                 if (first.PickUp(s)) throw new McpException("setup: the first pile was picked up");
                 sFhxBug = s.HasExitReason();
                 IGameObject next = stage.GetNext();
-                if (sFhxEnd ? next != null : next == null || !sFhxMade.Contains((GameObject)next)) throw new McpException("control: wrong number of piles left for EA's search");
+                if (sFhxEnd ? next != null : next == null || !sFhxMade.Contains((GameObject)next))
+                    throw new McpException("control: after the first pile EA's search finds " + (next == null ? "nothing" : next.GetType().Name + (sFhxMade.Contains((GameObject)next) ? " of this test" : " that is not of this test")) + "; piles on the lot " + sFhxWasher.LotCurrent.GetObjects<ClothingPileDry>().Length);
             });
             sFhxWhat = "SIMULATED, failed walk to the first pile: the reason stays and ends EA's search " + sFhxBug;
         }
