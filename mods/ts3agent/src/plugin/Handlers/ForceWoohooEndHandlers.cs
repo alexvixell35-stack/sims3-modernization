@@ -25,12 +25,12 @@ namespace Ts3Agent
     // them out again with all that happened to them (clothes, moodlets, relationship, pregnancy).
     // trigger starts a watcher that gives EA's own orders and clicks at the right moment; read has no verdict before both orders are over.
     // The click is the one of the queue on screen (HudModel.CancelInteraction), so the Sim whose order goes is the active one.
-    // The caravan, trailer and sarcophagus are bought by the repro. The cave must be in the world, on a dive lot: nothing stands in for it.
+    // The caravan is bought by the repro. The cave must be in the world, on a dive lot: nothing stands in for it.
     public static partial class Handlers
     {
         static void RegisterForceWoohooEnd()
         {
-            World.OnWorldLoadFinishedEventHandler += delegate { sWefMade.Clear(); sWefOther = null; sWefA = sWefB = sWefWas = null; };  // of the old world
+            World.OnWorldLoadFinishedEventHandler += delegate { sWefOther = null; sWefA = sWefB = sWefWas = null; };  // of the old world
             Dispatcher.Register("caravancancel_force", delegate (Args a) { return WefRun(a, 0); });
             Dispatcher.Register("cavecancel_force", delegate (Args a) { return WefRun(a, 1); });
             Dispatcher.Register("cavebusy_force", delegate (Args a) { return WefRun(a, 2); });
@@ -48,7 +48,6 @@ namespace Ts3Agent
         static Sim sWefA, sWefB, sWefWas;  // A asks, B is the partner
         static Vector3 sWefSpot;
         static Household sWefOther;  // where the asking Sim lives
-        static readonly List<GameObject> sWefMade = new List<GameObject>();
         static bool sWefRuns, sWefStop;
         static string sWefWhy, sWefWhat;
         static int sWefCases, sWefBad;
@@ -79,22 +78,6 @@ namespace Ts3Agent
             throw new McpException("setup: no free " + typeof(T).Name + " in this world");
         }
 
-        static T WefMine<T>() where T : GameObject
-        {
-            foreach (GameObject o in sWefMade) if (o is T && !o.HasBeenDestroyed) return (T)o;
-            throw new McpException("setup: the " + typeof(T).Name + " of the test is gone");
-        }
-
-        // By its key in the game's data; EA's list has it from the next step on.
-        static void WefBuy(ulong instance, uint group, Type t, Lot lot)
-        {
-            foreach (GameObject x in sWefMade) if (t.IsInstanceOfType(x) && !x.HasBeenDestroyed) return;
-            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(instance, 0x319E4F1D, group)) as GameObject;
-            if (o == null || !t.IsInstanceOfType(o)) { if (o != null) o.Destroy(); throw new McpException("setup: the game made no " + t.Name + " (pack missing?)"); }
-            sWefMade.Add(o);
-            TstgPlace(o, lot);
-        }
-
         static SimDescription WefFind(string first)
         {
             foreach (Household h in Household.sHouseholdList)
@@ -102,7 +85,7 @@ namespace Ts3Agent
             return null;
         }
 
-        // The asking Sim lives with neighbours: the played household needs one free place only, and the baby is theirs.
+        // At the cave the asking Sim lives with neighbours: the played household needs one free place only.
         static Household WefNeighbours()
         {
             foreach (Household h in Household.sHouseholdList)
@@ -143,19 +126,17 @@ namespace Ts3Agent
             {
                 int humans = 0;
                 foreach (SimDescription d in h.AllSimDescriptions) if (d.IsHuman) humans++;
-                if (humans > 7) throw new McpException("setup: the household has no room for a test Sim (" + humans + " people)");
-                sWefOther = WefNeighbours();
+                // At the caravan the partner is the target of EA's order, and EA takes that order on a home lot from who lives there only (Tuning_LotAvailability):
+                // both live in the played household then.
+                bool both = part != 1 && part != 2;
+                if (humans > (both ? 6 : 7)) throw new McpException("setup: the household has no room for the test Sims (" + humans + " people)");
+                sWefOther = both ? h : WefNeighbours();
                 sWefWas = Sim.ActiveActor;
                 sWefSpot = sWefWas.Position;
             }
             if (part == 1 || part == 2) WefCavePlace();
             // the two stand beside the place of the act: EA's list of lovers and its walk take only Sims on the same lot
-            else if (part == 3)
-            {
-                WefBuy(0x98A156, 0x28000000, typeof(ActorTrailer), h.LotHome); WefBuy(0x989761, 0x08000000, typeof(Sarcophagus), h.LotHome);
-                sWefSpot = WefMine<ActorTrailer>().Position + WefMine<ActorTrailer>().ForwardVector * 5f;  // 5 m: our own number, clear of the trailer's body
-            }
-            else { GypsyCaravan g = WefCaravanPlace(); sWefSpot = g.Position + g.ForwardVector * 5f; }
+            else if (part != 3) { GypsyCaravan g = WefCaravanPlace(); sWefSpot = g.Position + g.ForwardVector * 5f; }
             sWefA = WefMake("Asker", CASAgeGenderFlags.Female, sWefOther);
             sWefB = WefMake("Partner", CASAgeGenderFlags.Male, h);
             TstgHold(sWefA, false);  // nobody plays her: no orders of her own
@@ -225,8 +206,7 @@ namespace Ts3Agent
                 d.Household.Remove(d);
                 d.Dispose();
             }
-            foreach (GameObject o in sWefMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
-            sWefMade.Clear(); sWefOther = null;
+            sWefOther = null;
             sWefA = null; sWefB = null; sWefWas = null;
         }
 
@@ -277,10 +257,7 @@ namespace Ts3Agent
                     case 1: WefDive(); WefCaveAct(false); break;
                     case 2: WefDive(); WefCaveAct(true); break;
                     case 3:
-                        WefBaby(WefMine<ActorTrailer>(), "WooHoo", true);
-                        WefClean();
-                        Simulator.Sleep(60u);
-                        WefBaby(WefMine<Sarcophagus>(), "TryForBaby", false);
+                        WefBaby();
                         break;
                     default: WefCaravan(2); break;
                 }
@@ -423,29 +400,31 @@ namespace Ts3Agent
             WefUntil(delegate { return !WefHas(a) && !WefHas(b); }, kWefLong);
         }
 
-        // ---- conception: EA's order with EA's roll, its chance set to 100 for this one order; whether the sound came is told by the fix's own counter
+        // ---- conception. SIMULATED: no visit is played. The seven places all call Pregnancy.Start from their own order, on the Sim's own task, and add no
+        // sound; this order is one of them (a visit to a rabbit hole) whose Run is that one call. The sound is told by the fix's own counter.
 
-        static void WefBaby(GameObject place, string order, bool byName)
+        sealed class WefVisit : RabbitHole.VisitRabbitHoleBase<WefVisit>
         {
-            Type t = place.GetType().GetNestedType(order, kWefAll);
-            FieldInfo chance = place.GetType().GetField("kBabyMadeChance", kWefAll);
-            if (t == null || chance == null) throw new McpException("EA's order or chance not found: " + place.GetType().Name);
-            InteractionDefinition def = byName ? (InteractionDefinition)Activator.CreateInstance(t.GetNestedType("Definition", kWefAll), new object[] { "Try for Baby", true }) : (InteractionDefinition)t.GetField("Singleton", kWefAll).GetValue(null);
+            public sealed class Definition : InteractionDefinition<Sim, RabbitHole, WefVisit>
+            {
+                protected override bool Test(Sim a, RabbitHole target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
+                protected override string GetInteractionName(Sim a, RabbitHole target, Sims3.Gameplay.Autonomy.InteractionObjectPair iop) { return "Test"; }
+            }
+            public override string GetInteractionName() { return "Test"; }
+            public override void ConfigureInteraction() { }  // EA's makes the stages of a visit
+            protected override bool Run() { return Pregnancy.Start(sWefA, sWefB); }
+        }
+
+        static void WefBaby()
+        {
             int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
             int before = c[kWefWould[3] + 1];
-            object was = chance.GetValue(null);
-            chance.SetValue(null, 100f);
-            try
-            {
-                InteractionInstance a = def.CreateInstance(place, sWefA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                a.SelectedObjects = new List<object>(new object[] { sWefB });
-                if (!sWefA.InteractionQueue.Add(a)) throw new McpException("the game refused the order at the " + place.GetType().Name + WefWhy(a));
-                if (!WefUntil(delegate { return !WefHas(a); }, kWefLong)) throw new McpException("the order did not end at the " + place.GetType().Name);
-            }
-            finally { chance.SetValue(null, was); }
-            if (!sWefA.SimDescription.IsPregnant) throw new McpException("no conception at the " + place.GetType().Name);
+            InteractionInstance a = new WefVisit.Definition().CreateInstance(WefPlace<RabbitHole>(), sWefA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!sWefA.InteractionQueue.Add(a)) throw new McpException("the game refused the order" + WefWhy(a));
+            if (!WefUntil(delegate { return !WefHas(a); }, 30f)) throw new McpException("the order did not end" + WefWhy(a));
+            if (!sWefA.SimDescription.IsPregnant) throw new McpException("EA's Pregnancy.Start gave no pregnancy");
             bool sound = c[kWefWould[3] + 1] > before;
-            WefNote(place.GetType().Name + ": conceived, sound given " + sound, !sound);
+            WefNote("conceived in a visit, sound given " + sound, !sound);
         }
     }
 }

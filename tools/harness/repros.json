@@ -271857,7 +271857,7 @@
     "bug": "Actor trailer, sarcophagus and five other places: a conception without its sound (docs/12299)",
     "fix": "ts3fixes WoohooEnd.cs: trailersting (default on, EA bug fix), docs/12299",
     "save": "Baseline-BP-Spring",
-    "note": "Two of the seven places. Whether the sound was given is read from the fix's own counter, nobody listens. EA's chance is 100 for these two orders and put back. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: no visit is played. All seven places call EA's Pregnancy.Start from their own order; here an order of that kind (a visit to a rabbit hole) makes this one call. Whether the sound was given is read from the fix's own counter, nobody listens. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116472 up). on: 'verdict: FIXED' (fixed 116473 up). errors 116474 = 0.",
     "switches": [
       "trailersting"
@@ -271882,11 +271882,11 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"trailersting force (switch off): cases 2, wrong 2; ActorTrailer: conceived, sound given False; Sarcophagus: conceived, sound given False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"trailersting force (switch off): cases 1, wrong 1; conceived in a visit, sound given False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"trailersting force (switch on): cases 2, wrong 0; ActorTrailer: conceived, sound given True; Sarcophagus: conceived, sound given True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"trailersting force (switch off): cases 2, wrong 2; ActorTrailer: conceived, sound given False; Sarcophagus: conceived, sound given False; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch on): cases 1, wrong 0; conceived in a visit, sound given True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch off): cases 1, wrong 1; conceived in a visit, sound given False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
           "{\"line\": \"trailersting force (switch off): not finished\", \"x\": 1}",
           "{\"line\": \"trailersting force (switch off): not reached: the act did not begin; so far\", \"x\": 1}"
         ]
@@ -271910,11 +271910,11 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"trailersting force (switch on): cases 2, wrong 0; ActorTrailer: conceived, sound given True; Sarcophagus: conceived, sound given True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"trailersting force (switch on): cases 1, wrong 0; conceived in a visit, sound given True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"trailersting force (switch off): cases 2, wrong 2; ActorTrailer: conceived, sound given False; Sarcophagus: conceived, sound given False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"trailersting force (switch on): cases 2, wrong 0; ActorTrailer: conceived, sound given True; Sarcophagus: conceived, sound given True; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch off): cases 1, wrong 1; conceived in a visit, sound given False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"trailersting force (switch on): cases 1, wrong 0; conceived in a visit, sound given True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
           "{\"line\": \"trailersting force (switch on): not finished\", \"x\": 1}",
           "{\"line\": \"trailersting force (switch on): not reached: the act did not begin; so far\", \"x\": 1}"
         ]

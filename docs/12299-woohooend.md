@@ -78,8 +78,8 @@ REAL: EA's own orders (PushWooHoo / the cave's order), EA's code for the act, th
 screen makes (PlayerClick.cs is not in this branch: none of the five switches asks it); the reset in `caravanfxreset`.
 SIMULATED in `caravancancel` and `caravanfxreset`: the test itself gives the two orders that EA's social would give, the partner's first.
 SIMULATED: in the caravan the social before the order is skipped (EA's `PushWooHoo` is called directly); in the cave the test Sims are put in the sea
-beside the cave and the dive itself is EA's order. `trailersting`: two of the seven places (trailer, sarcophagus), EA's chance is set to 100 for the
-order and put back. **The proof there is only our own counter, the sound is not heard**: BROKEN/FIXED shows that the hook ran and a conception
+beside the cave and the dive itself is EA's order. `trailersting`: SIMULATED, no visit is played; an order of the seventh kind
+(a visit to a rabbit hole) makes the one call all seven places make, EA's `Pregnancy.Start`. **The proof there is only our own counter, the sound is not heard**: BROKEN/FIXED shows that the hook ran and a conception
 happened, no more.
 
 - The cave repros need a new Isla Paradiso game with an underwater cave on a dive lot. **Whether that world has one is NOT checked.** Without one the setup
