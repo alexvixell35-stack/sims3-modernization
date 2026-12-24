@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro skillrepair-force (2026-12-23): skillrepair off then on (runtime switch, default on): repairing the sleep pod (store object; SIMULATED, only the skill updates of the order are called, then the skill is added as EA does; without the object: setup error); off = BROKEN (would 117146), on = FIXED (fixed 117147). Built from code, not yet run in game.",
+  "note": "Forced repro skillrepair-force (2026-12-23): skillrepair off then on (runtime switch, default on): repairing the sleep pod (Store content: EA's class stands in without a body; SIMULATED, only the skill updates of the order are called, then the skill is added as EA does); off = BROKEN (would 117146), on = FIXED (fixed 117147). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-skillrepair",
-      "note": "[est 8 min] skillrepair off then on (runtime switch, default on): repairing the sleep pod (store object; SIMULATED, only the skill updates of the order are called, then the skill is added as EA does; without the object: setup error); off = BROKEN (would 117146), on = FIXED (fixed 117147).",
+      "note": "[est 8 min] skillrepair off then on (runtime switch, default on): repairing the sleep pod (Store content: EA's class stands in without a body; SIMULATED, only the skill updates of the order are called, then the skill is added as EA does); off = BROKEN (would 117146), on = FIXED (fixed 117147).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

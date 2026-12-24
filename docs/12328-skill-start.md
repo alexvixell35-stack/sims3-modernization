@@ -41,7 +41,7 @@
 | `skillcampus` | whiteboard Solve Equation, then the skill is added as EA does |
 | `skillfood` | futuristic bar, else ice cream maker |
 | `skillopen` | aroma machine Meditate |
-| `skillrepair` | sleep pod (store object; without it the repro says "setup:"), then the skill is added as EA does |
+| `skillrepair` | sleep pod (SIMULATED: Store content, so without one in the world EA's class stands in without a body; the tuning of its orders comes with the game), then the skill is added as EA does |
 
 SIMULATED: nobody plays the order. EA's `CreateInstance` makes it, then in one step EA's `BeginCommodityUpdates`, `Skill.UpdateSkill` for 30 minutes (our number, only the length of the test) and `EndCommodityUpdates` are called. The way there and the animation are not proven. The other orders of the table have no repro.
 

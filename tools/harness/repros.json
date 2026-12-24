@@ -271703,7 +271703,7 @@
     "bug": "The shipped tuning of the order gives Handiness points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
     "fix": "ts3fixes SkillStart.cs: skillrepair (default on, EA bug fix), docs/12328",
     "save": "Baseline-BP-Spring",
-    "note": "SIMULATED: two NPCs get EA's order for repairing the sleep pod (store object; without it: setup error), but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
+    "note": "SIMULATED: two NPCs get EA's order for repairing the sleep pod (Store content: without one in the world EA's class stands in without a body), but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
     "expect": "off: 'verdict: BROKEN' (would 117146 up). on: 'verdict: FIXED' (fixed 117147 up). errors 117148 = 0.",
     "switches": [
       "skillrepair"

@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -89,11 +90,20 @@ namespace Ts3Agent
         {
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
                 if (o != null && !o.HasBeenDestroyed && type.IsInstanceOfType(o)) return o;
-            // A rabbit hole is only the name the order's tuning is looked up by: a bare object without a place, a script or an id in the game.
-            if (typeof(RabbitHole).IsAssignableFrom(type))
+            // Here the object is only the name the order's tuning is looked up by: a bare one without a place, a script or an id in the game. The sleep
+            // pod is Store content: EA's class and the tuning of its orders come with the game, the object itself does not.
+            if (typeof(RabbitHole).IsAssignableFrom(type) || type.FullName == "Sims3.Store.Objects.SleepPodFuture")
             {
                 GameObject bare = (GameObject)Activator.CreateInstance(type);
                 GC.SuppressFinalize(bare);  // nothing to take down
+                if (!(bare is RabbitHole))
+                {
+                    // EA's repair order asks this part of the pod how long the repair takes, for the bar in the queue
+                    BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                    RepairableComponent part = new RepairableComponent();
+                    typeof(RepairableComponent).GetField("mRepairTime", all).SetValue(part, kFsksMinutes);
+                    typeof(GameObject).GetField("mObjComponents", all).SetValue(bare, new List<ObjectComponent> { part });
+                }
                 return bare;
             }
             if (type.FullName == kFsksObj + "Electronics.Aromainator") return FsksTake(type, new ResourceKey(0x98D13CuL, 0x319E4F1Du, 0x58000000u));  // Pets
