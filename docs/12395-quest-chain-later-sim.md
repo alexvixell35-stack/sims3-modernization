@@ -75,7 +75,7 @@ Since then the tests run in a task of their own (`QuestTestJob.cs`): the command
 
 `questsimspawn-empty-force`: all Sims of one role type of the town lose the job, EA's role task hires again, the step is added. The undo gives the jobs back.
 
-`questsimspawn-save`: one step waits, the next step of a second quest was given and cancelled. Save, load: the first waits again, the second stays gone. The test puts its two requirement lines back after the load, because the quest tables are not in a save. It gives the Sim's manager the empty old record that a new one has, so that EA's clearing happens in every save it runs in. Run of 2026-12-24 (before the repair of the clearing): waited before the save, LOST after the load.
+`questsimspawn-save`: one step waits, the next step of a second quest was given and cancelled. Save, load: the first waits again, the second stays gone. The test puts its two requirement lines back after the load, because the quest tables are not in a save. Then it asks for the look at the saved data once more: the fix's own look comes 15 sim-minutes after the load and is over before the test's lines are back (seen on 2026-12-24: more than two sim-hours had passed), so it finds a step that needs nobody. It gives the Sim's manager the empty old record that a new one has, so that EA's clearing happens in every save it runs in. Run of 2026-12-24 (before the repair of the clearing): waited before the save, LOST after the load.
 
 Not shown: a real trip, a shop with a register, a vacation local, the 24 hours and their message, the 24 steps a save loses. `dead` shows that EA drops the import; EA's message itself is taken out by the test.
 

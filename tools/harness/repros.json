@@ -271766,6 +271766,17 @@
         "note": "the test's lines again"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestSimSpawnCheck",
+          "args": [
+            "look"
+          ]
+        },
+        "mustMatch": "questsimspawn look: the first one after the load ",
+        "note": "the look once more: the fix's own one, 15 sim-minutes after the load, may have run before the test's lines were back; the answer says what it saw"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
@@ -271785,7 +271796,7 @@
           "everyS": 5,
           "maxS": 120
         },
-        "note": "the first look at the saved data comes 15 sim-minutes after the load"
+        "note": "until the look has found the waiting step"
       },
       {
         "cmd": "questsimspawn_force",

@@ -49,6 +49,7 @@ namespace Ts3Fixes
         static bool sQswTrying, sQswRunning;
         static bool sQswLook;  // the first look after a load is still to come; that one is logged
         static int sQswLines;
+        static string sQswSaid = "";  // what the last look said, for the check
         static readonly FieldInfo sQswOldDone = typeof(OpportunityManager).GetField("mCompletedOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo sQswOldLast = typeof(OpportunityManager).GetField("mLastOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo sQswDone = typeof(OpportunityHistory).GetField("mCompletedOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -102,7 +103,7 @@ namespace Ts3Fixes
             DiagLine("questsimspawn: load: EA " + (on ? "would have cleared" : "clears") + " the last given quests of a Sim:" + lost);
         }
 
-        static void QswClear() { sQswHeld.Clear(); sQswWanted.Clear(); sQswAlarm = AlarmHandle.kInvalidHandle; sQswTrying = false; sQswRunning = false; sQswLook = false; }
+        static void QswClear() { sQswHeld.Clear(); sQswWanted.Clear(); sQswAlarm = AlarmHandle.kInvalidHandle; sQswTrying = false; sQswRunning = false; sQswLook = false; sQswSaid = ""; }
 
         static void QswArm(float minutes)
         {
@@ -222,7 +223,10 @@ namespace Ts3Fixes
         // The first look after a load, one line per quest slot with something in it.
         static void QswFound(OpportunityCategory cat, OpportunityNames last, string what)
         {
-            if (sQswLook && sQswLines++ < 40) DiagLine("questsimspawn: load: " + cat + ", last given " + last + ": " + what);
+            if (!sQswLook || sQswLines++ >= 40) return;
+            string line = cat + ", last given " + last + ": " + what;
+            sQswSaid += (sQswSaid.Length == 0 ? "" : " | ") + line;
+            DiagLine("questsimspawn: load: " + line);
         }
 
         // Null: this chained step was lost only because its Sim is not here. Only what is certain: EA gives the finished step once, this Sim finished
@@ -252,7 +256,7 @@ namespace Ts3Fixes
 
         static void QswFindAll()
         {
-            if (sQswLook) DiagLine("questsimspawn: load: looking for waiting quest steps");
+            if (sQswLook) { sQswSaid = ""; DiagLine("questsimspawn: load: looking for waiting quest steps"); }
             foreach (Sim sim in Household.ActiveHousehold.AllActors.ToArray())
             {
                 OpportunityManager m = sim.OpportunityManager;
@@ -558,7 +562,7 @@ namespace Ts3Fixes
             sim.ShowTNSIfSelectable(Localization.LocalizeString(sim.IsFemale, "Gameplay/Opportunities:CannotCompleteOpportunity", sim, next.Name), StyledNotification.NotificationStyle.kGameMessagePositive, ObjectGuid.InvalidObjectGuid, sim.ObjectId);
         }
 
-        // run: the wiring. result: the counters.
+        // run: the wiring. result: the counters. look: the look after a load once more (a test puts its lines into the quest tables only after the load).
         public static object QuestSimSpawnCheck(string what)
         {
             int[] c = PatchCounters();
@@ -567,7 +571,14 @@ namespace Ts3Fixes
                 string s = "questsimspawn result (switch " + (ShortcutOn("questsimspawn") ? "on" : "off") + "): would " + kQsw + "=" + c[kQsw] + ", fixed " + (kQsw + 1) + "=" + c[kQsw + 1] + ", errors " + (kQsw + 2) + "=" + c[kQsw + 2]
                     + ", placed " + c[kQsw + 3] + ", role starts " + c[kQsw + 4] + ", role task asked " + c[kQsw + 5] + ", other target " + c[kQsw + 6] + ", added " + c[kQsw + 7] + ", given up " + c[kQsw + 8] + ", waiting " + sQswHeld.Count + ", last given kept " + c[kQsw + 9] + ", would be cleared " + c[kQsw + 10];
                 DiagLine(s);
-                return s;
+                return s + "; the last look said: " + sQswSaid;
+            }
+            if (what == "look")
+            {
+                string first = sQswLook ? "is still to come" : "ran: " + (sQswSaid.Length == 0 ? "nothing to say" : sQswSaid);
+                sQswLook = true; sQswLines = 0;
+                QswStart();
+                return "questsimspawn look: the first one after the load " + first + "; looking again";
             }
             bool ok = EpSwapCount(typeof(QckHook)) == 1 && EpSwapCount(typeof(VacImportHook)) == 1 && EpSwapCount(typeof(QswFixupHook)) == 1 && sQswOldDone != null && sQswOldLast != null && sQswStart != null;
             return "questsimspawn check: hooks and role start " + (ok ? "there" : "missing") + "; verdict: " + (ok ? "OK" : "UNEXPECTED");

@@ -126,6 +126,7 @@ namespace Ts3Agent
                 if (t == Role.RoleType.None || t == Role.RoleType.LocationMerchant || RoleManager.GetRolesOfType(t).Count > 0) continue;
                 RoleData d = RoleData.GetDataForCurrentWorld(t, true);
                 if (d == null || d.StartTime == null || d.StartTime.Length == 0 || d.IsValidTimeForRole() != (shift == 1)) continue;
+                if (d.FillRoleFrom == Role.RoleFillFrom.CustomCreatedSim || (d.AvailableAgeSpecies & CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(CASAgeGenderFlags.Adult | CASAgeGenderFlags.Human)) == 0) continue;
                 bool given = false;
                 foreach (IRoleGiver g in Sims3.Gameplay.Queries.GetObjects<IRoleGiver>()) if (g.RoleType == t) { given = true; break; }
                 if (given) continue;  // EA would fill it itself
@@ -141,9 +142,15 @@ namespace Ts3Agent
             spec.Age = CASAgeGenderFlags.Adult; spec.Normalize();
             sQsfMade = spec.Instantiate();
             if (sQsfMade == null) throw new McpException("setup: no Sim description could be made");
-            Household.NpcHousehold.Add(sQsfMade);
+            // EA's role task (RoleManager.UpdateAndGetRolesThatNeedPeople) takes the role from everyone who fails EA's test for role Sims: the
+            // service household, and for a tourist's role a home in this town, fail it. So he is what EA's own tourists are.
+            if (Household.TouristHousehold == null) throw new McpException("setup: no household of the tourists");
+            Household.TouristHousehold.Add(sQsfMade);
+            sQsfMade.HomeWorld = WorldName.TouristWorld;  // Add gives him the home world of the first one in it
+            sQsfMade.Contactable = true;
             MiniSimDescription.AddMiniSim(sQsfMade);
             if (sQsfMade.CreatedSim != null) throw new McpException("setup: the made Sim has a body already");
+            if (role && !Role.IsSimGoodForRole(sQsfMade, RoleData.GetDataForCurrentWorld(sQsfType, true), null)) throw new McpException("setup: EA would not keep the made Sim in the role " + sQsfType);
             if (role) RoleManager.sRoleManager.AddRole(new Role(RoleData.GetDataForCurrentWorld(sQsfType, true), sQsfMade, null));
         }
 
