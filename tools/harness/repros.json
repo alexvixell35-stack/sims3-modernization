@@ -271564,7 +271564,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a cat for an NPC family, a cat toy beside it",
+        "note": "off arm: a pet for an NPC family (cat or dog, as the tuning of Chew allows), a cat toy beside it",
         "timeoutS": 90
       },
       {
@@ -271573,7 +271573,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: a cat starts to chew a toy and is stopped, chance of swallowing set to 100 % for the test",
+        "note": "off arm: a pet starts to chew a toy and is stopped, chance of swallowing set to 100 % for the test",
         "timeoutS": 90,
         "until": {
           "cmd": "chewcancel_force",
@@ -271653,7 +271653,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a cat for an NPC family, a cat toy beside it",
+        "note": "on arm: a pet for an NPC family (cat or dog, as the tuning of Chew allows), a cat toy beside it",
         "timeoutS": 90
       },
       {
@@ -271662,7 +271662,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: a cat starts to chew a toy and is stopped, chance of swallowing set to 100 % for the test",
+        "note": "on arm: a pet starts to chew a toy and is stopped, chance of swallowing set to 100 % for the test",
         "timeoutS": 90,
         "until": {
           "cmd": "chewcancel_force",

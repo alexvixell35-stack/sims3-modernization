@@ -34,7 +34,7 @@ namespace Ts3Agent
     // skipwishsplit: EA's own end-of-day handlers of a school and a job, with both wishes really listening. The wishes that were granted are read.
     // repairsmoke: the active Sim really repairs a broken karaoke machine and is stopped; the smoke is read. The dance sphere: EA's own stop call.
     // nectarshock: the active Sim really repairs a broken nectar maker and is stopped; the shock is seen when its animation state is entered.
-    // chewcancel: a cat really chews a toy and is stopped, swallowing set to 100 %; the toy is there or gone.
+    // chewcancel: a pet of the kind EA lets chew (read from the order's own tuning) really chews a toy and is stopped, swallowing set to 100 %; the toy is there or gone.
     // digsitelast: one find left, two Sims' finds end one after the other; what the active Sim got is counted in the inventory.
     // raccoonwish: a raccoon really chases the active Sim, who has the wish.
     public static partial class Handlers
@@ -129,6 +129,19 @@ namespace Ts3Agent
             o.AddToWorld();  // CreateObjectOutOfWorld took it out, and setting a place does not put it back
         }
 
+        // Which adult pet does the shipped tuning of Chew allow? The order's own test (Autonomy.CheckAvailability) asks the same flags.
+        static CASAgeGenderFlags FoldsChewer()
+        {
+            InteractionTuning t = FoldsMake(typeof(CatToy), "Chew", sFoldsThing, sFoldsSim).InteractionObjectPair.Tuning;
+            if (t == null) return CASAgeGenderFlags.Cat;
+            foreach (CASAgeGenderFlags kind in new CASAgeGenderFlags[] { CASAgeGenderFlags.Cat, CASAgeGenderFlags.LittleDog, CASAgeGenderFlags.Dog })
+            {
+                CASAGSAvailabilityFlags f = CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(CASAgeGenderFlags.Adult | kind);
+                if ((f & t.Availability.AgeSpeciesAvailabilityFlags) == f) return kind;
+            }
+            throw new McpException("setup: EA's tuning lets no adult cat or dog chew this toy (allowed: " + t.Availability.AgeSpeciesAvailabilityFlags + ")");
+        }
+
         static Sim FoldsAnimal(CASAgeGenderFlags species, Household home, Vector3 at)
         {
             SimDescription sd = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, species);
@@ -190,7 +203,7 @@ namespace Ts3Agent
                 sFoldsThing = FoldsReal(typeof(CatToy), 0x98AA2F, 0x48000000);
                 TstgPlace(sFoldsThing, sFoldsSim.LotHome);
                 sFoldsThing.AddToWorld();
-                sFoldsPet = FoldsAnimal(CASAgeGenderFlags.Cat, sFoldsSim.Household, sFoldsThing.Position);
+                sFoldsPet = FoldsAnimal(FoldsChewer(), sFoldsSim.Household, sFoldsThing.Position);
                 TstgHold(sFoldsPet, false);
                 TstgBeside(sFoldsPet, sFoldsThing, 4f);
                 sFoldsOldChance = (int)sFoldsChance.GetValue(null);
