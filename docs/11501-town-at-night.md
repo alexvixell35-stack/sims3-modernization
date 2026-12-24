@@ -66,6 +66,8 @@ home; 102020 guest stays, 102021 push home added for a Sim without a home lot, 1
 
 ## Evening soak
 
+`npcgrouphome-force` in r40-big01 (2026-12-24): off arm BROKEN. With the switch on the group did not end in the test's own call (fixed 0), but at EA's next check a moment later (fixed 1). Likely a Sim still had an action whose target is on the lot he was moved from, which counts as on his way. The repro now lays both action queues aside for the one call and says whether the group ended. Not run in this form yet.
+
 Queue `town-evening-1222`, repros `town-evening-before` and `town-evening-after`: Bridgeport, 18:00 to 04:00, the player's Sim in the club that
 wants the most guests. Agent step `town_evening` looks every 10 sim-minutes and writes one line per venue and hour, and one for the town:
 

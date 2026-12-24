@@ -114,6 +114,26 @@ namespace Ts3Agent
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
 
+        // Calls f while the Sim has nothing to do: his real action queue is laid aside and put back in the same command.
+        static readonly string[] kFntQueue = { "mInteractionList", "mRunningInteractions", "mCurrentTransitionInteraction", "mBabyOrToddlerTransitionTargetInteraction", "mInteractionTimerRunning", "mIsHeadInteractionLocked", "mIsHeadInteractionActive" };
+        static void FntFree(Sim s, FntVoidFn f)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            object[] had = new object[kFntQueue.Length];
+            for (int i = 0; i < had.Length; i++) had[i] = FntGet(q, typeof(InteractionQueue), kFntQueue[i]);
+            try
+            {
+                for (int i = 0; i < had.Length; i++) FntSet(q, typeof(InteractionQueue), kFntQueue[i], i < 2 ? Activator.CreateInstance(had[i].GetType()) : i < 4 ? null : (object)false);
+                if (s.CurrentInteraction != null) throw new McpException("setup: the Sim still counts as busy");
+                f();
+            }
+            finally
+            {
+                for (int i = 0; i < had.Length; i++) FntSet(q, typeof(InteractionQueue), kFntQueue[i], had[i]);
+                q.FireQueueChanged();
+            }
+        }
+
         static object FntRun(Args a, int part)
         {
             RequireLive();
@@ -176,9 +196,16 @@ namespace Ts3Agent
                     string own = FntLeaves(sFntA) ?? FntLeaves(sFntB);
                     if (own != null) throw new McpException("npcgrouphome_force trigger: EA's own check would end this group (" + own + "), no result");
                     sFntText = "two townies in a group at the closed " + shut.GetMetaAutonomyVenueType();
-                    ((FntVoidFn)FntFn(typeof(FntVoidFn), sFntGroup, typeof(GroupingSituation), "ValidateGroupCallback"))();
-                    sFntBug = sFntGroup.Participants != null && sFntA.IsSimInSituationWhichRulesOutMetaAutonomy;
-                    sFntText += ", may choose a place again " + !sFntBug;
+                    // An action that is still ending has its target on the lot he came from: he counts as on his way, and the group goes on until its next check.
+                    FntFree(sFntA, delegate
+                    {
+                        FntFree(sFntB, delegate
+                        {
+                            ((FntVoidFn)FntFn(typeof(FntVoidFn), sFntGroup, typeof(GroupingSituation), "ValidateGroupCallback"))();
+                            sFntBug = sFntGroup.Participants != null && sFntA.IsSimInSituationWhichRulesOutMetaAutonomy;
+                        });
+                    });
+                    sFntText += ", may choose a place again " + !sFntBug + ", group ended " + (sFntGroup.Participants == null);
                     break;
                 }
                 case "nightlifestay":
