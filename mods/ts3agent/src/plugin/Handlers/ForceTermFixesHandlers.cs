@@ -58,6 +58,34 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
+        // An adult who never studied: the gown tests give and take degrees.
+        static Sim FtmNoDegree()
+        {
+            List<Sim> not = new List<Sim>();
+            while (true)
+            {
+                Sim s = FtmPick(not.ToArray());  // throws when no one is left
+                if (s.CareerManager != null && s.CareerManager.DegreeManager != null && s.CareerManager.DegreeManager.Count == 0 && s.CareerManager.OccupationAsAcademicCareer == null) return s;
+                not.Add(s);
+            }
+        }
+
+        // Runs the call with another switch of ts3fixes off, if this build has it.
+        static void FtmWithout(string other, FtmVoidFn call)
+        {
+            Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            if (sw == null || ModOn(other) != true) { call(); return; }
+            bool was, had = sw.TryGetValue(other, out was);
+            sw[other] = false;
+            Util.SwitchesChanged();
+            try { call(); }
+            finally
+            {
+                if (had) sw[other] = was; else sw.Remove(other);
+                Util.SwitchesChanged();
+            }
+        }
+
         // An object of this class: a new one out of the world, else one that is in town already.
         static T FtmObj<T>(params string[] names) where T : GameObject
         {
@@ -115,7 +143,7 @@ namespace Ts3Agent
         {
             Sim s = sFtmSims[0];
             AcademicDegreeManager m = s.CareerManager.DegreeManager;
-            if (m.Count > 0) throw new McpException("the NPC has degrees already, run setup again");
+            if (m.Count > 0) throw new McpException("the NPC has got a degree since the setup");
             foreach (ulong i in majors)
             {
                 AcademicDegree d = m.AddNewDegree((AcademicDegreeNames)i);
@@ -139,6 +167,14 @@ namespace Ts3Agent
             exam.InteractionObjectPair = new InteractionObjectPair(d, s);
             JobCreationSpec spec = new JobCreationSpec(s.Occupation, JobId.AcademicsGenericRabbitHoleCourse);  // any job of his own names him as the actor
             FtmSet(c, typeof(Job), "Specification", spec);
+            // What EA's own order holds: the fix cancels it for an NPC, and the queue and the clean-up ask for these.
+            RabbitHole hole = null;
+            foreach (RabbitHole h in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) if (h != null && !h.HasBeenDestroyed && h.RabbitHoleProxy != null) { hole = h; break; }
+            if (hole == null) throw new McpException("no rabbit hole in this town");
+            exam.InstanceActor = s;
+            FtmSet(exam, exam.GetType(), "Actor", s);
+            FtmSet(exam, exam.GetType(), "Target", hole);
+            FtmSet(exam, typeof(AcademicCourse.AttendUniversityClassInRabbitHole), "mCourse", c);
             InteractionQueue q = s.InteractionQueue;
             List<InteractionInstance> all = (List<InteractionInstance>)FtmGet(q, typeof(InteractionQueue), "mInteractionList");
             string end = "";
@@ -186,12 +222,12 @@ namespace Ts3Agent
                 }
                 case "techgown":
                 {
-                    sFtmSims[0] = FtmPick();
+                    sFtmSims[0] = FtmNoDegree();
                     break;
                 }
                 case "latestgown":
                 {
-                    sFtmSims[0] = FtmPick();
+                    sFtmSims[0] = FtmNoDegree();
                     break;
                 }
                 case "gradfinale":
@@ -266,7 +302,8 @@ namespace Ts3Agent
                 {
                     int had = sFtmAnnex.AmbientSounds.Count;
                     sFtmAnnex.AddAmbientSound("rhole_grad_loop");
-                    ((FtmVoidFn)FtmFn(typeof(FtmVoidFn), sFtmAnnex, typeof(Annex), "CleanupAmbientSoundsAndVfx"))();
+                    // gradsoundonce (docs/12287) takes the old sounds off as well
+                    FtmWithout("gradsoundonce", (FtmVoidFn)FtmFn(typeof(FtmVoidFn), sFtmAnnex, typeof(Annex), "CleanupAmbientSoundsAndVfx"));
                     int now = sFtmAnnex.AmbientSounds.Count, def = ((string[])FtmGet(null, typeof(Annex), "kDefaultAmbientSounds")).Length;
                     sFtmBug = now != def;
                     sFtmWhat = "sounds of the Annex before the ceremony " + had + ", after it " + now + ", default " + def;
