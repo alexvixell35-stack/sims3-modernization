@@ -28,6 +28,7 @@ Each switch writes its own keys after EA's export and reads them back after EA's
 ## Repros (queue `movekeepswork-1223`)
 
 - `muralmove-force`, `certificatekeep-force`, `beeboxmove-force`: one real thing of each kind gets a state, then every field is compared after EA's packing call (`GameObject.CloneObjects`; not for certificates), after one thing's export and import as an inventory makes it, and after EA's export of the whole home lot. The part of the thing in the lot's export is read back into a new one; the lot itself is not placed anywhere. Controls: buy mode's copy or the packed certificate, an export without our keys, a full box after packing, an unknown owner. They compare fields and do not look at the picture on the wall.
+- SIMULATED in `muralmove-force` and `certificatekeep-force`: the mural and the certificate stand at the entry of the home lot, on no wall.
 - `movekeeps-save`: packed copies go into the family inventory, the game is saved and loaded, and they are compared again. It does not test a library file, a trip or a real move with the move window.
 
 ## Other branches
