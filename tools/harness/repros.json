@@ -270683,7 +270683,7 @@
     "bug": "a group of townies never goes home. While Sims are in a group none of them may choose a place, home included, and nothing ends the group but a shift within 4 hours, Energy at -50, a bad mood or a quarrel; in bars EA holds the guests' Energy at 80, so tiredness never comes (docs/11501)",
     "fix": "ts3fixes NightTown.cs: npcgrouphome (default on, EA bug fix), docs/11501",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every visit of a family or couple (80% of the visits by Sims with company): Sim.IsSimInSituationWhichRulesOutMetaAutonomy, GroupingSituation.ValidateGroupCallback. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Every visit of a family or couple (80% of the visits by Sims with company): Sim.IsSimInSituationWhichRulesOutMetaAutonomy, GroupingSituation.ValidateGroupCallback. SIMULATED: the group is made by the test, EA's 15-minute check is called directly. Both Sims are ones EA's check has no reason of its own to send away; first run (2026-12-24, off arm only) took any two and EA's check itself ended the group.",
     "expect": "off: 'verdict: BROKEN' (would 102010 up). on: 'verdict: FIXED' (fixed 102011 up). errors 102012 = 0.",
     "switches": [
       "npcgrouphome"

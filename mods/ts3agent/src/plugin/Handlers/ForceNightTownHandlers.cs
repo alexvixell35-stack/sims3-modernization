@@ -55,17 +55,38 @@ namespace Ts3Agent
         }
 
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FntPick(params Sim[] not)
+        static Sim FntPick(params Sim[] not) { return FntPick(false, not); }
+
+        // Fit for the group test: EA's check has no reason of its own to end a group with him, and he and the others do not know each other (no quarrel).
+        static bool FntStays(Sim s, Sim[] others)
+        {
+            if (FntLeaves(s) != null) return false;
+            foreach (Sim o in others) if (Sims3.Gameplay.Socializing.Relationship.Get(s, o, false) != null) return false;
+            return true;
+        }
+
+        static Sim FntPick(bool inGroup, params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && (!inGroup || FntStays(s, not)))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
                 }
-            throw new McpException("no idle adult NPC on a lot");
+            throw new McpException("no idle adult NPC on a lot" + (inGroup ? " whom EA's own check would leave in a group (work soon, tired, bad mood, or they know each other)" : ""));
+        }
+
+        // Why EA's own check would send this Sim out of the group at once (GroupingSituation.ValidateGroupCallback, its shipped limits), else null.
+        static string FntLeaves(Sim s)
+        {
+            Type g = typeof(GroupingSituation);
+            Sims3.Gameplay.Careers.Occupation o = s.Occupation;
+            if (o != null && o.HoursUntilWork <= (float)FntGet(null, g, "kNumHoursBeforeWorkToLeaveGroup") + 1f) return "work soon";
+            if (s.Motives == null || s.Motives.GetValue(CommodityKind.Energy) <= (float)FntGet(null, g, "kMinEnergyBeforeLeavingGroup") + 5f) return "tired";
+            if (s.MoodManager == null || s.MoodManager.MoodValue <= Math.Max((float)FntGet(null, g, "kMinMoodLevelForUnHappyExit"), (float)FntGet(null, g, "kMinDateMoodLevelForUnHappyExit")) + 5f) return "bad mood";
+            return null;
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
@@ -124,8 +145,8 @@ namespace Ts3Agent
             {
                 case "npcgrouphome":
                 {
-                    sFntA = FntPick();
-                    sFntB = FntPick(sFntA);
+                    sFntA = FntPick(true);
+                    sFntB = FntPick(true, sFntA);
                     r["sims"] = sFntA.FullName + ", " + sFntB.FullName;
                     break;
                 }
@@ -152,6 +173,8 @@ namespace Ts3Agent
                     GroupingSituation.RemoveSimFromGroupSituation(sFntA);
                     GroupingSituation.RemoveSimFromGroupSituation(sFntB);
                     sFntGroup = new GroupingSituation(sFntA, sFntB, false);
+                    string own = FntLeaves(sFntA) ?? FntLeaves(sFntB);
+                    if (own != null) throw new McpException("npcgrouphome_force trigger: EA's own check would end this group (" + own + "), no result");
                     sFntText = "two townies in a group at the closed " + shut.GetMetaAutonomyVenueType();
                     ((FntVoidFn)FntFn(typeof(FntVoidFn), sFntGroup, typeof(GroupingSituation), "ValidateGroupCallback"))();
                     sFntBug = sFntGroup.Participants != null && sFntA.IsSimInSituationWhichRulesOutMetaAutonomy;
