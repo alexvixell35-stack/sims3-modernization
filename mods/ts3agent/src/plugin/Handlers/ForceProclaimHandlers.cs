@@ -85,12 +85,16 @@ namespace Ts3Agent
             return best;
         }
 
-        static Sim FplvMake(CASAgeGenderFlags gender, string first)
+        static Household sFplvAlone;  // the caller's own family in the menu test, without a house; undo removes it
+
+        // alone: in a family of his own, so that nobody but the test Sims is on EA's list of whom he could love
+        static Sim FplvMake(CASAgeGenderFlags gender, string first, bool alone = false)
         {
             List<Household> homes = new List<Household>();
             foreach (Household h in Household.sHouseholdList) if (!h.IsActive && !h.IsSpecialHousehold && h.LotHome != null && h.LotHome != sFplvLot && h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) homes.Add(h);
-            if (homes.Count == 0) throw new McpException("setup: no family with room for a test Sim");
-            Household home = RandomUtil.GetRandomObjectFromList(homes);
+            if (!alone && homes.Count == 0) throw new McpException("setup: no family with room for a test Sim");
+            if (alone) { sFplvAlone = Household.Create(); sFplvAlone.SetName("Test"); }
+            Household home = alone ? sFplvAlone : RandomUtil.GetRandomObjectFromList(homes);
             SimUtils.SimCreationSpec spec = new SimUtils.SimCreationSpec();
             spec.Age = CASAgeGenderFlags.YoungAdult; spec.Gender = gender; spec.GivenName = first; spec.FamilyName = "Test";
             spec.Normalize();
@@ -98,7 +102,7 @@ namespace Ts3Agent
             d.FirstName = first; d.LastName = "Test";
             home.Add(d);
             SpawnedSims().Add(d.SimDescriptionId);  // remove_sims gets them even when undo is not reached
-            Sim s = d.CreatedSim ?? d.Instantiate(home.LotHome.EntryPoint());
+            Sim s = d.CreatedSim ?? d.Instantiate((alone ? sFplvLot : home.LotHome).EntryPoint());
             if (s == null) throw new McpException("setup: a test Sim got no body");
             s.Autonomy.IncrementAutonomyDisabled();  // they are removed in undo, so it isn't taken back
             s.InteractionQueue.CancelAllInteractions();
@@ -178,6 +182,8 @@ namespace Ts3Agent
             bool any = sFplvOwner != null;
             foreach (Sim s in new Sim[] { sFplvActor, sFplvOther, sFplvFar }) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue.Count > 0) s.SetObjectToReset();
             if (any) RemoveSims(new Args(Util.Obj()));
+            if (sFplvAlone != null && sFplvAlone.AllSimDescriptions.Count == 0 && Household.sHouseholdList.Contains(sFplvAlone)) sFplvAlone.Dispose();
+            sFplvAlone = null;
             foreach (GameObject g in sFplvObjects) if (!g.HasBeenDestroyed) g.Destroy();
             sFplvObjects.Clear();
             if (any && Household.ActiveHousehold != null && Household.ActiveHousehold.LotHome != null) Camera.FocusOnLot(Household.ActiveHousehold.LotHome.LotId, 0f);
@@ -207,7 +213,7 @@ namespace Ts3Agent
                 if (kind != "away" && kind != "nobody" && kind != "here") throw new McpException("proclaimaway_force: case away|nobody|here");
                 sFplvOwner = "proclaimaway_force"; sFplvCase = kind;
                 sFplvLot = FplvFindLot(true);
-                sFplvActor = FplvMake(CASAgeGenderFlags.Male, "Caller");
+                sFplvActor = FplvMake(CASAgeGenderFlags.Male, "Caller", true);
                 sFplvHorn = FplvGiveHorn(sFplvActor);
                 List<Vector3> free = FplvPoints(sFplvActor, 60);
                 sFplvActor.SetPosition(free[0]);
@@ -269,6 +275,11 @@ namespace Ts3Agent
                     if (s == null && row.Item is SimDescription) s = ((SimDescription)row.Item).CreatedSim;
                     if (s != null && !listed.Contains(s)) listed.Add(s);
                 }
+            foreach (Relationship l in sFplvActor.SocialComponent.Relationships)
+            {
+                Sim s = l.GetOtherSimDescription(sFplvActor.SimDescription).CreatedSim;
+                if (s != null && s != sFplvOther && s != sFplvFar) throw new McpException("setup: the caller knows somebody who is no part of the test");
+            }
             sFplvOffered = offered; sFplvListed = listed; sFplvBase = was; sFplvDone = true;
         }
 
