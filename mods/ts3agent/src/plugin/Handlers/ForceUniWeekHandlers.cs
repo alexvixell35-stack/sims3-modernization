@@ -11,6 +11,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Academics;
@@ -147,6 +148,23 @@ namespace Ts3Agent
             }
         }
 
+        // Why the fix would leave this student alone now (its own question UwkShould, then the parts of it); null: it would act.
+        static string FgwNotNow(Sim s)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                MethodInfo m = t != null ? t.GetMethod("UwkShould", kFgwAll) : null;
+                if (m == null) continue;
+                if ((bool)m.Invoke(null, new object[] { s })) return null;
+                AcademicCareer c = s.OccupationAsAcademicCareer;
+                return "student " + (c != null) + ", term " + (c != null && c.HasTermStarted) + ", grade " + (c == null ? "none" : c.GetGradeAsLetter().ToString()) + ", at home " + (s.LotCurrent == s.LotHome)
+                    + ", free will " + AutonomyRestrictions.IsAnyAutonomyEnabled(s) + ", asleep " + s.IsSleeping + ", talking " + (s.Conversation != null) + ", a need is low " + s.Motives.StressInteractionTest()
+                    + ", bad mood " + s.MoodManager.IsInStrongNegativeMood + ", hours until he gets up " + s.HoursUntilWakeupTime;
+            }
+            return "ts3fixes has no UwkShould";
+        }
+
         static object FgwRun(Args a, int part)
         {
             RequireLive();
@@ -212,15 +230,18 @@ namespace Ts3Agent
                     FgwStudent(sFgwSims[0]);
                     FgwBook(sFgwSims[0]);
                     GameObject g = GlobalFunctions.CreateObjectOutOfWorld("magicGnomeGraduate", ProductVersion.EP9) as GameObject;
-                    if (g == null || !sFgwSims[0].Inventory.TryToAdd(g)) throw new McpException("no graduation gnome (University Life missing?)");
+                    if (g == null) throw new McpException("no graduation gnome (University Life missing?)");
                     sFgwMade.Add(g);
+                    // not TryToAdd: that one throws things out of the pocket of a Sim nobody plays and still says yes
+                    if (!sFgwSims[0].Inventory.TryToAddTemporary(g) || !sFgwSims[0].Inventory.ContainsType(typeof(IGraduationGnome), 1)) throw new McpException("the graduation gnome is not in the pocket");
                     break;
                 }
                 case "gradestudy":
                 {
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                         if (s.InWorld && s.IsHuman && !s.IsSelectable && s.LotCurrent != null && s.LotCurrent == s.LotHome && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.Service == null && s.SimDescription.AssignedRole == null
-                            && !s.IsSleeping && s.Conversation == null && s.Parent == null && !s.HasTrait(TraitNames.CouchPotato) && !s.HasTrait(TraitNames.Rebellious) && !s.HasTrait(TraitNames.Slob)) { sFgwSims[0] = s; break; }
+                            && !s.IsSleeping && s.Conversation == null && s.Parent == null && !s.HasTrait(TraitNames.CouchPotato) && !s.HasTrait(TraitNames.Rebellious) && !s.HasTrait(TraitNames.Slob)
+                            && AutonomyRestrictions.IsAnyAutonomyEnabled(s) && !s.MoodManager.IsInStrongNegativeMood && Party.GetIsGuestOrHostAtAParty(s) == null && s.GetSituationOfType<GroupingSituation>() == null) { sFgwSims[0] = s; break; }
                     if (sFgwSims[0] == null) throw new McpException("gradestudy_force: no NPC at home");
                     FgwStudent(sFgwSims[0]);
                     FgwBook(sFgwSims[0]);
@@ -284,6 +305,7 @@ namespace Ts3Agent
                 }
                 case "bookgnome":
                 {
+                    if (!sFgwSims[0].Inventory.ContainsType(typeof(IGraduationGnome), 1)) throw new McpException("bookgnome_force: the gnome is gone from the pocket");
                     AcademicStudyTone t = (AcademicStudyTone)((List<Tone>)FgwGet(FgwSession(), typeof(InteractionInstance), "mAvailableTones"))[0];
                     r["normal"] = t.GetToneMotiveMultiplier();
                     sFgwBug = t.GetToneMotiveMultiplier() < 2.5f;
@@ -296,8 +318,11 @@ namespace Ts3Agent
                     if (s.InteractionQueue.Count > 0) s.InteractionQueue.OnReset();
                     foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Bladder, CommodityKind.Energy, CommodityKind.Hygiene, CommodityKind.Fun, CommodityKind.Social }) s.Motives.SetValue(k, 90f);
                     s.Motives.SetValue(CommodityKind.AcademicPerformance, -90f);
-                    ((AcademicCareer)s.CareerManager.Occupation).GetGradeAsLetter();
+                    foreach (BuffNames b in new BuffNames[] { BuffNames.Tired, BuffNames.Exhausted, BuffNames.StudyFatigue }) s.BuffManager.RemoveElement(b);
+                    string not = FgwNotNow(s);
+                    if (not != null) throw new McpException("gradestudy_force: not a moment to study: " + not);
                     s.InteractionQueue.Add(new Sim.ClothesSpin.Definition(Sim.ClothesChangeReason.Force, OutfitCategories.Everyday).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true));
+                    if (s.InteractionQueue.GetHeadInteraction() == null || s.InteractionQueue.Count != 1) throw new McpException("gradestudy_force: the action that ends is not alone in the queue: " + s.InteractionQueue.Count);
                     s.InteractionQueue.DeQueue(true);  // an action of his is over
                     sFgwBug = !s.InteractionQueue.HasInteractionOfType(StudyWith.Singleton);
                     sFgwWhat = "he does not think of his studies " + sFgwBug;
