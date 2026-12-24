@@ -374,6 +374,23 @@ namespace Ts3Agent
 
         static bool sHdnfChooseIn;
 
+        // SIMULATED: the chamber's moodlet is in the data of the Store set only; without them EA's AddElement gives nothing. EA's jump asks only whether
+        // he has one of this number, so a plain moodlet lies under that number for the test. Taken out by hand: it was never given by EA's step.
+        static void HdnfLendMood(Sim s, BuffNames as0)
+        {
+            BuffInstance plain;
+            if (!BuffManager.BuffDictionary.TryGetValue((ulong)BuffNames.Comfy, out plain)) throw new McpException("setup: no plain moodlet");
+            Type t = typeof(BuffManager);
+            FieldInfo f = null;
+            for (; t != null && f == null; t = t.BaseType) f = t.GetField("mValues", kHdnfAll | BindingFlags.DeclaredOnly);
+            Dictionary<ulong, BuffInstance> has = f == null ? null : f.GetValue(s.BuffManager) as Dictionary<ulong, BuffInstance>;
+            if (has == null) throw new McpException("setup: the Sim's moodlets cannot be read");
+            BuffInstance lent = plain.Clone();
+            lent.mTimeoutPaused = true;
+            has[(ulong)as0] = lent;
+            sHdnfBack.Add(delegate { has.Remove((ulong)as0); });
+        }
+
         static IEnumerable<string> HdnfWormRun()
         {
             if (!sHdnfChooseIn)
@@ -387,7 +404,8 @@ namespace Ts3Agent
             HdnfSweepLater();
             s.BuffManager.AddElement(kHdnfJumpMood, Origin.None);
             sHdnfBack.Add(delegate { if (!s.HasBeenDestroyed) s.BuffManager.RemoveElement(kHdnfJumpMood); });
-            if (!s.BuffManager.HasElement(kHdnfJumpMood)) throw new McpException("setup: EA gave no moodlet for the jump (Into the Future missing?)");
+            if (!s.BuffManager.HasElement(kHdnfJumpMood)) HdnfLendMood(s, kHdnfJumpMood);
+            if (!s.BuffManager.HasElement(kHdnfJumpMood)) throw new McpException("setup: the Sim has no moodlet for the jump");
             sHdnfJumper = s;
             sHdnfBack.Add(delegate { sHdnfJumper = null; });
             HdnfMark();
