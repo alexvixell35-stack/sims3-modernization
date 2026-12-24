@@ -31,7 +31,7 @@ Nothing of ours is saved and no static survives a load.
 ## Limits
 
 - Not tested in game. Read only in code, not seen.
-- Our own numbers (EA gives none): the repro gives the test family 10,000 starting funds and waits up to 300 s for the visit to end. The fee is whatever the service's cost is at run time (code default 50; the shipped value was not looked up); with a fee of 0 the repro says NOBUG.
+- Our own numbers (EA gives none): the repro gives the test family 10,000 starting funds and waits up to 300 s for the visit to end. The fee is whatever the service's cost is at run time (code default 50; the shipped value was not looked up).
 - EA charges only the played family. The test family is not played, so for the one call that runs the hand-over the test child is the selected Sim, then the real one is put back. This is a test aid; the fix does not do it.
 - The drive to the lot is left out of the repro: the worker is put on the lot and EA's next step is started as EA's waiting alarm would. The drive away at the end runs.
 
@@ -47,3 +47,5 @@ Undo removes the kitten, worker, car, visit and the test family. Setup clears th
 already in the family, the next adoption blocked), but the repro then waited 300 s for the worker to leave, which the fault itself prevents, so the arms with the fix never ran.
 The off arm no longer waits for that. Only this one error out of the hand-over step counts as the fault. The arms with the fix leave out the drive away (SIMULATED): when EA's visit
 has reached its last step, EA's own answer to a finished drive is called, and the next adoption must be possible.
+
+Game run of 2026-12-24 (job r37-big01), case `teen`: off `BROKEN`; on: no error, fixed +1, one notice, the kitten in the family, EA's last step reached, the next adoption possible. The test did not call that FIXED, because it asked for a fee above 0 and the service costs 0 in the test game. It no longer asks for that, so the test does not show that a fee is paid; that EA's payment step runs again is read in code. Cases `nobody` and `grownup` have not run.

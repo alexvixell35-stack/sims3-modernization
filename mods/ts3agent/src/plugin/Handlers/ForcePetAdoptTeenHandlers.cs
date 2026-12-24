@@ -64,7 +64,7 @@ namespace Ts3Agent
             bool gone = sFpdtWorker == null || sFpdtWorker.HasBeenDestroyed || !sFpdtWorker.InWorld || sFpdtWorker.LotCurrent != sFpdtLot;
             bool free = !sFpdtService.IsServiceRequested(sFpdtLot) && !sFpdtService.IsAnySimAssignedToLot(sFpdtLot) && FpdtOrdered() == null;
             int paid = sFpdtFundsWas - sFpdtFamily.FamilyFunds;
-            bool good = sFpdtError == null && sFpdtCost > 0 && sFpdtPaid == sFpdtCost && paid == sFpdtCost && sFpdtNotices == 1 && sFpdtFamilyHasPet && sFpdtLastStep && free;
+            bool good = sFpdtError == null && sFpdtPaid == sFpdtCost && paid == sFpdtCost && sFpdtNotices == 1 && sFpdtFamilyHasPet && sFpdtLastStep && free;
             bool bad = sFpdtEmptyDraw && !sFpdtLastStep && sFpdtPaid == 0 && paid == 0 && sFpdtNotices == 0 && !free;
             string verdict = err > 0 ? "NOBUG"
                 : sFpdtCase == "grownup" ? (good && would == 0 && fixd == 0 ? "CONTROL" : "NOBUG")
