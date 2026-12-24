@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro autopilotreach-force (2026-12-22): autopilotreach off then on (runtime switch, default on): asks EA's test of the cruise orders for water the boat cannot get to; off = BROKEN (would 98056), on = FIXED (fixed 98057). Built from code, not yet run in game.",
+  "note": "Forced repro autopilotreach-force (2026-12-22): autopilotreach off then on (runtime switch, default on): asks EA's test of the cruise orders for a point the boat cannot get to (SIMULATED, one command); off = BROKEN (would 98056), on = FIXED (fixed 98057). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-autopilotreach",
-      "note": "[est 8 min] autopilotreach off then on (runtime switch, default on): asks EA's test of the cruise orders for water the boat cannot get to; off = BROKEN (would 98056), on = FIXED (fixed 98057).",
+      "note": "[est 8 min] autopilotreach off then on (runtime switch, default on): asks EA's test of the cruise orders for a point the boat cannot get to (SIMULATED, one command); off = BROKEN (would 98056), on = FIXED (fixed 98057).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

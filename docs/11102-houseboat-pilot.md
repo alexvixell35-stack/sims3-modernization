@@ -59,6 +59,11 @@ EA's stop leaves an order home in the list, because EA lets nobody cancel it. Re
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
+In game (2026-12-24, job r24-ip01b): `autopilotport` off BROKEN, on FIXED. The other three gave no verdict, their set-up failed. Since then each of them is
+one command that calls EA's own method (HudModel.PushGoHome, Helm.SharedCruiseHereTerrainTests, Houseboat.SetStatus) with the values set for that call:
+SIMULATED, nobody walks, swims or steers. Not run in game yet. The search of that job, up to 900 m around the active Sim, found no sea water that is shut to
+a houseboat; when the wider search finds none either, the test uses a point on land and its line says so. How often a player meets such water is not known.
+
 ## Another save in the same session
 
 What the two switches note about a boat ends with the world: before, a rest noted later than the clock of an earlier save kept the leave notice away until the boat had stopped once more. The order home is now remembered as the order itself, not as the boat: a boat once sent home by the player no longer counts as sent by him when a rental ends later. Read in the code, not tried in the game.

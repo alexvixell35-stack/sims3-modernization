@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro hbleavenotice-force (2026-12-22): hbleavenotice off then on (runtime switch, default on): lets the boat begin to sail, in two legs, with this household counted as the player's; off = BROKEN (would 98059), on = FIXED (fixed 98060). Built from code, not yet run in game.",
+  "note": "Forced repro hbleavenotice-force (2026-12-22): hbleavenotice off then on (runtime switch, default on): EA's SetStatus of a departure, two legs, while a resident counts as swimming beside the boat (SIMULATED, one command); off = BROKEN (would 98059), on = FIXED (fixed 98060). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-hbleavenotice",
-      "note": "[est 8 min] hbleavenotice off then on (runtime switch, default on): lets the boat begin to sail, in two legs, with this household counted as the player's; off = BROKEN (would 98059), on = FIXED (fixed 98060).",
+      "note": "[est 8 min] hbleavenotice off then on (runtime switch, default on): EA's SetStatus of a departure, two legs, while a resident counts as swimming beside the boat (SIMULATED, one command); off = BROKEN (would 98059), on = FIXED (fixed 98060).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

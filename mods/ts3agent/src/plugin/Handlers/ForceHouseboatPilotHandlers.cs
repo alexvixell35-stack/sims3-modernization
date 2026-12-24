@@ -122,38 +122,47 @@ namespace Ts3Agent
             throw new McpException("no idle houseboat of another household with a port, a helm and a resident in the world (Isla Paradiso needed)");
         }
 
-        // The resident swims a few metres off the ladder.
-        static void HpfqSwim()
+        // SIMULATED: for this one call the resident counts as on the given lot (null: on none). Only the field EA's LotCurrent reads is set, nobody moves.
+        static void HpfqAs(Lot lot, HpfqVoidFn call)
         {
-            Sim s = sHpfqSim;
-            Vector3 at = sHpfqHouse.GetPositionOfSlot(Slot.RoutingSlot_0) - sHpfqHouse.GetForwardOfSlot(Slot.RoutingSlot_0) * 4f;
-            at.y = World.GetSeaLevel();
-            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            object was = HpfqGet(sHpfqSim, typeof(GameObject), "mLotCurrent");
+            try
             {
-                for (int n = 0; n < 200 && s.CurrentInteraction != null; n++) Simulator.Sleep(10u);
-                s.SetPosition(at);
-                SwimmingInPool sw = new SwimmingInPool(Ocean.Singleton, s);
-                s.Posture = sw;
-                sw.StartSwimmingUpdates(false);
-            }));
+                HpfqSet(sHpfqSim, typeof(GameObject), "mLotCurrent", lot);
+                if (sHpfqSim.LotCurrent != lot) throw new McpException("the resident does not count as on the lot (he is on or in something)");
+                call();
+            }
+            finally { HpfqSet(sHpfqSim, typeof(GameObject), "mLotCurrent", was); }
         }
 
-        // Sea water the player can click on and no houseboat gets within 10 m of.
-        static Vector3 HpfqShallow()
+        // No houseboat gets within 10 m of the point.
+        static bool HpfqShut(Route r, Vector3 p)
         {
-            Vector3 from = Util.ActiveSim().Position;
+            if (r.IsPointRoutable(p)) return false;
+            for (int k = 0; k < 16; k++) { double b = k * Math.PI / 4; float d = k < 8 ? 5f : 10f; if (r.IsPointRoutable(p + new Vector3((float)Math.Cos(b) * d, 0f, (float)Math.Sin(b) * d))) return false; }
+            return true;
+        }
+
+        // A point the camera may go to and no houseboat gets near: sea water when the grid around the boat (2 km, every 25 m) has some, else land.
+        static Vector3 HpfqShutPoint(out string what)
+        {
+            Vector3 from = sHpfqHouse.Position, land = Vector3.Invalid;
             Route r = sHpfqHouse.CreateRoute();
-            for (float rad = 20f; rad <= 900f; rad += 6f)
-                for (int i = 0; i < 32; i++)
+            int sea = 0;
+            for (int x = -40; x <= 40; x++)
+                for (int z = -40; z <= 40; z++)
                 {
-                    double a = i * Math.PI / 16;
-                    Vector3 p = from + new Vector3((float)Math.Cos(a), 0f, (float)Math.Sin(a)) * rad;
-                    if ((TerrainType)World.GetTerrainType(p.x, p.z, 0) != TerrainType.WorldSea || !World.IsCameraRoutable(p.x, p.z) || r.IsPointRoutable(p)) continue;
-                    bool open = false;
-                    for (int k = 0; k < 16 && !open; k++) { double b = k * Math.PI / 4; float d = k < 8 ? 5f : 10f; open = r.IsPointRoutable(p + new Vector3((float)Math.Cos(b) * d, 0f, (float)Math.Sin(b) * d)); }
-                    if (!open) { p.y = World.GetSeaLevel(); return p; }
+                    Vector3 p = new Vector3(from.x + x * 25f, World.GetSeaLevel(), from.z + z * 25f);
+                    if (!World.IsCameraRoutable(p.x, p.z)) continue;
+                    bool wet = (TerrainType)World.GetTerrainType(p.x, p.z, 0) == TerrainType.WorldSea;
+                    if (wet) sea++;
+                    if (!wet && land != Vector3.Invalid || !HpfqShut(r, p)) continue;
+                    if (wet) { what = "sea water"; return p; }
+                    land = p;
                 }
-            throw new McpException("autopilotreach_force: no water near the active Sim that a houseboat cannot reach");
+            if (land == Vector3.Invalid) throw new McpException("autopilotreach_force: the houseboat's route calls every point open (" + sea + " sea points)");
+            what = "a point on land given as sea (none of " + sea + " sea points is shut to the boat)";
+            return land;
         }
 
         static object HpfqRun(Args a, int part)
@@ -193,7 +202,6 @@ namespace Ts3Agent
                 case "autopilothome":
                 {
                     HpfqHouse(true);
-                    if (sHpfqSim.LotCurrent != sHpfqHouse.GetHouseboatLot()) sHpfqHouse.PlaceSimAtEntrance(sHpfqSim);
                     break;
                 }
                 case "autopilotreach":
@@ -204,7 +212,6 @@ namespace Ts3Agent
                 case "hbleavenotice":
                 {
                     HpfqHouse(false);
-                    HpfqSwim();
                     break;
                 }
             }
@@ -236,45 +243,70 @@ namespace Ts3Agent
                 {
                     Sims3.Gameplay.UI.HudModel hud = Sims3.UI.Responder.Instance.HudModel as Sims3.Gameplay.UI.HudModel;
                     if (hud == null) throw new McpException("autopilothome_force: no HUD");
-                    if (sHpfqSim.LotCurrent != sHpfqSim.LotHome) throw new McpException("autopilothome_force: the resident is not on the boat");
                     object was = HpfqGet(hud, typeof(Sims3.Gameplay.UI.HudModel), "mSavedCurrentSim");
-                    Sims3.UI.Hud.PushInteractionErrorCode res;
+                    Sims3.UI.Hud.PushInteractionErrorCode res = Sims3.UI.Hud.PushInteractionErrorCode.NoError;
                     try
                     {
                         HpfqSet(hud, typeof(Sims3.Gameplay.UI.HudModel), "mSavedCurrentSim", sHpfqSim);  // the button acts for this resident once
-                        res = hud.PushGoHome();
+                        HpfqAs(sHpfqSim.LotHome, delegate { res = hud.PushGoHome(); });
                     }
                     finally { HpfqSet(hud, typeof(Sims3.Gameplay.UI.HudModel), "mSavedCurrentSim", was); }
                     bool helmOrder = sHpfqSim.InteractionQueue.HasInteractionOfType(Helm.ReturnToPort.Singleton);
-                    sHpfqBug = !sHpfqHouse.IsAutopiloting;
-                    sHpfqWhat = "the Home button at sea with the autopilot upgrade: answer " + res + ", a Sim is sent to the helm " + helmOrder + ", the autopilot sails " + sHpfqHouse.IsAutopiloting;
+                    bool sails = sHpfqHouse.IsAutopiloting;
+                    // Taken back in the same tick: nobody walks to the helm, and EA's autopilot worker finds an empty list and ends.
+                    sHpfqSim.InteractionQueue.CancelAllInteractions();
+                    System.Collections.IList routes = HpfqGet(sHpfqHouse, typeof(Houseboat), "mAutopilotRoutes") as System.Collections.IList;
+                    if (routes != null) routes.Clear();
+                    if (helmOrder == sails) throw new McpException("autopilothome_force: answer " + res + ", order to the helm " + helmOrder + ", order to the autopilot " + sails);
+                    sHpfqBug = helmOrder;
+                    sHpfqWhat = "SIMULATED, the Home button at sea with the autopilot upgrade: answer " + res + ", a Sim is sent to the helm " + helmOrder + ", the autopilot has the order home " + sails;
                     break;
                 }
                 case "autopilotreach":
                 {
-                    if (sHpfqSim.LotCurrent != sHpfqHouse.GetHouseboatLot()) sHpfqHouse.PlaceSimAtEntrance(sHpfqSim);
-                    Vector3 at = HpfqShallow();
+                    string point;
+                    Vector3 at = HpfqShutPoint(out point);
                     GameObjectHit hit = new GameObjectHit(GameObjectHitType.WaterSea);
                     hit.mPoint = at;
                     InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(Helm.CruiseHere.Singleton, Terrain.Singleton), sHpfqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected, hit, null, false);  // as the pie menu makes them
                     GreyedOutTooltipCallback why = null;
-                    InteractionTestResult res = ((HpfqTestFn)HpfqFn(typeof(HpfqTestFn), null, typeof(Helm), "SharedCruiseHereTerrainTests"))(ref p, ref why, at);
+                    HpfqTestFn test = (HpfqTestFn)HpfqFn(typeof(HpfqTestFn), null, typeof(Helm), "SharedCruiseHereTerrainTests");
+                    InteractionTestResult res = InteractionTestResult.Def_TestFailed;
+                    HpfqAs(sHpfqHouse.GetHouseboatLot(), delegate { res = test(ref p, ref why, at); });
                     sHpfqBug = res == InteractionTestResult.Pass;
-                    sHpfqWhat = "a cruise order to water the houseboat cannot reach: " + (sHpfqBug ? "offered" : "greyed out, text " + (why != null ? why() : "none"));
+                    sHpfqWhat = "SIMULATED, a cruise order to a place the houseboat cannot reach, " + point + ": " + (sHpfqBug ? "offered" : "greyed out, text " + (why != null ? why() : "none"));
                     break;
                 }
                 case "hbleavenotice":
                 {
-                    if (!(sHpfqSim.Posture is SwimmingInPool)) throw new McpException("hbleavenotice_force: the resident does not swim (posture " + sHpfqSim.Posture.GetType().Name + ")");
-                    HpfqFixes("HbpAsPlayer").Invoke(null, new object[] { sHpfqSim.Household });
+                    // SIMULATED: for this call the resident is at the ladder, on no lot, with an empty swimming posture of the ocean; all put back below.
+                    Sim s = sHpfqSim;
+                    System.Collections.IDictionary rest = (System.Collections.IDictionary)HpfqFixes("HbpAsPlayer").DeclaringType.GetField("sHbpRest", kHpfqAll).GetValue(null);
+                    Vector3 pos = s.Position;
+                    object posture = HpfqGet(s, typeof(Sim), "mPosture");
+                    object swim = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(SwimmingInPool));
+                    HpfqSet(swim, typeof(SwimmingInPool), "mContainer", Ocean.Singleton);
                     try
                     {
-                        HpfqStatus(Houseboat.Status.Routing);  // the step every departure takes
-                        HpfqStatus(Houseboat.Status.StationaryAtSea);
-                        HpfqStatus(Houseboat.Status.Routing);  // a second leg of the same trip: no second notice
-                        HpfqStatus(Houseboat.Status.StationaryAtSea);
+                        HpfqFixes("HbpAsPlayer").Invoke(null, new object[] { s.Household });
+                        rest.Remove(sHpfqHouse.ObjectId.Value);  // the other arm's stop is not a leg of this trip
+                        s.SetPosition(sHpfqHouse.GetPositionOfSlot(Slot.RoutingSlot_0));
+                        HpfqSet(s, typeof(Sim), "mPosture", swim);
+                        HpfqAs(null, delegate
+                        {
+                            HpfqStatus(Houseboat.Status.Routing);  // the step every departure takes
+                            HpfqStatus(Houseboat.Status.StationaryAtSea);
+                            HpfqStatus(Houseboat.Status.Routing);  // a second leg of the same trip: no second notice
+                            HpfqStatus(Houseboat.Status.StationaryAtSea);
+                        });
                     }
-                    finally { HpfqFixes("HbpAsPlayer").Invoke(null, new object[] { null }); }
+                    finally
+                    {
+                        HpfqSet(s, typeof(Sim), "mPosture", posture);
+                        s.SetPosition(pos);
+                        rest.Remove(sHpfqHouse.ObjectId.Value);
+                        HpfqFixes("HbpAsPlayer").Invoke(null, new object[] { null });
+                    }
                     break;
                 }
             }
@@ -287,7 +319,7 @@ namespace Ts3Agent
                 int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                 int shown = c[kHpfqWould[part] + 1] - sHpfqBase[kHpfqWould[part] + 1];
                 sHpfqBug = shown != 1;
-                sHpfqWhat = "the houseboat sails (two legs) while a resident swims beside it: notices " + shown;
+                sHpfqWhat = "SIMULATED, the houseboat begins to sail (two legs) while a resident counts as swimming beside it: notices " + shown;
             }
             bug = sHpfqBug;
             return sHpfqWhat;
@@ -295,11 +327,7 @@ namespace Ts3Agent
 
         static void HpfqUndo()
         {
-            if (sHpfqSim != null && !sHpfqSim.HasBeenDestroyed)
-            {
-                sHpfqSim.InteractionQueue.CancelAllInteractions();
-                if (sHpfqSim.Posture is SwimmingInPool) sHpfqSim.SetObjectToReset();
-            }
+            if (sHpfqSim != null && !sHpfqSim.HasBeenDestroyed) sHpfqSim.InteractionQueue.CancelAllInteractions();
             if (sHpfqHouse != null && !sHpfqHouse.HasBeenDestroyed)
             {
                 if (sHpfqUpgrade) sHpfqHouse.HasAutoPilotUpgrade = sHpfqUp;

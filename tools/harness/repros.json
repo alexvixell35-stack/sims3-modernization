@@ -270917,7 +270917,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a houseboat of another household at sea, with the autopilot upgrade, a resident aboard"
+        "note": "off arm: picks a houseboat of another household and a resident, the boat counts as at sea with the autopilot upgrade"
       },
       {
         "cmd": "autopilothome_force",
@@ -270925,7 +270925,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: presses the Home button for the resident"
+        "note": "off arm: SIMULATED in one command: calls the Home button's method for the resident, who counts as aboard; the order is taken back at once"
       },
       {
         "cmd": "autopilothome_force",
@@ -270969,7 +270969,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a houseboat of another household at sea, with the autopilot upgrade, a resident aboard"
+        "note": "on arm: picks a houseboat of another household and a resident, the boat counts as at sea with the autopilot upgrade"
       },
       {
         "cmd": "autopilothome_force",
@@ -270977,7 +270977,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: presses the Home button for the resident"
+        "note": "on arm: SIMULATED in one command: calls the Home button's method for the resident, who counts as aboard; the order is taken back at once"
       },
       {
         "cmd": "autopilothome_force",
@@ -271121,7 +271121,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a houseboat of another household with a resident aboard"
+        "note": "off arm: picks a houseboat of another household and a resident"
       },
       {
         "cmd": "autopilotreach_force",
@@ -271129,7 +271129,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: asks EA's test of the cruise orders for water the boat cannot get to"
+        "note": "off arm: SIMULATED in one command: asks EA's test of the cruise orders for a point the boat's route calls shut, the resident counts as aboard"
       },
       {
         "cmd": "autopilotreach_force",
@@ -271173,7 +271173,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a houseboat of another household with a resident aboard"
+        "note": "on arm: picks a houseboat of another household and a resident"
       },
       {
         "cmd": "autopilotreach_force",
@@ -271181,7 +271181,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: asks EA's test of the cruise orders for water the boat cannot get to"
+        "note": "on arm: SIMULATED in one command: asks EA's test of the cruise orders for a point the boat's route calls shut, the resident counts as aboard"
       },
       {
         "cmd": "autopilotreach_force",
@@ -271237,20 +271237,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"autopilotreach force (switch off): a cruise order to water the houseboat cannot reach: offered; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"autopilotreach force (switch off): SIMULATED, a cruise order to a place the houseboat cannot reach, sea water: offered; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"autopilotreach force (switch on): a cruise order to water the houseboat cannot reach: offered; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"autopilotreach force (switch off): a cruise order to water the houseboat cannot reach: offered; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"autopilotreach force (switch on): SIMULATED, a cruise order to a place the houseboat cannot reach, sea water: offered; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autopilotreach force (switch off): SIMULATED, a cruise order to a place the houseboat cannot reach, sea water: offered; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"autopilotreach force (switch on): a cruise order to water the houseboat cannot reach: offered; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"autopilotreach force (switch on): SIMULATED, a cruise order to a place the houseboat cannot reach, sea water: offered; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"autopilotreach force (switch off): a cruise order to water the houseboat cannot reach: offered; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"autopilotreach force (switch on): a cruise order to water the houseboat cannot reach: offered; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"autopilotreach force (switch off): SIMULATED, a cruise order to a place the houseboat cannot reach, sea water: offered; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autopilotreach force (switch on): SIMULATED, a cruise order to a place the houseboat cannot reach, sea water: offered; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"autopilotreach\":false": {
@@ -271324,8 +271324,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 12,
-        "note": "off arm: a houseboat of another household at sea, a resident swimming at the ladder"
+        "waitS": 1,
+        "note": "off arm: picks a houseboat of another household and a resident, the boat counts as at sea"
       },
       {
         "cmd": "hbleavenotice_force",
@@ -271333,7 +271333,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: lets the boat begin to sail, in two legs, with this household counted as the player's"
+        "note": "off arm: SIMULATED in one command: EA's SetStatus of a departure, two legs, while the resident counts as swimming at the ladder and his household as the player's"
       },
       {
         "cmd": "hbleavenotice_force",
@@ -271376,8 +271376,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 12,
-        "note": "on arm: a houseboat of another household at sea, a resident swimming at the ladder"
+        "waitS": 1,
+        "note": "on arm: picks a houseboat of another household and a resident, the boat counts as at sea"
       },
       {
         "cmd": "hbleavenotice_force",
@@ -271385,7 +271385,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: lets the boat begin to sail, in two legs, with this household counted as the player's"
+        "note": "on arm: SIMULATED in one command: EA's SetStatus of a departure, two legs, while the resident counts as swimming at the ladder and his household as the player's"
       },
       {
         "cmd": "hbleavenotice_force",
@@ -271441,20 +271441,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"hbleavenotice force (switch off): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"hbleavenotice force (switch off): SIMULATED, the houseboat begins to sail (two legs) while a resident counts as swimming beside it: notices 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"hbleavenotice force (switch on): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hbleavenotice force (switch off): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"hbleavenotice force (switch on): SIMULATED, the houseboat begins to sail (two legs) while a resident counts as swimming beside it: notices 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hbleavenotice force (switch off): SIMULATED, the houseboat begins to sail (two legs) while a resident counts as swimming beside it: notices 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"hbleavenotice force (switch on): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"hbleavenotice force (switch on): SIMULATED, the houseboat begins to sail (two legs) while a resident counts as swimming beside it: notices 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"hbleavenotice force (switch off): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hbleavenotice force (switch on): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"hbleavenotice force (switch off): SIMULATED, the houseboat begins to sail (two legs) while a resident counts as swimming beside it: notices 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hbleavenotice force (switch on): SIMULATED, the houseboat begins to sail (two legs) while a resident counts as swimming beside it: notices 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"hbleavenotice\":false": {
