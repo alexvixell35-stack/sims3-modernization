@@ -523,11 +523,14 @@ namespace Ts3Agent
                     if (!s.InteractionQueue.Add(i)) throw new McpException("dogfindpickup_force: the reaction was refused");
                     FpwTask(delegate
                     {
+                        GameObject find = sFpwFind;
                         FpwWaitEnd(s, i, 2000);
-                        for (int n = 0; n < 1500 && !s.HasBeenDestroyed && s.InteractionQueue.HasInteractionOfType(typeof(PutInInventory)); n++) Simulator.Sleep(10u);
-                        bool has = s.Inventory.Contains(sFpwFind);
-                        sFpwBug = !has;
-                        sFpwWhat = "after his joy the Sim leaves the find of the dog on the ground " + sFpwBug;
+                        bool ordered = false;
+                        for (int n = 0; n < 1500 && !s.HasBeenDestroyed && s.InteractionQueue.HasInteractionOfType(typeof(PutInInventory)); n++) { ordered = true; Simulator.Sleep(10u); }
+                        // EA empties the pockets of a Sim nobody plays: what he puts in is destroyed. So the ground is asked, not his inventory.
+                        bool lies = find != null && !find.HasBeenDestroyed && find.InWorld && !find.InInventory;
+                        sFpwBug = lies;
+                        sFpwWhat = "after his joy the Sim leaves the find of the dog on the ground " + sFpwBug + ", EA's 'Put in Inventory' followed " + ordered;
                     });
                     break;
                 }
