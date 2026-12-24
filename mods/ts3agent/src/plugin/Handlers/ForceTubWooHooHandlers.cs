@@ -23,12 +23,11 @@ namespace Ts3Agent
     // Forced repros for docs/12306, one agent step per switch: ops setup | trigger | state | read | undo.
     //   state  {"ready": true} when setup or trigger is through (a task does the work: EA's steps sleep); throws what went wrong
     //   read   "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|KEPT|NOBUG", counters since trigger
-    // woohoopartnernext {case: player|wait|free}: the partner is on a trip and two more trips wait; the asker runs EA's real order and the
+    // woohoopartnernext {case: player|wait}: the partner is on a trip and two more trips wait; the asker runs EA's real order and the
     //   place of the partner's half is read as soon as it is in the queue. No walk and no WooHoo: undo ends all orders.
     //   player  the selected Sim asks an NPC (ordered)
     //   wait    an NPC asks the selected Sim (autonomous), whose waiting trips are the player's: the half stays last in both arms, KEPT.
     //           SIMULATED: the test itself adds the half to the partner's queue, with EA's own class, as EA's order does
-    //   free    the same, but the waiting orders are the Sim's own (stand-ins of the test)
     // tubboombox {case: stays|owner}: a new hot tub on a community lot with a boom box that isn't the family's; the selected Sim gets in and,
     //   as the last one, out again with EA's own orders. Read: where the box is. If it can be seen is not read (no script call tells it).
     //   stays  the box belongs to the lot, nobody lives there: BROKEN in his inventory, FIXED on the tub
@@ -43,7 +42,7 @@ namespace Ts3Agent
 
         static readonly string[] kFtwhSwitch = { "woohoopartnernext", "tubboombox" };
         static readonly int[] kFtwhWould = { 116597, 116587 };  // fixed and errors follow
-        static readonly string[][] kFtwhCases = { new string[] { "player", "wait", "free" }, new string[] { "stays", "owner" } };  // the first is the default
+        static readonly string[][] kFtwhCases = { new string[] { "player", "wait" }, new string[] { "stays", "owner" } };  // the first is the default
         delegate void FtwhVoid();
         delegate bool FtwhTest();
 
@@ -165,24 +164,6 @@ namespace Ts3Agent
             s.InteractionQueue.CancelAllInteractions();
         }
 
-        // Case free: an order of the Sim's own that only waits. EA refuses a trip of his own to the selected Sim below the highest free will.
-        sealed class FtwhWaiter : Interaction<Sim, Sim>
-        {
-            [DoesntRequireTuning]
-            public sealed class Definition : InteractionDefinition<Sim, Sim, FtwhWaiter>
-            {
-                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
-                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "waits"; }
-            }
-            public static readonly InteractionDefinition Singleton = new Definition();
-            protected override bool Run() { return true; }
-        }
-
-        static void FtwhStandIn()
-        {
-            if (!sFtwhB.InteractionQueue.Add(FtwhWaiter.Singleton.CreateInstance(sFtwhB, sFtwhB, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true))) throw new McpException("a waiting order was refused");
-        }
-
         static void FtwhTrip(Lot to)
         {
             if (!sFtwhB.InteractionQueue.Add(GoToLot.Singleton.CreateInstance(to, sFtwhB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("a trip was refused");
@@ -208,8 +189,7 @@ namespace Ts3Agent
             FtwhTrip(far[0]);
             InteractionQueue q = sFtwhB.InteractionQueue;
             FtwhUntil(delegate { return q.GetCurrentInteraction() is GoToLot && q.IsRunning(q.GetCurrentInteraction(), true); }, 30f, "the partner does not start his trip");
-            if (sFtwhCase == "free") { FtwhStandIn(); FtwhStandIn(); }
-            else { FtwhTrip(far[1]); FtwhTrip(far[2]); }
+            FtwhTrip(far[1]); FtwhTrip(far[2]);
         }
 
         static bool FtwhFind()  // the place among the waiting orders

@@ -30,10 +30,11 @@ reserved for the sauna switches and not used by these two. `kCounterSlots` is 11
 
 ## Test
 
-Repros `woohoopartnernext-force` (case player: BROKEN off, FIXED on), `-free` (an NPC asks the selected Sim on his own, the waiting trips are autonomous: BROKEN off, FIXED on), `-wait` (control: an NPC asks the selected Sim on his own, the selected Sim's waiting trips are the player's, the half stays last in both arms, KEPT off and on, would 0, fixed 0) (in `-free` and `-wait` the asker's order does not run: the test adds the partner's half to his queue with EA's own class, as EA's order does at its start; in `-free` the waiting orders are stand-ins of the test, because EA refuses the selected Sim autonomous trips: SIMULATED), and `tubboombox-force`, `-owner` (box of the lot stays on the tub / box of another family goes back to it). Queues `force-woohoopartnernext-1223`, `force-tubboombox-1223`.
+Repros `woohoopartnernext-force` (case player: BROKEN off, FIXED on), `-wait` (control: an NPC asks the selected Sim on his own, the selected Sim's waiting trips are the player's, the half stays last in both arms, KEPT off and on, would 0, fixed 0) (in `-wait` the asker's order does not run: the test adds the partner's half to his queue with EA's own class, as EA's order does at its start: SIMULATED), and `tubboombox-force`, `-owner` (box of the lot stays on the tub / box of another family goes back to it). Queues `force-woohoopartnernext-1223`, `force-tubboombox-1223`.
 
 ## Limits
 
-- Not tested in game. The setups look for objects by catalogue name words that are guesses ("bathroom", "allinone", "hot tub", "boom", "stereo", "radio"); without a hit setup stops with an error and no result.
+- Not forced in game: a WooHoo Sims start on their own while only autonomous orders wait in the partner's queue. The queue refused the half the test added there. The rule's row for it is checked by `TubWooHooCheck run`; the add itself is the same `AddNext` as in the player's case.
+- The setups look for objects by catalogue name words that are guesses ("bathroom", "allinone", "hot tub", "boom", "stereo", "radio"); without a hit setup stops with an error and no result.
 - Our own numbers (EA gives none): woohoopartnernext: 60 sim minutes for the Sims to be free, 30 for the partner's trip to start, 10 for the half to show up, real-time limit 90 s for setup and for trigger. tubboombox: 60 sim minutes to be free, 90 to get into the tub, 30 to stop relaxing, 60 to get out, 5 sim minutes of waiting after getting out, real-time limit 300 s for setup and 180 s for trigger. Clock hour 10 for all.
 - A load during an order: our hooks keep no note, EA's behaviour stands for that order.
