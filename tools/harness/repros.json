@@ -270722,7 +270722,7 @@
           "op": "setup"
         },
         "waitS": 4,
-        "note": "off arm: a test guest at the door of a neighbour's house"
+        "note": "off arm: clears what an earlier run left"
       },
       {
         "cmd": "stayoveralone_force",
@@ -270730,7 +270730,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: SIMULATED: the house belongs to a family without Sims for this one command; EA's own check of the visit runs with the permission and once more without it"
+        "note": "off arm: SIMULATED: a test guest is made; for this one command he counts as being on the lot of a house whose family has no Sims; EA's own check of the visit runs with the permission and once more without it"
       },
       {
         "cmd": "stayoveralone_force",
@@ -270774,7 +270774,7 @@
           "op": "setup"
         },
         "waitS": 4,
-        "note": "on arm: a test guest at the door of a neighbour's house"
+        "note": "on arm: clears what an earlier run left"
       },
       {
         "cmd": "stayoveralone_force",
@@ -270782,7 +270782,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: SIMULATED: the house belongs to a family without Sims for this one command; EA's own check of the visit runs with the permission and once more without it"
+        "note": "on arm: SIMULATED: a test guest is made; for this one command he counts as being on the lot of a house whose family has no Sims; EA's own check of the visit runs with the permission and once more without it"
       },
       {
         "cmd": "stayoveralone_force",

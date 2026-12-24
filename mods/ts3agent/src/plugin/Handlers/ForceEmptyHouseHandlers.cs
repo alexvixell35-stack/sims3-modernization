@@ -49,7 +49,7 @@ namespace Ts3Agent
             return GlobalFunctions.FindGoodLocation(Sim.ActiveActor, new World.FindGoodLocationParams(near), out pos, out fwd) ? pos : near;
         }
 
-        // A test guest at the front door of this house; undo removes him.
+        // A test guest, made at the front door of this house; undo removes him.
         static Sim FehMake(Lot lot)
         {
             SimDescription d = Sims3.Gameplay.CAS.Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Male, GameUtils.GetCurrentWorld(), uint.MaxValue);
@@ -63,19 +63,22 @@ namespace Ts3Agent
         }
 
         // A visit whose hosts are all out, and EA's own check "have hosts arrived or left", all in one command: for that long the house
-        // belongs to a test family without Sims (EA's Create gives no visit to a guest whom nobody receives, so its constructor is called).
+        // belongs to a test family without Sims (EA's Create gives no visit to a guest whom nobody receives, so its constructor is called),
+        // and the guest counts as being on its lot, wherever he stands (EA ends the visit of a guest who is gone).
         static void FehVisit()
         {
             FieldInfo family = typeof(Lot).GetField("mHousehold", kFehAll);
             ConstructorInfo make = typeof(VisitSituation).GetConstructor(kFehAll, null, new Type[] { typeof(Sim), typeof(Lot), typeof(Sim) }, null);
-            if (family == null || make == null) throw new McpException("setup: members of EA not found");
+            FieldInfo place = typeof(GameObject).GetField("mLotCurrent", kFehAll);
+            if (family == null || make == null || place == null) throw new McpException("setup: members of EA not found");
             VisitSituation before = VisitSituation.FindVisitSituationInvolvingGuest(sFehGuest);
             if (before != null) before.Exit();
             sFehEmpty = Household.Create();
-            object real = family.GetValue(sFehLot);
+            object real = family.GetValue(sFehLot), stands = place.GetValue(sFehGuest);
             try
             {
                 family.SetValue(sFehLot, sFehEmpty);
+                place.SetValue(sFehGuest, sFehLot);
                 sFehVisit = (VisitSituation)make.Invoke(new object[] { sFehGuest, sFehLot, null });
                 sFehVisit.AllowedToStayOver = true;
                 FehVoid check = (FehVoid)Delegate.CreateDelegate(typeof(FehVoid), sFehVisit, typeof(VisitSituation).GetMethod("CheckForArrivingAndLeaving", kFehAll));  // bind-ok: EA's concrete method
@@ -90,6 +93,7 @@ namespace Ts3Agent
             finally
             {
                 if (sFehVisit != null && !sFehVisit.SituationExited) sFehVisit.Exit();
+                place.SetValue(sFehGuest, stands);
                 family.SetValue(sFehLot, real);
                 sFehGuest.InteractionQueue.CancelAllInteractions();
             }
@@ -101,7 +105,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFehSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FehUndo(); sFehSet = true; FehSetup(part, r); return r; }
+            if (op == "setup") { FehUndo(); sFehSet = true; return r; }
             if (op == "undo") { r["undone"] = sFehSet; FehUndo(); return r; }
             if (!sFehSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -120,7 +124,7 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FehSetup(int part, Dictionary<string, object> r)
+        static void FehTrigger(int part, Dictionary<string, object> r)
         {
             string sw = kFehSwitch[part];
             switch (sw)
@@ -136,19 +140,6 @@ namespace Ts3Agent
                     sFehLot = home;
                     sFehGuest = FehMake(home);
                     sFehGuest.GreetSimOnLot(home);
-                    break;
-                }
-            }
-        }
-
-        static void FehTrigger(int part, Dictionary<string, object> r)
-        {
-            string sw = kFehSwitch[part];
-            switch (sw)
-            {
-                case "stayoveralone":
-                {
-                    if (sFehGuest.LotCurrent != sFehLot) throw new McpException("the test guest is not on the lot of his hosts");
                     FehVisit();
                     break;
                 }

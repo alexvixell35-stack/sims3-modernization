@@ -47,4 +47,6 @@ otherwise.
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 `stayoveralone-force` is SIMULATED: for one command the house belongs to a test family without Sims, and EA's `CheckForArrivingAndLeaving`
-is called directly, with the permission and then without it. Nobody walks or is moved.
+is called directly, with the permission and then without it. Nobody walks or is moved. The guest is made in the same command and
+counts as being on the lot, wherever he stands (`mLotCurrent` is set for the command and put back). Run r41-big01 (2026-12-24) stopped before the
+check: the guest, made four seconds earlier, was no longer on that lot.
