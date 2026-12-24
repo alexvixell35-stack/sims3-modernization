@@ -211,8 +211,10 @@ namespace Ts3Agent
                 }
                 case "resortweddingload":
                 {
-                    sFloLot = Sim.ActiveActor == null ? null : Sim.ActiveActor.LotCurrent;
-                    if (sFloLot == null || sFloLot.IsWorldLot || sFloLot.ResortManager != null) throw new McpException("the active Sim is not on a lot without a resort");
+                    // a home without a resort; where the active Sim is does not matter
+                    sFloLot = null;
+                    foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsResidentialLot && l.Household != null && l.ResortManager == null) { sFloLot = l; break; }
+                    if (sFloLot == null) throw new McpException("setup: no home without a resort in this world");
                     foreach (Lot l in LotManager.AllLots) if (l.ResortManager != null && l.GetObjects<IWeddingArch>().Length > 0) throw new McpException("a real resort with an arch is in this world");
                     GameObject arch = null;
                     foreach (string n in new string[] { "weddingArchTraditional", "weddingArchModern" })
@@ -223,7 +225,7 @@ namespace Ts3Agent
                     }
                     sFloArch = arch;
                     if (!(arch is IWeddingArch)) throw new McpException("no wedding arch");
-                    if (!GlobalFunctions.PlaceAtGoodLocation(arch, new World.FindGoodLocationParams(Sim.ActiveActor.Position), false)) throw new McpException("no place for the arch");
+                    if (!GlobalFunctions.PlaceAtGoodLocation(arch, new World.FindGoodLocationParams(sFloLot.EntryPoint()), false) || arch.LotCurrent != sFloLot) throw new McpException("setup: no place for the arch on the test lot");
                     break;
                 }
                 case "spawnerwaitload":
