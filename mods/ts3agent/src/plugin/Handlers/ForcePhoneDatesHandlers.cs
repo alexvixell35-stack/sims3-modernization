@@ -192,7 +192,7 @@ namespace Ts3Agent
 
         static ulong sFdtbEaOrder;
         static string sFdtbLeft = "", sFdtbLog = "";  // the groups that were ended, and what became of the trip
-        static bool sFdtbAgain, sFdtbClicked;
+        static bool sFdtbAgain, sFdtbClicked, sFdtbThird;  // third: EA ordered the trip again after the player's cancel
         static readonly FieldInfo sFdtbFails = typeof(InviteToLotSituation.BothGoToLot).GetField("mNumFails", kFdtbAll);
 
         // A group of an earlier test: a Sim of the household who leads one also keeps the others from starting one.
@@ -226,7 +226,23 @@ namespace Ts3Agent
                 if (now != last) { sFdtbLog += (last == null ? "" : ", ") + now; last = now; }
                 if (trip.SituationExited) return;
                 if (second) sFdtbAgain = true;
-                if (second && runs) { sFdtbClicked = Responder.Instance.HudModel.CancelInteraction(i.Id); return; }  // the click on the queue on screen
+                if (second && runs)   // the click on the queue on screen
+                {
+                    sFdtbClicked = Responder.Instance.HudModel.CancelInteraction(i.Id);
+                    if (sFdtbClicked) FdtbWatchClicked(trip, i.Id);
+                    return;
+                }
+                Simulator.Sleep(0u);
+            }
+        }
+
+        // After the click: is there another order for the trip? Noted when it comes; read asks some seconds later, when that one may be over too.
+        static void FdtbWatchClicked(InviteToLotSituation trip, ulong clicked)
+        {
+            while (trip == sFdtbTrip && !trip.SituationExited)
+            {
+                InteractionInstance i = FdtbOrder(trip.Lot);
+                if (i != null && i.Id != clicked) { sFdtbThird = true; sFdtbLog += ", ordered again after the player's cancel"; return; }
                 Simulator.Sleep(0u);
             }
         }
@@ -282,10 +298,13 @@ namespace Ts3Agent
                         if (!GlobalFunctions.FindGoodLocation(npc, new World.FindGoodLocationParams(me.Position), out pos, out fwd)) throw new McpException("setup: no place for the guest");
                         sFrspFrom.Add(new KeyValuePair<Sim, Vector3>(npc, npc.Position));  // FrspBack takes him home
                         npc.SetPosition(pos);
-                        if (npc.LotCurrent == me.LotHome && !npc.IsGreetedOnLot(me.LotHome)) VisitSituation.SetVisitToHostOutside(npc, null, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                        // Setting him down on the lot can count him as asked in at once, with a visit in that state: taken back, EA's call goes on from there.
+                        bool asked = npc.IsGreetedOnLot(me.LotHome);
+                        if (asked) npc.RemoveSimGreetedOnLot(me.LotHome);
+                        if (npc.LotCurrent == me.LotHome) VisitSituation.SetVisitToHostOutside(npc, null, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                         sFdtbVisit = VisitSituation.FindVisitSituationInvolvingGuest(npc);
                         if (sFdtbVisit != null && sFdtbVisit.Child is VisitSituation.HostOutside) break;
-                        string why = npc.FullName + " on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in before " + npc.IsGreetedOnLot(me.LotHome) + ", visit " + (sFdtbVisit == null ? "none" : sFdtbVisit.Child == null ? "without a state" : sFdtbVisit.Child.GetType().Name);
+                        string why = npc.FullName + " on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in by being set down " + asked + ", asked in now " + npc.IsGreetedOnLot(me.LotHome) + ", visit " + (sFdtbVisit == null ? "none" : sFdtbVisit.Child == null ? "without a state" : sFdtbVisit.Child.GetType().Name);
                         if (sFdtbVisit != null) { sFdtbVisit.Exit(); sFdtbVisit = null; }
                         if (k == 4) throw new McpException("setup: no visit with a chat outside (" + why + ")");
                         sFdtbNot.Add(npc);
@@ -330,7 +349,7 @@ namespace Ts3Agent
                 }
                 case 1:
                 {
-                    bool again = FdtbOrder(sFdtbTrip.Lot) != null;
+                    bool again = sFdtbThird;
                     if (!again && !sFdtbTrip.SituationExited) throw new McpException("setup: the cancelled trip has not ended yet");
                     bad = again;
                     return "after EA cancelled the trip it started again " + sFdtbAgain + "; the player cancels the trip to the date: it starts again " + again;
@@ -380,7 +399,7 @@ namespace Ts3Agent
             if (sFdtbAsked != null && !sFdtbAsked.HasBeenDestroyed && sFdtbMe != null) sFdtbAsked.GreetSimOnLot(sFdtbMe.LotHome);
             sFdtbAsked = null;
             sFdtbNot.Clear(); sFdtbWaits = 0;
-            sFdtbLog = ""; sFdtbAgain = sFdtbClicked = false;
+            sFdtbLog = ""; sFdtbAgain = sFdtbClicked = sFdtbThird = false;
             sFdtbEnergy = null; sFdtbMe = sFdtbNpc = null;
             sFdtbSet = false; sFdtbBase = null;
         }
