@@ -247,18 +247,21 @@ namespace Ts3Agent
             sFngOwner.WakeupAlarm = sFngAlarm;
         }
 
-        // The clock rings once. 2: the sleeper is disturbed (moodlet and order), 0: neither, 1: only one of them
+        // The clock rings once. EA gives the moodlet and the order to get up together, in one place; each may be refused by the Sim himself
+        // (his moodlets, his queue), so either one shows that the clock disturbed him. Bits: 1 moodlet, 2 order, 0 neither.
         static int FngRing()
         {
             Type up = typeof(AlarmClock).GetNestedType("SetAlarmClock", kFngAll).GetNestedType("AlarmWakeUp", kFngAll);
             object alarm = up.GetConstructor(new Type[] { typeof(Sim) }).Invoke(new object[] { sFngOwner });
             ((FngVoidFn)Delegate.CreateDelegate(typeof(FngVoidFn), alarm, up.GetMethod("AlarmWakeUpCallback", kFngAll)))();  // bind-ok: EA's concrete method, what the alarm does at the hour set
             FngDropAlarm();
-            int n = (sFngSleeper.BuffManager.HasElement(BuffNames.RudeAwakening) ? 1 : 0) + (sFngSleeper.InteractionQueue.HasInteractionOfType(ReactToDisturbance.Singleton) ? 1 : 0);
+            int n = (sFngSleeper.BuffManager.HasElement(BuffNames.RudeAwakening) ? 1 : 0) + (sFngSleeper.InteractionQueue.HasInteractionOfType(ReactToDisturbance.Singleton) ? 2 : 0);
             sFngSleeper.BuffManager.RemoveElement(BuffNames.RudeAwakening);
             sFngSleeper.InteractionQueue.CancelAllInteractions();
             return n;
         }
+
+        static string FngSigns(int n) { return n == 0 ? "False" : "True (" + ((n & 1) != 0 ? "moodlet" : "no moodlet") + ", " + ((n & 2) != 0 ? "gets up" : "no order to get up") + ")"; }
 
         static string FngClockTrigger(out bool broken, out bool right)
         {
@@ -279,9 +282,9 @@ namespace Ts3Agent
                 sFngOwner.SetIsSleeping(false, false);
                 sFngSleeper.SetIsSleeping(false, false);
             }
-            broken = up == 2 && asleep == 2;
-            right = up == 0 && asleep == 2;
-            return "owner up in another room: the sleeper is disturbed " + (up == 2 ? "True" : up == 0 ? "False" : "half") + "; owner asleep in another room: disturbed " + (asleep == 2 ? "True" : asleep == 0 ? "False" : "half");
+            broken = up != 0 && asleep != 0;
+            right = up == 0 && asleep != 0;
+            return "owner up in another room: the sleeper is disturbed " + FngSigns(up) + "; owner asleep in another room: disturbed " + FngSigns(asleep);
         }
     }
 }
