@@ -216,12 +216,12 @@ namespace Ts3Agent
             return n;
         }
         delegate bool TraitTestFn(TraitNames t);
+        delegate bool FjkBoolFn();
         static readonly Sim[] sFjkSims = new Sim[1];
         static Job sFjkJob;
         static object sFjkNote;
         static Trait sFjkTrait;
         static InteriorDesigner.Renovation sFjkPlan;
-        static FjkVoidFn sFjkLate;  // what is looked at only when the verdict is read
         static bool sFjkBug;
         static string sFjkWhat;
 
@@ -295,9 +295,13 @@ namespace Ts3Agent
                     Sim s = FjkHire(OccupationNames.Stylist, 3);
                     Lot l = null;
                     foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (o != s && o.LotHome != null && o.LotHome != s.LotCurrent && o.LotHome.IsResidentialLot && o.LotCurrent == o.LotHome && Stylist.Makeover.IsValidMakeoverTargetForJob(o, s, JobId.StylistHairstyle, o.LotHome)) { sFjkSims[0] = o; l = o.LotHome; break; }
-                    if (l == null) throw new McpException("makeoveragain_force: no client at home");
-                    sFjkJob = FjkPut(FjkMakeover(s, JobId.StylistHairstyle, l, sFjkSims[0].SimDescription), l, true, TaskId.Hairstyle);  // begun yesterday, the meeting is over
+                    {
+                        if (o == s || o.LotHome == null || !o.LotHome.IsResidentialLot || !Stylist.Makeover.IsValidMakeoverTargetForJob(o, s, JobId.StylistHairstyle, o.LotHome)) continue;
+                        sFjkSims[0] = o; l = o.LotHome;
+                        if (l == s.LotCurrent) break;  // best: the stylist is there already
+                    }
+                    if (l == null) throw new McpException("makeoveragain_force: nobody in town is a valid client");
+                    sFjkJob = FjkPut(FjkMakeover(s, JobId.StylistHairstyle, l, sFjkSims[0].SimDescription), l, true, TaskId.Hairstyle);  // begun yesterday
                     break;
                 }
                 case "renotraits":
@@ -347,13 +351,21 @@ namespace Ts3Agent
                 }
                 case "makeoveragain":
                 {
-                    sFjkHired.InteractionQueue.AddNext(sFjkHired.Occupation.CreateGoToActiveCareerJobInteraction(sFjkJob));
-                    sFjkLate = delegate
-                    {
-                        Situation meet = FjkGet(sFjkJob, typeof(Stylist.Makeover), "mMakeoverSituation") as Situation;
-                        sFjkBug = meet == null || meet.SituationExited;
-                        sFjkWhat = "the stylist goes to a client who has not been told " + sFjkBug;
-                    };
+                    // SIMULATED: the meeting ends as in EA's wait of the client after the shift, then EA's Run of the trip is called; nobody walks.
+                    Type mk = typeof(Stylist.Makeover);
+                    Situation old = Stylist.MakeoverSituation.CreateMakeoverSituation((Stylist.Makeover)sFjkJob);
+                    FjkSet(sFjkJob, mk, "mMakeoverSituation", old);
+                    old.Child.Exit();
+                    if (!old.SituationExited || !sFjkJob.HasBeenSetup) throw new McpException("makeoveragain_force: the meeting did not end, or the job went with it");
+                    GoToOccupationJobLocation go = sFjkHired.Occupation.CreateGoToActiveCareerJobInteraction(sFjkJob) as GoToOccupationJobLocation;
+                    if (go == null) throw new McpException("makeoveragain_force: the game gives no trip to this job");
+                    bool went = ((FjkBoolFn)FjkFn(typeof(FjkBoolFn), go, typeof(GoToOccupationJobLocation), "Run"))();
+                    Situation meet = FjkGet(sFjkJob, mk, "mMakeoverSituation") as Situation;
+                    sFjkBug = meet == null || meet.SituationExited;
+                    if (!sFjkBug) meet.Exit();  // before its first look at the client
+                    sFjkHired.InteractionQueue.CancelAllInteractions();
+                    if (!went) throw new McpException("makeoveragain_force: EA's trip to the job was refused");
+                    sFjkWhat = "the stylist goes to a client who has not been told " + sFjkBug;
                     break;
                 }
                 case "clienthold":
@@ -389,7 +401,6 @@ namespace Ts3Agent
 
         static string FjkRead(int part, out bool bug)
         {
-            if (sFjkLate != null) sFjkLate();
             bug = sFjkBug;
             return sFjkWhat;
         }
@@ -404,7 +415,7 @@ namespace Ts3Agent
             }
             FjkDropJobs();
             FjkFire();
-            sFjkSims[0] = null; sFjkJob = null; sFjkNote = null; sFjkTrait = null; sFjkPlan = null; sFjkLate = null; sFjkWhat = null; sFjkBug = false;
+            sFjkSims[0] = null; sFjkJob = null; sFjkNote = null; sFjkTrait = null; sFjkPlan = null; sFjkWhat = null; sFjkBug = false;
             sFjkSet = false; sFjkBase = null;
         }
     }

@@ -271295,7 +271295,7 @@
     "bug": "the client is called to the place once, when the job is set up; after the end of the shift the client goes home, and a job that is set up is never set up again (docs/9202)",
     "fix": "ts3fixes JobClients.cs: makeoveragain (default on, EA bug fix, also for saves), docs/9202",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The makeover was not finished before 18:00. The next day the stylist waits at the salon for a client who never comes, and the job does not run out as long as the stylist waits. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The makeover was not finished before 18:00. The next day the stylist waits at the salon for a client who never comes, and the job does not run out as long as the stylist waits. Built 2026-12-22 from code, not yet run in game. SIMULATED: EA's own end of the meeting and EA's own Run of the trip to the job are called directly, nobody walks.",
     "expect": "off: 'verdict: BROKEN' (would 79129 up). on: 'verdict: FIXED' (fixed 79130 up). errors 79131 = 0.",
     "switches": [
       "makeoveragain"
@@ -271332,8 +271332,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "off arm: sends the stylist to the job"
+        "waitS": 1,
+        "note": "off arm: ends the meeting, then runs the trip to the job"
       },
       {
         "cmd": "makeoveragain_force",
@@ -271384,8 +271384,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "on arm: sends the stylist to the job"
+        "waitS": 1,
+        "note": "on arm: ends the meeting, then runs the trip to the job"
       },
       {
         "cmd": "makeoveragain_force",
