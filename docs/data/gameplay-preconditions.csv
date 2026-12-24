@@ -255,6 +255,7 @@ autographload_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): n
 postloadeach_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): nothing; runs the load event with a handler that throws and one behind it",stress,,handler,none
 paparazziretry_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs; runs the role of a paparazzo whose last follow failed",stress,,handler,none
 paparazzicalled_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs on different lots; starts a called follow and lets EA end it",stress,,handler,none
+disgracesides_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): a household Sim and an NPC, the household Sim on side B; lets the news of the household Sim's scandal with the NPC break",stress,,handler,none
 autographrelease_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs, one with a session that has not begun; adds the other one as a fan and ends the session",stress,,handler,none
 autographfansonly_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs, one with a session; ends a talk between the star and a Sim who is no fan",stress,,handler,none
 audiencehuman_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): a pet or toddler of the town; lets EA fetch one fan until this Sim is drawn",stress,,handler,none

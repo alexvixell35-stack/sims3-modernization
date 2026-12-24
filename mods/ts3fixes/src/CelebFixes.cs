@@ -47,18 +47,12 @@ namespace Ts3Fixes
         static readonly FieldInfo sLncSeekers = sLncAuto.GetField("mAutographSeekers", kLncAll), sLncInterrupted = sLncAuto.GetField("mInterruptedAutographSeekers", kLncAll),
             sLncArrived = sLncAuto.GetField("mAutographerArrived", kLncAll), sLncFollowed = typeof(RolePaparazzi).GetField("mFollowingSimId", kLncAll),
             sLncLoopTime = typeof(RolePaparazzi.FollowCelebrity).GetField("mLoopTime", kLncAll), sLncQueue = sLncManager.GetField("mDisgracefulActionQueue", kLncAll),
-            sLncData = LncTable(), sLncEnRoute = sLncFilmSit.GetField("mSimsEnRoute", kLncAll),
+            sLncEnRoute = sLncFilmSit.GetField("mSimsEnRoute", kLncAll),
             sLncTargets = sLncFilmSit.GetField("mJobTargets", kLncAll), sLncStar = typeof(Celebrity).GetField("mOwner", kLncAll),
             sLncShotTime = typeof(Film.ShootBRoll).GetField("kMaxTimePerShot", kLncAll),
             sLncPostLoad = typeof(ScriptCore.LoadSaveManager).GetField("ObjectGroupsPostLoad", kLncAll), sLncSaver = typeof(ScriptCore.LoadSaveManager).GetField("sInstance", kLncAll);
         static readonly Type sLncFanState = sLncAuto.GetNestedType("RouteEveryoneToLot", kLncAll);
         static readonly PropertyInfo sLncOwner = sLncManager.GetProperty("OwnerSim", kLncAll);
-
-        static FieldInfo LncTable()
-        {
-            Type t = typeof(CelebrityManager).Assembly.GetType("Sims3.Gameplay.CelebritySystem.CelebrityUtil", false);
-            return t == null ? null : t.GetField("sCelebrityDisgracefulActionData", kLncAll);
-        }
 
         static bool LncAct(string sw, int would)
         {
@@ -80,20 +74,6 @@ namespace Ts3Fixes
             return false;
         }
 
-        // simler90's core mod has its own version of TriggerDisgrace: ours stands down.
-        static bool sLncSimlerLooked, sLncSimler;
-        static bool LncSimler()
-        {
-            if (sLncSimlerLooked) return sLncSimler;
-            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                string n = a.GetName().Name;
-                if (n != null && n.StartsWith("simler90", StringComparison.OrdinalIgnoreCase)) sLncSimler = true;
-            }
-            sLncSimlerLooked = true;
-            return sLncSimler;
-        }
-
         // ---- pure rules (rows in CelebFixesChecks.cs) ----
         // may this Sim be fetched for a crowd? toddlerOrBelow covers babies
         internal static bool LncCrowdOk(bool human, bool toddlerOrBelow) { return human && !toddlerOrBelow; }
@@ -112,8 +92,11 @@ namespace Ts3Fixes
                 Patch(typeof(RolePaparazzi), "SimulateRole", new Type[] { typeof(float) }, typeof(LncRetryHook), "RoleHook", "RoleOrig");
             if (ShortcutOn("paparazzicalled") && LncHas("paparazzicalled", sLncLoopTime))
                 Patch(typeof(RolePaparazzi.FollowCelebrity), "PaparazziLoopCallback", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(LncCalledHook), "LoopHook", "LoopOrig");
-            if (ShortcutOn("disgracesides") && LncHas("disgracesides", sLncQueue, sLncData, sLncOwner))
+            if (ShortcutOn("disgracesides") && LncHas("disgracesides", sLncQueue, sLncOwner, sLncClone, sLncSideA, sLncSideB))
+            {
                 Patch(sLncManager, "TriggerDisgrace", Type.EmptyTypes, typeof(LncSidesHook), "DisgraceHook", "DisgraceOrig");
+                Patch(typeof(SocialComponent), "get_Relationships", Type.EmptyTypes, typeof(LncMirrorHook), "ListHook", "ListOrig");
+            }
             if (ShortcutOn("autographrelease") && LncHas("autographrelease", sLncSeekers, sLncArrived))
                 Patch(sLncAuto, "CleanUp", Type.EmptyTypes, typeof(LncReleaseHook), "CleanHook", "CleanOrig");
             if (ShortcutOn("autographfansonly"))
@@ -249,46 +232,71 @@ namespace Ts3Fixes
         }
 
         delegate bool LncBoolFn();
+        static readonly MethodInfo sLncClone = typeof(object).GetMethod("MemberwiseClone", kLncAll);
+        static readonly FieldInfo sLncSideA = typeof(Relationship).GetField("SimDescriptionA", kLncAll), sLncSideB = typeof(Relationship).GetField("SimDescriptionB", kLncAll);
+        static Sim sLncDisgraced;  // his relationships are read next by TriggerDisgrace; set for that one call only
+
+        // The relationships with the star on side A. A mirrored one is a short-lived copy that shares the liking and the romance of the real one.
+        static List<Relationship> LncFromStar(IEnumerable<Relationship> all, SimDescription star)
+        {
+            List<Relationship> list = new List<Relationship>();
+            foreach (Relationship r in all)
+            {
+                Relationship m = r;
+                if (r != null && r.SimDescriptionB == star)
+                {
+                    m = (Relationship)sLncClone.Invoke(r, null);   // swapinvoke-ok: object's own MemberwiseClone
+                    sLncSideB.SetValue(m, r.SimDescriptionA);
+                    sLncSideA.SetValue(m, star);
+                    if (m.SimDescriptionB != r.SimDescriptionA || m.LTR != r.LTR) throw new InvalidOperationException("mirror");
+                }
+                list.Add(m);
+            }
+            return list;
+        }
+
+        // Works around whichever body is installed, EA's or simler90's: both read the star's relationships once and take side B as the other Sim.
         public class LncSidesHook
         {
             public void DisgraceHook()
             {
-                CelebrityManager me = (CelebrityManager)(object)this;
                 Sim star = null;
-                bool sides = false;
-                List<DisgracefulActionEvent> queue = null;
-                if (!LncSimler())
+                try
                 {
-                    star = (Sim)sLncOwner.GetValue(me, null);
-                    queue = (List<DisgracefulActionEvent>)sLncQueue.GetValue(me);
-                    if (star != null && queue != null && queue.Count > 0)
-                        foreach (Relationship r in star.SocialComponent.Relationships) if (r.SimDescriptionB == star.SimDescription) { sides = true; break; }
+                    CelebrityManager me = (CelebrityManager)(object)this;
+                    Sim s = (Sim)sLncOwner.GetValue(me, null);
+                    List<DisgracefulActionEvent> queue = (List<DisgracefulActionEvent>)sLncQueue.GetValue(me);
+                    if (s != null && s.SocialComponent != null && queue != null && queue.Count > 0 && !((LncBoolFn)Bind(typeof(LncBoolFn), me, sLncManager.GetMethod("CantBeDisgraced", kLncAll)))())
+                        foreach (Relationship r in s.SocialComponent.Relationships) if (r.SimDescriptionB == s.SimDescription) { star = s; break; }
+                    if (star != null && !ShortcutOn("disgracesides")) { PatchCounters()[kLncSides]++; star = null; }
                 }
-                if (!sides || !LncAct("disgracesides", kLncSides)) { DisgraceOrig(); return; }
-                // what EA's method does, with the Sim on the other side of each relationship
-                DisgracefulActionEvent what = queue[0];
-                queue.RemoveAt(0);
-                object table = sLncData.GetValue(null);
-                if (table == null || ((LncBoolFn)Bind(typeof(LncBoolFn), me, sLncManager.GetMethod("CantBeDisgraced", kLncAll)))()) return;
-                object[] a = { what.DisgracefulActionType, null };
-                if (!(bool)table.GetType().GetMethod("TryGetValue").Invoke(table, a)) return;   // swapinvoke-ok: a Dictionary's own TryGetValue
-                Origin origin = (Origin)a[1].GetType().GetField("DisgracedOrigin", kLncAll).GetValue(a[1]);
-                star.BuffManager.RemoveElement(BuffNames.PubliclyDisgraced);
-                SimDescription partner = SimDescription.Find(what.TargetId);
-                bool cheated = what.DisgracefulActionType == DisgracefulActionType.Cheating && !star.HasTrait(TraitNames.NoJealousy);
-                foreach (Relationship r in new List<Relationship>(star.SocialComponent.Relationships))
-                {
-                    SimDescription other = r.GetOtherSimDescription(star.SimDescription);
-                    if (other == null || other == partner) continue;
-                    if (cheated && r.AreRomantic() && other.CreatedSim != null) SocialComponent.OnIWasCheatedOn(other.CreatedSim, star.SimDescription, partner, JealousyLevel.Medium);
-                    r.LTR.UpdateLiking(-CelebrityManager.kLTRLostFromDisgrace);
-                }
-                star.BuffManager.AddElement(BuffNames.PubliclyDisgraced, origin);
-                if (origin == Origin.FromFalselyAccused) me.IncrementFalselyAccused(); else me.IncrementPubliclyDisgraced();
-                TNSNames tns = (TNSNames)a[1].GetType().GetField("TnsId", kLncAll).GetValue(a[1]);
-                star.ShowTNSAndPlayStingIfSelectable("sting_generic_tragic", tns, null, star, null, null, new bool[] { star.IsFemale }, star.IsFemale, star);
+                catch (ResetException) { throw; }
+                catch (Exception e) { star = null; LncErr(kLncSides, e); }
+                sLncDisgraced = star;
+                try { DisgraceOrig(); }
+                finally { sLncDisgraced = null; }
             }
             public void DisgraceOrig() { }
+        }
+
+        public class LncMirrorHook
+        {
+            public IEnumerable<Relationship> ListHook()
+            {
+                IEnumerable<Relationship> all = ListOrig();
+                Sim star = sLncDisgraced;
+                if (star == null || star.SocialComponent != (SocialComponent)(object)this) return all;
+                sLncDisgraced = null;  // only this one read
+                try
+                {
+                    List<Relationship> list = LncFromStar(all, star.SimDescription);
+                    PatchCounters()[kLncSides + 1]++;
+                    return list;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { LncErr(kLncSides, e); return all; }
+            }
+            public IEnumerable<Relationship> ListOrig() { return null; }
         }
 
         public class LncReleaseHook

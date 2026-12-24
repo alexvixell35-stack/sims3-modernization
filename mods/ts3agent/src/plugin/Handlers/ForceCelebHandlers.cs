@@ -27,7 +27,6 @@ namespace Ts3Agent
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // Each step builds the state of one switch and runs EA's own method on it; the note of the repro says what BROKEN means.
     // undo ends the test session and puts the celebrity level back; relationships changed by the test stay (the save is not kept).
-    // disgracesides has no step: the test game holds simler90's core mod, which has its own TriggerDisgrace, and the switch stands down beside it.
     public static partial class Handlers
     {
         static void RegisterForceCeleb()
@@ -36,6 +35,7 @@ namespace Ts3Agent
             Dispatcher.Register("postloadeach_force", delegate (Args a) { return WceRun(a, 1); });
             Dispatcher.Register("paparazziretry_force", delegate (Args a) { return WceRun(a, 2); });
             Dispatcher.Register("paparazzicalled_force", delegate (Args a) { return WceRun(a, 3); });
+            Dispatcher.Register("disgracesides_force", delegate (Args a) { return WceRun(a, 4); });
             Dispatcher.Register("autographrelease_force", delegate (Args a) { return WceRun(a, 5); });
             Dispatcher.Register("autographfansonly_force", delegate (Args a) { return WceRun(a, 6); });
             Dispatcher.Register("audiencehuman_force", delegate (Args a) { return WceRun(a, 7); });
@@ -166,6 +166,23 @@ namespace Ts3Agent
                     for (sWceB = WcePick(no.ToArray()); sWceB.LotCurrent == sWceSim.LotCurrent; sWceB = WcePick(no.ToArray())) no.Add(sWceB);
                     break;
                 }
+                case "disgracesides":
+                {
+                    foreach (Sim s in Household.ActiveHousehold.Sims) if (s.IsHuman && s.SimDescription.TeenOrAbove && s.CelebrityManager != null) { sWceSim = s; break; }
+                    if (sWceSim == null) throw new McpException("disgracesides_force: no household human");
+                    List<Sim> no = new List<Sim>();
+                    for (int n = 0; n < 60 && sWceB == null; n++)
+                    {
+                        Sim o = WcePick(no.ToArray());
+                        no.Add(o);
+                        Relationship rel = Relationship.Get(o, sWceSim, true);
+                        if (rel != null && rel.SimDescriptionB == sWceSim.SimDescription) sWceB = o;
+                    }
+                    if (sWceB == null) throw new McpException("disgracesides_force: no relationship with the household Sim on side B");
+                    sWceLevel = (uint)WceGet(sWceSim.CelebrityManager, typeof(CelebrityManager), "mLevel");
+                    if (sWceLevel == 0) WceSet(sWceSim.CelebrityManager, typeof(CelebrityManager), "mLevel", 1u);
+                    break;
+                }
                 case "autographrelease":
                 {
                     sWceSim = WcePick();
@@ -284,6 +301,35 @@ namespace Ts3Agent
                     float t = (float)WceGet(i, typeof(RolePaparazzi.FollowCelebrity), "mLoopTime");
                     sWceBug = t > RolePaparazzi.FollowCelebrity.kFollowCelebrityTimeRangeIfCalled[1];
                     sWceWhat = "called paparazzo keeps the ordinary follow time " + sWceBug + " (" + t + ")";
+                    break;
+                }
+                case "disgracesides":
+                {
+                    CelebrityManager m = sWceSim.CelebrityManager;
+                    DisgracefulActionEvent e = new DisgracefulActionEvent(EventTypeId.kSimCommittedDisgracefulAction, sWceSim, DisgracefulActionType.WooHooInPublic);
+                    e.TargetId = sWceB.SimDescription.SimDescriptionId;
+                    WceSet(m, typeof(CelebrityManager), "mDisgracefulActionQueue", new List<DisgracefulActionEvent>(new DisgracefulActionEvent[] { e }));
+                    Relationship rel = Relationship.Get(sWceB, sWceSim, true);
+                    float was = rel.LTR.Liking;
+                    // the news costs him liking with everybody else as well: put back below
+                    List<Relationship> all = new List<Relationship>(sWceSim.SocialComponent.Relationships);
+                    List<float> liked = all.ConvertAll<float>(delegate (Relationship x) { return x.LTR.Liking; });
+                    object count = WceGet(m, typeof(CelebrityManager), "mPubliclyDisgracedCount"), clear = WceGet(m, typeof(CelebrityManager), "mClearNameCooldown");
+                    bool had = sWceSim.BuffManager.HasElement(BuffNames.PubliclyDisgraced);
+                    WceSet(m, typeof(CelebrityManager), "mClearNameCooldown", 0f);
+                    try
+                    {
+                        ((WceVoidFn)WceFn(typeof(WceVoidFn), m, typeof(CelebrityManager), "TriggerDisgrace"))();
+                        sWceBug = rel.LTR.Liking < was;
+                    }
+                    finally
+                    {
+                        for (int n = 0; n < all.Count; n++) if (all[n].LTR.Liking != liked[n]) all[n].LTR.SetLiking(liked[n]);
+                        WceSet(m, typeof(CelebrityManager), "mPubliclyDisgracedCount", count);
+                        WceSet(m, typeof(CelebrityManager), "mClearNameCooldown", clear);
+                        if (!had) sWceSim.BuffManager.RemoveElement(BuffNames.PubliclyDisgraced);
+                    }
+                    sWceWhat = "the partner of the scandal turns on the star " + sWceBug;
                     break;
                 }
                 case "autographrelease":

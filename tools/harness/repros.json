@@ -271495,6 +271495,210 @@
     }
   },
   {
+    "id": "disgracesides-force",
+    "bug": "CelebrityManager.TriggerDisgrace takes SimDescriptionB as the other Sim (docs/7900)",
+    "fix": "ts3fixes CelebFixes.cs: disgracesides (default on, EA bug fix), docs/7900",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the celebrity on side B the test for the partner fails, so the partner loses liking too. Cheating also makes the celebrity jealous of itself. SIMULATED: one direct call of the installed TriggerDisgrace; the same with simler90's core mod, whose version takes side B too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67012 up). on: 'verdict: FIXED' (fixed 67013 up). errors 67014 = 0.",
+    "switches": [
+      "disgracesides"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": false
+        },
+        "mustMatch": "\"disgracesides\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim and an NPC, the household Sim on side B"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the news of the household Sim's scandal with the NPC break"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DisgracesidesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": true
+        },
+        "mustMatch": "\"disgracesides\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim and an NPC, the household Sim on side B"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the news of the household Sim's scandal with the NPC break"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DisgracesidesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "disgracesides": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "disgracesides_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"disgracesides force (switch off): the partner of the scandal turns on the star True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"disgracesides force (switch on): the partner of the scandal turns on the star True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"disgracesides\":false": {
+        "match": [
+          "{\"disgracesides\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"disgracesides\":true}"
+        ]
+      },
+      "\"disgracesides\":true": {
+        "match": [
+          "{\"disgracesides\":true}"
+        ],
+        "noMatch": [
+          "{\"disgracesides\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0"
+        ],
+        "noMatch": [
+          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0",
+          "disgracesides result (switch off): would 67012=0, fixed 67013=0, errors 67014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0"
+        ],
+        "noMatch": [
+          "disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0",
+          "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=2",
+          "disgracesides result (switch on): would 67012=1, fixed 67013=0, errors 67014=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "autographrelease-force",
     "bug": "AutographSessionSituation.CleanUp releases the fans only when mAutographerArrived is set (docs/7900)",
     "fix": "ts3fixes CelebFixes.cs: autographrelease (default on, EA bug fix), docs/7900",

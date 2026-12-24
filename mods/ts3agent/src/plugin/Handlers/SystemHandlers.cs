@@ -26,7 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
-            RegisterForceCeleb(); // ForceCelebHandlers.cs, repros autographload-force, postloadeach-force, paparazziretry-force, paparazzicalled-force, autographrelease-force, autographfansonly-force, audiencehuman-force, filmextracount-force, starmapsell-force, brollyield-force, celebfriendreact-force, freegifthome-force, gossipnotrait-force (docs/7900)
+            RegisterForceCeleb(); // ForceCelebHandlers.cs, repros autographload-force, postloadeach-force, paparazziretry-force, paparazzicalled-force, disgracesides-force, autographrelease-force, autographfansonly-force, audiencehuman-force, filmextracount-force, starmapsell-force, brollyield-force, celebfriendreact-force, freegifthome-force, gossipnotrait-force (docs/7900)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

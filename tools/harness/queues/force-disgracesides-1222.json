@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro disgracesides-force (2026-12-22): disgracesides off then on (runtime switch, default on): lets the news of the household Sim's scandal with the NPC break; off = BROKEN (would 67012), on = FIXED (fixed 67013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-disgracesides",
+      "note": "[est 8 min] disgracesides off then on (runtime switch, default on): lets the news of the household Sim's scandal with the NPC break; off = BROKEN (would 67012), on = FIXED (fixed 67013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "disgracesides-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDisgracesides(, |$)": 1,
+        "^ts3fixes: disgracesides result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: disgracesides result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: disgracesides result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDisgracesides(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDisgracesides, kZzz",
+            "ts3fixes: settings on: kDisgracesides"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDisgracesidesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: disgracesides result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: disgracesides result (switch off): would 67012=0, fixed 67013=0, errors 67014=0",
+            "ts3fixes: disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0",
+            "disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0"
+          ]
+        },
+        "^ts3fixes: disgracesides result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: disgracesides result (switch on): would 67012=1, fixed 67013=0, errors 67014=0",
+            "ts3fixes: disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0",
+            "disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0"
+          ]
+        },
+        "^ts3fixes: disgracesides result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: disgracesides result (switch on): would 67012=1, fixed 67013=1, errors 67014=0",
+            "ts3fixes: disgracesides result (switch off): would 67012=1, fixed 67013=0, errors 67014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

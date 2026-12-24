@@ -51,7 +51,7 @@ otherwise.
 
 - Cause: CelebrityManager.TriggerDisgrace takes SimDescriptionB as the other Sim.
 - When: With the celebrity on side B the test for the partner fails, so the partner loses liking too. Cheating also makes the celebrity jealous of itself.
-- Fix: the same steps as EA, with `GetOtherSimDescription`. EA's method runs when the celebrity is on side A everywhere. The switch stands down when simler90's core mod is loaded.
+- Fix: a wrapper around the installed method, EA's or simler90's. For that one call the star's relationships are handed out with the star on side A: a mirrored one is a short-lived copy that shares the liking and the romance of the real one. The method itself runs unchanged.
 
 ## autographrelease
 
@@ -110,7 +110,7 @@ otherwise.
 ## Overlap
 
 - `paparazzicooldown` (docs/648, on master) refuses a repeat follow for two hours and leaves the id set, which made `paparazziretry`'s bug more common. Its code needs no change: `paparazziretry` asks its cooldown first and clears the id afterwards. The order of merging does not matter.
-- simler90's core mod (version 242) replaces `TriggerDisgrace`. With that mod installed nothing changes: `disgracesides` stands down. That mod leaves out pets and toddlers and still takes side B, so the bug is there too. It changes none of the other methods hooked here.
+- simler90's core mod (version 242) replaces `TriggerDisgrace`: it leaves out pets and toddlers and still takes side B. `disgracesides` works with it: that mod's method runs, and its own exceptions then look at the right Sim. It changes none of the other methods hooked here.
 - `deflectcooldown`, `celebimpress`, `celebpickfilter`, `tripmergefields` and docs/701 change other methods of the same classes.
 
 ## Looked at and left alone
@@ -124,4 +124,4 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `paparazziretry` and `audiencehuman` are SIMULATED: one direct call of EA's method.
-`disgracesides` has no repro: read in EA's code, not forced in game, because the test game holds simler90's core mod.
+`disgracesides` is SIMULATED too: one direct call of the installed `TriggerDisgrace`.
