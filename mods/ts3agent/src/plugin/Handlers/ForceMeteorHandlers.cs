@@ -128,10 +128,17 @@ namespace Ts3Agent
             float da = a == null ? 0f : (a.Position - hit).Length(), db = (b.Position - hit).Length();
             string hadA = a == null ? "" : MzfHead(a), hadB = MzfHead(b);
             bool headA = a == null || a.InteractionQueue.GetHeadInteraction() == orderA, headB = b.InteractionQueue.GetHeadInteraction() == orderB;
-            if (one != null) one.MeteorUpdateReactionsCallback(); else many.MeteorShowerUpdateReactionsCallback();  // EA's warning, with our hook
+            // The shipped tuning gives the shower a crater of 1.5 m, too small for a Sim on each side of the wall: for the call it is as wide as the meteor's
+            float crater = MeteorShower.kMeteorShowerCraterRadius;
+            try
+            {
+                if (many != null) MeteorShower.kMeteorShowerCraterRadius = Meteor.kMeteorCraterRadius;
+                if (one != null) one.MeteorUpdateReactionsCallback(); else many.MeteorShowerUpdateReactionsCallback();  // EA's warning, with our hook
+            }
+            finally { MeteorShower.kMeteorShowerCraterRadius = crater; }
             bool reactsA = a != null && MzfReacts(a), reactsB = MzfReacts(b);
             rock.Destroy();
-            sMzfFacts = "SIMULATED warning; " + (a == null ? "" : "Sim indoors (outside for EA: " + MzfYes(!inside) + ", " + da.ToString("0.0") + " m) had " + hadA + ", stopped to look up " + MzfYes(reactsA) + "; ")
+            sMzfFacts = "SIMULATED warning; " + (many == null ? "" : "crater widened from " + crater.ToString("0.0") + " to " + Meteor.kMeteorCraterRadius.ToString("0.0") + " m; ") + (a == null ? "" : "Sim indoors (outside for EA: " + MzfYes(!inside) + ", " + da.ToString("0.0") + " m) had " + hadA + ", stopped to look up " + MzfYes(reactsA) + "; ")
                 + "Sim outside (outside for EA: " + MzfYes(outside) + ", " + db.ToString("0.0") + " m) had " + hadB + ", stopped to look up " + MzfYes(reactsB);
             if (!headA || !headB) { sMzfVoid = "a test Sim had another order in front"; return; }
             if (reactsBefore) { sMzfVoid = "a test Sim looked up before the warning"; return; }
