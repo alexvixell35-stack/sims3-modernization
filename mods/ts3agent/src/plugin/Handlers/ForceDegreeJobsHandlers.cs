@@ -269,21 +269,37 @@ namespace Ts3Agent
             return ((DgjfScoreFn)Delegate.CreateDelegate(typeof(DgjfScoreFn), i, m))((int)name);  // bind-ok: private method of a concrete class
         }
 
+        // EA gives a Sim nobody plays the skills of his new career level (Career.GiveCareerLevelSkills; Education 5: Charisma 2, Logic 1),
+        // and skills and traits count in the score. Without them only the job is measured, below EA's limit of 400.
+        static void DgjfBare(SimDescription d)
+        {
+            Type test = typeof(UniversityWelcomeKit).GetNestedType("TakeAptitudeTest", kDgjfAll);
+            foreach (string row in new string[] { "kBusiness", "kTechnology" })
+            {
+                foreach (SkillNames x in (SkillNames[])DgjfField(test, row + "Skill").GetValue(null)) if (d.SkillManager.HasElement(x)) d.SkillManager.RemoveElement(x);
+                foreach (TraitNames x in (TraitNames[])DgjfField(test, row + "Traits").GetValue(null)) if (d.TraitManager.HasElement(x)) d.TraitManager.RemoveElement(x);
+            }
+        }
+
         static int DgjfSuat(out string text)
         {
             SimDescription d = DgjfFamily(true, CASAgeGenderFlags.Adult)[0];
+            DgjfBare(d);
             uint none = DgjfScore(d, AcademicDegreeNames.Business), tech = DgjfScore(d, AcademicDegreeNames.Technology);
             DgjfHire(d, OccupationNames.Education);
             DgjfLevel(d, 5);
+            uint raw = DgjfScore(d, AcademicDegreeNames.Business);
+            DgjfBare(d);
             uint teacher = DgjfScore(d, AcademicDegreeNames.Business), tech2 = DgjfScore(d, AcademicDegreeNames.Technology);
             DgjfQuit(d);
             d.CareerManager.QuitCareers.Clear();
             DgjfHire(d, OccupationNames.Business);
             DgjfLevel(d, 5);
+            DgjfBare(d);
             uint business = DgjfScore(d, AcademicDegreeNames.Business);
             DgjfControl(business > none, "a job in Business at level 5: " + business + ", without a job " + none);
             DgjfControl(tech == tech2, "the Technology part changed: " + tech + ", " + tech2);
-            text = "Business part without a job " + none + ", at level 5 of Education " + teacher + ", at level 5 of Business " + business + "; Technology part " + tech + " both times";
+            text = "Business part without a job " + none + ", at level 5 of Education " + teacher + ", at level 5 of Business " + business + "; Technology part " + tech + " both times (skills and traits taken away; with the skills EA gives an NPC teacher " + raw + ")";
             return teacher == business ? 1 : teacher == none ? -1 : 0;
         }
 
