@@ -39,8 +39,9 @@ Slots 116463-116492 (`kCounterSlots` 116493); each switch: would / fixed / error
 
 ## cavecancel
 
-- Cause: the partner's order in the cave waits for the master's act; a cancel on the partner's order makes him swim off at once.
-- What the player sees: the partner leaves in the middle of the act.
+- Cause: the partner's order in the cave waits for the master's act; a cancel on the partner's order ends that wait at once.
+  Read again in EA's code 2026-12-24: the swim to 3 m away that follows is cut off by the same cancel, so he ends his order rather than swims off.
+- What the player sees: the partner's order ends in the middle of the act and he is free for his next one, while the other Sim's act goes on.
 - Fix: the partner's order waits for the master to the end (hook on the routing call right after his wait). If he is not finished and the master still
   runs, EA's own wait for the master is run first. The cancel is NOT copied to the master.
 - Limits: a cancel between the partner's arrival and the act does not stop the act (EA's too); he now stays to the end. A cancelled partner may stay
@@ -73,7 +74,7 @@ EA's link only cancels the other order; the partner looks at no exit reason afte
 
 ## Numbers of our own
 
-240 Sim minutes limit per repro step; 25 m of swimming in `cavebusy` (partner's first order); a household of at most 5 humans. None in the fixes.
+240 Sim minutes limit per repro step; 240 ticks until the asking Sim's order ends in `cavecancel`; a household of at most 5 humans. None in the fixes.
 
 ## Test (nothing run in game)
 
@@ -84,8 +85,9 @@ active household, the same pair in the off and the on arm; undo resets them betw
 REAL: EA's own orders (PushWooHoo / the cave's order), EA's code for the act, the player's cancel is `HudModel.CancelInteraction`, the call the queue on
 screen makes (PlayerClick.cs is not in this branch: none of the five switches asks it); the reset in `caravanfxreset`.
 SIMULATED in `caravancancel` and `caravanfxreset`: the test itself gives the two orders that EA's social would give, the partner's first.
-SIMULATED: in the caravan the social before the order is skipped (EA's `PushWooHoo` is called directly); in the cave the test Sims are put in the sea
-beside the cave and the dive itself is EA's order. `trailersting`: SIMULATED, no visit is played; an order of the seventh kind
+SIMULATED: in the caravan the social before the order is skipped (EA's `PushWooHoo` is called directly); in the cave nobody dives, swims or plays the
+act: EA's own orders of the cave stand at the head of both queues for a moment, and the test calls EA's lines on them (`cavecancel`: the cancel,
+`DoLoop`, `RouteToObjectRadius`; `cavebusy`: `Test` of the partner's order on his own task, as the queue asks it, diving posture put in for that tick). `trailersting`: SIMULATED, no visit is played; an order of the seventh kind
 (a visit to a rabbit hole) makes the one call all seven places make, EA's `Pregnancy.Start`. **The proof there is only our own counter, the sound is not heard**: BROKEN/FIXED shows that the hook ran and a conception
 happened, no more.
 
@@ -94,5 +96,4 @@ happened, no more.
 - Only a look at the game shows: the exit animation of the Sims leaving the caravan (INFERRED: the partner's exit with the asking Sim already in the shared
   state machine; two Sims walking out at once), whether the hidden Sim is really invisible in the act, and the cave swim-off.
 - Unproven pieces of the repros, look here first when a run fails: catalogue names `gypsy`, `trailer`, `sarcoph` for placing objects (only `gypsy` is
-  used elsewhere); PushWooHoo without a running order; the click from a watcher task; the cave's effect as the sign of the act; whether 25 m stays on the
-  dive lot; bringing divers home by a reset; removing the test Sims.
+  used elsewhere); PushWooHoo without a running order; the click from a watcher task; the cave's effect as the sign of the act; removing the test Sims.

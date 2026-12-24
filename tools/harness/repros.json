@@ -271220,10 +271220,10 @@
   },
   {
     "id": "cavecancel-force",
-    "bug": "UnderwaterCave: the partner clicked away in the act swims off while the act goes on (docs/12299)",
+    "bug": "UnderwaterCave: the partner clicked away in the act ends his order at once while the act goes on (docs/12299)",
     "fix": "ts3fixes WoohooEnd.cs: cavecancel (default on, EA bug fix), docs/12299",
     "save": "menu",
-    "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. SIMULATED: nobody dives, swims or plays the act; EA's cancel, EA's DoLoop and EA's next line (RouteToObjectRadius) are called on EA's own order at the head of the queue. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116466 up). on: 'verdict: FIXED' (fixed 116467 up). errors 116468 = 0.",
     "switches": [
       "cavecancel"
@@ -271540,7 +271540,7 @@
     "bug": "UnderwaterCave: the asking Sim's own use of the cave throws out the waiting order of his partner (docs/12299)",
     "fix": "ts3fixes WoohooEnd.cs: cavebusy (default on, EA bug fix), docs/12299",
     "save": "menu",
-    "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. 25 m of swimming as the partner's first order is our own number. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. SIMULATED: nobody dives, swims or plays the act; EA's own test of the partner's order, as the queue asks it at his turn, with the cave free and in use by the asking Sim. Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116469 up). on: 'verdict: FIXED' (fixed 116470 up). errors 116471 = 0.",
     "switches": [
       "cavebusy"

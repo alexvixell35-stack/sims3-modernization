@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro cavecancel-force (2026-12-23): cavecancel off then on (runtime switch, default on): UnderwaterCave: the partner clicked away in the act swims off while the act goes on (docs/12299); off = BROKEN (would 116466), on = FIXED (fixed 116467). Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. Built 2026-12-23 from code, not yet run in game.",
+  "note": "Forced repro cavecancel-force (2026-12-23): cavecancel off then on (runtime switch, default on): UnderwaterCave: the partner clicked away in the act ends his order at once while the act goes on (docs/12299); off = BROKEN (would 116466), on = FIXED (fixed 116467). Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. Built 2026-12-23 from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-cavecancel",
-      "note": "[est 12 min] cavecancel off then on (runtime switch, default on): UnderwaterCave: the partner clicked away in the act swims off while the act goes on (docs/12299); off = BROKEN (would 116466), on = FIXED (fixed 116467). Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. ",
+      "note": "[est 12 min] cavecancel off then on (runtime switch, default on): UnderwaterCave: the partner clicked away in the act ends his order at once while the act goes on (docs/12299); off = BROKEN (would 116466), on = FIXED (fixed 116467). Setup: a new Isla Paradiso game (Island Paradise). The cave must already be in that world, on a dive lot; without one the setup step stops with \"no free underwater cave on a dive lot\" and there is no result. Nothing stands in for the cave. ",
       "asi": "tested",
       "noiseCheck": false,
       "scriptErrorsMax": 0,

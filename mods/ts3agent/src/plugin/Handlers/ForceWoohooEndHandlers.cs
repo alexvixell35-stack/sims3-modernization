@@ -256,8 +256,8 @@ namespace Ts3Agent
                 switch (part)
                 {
                     case 0: WefCaravan(0); WefClean(); Simulator.Sleep(60u); WefCaravan(1); break;
-                    case 1: WefDive(); WefCaveAct(false); break;
-                    case 2: WefDive(); WefCaveAct(true); break;
+                    case 1: WefCaveAct(false); break;
+                    case 2: WefCaveAct(true); break;
                     case 3:
                         WefBaby();
                         break;
@@ -361,71 +361,144 @@ namespace Ts3Agent
             throw new McpException("setup: no free underwater cave on a dive lot in this world");
         }
 
-        // The test Sims are put into the sea beside the cave; the dive itself is EA's order.
-        static void WefDive()
+        // SIMULATED: nobody dives, swims or plays the act. Each test Sim runs one order of the test that only waits (WefWait). Its place at the head of the
+        // queue is given for a moment to EA's own order of the cave, with the values EA's Run has set by then, and EA's own lines are called on it.
+        sealed class WefWait : Interaction<Sim, Sim>
         {
-            UnderwaterCave g = WefCavePlace();
-            foreach (Sim s in new Sim[] { sWefA, sWefB })
+            public sealed class Definition : InteractionDefinition<Sim, Sim, WefWait>
             {
-                WefPut(s, g.Position, true);
-                if (!s.InteractionQueue.Add(Sims3.Gameplay.Scuba.ScubaDive.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("setup: the game refused the dive");
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
+                protected override string GetInteractionName(Sim a, Sim target, Sims3.Gameplay.Autonomy.InteractionObjectPair iop) { return "Test"; }
             }
-            if (!WefUntil(delegate { return sWefA.Posture is ScubaDiving && sWefB.Posture is ScubaDiving; }, kWefLong)) throw new McpException("setup: the two did not dive");
+            public override string GetInteractionName() { return "Test"; }
+            public WefCond Job;  // run once on this Sim's own task
+            public bool Over, Done;
+            public string Error;
+            protected override bool Run()
+            {
+                while (!Over && !sWefStop)
+                {
+                    if (Job != null && !Done)
+                    {
+                        try { Job(); }
+                        catch (ResetException) { throw; }
+                        catch (Exception e) { Error = e.Message; }
+                        Done = true;
+                    }
+                    Simulator.Sleep(1u);
+                }
+                return true;
+            }
         }
 
-        static InteractionInstance WefSwim(Sim s, Vector3 to)
+        static WefWait WefHost(Sim s)
         {
-            Dictionary<string, object> v = Util.Obj();
-            v["sim"] = s.FullName; v["x"] = (double)to.x; v["y"] = (double)to.y; v["z"] = (double)to.z; v["exact"] = true;
-            GoHere(new Args(v));
-            List<InteractionInstance> q = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
-            return q[q.Count - 1];
+            WefWait w = (WefWait)new WefWait.Definition().CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!s.InteractionQueue.Add(w)) throw new McpException("the game refused the waiting order" + WefWhy(w));
+            if (!WefUntil(delegate { return WefNow(w); }, 30f)) throw new McpException("the waiting order did not start" + WefWhy(w));
+            return w;
+        }
+
+        // Puts one order in the place of another at the head of the queue; nothing when that one is no longer there.
+        static void WefHead(InteractionInstance was, InteractionInstance now)
+        {
+            if (was.InstanceActor == null || was.InstanceActor.HasBeenDestroyed) return;
+            List<InteractionInstance> q = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kWefAll).GetValue(was.InstanceActor.InteractionQueue);
+            if (q.Count > 0 && q[0] == was) q[0] = now;
+        }
+
+        static InteractionInstance WefCaveOrder(UnderwaterCave g, Sim actor, bool master)
+        {
+            InteractionInstance i = ((InteractionDefinition)sWefCave.GetField("Singleton", kWefAll).GetValue(null)).CreateInstance(g, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            sWefCave.GetField("mWoohooer", kWefAll).SetValue(i, sWefA);
+            sWefCave.GetField("mWoohooee", kWefAll).SetValue(i, sWefB);
+            sWefCave.GetField("mMaster", kWefAll).SetValue(i, master);
+            return i;
         }
 
         static void WefCaveAct(bool busy)
         {
             UnderwaterCave g = WefCavePlace();
-            Util.SelectGuard(sWefB, new Args(Util.Obj()));
-            PlumbBob.SelectActor(sWefB);
-            InteractionInstance swim = null;
-            if (busy)
+            InteractionInstance a = WefCaveOrder(g, sWefA, true), b = WefCaveOrder(g, sWefB, false);
+            b.LinkedInteractionInstance = a;  // both ways, as in EA's Run
+            WefWait ha = WefHost(sWefA), hb = null;
+            try
             {
-                // the partner's first order: a swim from one side of the cave to the other (25 m is our own number)
-                InteractionInstance first = WefSwim(sWefB, g.Position + g.ForwardVector * 25f);
-                WefUntil(delegate { return !WefHas(first); }, kWefLong);
-                swim = WefSwim(sWefB, g.Position - g.ForwardVector * 25f);
-                if (!WefUntil(delegate { return WefNow(swim); }, 30f)) throw new McpException("the partner's first order did not begin");
+                hb = WefHost(sWefB);
+                if (busy) WefTurn(g, a, b, ha, hb);
+                else WefLeave(g, a, b, ha, hb);
             }
-            InteractionDefinition def = (InteractionDefinition)sWefCave.GetField("Singleton", kWefAll).GetValue(null);
-            InteractionInstance a = def.CreateInstance(g, sWefA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            a.SelectedObjects = new List<object>(new object[] { sWefB });
-            if (!sWefA.InteractionQueue.Add(a)) throw new McpException("the game refused the cave order");
-            FieldInfo fx = sWefCave.GetField("mVfxone", kWefAll);
-            if (busy)
+            finally
             {
-                if (!WefUntil(delegate { return !WefHas(a) || g.IsActorUsingMe(sWefA); }, kWefLong) || !WefHas(a)) throw new McpException("the asking Sim did not get to the cave");
-                if (!WefHas(swim)) throw new McpException("the partner's first order was over too soon");
+                WefHead(a, ha);
+                if (hb != null) { WefHead(b, hb); hb.Over = true; }
+                ha.Over = true;
             }
-            bool seen = false;
-            WefUntil(delegate { seen |= fx.GetValue(a) != null; return seen || !WefHas(a); }, kWefLong);
-            if (busy)
+        }
+
+        // cavecancel: the partner waits in EA's DoLoop while the asking Sim's order runs, and is clicked away. EA's next line after the loop is called as EA does.
+        // It runs on the watcher's task, where EA's DoRoute refuses to move a Sim. After 240 ticks (our number) the asking Sim's order is over.
+        static void WefLeave(UnderwaterCave g, InteractionInstance a, InteractionInstance b, WefWait ha, WefWait hb)
+        {
+            foreach (InteractionInstance i in new InteractionInstance[] { a, b }) sWefCave.GetField("mRouteComplete", kWefAll).SetValue(i, true);
+            Sim.RouteFailFrequency was = sWefB.PlayRouteFailFrequency;
+            try
             {
-                WefNote("partner with another order first: the two got to the act " + seen, !seen);
-                WefUntil(delegate { return !WefHas(a); }, kWefLong);
-                return;
+                sWefB.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                WefHead(ha, a); WefHead(hb, b);
+                sWefB.ClearExitReasons();
+                sWefB.InteractionQueue.CancelNthInteraction(0, false, ExitReason.UserCanceled);  // where a click on the running order ends
+                if (!WefNow(a) || !WefNow(b) || !sWefB.HasExitReason(ExitReason.UserCanceled)) throw new McpException("the cancel did not reach the partner (" + sWefB.ExitReason + ")");
+                ((Interaction<Sim, UnderwaterCave>)b).DoLoop(ExitReason.Default);
+                if (!WefNow(a)) throw new McpException("the asking Sim's order was over too soon");
+                Simulator.AddObject(new OneShotFunctionTask(delegate { Simulator.Sleep(240u); WefHead(a, ha); }));
+                sWefB.RouteToObjectRadius(g, 3f);  // 3 m is EA's kRouteRadiusRange
+                bool early = WefNow(a);
+                WefNote("SIMULATED, partner clicked away in the act: his order went on before the other one was over " + early, early);
+                WefUntil(delegate { return !WefNow(a); }, 30f);
             }
-            InteractionInstance b = sWefB.InteractionQueue.GetCurrentInteraction();
-            if (!seen || b == null || !sWefCave.IsInstanceOfType(b)) throw new McpException("the act in the cave did not begin");
-            WefClick(b);
-            bool off = false;
-            WefUntil(delegate
+            finally
             {
-                bool on = fx.GetValue(a) != null;
-                off |= on && (sWefB.IsRouting || !WefHas(b));
-                return !on || !WefHas(a);
-            }, kWefLong);
-            WefNote("partner clicked away in the act: he left before it was over " + off, off);
-            WefUntil(delegate { return !WefHas(a) && !WefHas(b); }, kWefLong);
+                if (!sWefB.HasBeenDestroyed) { sWefB.PlayRouteFailFrequency = was; sWefB.ClearExitReasons(); }
+            }
+        }
+
+        // cavebusy: the partner's turn comes, and EA's queue asks IsTargetValid and Test of his order, on his own task. Asked twice in one tick: cave free, then
+        // in use by the asking Sim. The diving posture is an empty one put in the field for that tick: EA's test only asks for its type.
+        static void WefTurn(UnderwaterCave g, InteractionInstance a, InteractionInstance b, WefWait ha, WefWait hb)
+        {
+            sWefA.SetPosition(g.Position + g.ForwardVector * 2f);
+            sWefB.SetPosition(g.Position + g.ForwardVector * 3f);
+            if (!WefUntil(delegate { return sWefA.LotCurrent == g.LotCurrent && sWefB.LotCurrent == g.LotCurrent; }, 5f)) throw new McpException("the two do not count as on the cave's lot");
+            bool free = false, used = false;
+            int users = 0;
+            hb.Job = delegate
+            {
+                FieldInfo f = typeof(Sim).GetField("mPosture", kWefAll);
+                object pa = f.GetValue(sWefA), pb = f.GetValue(sWefB), dive = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(ScubaDiving));
+                bool mine = false;
+                try
+                {
+                    f.SetValue(sWefA, dive); f.SetValue(sWefB, dive);
+                    WefHead(ha, a); WefHead(hb, b);
+                    free = b.IsTargetValid() && b.Test();
+                    mine = !g.IsActorUsingMe(sWefA);
+                    if (mine) g.AddToUseList(sWefA);  // what the asking Sim's StandardEntry does
+                    users = g.UseCount;
+                    used = b.IsTargetValid() && b.Test();
+                }
+                finally
+                {
+                    if (mine) g.RemoveFromUseList(sWefA);
+                    WefHead(a, ha); WefHead(b, hb);
+                    f.SetValue(sWefA, pa); f.SetValue(sWefB, pb);
+                }
+                return true;
+            };
+            if (!WefUntil(delegate { return hb.Done; }, 5f)) throw new McpException("the test on the partner's task did not run");
+            if (hb.Error != null) throw new McpException("the test on the partner's task failed: " + hb.Error);
+            if (!free || users != 1) throw new McpException("EA's test refuses the partner also at a free cave (users " + users + ")");
+            WefNote("SIMULATED, partner's turn while only the asking Sim uses the cave: EA's queue would throw his order out " + !used, !used);
         }
 
         // ---- conception. SIMULATED: no visit is played. The seven places all call Pregnancy.Start from their own order, on the Sim's own task, and add no
