@@ -95,3 +95,24 @@ shows whether the task still runs and a pass ran since.
   `TubeElevator` climb loop ends only on exit reason or reaching the level (semgrep `retry-no-cap`): lead only.
 - Distance: no straight-line "closest" pick in these files that the walker flagged (REPEATCALL hits are re-queries in
   wait loops, intended).
+
+## 5. tagpace, queuepace [verified, ilspycmd UI.dll; measured in game]
+
+`MapTagVisibilityUpdate.Simulate` tests five map tags a pass, whatever the view is. EA's task ends at the first tag that is
+added or removed; since `maptagtaskalive` (§3) it goes on. At normal speed there are about 410 passes a second, so in a
+big town (2,000 tags) this was the largest single script task: 18.4 of 169 ms a second.
+
+Outside the map view `FilterCull` lets only a few tags through: the selected Sim, its work and home, Sims of interest,
+opportunity Sims, and tags with `AlwaysShow`. `tagpace` (default on, `MapTagPace.cs`) uses that:
+
+- Live mode: a look every 25 ms. The tags that can show, and the shown ones, get EA's full test about ten times a second.
+  Of the others about a hundred a second are asked for `AlwaysShow` and a new type only; one in 16 of them is also asked
+  with `FilterCull`, in case a mod widens it, and moves to the first group when it answers yes.
+- Map view and outside live mode: EA's pace and tests.
+- A new or removed tag makes the list again at once, as before.
+
+`queuepace` (default on): the row of interactions compares itself with the Sim's queue on every tick (`UpdateQueue`), now ten
+times a second. A full update, dragging and moving icons are drawn at once as before.
+
+On/off in one run (Icopolis, normal speed, 7 + 11 minutes): map tag task 18.4 -> 2.1 ms of script a second, all script
+169 -> 141 ms a second. 63,000 short tests, none of the checked ones hid a tag that EA shows.

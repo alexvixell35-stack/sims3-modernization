@@ -388,6 +388,23 @@ namespace Ts3Fixes
                 {
                     while (true)
                     {
+                        bool own = TpOn();
+                        if (own) TpRounds(self);   // MapTagPace.cs
+                        else { sTpEa = true; SimOrig(); sTpEa = false; }
+                        if (!(own && !TpOn()) && !MtkAfterVis(self)) return;
+                        Simulator.Sleep(0u);   // a ResetException here (Dispose) ends the task, as in EA's body
+                    }
+                }
+                finally { if (ReferenceEquals(sMtkVisIn, self)) sMtkVisIn = null; }
+            }
+            public void SimHook_v036()   // the released body, for a task asleep in it (docs/1021)
+            {
+                object self = this;
+                sMtkVisIn = self;
+                try
+                {
+                    while (true)
+                    {
                         SimOrig();
                         if (!MtkAfterVis(self)) return;
                         Simulator.Sleep(0u);   // a ResetException here (Dispose) ends the task, as in EA's body

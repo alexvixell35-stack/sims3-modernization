@@ -547,6 +547,7 @@ LtwCountHook.FriendsHook,DnpFunctions,HaveNFriendsOrBetterCountFunction,LtwFix.c
 LtwCountHook.ChildrenHook,DnpFunctions,RaiseNChildrenFromBabyToYoungAdultCountFunction,LtwFix.cs,ChildrenOrig,?,not recomputed (no call graph here),LtwFix,"keep, stub remap (SavedStacks.cs)"
 LtwCareersHook.CareersHook,DnpFunctions,ReachLevel5In4CareersMajorDreamCheckFunction,LtwFix.cs,CareersOrig,?,not recomputed (no call graph here),---- 10. ltwcareerhighest,"keep, stub remap (SavedStacks.cs)"
 LtwRetestHook.RetestHook,DreamsAndPromisesManager,RetestVisibleNodes,LtwFix.cs,RetestOrig,?,not recomputed (no call graph here),LtwFix,"keep, stub remap (SavedStacks.cs)"
+QueuePaceHook.QueueHook,queue,UpdateQueue,MapTagPace.cs,QueueOrig,no,Sims3.UI.Hud.InteractionQueue.UpdateQueue only sets windows (no Sleep or Yield in its body),docs/610 s5: the row compares itself with the queue ten times a second,"keep, stub remap (SavedStacks.cs)"
 MthConsignHook.ConsignHook,ConsignmentRegister,OnDailyAlarm,MathScan.cs,ConsignOrig,?,not recomputed (no call graph here),MathScan,"keep, stub remap (SavedStacks.cs)"
 MthConsignHook.PotionHook,PotionShopConsignmentRegister,OnDailyAlarm,MathScan.cs,PotionOrig,?,not recomputed (no call graph here),MathScan,"keep, stub remap (SavedStacks.cs)"
 MthConsignHook.BotHook,BotShopRegister,OnDailyAlarm,MathScan.cs,BotOrig,?,not recomputed (no call graph here),MathScan,"keep, stub remap (SavedStacks.cs)"

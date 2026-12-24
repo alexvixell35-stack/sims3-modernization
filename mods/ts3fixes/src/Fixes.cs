@@ -438,6 +438,7 @@ namespace Ts3Fixes
             ApplySpawnerSkip();   // docs/610 §2 (SpawnerMapTag79.cs); also carries the alarmtime spawn timing (HitchCause.cs)
             ApplyFglPool();   // docs/931 (FglFamily.cs): fglropfloor and the PlaceObjectOnLot census rows
             ApplyMapTagTaskAlive();   // docs/610 §3 (SpawnerMapTag79.cs)
+            ApplyTagPace();           // docs/610 §5 (MapTagPace.cs), after ApplyMapTagTaskAlive
             ApplyLotMgrCallbacks();   // docs/611 §2 (LotCallbacks80.cs)
             ApplyFireplaceHerb();   // docs/611 §3 (LotCallbacks80.cs)
             ApplyRummageBcast();   // docs/611 §4 (LotCallbacks80.cs)
@@ -3003,6 +3004,8 @@ namespace Ts3Fixes
                 case "heartbrokenbcast": return Instantiator.kHeartBrokenBcast;  // docs/609 §7 (GameSpeed78.cs), EA bug fix, off
                 case "spawnerskip": return Instantiator.kSpawnerSkip;  // docs/610 §2 (SpawnerMapTag79.cs), speedup with EA's failure ending, off
                 case "maptagtaskalive": return Instantiator.kMapTagTaskAlive;  // docs/610 §3 (SpawnerMapTag79.cs), EA bug fix, off
+                case "tagpace": return Instantiator.kTagPace;  // map tags are looked at when it matters (MapTagPace.cs)
+                case "queuepace": return Instantiator.kQueuePace;  // the row of interactions compares itself ten times a second (MapTagPace.cs)
                 case "lotmgrcallbacks": return Instantiator.kLotMgrCallbacks;  // docs/611 §2 (LotCallbacks80.cs), EA bug fix, off
                 case "fireplaceherb": return Instantiator.kFireplaceHerb;  // docs/611 §3 (LotCallbacks80.cs), EA bug fix, off
                 case "rummagebcast": return Instantiator.kRummageBcast;  // docs/611 §4 (LotCallbacks80.cs), EA bug fix, off
