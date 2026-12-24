@@ -43,14 +43,15 @@ namespace Ts3Agent
         const BindingFlags kFpfdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate List<ServingContainer> FpfdFood(Sim sim);
         static int[] sFpfdBase;
-        static bool sFpfdSet, sFpfdDone, sFpfdListed;
+        static bool sFpfdSet, sFpfdDone, sFpfdListed, sFpfdEnded;
         static Sim sFpfdSim;
         static readonly bool[] sFpfdPaid = new bool[2];
         static readonly List<GameObject> sFpfdMade = new List<GameObject>();
         static InteractionInstance sFpfdOrder;
         delegate bool FpfdCost();
         static ServingContainer sFpfdMeal;
-        static float sFpfdHunger, sFpfdCutHunger;
+        static float sFpfdHunger, sFpfdEndHunger;
+        const float kFpfdCutHunger = -50f;  // low enough that EA's 100 for a whole serving is not cut off at the motive's maximum
         static int sFpfdServings;
 
         // An idle NPC on a lot; his actions are cancelled.
@@ -195,7 +196,7 @@ namespace Ts3Agent
             Sim s = sFpfdSim;
             if (part == 0)
             {
-                s.Motives.SetValue(CommodityKind.Hunger, -50f);
+                s.Motives.SetValue(CommodityKind.Hunger, kFpfdCutHunger);
                 sFpfdServings = ((ServingContainerGroup)sFpfdMeal).NumServingsLeft;
                 sFpfdOrder = FpfdGive(ServingContainer.StealFoodPet.Singleton, sFpfdMeal, s);
             }
@@ -255,7 +256,7 @@ namespace Ts3Agent
                     if (ate < 0f) ate = now;
                     else if (now - ate > 8f)
                     {
-                        sFpfdCutHunger = s.Motives.GetValue(CommodityKind.Hunger);
+                        s.Motives.SetValue(CommodityKind.Hunger, kFpfdCutHunger);  // he is fed while he eats too; the end counts from here
                         sFpfdDone = true;
                         s.InteractionQueue.CancelInteraction(w.Id, ExitReason.UserCanceled);
                     }
@@ -267,6 +268,17 @@ namespace Ts3Agent
                 }
                 Simulator.Sleep(0u);
             }
+            // the values at the end of the order, before hunger falls again
+            while (part == 0 && sFpfdSet && w != null && sFpfdOrder == w && sFpfdDone && !sFpfdEnded && SimClock.ElapsedTime(TimeUnit.Hours, start) < 4f)
+            {
+                if (sFpfdSim.CurrentInteraction != w)
+                {
+                    sFpfdEndHunger = sFpfdSim.Motives.GetValue(CommodityKind.Hunger);
+                    sFpfdServings -= ((ServingContainerGroup)sFpfdMeal).NumServingsLeft;
+                    sFpfdEnded = true;
+                }
+                else Simulator.Sleep(0u);
+            }
         }
 
         static string FpfdRead(int part, out bool bug)
@@ -275,13 +287,11 @@ namespace Ts3Agent
             string does = s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name;
             if (part == 0)
             {
-                if (!sFpfdDone || s.CurrentInteraction == sFpfdOrder) throw new McpException("the cat was not stopped while it ate (setup failure, no verdict); it does " + does);
-                int gone = sFpfdServings - ((ServingContainerGroup)sFpfdMeal).NumServingsLeft;
-                float now = s.Motives.GetValue(CommodityKind.Hunger);
-                bug = gone > 0;
-                bool whole = now - sFpfdCutHunger > 75f;  // EA adds 100 for the whole serving, the share for 8 to 9 minutes of 20 is about 40
-                if (bug != whole) throw new McpException("mixed result, no verdict: servings gone " + gone + ", hunger " + sFpfdCutHunger + " to " + now);
-                return "a cat stopped after about 8 of the minutes at the platter: serving gone " + bug + ", fed for a whole serving " + whole + " (hunger " + (int)sFpfdCutHunger + " to " + (int)now + ")";
+                if (!sFpfdEnded) throw new McpException("the cat was not stopped while it ate (setup failure, no verdict); it does " + does);
+                bug = sFpfdServings > 0;
+                bool whole = sFpfdEndHunger - kFpfdCutHunger > 75f;  // EA adds 100 for the whole serving, the share for 8 to 9 minutes of 20 is about 40
+                if (bug != whole) throw new McpException("mixed result, no verdict: servings gone " + sFpfdServings + ", hunger " + kFpfdCutHunger + " to " + sFpfdEndHunger);
+                return "a cat stopped after about 8 of the minutes at the platter: serving gone " + bug + ", fed for a whole serving " + whole + " (hunger " + (int)kFpfdCutHunger + " to " + (int)sFpfdEndHunger + ")";
             }
             if (part == 1)
             {
@@ -316,7 +326,7 @@ namespace Ts3Agent
             Array.Clear(sFpfdPaid, 0, 2);
             sFpfdSim = null; sFpfdOrder = null;
             sFpfdMeal = null; sFpfdBase = null;
-            sFpfdSet = sFpfdDone = sFpfdListed = false;
+            sFpfdSet = sFpfdDone = sFpfdListed = sFpfdEnded = false;
         }
     }
 }

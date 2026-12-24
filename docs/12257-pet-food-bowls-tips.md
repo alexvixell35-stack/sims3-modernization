@@ -99,7 +99,8 @@ simler90's list of changed methods (`docs/data/mod-method-diff.csv`) has no row 
 
 `<switch>-force` for the first three switches (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Off must give `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-- `catstealshare-force` spawns a cat, puts a platter on a counter and stops the cat after 8 sim-minutes at it. The end of a full theft is not tested.
+- `catstealshare-force` spawns a cat, puts a platter on a counter and stops the cat after 8 sim-minutes at it. Its hunger is set to -50 at that moment and read when the order ends:
+  the run of 2026-12-24 (off arm) lost a serving, but the cat was at 35 when it was stopped, so EA's 100 points were cut off at the maximum and the test gave no verdict. The end of a full theft is not tested.
 - `gourmetused-force` is SIMULATED: EA's two orders are made with one portion but not given; EA's `DoFoodCost` is called for each, and after the first one the end of our hook on
   the fill animation. Nobody walks and no bowl is filled. The choice of another portion of the same dish is not tested.
 - `babybowlagain-force`: the NPC carries the bowl and is stopped before the chair. No toddler is fed.
