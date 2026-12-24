@@ -69,6 +69,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBuffGridReuse value="True" />
     <kSimNameCache value="True" />
     <kDetailPriorityCache value="False" />
+    <kOutRoom value="True" />
+    <kVenueWant value="True" />
+    <kWorldInst value="True" />
     <kHoursMemo value="False" />
     <kVenueMemo value="False" />
     <kPermaMoodletMemo value="False" />

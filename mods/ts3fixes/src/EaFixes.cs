@@ -144,6 +144,7 @@ namespace Ts3Fixes
             Patch(typeof(Household), "SetLot", new Type[] { typeof(Lot) }, typeof(MiniHomeLotHook), "SetLotHook", "SetLotOrig");  // MiniHomeLot.cs, docs/266
             ApplyVehicleLeaks();  // VehicleLeaks.cs, docs/544
             ApplyBoatLandStuck();  // BoatLandStuck.cs (default off)
+            ApplyWorldInst();  // WorldInst.cs
         }
 
         // ---- ageupkeepoutfits (#100) ----

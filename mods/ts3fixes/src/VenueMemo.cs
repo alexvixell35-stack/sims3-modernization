@@ -22,8 +22,9 @@ namespace Ts3Fixes
     //     before it looks at Seasons or the weather: boxing plus Enum.Equals per element. The hook runs the game's score
     //     steps in the game's order with a typed scan of the same live array instead (same answer for any content, null
     //     array still throws as the game's call). Nothing is kept, so nothing can go stale.
-    // Not here: GetDesiredNumSimsForMetaObject (R3). Its desired-population curve is linear between points, not a step,
-    // so its answer moves with the clock every tick; no exact key exists (docs/122 §14.24.3).
+    // Not exact here: GetDesiredNumSimsForMetaObject (R3). Its desired-population curve is linear between points, not a step,
+    // so its answer moves with the clock every tick; no exact key exists (docs/122 §14.24.3). Since venuewant the value is kept
+    // one real second per lot (and while the hour moves less than half an hour), so it may lag by that much (docs/2064).
     // Off the sim thread (the [AutShadow] worker) both hooks run the game's method: no memo or reflection writes there
     // (docs/128 G-M3). venuememoverify checks 1 call in 8 against the game's method and returns the game's answer.
     // Counters: [440] tuning memo hits, [441] misses, [442] tuning verify mismatches, [443] memo clears (world change or
@@ -36,7 +37,19 @@ namespace Ts3Fixes
         static FieldInfo sVmRandom;              // Lot.mRandomChanceThatChangesOnceADay (private)
         static MethodInfo sVmNumSims, sVmCelebs; // Lot.NumSimsGoingToOrAtThisLot getter, Lot.GetNumberOfCelebritiesAtThisLot (private)
         delegate int LotIntFn();
-        sealed class VmLot { public Lot Lot; public LotIntFn NumSims, Celebs; }
+        sealed class VmLot { public Lot Lot; public LotIntFn NumSims, Celebs; public MetaAutonomyTuning WantOf; public float Want, WantHour; public int WantMs; }
+
+        // venuewant (tuning kVenueWant): a venue's wanted number of Sims at this hour is the same for whoever asks. It was worked out for every
+        // Sim and lot of every search for a trip to town; now once a real second per lot.
+        static readonly int kSwVenueWant = SwSlot("venuewant");
+        static float VmWant(Lot lot, VmLot f, MetaAutonomyTuning tuning, float hours24)
+        {
+            int now = System.Environment.TickCount;
+            if (ReferenceEquals(f.WantOf, tuning) && unchecked((uint)(now - f.WantMs)) < 1000u && Math.Abs(hours24 - f.WantHour) < 0.5f && SwOn(kSwVenueWant)) return f.Want;
+            f.Want = Sims3.Gameplay.Autonomy.Autonomy.GetDesiredNumSimsForMetaObject(lot, tuning, hours24, true);
+            f.WantOf = tuning; f.WantMs = now; f.WantHour = hours24;
+            return f.Want;
+        }
         sealed class VmIdComparer : IEqualityComparer<ulong> // explicit: the default one boxes in this Mono (TickMemo.cs)
         {
             public bool Equals(ulong a, ulong b) { return a == b; }
@@ -114,7 +127,7 @@ namespace Ts3Fixes
             MetaAutonomyTuning tuning = MetaAutonomyManager.GetTuning(type);
             if (tuning == null) return 0f;
             if (tuning.CelebrityMax != -1 && sim.SimDescription.IsCelebrity && (tuning.CelebrityMax == 0 || f.Celebs() >= tuning.CelebrityMax)) return 0f;
-            float desired = Sims3.Gameplay.Autonomy.Autonomy.GetDesiredNumSimsForMetaObject(lot, tuning, hours24, true);
+            float desired = VmWant(lot, f, tuning, hours24);
             bool gigSoon = false;
             Gig gig = lot.GetScheduledGigForToday();
             if (gig != null)

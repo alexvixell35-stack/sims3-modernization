@@ -78,11 +78,37 @@ namespace Ts3Fixes
             if (sArmScope.Depth > 0 && sArmMemoOn) PatchCounters()[1031]++;
         }
 
+        // outroom (tuning kOutRoom): may a Sim be outdoors (room 0 or -1) on another lot? The game floods that lot's whole house for each Sim and
+        // lot. Its flood starts outdoors, so the answer is: the Sim may be outdoors on its own lot (asked as before) and that lot does not
+        // restrict its outdoors. 1 in 64 answers is also asked of the game and compared.
+        static readonly int kSwOutRoom = SwSlot("outroom");
+        static int sOutAsked, sOutCompared, sOutWrong;
+        static bool sOutBusy;  // the questions asked below go through the hook again: they must get the game's own way
+        internal static bool ArmOutdoors(Sim s, ulong lotId, int roomId, out bool ans)
+        {
+            ans = false;
+            if (sOutBusy || (roomId != 0 && roomId != -1) || !SwOn(kSwOutRoom)) return false;
+            Lot cur = s.InternalLotCurrent;
+            if (cur == null || lotId == cur.LotId) return false;
+            Lot lot = LotManager.GetLot(lotId);
+            if (lot == null) return false;
+            sOutBusy = true;
+            try { ans = s.IsAllowedInRoom(cur.LotId, 0) && !lot.IsRoomRestricted(0, s); } finally { sOutBusy = false; }
+            if ((++sOutAsked & 63) == 0)
+            {
+                sOutCompared++;
+                sOutBusy = true;
+                try { if (s.IsAllowedInRoom(lotId, roomId) != ans) sOutWrong++; } finally { sOutBusy = false; }
+                if ((sOutAsked & 0xFFFF) == 0) DiagLine("outroom: asked " + sOutAsked + ", compared " + sOutCompared + ", other answer " + sOutWrong);
+            }
+            return true;
+        }
+
         // AutRoomHook (sim thread, outside the AutShadow reference): -1 not in scope (game's method, keep nothing),
         // 0 miss (game's method, then ArmStore), 1 hit (ans).
         internal static int ArmLookup(Sim s, ulong lotId, int roomId, out bool ans)
         {
-            ans = false;
+            if (ArmOutdoors(s, lotId, roomId, out ans)) return 1;  // outroom
             if (!sArmMemoOn) return -1;
             int[] c = PatchCounters();
             if (sArmScope.Depth == 0 || !sArmScope.Inside(Simulator.TicksElapsed(), Simulator.CurrentTask.Value)) { c[1029]++; return -1; }

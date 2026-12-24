@@ -2343,6 +2343,9 @@ namespace Ts3Fixes
                 case "buffgridreuse": return Instantiator.kBuffGridReuse;
                 case "namecache": return Instantiator.kSimNameCache;
                 case "detailprio": return Instantiator.kDetailPriorityCache;
+                case "outroom": return Instantiator.kOutRoom;
+                case "venuewant": return Instantiator.kVenueWant;
+                case "worldinst": return Instantiator.kWorldInst;
                 case "hoursmemo": return Instantiator.kHoursMemo;
                 case "venuememo": return Instantiator.kVenueMemo;
                 case "venuememoverify": return false; // verify switch: test runs only
