@@ -66,7 +66,6 @@ namespace Ts3Agent
         static readonly List<KeyValuePair<string, Slot>> sArxfSeen = new List<KeyValuePair<string, Slot>>();
         static readonly List<KeyValuePair<FieldInfo, object>> sArxfNumbers = new List<KeyValuePair<FieldInfo, object>>();  // statics of EA's classes, as they were
         static readonly List<GameObject> sArxfMade = new List<GameObject>();
-        static readonly List<IGameObject> sArxfHad = new List<IGameObject>();
         static int sArxfRunId, sArxfPart = -1, sArxfFunds;
         static string sArxfCase, sArxfWhat, sArxfVoidWhy;
         static bool sArxfOver, sArxfBug, sArxfGood, sArxfSkill;
@@ -311,19 +310,26 @@ namespace Ts3Agent
             ArxfSet(t, "sTimeOfLastMummyTeddyBearProduction", ArxfField(t, "sTimeOfLastMummyTeddyBearProduction").GetValue(null));  // undo puts it back
             ArxfSet(t, "sNumberOfMummyTeddyBearsProduced", 0);
             sArxfSim.Household.SetFamilyFunds(20000);
-            sArxfHad.AddRange(sArxfSim.Inventory.FindAll<IGameObject>(false));
         }
 
+        // SIMULATED: no Sim, no order (its walk and test refused it in r37). EA's method makes the object, then our step at the end of EA's order runs.
         static void ArxfBear(int run)
         {
-            ArxfEnded(run, 4f, ArxfGive(ArxfDefinition(typeof(CollectionDisplayMultiItem), "Transfigurificate"), sArxfMade[0]));
-            Simulator.Sleep(0u);
-            IGameObject made = null;
-            foreach (IGameObject o in sArxfSim.Inventory.FindAll<IGameObject>(false)) if (!sArxfHad.Contains(o)) { made = o; sArxfMade.Add((GameObject)o); }
+            CollectionDisplayMultiItem box = (CollectionDisplayMultiItem)sArxfMade[0];
+            IGameObject made = box.CreateTransfigurificatedObject(sArxfSim);
             if (made == null) throw new ArxfVoid("nothing came out of the display case");
+            sArxfMade.Add((GameObject)made);
+            MethodInfo end = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                if (t != null && (end = t.GetMethod("ArxNameBear", kArxfAll)) != null) break;
+            }
+            if (end == null) throw new ArxfVoid("Fixes.ArxNameBear not found");
+            end.Invoke(null, new object[] { box, ModOn("mummybearname") == true });
             string name = made.NameComponent == null ? null : made.NameComponent.Name, want = Localization.LocalizeString("Gameplay/SimNames/Mummy/MaleName:Name1");
             bool bear = made is IStuffedAnimal;
-            sArxfWhat = "out of the display case: " + made.GetType().Name + ", has the first mummy name " + (name == want) + ", has no name " + string.IsNullOrEmpty(name);
+            sArxfWhat = "SIMULATED, EA's own step called: out of the display case: " + made.GetType().Name + ", has the first mummy name " + (name == want) + ", has no name " + string.IsNullOrEmpty(name);
             if (sArxfCase == "control") { sArxfGood = !bear && name != want; sArxfBug = !sArxfGood; return; }
             if (!bear) throw new ArxfVoid(sArxfWhat + " (no bear)");
             sArxfGood = name == want;
@@ -381,7 +387,7 @@ namespace Ts3Agent
             TstgBack();
             for (int i = sArxfMade.Count - 1; i >= 0; i--) if (sArxfMade[i] != null && !sArxfMade[i].HasBeenDestroyed) sArxfMade[i].Destroy();
             if (sArxfSelected != null && !sArxfSelected.HasBeenDestroyed && sArxfSelected != Sim.ActiveActor && sArxfSelected.Household == Household.ActiveHousehold) { Util.SelectGuard(sArxfSelected, a); PlumbBob.SelectActor(sArxfSelected); }
-            sArxfMade.Clear(); sArxfHad.Clear(); sArxfSeen.Clear();
+            sArxfMade.Clear(); sArxfSeen.Clear();
             sArxfSim = sArxfSelected = null; sArxfTable = null; sArxfBase = null; sArxfPart = -1;
             sArxfCase = sArxfWhat = sArxfVoidWhy = null;
             sArxfOver = sArxfBug = sArxfGood = sArxfSkill = false;

@@ -68,7 +68,7 @@ Repros `arcadefx-force`, `arcadeseat-force`, `gumballexact-force`, `mummybearnam
 - arcadefx: `force win`: off shows the lose picture, on the win picture on the first side.
 - arcadeseat: `force second`: off the first side, on the second side.
 - gumballexact: `force exact`: refill at 100 with 100 in the funds; off paid 0, on paid 100; control with 101 pays 100 in both arms. The gumballs are only shown: EA fills them in by events of the Store object's animation, and on the body of the arcade machine they stayed at 0 after a paid refill.
-- mummybearname: `force bear`: the bear's name is read; off no mummy name, on the first mummy name.
+- mummybearname: SIMULATED, no Sim walks and no order runs: EA's `CreateTransfigurificatedObject` makes the object, then our step at the end of EA's order is called. That EA's own order leaves the bear without a name was seen in r34-big01 with the real order (switch off). `force bear`: the bear's name is read; off no mummy name, on the first mummy name.
 - nanitescreen: `force cancel`: the nanite order gets the exit reason of an outside cancel; off BROKEN (would 1, fixed 0), on the station is free again and fixed 1.
 - Log: `ts3fixes: <switch> result (switch off): would N=[1-9], fixed N=0, errors N=0` and `(switch on): would [1-9], fixed [1-9], errors 0`.
 

@@ -271963,7 +271963,7 @@
     "bug": "the mummy teddy bear from the display case never gets the name EA made for it (docs/12321)",
     "fix": "ts3fixes ArcadeEffectsFix.cs: mummybearname (default on, EA bug fix), docs/12321",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a Sim turns one mummitomium and seven iron bars into something else; the name of the bear is read. Our own numbers for the test: the hours in which EA makes bears lie around the present hour, no waiting time, the count of bears starts at 0. Needs World Adventures. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, SIMULATED: no Sim walks to the case; EA's method makes the object out of one mummitomium and seven iron bars, then our step at the end of EA's order is called; the name of the bear is read. Our own numbers for the test: the hours in which EA makes bears lie around the present hour, no waiting time, the count of bears starts at 0. Needs World Adventures. Built 2026-12-23 from code, not yet run in game.",
     "expect": "switch off gives 'verdict: BROKEN' (would 116912 up, fixed 116913 = 0). switch on gives 'verdict: FIXED' (fixed 116913 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116914 = 0.",
     "switches": [
       "mummybearname"
@@ -272025,7 +272025,7 @@
         },
         "waitS": 1,
         "timeoutS": 90,
-        "note": "off arm, bear: the order runs to its end",
+        "note": "off arm, bear: the object is made and our step called",
         "until": {
           "cmd": "mummybearname_force",
           "args": {
@@ -272074,7 +272074,7 @@
         },
         "waitS": 1,
         "timeoutS": 90,
-        "note": "off arm, control: the order runs to its end",
+        "note": "off arm, control: the object is made and our step called",
         "until": {
           "cmd": "mummybearname_force",
           "args": {
@@ -272144,7 +272144,7 @@
         },
         "waitS": 1,
         "timeoutS": 90,
-        "note": "on arm, bear: the order runs to its end",
+        "note": "on arm, bear: the object is made and our step called",
         "until": {
           "cmd": "mummybearname_force",
           "args": {
@@ -272193,7 +272193,7 @@
         },
         "waitS": 1,
         "timeoutS": 90,
-        "note": "on arm, control: the order runs to its end",
+        "note": "on arm, control: the object is made and our step called",
         "until": {
           "cmd": "mummybearname_force",
           "args": {
