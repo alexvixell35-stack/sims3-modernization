@@ -75,6 +75,8 @@ Since then the tests run in a task of their own (`QuestTestJob.cs`): the command
 - `dead`, control: the quest asked for one dead Sim. EA cancels as before, nothing waits.
 - Each time: one body of that Sim, no errors, not given up. The first three run off and on.
 
+Run of 2026-12-24, switch on, `before`: held, placed, but not added in 90 s. A fault of the test: its Sim had the tourists' home world, and EA's question for a Sim in a role (`SocialComponent.FindSimOfRelationshipType`) leaves out everybody whose home is another world. The five kinds of role EA's quests ask for (three kinds of merchant, stylist, tattoo artist) are filled with residents or townies, so a player's quest does not stop there. The test's Sim now lives in this world, roles for people from elsewhere (tourist, explorer) are not used, and the result line says whether EA finds a Sim in the role.
+
 `questsimspawn-empty-force`: all Sims of one role type of the town lose the job, EA's role task hires again, the step is added. The undo gives the jobs back.
 
 `questsimspawn-save`: one step waits, the next step of a second quest was given and cancelled. Save, load: the first waits again, the second stays gone. The test puts its two requirement lines back after the load, because the quest tables are not in a save. Then it asks for the look at the saved data once more: the fix's own look comes 15 sim-minutes after the load and is over before the test's lines are back (seen on 2026-12-24: more than two sim-hours had passed), so it finds a step that needs nobody. It gives the Sim's manager the empty old record that a new one has, so that EA's clearing happens in every save it runs in. Run of 2026-12-24 (before the repair of the clearing): waited before the save, LOST after the load.

@@ -144,6 +144,7 @@ namespace Ts3Agent
                 RoleData d = RoleData.GetDataForCurrentWorld(t, true);
                 if (d == null) { QtjNo(why, "no data"); continue; }
                 if (d.FillRoleFrom == Role.RoleFillFrom.CustomCreatedSim || (d.AvailableAgeSpecies & CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(CASAgeGenderFlags.Adult | CASAgeGenderFlags.Human)) == 0) { QtjNo(why, "not for a grown human"); continue; }
+                if (d.FillRoleFrom == Role.RoleFillFrom.PeopleWhoDontLiveInThisWorld) { QtjNo(why, "for people from another world"); continue; }  // EA's quests never find these, see QsfMake
                 if (d.Number > 1) { QtjNo(why, "EA would hire more"); continue; }  // more than the one of the test
                 bool given = false;
                 foreach (IRoleGiver g in Sims3.Gameplay.Queries.GetObjects<IRoleGiver>()) if (g.RoleType == t) { given = true; break; }
@@ -167,11 +168,12 @@ namespace Ts3Agent
             spec.Age = CASAgeGenderFlags.Adult; spec.Normalize();
             sQsfMade = spec.Instantiate();
             if (sQsfMade == null) throw new McpException("setup: no Sim description could be made");
-            // EA's role task (RoleManager.UpdateAndGetRolesThatNeedPeople) takes the role from everyone who fails EA's test for role Sims: the
-            // service household, and for a tourist's role a home in this town, fail it. So he is what EA's own tourists are.
+            // EA's role task (RoleManager.UpdateAndGetRolesThatNeedPeople) takes the role from everyone who fails EA's test for role Sims; the
+            // service household fails it, the tourists' household does not. His home world is this one, as for every role EA's quests ask for (all
+            // are filled with residents or townies): EA's question for a role Sim (SocialComponent.FindSimOfRelationshipType) leaves out everybody from another world.
             if (Household.TouristHousehold == null) throw new McpException("setup: no household of the tourists");
             Household.TouristHousehold.Add(sQsfMade);
-            sQsfMade.HomeWorld = WorldName.TouristWorld;  // Add gives him the home world of the first one in it
+            sQsfMade.HomeWorld = GameUtils.GetCurrentWorld();  // Add gives him the home world of the first one in it
             sQsfMade.Contactable = true;
             MiniSimDescription.AddMiniSim(sQsfMade);
             if (sQsfMade.CreatedSim != null) throw new McpException("setup: the made Sim has a body already");
@@ -340,7 +342,8 @@ namespace Ts3Agent
             else if (on) v = there && !waits && k[1] == 1 && k[0] == 0 && k[8] == 0 && own ? "FIXED" : "NOBUG";
             else v = !there && !waits && k[0] == 1 && k[1] == 0 && bodies == 0 && (sQsfCase != "gone" || sQsfDropped == 1) ? "BROKEN" : "NOBUG";
             res["done"] = !on || !waits;
-            res["line"] = "questsimspawn force (switch " + (on ? "on" : "off") + ") " + sQsfCase + ": " + guid + " " + (there ? "is there" : waits ? "waits" : "is gone") + ", role " + sQsfType + "; EA dropped " + sQsfDropped + ", bodies of the made Sim " + bodies
+            bool found = me.SocialComponent.FindSimOfRelationshipType(OpportunityRelationshipTypes.InRole, new object[] { sQsfType.ToString(), null }, LongTermRelationshipTypes.Undefined) != null;
+            res["line"] = "questsimspawn force (switch " + (on ? "on" : "off") + ") " + sQsfCase + ": " + guid + " " + (there ? "is there" : waits ? "waits" : "is gone") + ", role " + sQsfType + "; EA dropped " + sQsfDropped + ", bodies of the made Sim " + bodies + ", EA finds a Sim in the role " + (found ? "yes" : "no")
                 + ", would " + k[0] + ", held " + k[1] + ", errors " + k[2] + ", placed " + k[3] + ", role starts " + k[4] + ", role task asked " + k[5] + ", other target " + k[6] + ", added " + k[7] + ", given up " + k[8] + "; verdict: " + v;
             return res;
         }
