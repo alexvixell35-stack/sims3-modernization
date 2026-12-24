@@ -271121,7 +271121,7 @@
     "bug": "every Sim whom the crying wakes walks up to the baby to be angry at it, however many are there (docs/9600)",
     "fix": "ts3fixes BabyNights.cs: babywalkone (default on, EA bug fix), docs/9600",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Six Sims stand around one crib at three in the morning. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Six Sims stand around one crib at three in the morning. SIMULATED: nobody walks; one Sim counts as on his way to the baby, and our question at the start of EA's walk is called directly for a second one. Built 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 83006 up). on: 'verdict: FIXED' (fixed 83007 up). errors 83008 = 0.",
     "switches": [
       "babywalkone"
@@ -271165,16 +271165,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "off arm: a baby, a Sim next to it and one at the edge of the lot"
+        "waitS": 3,
+        "note": "off arm: a baby and two free Sims beside a crib"
       },
       {
         "cmd": "babywalkone_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
-        "note": "off arm: lets one Sim go to the baby and the noise call the other one"
+        "waitS": 1,
+        "note": "off arm: SIMULATED: one Sim is on his way to the baby; does a second woken one walk there too?"
       },
       {
         "cmd": "babywalkone_force",
@@ -271217,16 +271217,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
-        "note": "on arm: a baby, a Sim next to it and one at the edge of the lot"
+        "waitS": 3,
+        "note": "on arm: a baby and two free Sims beside a crib"
       },
       {
         "cmd": "babywalkone_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
-        "note": "on arm: lets one Sim go to the baby and the noise call the other one"
+        "waitS": 1,
+        "note": "on arm: SIMULATED: one Sim is on his way to the baby; does a second woken one walk there too?"
       },
       {
         "cmd": "babywalkone_force",
@@ -271282,20 +271282,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"babywalkone force (switch off): the second Sim walked to the baby too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"babywalkone force (switch off): SIMULATED: with one Sim on his way to the baby, a second one woken by it walks there too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"babywalkone force (switch on): the second Sim walked to the baby too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"babywalkone force (switch off): the second Sim walked to the baby too True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"babywalkone force (switch on): SIMULATED: with one Sim on his way to the baby, a second one woken by it walks there too False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"babywalkone force (switch off): SIMULATED: with one Sim on his way to the baby, a second one woken by it walks there too True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"babywalkone force (switch on): the second Sim walked to the baby too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"babywalkone force (switch on): SIMULATED: with one Sim on his way to the baby, a second one woken by it walks there too False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"babywalkone force (switch off): the second Sim walked to the baby too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"babywalkone force (switch on): the second Sim walked to the baby too True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"babywalkone force (switch off): SIMULATED: with one Sim on his way to the baby, a second one woken by it walks there too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"babywalkone force (switch on): SIMULATED: with one Sim on his way to the baby, a second one woken by it walks there too False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"babywalkone\":false": {

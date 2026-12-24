@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro babywalkone-force (2026-12-22): babywalkone off then on (runtime switch, default on): lets one Sim go to the baby and the noise call the other one; off = BROKEN (would 83006), on = FIXED (fixed 83007). Built from code, not yet run in game.",
+  "note": "Forced repro babywalkone-force (2026-12-22): babywalkone off then on (runtime switch, default on): SIMULATED: one Sim counts as on his way to the baby, may a second woken one walk there too; off = BROKEN (would 83006), on = FIXED (fixed 83007). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
