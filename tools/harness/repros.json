@@ -271274,6 +271274,15 @@
       {
         "cmd": "oppgiverback_force",
         "args": {
+          "op": "away"
+        },
+        "waitS": 3,
+        "timeoutS": 90,
+        "note": "off arm: the giver's old body goes, a step before he is made anew"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
           "op": "trigger"
         },
         "waitS": 1,
@@ -271324,6 +271333,15 @@
         "waitS": 1,
         "timeoutS": 90,
         "note": "on arm: Sim and opportunity made ready"
+      },
+      {
+        "cmd": "oppgiverback_force",
+        "args": {
+          "op": "away"
+        },
+        "waitS": 3,
+        "timeoutS": 90,
+        "note": "on arm: the giver's old body goes, a step before he is made anew"
       },
       {
         "cmd": "oppgiverback_force",

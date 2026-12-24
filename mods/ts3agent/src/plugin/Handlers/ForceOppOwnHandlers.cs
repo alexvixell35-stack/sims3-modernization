@@ -45,6 +45,9 @@ namespace Ts3Agent
         static bool sFoppoBad;
         static string sFoppoLine;
         static SimDescription sFoppoGiver;
+        static Sim sFoppoOld;  // the giver's body before he is made anew
+        static Vector3 sFoppoOldAt;
+        static int sFoppoHeard;  // how often the opportunity heard "went to work"
         static InteractionInstance sFoppoWork;
 
         static object FoppoRun(Args a, int part)
@@ -60,13 +63,14 @@ namespace Ts3Agent
             if (c == null || c.Length <= 116364) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             bool on = ModOn(sw) == true;
             if (op == "point" && part == 1) { r["line"] = FoppoPoint(); return r; }
+            if (op == "away" && part == 2) { FoppoGiverAway(); return r; }
             if (op == "trigger")
             {
                 sFoppoBase = (int[])c.Clone(); sFoppoLine = null; sFoppoBad = false;
                 if (part == 0) FoppoRefuse(on); else if (part == 1) FoppoGoToWork(); else FoppoGiverAnew();
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|" + (part == 2 ? "away|" : "") + "trigger|read|undo");
             if (sFoppoBase == null) throw new McpException(sw + "_force: run op trigger before read");
             if (part == 1 && sFoppoLine == null) FoppoAtWork();
             if (sFoppoLine == null) throw new McpException(sw + "_force: nothing to read yet");
@@ -139,7 +143,7 @@ namespace Ts3Agent
                 // hour by hour to a time when somebody's shift is on with at least 3 hours left, at most a week
                 for (int h = 0; FoppoWorker(true) == null; h++)
                 {
-                    if (h >= 168) throw new McpException("setup: nobody in town with a job at a building and a shift to go to");
+                    if (h >= 168) throw new McpException("setup: nobody in town with a job at a building and a shift to go to" + FoppoWhyNone());
                     SimClock.AddOneHour();
                 }
                 return;
@@ -168,7 +172,7 @@ namespace Ts3Agent
                     if (sFoppoGiver.Household != null) sFoppoGiver.Household.Remove(sFoppoGiver);
                     sFoppoGiver.Dispose(true, false, true);
                 }
-                sFoppoGiver = null;
+                sFoppoGiver = null; sFoppoOld = null;
             }
             sFoppoSet[part] = false; sFoppoBase = null; sFoppoLine = null;
         }
@@ -246,6 +250,28 @@ namespace Ts3Agent
 
         // ---- oppworkmoved ---------------------------------------------------------------------------------------------------------
 
+        // Which of the conditions leaves nobody: the shift is not asked here, it is the last one.
+        static string FoppoWhyNone()
+        {
+            int people = 0, jobs = 0, asked = 0, waits = 0, going = 0;
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.CareerManager == null || s.OpportunityManager == null) continue;
+                people++;
+                Career k = s.CareerManager.Occupation as Career;
+                if (k == null || k.CurLevel == null || k.CareerLoc == null || k.CareerLoc.Owner == null || k is ProSports) continue;
+                jobs++;
+                if (sFoppoSim[1] == 0 || s.SimDescription.SimDescriptionId == sFoppoSim[1]) asked++;
+                if (FoppoWaits(s) != null) waits++;
+                if (k.IsAtWork || k.SpecialWorkDay) going++;
+            }
+            int any = 0;
+            foreach (Opportunity o in FoppoStatics())
+                if (o != null && o.SharedData != null && FoppoEnds(o)) any++;
+            return " (in town " + people + ", with such a job " + jobs + ", the Sim of the first arm or free to choose " + asked + ", with an opportunity to go to work " + waits + ", at work or on a special day " + going
+                + "; opportunities of that kind in the game " + any + ")";
+        }
+
         static Career FoppoWorker(bool shiftNow)
         {
             foreach (Sim s in LotManager.Actors)
@@ -262,33 +288,35 @@ namespace Ts3Agent
             return null;
         }
 
-        // An opportunity with "went to work" as one of its steps, not as the one that ends and pays it.
+        static bool FoppoEnds(Opportunity o) { return o.CompletionEvent != null && o.CompletionEvent.mEventId == EventTypeId.kWentToWork; }
+
+        // An opportunity that ends with "went to work": EA has it as the last step only, never as one before. Without other steps.
         static Opportunity FoppoWaits(Sim s)
         {
             foreach (Opportunity o in FoppoStatics())
             {
                 if (!FoppoPlain(s, o) || (sFoppoName[1] != OpportunityNames.Undefined && o.Guid != sFoppoName[1])) continue;
-                foreach (object e in o.EventList)
-                    if (((Opportunity.OpportunitySharedData.EventInfo)e).mEventId == EventTypeId.kWentToWork && ((Opportunity.OpportunitySharedData.EventInfo)e).mTargetType != Opportunity.OpportunitySharedData.TargetType.IgnoreTarget) return o;
+                if (FoppoEnds(o) && o.CompletionEvent.mTargetType != Opportunity.OpportunitySharedData.TargetType.IgnoreTarget && !o.EventList.GetEnumerator().MoveNext()) return o;
             }
             return null;
         }
 
         static EventListener FoppoEar(Opportunity o)
         {
-            foreach (object l in o.GetEventListeners())
-            {
-                EventListener e = l as EventListener;
-                if (e != null && e.EventId == EventTypeId.kWentToWork) return e;
-            }
+            EventListener e = o.CompletionListener;
+            if (e != null && e.EventId == EventTypeId.kWentToWork) return e;
             throw new McpException("setup: no listener for went to work");
         }
 
-        static float FoppoHeard(EventListener l)
+        // EA's listener stays with EA's filter, but what it hears is only counted: nothing is completed or paid.
+        static void FoppoDeafen(EventListener l)
         {
-            if (l is CountListener) return ((CountListener)l).Count;
-            if (l is TotaledListener) return ((TotaledListener)l).CurrentTotal;
-            return l.IsCompleted ? 1f : 0f;
+            FieldInfo f = null;
+            for (Type t = l.GetType(); f == null && t != null; t = t.BaseType) f = t.GetField("mProcessEvent", kFoppoAll | BindingFlags.DeclaredOnly);
+            if (f == null) throw new McpException("setup: the " + l.GetType().Name + " has no call to replace");
+            sFoppoHeard = 0;
+            ProcessEventDelegate count = delegate (Event e) { sFoppoHeard++; return ListenerAction.Keep; };
+            f.SetValue(l, count);
         }
 
         // Accepted while the career is at another building; the career is put back at once, which is the move.
@@ -320,7 +348,7 @@ namespace Ts3Agent
             Career k = FoppoWorker(true);
             if (k == null) throw new McpException("setup: the test Sim has no shift to go to now");
             Sim s = k.OwnerDescription.CreatedSim;
-            FoppoAcceptElsewhere(k);
+            FoppoDeafen(FoppoEar(FoppoAcceptElsewhere(k)));
             s.InteractionQueue.CancelAllInteractions();
             World.FindGoodLocationParams at = new World.FindGoodLocationParams(k.CareerLoc.Owner.Position);
             GlobalFunctions.PlaceAtGoodLocation(s, at, false);  // saves the way there; no room: he goes from where he is
@@ -336,8 +364,8 @@ namespace Ts3Agent
             if (!k.IsAtWork) throw new McpException("not yet: the shift has not begun");
             Opportunity o = s.OpportunityManager.GetOpportunity(sFoppoName[1]);
             if (o == null) throw new McpException("setup: the opportunity is gone");
-            float n = FoppoHeard(FoppoEar(o));
-            sFoppoBad = n <= 0f;
+            int n = sFoppoHeard;
+            sFoppoBad = n == 0;
             sFoppoLine = o.Guid + " accepted at another building, then a real shift began at the " + k.CareerLoc.Owner.GetType().Name + ": went to work counted " + n;
         }
 
@@ -367,9 +395,18 @@ namespace Ts3Agent
             if (sFoppoGiver.Instantiate(host.Position) == null) throw new McpException("setup: the giver was not instantiated");
         }
 
+        // A step of its own: right after Destroy the body still says that it is there.
+        static void FoppoGiverAway()
+        {
+            sFoppoOld = sFoppoGiver == null ? null : sFoppoGiver.CreatedSim;
+            if (sFoppoOld == null) throw new McpException("setup: the giver has no body");
+            sFoppoOldAt = sFoppoOld.Position;
+            sFoppoOld.Destroy();
+        }
+
         static void FoppoGiverAnew()
         {
-            Sim me = FoppoWho(sFoppoSim[2]), old = sFoppoGiver == null ? null : sFoppoGiver.CreatedSim;
+            Sim me = FoppoWho(sFoppoSim[2]), old = sFoppoOld;
             if (me == null || old == null) throw new McpException("setup: the test Sim or the giver is gone");
             Opportunity o = null;
             foreach (Opportunity x in FoppoStatics())
@@ -381,10 +418,9 @@ namespace Ts3Agent
                 break;
             }
             if (o == null) throw new McpException("setup: no opportunity that is delivered to a Sim");
-            Vector3 at = old.Position;
-            old.Destroy();
-            Sim anew = sFoppoGiver.Instantiate(at);
-            if (anew == null || object.ReferenceEquals(anew, old) || !old.HasBeenDestroyed) throw new McpException("setup: the giver was not made anew");
+            if (!old.HasBeenDestroyed) throw new McpException("setup: the giver's old body is still there");
+            Sim anew = sFoppoGiver.Instantiate(sFoppoOldAt);
+            if (anew == null || object.ReferenceEquals(anew, old)) throw new McpException("setup: the giver was not made anew (new body " + (anew != null) + ")");
             o.TargetObject = old; o.SourceObject = old;  // what the step before hands on
             sFoppoName[2] = o.Guid;
             FoppoAccept(me, o);
@@ -401,7 +437,7 @@ namespace Ts3Agent
 
         static string FoppoLoaded(int part)
         {
-            sFoppoBase = null; sFoppoLine = null; sFoppoGiver = null; sFoppoWork = null;
+            sFoppoBase = null; sFoppoLine = null; sFoppoGiver = null; sFoppoOld = null; sFoppoWork = null;
             string head = kFoppoSwitch[part] + " afterload (switch " + (ModOn(kFoppoSwitch[part]) == true ? "on" : "off") + "): ";
             Sim s = FoppoWho(sFoppoSim[part]);
             Opportunity o = s == null || s.OpportunityManager == null ? null : s.OpportunityManager.GetOpportunity(sFoppoName[part]);
