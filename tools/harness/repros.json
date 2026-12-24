@@ -270683,8 +270683,8 @@
     "bug": "at the arcade tables a win shows the lose picture and a loss the win picture (docs/12321)",
     "fix": "ts3fixes ArcadeEffectsFix.cs: arcadefx (default on, EA bug fix), docs/12321",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a Sim plays to the end at a table made for the test, the result is forced to a win, then to a loss; the picture the table starts is read. Our own numbers: win chance forced, EA's shortest game (20 min) for every skill. Needs one of Showtime, University Life, Into the Future. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 116906 up, fixed 116907 = 0). on: 'verdict: FIXED' (fixed 116907 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116908 = 0.",
+    "note": "Forced repro: SIMULATED: nobody walks, sits or plays; a Sim is entered in the list of players of a table made for the test and EA's own step for the result is called, for a win and then for a loss; the picture the table starts is read. Needs one of Showtime, University Life, Into the Future. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "switch off gives 'verdict: BROKEN' (would 116906 up, fixed 116907 = 0). switch on gives 'verdict: FIXED' (fixed 116907 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116908 = 0.",
     "switches": [
       "arcadefx"
     ],
@@ -271187,8 +271187,8 @@
     "bug": "at the arcade tables the result of the Sim in the second seat shows on the first seat's side (docs/12321)",
     "fix": "ts3fixes ArcadeEffectsFix.cs: arcadeseat (default on, EA bug fix), docs/12321",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a Sim plays to the end from the second seat of a table made for the test (the only chair is there); the side of the picture is read. Our own numbers: win chance forced, EA's shortest game (20 min) for every skill. Needs one of Showtime, University Life, Into the Future. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 116918 up, fixed 116919 = 0). on: 'verdict: FIXED' (fixed 116919 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116920 = 0.",
+    "note": "Forced repro: SIMULATED: nobody walks, sits or plays; a Sim is entered in the table's list of players for the second chair and EA's own step for the result is called; the side of the picture is read. Needs one of Showtime, University Life, Into the Future. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "switch off gives 'verdict: BROKEN' (would 116918 up, fixed 116919 = 0). switch on gives 'verdict: FIXED' (fixed 116919 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116920 = 0.",
     "switches": [
       "arcadeseat"
     ],
@@ -271575,8 +271575,8 @@
     "bug": "with exactly the price in the household funds the refill of the gumball machine is offered, but the Sim walks there and nothing happens (docs/12321)",
     "fix": "ts3fixes ArcadeEffectsFix.cs: gumballexact (default on, EA bug fix), docs/12321",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a Sim refills an empty gumball machine with exactly the price in the funds; funds and gumballs are read. The machine is a Store object that is not installed on the test machine: EA's class runs on the body of an arcade machine, with another order's tuning if its own is missing. Needs Late Night. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 116909 up, fixed 116910 = 0). on: 'verdict: FIXED' (fixed 116910 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116911 = 0.",
+    "note": "Forced repro: a Sim refills an empty gumball machine with exactly the price in the funds; the money paid is read (EA's test lets the order through or not); the gumballs come with the Store object's animation and are only shown. The machine is a Store object that is not installed on the test machine: EA's class runs on the body of an arcade machine, with another order's tuning if its own is missing. Needs Late Night. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "switch off gives 'verdict: BROKEN' (would 116909 up, fixed 116910 = 0). switch on gives 'verdict: FIXED' (fixed 116910 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116911 = 0.",
     "switches": [
       "gumballexact"
     ],
@@ -271964,7 +271964,7 @@
     "fix": "ts3fixes ArcadeEffectsFix.cs: mummybearname (default on, EA bug fix), docs/12321",
     "save": "Baseline-BP-Spring",
     "note": "Forced repro: a Sim turns one mummitomium and seven iron bars into something else; the name of the bear is read. Our own numbers for the test: the hours in which EA makes bears lie around the present hour, no waiting time, the count of bears starts at 0. Needs World Adventures. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 116912 up, fixed 116913 = 0). on: 'verdict: FIXED' (fixed 116913 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116914 = 0.",
+    "expect": "switch off gives 'verdict: BROKEN' (would 116912 up, fixed 116913 = 0). switch on gives 'verdict: FIXED' (fixed 116913 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116914 = 0.",
     "switches": [
       "mummybearname"
     ],
@@ -272352,7 +272352,7 @@
     "fix": "ts3fixes ArcadeEffectsFix.cs: nanitescreen (default on, EA bug fix), docs/12321",
     "save": "Baseline-BP-Spring",
     "note": "Forced repro: a Sim makes nanites at a station made for the test and gets the exit reason of an outside cancel; the counters are read (the game has no way to read the screen). Not covered: making a trait chip and changing a bot (same cause, same step). Needs Into the Future. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 116915 up, fixed 116916 = 0). on: 'verdict: FIXED' (fixed 116916 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116917 = 0.",
+    "expect": "switch off gives 'verdict: BROKEN' (would 116915 up, fixed 116916 = 0). switch on gives 'verdict: FIXED' (fixed 116916 up). control: 'verdict: CONTROL' in both arms, no counter moves. errors 116917 = 0.",
     "switches": [
       "nanitescreen"
     ],

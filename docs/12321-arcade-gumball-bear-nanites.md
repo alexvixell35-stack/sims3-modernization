@@ -1,6 +1,6 @@
 # 12321: arcade table results, gumball refill with exactly the price, the mummy teddy bear's name, the bot station's screen
 
-**Status:** built 2026-12-23 from code, NOT RUN in game. Source `mods/ts3fixes/src/ArcadeEffectsFix.cs`, checks `ArcadeEffectsFixChecks.cs`
+**Status:** built 2026-12-23 from code. First game run 2026-12-24 (r34-big01), old tests: `mummybearname` off showed the bug (the bear has no name), `gumballexact` off showed it (paid 0 with exactly the price, paid the price with one more); no switch-on arm has run. Source `mods/ts3fixes/src/ArcadeEffectsFix.cs`, checks `ArcadeEffectsFixChecks.cs`
 (`<switch> check`, `<switch> result`), repro steps `mods/ts3agent/src/plugin/Handlers/ForceArcadeEffectsHandlers.cs`. No tuning value changes.
 Counters are would / fixed / errors. All hooks are always installed (`Fixes.Apply`) and read the switch per call. "would" counts with the switch
 on and off, "fixed" only with it on.
@@ -64,17 +64,18 @@ Slots 116906-116935 are reserved for this doc (`kCounterSlots` 116936). Used: 11
 
 Repros `arcadefx-force`, `arcadeseat-force`, `gumballexact-force`, `mummybearname-force`, `nanitescreen-force`; queues `force-<switch>-1223` (one job each, `force-<switch>`); agent steps `<switch>_force`. Each runs the switch off (BROKEN plus CONTROL), then on (FIXED plus CONTROL), then the counter line; `arcadefx` has a win and a loss. Result lines end in `verdict: BROKEN|FIXED|CONTROL|VOID`, errors 0. VOID means the scene did not come about and says nothing about the fix. A line with "setup:" is no verdict.
 
+- arcadefx and arcadeseat are SIMULATED (from 2026-12-24): nobody walks, sits or plays. A Sim is entered in the table's list of players and EA's own step for the result (`PlayWinLoseFX`) is called; in the first run a Sim ordered to play in the second seat brought no result picture in 4 sim-hours.
 - arcadefx: `force win`: off shows the lose picture, on the win picture on the first side.
 - arcadeseat: `force second`: off the first side, on the second side.
-- gumballexact: `force exact`: refill at 100 with 100 in the funds; off paid 0 and 0 gumballs, on paid 100 and 30 gumballs.
+- gumballexact: `force exact`: refill at 100 with 100 in the funds; off paid 0, on paid 100; control with 101 pays 100 in both arms. The gumballs are only shown: EA fills them in by events of the Store object's animation, and on the body of the arcade machine they stayed at 0 after a paid refill.
 - mummybearname: `force bear`: the bear's name is read; off no mummy name, on the first mummy name.
 - nanitescreen: `force cancel`: the nanite order gets the exit reason of an outside cancel; off BROKEN (would 1, fixed 0), on the station is free again and fixed 1.
 - Log: `ts3fixes: <switch> result (switch off): would N=[1-9], fixed N=0, errors N=0` and `(switch on): would [1-9], fixed [1-9], errors 0`.
 
 ## Limits
 
-- Not tested in game. Nothing of this has run. How the effects look was not checked.
-- gumballexact: the gumball machine is Store content that is not installed on the build machine. The test runs EA's order on the body of an arcade machine and borrows a tuning, so it shows EA's order on another machine's body, not a real machine. A script error or VOID there first speaks against the test, not the fix.
+- The changed tests have not run in game. How the effects look was not checked.
+- gumballexact: the gumball machine is Store content that is not installed on the build machine. The test runs EA's order on the body of an arcade machine and borrows a tuning, so it shows EA's order on another machine's body, not a real machine; that the machine is full again afterwards is not shown. A script error or VOID there first speaks against the test, not the fix.
 - nanitescreen: BROKEN and FIXED rest on our own counters, nothing independent. The trait chip and change-bot orders are hooked but not tested.
 - The arcade tests swap EA's effect constructor for a recording one while they run; undo puts it back.
 - Reset: the early-end hooks rely on a reset arriving as an exception in the order, as `picniccamera` does. A save made in the middle of our own refill run holds a frame of our copy; how saved stacks treat that was not looked at.

@@ -153,7 +153,7 @@ namespace Ts3Agent
                 Sim before = Sim.ActiveActor;
                 Util.SelectGuard(s, a);
                 if (before != s && !PlumbBob.SelectActor(s)) continue;
-                s.InteractionQueue.CancelAllInteractions();
+                TstgHold(s, false);
                 sArxfSelected = before;
                 sArxfSim = s;
                 sArxfFunds = s.Household.FamilyFunds;
@@ -168,7 +168,7 @@ namespace Ts3Agent
             GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(instance, kArxfObjd, group), script, null) as GameObject;
             if (o == null || o is FailureObject) { if (o != null) o.Destroy(); return null; }
             sArxfMade.Add(o);
-            if (place && !GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(sArxfSim.Position), false)) throw new McpException("setup: no room for " + o.GetType().Name);
+            if (place && !GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(sArxfSim.Position), false)) TstgPlace(o, sArxfSim.LotHome);
             return o;
         }
 
@@ -220,31 +220,37 @@ namespace Ts3Agent
         {
             sArxfTable = (ArxfMake(0x98DB46, 0x88000000, null, true) ?? ArxfMake(0x98D13E, 0x58000000, null, true) ?? ArxfMake(0x98DEC7, 0xA0000000, null, true)) as CocktailTableArcadeMachine;
             if (sArxfTable == null) throw new McpException("setup: no arcade table made (Showtime, University Life and Into the Future missing?)");
-            GameObject chair = ArxfMake(0x364, 0, null, false);
-            if (chair == null || !chair.ParentToSlot(sArxfTable, sArxfPart == 1 && sArxfCase == "second" ? Slot.ContainmentSlot_1 : Slot.ContainmentSlot_0)) throw new McpException("setup: no chair at the table");
-            int chance = sArxfCase == "lose" ? -1000 : 1000;
-            ArxfSet(typeof(CocktailTableArcadeMachine), "kChanceWin", new int[] { chance, chance });
-            ArxfSet(typeof(CocktailTableArcadeMachine), "kGameLength", new float[] { 20f, 20f });  // EA's shortest game, for every skill
-            sArxfSim.Household.SetFamilyFunds(5000);
-            sArxfSim.Motives.SetValue(CommodityKind.Fun, 0f);  // full fun would end the game early
             ArxfSet(typeof(Sims3.SimIFace.VisualEffect), "sCtorInfo", typeof(ArxfEffect).GetConstructor(new Type[] { typeof(string) }));
         }
 
+        delegate void ArxfScreen(CocktailTableArcadeMachine.ScreenState state, Slot side);
+
+        // SIMULATED: nobody walks, sits or plays. The Sim is entered in the table's own list of players as EA's AddPlayer does it for a Sim
+        // in that chair; then the order's own step for the result is called (control of arcadefx: the table's step for a running game).
         static void ArxfPlay(int run, int part)
         {
             string win = sArxfTable.WinScreenFXName, lose = sArxfTable.LoseScreenFXName, play = sArxfTable.PlayScreenFXName, name = null;
             Slot slot = Slot.None;
             bool early = part == 0 && sArxfCase == "control";
-            ArxfGive(ArxfDefinition(typeof(CocktailTableArcadeMachine), "PlayGame"), sArxfTable);
-            ArxfUntil(run, 4f, early ? "the picture of the running game" : "the picture of the result", delegate
+            Type table = typeof(CocktailTableArcadeMachine);
+            object player = ((Array)ArxfField(table, "mPlayers").GetValue(sArxfTable)).GetValue(0);
+            ArxfField(player.GetType(), "Player").SetValue(player, sArxfSim);
+            ArxfField(player.GetType(), "ChairSlot").SetValue(player, part == 1 && sArxfCase == "second" ? Slot.ContainmentSlot_1 : Slot.ContainmentSlot_0);
+            sArxfSeen.Clear();
+            if (early)
+                ((ArxfScreen)Delegate.CreateDelegate(typeof(ArxfScreen), sArxfTable, table.GetMethod("SetScreenState", kArxfAll)))(CocktailTableArcadeMachine.ScreenState.Playing, Slot.FXJoint_0);  // bind-ok: concrete method of a concrete class
+            else
             {
-                foreach (KeyValuePair<string, Slot> p in sArxfSeen)
-                    if (early ? p.Key == play : p.Key == win || p.Key == lose) { name = p.Key; slot = p.Value; return true; }
-                return false;
-            });
-            Simulator.Sleep(0u);  // the counter is raised after the picture
+                InteractionInstance i = ArxfDefinition(table, "PlayGame").CreateInstance(sArxfTable, sArxfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (i == null) throw new ArxfVoid("no order made for the arcade table");
+                ArxfField(i.GetType(), "mWonGame").SetValue(i, sArxfCase != "lose");
+                ((SacsEventHandler)Delegate.CreateDelegate(typeof(SacsEventHandler), i, i.GetType().GetMethod("PlayWinLoseFX", kArxfAll)))(null, null);  // bind-ok: concrete method of a concrete class
+            }
+            foreach (KeyValuePair<string, Slot> p in sArxfSeen)
+                if (early ? p.Key == play : p.Key == win || p.Key == lose) { name = p.Key; slot = p.Value; break; }
+            if (name == null) throw new ArxfVoid("EA's step started no picture at the table (" + sArxfSeen.Count + " effects seen)");
             string what = name == win ? "win" : name == lose ? "lose" : "game";
-            sArxfWhat = (early ? "the game runs" : "the game is " + (sArxfCase == "lose" ? "lost" : "won") + " in the " + (sArxfPart == 1 && sArxfCase == "second" ? "second" : "first") + " seat")
+            sArxfWhat = "SIMULATED, EA's own step called: " + (early ? "the game runs" : "the game is " + (sArxfCase == "lose" ? "lost" : "won") + " in the " + (sArxfPart == 1 && sArxfCase == "second" ? "second" : "first") + " seat")
                 + ": the table shows the " + what + " picture on the " + (slot == Slot.FXJoint_1 ? "second" : slot == Slot.FXJoint_0 ? "first" : "wrong") + " side";
             if (part == 0)
             {
@@ -278,8 +284,9 @@ namespace Ts3Agent
             ArxfEnded(run, 3f, ArxfGive(ArxfDefinition(typeof(GumballMachine), "RefillMachine"), m));
             Simulator.Sleep(0u);
             int paid = funds - sArxfSim.FamilyFunds, balls = (int)left.GetValue(m);
-            sArxfWhat = "refill at " + price + " with " + funds + " in the funds: paid " + paid + ", gumballs " + balls;
-            sArxfGood = paid == price && balls > 0;
+            // The gumballs come with events of the Store object's animation, which this body doesn't play: only shown. Paying is EA's yes or no.
+            sArxfWhat = "refill at " + price + " with " + funds + " in the funds: paid " + paid + ", gumballs " + balls + " (they need the Store object's animation)";
+            sArxfGood = paid == price;
             sArxfBug = paid == 0 && balls == 0;
         }
 
@@ -333,6 +340,7 @@ namespace Ts3Agent
             if (s == null) throw new McpException("setup: the Sim does not take the bot building skill");
             if (s.SkillLevel < 1) s.ForceSkillLevelUp(1);
             sArxfSim.Household.SetFamilyFunds(5000);
+            TstgBeside(sArxfSim, sArxfMade[0], 8f);
         }
 
         static void ArxfNanite(int run)
@@ -370,6 +378,7 @@ namespace Ts3Agent
                 if (s.Household != null && s.Household.FamilyFunds != sArxfFunds) s.Household.SetFamilyFunds(sArxfFunds);
                 if (sArxfSkill) s.SkillManager.RemoveElement(SkillNames.BotBuilding);
             }
+            TstgBack();
             for (int i = sArxfMade.Count - 1; i >= 0; i--) if (sArxfMade[i] != null && !sArxfMade[i].HasBeenDestroyed) sArxfMade[i].Destroy();
             if (sArxfSelected != null && !sArxfSelected.HasBeenDestroyed && sArxfSelected != Sim.ActiveActor && sArxfSelected.Household == Household.ActiveHousehold) { Util.SelectGuard(sArxfSelected, a); PlumbBob.SelectActor(sArxfSelected); }
             sArxfMade.Clear(); sArxfHad.Clear(); sArxfSeen.Clear();
