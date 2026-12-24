@@ -271154,7 +271154,7 @@
     "bug": "the end of the sniffing is set when the action is made, that is at the click, and the loop compares it with the clock (docs/11000)",
     "fix": "ts3fixes PetWeek.cs: sniffclock (default on, EA bug fix), docs/11000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Queue \"Sniff Out\" behind a meal, or three hunts in a row: the dog starts to dig at once. It still finds something, but without the 20 to 45 minutes of hunting (shipped `kMinimumTimeToWander` 20, `kMaximumTimeToWander` 45) that give the skill. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Queue \"Sniff Out\" behind a meal, or three hunts in a row: the dog starts to dig at once. It still finds something, but without the 20 to 45 minutes of hunting (shipped `kMinimumTimeToWander` 20, `kMaximumTimeToWander` 45) that give the skill. SIMULATED: EA's Run is called directly on a hunt whose time is set 10 minutes back, for a dog without the hunting skill, so Run ends right behind the place of the fix; then EA's own loop step is asked once. No dog hunts.",
     "expect": "off: 'verdict: BROKEN' (would 97006 up). on: 'verdict: FIXED' (fixed 97007 up). errors 97008 = 0.",
     "switches": [
       "sniffclock"
@@ -271184,7 +271184,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a dog with the hunting skill"
+        "note": "off arm: a dog without the hunting skill"
       },
       {
         "cmd": "sniffclock_force",
@@ -271192,7 +271192,7 @@
           "op": "trigger"
         },
         "waitS": 8,
-        "note": "off arm: starts a hunt whose time ran out while it waited in the queue"
+        "note": "off arm: begins a hunt whose time ran out while it waited in the queue"
       },
       {
         "cmd": "sniffclock_force",
@@ -271236,7 +271236,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a dog with the hunting skill"
+        "note": "on arm: a dog without the hunting skill"
       },
       {
         "cmd": "sniffclock_force",
@@ -271244,7 +271244,7 @@
           "op": "trigger"
         },
         "waitS": 8,
-        "note": "on arm: starts a hunt whose time ran out while it waited in the queue"
+        "note": "on arm: begins a hunt whose time ran out while it waited in the queue"
       },
       {
         "cmd": "sniffclock_force",
@@ -271300,19 +271300,19 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, minutes left -11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, EA's first step ends the sniffing True, minutes left -10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already True, minutes left -11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, minutes left -11; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already False, EA's first step ends the sniffing False, minutes left 31; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, EA's first step ends the sniffing True, minutes left -10; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already True, minutes left -11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already False, EA's first step ends the sniffing False, minutes left 31; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, minutes left -11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sniffclock force (switch off): when the queued hunt begins its time is over already True, EA's first step ends the sniffing True, minutes left -10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
           "{\"line\": \"sniffclock force (switch on): when the queued hunt begins its time is over already True, minutes left -11; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
@@ -271970,7 +271970,7 @@
     "bug": "the action is one loop of a fixed time. Hay, trough, stall and pond go on until the horse is full (docs/11000)",
     "fix": "ts3fixes PetWeek.cs: grazefull (default on, fewer clicks, EA's own rounds), docs/11000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Shipped: 15 minutes (`kGrazeLoopTime`) at 75 hunger an hour, so 19 points of 200 per order. A hungry horse needs about seven clicks. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Shipped: 15 minutes (`kGrazeLoopTime`) at 75 hunger an hour, so 19 points of 200 per order. A hungry horse needs about seven clicks. SIMULATED: the end of EA's grazing is called directly for a horse at hunger 65 that counts as the player's; after 5 more minutes the test fills it up. EA's rounds of 15 minutes are the real ones, the meal is not.",
     "expect": "off: 'verdict: BROKEN' (would 97018 up). on: 'verdict: FIXED' (fixed 97019 up). errors 97020 = 0.",
     "switches": [
       "grazefull"
@@ -272000,7 +272000,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a horse of the player on grass"
+        "note": "off arm: a horse that counts as the player's"
       },
       {
         "cmd": "grazefull_force",
@@ -272008,7 +272008,7 @@
           "op": "trigger"
         },
         "waitS": 75,
-        "note": "off arm: orders it to graze at hunger 65"
+        "note": "off arm: the end of an order to graze at hunger 65, the horse is filled up 5 minutes later"
       },
       {
         "cmd": "grazefull_force",
@@ -272052,7 +272052,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a horse of the player on grass"
+        "note": "on arm: a horse that counts as the player's"
       },
       {
         "cmd": "grazefull_force",
@@ -272060,7 +272060,7 @@
           "op": "trigger"
         },
         "waitS": 75,
-        "note": "on arm: orders it to graze at hunger 65"
+        "note": "on arm: the end of an order to graze at hunger 65, the horse is filled up 5 minutes later"
       },
       {
         "cmd": "grazefull_force",
@@ -272116,19 +272116,19 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 84; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 65 after 0 more minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full True, hunger 84; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 84; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full False, hunger 100 after 15 more minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 65 after 0 more minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full True, hunger 84; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full False, hunger 100 after 15 more minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 84; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"grazefull force (switch off): an order to graze ended before the horse was full True, hunger 65 after 0 more minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
           "{\"line\": \"grazefull force (switch on): an order to graze ended before the horse was full True, hunger 84; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },

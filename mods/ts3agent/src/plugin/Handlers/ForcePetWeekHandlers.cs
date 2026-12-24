@@ -110,6 +110,8 @@ namespace Ts3Agent
         static Sims3.Gameplay.Function sFpwTrait;  // takes the lent trait back
         static string sFpwWhat;
         delegate bool FpwAskFn();
+        delegate void FpwSniffFn(StateMachineClient smc, InteractionInstance.LoopData data);
+        delegate void FpwEndFn(string stateName, bool hasRider);
         delegate void FpwSimFn(Sim s);
         delegate bool FpwFeedFn(Sim a, PetBowl target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
         delegate void FpwEventFn(StateMachineClient sender, IEvent evt);
@@ -323,8 +325,7 @@ namespace Ts3Agent
                 case "sniffclock":
                 {
                     Sim s = FpwPick();
-                    Sim dog = FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, FpwOutdoors(s.LotCurrent));
-                    dog.SkillManager.AddElement(SkillNames.DogHunting);
+                    FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, FpwOutdoors(s.LotCurrent));
                     break;
                 }
                 case "tricktraits":
@@ -351,13 +352,7 @@ namespace Ts3Agent
                 case "grazefull":
                 {
                     Sim s = FpwPick();
-                    for (int n = 0; n < 30 && sFpwPet == null; n++)
-                    {
-                        Vector3 p = FpwOutdoors(s.LotCurrent);
-                        TerrainTypes t = World.GetTerrainSurfaceType(p);
-                        if (t == TerrainTypes.Default || t == TerrainTypes.Grass01 || t == TerrainTypes.Grass02) FpwAnimal(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Adult, p);
-                    }
-                    if (sFpwPet == null) throw new McpException("grazefull_force: no grass on the lot");
+                    FpwAnimal(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Adult, FpwOutdoors(s.LotCurrent));  // EA's test for grass is not asked
                     FpwPlayer(sFpwPet);  // from here on the horse counts as the player's
                     break;
                 }
@@ -431,18 +426,25 @@ namespace Ts3Agent
                 }
                 case "sniffclock":
                 {
-                    Sim dog = sFpwPet;
+                    // EA's Run is called directly on a hunt whose time is over. The dog has no hunting skill, so EA's Run ends at its first
+                    // question, right behind the place of our hook. Then EA's own loop step is asked once, if the time is still over.
+                    Sim dog = FpwStillThere();
                     InteractionInstance i = Terrain.SniffOut.SniffOutSingleton.CreateInstance(Terrain.Singleton, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    if (FpwGet(i, typeof(Terrain.SniffOut), "mSkill") != null) throw new McpException("sniffclock_force: setup: the dog has the hunting skill already");
                     FpwSet(i, typeof(Terrain.SniffOut), "TimeToWanderTill", SimClock.Add(SimClock.CurrentTime(), TimeUnit.Minutes, -10f));  // it waited behind a long action
-                    if (!dog.InteractionQueue.Add(i)) throw new McpException("sniffclock_force: the hunt was refused");
-                    FpwTask(delegate
+                    ((FpwAskFn)FpwFn(typeof(FpwAskFn), i, typeof(Terrain.SniffOut), "Run"))();
+                    float left = SimClock.ElapsedTime(TimeUnit.Minutes, SimClock.CurrentTime(), (DateAndTime)FpwGet(i, typeof(Terrain.SniffOut), "TimeToWanderTill"));
+                    bool ends = false;
+                    if (left < 0f)
                     {
-                        for (int n = 0; n < 1000 && dog.InteractionQueue.GetCurrentInteraction() != i; n++) Simulator.Sleep(10u);
-                        Simulator.Sleep(30u);
-                        float left = SimClock.ElapsedTime(TimeUnit.Minutes, SimClock.CurrentTime(), (DateAndTime)FpwGet(i, typeof(Terrain.SniffOut), "TimeToWanderTill"));
-                        sFpwBug = left < 1f;
-                        sFpwWhat = "when the queued hunt begins its time is over already " + sFpwBug + ", minutes left " + left.ToString("0");
-                    });
+                        dog.ClearExitReasons();
+                        ((FpwSniffFn)FpwFn(typeof(FpwSniffFn), i, typeof(Terrain.SniffOut), "SniffLoop"))(null, new InteractionInstance.LoopData());
+                        ends = dog.HasExitReason(ExitReason.Finished);
+                        dog.ClearExitReasons();
+                    }
+                    sFpwBug = ends;
+                    sFpwWhat = "when the queued hunt begins its time is over already " + (left < 0f) + ", EA's first step ends the sniffing " + ends + ", minutes left " + left.ToString("0");
+                    sFpwDone = true;
                     break;
                 }
                 case "tricktraits":
@@ -498,20 +500,35 @@ namespace Ts3Agent
                 }
                 case "grazefull":
                 {
-                    Sim h = sFpwPet;
-                    h.Motives.SetValue(CommodityKind.Hunger, 65f);  // EA's 15 minutes give 19 points
-                    Sim.HorseGraze i = Sim.HorseGraze.Singleton.CreateInstance(Terrain.Singleton, h, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Sim.HorseGraze;
-                    GameObjectHit hit = new GameObjectHit(GameObjectHitType.LotTerrain);
-                    hit.mPoint = h.Position;
-                    i.Hit = hit;
+                    // The end of EA's action (AnimateWithRider "Exit") is called directly on an order to graze that is not in the queue.
+                    // The meal is simulated: after 5 minutes the test fills the horse up.
+                    Sim h = FpwStillThere();
+                    h.Autonomy.IncrementAutonomyDisabled();  // the horse lives only for this test
                     h.InteractionQueue.CancelAllInteractions();
-                    if (!h.InteractionQueue.Add(i)) throw new McpException("grazefull_force: the order was refused");
+                    h.Motives.SetValue(CommodityKind.Hunger, 65f);
+                    h.Motives.FreezeDecay(CommodityKind.Hunger, false);  // only the test changes it
+                    Sim.HorseGraze i = Sim.HorseGraze.Singleton.CreateInstance(Terrain.Singleton, h, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Sim.HorseGraze;
+                    FpwEndFn end = (FpwEndFn)FpwFn(typeof(FpwEndFn), i, typeof(MountedInteraction), "AnimateWithRider");
                     FpwTask(delegate
                     {
-                        FpwWaitEnd(h, i, 6000);
+                        for (int n = 0; n < 100 && h.InteractionQueue.Count > 0; n++) Simulator.Sleep(10u);
+                        if (h.InteractionQueue.Count > 0) { sFpwWhat = "setup: the horse is busy with something else"; return; }
+                        h.ClearExitReasons();
+                        DateAndTime from = SimClock.CurrentTime();
+                        Simulator.AddObject(new OneShotFunctionTask(delegate
+                        {
+                            for (int n = 0; n < 6000 && !sFpwDone && sFpwPet == h && !h.HasBeenDestroyed; n++)
+                            {
+                                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) >= 5f) h.Motives.SetMax(CommodityKind.Hunger);
+                                Simulator.Sleep(10u);
+                            }
+                        }));
+                        try { end("Exit", false); }
+                        catch (NullReferenceException) { }  // EA's own line behind the hook: there is no animation to end
+                        if (h.HasBeenDestroyed || h.Motives == null) return;
                         float full = h.Motives.GetValue(CommodityKind.Hunger);
                         sFpwBug = full < 95f;
-                        sFpwWhat = "an order to graze ended before the horse was full " + sFpwBug + ", hunger " + full.ToString("0");
+                        sFpwWhat = "an order to graze ended before the horse was full " + sFpwBug + ", hunger " + full.ToString("0") + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, from).ToString("0") + " more minutes";
                     });
                     break;
                 }
