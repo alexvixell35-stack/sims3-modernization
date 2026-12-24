@@ -271827,7 +271827,7 @@
     "bug": "DigSite.ExcavateSomething gives a find also when the count has reached 0 during the animation of a second Sim (docs/12292)",
     "fix": "ts3fixes OldLeads.cs: digsitelast (default off: the build needs kDigsitelast on), docs/12292",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: World Adventures, two Sims at one dig site. Both end their animation after the last find was taken, and the second gets one more. The switch is OFF by default: the package has to be built with kDigsitelast on, because the hook goes in at load only then. One Sim stands for both diggers; nobody really digs. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: World Adventures, two Sims at one dig site. Both end their animation after the last find was taken, and the second gets one more. The switch is OFF by default: the package has to be built with kDigsitelast on, because the hook goes in at load only then. SIMULATED: EA's find call is made directly, one Sim stands for both diggers, nobody really digs. EA's own count of the finds picked is read, because coins and trash piles never reach the inventory. The off arm showed the bug in game (job r24-on201, 2026-12-24); the on arm has not passed yet.",
     "expect": "off: 'verdict: BROKEN' (would 116305 up). on: 'verdict: FIXED' (fixed 116306 up). errors 116307 = 0.",
     "switches": [
       "digsitelast"
@@ -271977,20 +271977,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: got 2 items from them, and from a third dig 1 (EA's count -1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: EA picked 2 finds in 2 digs, and 1 more for a dig that ended after the last one (EA's count -1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: got 2 items from them, and from a third dig 0 (EA's count 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: got 2 items from them, and from a third dig 1 (EA's count -1); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: EA picked 2 finds in 2 digs, and 0 more for a dig that ended after the last one (EA's count 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: EA picked 2 finds in 2 digs, and 1 more for a dig that ended after the last one (EA's count -1); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: got 2 items from them, and from a third dig 0 (EA's count 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: EA picked 2 finds in 2 digs, and 0 more for a dig that ended after the last one (EA's count 0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: got 2 items from them, and from a third dig 1 (EA's count -1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: got 2 items from them, and from a third dig 0 (EA's count 0); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"digsitelast force (switch off): a dig site with two finds: EA picked 2 finds in 2 digs, and 1 more for a dig that ended after the last one (EA's count -1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"digsitelast force (switch on): a dig site with two finds: EA picked 2 finds in 2 digs, and 0 more for a dig that ended after the last one (EA's count 0); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"digsitelast\":false": {

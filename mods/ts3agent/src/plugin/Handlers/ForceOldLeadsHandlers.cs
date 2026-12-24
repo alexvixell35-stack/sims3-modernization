@@ -18,6 +18,7 @@ using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Entertainment;
 using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Objects.Pets;
 using Sims3.Gameplay.Objects.Spawners;
 using Sims3.Gameplay.Skills;
@@ -35,7 +36,7 @@ namespace Ts3Agent
     // repairsmoke: the active Sim really repairs a broken karaoke machine and is stopped; the smoke is read. The dance sphere: EA's own stop call.
     // nectarshock: the active Sim really repairs a broken nectar maker and is stopped; the shock is seen when its animation state is entered.
     // chewcancel: a pet of the kind EA lets chew (read from the order's own tuning) really chews a toy and is stopped, swallowing set to 100 %; the toy is there or gone.
-    // digsitelast: one find left, two Sims' finds end one after the other; what the active Sim got is counted in the inventory.
+    // digsitelast: one find left, two Sims' finds end one after the other; EA's own count of the finds picked is read.
     // raccoonwish: a raccoon really chases the active Sim, who has the wish.
     public static partial class Handlers
     {
@@ -453,8 +454,6 @@ namespace Ts3Agent
 
         // ---- digsitelast --------------------------------------------------------------------------------------------------------
 
-        static int FoldsItems(Sim s) { return s.Inventory.FindAll<IGameObject>(false).Count; }
-
         static void FoldsDig()
         {
             DigSiteData data = null;
@@ -471,21 +470,33 @@ namespace Ts3Agent
             sFoldsMade.Add(site);
             List<IGameObject> had = new List<IGameObject>(sFoldsSim.Inventory.FindAll<IGameObject>(false));
             InteractionInstance mine = FoldsMake(typeof(DigSite), "Excavate", site, sFoldsSim);
-            // control and the rightful last find: both of the two finds arrive
-            int n0 = FoldsItems(sFoldsSim);
-            site.ExcavateSomething(mine);
-            int n1 = FoldsItems(sFoldsSim);
-            site.ExcavateSomething(mine);
-            int n2 = FoldsItems(sFoldsSim), left = site.NumTreasuresRemaining;
-            // a second digger, whose animation began before the last find was taken, ends his now
-            site.ExcavateSomething(mine);
-            int n3 = FoldsItems(sFoldsSim);
-            mine.Cleanup();
-            foreach (IGameObject o in sFoldsSim.Inventory.FindAll<IGameObject>(false))
-                if (!had.Contains(o)) { GameObject g = o as GameObject; if (g != null) { sFoldsSim.Inventory.RemoveByForce(g); sFoldsMade.Add(g); } }
-            if (n1 <= n0 || n2 <= n1 || left != 0) throw new McpException("control: the two finds did not arrive (" + n0 + ", " + n1 + ", " + n2 + ", left " + left + ")");
+            // A find can also be ancient coins (the household's count) or a trash pile (put down beside the Sim), which no inventory shows.
+            // So EA's own count of the finds the site has picked is read, and both kinds are taken back.
+            Household hh = sFoldsSim.Household;
+            int coins = hh.AncientCoinCount;
+            List<TrashPile> piles = new List<TrashPile>(Sims3.Gameplay.Queries.GetObjects<TrashPile>());
+            TreasureComponent finds = site.TreasureComponent;
+            int n2, n3, left, digs = 0;
+            try
+            {
+                // control and the rightful last find: the site gives its finds (digsiteemptypick keeps the count on an empty one, at most 3 in a row)
+                while (site.NumTreasuresRemaining > 0 && digs < 8) { site.ExcavateSomething(mine); digs++; }
+                n2 = finds.NumberOfTreasuresGivenThisVisit; left = site.NumTreasuresRemaining;
+                // a second digger, whose animation began before the last find was taken, ends his now
+                site.ExcavateSomething(mine);
+                n3 = finds.NumberOfTreasuresGivenThisVisit;
+            }
+            finally
+            {
+                mine.Cleanup();
+                foreach (IGameObject o in sFoldsSim.Inventory.FindAll<IGameObject>(false))
+                    if (!had.Contains(o)) { GameObject g = o as GameObject; if (g != null) { sFoldsSim.Inventory.RemoveByForce(g); sFoldsMade.Add(g); } }
+                foreach (TrashPile t in Sims3.Gameplay.Queries.GetObjects<TrashPile>()) if (!piles.Contains(t)) sFoldsMade.Add(t);
+                if (hh.AncientCoinCount != coins) hh.SetAncientCoinCount(coins);
+            }
+            if (digs < 2 || n2 != digs || left != 0) throw new McpException("control: the site did not give its two finds (digs " + digs + ", finds " + n2 + ", left " + left + ")");
             sFoldsBad = n3 > n2;
-            sFoldsLine = "a dig site with two finds: got " + (n2 - n0) + " items from them, and from a third dig " + (n3 - n2) + " (EA's count " + (site.HasBeenDestroyed ? 0 : site.NumTreasuresRemaining) + ")";
+            sFoldsLine = "a dig site with two finds: EA picked " + n2 + " finds in " + digs + " digs, and " + (n3 - n2) + " more for a dig that ended after the last one (EA's count " + (site.HasBeenDestroyed ? 0 : site.NumTreasuresRemaining) + ")";
         }
 
         static void FoldsDeaf()

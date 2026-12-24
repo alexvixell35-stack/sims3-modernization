@@ -79,7 +79,8 @@ verdict, "control:" is a real result.
 - `nectarshock-force`: a real repair that is stopped. The shock is seen when its animation state is entered. The Sim gets the Handy trait for it.
 - `chewcancel-force`: a real chew that is stopped. EA's chance of swallowing is set to 100 % for the test.
 - `digsitelast-force` needs a package with `kDigsitelast` on (`build-fixes.ts --on kDigsitelast`): the hook goes in at load. EA's find call runs
-  three times for a site with two finds. One Sim stands for both; nobody digs.
+  until a site with two finds is empty, then once more. One Sim stands for both; nobody digs. EA's own count of the finds picked is read:
+  ancient coins and trash piles never reach the inventory.
 - `raccoonwish-force`: a raccoon really chases the active Sim. Only the round it began is read.
 - `oldleads-save` (queue `oldleads-save-1223`): a repair is stopped with the fix on, the world is saved and loaded. The machine has to be there, broken
   and free. The other five have no save test.
