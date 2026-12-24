@@ -274,7 +274,7 @@ namespace Ts3Fixes
                 try { st.Waiting = false; if (AcoPlayed(st.S) && AcoGoesOn(st.On, st.S.InteractionQueue.IsInteractionQueueEmpty(), st.Cancels)) AcoNext(st, false); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kAcoFire + 2]++; }
-            }, "Ts3Fixes.carryon", AlarmType.NeverPersisted, s);
+            }, "Ts3Fixes.carryon", AlarmType.NeverPersisted, null);  // not the Sim's own: a reset in the street would drop it and Waiting would stay set
         }
 
         static InteractionInstance AcoMake(object definition, IGameObject target, Sim s)

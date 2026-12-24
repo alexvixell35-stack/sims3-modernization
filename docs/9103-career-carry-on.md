@@ -53,7 +53,7 @@ Snoop For Clues is not in it, because it needs a drive across the town.
 
 - Cause: the data answers to the need of the job, but does not allow the action without an order.
 - When: A gnome invasion has two to four gnomes, and one grab in seven misses: each needs a click.
-- Fix: after an ordered grab the nearest angry gnome of the job is next. A gnome that was missed vanishes for a moment; the Sim waits a sim-minute for it when there is no other.
+- Fix: after an ordered grab the nearest angry gnome of the job is next. A gnome that was missed vanishes for a moment; the Sim waits a sim-minute for it when there is no other. That minute is on the world's alarm list: as the Sim's own alarm it was dropped by a reset in the street, and he then never waited again until the next load.
 
 ## carrybanish
 
