@@ -161,10 +161,19 @@ namespace Ts3Agent
             }
         }
 
+        // What EA's test says to an order the queue refused.
+        static string HdnfWhy(InteractionInstance i)
+        {
+            GreyedOutTooltipCallback tip = null;
+            InteractionInstanceParameters q = i.GetInteractionParameters();
+            InteractionTestResult why = i.InteractionDefinition.Test(ref q, ref tip);
+            return " (EA's test: " + why + (tip == null ? "" : ", " + tip()) + ")";
+        }
+
         static InteractionInstance HdnfOrder(InteractionDefinition def, GameObject target, Sim s)
         {
             InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order");
+            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("setup: the queue refused EA's order" + (i == null ? "" : HdnfWhy(i)));
             return i;
         }
 
@@ -284,6 +293,14 @@ namespace Ts3Agent
 
         static string HdnfHeal() { return (string)HdnfFixes().GetMethod("HiddenHelpersCheck", kHdnfAll).Invoke(null, new object[] { "heal" }); }
 
+        // The first distance that has a free place; the numbers are ours.
+        static void HdnfStandNear(Sim s, GameObject by)
+        {
+            foreach (float dist in new float[] { 9f, 6f, 4f })
+                try { HdnfStand(s, by, dist); return; }
+                catch (McpException) { if (dist == 4f) throw; }
+        }
+
         // ---- plannerwatchjig
 
         // A planner in the state of a running presentation: somebody uses it and its kind is "present a business plan".
@@ -307,8 +324,9 @@ namespace Ts3Agent
         {
             Sim presenter = HdnfPick(null), s = HdnfPick(null);
             HdnfSweepLater();
+            TstgPlace(presenter, presenter.LotHome);  // in the open: beside a Sim in a small room there is no place for the planner and a watcher
             AcademicBusinessPlanner p = HdnfPlanner(presenter, presenter);
-            HdnfStand(s, p, 9f);
+            HdnfStandNear(s, p);
             yield return "the presentation is set up";
             if (HdnfCount(s) != 0) throw new McpException("setup: the watcher has a helper object already");
             if (!HdnfHeal().EndsWith(": 0")) throw new McpException("setup: old leftovers in this save");
@@ -339,6 +357,7 @@ namespace Ts3Agent
         // ---- wormholejig
 
         static Sim sHdnfJumper;
+        const BuffNames kHdnfJumpMood = (BuffNames)5462585249724625664UL;  // EA's order asks for this moodlet of the stasis chamber, by number
 
         // Stands in for EA's window with the map (ChooseLocation), for the test's Sim only: he jumps to where he stands.
         public class HdnfChooseHook
@@ -364,8 +383,11 @@ namespace Ts3Agent
                 patch.Invoke(null, new object[] { typeof(StasisChamber.WormholeSelf), "ChooseLocation", new Type[] { typeof(Vector3).MakeByRefType(), typeof(Vector3).MakeByRefType() }, typeof(HdnfChooseHook), "Hook", "Orig" });
                 sHdnfChooseIn = true;
             }
-            Sim s = HdnfPick(null);
+            Sim s = HdnfPick(delegate (Sim x) { return !x.BuffManager.HasElement(kHdnfJumpMood); });
             HdnfSweepLater();
+            s.BuffManager.AddElement(kHdnfJumpMood, Origin.None);
+            sHdnfBack.Add(delegate { if (!s.HasBeenDestroyed) s.BuffManager.RemoveElement(kHdnfJumpMood); });
+            if (!s.BuffManager.HasElement(kHdnfJumpMood)) throw new McpException("setup: EA gave no moodlet for the jump (Into the Future missing?)");
             sHdnfJumper = s;
             sHdnfBack.Add(delegate { sHdnfJumper = null; });
             HdnfMark();
