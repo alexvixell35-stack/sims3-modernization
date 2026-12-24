@@ -124,3 +124,6 @@ one with another name could be missed). Result:
 `hostoutsidestuck-force`, game run of 2026-12-24: BROKEN with the switch off; the second half stopped in the test's own setup, because the guest was still
 on an order to go home (likely from the end of the first half's visit), and an order for another lot counts as leaving. The test now takes such
 orders off his list while EA's step runs and puts them back right after it.
+
+`hostoutsidestuck-force`, later run of 2026-12-24 (r37): with the switch off the counter said the guest was left standing (would 1), but two seconds later, when the test looked, the visit was over and it said NOBUG.
+Likely the order to go home, put back on his list after EA's step, ended it. The test now reads the visit's state right after EA's step, in the same command. The switch-off half was BROKEN in r34-big01.

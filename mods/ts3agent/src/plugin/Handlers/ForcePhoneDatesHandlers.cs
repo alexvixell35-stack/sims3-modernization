@@ -39,6 +39,7 @@ namespace Ts3Agent
         static Sim sFdtbMe, sFdtbNpc;
         static InviteToLotSituation sFdtbTrip;
         static VisitSituation sFdtbVisit;
+        static bool sFdtbStood;  // the visit was still in EA's state "chat with a host outside" right after EA's step
         static BandInstrumentSituation.JoinJammingSession sFdtbJam;
         static float? sFdtbEnergy;
         static int sFdtbNotes;
@@ -319,6 +320,7 @@ namespace Ts3Agent
                     foreach (InteractionInstance i in aside) list.Remove(i);
                     try { ((FdtbSimStep)Delegate.CreateDelegate(typeof(FdtbSimStep), chat, fails))(npc, 0f); }  // bind-ok: EA's concrete method
                     finally { list.InsertRange(0, aside); }
+                    sFdtbStood = !sFdtbVisit.SituationExited && sFdtbVisit.Child == chat;  // at once: seconds later his way home may have ended the test's visit
                     break;
                 }
                 case 4:  // a jam the selected Sim was called to has been cancelled by the player
@@ -372,7 +374,8 @@ namespace Ts3Agent
                 {
                     string ends = "";
                     for (int k = 0; k < 4; k++) ends += (k == 0 ? "" : "/") + (c[116018 + k] - sFdtbBase[116018 + k]);
-                    bad = !sFdtbVisit.SituationExited && sFdtbVisit.Child is VisitSituation.HostOutside;
+                    if (sFdtbVisit == null) throw new McpException("setup: run op trigger first");
+                    bad = sFdtbStood;
                     return "chat outside broken off (well/no way/by the player/otherwise " + ends + "): the guest is left standing " + bad;
                 }
                 default:
