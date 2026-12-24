@@ -25,7 +25,7 @@ namespace Ts3Fixes
     //   playlistcancel  [115556-115558] Cancel in "Set Playlist" keeps the list and its place; the Enter key takes the list as shown
     //   playlistfirst   [115559-115561] a playlist starts with its first song
     //   jukecouples     [115562-115564] couples stop dancing when the jukebox goes off, as they do at a stereo
-    //   jukesilent      [115565-115567] a jukebox or stereo that plays nothing does not count as music
+    //   jukesilent      [115565-115567] a jukebox that plays nothing does not count as music (a stereo that is off: stereoupgrade, docs/589 B11 §16)
     //   djsilent        [115568-115570] a DJ booth that was reset does not count as music
     public static partial class Fixes
     {
@@ -73,7 +73,6 @@ namespace Ts3Fixes
             {
                 Patch(typeof(Jukebox).GetNestedType("ChangeSong", nested), "ShowChangeSongDialog", Type.EmptyTypes, typeof(JbxSongHook), "SongHook", "SongOrig");
                 Patch(typeof(Jukebox), "JukeboxSongComplete", new Type[] { typeof(uint), typeof(ulong), typeof(uint) }, typeof(JbxCompleteHook), "CompleteHook", "CompleteOrig");
-                Patch(typeof(Stereo), "UpgradeChangedCallback", new Type[] { typeof(Upgrade), typeof(Upgrade) }, typeof(JbxUpgradeHook), "UpgradeHook", "UpgradeOrig");
             }
             if (ShortcutOn("djsilent"))
                 Patch(typeof(DJTurntable), "DoReset", new Type[] { typeof(GameObject).GetNestedType("ResetInformation", nested) }, typeof(JbxDjHook), "DjResetHook", "DjResetOrig");
@@ -293,24 +292,6 @@ namespace Ts3Fixes
                 CompleteOrig(soundHandle, objId, stopReason);
             }
             public void CompleteOrig(uint soundHandle, ulong objId, uint stopReason) { }
-        }
-
-        public class JbxUpgradeHook
-        {
-            // "Wire house with speakers" restarts the music broadcast without asking whether the stereo is on.
-            public void UpgradeHook(Upgrade oldUpgrade, Upgrade newUpgrade)
-            {
-                UpgradeOrig(oldUpgrade, newUpgrade);
-                try
-                {
-                    Stereo s = (Stereo)(object)this;
-                    if (s.SoundBroadcaster == null || s.IsTurnedOn() && !s.Repairable.Broken || !JbxTry("jukesilent", kJbxSilent)) return;
-                    s.TurnOffMusicBroadcaster();
-                    JbxDone(s.SoundBroadcaster == null, kJbxSilent);
-                }
-                catch (Exception e) { JbxError("jukesilent", kJbxSilent, e); }
-            }
-            public void UpgradeOrig(Upgrade oldUpgrade, Upgrade newUpgrade) { }
         }
 
         // ---- djsilent ----------------------------------------------------------------------------------------------------

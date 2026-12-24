@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro jukecouples-force (2026-12-23): jukecouples off then on (runtime switch, default on): turns the jukebox off; off = BROKEN (would 115562), on = FIXED (fixed 115563). Built from code, not yet run in game.",
+  "note": "Forced repro jukecouples-force (2026-12-23): jukecouples off then on (runtime switch, default on): a Sim's running order is set to EA's dance together (simulated), then EA's TurnOff; off = BROKEN (would 115562), on = FIXED (fixed 115563). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-jukecouples",
-      "note": "[est 8 min] jukecouples off then on (runtime switch, default on): turns the jukebox off; off = BROKEN (would 115562), on = FIXED (fixed 115563).",
+      "note": "[est 8 min] jukecouples off then on (runtime switch, default on): a Sim's running order is set to EA's dance together (simulated), then EA's TurnOff; off = BROKEN (would 115562), on = FIXED (fixed 115563).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

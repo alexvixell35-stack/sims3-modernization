@@ -2779,7 +2779,7 @@ namespace Ts3Fixes
                 case "playlistcancel": return Instantiator.kPlaylistcancel;  // JukeboxFix.cs (docs/12264): Cancel in Set Playlist keeps the list; the Enter key takes the list as shown, ON (EA bug fix)
                 case "playlistfirst": return Instantiator.kPlaylistfirst;  // JukeboxFix.cs (docs/12264): a playlist starts with its first song, ON (EA bug fix)
                 case "jukecouples": return Instantiator.kJukecouples;  // JukeboxFix.cs (docs/12264): couples stop dancing when the jukebox goes off, ON (EA bug fix)
-                case "jukesilent": return Instantiator.kJukesilent;  // JukeboxFix.cs (docs/12264): a jukebox or stereo that plays nothing does not count as music, ON (EA bug fix)
+                case "jukesilent": return Instantiator.kJukesilent;  // JukeboxFix.cs (docs/12264): a jukebox that plays nothing does not count as music, ON (EA bug fix)
                 case "djsilent": return Instantiator.kDjsilent;  // JukeboxFix.cs (docs/12264): a DJ booth that was reset does not count as music, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)

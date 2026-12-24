@@ -5,6 +5,7 @@ using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -20,7 +21,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12264 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // The repro's buy_object step puts the jukebox (the stereo, the DJ booth) on the home lot; undo puts back what the step changed.
+    // The repro's buy_object step puts the jukebox (the DJ booth) on the home lot; undo puts back what the step changed.
     public static partial class Handlers
     {
         static void RegisterForceJukebox()
@@ -39,11 +40,10 @@ namespace Ts3Agent
         delegate void FjbLotFn(Sim s, Lot from, Lot to);
         delegate void FjbVoidFn();
         delegate void FjbClickFn(Sims3.UI.WindowBase sender, Sims3.UI.UIButtonClickEventArgs e);
-        delegate void FjbUpgradeFn(Upgrade a, Upgrade b);
+        delegate void FjbDancerFn(Sim s);
         static int[] sFjbBase;
         static bool sFjbSet, sFjbShown;
         static Jukebox sFjbBox;
-        static Stereo sFjbStereo, sFjbOwn;  // sFjbOwn: bought by the test
         static DJTurntable sFjbDj;
         static List<ISongData> sFjbOld;
         static readonly List<Sim> sFjbHeld = new List<Sim>();
@@ -62,23 +62,38 @@ namespace Ts3Agent
             throw new McpException("no free " + typeof(T).Name + " on the home lot (the repro's buy_object step buys one)");
         }
 
-        // A stereo that sends music itself: the radio of a beach towel is a Stereo too, and EA gives it no broadcast.
-        static Stereo FjbRealStereo()
+        static readonly string[] kFjbQueue = { "mInteractionList", "mRunningInteractions", "mCurrentTransitionInteraction", "mBabyOrToddlerTransitionTargetInteraction", "mIsHeadInteractionLocked", "mIsHeadInteractionActive" };
+
+        // SIMULATED, nobody dances: the order counts as the one the Sim is doing while the jukebox is turned off with EA's own method.
+        // Does he go on, that is, has nobody told him to stop? His real queue and exit reasons are laid aside and put back.
+        static bool FjbGoesOn(Sim s, InteractionInstance order)
         {
-            foreach (Stereo s in Sims3.Gameplay.Queries.GetObjects<Stereo>(Household.ActiveHousehold.LotHome))
-                if (s.InWorld && !s.InUse && !s.IsCheapVariant && !s.IsCommunityVariant && !s.Repairable.Broken) return s;
-            foreach (Sims3.SimIFace.BuildBuy.BuildBuyProduct p in Catalog())
+            if (order == null) throw new McpException("setup: the game made no order to dance");
+            InteractionQueue q = s.InteractionQueue;
+            FieldInfo why = typeof(Sim).GetField("mExitReason", kFjbAll);
+            object reason = why.GetValue(s);
+            FieldInfo[] f = new FieldInfo[kFjbQueue.Length];
+            object[] had = new object[f.Length];
+            for (int i = 0; i < f.Length; i++) { f[i] = typeof(InteractionQueue).GetField(kFjbQueue[i], kFjbAll); had[i] = f[i].GetValue(q); }
+            try
             {
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("stereo") < 0) continue;
-                GameObject g = null;
-                try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
-                Stereo s = g as Stereo;
-                if (s == null || s.IsCheapVariant || s.IsCommunityVariant) { if (g != null) g.Destroy(); continue; }
-                sFjbOwn = s;
-                FjbTo(s, sFjbBox.Position);
-                return s;
+                List<InteractionInstance> list = new List<InteractionInstance>();
+                list.Add(order);
+                f[0].SetValue(q, list); f[1].SetValue(q, new Stack<InteractionInstance>()); f[2].SetValue(q, null); f[3].SetValue(q, null);
+                f[4].SetValue(q, true); f[5].SetValue(q, true);  // begun: EA then ends it by an exit reason and leaves the list alone
+                s.ClearExitReasons();
+                if (s.CurrentInteraction != order) throw new McpException("setup: the order does not count as the one he is doing");
+                sFjbBox.TurnOnNoPlayState();
+                if (!sFjbBox.IsTurnedOn()) throw new McpException("setup: the jukebox does not turn on");
+                sFjbBox.TurnOff(false);
+                return !s.HasExitReason(ExitReason.Default);
             }
-            throw new McpException("setup: no ordinary stereo in the catalogue");
+            finally
+            {
+                for (int i = 0; i < f.Length; i++) f[i].SetValue(q, had[i]);
+                why.SetValue(s, reason);
+                q.FireQueueChanged();
+            }
         }
 
         static void FjbTo(GameObject s, Vector3 near)
@@ -177,17 +192,7 @@ namespace Ts3Agent
                     sFjbBox.JukeBoxPlayList = FjbSongs(3);
                     break;
                 case 3:
-                    Sim x = FjbMember(), y = FjbNpc();
-                    FjbTo(x, sFjbBox.Position); FjbTo(y, sFjbBox.Position);
-                    foreach (Sim s in sFjbHeld) { s.Motives.MaxEverything(); s.Motives.SetValue(Sims3.Gameplay.Autonomy.CommodityKind.Fun, -40f); }  // with full fun a dance can end by itself
-                    sFjbBox.TurnOn(false);
-                    if (!sFjbBox.IsTurnedOn()) throw new McpException("the jukebox does not turn on");
-                    if (!x.InteractionQueue.Add(new Stereo.DanceTogetherA.Definition(sFjbBox).CreateInstance(y, x, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)))
-                        throw new McpException("the dance was not put on the list");
-                    break;
-                case 4:
-                    sFjbStereo = FjbRealStereo();
-                    if (sFjbStereo.IsTurnedOn()) sFjbStereo.TurnOff();
+                    FjbMember(); FjbNpc();
                     break;
             }
         }
@@ -237,16 +242,22 @@ namespace Ts3Agent
                     break;
                 }
                 case 3:
-                    if (!(sFjbHeld[0].CurrentInteraction is Stereo.DanceTogetherA)) throw new McpException("setup: the couple does not dance yet");
-                    j.TurnOff(false);
-                    break;
-                case 4:
                 {
-                    // the reset of the jukebox, and the wiring of a stereo that is off
-                    j.SetObjectToReset();
-                    ((FjbUpgradeFn)FjbFn(typeof(FjbUpgradeFn), sFjbStereo, typeof(Stereo), "UpgradeChangedCallback"))(Upgrade.None, Upgrade.WireHouseWithSpeakers);
+                    Sim x = sFjbHeld[0], y = sFjbHeld[1];
+                    InteractionPriority high = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+                    if (x.LotCurrent != j.LotCurrent) throw new McpException("setup: the Sim is not on the jukebox's lot");
+                    // control: EA itself tells a single dancer to stop
+                    FjbDancerFn add = (FjbDancerFn)FjbFn(typeof(FjbDancerFn), j, typeof(Jukebox), "AddDancer"), drop = (FjbDancerFn)FjbFn(typeof(FjbDancerFn), j, typeof(Jukebox), "RemoveDancer");
+                    add(x);
+                    try { if (FjbGoesOn(x, Jukebox.Dance.Singleton.CreateInstance(j, x, high, false, true))) throw new McpException("control: a single dancer is not told to stop either"); }
+                    finally { drop(x); }
+                    sFjbBug = FjbGoesOn(x, new Stereo.DanceTogetherA.Definition(j).CreateInstance(y, x, high, false, true));
+                    sFjbWhat = "the jukebox goes off (simulated): a single dancer is told to stop True, a couple dances on " + sFjbBug;
                     break;
                 }
+                case 4:
+                    j.SetObjectToReset();
+                    break;
                 case 5:
                     sFjbDj.SetObjectToReset();
                     break;
@@ -266,21 +277,11 @@ namespace Ts3Agent
                     sFjbWhat = "after Cancel the playlist of 3 songs has " + n;
                     break;
                 }
-                case 3:
-                    // off: the dance goes on and nobody has told him to stop; on: he was told to
-                    sFjbBug = sFjbHeld[0].CurrentInteraction is Stereo.DanceTogetherA && !sFjbHeld[0].HasExitReason(ExitReason.Default);
-                    if (!sFjbBug && ModOn("jukecouples") != true) throw new McpException("setup: the dance ended by itself, no verdict");
-                    sFjbWhat = "with the jukebox off the couple still dances " + sFjbBug;
-                    break;
                 case 4:
-                {
-                    if (j.IsTurnedOn() || sFjbStereo.IsTurnedOn()) throw new McpException("setup: one of the two is on");
-                    bool box = j.SoundBroadcaster != null, st = sFjbStereo.SoundBroadcaster != null;
-                    if (box != st) throw new McpException("only one of the two: jukebox off sends music " + box + ", stereo off (" + sFjbStereo.GetType().Name + ") sends music " + st);
-                    sFjbBug = box;
-                    sFjbWhat = "a jukebox and a stereo that are off count as music " + sFjbBug;
+                    if (j.IsTurnedOn()) throw new McpException("setup: the jukebox is on");
+                    sFjbBug = j.SoundBroadcaster != null;
+                    sFjbWhat = "a jukebox that was reset and is off counts as music " + sFjbBug;
                     break;
-                }
                 case 5:
                     if (sFjbDj.TurnedOn) throw new McpException("setup: the DJ booth is on");
                     sFjbBug = sFjbDj.SoundBroadcaster != null;
@@ -335,7 +336,6 @@ namespace Ts3Agent
                 if (sFjbLot != null) FjbTo(sFjbBox, sFjbBoxBack);
                 if (sFjbBox.SoundBroadcaster != null) ((FjbVoidFn)FjbFn(typeof(FjbVoidFn), sFjbBox, typeof(Jukebox), "ResetBroadcaster"))();
             }
-            if (sFjbStereo != null && !sFjbStereo.HasBeenDestroyed && !sFjbStereo.IsTurnedOn()) sFjbStereo.TurnOffMusicBroadcaster();
             foreach (Sim s in sFjbHeld)
             {
                 if (s == null || s.HasBeenDestroyed) continue;
@@ -344,9 +344,7 @@ namespace Ts3Agent
                 if (sFjbLot != null) FjbTo(s, sFjbBack);
             }
             sFjbHeld.Clear();
-            if (sFjbOwn != null && !sFjbOwn.HasBeenDestroyed) sFjbOwn.Destroy();
-            sFjbOwn = null;
-            sFjbBox = null; sFjbStereo = null; sFjbDj = null; sFjbOld = null; sFjbLot = null; sFjbWhat = null;
+            sFjbBox = null; sFjbDj = null; sFjbOld = null; sFjbLot = null; sFjbWhat = null;
             sFjbBug = sFjbSet = false; sFjbBase = null;
         }
     }

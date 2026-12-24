@@ -346,6 +346,6 @@ presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved t
 jukestay_force,ForceJukeboxHandlers,Live,none (test setup: moves a jukebox and a Sim to a community lot and sends EA's lot event; undo puts them back),harness,,handler,none
 playlistcancel_force,ForceJukeboxHandlers,Live,none (test setup: opens Set Playlist),harness,,handler,none
 playlistfirst_force,ForceJukeboxHandlers,Live,none (test setup: starts a playlist),harness,,handler,none
-jukecouples_force,ForceJukeboxHandlers,Live,none (test setup: two Sims dance together to a jukebox),harness,,handler,none
-jukesilent_force,ForceJukeboxHandlers,Live,none (test setup: resets a jukebox and sends EA's upgrade event to a stereo),harness,,handler,none
+jukecouples_force,ForceJukeboxHandlers,Live,none (test setup: the order to dance together is put at the head of a Sim's queue for one call),harness,,handler,none
+jukesilent_force,ForceJukeboxHandlers,Live,none (test setup: resets a jukebox),harness,,handler,none
 djsilent_force,ForceJukeboxHandlers,Live,none (test setup: resets a DJ booth that is off),harness,,handler,none

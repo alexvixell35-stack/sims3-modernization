@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro jukesilent-force (2026-12-23): jukesilent off then on (runtime switch, default on): resets the jukebox and sends EA's \"upgrade has changed\" to the stereo; off = BROKEN (would 115565), on = FIXED (fixed 115566). Built from code, not yet run in game.",
+  "note": "Forced repro jukesilent-force (2026-12-23): jukesilent off then on (runtime switch, default on): resets the jukebox; off = BROKEN (would 115565), on = FIXED (fixed 115566). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-jukesilent",
-      "note": "[est 8 min] jukesilent off then on (runtime switch, default on): resets the jukebox and sends EA's \"upgrade has changed\" to the stereo; off = BROKEN (would 115565), on = FIXED (fixed 115566).",
+      "note": "[est 8 min] jukesilent off then on (runtime switch, default on): resets the jukebox; off = BROKEN (would 115565), on = FIXED (fixed 115566).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

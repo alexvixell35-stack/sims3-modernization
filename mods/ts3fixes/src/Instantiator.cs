@@ -14,7 +14,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPlaylistcancel = true;  // ON by default (EA bug fix); playlistcancel (docs/12264): Cancel in Set Playlist keeps the list; the Enter key takes the list as shown
         [Tunable] public static bool kPlaylistfirst = true;  // ON by default (EA bug fix); playlistfirst (docs/12264): a playlist starts with its first song
         [Tunable] public static bool kJukecouples = true;  // ON by default (EA bug fix); jukecouples (docs/12264): couples stop dancing when the jukebox goes off
-        [Tunable] public static bool kJukesilent = true;  // ON by default (EA bug fix); jukesilent (docs/12264): a jukebox or stereo that plays nothing does not count as music
+        [Tunable] public static bool kJukesilent = true;  // ON by default (EA bug fix); jukesilent (docs/12264): a jukebox that plays nothing does not count as music
         [Tunable] public static bool kDjsilent = true;  // ON by default (EA bug fix); djsilent (docs/12264): a DJ booth that was reset does not count as music
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

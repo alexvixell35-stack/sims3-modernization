@@ -10,7 +10,7 @@ otherwise.
 | `playlistcancel` | on | 115556 / 115557 / 115558 | Cancel in "Set Playlist" keeps the list and its place |
 | `playlistfirst` | on | 115559 / 115560 / 115561 | a playlist starts with its first song |
 | `jukecouples` | on | 115562 / 115563 / 115564 | couples stop dancing when the jukebox goes off |
-| `jukesilent` | on | 115565 / 115566 / 115567 | a jukebox or stereo that plays nothing does not count as music |
+| `jukesilent` | on | 115565 / 115566 / 115567 | a jukebox that plays nothing does not count as music |
 | `djsilent` | on | 115568 / 115569 / 115570 | a DJ booth that was reset does not count as music |
 
 115571-115582 are spare.
@@ -40,14 +40,13 @@ otherwise.
 
 ## jukesilent
 
-- Cause, five places:
+- Cause, four places:
   - "Change Song" turns the jukebox on before it asks. Cancel, or a song the household cannot pay, leaves it on without music.
   - `Jukebox.DoReset` turns it off and then starts the music broadcast again.
   - After the first song ever chosen by "Change Song" or custom music (and after each reset) the state is "no songs": nothing follows, and the jukebox stays on.
   - A reset during the 10 ticks after a song starts leaves `mSongQueued` set; then no song can start again and "Change Song" is hidden.
-  - **Stereo:** `Stereo.UpgradeChangedCallback` restarts the broadcast after the "wire house with speakers" upgrade, also when the stereo is off.
 - What it does: Enjoying Music without music, "Dance Together" on offer, and sleepers in range who react to noise.
-- Fix: the jukebox goes off again after a cancelled or unpaid song when it plays nothing and nothing is to come; the broadcast of an object that is off is ended after the reset and after the upgrade; after the chosen song random songs follow, which is EA's state for a jukebox that is turned on.
+- Fix: the jukebox goes off again after a cancelled or unpaid song when it plays nothing and nothing is to come; the broadcast of a jukebox that is off is ended after the reset; after the chosen song random songs follow, which is EA's state for a jukebox that is turned on.
 
 ## djsilent
 
@@ -59,7 +58,7 @@ otherwise.
 
 - `StereoCommunity`: no lot event, no playlist, its couples end, its reset ends the broadcast. Nothing to do.
 - `WallMountedSpeaker`: its test for couples names the right class, and couples are on its list. No change here; two faults in how it gets its broadcast are under "Seen, not built".
-- `Stereo`: only the upgrade above.
+- `Stereo`: the "wire house with speakers" upgrade starts the broadcast of a stereo that is off. `stereoupgrade` (docs/589 B11 §16) already cures that, so the second swap that `jukesilent` had for it was taken out.
 
 ## Seen, not built
 
@@ -75,10 +74,12 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `jukesilent-force` covers the reset and the stereo upgrade; the "Change Song" cancel and
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `jukesilent-force` covers the reset; the "Change Song" cancel and
 the missing next song have no repro. Neither have the Enter key and going on from the kept place. Lines that start with `setup:` are failures of the test, `control:` is a real one.
-`jukesilent-force` takes an ordinary stereo, never a cheap one: the beach towel radio has no broadcast by design. `jukecouples-force` keeps fun low;
-a dance that ends by itself is a failure of the test. The value -40 is ours.
+`jukecouples-force` is simulated: for one call EA's own order to dance together counts as what the Sim is doing, then EA's `TurnOff` runs. In the
+same command a single dancer is the control: EA tells him to stop. In r22-new6m and r40-big01 two Sims were asked to dance and never got to it (EA
+lets a Sim refuse when the talk before was not friendly), so those runs say nothing about the fault. The off half of the reset was seen in both
+runs: the jukebox that was off sent music.
 
 ## Another save in the same session
 

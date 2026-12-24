@@ -271400,7 +271400,7 @@
     "bug": "the test for couples looks for a dance class that is never used, so couples dance on when the jukebox is off (docs/12264)",
     "fix": "ts3fixes JukeboxFix.cs: jukecouples (default on, EA bug fix), docs/12264",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the test for couples looks for a dance class that is never used, so couples dance on when the jukebox is off. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED in one command, nobody dances: a Sim's running order is set to EA's own \"dance together\" at this jukebox, then EA's Jukebox.TurnOff is called; a single dancer in the same command is the control. The earlier set-up (two Sims really dance) never reached the dance in r22-new6m and r40-big01. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115562 up). on: 'verdict: FIXED' (fixed 115563 up). errors 115564 = 0.",
     "switches": [
       "jukecouples"
@@ -271444,8 +271444,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 25,
-        "note": "off arm: a Sim of the household and an NPC dance together to the jukebox",
+        "waitS": 1,
+        "note": "off arm: a Sim of the household and another one stand by",
         "timeoutS": 90
       },
       {
@@ -271453,8 +271453,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "off arm: turns the jukebox off"
+        "waitS": 1,
+        "note": "off arm: the order to dance counts as running (simulated), the jukebox goes off"
       },
       {
         "cmd": "jukecouples_force",
@@ -271497,8 +271497,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 25,
-        "note": "on arm: a Sim of the household and an NPC dance together to the jukebox",
+        "waitS": 1,
+        "note": "on arm: a Sim of the household and another one stand by",
         "timeoutS": 90
       },
       {
@@ -271506,8 +271506,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "on arm: turns the jukebox off"
+        "waitS": 1,
+        "note": "on arm: the order to dance counts as running (simulated), the jukebox goes off"
       },
       {
         "cmd": "jukecouples_force",
@@ -271563,20 +271563,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"jukecouples force (switch off): with the jukebox off the couple still dances True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"jukecouples force (switch off): the jukebox goes off (simulated): a single dancer is told to stop True, a couple dances on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"jukecouples force (switch on): with the jukebox off the couple still dances True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jukecouples force (switch off): with the jukebox off the couple still dances True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"jukecouples force (switch on): the jukebox goes off (simulated): a single dancer is told to stop True, a couple dances on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jukecouples force (switch off): the jukebox goes off (simulated): a single dancer is told to stop True, a couple dances on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"jukecouples force (switch on): with the jukebox off the couple still dances True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"jukecouples force (switch on): the jukebox goes off (simulated): a single dancer is told to stop True, a couple dances on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"jukecouples force (switch off): with the jukebox off the couple still dances True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jukecouples force (switch on): with the jukebox off the couple still dances True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"jukecouples force (switch off): the jukebox goes off (simulated): a single dancer is told to stop True, a couple dances on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jukecouples force (switch on): the jukebox goes off (simulated): a single dancer is told to stop True, a couple dances on False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"jukecouples\":false": {
@@ -271618,10 +271618,10 @@
   },
   {
     "id": "jukesilent-force",
-    "bug": "a reset starts the music broadcast of a jukebox that is off, and the wiring upgrade does the same for a stereo that is off (docs/12264)",
+    "bug": "a reset starts the music broadcast of a jukebox that is off (docs/12264)",
     "fix": "ts3fixes JukeboxFix.cs: jukesilent (default on, EA bug fix), docs/12264",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a reset starts the music broadcast of a jukebox that is off, and the wiring upgrade does the same for a stereo that is off. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a reset starts the music broadcast of a jukebox that is off. The jukebox half of the off arm was seen in r22-new6m and r40-big01 (\"jukebox off sends music True\"); the stereo half is stereoupgrade's (docs/589 B11 §16) and left this switch. The on arm has not run yet.",
     "expect": "off: 'verdict: BROKEN' (would 115565 up). on: 'verdict: FIXED' (fixed 115566 up). errors 115567 = 0.",
     "switches": [
       "jukesilent"
@@ -271652,21 +271652,6 @@
         "note": "a jukebox on the home lot"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Stereo",
-          "name": "stereo",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a stereo on the home lot"
-      },
-      {
         "cmd": "patches",
         "args": {
           "jukesilent": false
@@ -271681,7 +271666,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a jukebox and a stereo, both off",
+        "note": "off arm: a jukebox that is off",
         "timeoutS": 90
       },
       {
@@ -271690,7 +271675,7 @@
           "op": "trigger"
         },
         "waitS": 4,
-        "note": "off arm: resets the jukebox and sends EA's \"upgrade has changed\" to the stereo"
+        "note": "off arm: resets the jukebox"
       },
       {
         "cmd": "jukesilent_force",
@@ -271734,7 +271719,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a jukebox and a stereo, both off",
+        "note": "on arm: a jukebox that is off",
         "timeoutS": 90
       },
       {
@@ -271743,7 +271728,7 @@
           "op": "trigger"
         },
         "waitS": 4,
-        "note": "on arm: resets the jukebox and sends EA's \"upgrade has changed\" to the stereo"
+        "note": "on arm: resets the jukebox"
       },
       {
         "cmd": "jukesilent_force",
@@ -271799,20 +271784,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"jukesilent force (switch off): a jukebox and a stereo that are off count as music True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"jukesilent force (switch off): a jukebox that was reset and is off counts as music True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"jukesilent force (switch on): a jukebox and a stereo that are off count as music True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"jukesilent force (switch off): a jukebox and a stereo that are off count as music True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"jukesilent force (switch on): a jukebox that was reset and is off counts as music False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"jukesilent force (switch off): a jukebox that was reset and is off counts as music True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"jukesilent force (switch on): a jukebox and a stereo that are off count as music True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"jukesilent force (switch on): a jukebox that was reset and is off counts as music False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"jukesilent force (switch off): a jukebox and a stereo that are off count as music True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"jukesilent force (switch on): a jukebox and a stereo that are off count as music True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"jukesilent force (switch off): a jukebox that was reset and is off counts as music True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"jukesilent force (switch on): a jukebox that was reset and is off counts as music False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"jukesilent\":false": {
