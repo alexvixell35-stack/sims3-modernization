@@ -270683,7 +270683,7 @@
     "bug": "PeaShooter.PeaShooterRepairable clears the plant in OnBroken and has no OnRepaired; PvZSunFlowerRepairable.OnRepaired forgets SetBroadcaster (docs/6704)",
     "fix": "ts3fixes PvzZombie.cs: pvzrepair (default on, EA bug fix), docs/6704",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: ForceRepaired only calls the base OnRepaired, which sends an event. Nothing else sets the model, the state machine or the broadcaster before a reset or a load. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: ForceRepaired only calls the base OnRepaired, which sends an event. Nothing else sets the model, the state machine or the broadcaster before a reset or a load. SIMULATED: EA's Sunflower class on the scrap model, outside the world: there EA's own OnRepaired leaves the store animation out, so no store content is needed. The Peashooter's half needs its store animation and is not shown.",
     "expect": "off: 'verdict: BROKEN' (would 56080 up). on: 'verdict: FIXED' (fixed 56081 up). errors 56082 = 0.",
     "switches": [
       "pvzrepair"
@@ -270697,20 +270697,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PeaShooter",
-          "name": "pea",
-          "free": true,
-          "near": "home",
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a Peashooter on the home lot (store content, class match, docs/267)"
       },
       {
         "cmd": "patches",
@@ -270727,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a broken Peashooter"
+        "note": "off arm: a broken Sunflower outside the world"
       },
       {
         "cmd": "pvzrepair_force",
@@ -270779,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a broken Peashooter"
+        "note": "on arm: a broken Sunflower outside the world"
       },
       {
         "cmd": "pvzrepair_force",
@@ -270843,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"pvzrepair force (switch off): repaired Peashooter without idle or broadcaster true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"pvzrepair force (switch off): SIMULATED repaired Sunflower without its happiness broadcaster true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"pvzrepair force (switch on): repaired Peashooter without idle or broadcaster true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pvzrepair force (switch off): repaired Peashooter without idle or broadcaster true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"pvzrepair force (switch on): SIMULATED repaired Sunflower without its happiness broadcaster true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pvzrepair force (switch off): SIMULATED repaired Sunflower without its happiness broadcaster true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"pvzrepair force (switch on): repaired Peashooter without idle or broadcaster true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"pvzrepair force (switch on): SIMULATED repaired Sunflower without its happiness broadcaster true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"pvzrepair force (switch off): repaired Peashooter without idle or broadcaster true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pvzrepair force (switch on): repaired Peashooter without idle or broadcaster true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"pvzrepair force (switch off): SIMULATED repaired Sunflower without its happiness broadcaster true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pvzrepair force (switch on): SIMULATED repaired Sunflower without its happiness broadcaster true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"pvzrepair\":false": {

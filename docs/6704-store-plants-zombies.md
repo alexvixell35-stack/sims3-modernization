@@ -48,8 +48,8 @@ priority, so it is not blocked) and ends after six hours: the curse is a cure. `
 
 ## Repros
 
-`<switch>-force`, agent steps `<switch>_force` in `ForcePvzZombieHandlers.cs`. `pvzrepair` needs the store item (its animation): the `buy_object` step fails
-clearly when the game does not have them.
+`<switch>-force`, agent steps `<switch>_force` in `ForcePvzZombieHandlers.cs`. None of them needs store content.
 
-`pvzrepair` is not proven: without the real store plant and its animation it cannot be tried, and the test machine does not have it. It rests
-on EA's code alone.
+`pvzrepair-force` is SIMULATED and shows the Sunflower only: EA's class on the scrap model, outside the world, where EA's own `OnRepaired`
+leaves the store animation out; it is broken, repaired with EA's `ForceRepaired`, and asked for its happiness broadcaster. The Peashooter's half
+goes through the same hook but starts the store animation, which the test machine does not have: read in EA's code, not forced in game.

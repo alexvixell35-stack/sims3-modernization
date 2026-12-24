@@ -16,8 +16,9 @@ namespace Ts3Agent
 {
     // Forced repros for docs/6704 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    //   pvzrepair_force:         a broken Peashooter; trigger repairs it with EA's ForceRepaired, as the Restoration Ritual does.
-    //                            BROKEN = no idle state machine and no zombie broadcaster.
+    //   pvzrepair_force:         SIMULATED: a broken Sunflower outside the world (EA's class on the scrap model; there EA's OnRepaired leaves the
+    //                            store animation out); trigger repairs it with EA's ForceRepaired, as the Restoration Ritual does.
+    //                            BROKEN = no happiness broadcaster. The Peashooter's half needs its store animation and is not shown.
     //   peashooterperma_force:   an NPC with the permanent zombie moodlet; trigger asks whether it may play catch with a Peashooter, which
     //                            EA forbids zombies. BROKEN = yes.
     //   voodoopermazombie_force: the same NPC bound to a voodoo doll; trigger runs the Curse's effect. BROKEN = no longer a permanent zombie.
@@ -38,6 +39,7 @@ namespace Ts3Agent
         static bool sPzfSet;
         delegate void PzfVoid();
         static PeaShooter sPzfPea;
+        static PvZSunFlower sPzfSun;
         static VoodooDoll sPzfDoll;
         static Sim sPzfSim;
         static bool sPzfPassed;
@@ -95,21 +97,24 @@ namespace Ts3Agent
         static void PzfSetup(int part, Dictionary<string, object> r)
         {
             string sw = kPzfSwitch[part];
-            if (part < 2)
+            if (part == 0)
+            {
+                sPzfSun = (PvZSunFlower)PzfStore(sw, typeof(PvZSunFlower));
+                if (sPzfSun.Repairable == null) sPzfSun.AddComponent<PvZSunFlower.PvZSunFlowerRepairable>(new object[] { Sims3.Gameplay.ObjectComponents.RepairableComponent.RepairableType.None, sPzfSun.RepairableTuning });
+                // on a lot EA starts the store animation, which this game does not have
+                if (sPzfSun.LotCurrent != null) typeof(GameObject).GetField("mLotCurrent", kPzfAll).SetValue(sPzfSun, null);
+                sPzfSun.Repairable.BreakObject(null, false);
+                if (!sPzfSun.Repairable.Broken || PzfField(sPzfSun, "mHappinessBroadcaster") != null) throw new McpException(sw + "_force: the Sunflower did not break");
+                return;
+            }
+            if (part == 1)
             {
                 foreach (PeaShooter p in Sims3.Gameplay.Queries.GetObjects<PeaShooter>()) if (p != null && p.InWorld && !p.InUse && p.Repairable != null) { sPzfPea = p; break; }
-                if (sPzfPea == null && part == 1)
+                if (sPzfPea == null)
                 {
                     sPzfPea = (PeaShooter)PzfStore(sw, typeof(PeaShooter));
                     if (sPzfPea.Repairable == null) sPzfPea.AddComponent<PeaShooter.PeaShooterRepairable>(new object[] { Sims3.Gameplay.ObjectComponents.RepairableComponent.RepairableType.None, sPzfPea.RepairableTuning });
                 }
-                if (sPzfPea == null) throw new McpException(sw + "_force: no Peashooter (the repro's buy_object step buys one; store content needed)");
-            }
-            if (part == 0)
-            {
-                sPzfPea.Repairable.BreakObject(null, false);
-                if (!sPzfPea.Repairable.Broken) throw new McpException(sw + "_force: the Peashooter did not break");
-                return;
             }
             if (part == 2)
             {
@@ -128,7 +133,7 @@ namespace Ts3Agent
 
         static void PzfTrigger(int part, Dictionary<string, object> r)
         {
-            if (part == 0) { sPzfPea.Repairable.ForceRepaired(null); return; }
+            if (part == 0) { sPzfSun.Repairable.ForceRepaired(null); return; }
             if (!sPzfSim.BuffManager.HasElement(BuffNames.PermaZombie)) throw new McpException(kPzfSwitch[part] + "_force: the NPC is no permanent zombie any more");
             if (part == 1)
             {
@@ -145,8 +150,8 @@ namespace Ts3Agent
         {
             if (part == 0)
             {
-                bug = PzfField(sPzfPea, "mStateMachine") == null || PzfField(sPzfPea, "mZombieBroadcaster") == null;
-                return "repaired Peashooter without idle or broadcaster " + bug;
+                bug = PzfField(sPzfSun, "mHappinessBroadcaster") == null;
+                return "SIMULATED repaired Sunflower without its happiness broadcaster " + bug;
             }
             if (part == 1) { bug = sPzfPassed; return "permanent zombie may play catch with the plant " + bug; }
             bug = !sPzfSim.BuffManager.HasElement(BuffNames.PermaZombie);
@@ -164,7 +169,7 @@ namespace Ts3Agent
                 sPzfSim.InteractionQueue.CancelAllInteractions();
             }
             if (sPzfMade != null && !sPzfMade.HasBeenDestroyed) sPzfMade.Destroy();
-            sPzfMade = null; sPzfPea = null; sPzfDoll = null; sPzfSim = null; sPzfAct = null; sPzfPassed = false;
+            sPzfMade = null; sPzfPea = null; sPzfSun = null; sPzfDoll = null; sPzfSim = null; sPzfAct = null; sPzfPassed = false;
             sPzfSet = false; sPzfBase1662 = null;
         }
     }
