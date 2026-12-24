@@ -59,6 +59,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj(); r["undone"] = sSbfMade.Count;
             foreach (IGameObject o in sSbfMade) try { if (o != null && !o.HasBeenDestroyed) o.Destroy(); } catch (Exception e) { sAsyncLog.Add("smallbits undo: " + e.Message); }
             sSbfMade.Clear(); sSbfOlder.Clear();
+            TstgBack();
             if (sSbfPainter != null && !sSbfPainter.HasBeenDestroyed) { if (sSbfMarked) sSbfPainter.SimDescription.MidlifeCrisisManager = null; if (sSbfPainter.Household != null) sSbfPainter.Household.SetFamilyFunds(sSbfFunds); }
             sSbfMarked = false; sSbfTable = null; sSbfSheet = null; sSbfPainter = null;
             return r;
@@ -203,8 +204,8 @@ namespace Ts3Agent
             sSbfPrice = sSbfOlder[0].Value;
             if (played) { n1.SimDescription.MidlifeCrisisManager = new MidlifeCrisisManager(n1.SimDescription, true); sSbfMarked = true; }  // as EA leaves it on a Sim who was playable
             sSbfTable = t; sSbfSheet = SbfSheet(t, n1, 0.95f);
-            InteractionInstance i = ((InteractionDefinition)def).CreateInstance(t, n1, new InteractionPriority(InteractionPriorityLevel.High), true, true);
-            n1.InteractionQueue.CancelAllInteractions();
+            InteractionInstance i = ((InteractionDefinition)def).CreateInstance(t, n1, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), true, true);
+            TstgHold(n1, false);  // he stays: calling off his visit makes EA send him home at the next free moment
             if (!n1.InteractionQueue.AddNext(i)) throw new McpException("setup: the order was refused");
             return SbfLine("started: " + sSbfAsk);
         }
