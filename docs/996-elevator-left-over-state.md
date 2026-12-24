@@ -46,8 +46,8 @@ car's use list ("car in use on other floors by: ...") and says when the Sim itse
 - **Left over** (`ElevGoneCore.Stale`) means: the Sim's object is gone; or the Sim is alive but not registered in a car of
   the column, has no current route through an object of the column, and its interaction is not on the elevator.
   A live Sim must look so on two looks at least half a sim-minute apart (`ElevGoneCore.Confirmed`).
-- **Scope:** the asking Sim. `elevgone` covers Sims the player does not control. `elevgonehh` (ON by default, acts only
-  with `elevgone`) adds household and selected askers: it only removes stale state, like the household stair variants.
+- **Scope:** the asking Sim, whoever it is. docs/1024 dropped the household exemption for relaxed routing (`ShlScope` is always
+  true), so `elevgonehh` changes nothing. The fix only removes stale state.
 - With the switch off the counter [7364] counts what it would have removed, so a soak shows how often this happens.
 
 ## 3. `elevcancelkeep` / `elevcancelkeephh`: a cancel is lost in the elevator line [verified code]
@@ -63,8 +63,8 @@ car's use list ("car in use on other floors by: ...") and says when the Sim itse
   `ExitReason.Default`, so the lane wait then ends as after any cancel.
 - Not covered: a refusal where EA's own teleport skip then succeeds (the Sim is set into the car; the cancel is still
   lost there), and the give-up path (the route ends anyway).
-- **Scope:** the Sim itself. `elevcancelkeephh` (ON by default, acts only with `elevcancelkeep`) adds household and
-  selected Sims; for them this restores the player's own cancel.
+- **Scope:** the Sim itself, whoever it is (docs/1024: no household exemption, `elevcancelkeephh` changes nothing). For household
+  Sims this restores the player's own cancel.
 
 ## 4. Siblings
 
@@ -93,7 +93,7 @@ Rules: `tools/static/elev-siblings.astgrep.yml` (three ast-grep rules), run over
 |---|---|
 | 7360 | looks that found confirmed left-over state |
 | 7361 / 7362 / 7363 | line records taken out / lane rows freed / car use-list entries taken out |
-| 7364 / 7365 | would (switch off) / exempt (household asker without `elevgonehh`) |
+| 7364 / 7365 | would (switch off) / exempt (stays 0 since docs/1024) |
 | 7366 | errors |
 | 7367 | of the removed: state of destroyed Sims |
 | 7368 | first looks (live Sim seen once, not yet confirmed) |
@@ -111,7 +111,8 @@ Rules: `tools/static/elev-siblings.astgrep.yml` (three ast-grep rules), run over
 
 - `elevgone-force` (queue `tools/harness/queues/force-pr942-1221.json`, Baseline-BP-Spring). The agent step `elevgone_force` makes a
   temporary Sim take an elevator door's only lane with EA's LockRoutingLane, destroys it, then runs EA's GetFreeRoutingLane for
-  another Sim. Four arms: NPC off, NPC on, household with elevgonehh off, household with it on.
+  another Sim. Three arms: NPC off, NPC on, household on (the arm "household exempt" went out with docs/1024;
+  the game run of 2026-12-24 showed both fixes acting on a household Sim with the hh switch off, as that rule wants).
 - `elevcancelkeep-force` (same queue). The agent step `elevcancelkeep_force` puts a Sim with a cancel behind another Sim in the
   doors' line, runs EA's WaitForTurn, WaitInLine's ClearExitReasons and the lane search, and reads whether the cancel is back.
   Same four arms. elevskip and crowdport are off in both repros.

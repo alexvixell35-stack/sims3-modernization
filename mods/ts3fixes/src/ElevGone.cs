@@ -33,8 +33,7 @@ namespace Ts3Fixes
     //   (ElevGoneCore.Stale: object gone; or alive but not registered in a car of the column, no current route through
     //   the column, no elevator interaction), seen so on two looks half a sim-minute apart, is removed with the game's
     //   own calls (line record out; FreeRoutingLane; RemoveElevatorColumnFromUseList). Nobody is moved.
-    //   Scope: the asking Sim. Sims the player does not control; household and selected Sims with elevgonehh (ON by
-    //   default, acts only with elevgone).
+    //   Scope: the asking Sim, whoever it is: ShlScope has no household exemption any more (docs/1024), elevgonehh changes nothing.
     //
     // elevcancelkeep / elevcancelkeephh
     //   [verified, ilspycmd AcquireLaneRouteAction.WaitInLine] When the line answers no, WaitInLine tries the teleport
@@ -44,8 +43,7 @@ namespace Ts3Fixes
     //   "timed out" themselves, so with them on this happens after every answer.
     //   Fix: the other reasons the Sim holds when the line answers no are put back when the game asks for the lane in
     //   the same tick (the next thing WaitInLine's caller does). The route's own interrupt rules then end the walk as
-    //   after any cancel. Scope: the Sim itself; household and selected Sims with elevcancelkeephh (ON by default,
-    //   acts only with elevcancelkeep).
+    //   after any cancel. Scope: the Sim itself, whoever it is (docs/1024): elevcancelkeephh changes nothing.
     //
     // Counters 7360-7372. Check: the ElevSkipCheck result line ends with ElgCheck(); ElevGoneCheck / ElevCancelKeepCheck
     // result log "elevgone result (switch on|off): would 7364=n, fixed 7362=n, errors 7366=n, ..." and "elevcancelkeep

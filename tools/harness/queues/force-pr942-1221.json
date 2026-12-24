@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-elevgone",
-      "note": "[est 5 min] elevgone-force on Baseline-BP-Spring: a temporary Sim takes an elevator door's only lane and is destroyed, then EA's GetFreeRoutingLane runs for an asker: off (refused, would), on (row freed), household with elevgonehh off (exempt) and on. Pass: off and hh-on result lines, no errors.",
+      "note": "[est 5 min] elevgone-force on Baseline-BP-Spring: a temporary Sim takes an elevator door's only lane and is destroyed, then EA's GetFreeRoutingLane runs for an asker: off (refused, would), on (row freed), household on. Pass: off and hh-on result lines, no errors.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -65,7 +65,7 @@
     },
     {
       "id": "force-elevcancelkeep",
-      "note": "[est 5 min] elevcancelkeep-force on Baseline-BP-Spring: an asker with a cancel stands behind another Sim in an elevator doors' line, EA's WaitForTurn refuses, WaitInLine's ClearExitReasons runs, then the lane search: off (cancel lost, would), on (kept), household with elevcancelkeephh off (exempt) and on. Pass: off and hh-on result lines, no errors.",
+      "note": "[est 5 min] elevcancelkeep-force on Baseline-BP-Spring: an asker with a cancel stands behind another Sim in an elevator doors' line, EA's WaitForTurn refuses, WaitInLine's ClearExitReasons runs, then the lane search: off (cancel lost, would), on (kept), household on. Pass: off and hh-on result lines, no errors.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

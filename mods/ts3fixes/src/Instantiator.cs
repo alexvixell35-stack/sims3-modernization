@@ -1104,9 +1104,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kBathTwin = true;  // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); bathtwin (docs/953): an NPC whose walk to a toilet / sink / shower / bath ended at a privacy-locked room (standwaitlocked) walks on to a free twin of the same kind (same action, its test and a plan must pass)
         [Tunable] public static bool kBathTwinHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); bathtwinhh: bathtwin for household and selected Sims too (never a player's order)
         [Tunable] public static bool kElevGone = false;  // elevgone (docs/996, ElevGone.cs): elevator state of Sims that no longer use it (line record, door lane row, car use-list entries left by a reset or destroyed Sim) is removed when another Sim asks
-        [Tunable] public static bool kElevGoneHousehold = true;  // elevgonehh: elevgone when the asking Sim is a household or selected Sim (acts only with elevgone; nobody is moved)
+        [Tunable] public static bool kElevGoneHousehold = true;  // elevgonehh: no effect since docs/1024 (elevgone acts for every asking Sim; nobody is moved)
         [Tunable] public static bool kElevCancelKeep = false;  // elevcancelkeep (docs/996): a cancel that arrives while a Sim stands in an elevator line is kept (EA clears every exit reason after the line answers)
-        [Tunable] public static bool kElevCancelKeepHousehold = true;  // elevcancelkeephh: elevcancelkeep for household and selected Sims (acts only with elevcancelkeep)
+        [Tunable] public static bool kElevCancelKeepHousehold = true;  // elevcancelkeephh: no effect since docs/1024 (elevcancelkeep acts for every Sim)
         [Tunable] public static bool kPoolShare = false;  // poolshare (docs/686 §35): a pool ladder lane held from the other end is given to the swimmer too (sharelanes' search); the two climb at once
         [Tunable] public static bool kPoolShareHousehold = false;  // poolsharehh: poolshare for household and selected Sims too
         [Tunable] public static bool kCrowdPortHousehold = false;  // crowdporthh: crowdport for household and selected Sims too
