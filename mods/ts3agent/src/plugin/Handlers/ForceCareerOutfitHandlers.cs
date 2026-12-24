@@ -65,6 +65,37 @@ namespace Ts3Agent
             return sFciSim.SimDescription.GetOutfit(cat, index) != null;
         }
 
+        // simler90's core mod has its own bodies here: it repairs the outfit number and leaves the chips alone.
+        static bool FciSimler()
+        {
+            foreach (AssemblyName n in typeof(Sim).Assembly.GetReferencedAssemblies()) if (n.Name == "simler90Extras") return true;
+            return false;
+        }
+
+        // SIMULATED, one call: the NPC is marked as visibly pregnant and her list of career outfits is taken away, EA is asked, all is put back.
+        static bool FciPregnant()
+        {
+            SimDescription d = sFciSim.SimDescription;
+            if (d.IsVisuallyPregnant || d.IsUsingMaternityOutfits) throw new McpException("setup: the NPC is pregnant already");
+            System.Collections.Hashtable all = d.GetCurrentOutfits();
+            object had = all[OutfitCategories.Career];
+            int index = d.CareerOutfitIndex;
+            MethodInfo mark = typeof(SimDescription).GetProperty("IsVisuallyPregnant", kFciAll).GetSetMethod(true);
+            try
+            {
+                all[OutfitCategories.Career] = null;
+                mark.Invoke(d, new object[] { true });
+                return FciOutfit();
+            }
+            finally
+            {
+                mark.Invoke(d, new object[] { false });
+                if (all[OutfitCategories.Career] != null) d.RemoveOutfits(OutfitCategories.Career, true);  // the outfit the fix made
+                all[OutfitCategories.Career] = had;
+                d.CareerOutfitIndex = index;
+            }
+        }
+
         static void FciBody()
         {
             if (sFciBot.Instantiate(sFciSim.Position) == null) throw new McpException("the Plumbot got no body");
@@ -111,6 +142,7 @@ namespace Ts3Agent
                 }
                 case "chipsbodygone":
                 {
+                    if (FciSimler()) throw new McpException("setup: the installed TraitChipManager.OnSimDisposed keeps the chips already (simler90's core mod): run this in the load without it");
                     sFciSim = FciPick();
                     sFciBot = OccultRobot.MakeRobot(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, RobotForms.Humanoid);
                     if (sFciBot == null || sFciBot.TraitChipManager == null) throw new McpException("no Plumbot could be made (Into the Future not installed?)");
@@ -143,12 +175,16 @@ namespace Ts3Agent
             {
                 case "careeroutfitindex":
                 {
+                    bool pregnant = FciPregnant();
+                    sFciBug = !pregnant;
+                    sFciWhat = "visibly pregnant, career outfits 0: outfit found " + pregnant;
+                    if (FciSimler()) { sFciWhat += "; number behind the end: not asked, simler90's core mod repairs it"; break; }
                     SimDescription d = sFciSim.SimDescription;
                     int n = d.GetOutfitCount(OutfitCategories.Career);
                     d.CareerOutfitIndex = n;
                     bool there = FciOutfit();
-                    sFciBug = !there;
-                    sFciWhat = "career outfits " + n + ", chosen number " + n + ": outfit found " + there;
+                    sFciBug = ModOn(sw) == true ? !pregnant || !there : !pregnant && !there;  // both cases must show the same
+                    sFciWhat += "; career outfits " + n + ", chosen number " + n + ": outfit found " + there;
                     break;
                 }
                 case "chipsbodygone":

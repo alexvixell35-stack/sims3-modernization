@@ -26,7 +26,7 @@ otherwise.
 
 - Cause: the career outfit a Sim wears is a saved number. Nothing lowers it when career outfits are removed, so it can point behind the end of the list. The clothes change then finds no outfit, throws, and the Sim is reset. A visibly pregnant Sim without any career outfit gets there too, because EA makes a missing outfit for everybody else only.
 - When: Setting up a stage, a sing-a-gram, a gig, going to work: everything that puts the career outfit on. Players have reported Sims that are reset beside the stage.
-- Fix: before EA picks the outfit, a number outside the list is set to 0, the first career outfit. During a pregnancy the number is left alone, because EA takes the first maternity outfit whatever the number is. For a visibly pregnant Sim with no career outfit at all, the outfit is made with the same steps EA uses for every other Sim. The forced repro tests the number, not the pregnancy part.
+- Fix: before EA picks the outfit, a number outside the list is set to 0, the first career outfit. During a pregnancy the number is left alone, because EA takes the first maternity outfit whatever the number is. For a visibly pregnant Sim with no career outfit at all, the outfit is made with the same steps EA uses for every other Sim. The forced repro tests both parts in one call, on an NPC who is only marked as visibly pregnant. With simler90's core mod installed it tests the pregnancy part alone.
 
 ## chipsbodygone
 
@@ -42,7 +42,7 @@ otherwise.
 
 ## Overlap
 
-- simler90's core mod repairs the outfit number and keeps the chips itself. With it, `chipsbodygone` is not installed and `careeroutfitindex` does only the pregnancy part. It does not change the audition class, so `auditioncrowd` works there too.
+- simler90's core mod repairs the outfit number and keeps the chips itself. With it, `chipsbodygone` is not installed and `careeroutfitindex` does only the pregnancy part. A test run on 2026-12-24 showed both with his mod: a number one past the end still found an outfit, and the chip stayed when the body went. His mod does not make the missing outfit of a visibly pregnant Sim [verified, decompiled]. So `chipsbodygone-force` needs a game without his mod and says so. His mod does not change the audition class, so `auditioncrowd` works there too.
 - #1706 (`filmextracount`) and #1769 (`filmguests`) correct how many guests are counted as on the way in the same film jobs. They do not look at where the owner is. `auditioncrowd` leaves the counting to them; the hooks stack.
 - #1843 (`coatback`) and #1548 hook the same outfit method for other reasons; the hooks stack.
 - #1147 (`botmovechip`) is about a chip slot that stays taken after a move. See "A chip slot after a move".

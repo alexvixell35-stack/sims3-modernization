@@ -251,7 +251,7 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
-careeroutfitindex_force,ForceCareerOutfitHandlers,Live,"none (forced repro, test set-up): a townie with a career outfit; the saved number is set one past the end of the list and EA is asked which career outfit to wear",stress,,handler,none
+careeroutfitindex_force,ForceCareerOutfitHandlers,Live,"none (forced repro, test set-up): a townie marked as visibly pregnant without a career outfit and then (only without simler90's core mod) with a saved number one past the end of the list; EA is asked each time which career outfit to wear",stress,,handler,none
 chipsbodygone_force,ForceCareerOutfitHandlers,Live,"none (forced repro, test set-up): a Plumbot with one trait chip, made for the test; the body is removed and the Plumbot gets a new one",stress,,handler,none
 auditioncrowd_force,ForceCareerOutfitHandlers,Live,"none (forced repro, test set-up): an audition for 3 on an empty community lot, its owner on another lot; one guest leaves the audition",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none

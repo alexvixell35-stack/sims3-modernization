@@ -270683,7 +270683,7 @@
     "bug": "the career outfit a Sim wears is a saved number. Nothing lowers it when career outfits are removed, so it can point behind the end of the list. The clothes change then finds no outfit, throws, and the Sim is reset. A visibly pregnant Sim without any career outfit gets there too, because EA makes a missing outfit for everybody else only (docs/12215)",
     "fix": "ts3fixes CareerOutfitIndex.cs: careeroutfitindex (default on, EA bug fix), docs/12215",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Setting up a stage, a sing-a-gram, a gig, going to work: everything that puts the career outfit on. Players have reported Sims that are reset beside the stage. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: Setting up a stage, a sing-a-gram, a gig, going to work: everything that puts the career outfit on. Players have reported Sims that are reset beside the stage. SIMULATED in one call, nothing is worn: two cases, a visibly pregnant NPC without a career outfit, and a number behind the end of the list. The second one only without simler90's core mod, which repairs the number itself (seen in game 2026-12-24).",
     "expect": "off: 'verdict: BROKEN' (would 113306 up). on: 'verdict: FIXED' (fixed 113307 up). errors 113308 = 0.",
     "switches": [
       "careeroutfitindex"
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: the saved number is set one past the end of the list and EA is asked which career outfit to wear"
+        "note": "off arm: SIMULATED: the NPC is marked as visibly pregnant without a career outfit and EA is asked what to wear; then, only without simler90's core mod, the saved number is set one past the end of the list and EA is asked again"
       },
       {
         "cmd": "careeroutfitindex_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: the saved number is set one past the end of the list and EA is asked which career outfit to wear"
+        "note": "on arm: SIMULATED: the NPC is marked as visibly pregnant without a career outfit and EA is asked what to wear; then, only without simler90's core mod, the saved number is set one past the end of the list and EA is asked again"
       },
       {
         "cmd": "careeroutfitindex_force",
@@ -270829,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"careeroutfitindex force (switch off): career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"careeroutfitindex force (switch off): visibly pregnant, career outfits 0: outfit found False; career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"careeroutfitindex force (switch on): career outfits 1, chosen number 1: outfit found False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"careeroutfitindex force (switch off): career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"careeroutfitindex force (switch on): visibly pregnant, career outfits 0: outfit found True; number behind the end: not asked, simler90's core mod repairs it; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"careeroutfitindex force (switch off): visibly pregnant, career outfits 0: outfit found False; career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"careeroutfitindex force (switch on): career outfits 1, chosen number 1: outfit found False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"careeroutfitindex force (switch on): visibly pregnant, career outfits 0: outfit found True; number behind the end: not asked, simler90's core mod repairs it; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"careeroutfitindex force (switch off): career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"careeroutfitindex force (switch on): career outfits 1, chosen number 1: outfit found False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"careeroutfitindex force (switch off): visibly pregnant, career outfits 0: outfit found False; career outfits 1, chosen number 1: outfit found False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"careeroutfitindex force (switch on): visibly pregnant, career outfits 0: outfit found True; number behind the end: not asked, simler90's core mod repairs it; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"careeroutfitindex\":false": {
@@ -270887,7 +270887,7 @@
     "bug": "EA destroys all installed chips when the body of a Plumbot is removed, although the Plumbot lives on and gets a new body later (docs/12215)",
     "fix": "ts3fixes CareerOutfitIndex.cs: chipsbodygone (default on, EA bug fix), docs/12215",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Service and role Plumbots that leave, a household that is picked up or placed, boarding school, passport visits, the early way home from a trip. Players have reported Plumbots without their chips. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: Service and role Plumbots that leave, a household that is picked up or placed, boarding school, passport visits, the early way home from a trip. Players have reported Plumbots without their chips. Needs a game WITHOUT simler90's core mod: with it EA's method is empty, the chips stay (seen in game 2026-12-24) and the switch is not installed; the setup then stops with that text.",
     "expect": "off: 'verdict: BROKEN' (would 113309 up). on: 'verdict: FIXED' (fixed 113310 up). errors 113311 = 0.",
     "switches": [
       "chipsbodygone"
