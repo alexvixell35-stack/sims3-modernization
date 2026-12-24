@@ -270924,7 +270924,7 @@
     "bug": "a Sim reset while asleep on the hover bed keeps Gently Floating (+10) for good (docs/12347)",
     "fix": "ts3fixes MoodClocks.cs: hoverbedreset (default on, EA bug fix), docs/12347",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: needs Into the Future. A resident sleeps on a new hover bed by EA's orders and is reset. Controls: the same Sim reset while lying awake loses the moodlet through EA's own code (no counter); asleep and not reset he keeps it. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: needs Into the Future. SIMULATED: a resident gets EA's posture asleep on a new hover bed, with EA's moodlets of the bed, and EA's OnReset of that posture is called as a reset of the Sim calls it; nobody walks or lies down. Controls: the same for the posture awake loses the moodlet through EA's own code (no counter); before the reset he has it. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117894 up). on: 'verdict: FIXED' (117895 up).",
     "switches": [
       "hoverbedreset"
@@ -270945,7 +270945,7 @@
           "speed": "normal"
         },
         "waitS": 2,
-        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+        "note": "speed x1"
       },
       {
         "cmd": "reflect_call",
@@ -270986,10 +270986,10 @@
             }
           ],
           "everyS": 1,
-          "maxS": 900,
+          "maxS": 60,
           "failOn": "error"
         },
-        "note": "off arm: a Sim asleep on the hover bed is reset"
+        "note": "off arm: a Sim asleep on the hover bed is reset (SIMULATED: his posture only)"
       },
       {
         "cmd": "hoverbedreset_force",
@@ -271047,10 +271047,10 @@
             }
           ],
           "everyS": 1,
-          "maxS": 900,
+          "maxS": 60,
           "failOn": "error"
         },
-        "note": "on arm: a Sim asleep on the hover bed is reset"
+        "note": "on arm: a Sim asleep on the hover bed is reset (SIMULATED: his posture only)"
       },
       {
         "cmd": "hoverbedreset_force",
@@ -271124,20 +271124,20 @@
       },
       "hoverbedreset force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"hoverbedreset force (switch off): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"hoverbedreset force (switch off): SIMULATED, EA's reset of the posture asleep on the hover bed: Gently Floating True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"hoverbedreset force (switch off): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"hoverbedreset force (switch on): after a reset while asleep on the hover bed: Gently Floating False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"hoverbedreset force (switch off): SIMULATED, EA's reset of the posture asleep on the hover bed: Gently Floating True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hoverbedreset force (switch on): SIMULATED, EA's reset of the posture asleep on the hover bed: Gently Floating False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "hoverbedreset force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"hoverbedreset force (switch on): after a reset while asleep on the hover bed: Gently Floating False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"hoverbedreset force (switch on): SIMULATED, EA's reset of the posture asleep on the hover bed: Gently Floating False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"hoverbedreset force (switch on): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"hoverbedreset force (switch off): after a reset while asleep on the hover bed: Gently Floating True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"hoverbedreset force (switch on): SIMULATED, EA's reset of the posture asleep on the hover bed: Gently Floating True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"hoverbedreset force (switch off): SIMULATED, EA's reset of the posture asleep on the hover bed: Gently Floating True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "hoverbedreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {

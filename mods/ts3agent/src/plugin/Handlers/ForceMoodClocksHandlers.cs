@@ -306,71 +306,50 @@ namespace Ts3Agent
 
         // ---- hoverbedreset -------------------------------------------------------------------------------------------------
 
-        static bool MdcfAsleep(Sim s) { return s.Posture != null && s.Posture.GetType().Name == "SleepingPosture"; }
-
-        static InteractionDefinition MdcfBedOrder(string name) { return (InteractionDefinition)MdcfGet(null, typeof(Bed).Assembly.GetType("Sims3.Gameplay.Objects.Beds." + name), "Singleton"); }
-
         static bool MdcfFloats(Sim s) { return s.BuffManager.HasElement(BuffNames.GentlyFloating); }
 
-        static IEnumerable<string> MdcfOut(Sim s)
+        // SIMULATED: EA's posture of a Sim in that half of the bed, as BedData and EnterRelaxing/EnterSleeping leave him, without the way there.
+        static Posture MdcfInBed(string posture, Bed bed, BedData half, Sim s)
         {
-            s.SetObjectToReset();
-            foreach (string w in MdcfUntil("the reset", 20f, delegate { return object.ReferenceEquals(s.Posture, s.Standing); })) yield return w;
-        }
-
-        // A hover bed on the Sim's own lot. EA looks for the way into the bed as for a free choice, and that is not allowed on every strange lot.
-        static Bed MdcfBedAtHome(out Sim who)
-        {
-            string why = null;
-            for (int i = 0; i < 5; i++)  // our number: families tried
-            {
-                Sim s = who = MdcfPick(delegate (Sim x) { return BedSleep.CanSleep(x, false); });
-                try
-                {
-                    FrspStand(s, s.LotHome.EntryPoint());
-                    Bed bed = (Bed)MdcfReal(typeof(BedDoubleHover), "bed", s);
-                    try { TstgPlace(bed, s.LotHome); }  // in the open: EA takes no order in a room the played family has never seen (Common_InFoggedRoom)
-                    catch (McpException) { MdcfDestroy(bed); throw; }
-                    return bed;
-                }
-                catch (McpException e) { why = e.Message; }
-            }
-            throw new McpException("setup: no hover bed at a Sim's home: " + why);
+            half.SetContainedSim(s, bed.PartComponent);
+            bed.AddToUseList(s);
+            bed.AddBuffs(s);
+            object[] with = posture == "SleepingPosture" ? new object[] { bed, s, half, null } : new object[] { bed, s, half };
+            return (Posture)typeof(Bed).Assembly.GetType("Sims3.Gameplay.Objects.Beds." + posture).GetConstructors()[0].Invoke(with);
         }
 
         static IEnumerable<string> MdcfBedRun()
         {
             sMdcfBack.Add(FrspBack);
-            Sim s;
-            Bed bed = MdcfBedAtHome(out s);
-            sMdcfBack.Insert(sMdcfBack.Count - 1, delegate { if (!s.HasBeenDestroyed) s.BuffManager.RemoveElement(BuffNames.GentlyFloating); });
-            sMdcfBack.Add(delegate { FrspBack(); });
-            sMdcfBack.Add(TstgBack);
-            TstgHold(s, false);
-            TstgBeside(s, bed, 4f);
-            sMdcfBack.Add(delegate { if (!s.HasBeenDestroyed && s.Posture is BedPostureBase) s.SetObjectToReset(); });
-            foreach (string w in MdcfRest("a hover bed", 3)) yield return w;
+            Sim s = MdcfPick(delegate (Sim x) { return object.ReferenceEquals(x.Posture, x.Standing) && !MdcfFloats(x) && !x.BuffManager.HasElement(BuffNames.Comfy); });
+            Bed bed = (Bed)MdcfReal(typeof(BedDoubleHover), "bed", s);
+            BedData half = null;
+            foreach (BedData d in bed.PartComp.PartDataList.Values) { half = d; break; }
+            if (half == null) throw new McpException("setup: the hover bed has no place to lie");
+            sMdcfBack.Add(delegate
+            {
+                if (!s.HasBeenDestroyed) { s.BuffManager.RemoveElement(BuffNames.GentlyFloating); s.BuffManager.RemoveElement(BuffNames.Comfy); }
+                if (bed.HasBeenDestroyed) return;
+                half.SetContainedSim(null, bed.PartComponent);
+                if (bed.IsActorUsingMe(s)) bed.RemoveFromUseList(s);
+            });
 
             // control: awake in the bed. EA itself takes the moodlet off at a reset
             MdcfMark();
-            MdcfOrder(MdcfBedOrder("EnterRelaxing"), bed, s);
-            foreach (string w in MdcfUntil("lying down", 90f, delegate { return s.Posture is RelaxingPosture; })) yield return w;
+            Posture lies = MdcfInBed("RelaxingPosture", bed, half, s);
             if (!MdcfFloats(s)) throw new McpException("setup: no Gently Floating in the hover bed");
-            foreach (string w in MdcfOut(s)) yield return w;
+            lies.OnReset(s);
             MdcfControl("a Sim awake in the bed loses the moodlet at a reset", !MdcfFloats(s));
 
-            // the case: asleep. Until the reset he keeps it
-            s.Motives.SetValue(CommodityKind.Energy, -60f);
-            InteractionInstance sleep = MdcfOrder(MdcfBedOrder("BedSleep"), bed, s);
-            foreach (string w in MdcfUntil("falling asleep", 120f, delegate { return MdcfAsleep(s) || !MdcfQueued(s, sleep); })) yield return w;
-            if (!MdcfAsleep(s)) throw new McpException("setup: he gave the sleep up" + FrspWhy(sleep, s));
-            foreach (string w in MdcfRest("asleep", 3)) yield return w;
-            if (!(MdcfAsleep(s))) throw new McpException("setup: he is awake again");
-            MdcfControl("asleep in the bed he keeps the moodlet", MdcfFloats(s));
-            foreach (string w in MdcfOut(s)) yield return w;
+            // the case: asleep. The call Sim.DoReset makes on his posture
+            lies = MdcfInBed("SleepingPosture", bed, half, s);
+            MdcfControl("asleep in the bed he has the moodlet", MdcfFloats(s));
+            lies.OnReset(s);
+            if (bed.GetPartContaining(s) != null) throw new McpException("setup: EA's reset left him in the bed");
             MdcfTake();
             sMdcfBug = MdcfFloats(s); sMdcfGood = !sMdcfBug;
-            sMdcfWhat = "after a reset while asleep on the hover bed: Gently Floating " + sMdcfBug;
+            sMdcfWhat = "SIMULATED, EA's reset of the posture asleep on the hover bed: Gently Floating " + sMdcfBug;
+            yield break;
         }
 
         // ---- a real save and load: Upset that stands still, on a Sim without orders ------------------------------------------

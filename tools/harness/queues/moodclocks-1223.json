@@ -73,7 +73,7 @@
     },
     {
       "id": "force-hoverbedreset",
-      "note": "[est 8 min] hoverbedreset off then on (runtime switch, default on): a Sim asleep on the hover bed is reset; off = BROKEN (would 117894), on = FIXED (117895).",
+      "note": "[est 3 min] hoverbedreset off then on (runtime switch, default on): SIMULATED: EA's reset of the posture of a Sim asleep on the hover bed is called directly; off = BROKEN (would 117894), on = FIXED (117895).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

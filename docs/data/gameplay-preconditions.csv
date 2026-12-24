@@ -344,5 +344,5 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 chatmoodstay_force,ForceMoodClocksHandlers,Live,"none (forced repro, test set-up): two residents are made good friends, one insults the other in a chat and later says a rude goodbye",stress,,handler,live
-hoverbedreset_force,ForceMoodClocksHandlers,Live,"none (forced repro, test set-up): a resident lies and sleeps on a new hover bed by EA's orders and is reset",stress,,handler,live
+hoverbedreset_force,ForceMoodClocksHandlers,Live,"none (forced repro, test set-up): a resident gets EA's postures awake and asleep on a new hover bed and EA's reset of each is called directly (SIMULATED)",stress,,handler,live
 moodclocks_saved,ForceMoodClocksHandlers,Live,"none (forced repro, test set-up): two moodlets of a resident are stopped before a save and read after the load",stress,,handler,live
