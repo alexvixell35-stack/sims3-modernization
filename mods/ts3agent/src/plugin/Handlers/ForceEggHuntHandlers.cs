@@ -94,8 +94,10 @@ namespace Ts3Agent
             }
             if (part == 1 && op == "season_end") { r["line"] = EegSeasonEnd(on, r); return r; }
             if (!sEegSet) throw new McpException(sw + "_force: run op setup first");
+            if (part == 1 && op == "festival") { EegFestival(); r["festival"] = true; return r; }
             if (op == "trigger")
             {
+                if (part == 1) EegFestival();
                 sEegBase = (int[])c.Clone(); sEegStage = 0; sEegPolls = 0; sEegWhat = null; sEegBug = sEegGood = false;
                 if (part == 0) sEegSim.InteractionQueue.CancelAllInteractions();
                 else EegHour(2);  // the hour before EA's daily clean-up
@@ -109,7 +111,7 @@ namespace Ts3Agent
                 r["stage"] = sEegStage; r["done"] = sEegWhat != null;
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|act|read|undo" + (part == 1 ? "|afterload|refill|season_end" : ""));
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|act|read|undo" + (part == 1 ? "|festival|afterload|refill|season_end" : ""));
             if (sEegWhat == null) throw new McpException(sw + "_force: nothing to read yet");
             int w = kEegWould[part], would = c[w] - sEegBase[w], fixd = c[w + 1] - sEegBase[w + 1], err = c[w + 2] - sEegBase[w + 2];
             string what = sEegWhat;
@@ -312,9 +314,15 @@ namespace Ts3Agent
             EegPlace(sEegItem);
             ((Dictionary<SeasonalLotMarker.LotSeason, List<ObjectGuid>>)sEegItems.GetValue(sEegMarker))[SeasonalLotMarker.LotSeason.Spring].Add(sEegItem.ObjectId);
             sEegMarker.InitialUpdate();  // EA's own last step when Edit Town has placed a lot
-            if (best.GetMetaAutonomyVenueType() != MetaAutonomyVenueType.SpringFestival) throw new McpException("egghuntlate_force: the lot did not become a spring festival (marker shows " + sEegMarker.MarkerSeason + ")");
-            if (best.CurrEggHuntController != null) throw new McpException("egghuntlate_force: the lot has a hunt already");
             r["lot"] = best.LotId.ToString("X16"); r["season_forced"] = forced; r["marker_model"] = others.Length > 0 ? "of a lot in town" : "of an egg";
+        }
+
+        // In a later command than setup: the game's object lists lack what was made in the same one, and EA looks the marker up there.
+        static void EegFestival()
+        {
+            int markers = sEegLot.GetObjects<SeasonalLotMarker>().Length;
+            if (sEegLot.GetMetaAutonomyVenueType() != MetaAutonomyVenueType.SpringFestival) throw new McpException("egghuntlate_force: the lot did not become a spring festival (it is " + sEegLot.GetMetaAutonomyVenueType() + ", markers on it " + markers + ", marker shows " + sEegMarker.MarkerSeason + ")");
+            if (sEegLot.CurrEggHuntController != null) throw new McpException("egghuntlate_force: the lot has a hunt already");
         }
 
         static void EegPlace(GameObject o)

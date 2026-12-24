@@ -271298,6 +271298,14 @@
         "note": "a spring festival lot with a marker and one spring object (no trigger: no hunt yet)"
       },
       {
+        "cmd": "egghuntlate_force",
+        "args": {
+          "op": "festival"
+        },
+        "waitS": 1,
+        "note": "the lot is a spring festival without a hunt"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "paused"
