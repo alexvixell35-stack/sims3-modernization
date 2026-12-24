@@ -635,20 +635,20 @@ namespace Ts3Fixes
 
         // ---- npcboatowner --------------------------------------------------------------------------------------------------------
 
+        // Also called by the forced repro, with a boat made as EA makes it (simler90's GetNpcBoat sets the owner itself).
+        static void FmbOwn(BoatOwnable b)
+        {
+            if (b == null || b.GetOwnerLot() != null || b.LotHome == null || !FmbTry("npcboatowner", kFmbOwner)) return;
+            b.SetOwnerLot(b.LotHome);  // as EA does later, when the boat first lies in a pocket
+            FmbDone("npcboatowner", b.GetOwnerLot() == b.LotHome && b.LotHome != null, kFmbOwner);
+        }
+
         public class FmbOwnerHook
         {
             public Boat BoatHook()
             {
                 Boat r = BoatOrig();
-                try
-                {
-                    BoatOwnable b = r as BoatOwnable;
-                    if (b != null && b.GetOwnerLot() == null && b.LotHome != null && FmbTry("npcboatowner", kFmbOwner))
-                    {
-                        b.SetOwnerLot(b.LotHome);  // as EA does later, when the boat first lies in a pocket
-                        FmbDone("npcboatowner", b.GetOwnerLot() == b.LotHome && b.LotHome != null, kFmbOwner);
-                    }
-                }
+                try { FmbOwn(r as BoatOwnable); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { FmbThrew("npcboatowner", kFmbOwner, e); }
                 return r;

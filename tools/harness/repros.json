@@ -270683,7 +270683,7 @@
     "bug": "Sim.MakeSimGoHome asks for a car first and for the boat only when there is none; the car knows nobody of this trip (docs/11100)",
     "fix": "ts3fixes FamilyBoats.cs: gohomeboat (default on, EA bug fix), docs/11100",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: The family goes to the beach in its boat, a car stands on the drive. The driver presses Home: he goes alone, everybody else stays at the beach. Without a car it works. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The family goes to the beach in its boat, a car stands on the drive. The driver presses Home: he goes alone, everybody else stays at the beach. Without a car it works. Built 2026-12-22 from code. Since 2026-12-24 the trigger is SIMULATED (docs/11100, Repros); this form has not run in game.",
     "expect": "off: 'verdict: BROKEN' (would 98000 up). on: 'verdict: FIXED' (fixed 98001 up). errors 98002 = 0.",
     "switches": [
       "gohomeboat"
@@ -270712,8 +270712,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "off arm: two NPCs of one home on a community lot"
+        "waitS": 1,
+        "note": "off arm: two NPCs of one home, nobody is moved"
       },
       {
         "cmd": "gohomeboat_force",
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: lets the driver of a boat trip go home while the family owns a car"
+        "note": "off arm: SIMULATED in one command: both count as on a community lot, EA's search finds the family's car, then EA's Sim.MakeSimGoHome runs"
       },
       {
         "cmd": "gohomeboat_force",
@@ -270764,8 +270764,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "on arm: two NPCs of one home on a community lot"
+        "waitS": 1,
+        "note": "on arm: two NPCs of one home, nobody is moved"
       },
       {
         "cmd": "gohomeboat_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: lets the driver of a boat trip go home while the family owns a car"
+        "note": "on arm: SIMULATED in one command: both count as on a community lot, EA's search finds the family's car, then EA's Sim.MakeSimGoHome runs"
       },
       {
         "cmd": "gohomeboat_force",
@@ -270887,7 +270887,7 @@
     "bug": "EA parks the reserved car at home when its driver arrives (Sim.InternalOnSetLotCurrent), but not the reserved boat (docs/11100)",
     "fix": "ts3fixes FamilyBoats.cs: boathomereturn (default on, restores EA's rule for cars; a boat stays when another driver of the family is still there or somebody swims beside it), docs/11100",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: He goes out by boat and comes home by car, taxi or carpool: the boat stays at the port, holds the mooring post, and at home the family gets the water taxi. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: He goes out by boat and comes home by car, taxi or carpool: the boat stays at the port, holds the mooring post, and at home the family gets the water taxi. Built 2026-12-22 from code. Since 2026-12-24 the trigger is SIMULATED (docs/11100, Repros); this form has not run in game.",
     "expect": "off: 'verdict: BROKEN' (would 98003 up). on: 'verdict: FIXED' (fixed 98004 up). errors 98005 = 0.",
     "switches": [
       "boathomereturn"
@@ -270916,16 +270916,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "off arm: an adult NPC on a community lot"
+        "waitS": 5,
+        "note": "off arm: an adult NPC with a home"
       },
       {
         "cmd": "boathomereturn_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "off arm: sends him home by teleport while his boat lies on the lot"
+        "waitS": 5,
+        "note": "off arm: SIMULATED: he counts as on a community lot, then EA's Sim.InternalOnSetLotCurrent runs for his home"
       },
       {
         "cmd": "boathomereturn_force",
@@ -270968,16 +270968,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "on arm: an adult NPC on a community lot"
+        "waitS": 5,
+        "note": "on arm: an adult NPC with a home"
       },
       {
         "cmd": "boathomereturn_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "on arm: sends him home by teleport while his boat lies on the lot"
+        "waitS": 5,
+        "note": "on arm: SIMULATED: he counts as on a community lot, then EA's Sim.InternalOnSetLotCurrent runs for his home"
       },
       {
         "cmd": "boathomereturn_force",
@@ -271120,16 +271120,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "off arm: an adult NPC on a community lot whose home has a free mooring post"
+        "waitS": 5,
+        "note": "off arm: an adult NPC whose home has a free mooring post"
       },
       {
         "cmd": "boathomepark_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "off arm: sends him home by teleport with the boat of the home in his pocket"
+        "waitS": 5,
+        "note": "off arm: SIMULATED: boat in the pocket, he counts as on a community lot, then EA's Sim.InternalOnSetLotCurrent runs for his home"
       },
       {
         "cmd": "boathomepark_force",
@@ -271172,16 +271172,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "on arm: an adult NPC on a community lot whose home has a free mooring post"
+        "waitS": 5,
+        "note": "on arm: an adult NPC whose home has a free mooring post"
       },
       {
         "cmd": "boathomepark_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "on arm: sends him home by teleport with the boat of the home in his pocket"
+        "waitS": 5,
+        "note": "on arm: SIMULATED: boat in the pocket, he counts as on a community lot, then EA's Sim.InternalOnSetLotCurrent runs for his home"
       },
       {
         "cmd": "boathomepark_force",
@@ -271207,7 +271207,7 @@
         "args": {
           "op": "leave"
         },
-        "waitS": 20,
+        "waitS": 5,
         "note": "on arm: he leaves home again with the car in his pocket"
       },
       {
@@ -271232,16 +271232,16 @@
           "op": "setup",
           "post": false
         },
-        "waitS": 20,
-        "note": "on, no post: an adult NPC on a community lot whose home has no free mooring post"
+        "waitS": 5,
+        "note": "on, no post: an adult NPC whose home has no free mooring post"
       },
       {
         "cmd": "boathomepark_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 20,
-        "note": "on, no post: sends him home by teleport with the boat of the home in his pocket"
+        "waitS": 5,
+        "note": "on, no post: SIMULATED: boat in the pocket, he counts as on a community lot, then EA's Sim.InternalOnSetLotCurrent runs for his home"
       },
       {
         "cmd": "boathomepark_force",
@@ -272304,7 +272304,7 @@
     "bug": "Sim.GetNpcBoat sets the home of the new boat but not its owner lot; Board Boat asks for the owner lot (docs/11100)",
     "fix": "ts3fixes FamilyBoats.cs: npcboatowner (default on, EA bug fix), docs/11100",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: An NPC jumps off his new boat for a swim: he cannot climb back in, and drownboardboat (docs of #1363) cannot use the boat either. The first stay in a pocket sets the owner. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: An NPC jumps off his new boat for a swim: he cannot climb back in, and drownboardboat (docs of #1363) cannot use the boat either. The first stay in a pocket sets the owner. Built 2026-12-22 from code. Since 2026-12-24 the trigger is SIMULATED (docs/11100, Repros); this form has not run in game.",
     "expect": "off: 'verdict: BROKEN' (would 98021 up). on: 'verdict: FIXED' (fixed 98022 up). errors 98023 = 0.",
     "switches": [
       "npcboatowner"
@@ -272342,7 +272342,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: asks for the boat EA makes for an NPC trip"
+        "note": "off arm: SIMULATED: a boat as EA's GetNpcBoat leaves it, without an owner, goes through the fix's own step"
       },
       {
         "cmd": "npcboatowner_force",
@@ -272394,7 +272394,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: asks for the boat EA makes for an NPC trip"
+        "note": "on arm: SIMULATED: a boat as EA's GetNpcBoat leaves it, without an owner, goes through the fix's own step"
       },
       {
         "cmd": "npcboatowner_force",

@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro boathomereturn-force (2026-12-22): boathomereturn off then on (runtime switch, default on): sends him home by teleport while his boat lies on the lot; off = BROKEN (would 98003), on = FIXED (fixed 98004). Built from code, not yet run in game.",
+  "note": "Forced repro boathomereturn-force (2026-12-22): boathomereturn off then on (runtime switch, default on): SIMULATED: he counts as on a community lot, then EA's Sim.InternalOnSetLotCurrent runs for his home; off = BROKEN (would 98003), on = FIXED (fixed 98004). This simulated form has not run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-boathomereturn",
-      "note": "[est 8 min] boathomereturn off then on (runtime switch, default on): sends him home by teleport while his boat lies on the lot; off = BROKEN (would 98003), on = FIXED (fixed 98004).",
+      "note": "[est 8 min] boathomereturn off then on (runtime switch, default on): SIMULATED: he counts as on a community lot, then EA's Sim.InternalOnSetLotCurrent runs for his home; off = BROKEN (would 98003), on = FIXED (fixed 98004).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

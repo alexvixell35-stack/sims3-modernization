@@ -71,7 +71,7 @@ Each kind of error is written to ts3native.log once, with its text.
 
 ## Overlap
 
-- simler90's core mod sets the owner lot in `Sim.GetNpcBoat` already (docs/data/mod-method-diff.csv); `npcboatowner` acts only when it is empty. The table lists none of the other methods swapped here; it changes `BoatOwnable.TryMoorBoat` and `BoatMultipleOccupancy.OnRouteFinished`, which are only called.
+- simler90's core mod sets the owner lot in `Sim.GetNpcBoat` already (docs/data/mod-method-diff.csv): beside it `npcboatowner` has nothing to do, it acts only when the owner lot is empty (EA's own code). The table lists none of the other methods swapped here; it changes `BoatOwnable.TryMoorBoat` and `BoatMultipleOccupancy.OnRouteFinished`, which are only called.
 - `boatdriverhandoff` (#1349) swaps `SwimmingInPool.OnExitPosture` too: a driver who goes ashore hands the helm over, a driver who dives keeps his boat. Either order of the two hooks gives the same result (its branch was corrected for this on 2026-12-22).
 - `limogohome` (#922), and `witchspells`, `resortopen1222`, `aclothome` (open) swap `Sim.MakeSimGoHome`: they change who goes or how, this one only fills in missing followers after EA's order stands. Hooks chain.
 - `carhomepark` (#1355) leaves boats out on purpose; `boathomepark` is its boat half with the same rule. `vehresetpocket` (#1421) heals boats whose "in use" mark stayed on; it now leaves a boat with a swimmer alone.
@@ -93,3 +93,11 @@ Each kind of error is written to ts3native.log once, with its text.
 expected `verdict: KEPT` (the boat stays in the pocket, no counter moves). A car lies beside the boat in every part, the read line says what
 EA's two-class `FindAll` gives for that pocket, and in the on arm he leaves home again with the car in the pocket (`leave`, `left`:
 `verdict: KEPT` when EA's lot change ran to its last line).
+- `gohomeboat`, `boathomereturn`, `boathomepark` and `npcboatowner` are SIMULATED since 2026-12-24, nobody walks or is teleported.
+  Homecoming: the Sim counts as on a community lot (`mLotCurrent`), then EA's own `Sim.InternalOnSetLotCurrent` runs for his home.
+  Go Home: driver and passenger count as on a community lot for one command, EA's car search must find a car, then EA's
+  `Sim.MakeSimGoHome` runs. New NPC boat: a boat as EA's `GetNpcBoat` leaves it (home set, no owner) goes through the fix's own step,
+  because the test game holds simler90's core mod; the line also says what the installed `GetNpcBoat` gives.
+- Run of 2026-12-24 (first form, switch off, Isla Paradiso): both homecoming cases counted would 1 and the boat was neither moored nor
+  brought home, but the Sim had left home again before the reading, so no verdict. `npcboatowner`: the owner was set already.
+  `gohomeboat`: the passenger was taken along; why EA took the boat and not the car then is not known.

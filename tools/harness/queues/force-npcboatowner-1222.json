@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro npcboatowner-force (2026-12-22): npcboatowner off then on (runtime switch, default on): asks for the boat EA makes for an NPC trip; off = BROKEN (would 98021), on = FIXED (fixed 98022). Built from code, not yet run in game.",
+  "note": "Forced repro npcboatowner-force (2026-12-22): npcboatowner off then on (runtime switch, default on): SIMULATED: a boat as EA's GetNpcBoat leaves it, without an owner, goes through the fix's own step; off = BROKEN (would 98021), on = FIXED (fixed 98022). This simulated form has not run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-npcboatowner",
-      "note": "[est 8 min] npcboatowner off then on (runtime switch, default on): asks for the boat EA makes for an NPC trip; off = BROKEN (would 98021), on = FIXED (fixed 98022).",
+      "note": "[est 8 min] npcboatowner off then on (runtime switch, default on): SIMULATED: a boat as EA's GetNpcBoat leaves it, without an owner, goes through the fix's own step; off = BROKEN (would 98021), on = FIXED (fixed 98022).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

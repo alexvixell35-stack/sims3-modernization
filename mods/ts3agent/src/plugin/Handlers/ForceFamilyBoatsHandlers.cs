@@ -89,7 +89,8 @@ namespace Ts3Agent
         static string sFmfMixed;         // boathomepark: what EA's FindAll with two classes gives for that pocket
         static DateAndTime sFmfLeft;     // boathomepark: when he was sent away again
         static bool sFmfEmpty;  // boatkidshome: EA has forgotten the driver; the boat must come home after the child
-        static string sFmfWhat;
+        static string sFmfWhat, sFmfFail;
+        static Lot sFmfFrom, sFmfReal;  // the lot the first Sim counts as coming from, and the one he is really on
         delegate Boat FmfBoatFn();
 
         static MethodInfo FmfFixes(string name)
@@ -112,7 +113,7 @@ namespace Ts3Agent
 
         static void FmfAdult()
         {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FmfNpc(s, true)) { sFmfSims[0] = s; FmfCalm(s); return; }
+            foreach (Sim s in FmfHomeFirst()) { sFmfSims[0] = s; FmfCalm(s); return; }
             throw new McpException("no free adult NPC with a home");
         }
 
@@ -150,19 +151,48 @@ namespace Ts3Agent
             return p != Vector3.Invalid ? p : l.EntryPoint();
         }
 
-        // EA's own teleport to a community lot (all of them to the same one).
-        static void FmfAway(params Sim[] sims)
+        static Lot FmfAwayLot()
         {
             foreach (Lot l in LotManager.AllLots)
-                if (l != null && !l.IsWorldLot && l.IsCommunityLot && !l.IsHouseboatLot() && !l.IsDivingLot && l.CommercialLotSubType != CommercialLotSubType.kEP10_Port)
-                {
-                    SetupSimsAt(new List<Sim>(sims), l, FmfSpot(l), true, true, false, false);
-                    return;
-                }
+                if (l != null && !l.IsWorldLot && l.IsCommunityLot && !l.IsHouseboatLot() && !l.IsDivingLot && l.CommercialLotSubType != CommercialLotSubType.kEP10_Port) return l;
             throw new McpException("no community lot");
         }
 
-        static void FmfToHome(Sim s) { SetupSimsAt(new List<Sim> { s }, s.LotHome, FmfSpot(s.LotHome), true, true, false, false); }
+        // SIMULATED: the object counts as on this lot, nobody is moved.
+        static void FmfCountsOn(GameObject g, Lot l) { FmfSet(g, typeof(GameObject), "mLotCurrent", l); }
+
+        // SIMULATED homecoming (or leaving): the Sim counts as on lot "from", then EA's own Sim.InternalOnSetLotCurrent runs, which
+        // parks the reserved car and tells the listeners. In a task, because EA's Park may wait.
+        static void FmfLotChange(Sim s, Lot from, Lot to)
+        {
+            sFmfReady = false; sFmfFail = null;
+            Simulator.AddObject(new OneShotFunctionTask(delegate
+            {
+                try
+                {
+                    FmfCountsOn(s, from);
+                    s.InternalOnSetLotCurrent(to);
+                    sFmfReady = true;
+                }
+                catch (Exception e) { sFmfFail = e.GetType().Name; }
+            }));
+        }
+
+        static void FmfNeedLotChange()
+        {
+            if (sFmfFail != null) throw new McpException("setup: EA's lot change threw " + sFmfFail);
+            if (!sFmfReady) throw new McpException("setup: EA's lot change has not ended yet");
+        }
+
+        // Sims who are at home come first.
+        static List<Sim> FmfHomeFirst()
+        {
+            List<Sim> l = new List<Sim>(), rest = new List<Sim>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (FmfNpc(s, true)) (s.LotCurrent == s.LotHome ? l : rest).Add(s);
+            l.AddRange(rest);
+            return l;
+        }
 
         static BoatOwnable FmfBoat(string name, Vector3 at, Lot owner)
         {
@@ -178,9 +208,8 @@ namespace Ts3Agent
         static void FmfPostOwner()
         {
             Sim first = null;
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            foreach (Sim s in FmfHomeFirst())
             {
-                if (!FmfNpc(s, true)) continue;
                 if (first == null) first = s;
                 foreach (MooringPost p in Sims3.Gameplay.Queries.GetObjects<MooringPost>(s.LotHome))
                     if (p.ReservedVehicle == null && p.GetParkedBoat() == null) { sFmfSims[0] = s; FmfCalm(s); return; }
@@ -201,9 +230,8 @@ namespace Ts3Agent
         // Somebody whose home has no free mooring post.
         static void FmfNoPostOwner()
         {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            foreach (Sim s in FmfHomeFirst())
             {
-                if (!FmfNpc(s, true)) continue;
                 bool free = false;
                 foreach (MooringPost p in Sims3.Gameplay.Queries.GetObjects<MooringPost>(s.LotHome)) if (p.ReservedVehicle == null && p.GetParkedBoat() == null) free = true;
                 if (!free) { sFmfSims[0] = s; FmfCalm(s); return; }
@@ -305,9 +333,10 @@ namespace Ts3Agent
             {
                 if (s.LotCurrent != s.LotHome || !s.Inventory.Contains(sFmfCar)) throw new McpException("setup: he is not at home with the car in his pocket");
                 sFmfBase = (int[])c.Clone(); sFmfLeft = SimClock.CurrentTime();
-                FmfAway(s);
+                FmfLotChange(s, s.LotHome, sFmfFrom);
                 return r;
             }
+            FmfNeedLotChange();
             bool away = s.LotCurrent != s.LotHome, whole = s.WhenArrivedOnLot >= sFmfLeft;
             int err = c[kFmfWould[2] + 2] - sFmfBase[kFmfWould[2] + 2];
             r["line"] = sw + " leave: away " + away + ", a car in the pocket " + s.Inventory.Contains(sFmfCar) + ", EA's lot change ran to its end " + whole + ", errors " + err + "; verdict: " + (!away ? "VOID" : whole && err == 0 ? "KEPT" : "NOBUG");
@@ -322,19 +351,16 @@ namespace Ts3Agent
                 case "gohomeboat":
                 {
                     FmfPair();
-                    FmfAway(sFmfSims[0], sFmfSims[1]);
                     break;
                 }
                 case "boathomereturn":
                 {
                     FmfAdult();
-                    FmfAway(sFmfSims[0]);
                     break;
                 }
                 case "boathomepark":
                 {
                     if (sFmfNoPost) FmfNoPostOwner(); else FmfPostOwner();
-                    FmfAway(sFmfSims[0]);
                     break;
                 }
                 case "boatreboard":
@@ -378,46 +404,64 @@ namespace Ts3Agent
                 case "gohomeboat":
                 {
                     Sim a = sFmfSims[0], b = sFmfSims[1];
-                    if (a.LotCurrent == a.LotHome || a.LotCurrent != b.LotCurrent) throw new McpException("gohomeboat_force: the two are not on one lot away from home");
-                    BoatOwnable boat = FmfBoat("BoatSpeedBoat", a.Position + new Vector3(6f, 0f, 0f), a.LotHome);
+                    Lot beach = FmfAwayLot(), la = (Lot)FmfGet(a, typeof(GameObject), "mLotCurrent"), lb = (Lot)FmfGet(b, typeof(GameObject), "mLotCurrent");
+                    BoatOwnable boat = FmfBoat("BoatSpeedBoat", FmfSpot(beach), a.LotHome);
                     FmfSet(boat, typeof(BoatOwnable), "mPreviousPassengers", new Sim[] { b });  // what the end of the trip to this lot leaves
-                    a.SetReservedBoat(boat);
-                    Vehicle car = FmfObj<CarOwnable>("CarSedan", "CarUsed1", "CarNormal1");
+                    CarOwnable car = GlobalFunctions.CreateObjectOutOfWorld("CarUsed1") as CarOwnable;
+                    if (car == null) throw new McpException("setup: no car CarUsed1");
+                    sFmfMade.Add(car);
                     car.SetOwnerLot(a.LotHome);
-                    if (!a.Inventory.TryToAdd(car)) throw new McpException("gohomeboat_force: the car does not fit the pocket");
-                    a.InteractionQueue.CancelAllInteractions();
-                    bool ok = Sim.MakeSimGoHome(a, true);  // what the Home button does
-                    GoHome g = null;
-                    foreach (InteractionInstance i in a.InteractionQueue.InteractionList) if (i is GoHome) g = (GoHome)i;
-                    int n = g != null && g.SimFollowers != null ? g.SimFollowers.Count : 0;
-                    a.InteractionQueue.CancelAllInteractions();
-                    sFmfBug = n == 0;
-                    sFmfWhat = "Go Home after a boat trip, with a car of the family around: order given " + ok + ", passengers taken along " + n;
+                    Boat hadBoat = a.GetReservedBoat();
+                    IOwnableVehicle liked = a.GetPreferredVehicle();
+                    try
+                    {
+                        FmfCountsOn(a, beach); FmfCountsOn(b, beach);
+                        a.SetReservedBoat(boat);
+                        a.SetPreferredVehicle(car);  // the family's car, as EA's search for a car finds it
+                        Vehicle ride = a.GetOwnedAndUsableVehicle(a.LotCurrent);
+                        if (ride == null || ride is Boat) throw new McpException("setup: EA finds no car for him (in use " + car.InUse + ", may use it " + a.CanUseVehicleRightNow(car, true, false) + ")");
+                        a.InteractionQueue.CancelAllInteractions();
+                        foreach (InteractionInstance i in a.InteractionQueue.InteractionList) if (i is GoHome) throw new McpException("setup: he is going home already");
+                        bool ok = Sim.MakeSimGoHome(a, true);  // what the Home button does
+                        GoHome g = null;
+                        foreach (InteractionInstance i in a.InteractionQueue.InteractionList) if (i is GoHome) g = (GoHome)i;
+                        if (!ok || g == null) throw new McpException("setup: EA gave no Go Home (answer " + ok + ")");
+                        int n = g.SimFollowers != null ? g.SimFollowers.Count : 0;
+                        sFmfBug = n == 0;
+                        sFmfWhat = "SIMULATED: Go Home after a boat trip, EA's search finds a " + ride.GetType().Name + " first: passengers taken along " + n + " of 1";
+                    }
+                    finally
+                    {
+                        a.InteractionQueue.CancelAllInteractions();
+                        a.SetPreferredVehicle(liked); a.SetReservedBoat(hadBoat);
+                        FmfCountsOn(a, la); FmfCountsOn(b, lb);
+                    }
                     break;
                 }
                 case "boathomereturn":
                 {
                     Sim a = sFmfSims[0];
-                    if (a.LotCurrent == a.LotHome) throw new McpException("boathomereturn_force: the Sim is not away from home");
-                    sFmfBoat = FmfBoat("BoatSpeedBoat", a.Position + new Vector3(6f, 0f, 0f), a.LotHome);
+                    sFmfReal = a.LotCurrent; sFmfFrom = FmfAwayLot();
+                    sFmfBoat = FmfBoat("BoatSpeedBoat", FmfSpot(sFmfFrom), a.LotHome);
+                    FmfCountsOn(sFmfBoat, sFmfFrom);
                     a.SetReservedBoat(sFmfBoat);
-                    FmfToHome(a);  // he comes home another way
+                    FmfLotChange(a, sFmfFrom, a.LotHome);  // he comes home another way
                     break;
                 }
                 case "boathomepark":
                 {
                     Sim a = sFmfSims[0];
-                    if (a.LotCurrent == a.LotHome) throw new McpException("boathomepark_force: the Sim is not away from home");
-                    sFmfBoat = FmfBoat("BoatSpeedBoat", a.Position + new Vector3(6f, 0f, 0f), a.LotHome);
+                    sFmfReal = a.LotCurrent; sFmfFrom = FmfAwayLot();
+                    sFmfBoat = FmfBoat("BoatSpeedBoat", FmfSpot(sFmfFrom), a.LotHome);
                     sFmfCar = GlobalFunctions.CreateObjectOutOfWorld("CarUsed1") as GameObject;
                     if (!(sFmfCar is IOwnableVehicle) || sFmfCar is BoatOwnable) throw new McpException("setup: no car CarUsed1");
                     sFmfMade.Add(sFmfCar);
                     if (!a.Inventory.TryToAdd(sFmfCar) || !a.Inventory.Contains(sFmfCar)) throw new McpException("setup: the car does not fit the pocket");
-                    if (!a.Inventory.TryToAdd(sFmfBoat)) throw new McpException("boathomepark_force: the boat does not fit the pocket");
+                    if (!a.Inventory.TryToAdd(sFmfBoat) || !a.Inventory.Contains(sFmfBoat)) throw new McpException("setup: the boat does not fit the pocket");
                     int all = 0, no = 0;
                     foreach (IOwnableVehicle v in a.Inventory.FindAll<IOwnableVehicle, BoatOwnable>(false)) { all++; if (!(v is BoatOwnable)) no++; }
                     sFmfMixed = "EA's FindAll<IOwnableVehicle, BoatOwnable> gives " + all + ", no boat " + no;
-                    FmfToHome(a);
+                    FmfLotChange(a, sFmfFrom, a.LotHome);
                     break;
                 }
                 case "boatreboard":
@@ -509,10 +553,18 @@ namespace Ts3Agent
                     Boat made = ((FmfBoatFn)FmfFn(typeof(FmfBoatFn), sFmfSims[0], typeof(Sim), "GetNpcBoat"))();
                     BoatOwnable own = made as BoatOwnable;
                     if (own == null) { if (made != null) made.Destroy(); throw new McpException("npcboatowner_force: this NPC gets a water taxi"); }
-                    Lot lot = own.GetOwnerLot();
-                    sFmfBug = lot == null;
-                    sFmfWhat = "the new boat of an NPC has an owner " + (lot != null) + ", his home " + (lot == sFmfSims[0].LotHome);
+                    bool set = own.GetOwnerLot() != null;  // True beside simler90's core mod, or with the switch on
                     own.Destroy();
+                    // SIMULATED: a boat as EA's GetNpcBoat leaves it (made for an NPC, home set, no owner), then our hook's own step.
+                    BoatOwnable raw = GlobalFunctions.CreateObjectOutOfWorld("BoatSpeedBoat", ProductVersion.EP10) as BoatOwnable;
+                    if (raw == null) throw new McpException("setup: no BoatSpeedBoat");
+                    sFmfMade.Add(raw);
+                    raw.GeneratedOwnableForNpc = true; raw.LotHome = sFmfSims[0].LotHome;
+                    if (raw.GetOwnerLot() != null) throw new McpException("setup: the new boat has an owner already");
+                    FmfFixes("FmbOwn").Invoke(null, new object[] { raw });
+                    bool may = raw.CanBeUsedBy(sFmfSims[0], false);  // EA's question: is the owner lot his home?
+                    sFmfBug = !may;
+                    sFmfWhat = "SIMULATED: a boat as EA makes it for an NPC: owner set " + (raw.GetOwnerLot() != null) + ", EA lets him use it " + may + "; the installed GetNpcBoat sets the owner " + set;
                     break;
                 }
             }
@@ -523,19 +575,21 @@ namespace Ts3Agent
             string sw = kFmfSwitch[part];
             if (sw == "boathomereturn")
             {
-                bool home = sFmfSims[0].LotCurrent == sFmfSims[0].LotHome, came = sFmfBoat.InInventory || sFmfBoat.Parent is MooringPost;
-                sFmfBug = home && !came; sFmfVoid = !home;
-                sFmfWhat = "the driver came home without his boat (at home " + home + "): the boat came home too " + came + ", still reserved " + (sFmfSims[0].GetReservedBoat() == sFmfBoat);
+                FmfNeedLotChange();
+                bool came = sFmfBoat.InInventory || sFmfBoat.Parent is MooringPost;
+                sFmfBug = !came;
+                sFmfWhat = "SIMULATED: EA's lot change says the driver came home without his boat: the boat came home too " + came + ", still reserved " + (sFmfSims[0].GetReservedBoat() == sFmfBoat);
             }
             if (sw == "boathomepark")
             {
-                bool home = sFmfSims[0].LotCurrent == sFmfSims[0].LotHome, moored = sFmfBoat.Parent is MooringPost;
-                sFmfBug = home && !moored; sFmfVoid = !home;
-                sFmfWhat = "home with a boat in the pocket and a free post (at home " + home + "): moored " + moored;
+                FmfNeedLotChange();
+                bool moored = sFmfBoat.Parent is MooringPost;
+                sFmfBug = !moored; sFmfVoid = false;
+                sFmfWhat = "SIMULATED: EA's lot change says he came home with a boat in the pocket, a post is free: moored " + moored;
                 if (sFmfNoPost)
                 {
                     sFmfBug = !sFmfBoat.InInventory;
-                    sFmfWhat = "home with a boat in the pocket and no free post (at home " + home + "): still in the pocket " + sFmfBoat.InInventory;
+                    sFmfWhat = "SIMULATED: EA's lot change says he came home with a boat in the pocket, no post is free: still in the pocket " + sFmfBoat.InInventory;
                 }
                 bool car = sFmfSims[0].Inventory.Contains(sFmfCar);
                 if (!car) sFmfVoid = true;
@@ -548,6 +602,7 @@ namespace Ts3Agent
 
         static void FmfUndo()
         {
+            if (sFmfReal != null && sFmfSims[0] != null && !sFmfSims[0].HasBeenDestroyed) FmfCountsOn(sFmfSims[0], sFmfReal);
             foreach (Sim s in sFmfSims)
                 if (s != null && !s.HasBeenDestroyed)
                 {
@@ -568,7 +623,7 @@ namespace Ts3Agent
             sFmfMade.Clear();
             sFmfSims[0] = null; sFmfSims[1] = null;
             sFmfBoat = null; sFmfHouse = null; sFmfWhat = null; sFmfBug = false; sFmfVoid = false; sFmfReady = false; sFmfNoPost = false; sFmfCar = null; sFmfMixed = null;
-            sFmfSet = false; sFmfBase = null;
+            sFmfSet = false; sFmfBase = null; sFmfFail = null; sFmfFrom = null; sFmfReal = null;
         }
     }
 }

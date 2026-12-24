@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro gohomeboat-force (2026-12-22): gohomeboat off then on (runtime switch, default on): lets the driver of a boat trip go home while the family owns a car; off = BROKEN (would 98000), on = FIXED (fixed 98001). Built from code, not yet run in game.",
+  "note": "Forced repro gohomeboat-force (2026-12-22): gohomeboat off then on (runtime switch, default on): SIMULATED in one command: both count as on a community lot, EA's search finds the family's car, then EA's Sim.MakeSimGoHome runs; off = BROKEN (would 98000), on = FIXED (fixed 98001). This simulated form has not run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-gohomeboat",
-      "note": "[est 8 min] gohomeboat off then on (runtime switch, default on): lets the driver of a boat trip go home while the family owns a car; off = BROKEN (would 98000), on = FIXED (fixed 98001).",
+      "note": "[est 8 min] gohomeboat off then on (runtime switch, default on): SIMULATED in one command: both count as on a community lot, EA's search finds the family's car, then EA's Sim.MakeSimGoHome runs; off = BROKEN (would 98000), on = FIXED (fixed 98001).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
