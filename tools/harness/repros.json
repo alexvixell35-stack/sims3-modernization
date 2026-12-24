@@ -271205,7 +271205,7 @@
     "bug": "Not an EA bug, our choice: singing at the karaoke machine trains the singing skill with 10 points an hour, the singer's stage order with 34.8 (docs/12325)",
     "fix": "ts3fixes SingingSkill.cs: singfast (default on, our choice), docs/12325",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the player lets a Sim sing at the karaoke machine, alone or in a duet, to train the singing skill: level 1 takes 40 hours. SIMULATED: no song is sung and nobody walks. EA's own start of the song at a machine made for the test, then EA's own start and end of the order's gains, in each singer's own task. Needs karaokeskill and duetskill on (the default). Built 2026-12-24 from code, not yet run in game.",
+    "note": "Case trace: the player lets a Sim sing at the karaoke machine, alone or in a duet, to train the singing skill: level 1 takes 40 hours. SIMULATED: no song is sung and nobody walks. EA's own start of the song at a machine made for the test, then EA's own start and end of the order's gains with our hook's step at its place, told who sings, all in one call. Needs karaokeskill and duetskill on (the default). Built 2026-12-24 from code, not yet run in game.",
     "expect": "off: 10 an hour, 'verdict: BROKEN' (would 117301 up). on: 34.8 an hour, 'verdict: FIXED' (fixed 117302 up). 'gain stopped=True' in every line. errors 117303 = 0.",
     "switches": [
       "singfast"

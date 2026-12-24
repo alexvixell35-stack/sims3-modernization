@@ -101,5 +101,6 @@ at a machine placed in the open, then EA's own start and end of the order's gain
 gain rate, not points. The arm with a cancelled duet is gone: EA ends the gains of a cancelled song with the same call. `karaokeskill-force` and `duetskill-force`
 passed that way in the next run.
 
-`singfast-force` still let the Sims sing and its first song never came to a gain, so since 2026-12-24 it works the same way (SIMULATED): EA's start of the song, of the gains and of the
-sound in each singer's own task. Its arms with a cancel and with the switch going off during the song are gone: read in EA's code, `EndSkillUpdate` takes off what the kept multiplier says.
+`singfast-force` first let the Sims really sing and never came to a gain; then it put the solo step into the queue under the order "Sing", and that order's own test refuses anything but a
+duet (job r39-big01). It now runs in one call without the queue (SIMULATED): EA's start of the song, EA's start and end of the order's gains, and the step of our hook at its place, told who
+sings. That the hook finds the singer by the running task is not part of this test (`duetskill-force` passed with it). Its arms with a cancel and with the switch going off during the song are gone: read in EA's code, `EndSkillUpdate` takes off what the kept multiplier says.

@@ -21,8 +21,8 @@ namespace Ts3Agent
     // nobody walks. EA's own start of the song at a machine made for the test, then EA's own start and end of the order's gains, one after the
     // other; solo from here, duet in each singer's own task (the fix asks for that), each at a machine of his own;
     // read prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger.
-    // singfast_force: ops setup|trigger (duet=true: a duet, else two solo songs)|state|read|undo, the same way: the solo song too runs in each
-    // singer's own task, and EA's start of the sound is called with it. The other two repros run with singfast off (EA's karaoke speed).
+    // singfast_force: ops setup|trigger (duet=true: a duet, else two solo songs)|state|read|undo, all in one call:
+    // the order is the Sim's current one for the call and never goes through the queue; our hook's step is called at its place and told who sings. The other two repros run with singfast off (EA's karaoke speed).
     // singcheat_force: ops run|undo, no switch: what EA's cheat order does, then the singer career. Test Sims are NPCs, the orders are EA's.
     public static partial class Handlers
     {
@@ -129,15 +129,12 @@ namespace Ts3Agent
         // EA's order Sing of a duet, without the walk, the wait for the other singer and the song
         public class FsnkSingStep : KaraokeMachine.Sing
         {
-            public InteractionInstance mSolo;  // null = the duet
-
             protected override bool Run()
             {
                 int k = Actor == sFsnkSims[0] ? 0 : Actor == sFsnkSims[1] ? 1 : -1;
                 if (k < 0) return false;
                 try
                 {
-                    if (mSolo != null) { FsnkSoloSound(k, Target, mSolo); return true; }
                     ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), Target, "StartDuetBroadcaster"))();
                     StandardEntry();
                     BeginCommodityUpdates();
@@ -166,36 +163,51 @@ namespace Ts3Agent
             if (!s.InteractionQueue.Add(step)) throw new McpException("setup: the queue refused the duet step");
         }
 
-        // The solo song for singfast: EA's order SingAlone is made, and its start of the gains and of the sound is called in the singer's own task
-        static void FsnkSoloFast(int k)
+        delegate void FsnkFixFn(KaraokeMachine m, ObjectGuid singer);
+        // The body of our hook, which is told who sings (in the game: the Sim whose task runs)
+        static void FsnkFix(string method, KaraokeMachine m, Sim s)
+        {
+            MethodInfo f = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                if (t != null) { f = t.GetMethod(method, kFsnkAll); break; }
+            }
+            if (f == null) throw new McpException("not found: Ts3Fixes.Fixes." + method);
+            ((FsnkFixFn)Delegate.CreateDelegate(typeof(FsnkFixFn), f))(m, s.ObjectId);  // bind-ok: our own static method
+        }
+
+        // singfast, all in this one call: EA's start of the song, then EA's start of the order's gains with our step at its place, and their
+        // end. The order never goes through the queue (Sing refuses a solo song there); it is the Sim's current one for these calls only.
+        static void FsnkFastSong(int k, bool duet)
         {
             Sim s = sFsnkSims[k];
             KaraokeMachine m = FsnkMachine(s);
-            InteractionDefinition d = typeof(KaraokeMachine).GetNestedType("SingAlone", kFsnkAll).GetField("Singleton", kFsnkAll).GetValue(null) as InteractionDefinition;
-            InteractionDefinition duet = typeof(KaraokeMachine.Sing).GetField("Singleton", kFsnkAll).GetValue(null) as InteractionDefinition;
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(duet, m), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            FsnkSingStep step = new FsnkSingStep();
-            step.Init(ref p);
-            step.mSolo = d.CreateInstance(m, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!s.InteractionQueue.Add(step)) throw new McpException("setup: the queue refused the solo step");
-        }
-
-        static void FsnkSoloSound(int k, KaraokeMachine m, InteractionInstance i)
-        {
-            Sim s = sFsnkSims[k];
+            Type order = duet ? typeof(KaraokeMachine.Sing) : typeof(KaraokeMachine).GetNestedType("SingAlone", kFsnkAll);
+            InteractionDefinition d = order.GetField("Singleton", kFsnkAll).GetValue(null) as InteractionDefinition;
+            InteractionInstance i = d.CreateInstance(m, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             FsnkPending(m);
             s.ClearExitReasons();
-            if (!((FsnkSoloFn)FsnkCall(typeof(FsnkSoloFn), m, "RegisterSoloSinger"))(s) || !((FsnkSoloFn)FsnkCall(typeof(FsnkSoloFn), m, "StartSingingSolo"))(s)) throw new McpException("setup: EA's start of the solo song said no");
-            // the solo order is the Sim's current one for these calls only
-            List<InteractionInstance> list = (List<InteractionInstance>)typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", kFsnkAll).GetValue(s.InteractionQueue);
+            if (duet)
+            {
+                if (!((FsnkPairFn)FsnkCall(typeof(FsnkPairFn), m, "RegisterDuetSingers"))(sFsnkSims[0], sFsnkSims[1])) throw new McpException("setup: EA's machine did not take the two singers");
+                ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), m, "StartDuetBroadcaster"))();
+            }
+            else if (!((FsnkSoloFn)FsnkCall(typeof(FsnkSoloFn), m, "RegisterSoloSinger"))(s) || !((FsnkSoloFn)FsnkCall(typeof(FsnkSoloFn), m, "StartSingingSolo"))(s)) throw new McpException("setup: EA's start of the solo song said no");
+            Type q = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue);
+            List<InteractionInstance> list = (List<InteractionInstance>)q.GetField("mInteractionList", kFsnkAll).GetValue(s.InteractionQueue);
+            FieldInfo head = q.GetField("mIsHeadInteractionActive", kFsnkAll);
+            object was = head.GetValue(s.InteractionQueue);
             list.Insert(0, i);
+            head.SetValue(s.InteractionQueue, true);
             try
             {
-                if (s.CurrentInteraction != i) throw new McpException("setup: the solo order is not the current one");
+                if (s.CurrentInteraction != i) throw new McpException("setup: the order is not the current one");
+                if (duet) FsnkFix("SnksDuet", m, s);  // EA: right before the gains begin
                 i.BeginCommodityUpdates();
                 try
                 {
-                    ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), m, "StartAudio"))();
+                    if (!duet) FsnkFix("SnksAudio", m, s);  // EA: with the sound, right after they began
                     sFsnkGained[k] = FsnkGain(s);
                 }
                 finally { i.EndCommodityUpdates(true); }
@@ -203,7 +215,7 @@ namespace Ts3Agent
             finally
             {
                 list.Remove(i);
-                ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), m, "StopAudio"))();
+                head.SetValue(s.InteractionQueue, was);
                 ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), m, "StopSinging"))();
             }
             sFsnkRan[k] = true;
@@ -292,7 +304,7 @@ namespace Ts3Agent
             {
                 sFsnkBase = (int[])c.Clone();
                 for (int k = 0; k < 2; k++) { sFsnkFrom[k] = FsnkPoints(sFsnkSims[k]); sFsnkGained[k] = 0f; sFsnkRan[k] = false; }
-                for (int k = 0; k < 2; k++) if (a.Bool("duet", false)) FsnkDuet(k); else FsnkSoloFast(k);
+                for (int k = 0; k < 2; k++) FsnkFastSong(k, a.Bool("duet", false));
                 return r;
             }
             if (sFsnkBase == null) throw new McpException("singfast_force: run op trigger first");

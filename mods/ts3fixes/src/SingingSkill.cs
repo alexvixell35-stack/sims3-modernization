@@ -104,13 +104,13 @@ namespace Ts3Fixes
 
         // Each singer's own Sing order calls StartDuetBroadcaster right before it begins its updates. The order running in this task
         // gets one more update, with the rate of "Sing with".
-        static void SnksDuet(KaraokeMachine m)
+        static void SnksDuet(KaraokeMachine m, ObjectGuid singer)
         {
             List<Sim> singers = sSnksSingers.GetValue(m) as List<Sim>;
             if (singers == null) return;
             foreach (Sim s in singers)
             {
-                if (s == null || s.ObjectId != Simulator.CurrentTask) continue;
+                if (s == null || s.ObjectId != singer) continue;
                 KaraokeMachine.Sing sing = s.CurrentInteraction as KaraokeMachine.Sing;
                 if (sing == null || sing.Target != m || !SkillManager.SimCanLearnSkill(SkillNames.Entertainer, s.SimDescription)) return;
                 if (SnksRate(sing.InteractionObjectPair.Tuning) != null) return;  // a mod gave the duet its own rate
@@ -133,7 +133,7 @@ namespace Ts3Fixes
             public void DuetHook()
             {
                 DuetOrig();
-                try { SnksDuet((KaraokeMachine)(object)this); }
+                try { SnksDuet((KaraokeMachine)(object)this, Simulator.CurrentTask); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSnksDuet + 2]++; }
             }
@@ -144,9 +144,9 @@ namespace Ts3Fixes
 
         // SingAlone starts the sound right after BeginCommodityUpdates, without a pause between. EA's own AlterSkillUpdateMultiplier adds to
         // the multiplier of the running update (1): it stops the old rate, starts the new one, and the end of the order subtracts that.
-        static void SnksAudio(KaraokeMachine m)
+        static void SnksAudio(KaraokeMachine m, ObjectGuid singer)
         {
-            Sim s = GameObject.GetObject<Sim>(Simulator.CurrentTask);
+            Sim s = GameObject.GetObject<Sim>(singer);
             InteractionInstance i = s != null ? s.CurrentInteraction : null;
             if (i == null || i.GetType() != sSnksAlone || i.Target != m) return;
             Skill k = s.SkillManager.GetElement(SkillNames.Entertainer);
@@ -164,7 +164,7 @@ namespace Ts3Fixes
             public void AudioHook()
             {
                 AudioOrig();
-                try { SnksAudio((KaraokeMachine)(object)this); }
+                try { SnksAudio((KaraokeMachine)(object)this, Simulator.CurrentTask); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSnksFast + 2]++; }
             }
