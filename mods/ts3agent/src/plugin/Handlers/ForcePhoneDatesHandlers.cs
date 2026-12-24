@@ -310,15 +310,15 @@ namespace Ts3Agent
                     VisitSituation.HostOutside chat = new VisitSituation.HostOutside(sFdtbVisit, me, null, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     child.SetValue(sFdtbVisit, chat);
                     npc.ClearExitReasons();
-                    string elsewhere = "";
-                    foreach (InteractionInstance i in npc.InteractionQueue.InteractionList)
-                    {
-                        Lot to = i == null ? null : i.GetTargetLot();
-                        if (to != null && to != me.LotHome) elsewhere += (elsewhere == "" ? "" : ", ") + i.GetType().Name;
-                    }
-                    if (elsewhere != "" || !npc.IsNPC || npc.LotCurrent != me.LotHome || npc.IsGreetedOnLot(me.LotHome))
-                        throw new McpException("setup: the guest is not one who waits outside (not played " + npc.IsNPC + ", on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in " + npc.IsGreetedOnLot(me.LotHome) + ", orders for another lot: " + (elsewhere == "" ? "none" : elsewhere) + ")");
-                    ((FdtbSimStep)Delegate.CreateDelegate(typeof(FdtbSimStep), chat, fails))(npc, 0f);  // bind-ok: EA's concrete method
+                    if (!npc.IsNPC || npc.LotCurrent != me.LotHome || npc.IsGreetedOnLot(me.LotHome))
+                        throw new McpException("setup: the guest is not one who waits outside (not played " + npc.IsNPC + ", on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in " + npc.IsGreetedOnLot(me.LotHome) + ")");
+                    // A cancelled order runs on until its next look at the cancel, and one for another lot (EA sends the guest of an ended visit home) counts
+                    // as leaving: such orders are off his list while EA's step runs, and back on it before anything else can happen.
+                    List<InteractionInstance> list = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kFdtbAll).GetValue(npc.InteractionQueue);
+                    List<InteractionInstance> aside = list.FindAll(delegate (InteractionInstance i) { Lot to = i == null ? null : i.GetTargetLot(); return to != null && to != me.LotHome; });
+                    foreach (InteractionInstance i in aside) list.Remove(i);
+                    try { ((FdtbSimStep)Delegate.CreateDelegate(typeof(FdtbSimStep), chat, fails))(npc, 0f); }  // bind-ok: EA's concrete method
+                    finally { list.InsertRange(0, aside); }
                     break;
                 }
                 case 4:  // a jam the selected Sim was called to has been cancelled by the player

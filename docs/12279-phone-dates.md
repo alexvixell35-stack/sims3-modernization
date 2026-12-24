@@ -120,3 +120,7 @@ one with another name could be missed). Result:
   the instrument; no instruments are needed. A jam that EA cancels is not tested.
 - Both click as the queue on screen does (`HudModel.CancelInteraction`). Each `<Switch>Check run` prints `click hooks=True (1/1/1)` when the shared
   file is in place.
+
+`hostoutsidestuck-force`, game run of 2026-12-24: BROKEN with the switch off; the second half stopped in the test's own setup, because the guest was still
+on an order to go home (likely from the end of the first half's visit), and an order for another lot counts as leaving. The test now takes such
+orders off his list while EA's step runs and puts them back right after it.
