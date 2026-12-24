@@ -96,7 +96,7 @@ Not run in game. Each switch has a repro `<switch>-force` (off, then on), a queu
 The computer tests bring their own desk, chair and laptop (run r22-new8p: `reportonce` gave no bug, because its laptop came from the
 pocket). `talkcastghost-force` puts EA's playpen class on a toy xylophone. `penplayown-force` does
 the same and is simulated, because without the Store's animations EA's play order ends at once: the state after the other grown-up has
-stopped is made by hand with one more pair, and the Run of the toddler's order (EA's body with the hook) is called. Nobody walks or plays.
+stopped is made by hand with one more pair, and the Run of the toddler's order (EA's body with the hook) is called. Ended in the tick it began = broken, waiting = right. Nobody walks or plays.
 
 Numbers of our own, only in the tests: the waits (2 to 120 s) are estimates; overclocking takes 300 minutes and the chance
 to break is 100 % during a test (undo puts EA's values back). In the fixes: Sims are looked for within 3 m (babbling) and 8 m (playing,

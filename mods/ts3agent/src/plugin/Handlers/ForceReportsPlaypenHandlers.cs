@@ -239,7 +239,7 @@ namespace Ts3Agent
 
         // SIMULATED: the moment after the other grown-up has stopped, when EA's code has put the playpen's one mark out. The second pair is built by
         // hand: the grown-up's order stands at the head of his queue as the one he is doing, the toddler has him in his use list. Then the Run of the
-        // toddler's order (EA's body with our hook) is called, and a tick later a second task looks whether it has ended, and ends the grown-up's play.
+        // toddler's order (EA's body with our hook) is called: it ends in the same tick, or it waits, and then a second task ends the grown-up's play.
         static void RpwfPlay()
         {
             Sim adult = sRpwfSims[0], child = sRpwfSims[1];
@@ -252,7 +252,8 @@ namespace Ts3Agent
             sRpwfPlay = null;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
-                bool ended = false;
+                long start = 0;
+                string wrong = "";
                 try
                 {
                     RpwfF(typeof(PlaypenClassic), "mPlayingWithOutsideSim").SetValue(pen, false);
@@ -260,23 +261,21 @@ namespace Ts3Agent
                     RpwfHead(adult, plays, true);
                     RpwfHead(child, played, true);
                     child.ActorsUsingMe.Add(adult);
-                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
-                    {
-                        try
-                        {
-                            if (sRpwfPlay != null) return;
-                            sRpwfBug = ended;
-                            string wrong = adult.CurrentInteraction == plays ? "" : "the grown-up's order did not stay";
-                            sRpwfWhat = "the other grown-up has stopped, this one still plays (simulated): his toddler plays on " + !ended;
-                            sRpwfPlay = wrong;
-                        }
-                        finally { RpwfHead(adult, plays, false); child.ActorsUsingMe.Remove(adult); }
-                    }));
+                    // ends the grown-up's play as soon as the toddler's order waits
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { RpwfHead(adult, plays, false); child.ActorsUsingMe.Remove(adult); }));
+                    start = SimClock.CurrentTicks;
                     run();
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { sRpwfPlay = e.GetType().Name + " in the toddler's order"; }
-                finally { ended = true; RpwfHead(child, played, false); }
+                catch (Exception e) { wrong = e.GetType().Name + " in the toddler's order"; }
+                finally
+                {
+                    // EA's loop never waits when the mark is out: the order then ends in the tick it began, before anybody else had a turn
+                    sRpwfBug = SimClock.CurrentTicks == start;
+                    sRpwfWhat = "the other grown-up has stopped, this one still plays (simulated): his toddler plays on " + !sRpwfBug;
+                    sRpwfPlay = wrong;
+                    RpwfHead(child, played, false);
+                }
             }));
         }
 

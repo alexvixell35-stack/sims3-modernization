@@ -271523,7 +271523,7 @@
     "bug": "The playpen has one mark for both sides: when one grown-up stops playing, the toddler of the other one stops as well (docs/12278)",
     "fix": "ts3fixes ReportsPlaypen.cs: penplayown (default on, EA bug fix), docs/12278",
     "save": "Baseline-BP-Spring",
-    "note": "SIMULATED: the playpen is Store content that no installed pack holds, so EA's class is put on a base game body, and nobody walks or plays. The state after the other grown-up has stopped (the one mark of the playpen is out) is made by hand with one more pair, and the Run of the toddler's order (EA's body with our hook) is called: it has to go on while his own grown-up plays. Not yet run in game.",
+    "note": "SIMULATED: the playpen is Store content that no installed pack holds, so EA's class is put on a base game body, and nobody walks or plays. The state after the other grown-up has stopped (the one mark of the playpen is out) is made by hand with one more pair, and the Run of the toddler's order (EA's body with our hook) is called: it has to go on while his own grown-up plays (it waits, instead of ending in the tick it began). Not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 115985 up). on: 'verdict: FIXED' (fixed 115986 up). errors 115987 = 0.",
     "switches": [
       "penplayown"
