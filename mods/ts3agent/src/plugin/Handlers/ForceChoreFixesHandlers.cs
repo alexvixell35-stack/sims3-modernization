@@ -110,6 +110,43 @@ namespace Ts3Agent
             sFhxKids.Clear();
         }
 
+        // The washing is for those who live on the lot (EA's LaundryManager.IsAllowedToDoLaundryOnResidentialLot): a grown Sim of the
+        // household made for the test, not neat; undo takes him away.
+        static Sim FhxWasher(Vector3 near)
+        {
+            Sim s = FhxKid(CASAgeGenderFlags.Adult, near);
+            s.TraitManager.RemoveElement(Sims3.Gameplay.ActorSystems.TraitNames.Neat);
+            s.Autonomy.IncrementAutonomyDisabled(); sFhxHeld.Add(s);
+            return s;
+        }
+
+        // Clothes that lie on the lot already wait on another lot until undo.
+        static readonly Dictionary<GameObject, Vector3> sFhxAside = new Dictionary<GameObject, Vector3>();
+        static void FhxPutAside(Lot lot)
+        {
+            ClothingPileDry[] piles = lot.GetObjects<ClothingPileDry>();
+            if (piles.Length == 0) return;
+            foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
+            {
+                if (l == lot || !l.IsCommunityLot) continue;
+                foreach (ClothingPileDry p in piles)
+                    if (p.InWorld && p.Parent == null && !sFhxAside.ContainsKey(p)) { sFhxAside[p] = p.Position; FhxTo(p, l.EntryPoint()); }
+                return;
+            }
+            throw new McpException("setup: no community lot for the clothes that lie here");
+        }
+
+        // An order, with EA's own answer when it is refused.
+        static void FhxOrder(Sim s, InteractionInstance i)
+        {
+            if (s.HasBeenDestroyed || s.InteractionQueue == null) throw new McpException("setup: the test Sim is gone");
+            if (s.InteractionQueue.Add(i)) return;
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            string why = i.InteractionDefinition.Test(ref p, ref tip).ToString();
+            throw new McpException("setup: the order was refused (EA's test: " + why + (tip == null ? "" : ", " + tip()) + "; lives on this lot " + (s.LotHome == i.Target.LotCurrent) + ")");
+        }
+
         // Grown Sims for a test on the player's home lot: NPCs from town (npc), else members of the household. Their own choices are
         // off until undo, unless auto is given.
         static readonly List<Sim> sFhxHeld = new List<Sim>();
@@ -236,11 +273,10 @@ namespace Ts3Agent
                 case "secondtrip":
                 {
                     Hamper h = FhxHome<Hamper>();
-                    sFhxSims[0] = FhxGrown(h.Position, false);
+                    FhxPutAside(h.LotCurrent);
+                    sFhxSims[0] = FhxWasher(h.Position);  // a neat Sim would keep the clothes in the inventory
                     if (sFhxEnd)
                     {
-                        if (sFhxSims[0].HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Neat)) { sFhxSims[1] = sFhxSims[0]; sFhxSims[0] = FhxGrown(h.Position, false); }  // a neat Sim keeps the clothes in the inventory
-                        if (sFhxSims[0].HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Neat)) throw new McpException("secondtrip_force: no Sim here who is not neat");
                         foreach (WashingMachine w in h.LotCurrent.GetObjects<WashingMachine>()) if (w.IsUsable) throw new McpException("secondtrip_force: case end needs a lot without a free washer");
                         foreach (Hamper o in Sims3.Gameplay.Queries.GetObjects<Hamper>()) { sFhxFull[o] = (int)sFhxLoad.GetValue(o); sFhxLoad.SetValue(o, 16); }  // EA's kCapacity
                     }
@@ -258,11 +294,12 @@ namespace Ts3Agent
                 case "laundryskip":
                 {
                     WashingMachine w = FhxHome<WashingMachine>();
-                    sFhxSims[0] = FhxGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
+                    FhxPutAside(w.LotCurrent);
+                    sFhxSims[0] = FhxWasher(Household.ActiveHousehold.LotHome.EntryPoint());
                     if (sFhxEnd)
                     {
                         foreach (Hamper o in w.LotCurrent.GetObjects<Hamper>()) if (o.HasClothingPiles()) { sFhxFull[o] = (int)sFhxLoad.GetValue(o); sFhxLoad.SetValue(o, 0); }
-                        if (w.LotCurrent.GetObjects<ClothingPileDry>().Length > 0) throw new McpException("laundryskip_force: case end needs a lot without clothes on the floor");
+
                     }
                     for (int n = 0; n < (sFhxEnd ? 1 : 2); n++)
                     {
@@ -333,12 +370,14 @@ namespace Ts3Agent
                 case "secondtrip":
                 {
                     Type clean = typeof(ClothingPileDry).GetNestedType("CleanUp", kFhxAll);
-                    if (!sFhxSims[0].InteractionQueue.Add(FhxMake(clean, sFhxObj, sFhxSims[0]))) throw new McpException("secondtrip_force: the order was refused");
+                    FhxOrder(sFhxSims[0], FhxMake(clean, sFhxObj, sFhxSims[0]));
                     break;
                 }
                 case "laundryskip":
                 {
-                    if (!sFhxSims[0].InteractionQueue.Add(FhxMake(typeof(WashingMachine.DoLaundry), sFhxWasher, sFhxSims[0]))) throw new McpException("laundryskip_force: the order was refused");
+                    int lie = sFhxWasher.LotCurrent.GetObjects<ClothingPileDry>().Length;
+                    if (sFhxEnd && lie != 1) throw new McpException("setup: case end needs one pile on the lot, there are " + lie);
+                    FhxOrder(sFhxSims[0], FhxMake(typeof(WashingMachine.DoLaundry), sFhxWasher, sFhxSims[0]));
                     break;
                 }
                 case "toyskip":
@@ -407,8 +446,11 @@ namespace Ts3Agent
             }
             foreach (KeyValuePair<Hamper, int> f in sFhxFull) if (f.Key != null && !f.Key.HasBeenDestroyed) sFhxLoad.SetValue(f.Key, f.Value);
             sFhxFull.Clear();
+            foreach (KeyValuePair<GameObject, Vector3> p in sFhxAside) if (p.Key != null && !p.Key.HasBeenDestroyed) p.Key.SetPosition(p.Value);
+            sFhxAside.Clear();
             sFhxEnd = false;
             FhxLetGo();
+            FhxKidsAway();
             foreach (GameObject o in sFhxMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFhxMade.Clear();
             sFhxSims[0] = sFhxSims[1] = null; sFhxObj = sFhxCan = sFhxWasher = null; sFhxOld = null; sFhxWhat = null; sFhxBug = false;
