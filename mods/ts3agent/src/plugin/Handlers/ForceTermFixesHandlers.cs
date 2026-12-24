@@ -138,12 +138,35 @@ namespace Ts3Agent
             if (sFtmAnnex.RabbitHoleProxy == null) sFtmAnnex.RabbitHoleProxy = sFtmAnnex;
         }
 
-        // Gives the NPC these finished majors, asks for the gown several times and compares it with the gown of the wanted major.
+        // What an outfit looks like: its parts with their colours. Its key says nothing, EA's builder makes a new one on every call.
+        static string FtmLook(ResourceKey k)
+        {
+            if (k == ResourceKey.kInvalidResourceKey) return "";
+            SimOutfit o = new SimOutfit(k);
+            if (!o.IsValid) return "";
+            List<string> parts = new List<string>();
+            foreach (CASPart p in o.Parts) parts.Add(p.Key + "=" + o.GetPartPreset(p.Key));
+            parts.Sort(string.CompareOrdinal);
+            return string.Join("|", parts.ToArray());
+        }
+
+        // The look of the NPC in the gown of this major, dressed by EA's own code.
+        static string FtmGownLook(Sim s, ulong major)
+        {
+            string[] n = { "Business", "Technology", "ScienceMed", "FineArts", "Comm", "PhysEd" };
+            return FtmLook(Sim.CreateAndAddTempOutfit(s, ResourceKey.CreateOutfitKeyFromProductVersion((s.SimDescription.Elder ? "e" : "a") + (s.IsFemale ? "f" : "m") + "BodyEP9Graduation" + n[major - 1], ProductVersion.EP9)));
+        }
+
+        // Gives the NPC these finished majors, asks for the gown several times and compares its look with the gown of the wanted major.
         static void FtmGown(ulong[] majors, ulong want)
         {
             Sim s = sFtmSims[0];
             AcademicDegreeManager m = s.CareerManager.DegreeManager;
             if (m.Count > 0) throw new McpException("the NPC has got a degree since the setup");
+            string right = FtmGownLook(s, want);
+            if (right == "" || right == FtmLook(s.SimDescription.GetOutfit(OutfitCategories.Everyday, 0).Key)) throw new McpException("setup: EA's code does not dress this NPC in the wanted gown");
+            if (right != FtmGownLook(s, want)) throw new McpException("setup: the same gown made twice does not compare as equal");
+            foreach (ulong i in majors) if (i != want && FtmGownLook(s, i) == right) throw new McpException("setup: the gowns of " + (AcademicDegreeNames)i + " and " + (AcademicDegreeNames)want + " look the same");
             foreach (ulong i in majors)
             {
                 AcademicDegree d = m.AddNewDegree((AcademicDegreeNames)i);
@@ -151,10 +174,8 @@ namespace Ts3Agent
                 sFtmAdded.Add(i);
             }
             FtmSet(m, typeof(AcademicDegreeManager), "mLastStudiedDegree", (AcademicDegreeNames)want);
-            string[] n = { "Business", "Technology", "ScienceMed", "FineArts", "Comm", "PhysEd" };
-            ResourceKey right = Sim.CreateAndAddTempOutfit(s, ResourceKey.CreateOutfitKeyFromProductVersion((s.SimDescription.Elder ? "e" : "a") + (s.IsFemale ? "f" : "m") + "BodyEP9Graduation" + n[want - 1], ProductVersion.EP9));
             int wrong = 0;
-            for (int i = 0; i < 12; i++) if (CollegeGraduation.GetGraduationUniform(s) != right) wrong++;
+            for (int i = 0; i < 12; i++) if (FtmLook(CollegeGraduation.GetGraduationUniform(s)) != right) wrong++;
             sFtmBug = wrong > 0;
             sFtmWhat = "gown of " + (AcademicDegreeNames)want + " asked for 12 times, wrong " + wrong;
         }
