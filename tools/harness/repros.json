@@ -271699,6 +271699,169 @@
     }
   },
   {
+    "id": "lasturnkeep-merge-force",
+    "bug": "a fault of our own: when a marriage or a merge empties a household, lasturnkeep took the urns of its family inventory to the graveyard before marrymoveinventory handed that inventory to the other household (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: lasturnkeep (default on), MoveFix.cs MvfHeir, docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: a test family with one urn in the family inventory is emptied into a second test family, marrymoveinventory's note of the move is set as during EA's move, then EA's Household.HandleLastSimsDeath runs. Control: the same with marrymoveinventory off, where nobody hands the inventory over; the urn then goes to a graveyard, which is where the rule before 2026-12-24 took it in both cases. Built 2026-12-24 from code, not yet run in game.",
+    "expect": "control (marrymoveinventory off): with the second family False, urns lost 0. Both switches on: with the second family True, urns lost 0.",
+    "switches": [
+      "lasturnkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "mustMatch": "\"lasturnkeep\":true",
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymoveinventory": false
+        },
+        "mustMatch": "\"marrymoveinventory\":false",
+        "waitS": 1,
+        "note": "control: nobody hands the inventory over"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "merge"
+        },
+        "waitS": 5,
+        "note": "control: the family is emptied into the second one and ends"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "merged"
+        },
+        "mustMatch": "second family False, urns lost 0, in a graveyard [01], on the ground [01], elsewhere 0",
+        "note": "control: the urn is saved, but not with the family"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "control: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "marrymoveinventory": true
+        },
+        "mustMatch": "\"marrymoveinventory\":true",
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "merge"
+        },
+        "waitS": 5,
+        "note": "both switches on: the same move"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "merged"
+        },
+        "mustMatch": "second family True, urns lost 0, in a graveyard 0, on the ground 0, elsewhere 1",
+        "note": "the urn went along to the second family"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true,
+          "marrymoveinventory": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "second family False, urns lost 0, in a graveyard [01], on the ground [01], elsewhere 0": {
+        "match": [
+          "{\"line\": \"lasturnkeep merge: the urn is with the second family False, urns lost 0, in a graveyard 1, on the ground 0, elsewhere 0\"}",
+          "{\"line\": \"lasturnkeep merge: the urn is with the second family False, urns lost 0, in a graveyard 0, on the ground 1, elsewhere 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lasturnkeep merge: the urn is with the second family True, urns lost 0, in a graveyard 0, on the ground 0, elsewhere 1\"}",
+          "{\"line\": \"lasturnkeep merge: the urn is with the second family False, urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0\"}"
+        ]
+      },
+      "second family True, urns lost 0, in a graveyard 0, on the ground 0, elsewhere 1": {
+        "match": [
+          "{\"line\": \"lasturnkeep merge: the urn is with the second family True, urns lost 0, in a graveyard 0, on the ground 0, elsewhere 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lasturnkeep merge: the urn is with the second family False, urns lost 0, in a graveyard 1, on the ground 0, elsewhere 0\"}",
+          "{\"line\": \"lasturnkeep merge: the urn is with the second family False, urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0\"}"
+        ]
+      },
+      "\"lasturnkeep\":true": {
+        "match": [
+          "{\"lasturnkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"lasturnkeep\":false}"
+        ]
+      },
+      "\"marrymoveinventory\":false": {
+        "match": [
+          "{\"marrymoveinventory\":false}"
+        ],
+        "noMatch": [
+          "{\"marrymoveinventory\":true}"
+        ]
+      },
+      "\"marrymoveinventory\":true": {
+        "match": [
+          "{\"marrymoveinventory\":true}"
+        ],
+        "noMatch": [
+          "{\"marrymoveinventory\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "lasturnkeep-ground",
     "bug": "without a mausoleum that takes them, the urns of a family that ends stand at its mailbox, also after a save and a load (docs/12221)",
     "fix": "ts3fixes LastSimUrns.cs: lasturnkeep (default on), docs/12221",

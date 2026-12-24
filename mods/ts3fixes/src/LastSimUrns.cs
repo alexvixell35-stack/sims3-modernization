@@ -164,22 +164,32 @@ namespace Ts3Fixes
         }
 
         // A household without anyone is destroyed with its family inventory: the end of every family, whoever was last.
+        // After a marriage or a merge the inner hook of marrymoveinventory hands that inventory to the other household: the urns go
+        // along. Only what it leaves behind is saved afterwards: EA's Destroy only asks for the end, the things live a tick longer.
         public class UrkHouseHook
         {
             public void EndHook()
             {
                 Household h = (Household)(object)this;
+                Inventory left = null;
+                Vector3 pos = Vector3.Zero;
                 try
                 {
                     if (!GameStates.IsTravelling && !GameStates.IsEditTownState && UrkStock(h) != null)
                     {
                         Lot home = h.LotHome;
-                        UrkSave("lasturnkeep", kUrkLast, UrkStock(h), null, UrkSpot(home, home != null ? home.Position : Vector3.Zero));
+                        pos = UrkSpot(home, home != null ? home.Position : Vector3.Zero);
+                        if (MvfHeir(sMvfCtx, h) != null) left = UrkStock(h);
+                        else UrkSave("lasturnkeep", kUrkLast, UrkStock(h), null, pos);
                     }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kUrkLast + 2]++; }
                 EndOrig();
+                if (left == null) return;
+                try { UrkSave("lasturnkeep", kUrkLast, left, null, pos); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kUrkLast + 2]++; }
             }
             public void EndOrig() { }
         }

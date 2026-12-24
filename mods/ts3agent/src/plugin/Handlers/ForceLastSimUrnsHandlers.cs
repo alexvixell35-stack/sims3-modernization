@@ -200,6 +200,8 @@ namespace Ts3Agent
         static object FluDo(string what, Dictionary<string, object> r)
         {
             if (what == "ground") { FluGround(r); return r; }
+            if (what == "merge") { FluUndo(); sFluSet = true; FluMerge(r); return r; }
+            if (what == "merged") { FluMerged(r); return r; }
             int urns;
             List<ulong> now = FluEvery(out urns);
             r["urns"] = urns; r["dead"] = now.Count; r["test_lost"] = FluLost(); r["test_urns"] = sFluDead.Count;
@@ -214,6 +216,40 @@ namespace Ts3Agent
             r["before"] = sFluCount; r["gone"] = gone;
             r["same"] = gone == 0 && urns == sFluCount && now.Count == sFluAll.Count && sFluDead.Count > 0 && FluLost() == 0;
             return r;
+        }
+
+        // A marriage or merge empties the family: its last member is in the second one, and marrymoveinventory's note of the move names
+        // both, as during GameplayMovingModel.Apply. Then EA's end of the household runs. SIMULATED: no dialog, nobody walks.
+        static void FluMerge(Dictionary<string, object> r)
+        {
+            Type fixes = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { fixes = a.GetType("Ts3Fixes.Fixes", false); if (fixes != null) break; }
+            FieldInfo ctx = fixes == null ? null : fixes.GetField("sMvfCtx", kFluAll);
+            if (ctx == null) throw new McpException("marrymoveinventory's note of the move not found");
+            FluFamily(true);
+            FluMember(CASAgeGenderFlags.Adult, true);
+            FluUrn(sFluHouse.SharedFamilyInventory.Inventory);
+            Household second = Household.Create();
+            second.Name = "Urntest2";
+            sFluHouse.RemoveSimKeepHousehold(sFluKids[0]);
+            second.Add(sFluKids[0]);
+            object move = Activator.CreateInstance(ctx.FieldType, true);
+            FluSet(move, ctx.FieldType, "Src", sFluHouse);
+            FluSet(move, ctx.FieldType, "Pre", second);
+            FluSet(move, ctx.FieldType, "Recv", second);
+            object was = ctx.GetValue(null);
+            try { ctx.SetValue(null, move); sFluHouse.HandleLastSimsDeath(); }
+            finally { ctx.SetValue(null, was); }
+            r["simulated"] = true;
+        }
+
+        // Read some seconds later, when the emptied household is really gone.
+        static void FluMerged(Dictionary<string, object> r)
+        {
+            if (sFluUrns.Count != 1 || sFluKids.Count != 1 || sFluKids[0].Household == null) throw new McpException("do merge first");
+            Urnstone u = sFluUrns[0];
+            bool with = u != null && !u.HasBeenDestroyed && u.InInventory && u.ItemComp.InventoryParent == sFluKids[0].Household.SharedFamilyInventory.Inventory;
+            r["line"] = "lasturnkeep merge: the urn is with the second family " + with + ", " + FluWhere();
         }
 
         static void FluClear(Household h)
@@ -234,7 +270,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FluUndo(); sFluSet = true; FluSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFluSet; FluUndo(); return r; }
-            if (!sFluSet) throw new McpException(sw + "_force: run op setup first");
+            if (!sFluSet && !(op == "do" && a.Str("what") == "merge")) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 112714) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFluBase = (int[])c.Clone(); FluTrigger(part, r); return r; }

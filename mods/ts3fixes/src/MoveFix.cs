@@ -121,18 +121,25 @@ namespace Ts3Fixes
         static void MvfInventory(Household emptied)
         {
             MvfCtx c = sMvfCtx;
-            if (c == null || emptied == null || !ShortcutOn("marrymoveinventory")) return;
-            Household other = MoveFixCore.OtherHousehold(emptied, c.Src, c.Pre, c.Recv);
-            if (other == null || emptied.IsSpecialHousehold || other.IsSpecialHousehold) return;
-            if (emptied.SharedFamilyInventory == null || emptied.SharedFamilyInventory.Inventory == null || emptied.SharedFridgeInventory == null
-                || emptied.SharedFridgeInventory.Inventory == null || other.SharedFamilyInventory == null || other.SharedFamilyInventory.Inventory == null
-                || other.SharedFridgeInventory == null || other.SharedFridgeInventory.Inventory == null) return;
-            Household act = Household.ActiveHousehold;
-            if (!FamilyFixCore.Applies(true, ShortcutOn("marrymoveinventoryhh"), act == null || emptied == act || other == act)) return;
+            Household other = MvfHeir(c, emptied);
+            if (other == null) return;
             // EA's BinCommon.MoveInventoryInto(emptied, other) (:1257-1261), its two lines: the class is internal
             emptied.SharedFamilyInventory.Inventory.MoveObjectsTo(other.SharedFamilyInventory.Inventory);
             emptied.SharedFridgeInventory.Inventory.MoveObjectsTo(other.SharedFridgeInventory.Inventory);
             sMvfInv++;
+        }
+
+        // The household that gets the inventories of the emptied one, null when nothing is handed over. Also asked by lasturnkeep (LastSimUrns.cs).
+        static Household MvfHeir(MvfCtx c, Household emptied)
+        {
+            if (c == null || emptied == null || !ShortcutOn("marrymoveinventory")) return null;
+            Household other = MoveFixCore.OtherHousehold(emptied, c.Src, c.Pre, c.Recv);
+            if (other == null || emptied.IsSpecialHousehold || other.IsSpecialHousehold) return null;
+            if (emptied.SharedFamilyInventory == null || emptied.SharedFamilyInventory.Inventory == null || emptied.SharedFridgeInventory == null
+                || emptied.SharedFridgeInventory.Inventory == null || other.SharedFamilyInventory == null || other.SharedFamilyInventory.Inventory == null
+                || other.SharedFridgeInventory == null || other.SharedFridgeInventory.Inventory == null) return null;
+            Household act = Household.ActiveHousehold;
+            return FamilyFixCore.Applies(true, ShortcutOn("marrymoveinventoryhh"), act == null || emptied == act || other == act) ? other : null;
         }
 
         // ---- 3. boardingmovein -----------------------------------------------------------------------------------------

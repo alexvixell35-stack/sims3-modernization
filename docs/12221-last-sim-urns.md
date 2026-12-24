@@ -23,6 +23,8 @@ otherwise.
 - Cause: the last Sim has nobody to hand his things to, so EA destroys them with him, and the family inventory with the household. An urn that is destroyed also deletes the dead Sim in it.
 - When: A lone Sim who carries the urns of his ancestors, or keeps them in the family inventory, dies. The same happens when he is a playable ghost and goes back to his grave.
 - Fix: before EA destroys the last Sim, the urns leave his pocket; before EA destroys an empty household, they leave the family inventory. A playable ghost who returns to his grave with no family left is the same loss at a third place and gets the same treatment. On a trip and in Edit Town the family inventory is not touched, because there the household is only put away.
+- Marriage and merge (repaired 2026-12-24): `marrymoveinventory` (docs/2042) hooks the same method and hands the family inventory to the other household. Both ask the same helper (`MvfHeir`); when it names a household, the urns stay in the inventory and go along. If any are still in the emptied one after EA's method (the hand-over failed), they are saved then: EA's `Destroy` only asks for the end, so they live a moment longer. That last step is read in code and has no repro.
+- Not touched by a marriage or merge: the pocket steps (`LastSimCleanup` is the reaper's only, `DestroyGhost` ends the ghost's own object) and `swurnkeep` (the social worker's own move of a child). `marrymoveinventory` moves no pockets.
 
 ## swurnkeep
 
@@ -67,6 +69,8 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`lasturnkeep-merge-force`, queue `force-lasturnkeep-merge-1224` (SIMULATED move): a family with an urn in the family inventory is emptied into a second family. Expected: with `marrymoveinventory` off (control) the urn is saved but not with the family, with both on it is in the second family's inventory; urns lost 0 in both.
 
 `lasturnkeep-ground`, queue `lasturnkeep-ground-1222`: The last Sim of a family dies with two urns while every mausoleum in town refuses new urns; then the game is saved and loaded. Expected: all_on_ground true, then same true after the load.
 
