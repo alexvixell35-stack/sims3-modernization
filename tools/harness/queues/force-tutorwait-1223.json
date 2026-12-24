@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro tutorwait-force (2026-12-23): tutorwait off then on (runtime switch, default on): both adults are sent to tutor by EA's own call; off = BROKEN (would 115310), on = FIXED (fixed 115311). Built from code, not yet run in game.",
+  "note": "Forced repro tutorwait-force (2026-12-23): tutorwait off then on (runtime switch, default on): SIMULATED: EA's orders in the lists of an adult and a pupil, three endings through EA's own methods, nobody walks; off = BROKEN (would 115310), on = FIXED (fixed 115311). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-tutorwait",
-      "note": "[est 8 min] tutorwait off then on (runtime switch, default on): both adults are sent to tutor by EA's own call; off = BROKEN (would 115310), on = FIXED (fixed 115311).",
+      "note": "[est 3 min] tutorwait off then on (runtime switch, default on): SIMULATED: EA's orders in the lists of an adult and a pupil, three endings through EA's own methods, nobody walks; off = BROKEN (would 115310), on = FIXED (fixed 115311).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -58,7 +58,15 @@ All statements about EA's code are [verified, decompiled].
 
 `<switch>-force`, queues `force-<switch>-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-- `tutorwait-force`: two adult NPCs are sent to tutor two busy pupils with EA's own call. Then the first lesson is taken out of the pupil's
-  queue and the second tutor is cancelled, both as the player does it. A reset during the lesson has no forced repro.
+- `tutorwait-force`: SIMULATED, in one command; nobody walks or teaches. EA's orders are put into the lists of an adult NPC and a pupil, the
+  lesson behind the pupil's present order. Everything is put back in the same command. Three endings are judged one by one:
+  - the lesson is cancelled, then EA's look of the waiting tutor is called: does he wait on for nobody?
+  - the tutor is cancelled and EA's look is called: is the pupil's present order broken off? The step that does it stands in the middle of
+    EA's `Run`, which can't be called here (EA refuses the walk outside the Sim's own task). The test copies that one line; whether it
+    applies comes from EA's code or the fix.
+  - the tutor is cancelled and EA ends his order with its clean-up: is the lesson still on the pupil's list, and does EA's test let him begin it?
+  - The verdict is BROKEN or FIXED only when all three agree. A reset during the lesson has no forced repro.
+- The older version played the orders for real and cancelled the tutor in the tick in which he arrived. That is before EA's first look, the
+  case under "What stays": the pupil's order is broken off with the fix too, so that test could not come out FIXED.
 - `broomtipgone-force`: the active Sim watches at an arena made for the test (a book model, nobody really rides) with a certain tip. The
   rider is taken away in the tick in which the walk to the jar begins. The off arm causes EA's script error on purpose; the money goes back.

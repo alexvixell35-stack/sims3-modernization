@@ -270683,7 +270683,7 @@
     "bug": "the tutor's order puts the lesson into the pupil's queue without a link and then waits without an end; when the tutor stops, EA breaks off what the pupil does at that moment and leaves the lesson in his queue (docs/12254)",
     "fix": "ts3fixes TutorBroom.cs: tutorwait (default on, EA bug fix), docs/12254",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The pupil is still busy when the tutor arrives, and either the lesson is taken out of the pupil's queue or the tutor is called away. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: The pupil is still busy when the tutor arrives, and either the lesson is taken out of the pupil's queue or the tutor is called away. SIMULATED: nobody walks or teaches. EA's orders are put into the lists of two NPCs, the lesson behind the pupil's present order, and EA's own cancel, look and end of an order are called. Three endings, each judged by itself: the tutor waits on for nobody; the pupil's present order is broken off (this step of EA's Run is copied, only its condition is EA's result); the lesson stays on the list. Built from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115310 up). on: 'verdict: FIXED' (fixed 115311 up). errors 115312 = 0.",
     "switches": [
       "tutorwait"
@@ -270713,24 +270713,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: two adult NPCs and two pupils, each pair in one place, the pupils busy"
+        "note": "off arm: an adult NPC and a pupil are chosen, nothing is changed"
       },
       {
         "cmd": "tutorwait_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "off arm: both adults are sent to tutor by EA's own call"
-      },
-      {
-        "cmd": "tutorwait_force",
-        "args": {
-          "op": "end"
-        },
-        "mustMatch": "\"ready\":\\s*true",
-        "waitS": 15,
-        "note": "off arm: the first pupil's lesson is taken out of his queue, the second tutor's order is cancelled"
+        "waitS": 1,
+        "note": "off arm: SIMULATED in this one command: EA's orders in the lists of both, three endings through EA's own methods, all put back"
       },
       {
         "cmd": "tutorwait_force",
@@ -270774,24 +270765,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: two adult NPCs and two pupils, each pair in one place, the pupils busy"
+        "note": "on arm: an adult NPC and a pupil are chosen, nothing is changed"
       },
       {
         "cmd": "tutorwait_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "on arm: both adults are sent to tutor by EA's own call"
-      },
-      {
-        "cmd": "tutorwait_force",
-        "args": {
-          "op": "end"
-        },
-        "mustMatch": "\"ready\":\\s*true",
-        "waitS": 15,
-        "note": "on arm: the first pupil's lesson is taken out of his queue, the second tutor's order is cancelled"
+        "waitS": 1,
+        "note": "on arm: SIMULATED in this one command: EA's orders in the lists of both, three endings through EA's own methods, all put back"
       },
       {
         "cmd": "tutorwait_force",
@@ -270847,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"tutorwait force (switch off): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"tutorwait force (switch off): SIMULATED, lesson taken out, tutor waits on for nobody True (broken); tutor stops, pupil's present order broken off True (broken); tutor stops, his lesson stays on the pupil's list True (broken); would 4, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"tutorwait force (switch on): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tutorwait force (switch off): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"tutorwait force (switch on): SIMULATED, lesson taken out, tutor waits on for nobody False (fixed); tutor stops, pupil's present order broken off False (fixed); tutor stops, his lesson stays on the pupil's list False (fixed); would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tutorwait force (switch off): SIMULATED, lesson taken out, tutor waits on for nobody True (broken); tutor stops, pupil's present order broken off True (broken); tutor stops, his lesson stays on the pupil's list True (broken); would 4, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"tutorwait force (switch on): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"tutorwait force (switch on): SIMULATED, lesson taken out, tutor waits on for nobody False (fixed); tutor stops, pupil's present order broken off False (fixed); tutor stops, his lesson stays on the pupil's list False (fixed); would 0, fixed 3, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"tutorwait force (switch off): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tutorwait force (switch on): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"tutorwait force (switch off): SIMULATED, lesson taken out, tutor waits on for nobody True (broken); tutor stops, pupil's present order broken off True (broken); tutor stops, his lesson stays on the pupil's list True (broken); would 4, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tutorwait force (switch on): SIMULATED, lesson taken out, tutor waits on for nobody False (fixed); tutor stops, pupil's present order broken off False (fixed); tutor stops, his lesson stays on the pupil's list False (fixed); would 0, fixed 3, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"tutorwait\":false": {
@@ -270896,14 +270878,6 @@
           "tutorwait result (switch off): would 115310=1, fixed 115311=0, errors 115312=0",
           "tutorwait result (switch on): would 115310=1, fixed 115311=1, errors 115312=2",
           "tutorwait result (switch on): would 115310=1, fixed 115311=0, errors 115312=0"
-        ]
-      },
-      "\"ready\":\\s*true": {
-        "match": [
-          "{\"ready\": true}"
-        ],
-        "noMatch": [
-          "{\"ready\": false}"
         ]
       }
     }
