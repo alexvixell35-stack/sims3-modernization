@@ -271235,7 +271235,7 @@
           "op": "setup"
         },
         "waitS": 5,
-        "note": "off arm, alone: two idle NPCs without a job; the second one gets the singer career"
+        "note": "off arm, alone: only clears an earlier try"
       },
       {
         "cmd": "singfast_force",
@@ -271257,7 +271257,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "off arm, alone: EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "off arm, alone: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271281,7 +271281,7 @@
           "op": "setup"
         },
         "waitS": 5,
-        "note": "off arm, duet: two idle NPCs without a job; the second one gets the singer career"
+        "note": "off arm, duet: only clears an earlier try"
       },
       {
         "cmd": "singfast_force",
@@ -271303,7 +271303,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "off arm, duet: EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "off arm, duet: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271347,7 +271347,7 @@
           "op": "setup"
         },
         "waitS": 5,
-        "note": "on arm, alone: two idle NPCs without a job; the second one gets the singer career"
+        "note": "on arm, alone: only clears an earlier try"
       },
       {
         "cmd": "singfast_force",
@@ -271369,7 +271369,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "on arm, alone: EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "on arm, alone: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271393,7 +271393,7 @@
           "op": "setup"
         },
         "waitS": 5,
-        "note": "on arm, duet: two idle NPCs without a job; the second one gets the singer career"
+        "note": "on arm, duet: only clears an earlier try"
       },
       {
         "cmd": "singfast_force",
@@ -271415,7 +271415,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "on arm, duet: EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "on arm, duet: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",

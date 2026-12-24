@@ -48,7 +48,7 @@ namespace Ts3Agent
         static Sim FsnkPick(Sim not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                if (s != null && s != not && !s.HasBeenDestroyed && s.Motives != null && s.SimDescription != null && s.SimDescription.CreatedSim == s && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsEP11Bot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null
                     && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && s.Occupation == null && !s.SkillManager.HasElement(SkillNames.Entertainer))
                 {
@@ -289,19 +289,18 @@ namespace Ts3Agent
             {
                 if (ModOn("karaokeskill") != true || ModOn("duetskill") != true) throw new McpException("setup: karaokeskill and duetskill must be on");
                 FsnkUndo();
-                sFsnkSet = true;
-                sFsnkSims[0] = FsnkPick(null);
-                sFsnkSims[1] = FsnkPick(sFsnkSims[0]);
-                FsnkCareer(sFsnkSims[1]);
-                FsnkStage();
+                sFsnkSet = true;  // the Sims are picked in the trigger: one command, nobody can leave in between or needs to be held
                 return r;
             }
             if (!sFsnkSet) throw new McpException("singfast_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 117303) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            Sim one = sFsnkSims[0], two = sFsnkSims[1];
             if (op == "trigger")
             {
+                sFsnkErr = null;
+                sFsnkSims[0] = FsnkPick(null);
+                sFsnkSims[1] = FsnkPick(sFsnkSims[0]);
+                FsnkCareer(sFsnkSims[1]);
                 sFsnkBase = (int[])c.Clone();
                 for (int k = 0; k < 2; k++) { sFsnkFrom[k] = FsnkPoints(sFsnkSims[k]); sFsnkGained[k] = 0f; sFsnkRan[k] = false; }
                 for (int k = 0; k < 2; k++) FsnkFastSong(k, a.Bool("duet", false));
@@ -309,6 +308,7 @@ namespace Ts3Agent
             }
             if (sFsnkBase == null) throw new McpException("singfast_force: run op trigger first");
             if (sFsnkErr != null) throw new McpException(sFsnkErr);
+            Sim one = sFsnkSims[0], two = sFsnkSims[1];
             if (op == "state") { r["ready"] = sFsnkRan[0] && sFsnkRan[1]; return r; }
             if (op != "read") throw new McpException("singfast_force: op setup|trigger|state|read|undo");
             if (!sFsnkRan[0] || !sFsnkRan[1]) throw new McpException("the two steps have not run yet (op state)");
