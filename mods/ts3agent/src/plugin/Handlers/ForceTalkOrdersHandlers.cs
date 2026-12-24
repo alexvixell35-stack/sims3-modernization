@@ -201,7 +201,13 @@ namespace Ts3Agent
             {
                 case "socialorders":
                 {
-                    sFtoSims[0] = FtoPick(); sFtoSims[1] = FtoPick(sFtoSims[0]); sFtoSims[2] = FtoPick(sFtoSims[0], sFtoSims[1]);
+                    // side by side in the open and awake: EA refuses a talk with somebody it cannot be had with (asleep, in the pool, not welcome there)
+                    for (int i = 0; i < 3; i++)
+                    {
+                        sFtoSims[i] = FtoFriend(i);
+                        TstgHold(sFtoSims[i], true);
+                        if (i == 0) TstgPlace(sFtoSims[0], sFtoSims[0].LotCurrent); else TstgBeside(sFtoSims[i], sFtoSims[0], 3f);
+                    }
                     FtoMeet(sFtoSims[1], sFtoSims[2]); FtoMeet(sFtoSims[0], sFtoSims[1]);
                     break;
                 }
@@ -244,7 +250,7 @@ namespace Ts3Agent
                     for (int i = 0; i < 3; i++)
                     {
                         InteractionInstance o = FtoSocial("Chat", b, c);
-                        if (!b.InteractionQueue.Add(o)) throw new McpException("socialorders_force: the order was refused");
+                        if (!b.InteractionQueue.Add(o)) throw new McpException("setup: the order was refused" + FtoWhy(o));
                         orders.Add(o);
                     }
                     SocialInteractionA social = FtoSocial("Chat", a, b);
@@ -262,7 +268,7 @@ namespace Ts3Agent
                     if (ModOn(sw) == true)  // b has an order for a, and a comes by his own choice: a has to give up, or both wait for each other
                     {
                         InteractionInstance mine = FtoSocial("Chat", b, a);
-                        if (!b.InteractionQueue.Add(mine)) throw new McpException("socialorders_force: the order for the Sim who comes was refused");
+                        if (!b.InteractionQueue.Add(mine)) throw new McpException("setup: the order for the Sim who comes was refused" + FtoWhy(mine));
                         SocialInteractionA own = FtoSocial("Chat", a, b, true);
                         FtoPushFn come = (FtoPushFn)FtoFn(typeof(FtoPushFn), own, typeof(SocialInteraction), "PushSocialB", typeof(InteractionDefinition), typeof(float), typeof(bool));
                         bool gaveUp = !come(new SocialInteractionB.Definition("Chat", "Chat", false), 1f, false), kept = !mine.Cancelled && b.InteractionQueue.HasInteraction(mine);
