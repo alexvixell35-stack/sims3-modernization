@@ -81,9 +81,9 @@ namespace Ts3Fixes
                 Patch(typeof(PerformanceMeter), "AddPerformanceProgress", new Type[] { typeof(Sim), typeof(float), typeof(PerformanceTricks), typeof(bool) }, typeof(GdyAddHook), "AddHook", "AddOrig");
             if (ShortcutOn("crowdwishown"))
                 Patch(typeof(PerformanceCareer), "PushAutonomousShowInteraction", new Type[] { typeof(IGameObject) }, typeof(GdyWishHook), "PushHook", "PushOrig");
-            if (ShortcutOn("singercarryon") && GdyHave("singercarryon", sGdyQueue, "PerformTheShow.QueueAutonomousStageInteraction") && GdyHave("singercarryon", sGdyAsked, "ShowStage.mMakeTrickSuggestion")
-                && Patch(sGdyShow, "QueueAutonomousStageInteraction", Type.EmptyTypes, typeof(GdyPickHook), "PickHook", "PickOrig"))
-                Patch(sGdyShow, "PerformLoop", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(GdyLoopHook), "LoopHook", "LoopOrig");
+            if (ShortcutOn("singercarryon") && GdyHave("singercarryon", sGdyQueue, "PerformTheShow.QueueAutonomousStageInteraction") && GdyHave("singercarryon", sGdyAsked, "ShowStage.mMakeTrickSuggestion"))
+                // one line: check-live-map.ts finds a hook only in a Patch statement, not in a condition of its own line
+                if (Patch(sGdyShow, "QueueAutonomousStageInteraction", Type.EmptyTypes, typeof(GdyPickHook), "PickHook", "PickOrig")) Patch(sGdyShow, "PerformLoop", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(GdyLoopHook), "LoopHook", "LoopOrig");
             if (ShortcutOn("savedstagego") && Patch(typeof(ShowStage.SetupStage), "RunSavedTemplateSetup", Type.EmptyTypes, typeof(GdySavedHook), "SavedHook", "SavedOrig"))
                 Patch(typeof(ShowStage.SetupStage), "RunManualSetup", Type.EmptyTypes, typeof(GdyManualHook), "ManualHook", "ManualOrig");
         }
