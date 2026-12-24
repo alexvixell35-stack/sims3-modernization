@@ -51,6 +51,13 @@ namespace Ts3Agent
             return null;
         }
 
+        // By handle: DeclaringType shows the hook's class when another fix has hooked EA's callback (noschoolgraduate does).
+        static bool FgsqIs(Delegate c, string name)
+        {
+            MethodInfo m = typeof(School).GetMethod(name, kFgsqAll);
+            return m != null && c.Method.MethodHandle.Value == m.MethodHandle.Value;
+        }
+
         // The pending alarms of a graduation (EA's two callbacks).
         static int FgsqPending()
         {
@@ -59,7 +66,7 @@ namespace Ts3Agent
                 foreach (object timer in list)
                 {
                     Delegate c = timer.GetType().GetField("CallBack").GetValue(timer) as Delegate;
-                    if (c != null && c.Method.DeclaringType == typeof(School) && (c.Method.Name == "ShowGraduationMessageCallback" || c.Method.Name == "StartGraduationCallback")) n++;
+                    if (c != null && (FgsqIs(c, "ShowGraduationMessageCallback") || FgsqIs(c, "StartGraduationCallback"))) n++;
                 }
             return n;
         }
@@ -241,7 +248,7 @@ namespace Ts3Agent
             {
                 System.Collections.IList l = (System.Collections.IList)timers[h];
                 Delegate c = l.Count == 0 ? null : l[0].GetType().GetField("CallBack").GetValue(l[0]) as Delegate;
-                if (c != null && c.Method.DeclaringType == typeof(School) && c.Method.Name == "ShowGraduationMessageCallback") AlarmManager.Global.RemoveAlarm(h);
+                if (c != null && FgsqIs(c, "ShowGraduationMessageCallback")) AlarmManager.Global.RemoveAlarm(h);
             }
         }
 

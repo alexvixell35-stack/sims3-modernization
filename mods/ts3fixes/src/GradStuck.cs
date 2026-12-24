@@ -42,6 +42,7 @@ namespace Ts3Fixes
             return false;
         }
         static readonly FieldInfo sGsbTimers = typeof(AlarmManager).GetField("mTimers", kGsbAll), sGsbHour = typeof(School).GetField("kHourToShowGraduationMessage", kGsbAll);
+        static readonly MethodInfo sGsbStart = typeof(School).GetMethod("StartGraduationCallback", kGsbAll, null, Type.EmptyTypes, null);
         static readonly MethodInfo sGsbMessage = typeof(School).GetMethod("ShowGraduationMessageCallback", kGsbAll, null, Type.EmptyTypes, null);
 
         static void ApplyGradStuck()
@@ -166,13 +167,16 @@ namespace Ts3Fixes
         }
 
         // Is "graduation is today" or "force graduation" still to come?
+        // By handle: a method that another fix has hooked shows the hook's class as its DeclaringType (noschoolgraduate hooks EA's message).
+        static bool GsbSame(MethodInfo a, MethodInfo b) { return a != null && b != null && a.MethodHandle.Value == b.MethodHandle.Value; }
+
         internal static bool GsbPending()
         {
             foreach (object list in ((IDictionary)sGsbTimers.GetValue(AlarmManager.Global)).Values)
                 foreach (object timer in (IEnumerable)list)
                 {
                     Delegate c = sAkCallBack.GetValue(timer) as Delegate;  // null when cleared
-                    if (c != null && c.Method.DeclaringType == typeof(School) && (c.Method.Name == "ShowGraduationMessageCallback" || c.Method.Name == "StartGraduationCallback")) return true;
+                    if (c != null && (GsbSame(c.Method, sGsbMessage) || GsbSame(c.Method, sGsbStart))) return true;
                 }
             return false;
         }
