@@ -89,6 +89,11 @@ minutes after the order for every motive (nothing may go on). The five orders of
 from an order in the Sim's own queue: EA applies hourly gains only from the Sim's current order (`Motive.UpdateMotiveWithDecay`), so a call from outside the
 queue shows no gain. Objects come from the catalog or by their shipped key. When an object can't be made the verdict is VOID: no result.
 
+Saliva, furniture and the two watchers are SIMULATED: while the real order is the Sim's current one, EA's own `Motive.Update` is asked for a
+quarter of an hour (our number) and compared with the same call without the order. In the test game the Sim's own updates come many Sim minutes apart,
+and what an order gains after its last update is lost: saliva showed -4.3 of -10.3 that way (EA's update, not the fix). The bio boost counts only
+when EA's order came to its end (its buff is on the alien); one that is broken off costs nothing with the fix either.
+
 ## Looked at and dropped
 
 - Brain Enhancing Machine, Study Brain: ends with "failed", but the shipped row of the Nerd influence (300) says

@@ -41,7 +41,7 @@ namespace Ts3Agent
         const BindingFlags kPgfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const float kPgfWait = 90f;    // Sim minutes one step may take before the run is void (our number)
         const float kPgfIdle = 10f;    // Sim minutes the idle rate, and the time after an order, is measured (our number)
-        const float kPgfWatch = 30f;   // Sim minutes of watching (our number)
+        const float kPgfStep = 0.25f;  // hours EA's motive update is asked for at once (our number; EA's limit is 1)
         static readonly List<GameObject> sPgfMade = new List<GameObject>();
         static readonly List<Action0> sPgfUndo = new List<Action0>();
         static int[] sPgfBase;
@@ -192,10 +192,11 @@ namespace Ts3Agent
             PgfUntil(run, "the order ends: " + i.GetType().Name, delegate { return !sPgfSim.InteractionQueue.HasInteraction(i); });
         }
 
-        // Keys of the objects as shipped (Seasons' group for candy, University Life's for the rest).
+        // Keys of the objects as shipped (Seasons' group for candy, Supernatural's for the whack game, University Life's for the rest).
         static ResourceKey[] PgfKeys(Type t)
         {
-            uint ep9 = 0x88000000u, ep8 = 0x78000000u;
+            uint ep9 = 0x88000000u, ep8 = 0x78000000u, ep7 = 0x70000000u;
+            if (t == typeof(WhackASupernatural)) return PgfKey(ep7, 0x98D8E5uL);
             if (t == typeof(Candy)) return PgfKey(ep8, 0x98B056uL);
             if (t == typeof(AnatomySkeleton)) return PgfKey(ep9, 0x98DC81uL);
             if (t == typeof(AdminstrationCenter)) return PgfKey(ep9, 0x98DB93uL);
@@ -295,6 +296,33 @@ namespace Ts3Agent
             return sPgfSim.Motives.GetValue(k) / t;
         }
 
+        // SIMULATED time: EA's own motive update (Motive.Update) for a quarter of an hour, at this moment, with the order the Sim has now.
+        // Exact at every game speed: in the test game the Sim's own updates come many Sim minutes apart, and what an order gains after its
+        // last update is lost. Per hour; the motive is put back.
+        static float PgfRate(CommodityKind k, float from)
+        {
+            if (!sPgfSim.Autonomy.IsRunningHighLODSimulation) throw new PgfVoid("the game simulates the active Sim only roughly");
+            float was = sPgfSim.Motives.GetValue(k);
+            sPgfSim.Motives.SetValue(k, from);
+            sPgfSim.Motives.GetMotive(k).Update(kPgfStep, SimClock.HoursPassedOfDay, sPgfSim);
+            float rate = (sPgfSim.Motives.GetValue(k) - from) / kPgfStep;
+            sPgfSim.Motives.SetValue(k, was);
+            return rate;
+        }
+
+        // Nothing to do and in no building: a job that began in the meantime is broken off.
+        static void PgfFree(int run)
+        {
+            for (int n = 0; n < 4; n++)
+            {
+                if (sPgfSim.CurrentInteraction == null && sPgfSim.RabbitHoleCurrent == null) return;
+                sPgfSim.InteractionQueue.CancelAllInteractions();
+                sPgfSim.SetObjectToReset();
+                PgfMinutes(run, 2f);
+            }
+            throw new PgfVoid("the active Sim does not get free of " + (sPgfSim.CurrentInteraction == null ? "a building" : sPgfSim.CurrentInteraction.GetType().Name));
+        }
+
         static void PgfMotiveBack(CommodityKind k)
         {
             float was = sPgfSim.Motives.GetValue(k);
@@ -327,14 +355,19 @@ namespace Ts3Agent
         {
             GameObject o = PgfMake(building, names);
             PgfMotiveBack(k);
+            PgfFree(run);
             float idle = PgfDrift(run, k);
+            PgfFree(run);  // his work may have begun while the idle rate was measured
+            // ten minutes and less are too short for the Sim's own motive updates in the test game: these two are asked by the hour
+            bool byHour = k == CommodityKind.Hunger || k == CommodityKind.Hygiene;
+            float idleHour = byHour ? PgfRate(k, 0f) : 0f, hour = 0f;
             Type t = building.GetNestedType(order, kPgfAll);
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kPgfAll | BindingFlags.DeclaredOnly).GetValue(null);
             InteractionInstance i = d.CreateInstance(o, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (i.InteractionObjectPair.Tuning == null) throw new PgfVoid("the game has no tuning for " + order);
             PgfInside inside = (PgfInside)Delegate.CreateDelegate(typeof(PgfInside), i, t.GetMethod("InRabbitHole", kPgfAll | BindingFlags.DeclaredOnly)); // bind-ok
             float got = 0f, took = 0f;
-            bool ended = false, left = false;
+            bool begun = false, ended = false, left = false;
             string how = "";
             PgfStay stay = (PgfStay)PgfStay.Singleton.CreateInstance(sPgfSim, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             stay.Order = i;
@@ -344,6 +377,7 @@ namespace Ts3Agent
                 DateAndTime from = SimClock.CurrentTime();
                 try
                 {
+                    begun = true;
                     inside();
                     took = SimClock.ElapsedTime(TimeUnit.Minutes, from);
                     got = sPgfSim.Motives.GetValue(k) - idle * took;
@@ -354,10 +388,20 @@ namespace Ts3Agent
                 finally { i.Cleanup(); }
             };
             if (!sPgfSim.InteractionQueue.Add(stay)) throw new PgfVoid("the order was not taken: " + order);
-            PgfRuns(run, stay); PgfEnds(run, stay);
+            PgfRuns(run, stay);
+            if (byHour)
+            {
+                // EA's InRabbitHole waits at once in its loop: the first moment this task sees "begun", the order is inside
+                PgfUntil(run, "EA's order is inside", delegate { return begun; });
+                if (ended || sPgfSim.CurrentInteraction != stay) throw new PgfVoid("EA's order was over before its gain could be read");
+                hour = PgfRate(k, 0f) - idleHour;
+            }
+            PgfEnds(run, stay);
             if (!ended) throw new PgfVoid("EA's order was thrown out before its end");
             if (took < minutes * 0.8f) throw new PgfVoid("EA's order ended after " + PgfN(took) + " of " + PgfN(minutes) + " min (" + how + ")");
-            PgfMotive(run, k, got, perHour * took / 60f, idle, took);
+            if (byHour) PgfMotive(run, k, hour, perHour, idle, 60f);
+            else PgfMotive(run, k, got, perHour * took / 60f, idle, took);
+            if (byHour) sPgfWhat = "SIMULATED hour of EA's motive update inside: " + sPgfWhat;
             if (left) { sPgfClean = false; sPgfWhat += ", the gain was not ended with the order"; }
         }
 
@@ -378,7 +422,9 @@ namespace Ts3Agent
             protected override bool Run() { Inside(); return true; }
         }
 
-        static Sim PgfOther(bool otherFamily)
+        static Sim PgfOther(bool otherFamily) { return PgfOther(otherFamily, false); }
+
+        static Sim PgfOther(bool otherFamily, bool hold)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
@@ -388,6 +434,7 @@ namespace Ts3Agent
                 Vector3 was = s.Position;
                 Sim it = s;
                 sPgfUndo.Add(delegate { if (!it.HasBeenDestroyed) { it.InteractionQueue.CancelAllInteractions(); it.SetPosition(was); } });
+                if (hold) TstgHold(it, false);
                 it.InteractionQueue.CancelAllInteractions();
                 PgfPlace(it, sPgfSim.Position);
                 return it;
@@ -397,31 +444,30 @@ namespace Ts3Agent
 
         static void PgfWatch(int run, GameObject o, Type order)
         {
-            Sim owner = PgfOther(true);
+            Sim owner = PgfOther(true, true);
             PgfPlace(o, sPgfSim.Position); o.AddToWorld();
             PgfMotiveBack(CommodityKind.Fun);
+            PgfFree(run);
             float idle = PgfDrift(run, CommodityKind.Fun);
             FieldInfo id = o.GetType().GetField("mSimDescId", kPgfAll), who = o.GetType().GetField("mOwner", kPgfAll);
             if (id == null || who == null) throw new PgfVoid("the owner fields are not there: " + o.GetType().Name);
+            PgfFree(run);
+            float idleHour = PgfRate(CommodityKind.Fun, 0f);
+            // EA's watcher stops when the owner has any reason to leave
+            owner.InteractionQueue.CancelAllInteractions();
             owner.ClearExitReasons();
             id.SetValue(o, owner.SimDescription.SimDescriptionId);
             InteractionInstance i = PgfOrder(order, o);
             PgfRuns(run, i);
-            Vector3 last = sPgfSim.Position;
-            // arrived: watching runs in a loop of a Sim minute, on the spot
-            for (int still = 0; still < 3; still++)
-            {
-                PgfMinutes(run, 1f);
-                if ((sPgfSim.Position - last).Length() > 0.05f) { still = -1; last = sPgfSim.Position; }
-                if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the watcher gave up on the way");
-            }
-            sPgfSim.Motives.SetValue(CommodityKind.Fun, 0f);
-            float t = PgfMinutes(run, kPgfWatch);
-            if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the watcher stopped before " + PgfN(kPgfWatch) + " min");
-            float got = sPgfSim.Motives.GetValue(CommodityKind.Fun) - idle * t;
+            // the gain belongs to EA's whole Run, the walk included: a minute later Run has surely begun
+            PgfMinutes(run, 1f);
+            if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the watcher gave up in the first minute");
+            float hour = PgfRate(CommodityKind.Fun, 0f) - idleHour;
             who.SetValue(o, null); id.SetValue(o, 0uL);
+            sPgfSim.InteractionQueue.CancelInteraction(i, false);
             PgfEnds(run, i);
-            PgfMotive(run, CommodityKind.Fun, got, 10f * t / 60f, idle, t);
+            PgfMotive(run, CommodityKind.Fun, hour, 10f, idle, 60f);
+            sPgfWhat = "SIMULATED hour of EA's motive update while he watches: " + sPgfWhat;
         }
 
         // ---- the others --------------------------------------------------------------------------------------------------------
@@ -555,13 +601,33 @@ namespace Ts3Agent
                 sPgfUndo.Add(delegate { dna.SetValue(me.SimDescription, was); me.Motives.RemoveMotive(CommodityKind.AlienBrainPower); });
             }
             if (!me.SimDescription.IsAlienEvolved) throw new PgfVoid("the active Sim cannot be made an alien (Seasons missing, or too young)");
-            Sim other = PgfOther(false);
+            Sim other = PgfOther(false, true);
             sPgfUndo.Add(delegate
             {
                 me.BuffManager.RemoveElement(BuffNames.BioBoostAnother); me.BuffManager.RemoveElement(BuffNames.BioDrainAnother);
                 if (!other.HasBeenDestroyed) { other.BuffManager.RemoveElement(BuffNames.BeingBioBoosted); other.BuffManager.RemoveElement(BuffNames.BeingBioDrained); }
             });
-            PgfAtOnce(run, CommodityKind.AlienBrainPower, -25f, delegate { return PgfOrder(typeof(AlienUtils.BioBoost), other); });
+            CommodityKind k = CommodityKind.AlienBrainPower;
+            PgfMotiveBack(k);
+            float idle = PgfDrift(run, k);
+            // The power works only when EA's order comes to its end; one that was broken off on the way costs nothing, with or without the
+            // fix. The buff EA gives the alien at the end tells the two apart. The other Sim stands inside EA's range (4 to 8 m).
+            for (int n = 0; n < 6; n++)
+            {
+                PgfFree(run);
+                double at = n * Math.PI / 3;
+                PgfPlace(other, me.Position + new Vector3(6f * (float)Math.Cos(at), 0f, 6f * (float)Math.Sin(at)));
+                me.Motives.SetValue(k, 50f);
+                DateAndTime from = SimClock.CurrentTime();
+                InteractionInstance i = PgfOrder(typeof(AlienUtils.BioBoost), other);
+                PgfRuns(run, i); PgfEnds(run, i);
+                float t = SimClock.ElapsedTime(TimeUnit.Minutes, from), got = me.Motives.GetValue(k) - 50f - idle * t;
+                if (!me.BuffManager.HasAnyElement(BuffNames.BioBoostAnother, BuffNames.BioDrainAnother)) continue;
+                PgfMotive(run, k, got, -25f, idle, t);
+                sPgfWhat += ", try " + (n + 1);
+                return;
+            }
+            throw new PgfVoid("EA's order never came to its end in 6 tries (no buff on the alien)");
         }
 
         // ---- save test: the school cheer is saved in the middle, with our frame on the Sim's stack -----------------------------
