@@ -41,7 +41,7 @@ otherwise.
 - Cause: the client is called to the place once, when the job is set up; after the end of the shift the client goes home, and a job that is set up is never set up again.
 - When: The makeover was not finished before 18:00. The next day the stylist waits at the salon for a client who never comes, and the job does not run out as long as the stylist waits.
 - Fix: on the way to a makeover that is set up, but whose meeting is over, the client is called again with EA's own code, if she is still a valid client.
-- Test: in `makeoveragain-force` the stylist counts as being on the client's lot already; EA's code for the trip runs, the trip itself does not. The first version (2026-12-24, "EA's trip to the job was refused") made the job without its kind of destination, so EA's code found no place to go to: a fault of the test, not of the fix. The second one hired the stylist in one command and used him in the next; by then the Sim was gone from the town (job r40-big01, null value in EA's test of the client). Now hiring, job, end of the meeting and trip are one command.
+- Test: read in EA's code, not forced in game. The set-up of the forced repro failed in four runs: the job had no kind of destination, and in two of them the stylist hired for the test had no Sim in the game any more when EA asked about the client (why is not known; in r41-big01, 2026-12-24, everything was one command). In r41-big01 the off arm did show the bug with prepared values (the meeting is over, EA's trip runs, the client is not called: `verdict: BROKEN`); the on arm never got as far as the fix. In EA's code: the waiting client leaves when the job's map tag goes off, only `SetupTasks` makes the meeting, and `GoToOccupationJobLocation.Run` returns before `SetupTasks` when the job is set up.
 
 ## clienthold
 
@@ -89,5 +89,5 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0. There is no forced repro for `clienthold`, `renodark`,
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. There is no forced repro for `makeoveragain`, `clienthold`, `renodark`,
 `renoreview` and `selfemployedwish`: their agent steps say so. For `renoreview` nothing but the pure rules and the hooks is checked.

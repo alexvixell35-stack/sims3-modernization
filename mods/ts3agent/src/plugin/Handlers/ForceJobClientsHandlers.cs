@@ -30,7 +30,6 @@ namespace Ts3Agent
             Dispatcher.Register("stylistoffer_force", delegate (Args a) { return FjkRun(a, 0); });
             Dispatcher.Register("stylistnoparent_force", delegate (Args a) { return FjkRun(a, 1); });
             Dispatcher.Register("stylistsolicit_force", delegate (Args a) { return FjkRun(a, 2); });
-            Dispatcher.Register("makeoveragain_force", delegate (Args a) { return FjkRun(a, 3); });
             Dispatcher.Register("clienthold_force", delegate (Args a) { return FjkRun(a, 4); });
             Dispatcher.Register("renotraits_force", delegate (Args a) { return FjkRun(a, 5); });
             Dispatcher.Register("renodark_force", delegate (Args a) { return FjkRun(a, 6); });
@@ -216,7 +215,6 @@ namespace Ts3Agent
             return n;
         }
         delegate bool TraitTestFn(TraitNames t);
-        delegate bool FjkBoolFn();
         static readonly Sim[] sFjkSims = new Sim[1];
         static Job sFjkJob;
         static object sFjkNote;
@@ -230,46 +228,10 @@ namespace Ts3Agent
             Type t = typeof(Stylist).GetNestedType("MakeoverCreationSpec", kFjkAll);
             JobCreationSpec spec = (JobCreationSpec)t.GetConstructor(kFjkAll, null, new Type[] { typeof(Stylist), typeof(JobId) }, null).Invoke(new object[] { s.Occupation, id });
             spec.mLot = lot;
-            spec.mJobDestinationType = spec.JobStaticData.DestinationType;  // as in EA's TryCreateJobForCustomer; without it EA's trip has no destination
+            spec.mJobDestinationType = spec.JobStaticData.DestinationType;  // as in EA's TryCreateJobForCustomer
             spec.mHoursAvailable = 4;
             FjkSet(spec, t, "Client", client);
             return (Stylist.Makeover)typeof(Stylist.Makeover).GetConstructor(kFjkAll, null, new Type[] { t }, null).Invoke(new object[] { spec });
-        }
-
-        // EA's trip to a makeover that is set up, with the stylist counted as on the client's lot already: Run gives an order and does
-        // not walk, and on that lot a refused order does not end it. EA's checks are asked first, in EA's order, so that a refusal has a name.
-        static void FjkGo(GoToOccupationJobLocation go, Stylist.Makeover job)
-        {
-            const string no = "makeoveragain_force: EA's trip to the job was refused: ";
-            Occupation o = sFjkHired.Occupation;
-            Type occ = typeof(Occupation);
-            GoToOccupationJobLocation.Definition d = go.InteractionDefinition as GoToOccupationJobLocation.Definition;
-            if (d == null || d.GetJobForLot(sFjkHired, go.GetInteractionParameters()) != job) throw new McpException(no + "GetJobForLot does not find the job on its lot");
-            InteractionDefinition visit;
-            GameObject target;
-            job.GetInteractionDefinitionAndTargetToGoToWork(out visit, out target);
-            if (visit == null || target == null) throw new McpException(no + "GetInteractionDefinitionAndTargetToGoToWork gives no order or no target");
-            Lot lot = target as Lot;
-            if (lot == null) throw new McpException(no + "its target is a " + target.GetType().Name + ", not a lot");
-            FieldInfo at = typeof(GameObject).GetField("mLotCurrent", kFjkAll);
-            object was = at.GetValue(sFjkHired), cooldown = FjkGet(null, occ, "sJobCooldownList");
-            Lot place = (Lot)FjkGet(o, occ, "mCurrentJobLocation");
-            try
-            {
-                at.SetValue(sFjkHired, lot);
-                FjkSet(null, occ, "sJobCooldownList", Activator.CreateInstance(cooldown.GetType(), new object[] { 200, false }));  // the test leaves no entry
-                if (sFjkHired.LotCurrent != lot) throw new McpException("makeoveragain_force: the stylist does not count as on the client's lot");
-                if (!Stylist.Makeover.IsValidMakeoverTargetForJob(job.MakeoverTarget, sFjkHired, job.Id, lot)) throw new McpException("makeoveragain_force: IsValidMakeoverTargetForJob refuses the client now");
-                if (!((FjkBoolFn)FjkFn(typeof(FjkBoolFn), go, typeof(GoToOccupationJobLocation), "Run"))())
-                    throw new McpException(no + "the only check left is ITakeSimToWorkLocation, for " + visit.GetType().FullName);
-            }
-            finally
-            {
-                sFjkHired.InteractionQueue.CancelAllInteractions();
-                if (place == null) o.SetCurrentJobLocation(null);  // takes EA's listeners off again
-                FjkSet(null, occ, "sJobCooldownList", cooldown);
-                at.SetValue(sFjkHired, was);
-            }
         }
 
         static object FjkRun(Args a, int part)
@@ -324,8 +286,6 @@ namespace Ts3Agent
                     if (sFjkSims[0] == null) throw new McpException("stylistsolicit_force: nobody without a home in town");
                     break;
                 }
-                case "makeoveragain":
-                    break;  // all in the trigger, in one command: the hired Sim may leave town between two commands
                 case "renotraits":
                 {
                     TraitTestFn counts = (TraitTestFn)FjkFn(typeof(TraitTestFn), null, typeof(InteriorDesigner.Renovation), "TraitHasModifier");
@@ -395,32 +355,6 @@ namespace Ts3Agent
                     break;
                 }
                 case "makeoveragain":
-                {
-                    Sim s = FjkHire(OccupationNames.Stylist, 3);
-                    Lot l = null;
-                    foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    {
-                        if (o == null || o == s || o.HasBeenDestroyed || o.SimDescription == null || o.SimDescription.CreatedSim != o || o.LotHome == null || !o.LotHome.IsResidentialLot || !Stylist.Makeover.IsValidMakeoverTargetForJob(o, s, JobId.StylistHairstyle, o.LotHome)) continue;
-                        sFjkSims[0] = o; l = o.LotHome;
-                        break;
-                    }
-                    if (l == null) throw new McpException("makeoveragain_force: nobody in town is a valid client");
-                    sFjkJob = FjkPut(FjkMakeover(s, JobId.StylistHairstyle, l, sFjkSims[0].SimDescription), l, true, TaskId.Hairstyle);  // begun yesterday
-                    // SIMULATED: the meeting ends as in EA's wait of the client after the shift, then EA's Run of the trip is called (FjkGo); nobody walks.
-                    Type mk = typeof(Stylist.Makeover);
-                    Situation old = Stylist.MakeoverSituation.CreateMakeoverSituation((Stylist.Makeover)sFjkJob);
-                    FjkSet(sFjkJob, mk, "mMakeoverSituation", old);
-                    old.Child.Exit();
-                    if (!old.SituationExited || !sFjkJob.HasBeenSetup) throw new McpException("makeoveragain_force: the meeting did not end, or the job went with it");
-                    GoToOccupationJobLocation go = sFjkHired.Occupation.CreateGoToActiveCareerJobInteraction(sFjkJob) as GoToOccupationJobLocation;
-                    if (go == null) throw new McpException("makeoveragain_force: the game gives no trip to this job");
-                    FjkGo(go, (Stylist.Makeover)sFjkJob);
-                    Situation meet = FjkGet(sFjkJob, mk, "mMakeoverSituation") as Situation;
-                    sFjkBug = meet == null || meet.SituationExited;
-                    if (!sFjkBug) meet.Exit();  // before its first look at the client
-                    sFjkWhat = "the stylist goes to a client who has not been told " + sFjkBug;
-                    break;
-                }
                 case "clienthold":
                 {
                     throw new McpException("no forced repro");
