@@ -87,7 +87,7 @@ namespace Ts3Agent
         {
             Sim s = null;
             foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (c != null && !c.HasBeenDestroyed && c.InWorld && c.IsHuman && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.Elder && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
+                if (c != null && !c.HasBeenDestroyed && c.SimDescription.CreatedSim == c && c.InWorld && c.IsHuman && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.Elder && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
                     && !c.SimDescription.IsMummy && c.Service == null && c.SimDescription.AssignedRole == null && c.Occupation == null && c.SimDescription.CareerManager.School == null && c.LotCurrent != null && !c.LotCurrent.IsWorldLot && c.Household != null && c.Parent == null)
                 { s = c; break; }
             if (s == null) throw new McpException("no idle NPC without a job on a lot");
@@ -325,19 +325,7 @@ namespace Ts3Agent
                     break;
                 }
                 case "makeoveragain":
-                {
-                    Sim s = FjkHire(OccupationNames.Stylist, 3);
-                    Lot l = null;
-                    foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    {
-                        if (o == s || o.LotHome == null || !o.LotHome.IsResidentialLot || !Stylist.Makeover.IsValidMakeoverTargetForJob(o, s, JobId.StylistHairstyle, o.LotHome)) continue;
-                        sFjkSims[0] = o; l = o.LotHome;
-                        if (l == s.LotCurrent) break;  // best: the stylist is there already
-                    }
-                    if (l == null) throw new McpException("makeoveragain_force: nobody in town is a valid client");
-                    sFjkJob = FjkPut(FjkMakeover(s, JobId.StylistHairstyle, l, sFjkSims[0].SimDescription), l, true, TaskId.Hairstyle);  // begun yesterday
-                    break;
-                }
+                    break;  // all in the trigger, in one command: the hired Sim may leave town between two commands
                 case "renotraits":
                 {
                     TraitTestFn counts = (TraitTestFn)FjkFn(typeof(TraitTestFn), null, typeof(InteriorDesigner.Renovation), "TraitHasModifier");
@@ -408,6 +396,16 @@ namespace Ts3Agent
                 }
                 case "makeoveragain":
                 {
+                    Sim s = FjkHire(OccupationNames.Stylist, 3);
+                    Lot l = null;
+                    foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        if (o == null || o == s || o.HasBeenDestroyed || o.SimDescription == null || o.SimDescription.CreatedSim != o || o.LotHome == null || !o.LotHome.IsResidentialLot || !Stylist.Makeover.IsValidMakeoverTargetForJob(o, s, JobId.StylistHairstyle, o.LotHome)) continue;
+                        sFjkSims[0] = o; l = o.LotHome;
+                        break;
+                    }
+                    if (l == null) throw new McpException("makeoveragain_force: nobody in town is a valid client");
+                    sFjkJob = FjkPut(FjkMakeover(s, JobId.StylistHairstyle, l, sFjkSims[0].SimDescription), l, true, TaskId.Hairstyle);  // begun yesterday
                     // SIMULATED: the meeting ends as in EA's wait of the client after the shift, then EA's Run of the trip is called (FjkGo); nobody walks.
                     Type mk = typeof(Stylist.Makeover);
                     Situation old = Stylist.MakeoverSituation.CreateMakeoverSituation((Stylist.Makeover)sFjkJob);
