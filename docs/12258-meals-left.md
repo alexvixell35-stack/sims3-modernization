@@ -60,3 +60,7 @@ have no repro of their own: they share the code with the grill and the pot.
 First game run (2026-12-23): no verdict for `putawaynohome` and `platecancelspoil`, both faults of the test. The fridge of the test was asked
 for in the tick it was placed, and nobody checked that it stood on the community lot; now it must stand there, it is placed a step earlier
 and EA's list of the lot must know it. The meal from the grill was looked for on the lot the cook is on, but he had walked on; now the whole world is searched.
+
+Second game run (2026-12-24): again no verdict, faults of the tests. The household lot was refused by EA's test (which line of it is not known), and the
+cook left the grill before the dish was found. Now nothing is walked: `putawaynohome-force` calls `CanContainerBePutAway` itself, and
+`platecancelspoil-force` puts EA's finished dish into the Sim's hand and calls `CheckForCancelAndCleanup` (SIMULATED).

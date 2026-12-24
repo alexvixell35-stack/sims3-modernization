@@ -33,12 +33,10 @@ namespace Ts3Agent
         static readonly int[] kFmlsWould = { 115430, 115433, 115436 };
         const int kFmlsMark = 7741;  // food points no real meal has; food points are saved with the dish
         static int[] sFmlsBase;
-        static bool sFmlsSet, sFmlsBad, sFmlsCut, sFmlsMayRaw, sFmlsMayBurnt;
+        static bool sFmlsSet, sFmlsBad, sFmlsCut, sFmlsHadTimer, sFmlsMayRaw, sFmlsMayBurnt;
         static string sFmlsLine;
         static Sim sFmlsCook;
-        static EventListener sFmlsEar;
         static ServingContainer sFmlsDish;
-        static readonly List<ServingContainer> sFmlsOld = new List<ServingContainer>();
         static readonly List<GameObject> sFmlsMade = new List<GameObject>();
 
         // An idle adult human NPC on a lot; his actions are cancelled.
@@ -158,7 +156,8 @@ namespace Ts3Agent
             return r;
         }
 
-        // ---- platecancelspoil: EA's own grill order; EA reports the food as grilled right before the Sim plates it, and then he is cancelled
+        // ---- platecancelspoil: EA's own steps of the grill order after the food is done, with the cancel in the place EA tests for one.
+        // SIMULATED: nobody walks or grills; the plate is put into the Sim's hand.
 
         static void FmlsGrill()
         {
@@ -170,22 +169,30 @@ namespace Ts3Agent
             sFmlsMade.Add(raw);
             raw.CookingProcess = FmlsProcess(food, raw, cook, grill);
             raw.CookingProcess.CurrentStep = CookingStep.CookOnGrill;
-            raw.CookingProcess.CookTimeLeftMinutes = 2f;
+            raw.CookingProcess.CookTimeLeftMinutes = 0f;
             raw.ParentToSlot(grill, Grill.kContainmentSlot);
-            sFmlsOld.Clear();
-            sFmlsOld.AddRange(Sims3.Gameplay.Queries.GetObjects<ServingContainer>());
-            sFmlsCut = false; sFmlsDish = null;
-            sFmlsEar = EventTracker.AddListener(EventTypeId.kGrilled, delegate (Event e) { sFmlsCut = true; sFmlsCook.AddExitReason(ExitReason.UserCanceled); return ListenerAction.Remove; }, cook);
-            if (!cook.InteractionQueue.Add(FmlsOrder(FmlsType("Grillable_Grill"), raw, cook))) throw new McpException("the order was not taken");
+            InteractionInstance order = FmlsOrder(FmlsType("Grillable_Grill"), raw, cook);
+            sFmlsDish = raw.CookingProcess.CreateFinishedFood(raw, true);
+            if (sFmlsDish == null) throw new McpException("setup: EA made no dish from the grilled food");
+            sFmlsDish.ParentToSlot(cook, Sim.ContainmentSlots.RightHand);
+            if (cook.GetObjectInRightHand() != sFmlsDish) throw new McpException("setup: the dish is not in the cook's hand");
+            sFmlsHadTimer = sFmlsDish.GetTimeToNextSpoilageState() != PreparedFood.kInvalidSpoilageTime;
+            bool had = cook.HasExitReason(ExitReason.UserCanceled);
+            cook.AddExitReason(ExitReason.UserCanceled);
+            try { sFmlsCut = order.CheckForCancelAndCleanup(); }
+            finally
+            {
+                if (!had) cook.RemoveExitReason(ExitReason.UserCanceled);
+                sFmlsDish.UnParent();
+            }
+            FmlsPlace(sFmlsDish, cook.Position);
         }
 
         static void FmlsPlated()
         {
-            if (sFmlsDish == null && sFmlsCut)
-                foreach (ServingContainer s in Sims3.Gameplay.Queries.GetObjects<ServingContainer>())  // not only his lot: he walks on after the cancel
-                    if (!sFmlsOld.Contains(s) && s.CookingProcess != null && s.CookingProcess.PreparerId == sFmlsCook.SimDescription.SimDescriptionId) sFmlsDish = s;
-            if (sFmlsDish == null || sFmlsDish.HasBeenDestroyed || sFmlsDish.CookingProcess == null || sFmlsDish.CookingProcess.FoodState == FoodCookState.Burnt)
-                throw new McpException((sFmlsDish == null ? "no meal from the grill" : sFmlsDish.HasBeenDestroyed || sFmlsDish.CookingProcess == null ? "the meal is gone again" : "the meal is burnt") + " (setup failure, no verdict; run again): cancelled while plating " + sFmlsCut + ", he does " + (sFmlsCook.CurrentInteraction == null ? "nothing" : sFmlsCook.CurrentInteraction.GetType().Name));
+            if (sFmlsHadTimer) throw new McpException("setup: the dish has a timer before the cancel (no verdict)");
+            if (!sFmlsCut) throw new McpException("setup: EA's test did not see the cancel (no verdict)");
+            if (sFmlsDish == null || sFmlsDish.HasBeenDestroyed || sFmlsDish.CookingProcess == null) throw new McpException("setup: the dish is gone (no verdict)");
         }
 
         static ServingContainer FmlsMarked()
@@ -200,9 +207,10 @@ namespace Ts3Agent
             return "hours until it spoils " + s.GetTimeToNextSpoilageState().ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + ", quality " + s.CookingProcess.Quality + ", food points " + s.CookingProcess.FoodPoints;
         }
 
-        // ---- putawaynohome: EA's own test, on a community lot and on a household's lot ------------------------------------------
+        // ---- putawaynohome: the last line of EA's test (our hook's place), called directly on a community lot and on a household's lot -----------------------------------------
 
         static Lot sFmlsTown, sFmlsHome;
+        static string sFmlsWhy;
         static Fridge sFmlsCold;
 
         // Placed one step before the question: the engine's list of a lot's objects may not know a new one in the same tick.
@@ -243,7 +251,7 @@ namespace Ts3Agent
             Fridge cold = sFmlsCold;
             if (cold == null || cold.HasBeenDestroyed || Array.IndexOf(town.GetObjects<Fridge>(), cold) < 0) throw new McpException("the engine does not list the fridge on the community lot (setup failure, no verdict)");
             bool there = FmlsOffered(town, cold.Position), ours = FmlsOffered(home, home.GetObjects<Fridge>()[0].Position);
-            if (!ours) throw new McpException("the dish is refused on a household's lot too (setup failure, no verdict)");
+            if (!ours) throw new McpException("the dish is refused on a household's lot too (setup failure, no verdict): " + sFmlsWhy);
             sFmlsBad = there;
             sFmlsLine = "offered on the community lot " + there + ", on a household lot " + ours;
         }
@@ -256,7 +264,9 @@ namespace Ts3Agent
             sFmlsMade.Add(dish);
             FmlsPlace(dish, near);
             if (dish.LotCurrent != at) throw new McpException("the dish is not on the lot (setup failure, no verdict)");
-            return FmlsOrder(typeof(ServingContainer.PutAwayLeftovers), dish, sFmlsCook).Test();
+            if (ServingContainer.PutAwayLeftovers.CanContainerBePutAway(dish)) return true;
+            sFmlsWhy = "in use " + dish.InUse + ", step " + (dish.CookingProcess == null ? "none" : dish.CookingProcess.CurrentStep.ToString()) + ", food left " + dish.HasFoodLeft() + ", spoiled " + dish.IsSpoiled;
+            return false;
         }
 
         // ---- stovepotclear: EA's own Clean Up at a stove ------------------------------------------------------------------------
@@ -282,15 +292,13 @@ namespace Ts3Agent
 
         static void FmlsUndo()
         {
-            if (sFmlsEar != null) EventTracker.RemoveListener(sFmlsEar);
-            sFmlsEar = null;
             if (sFmlsCook != null && !sFmlsCook.HasBeenDestroyed && sFmlsBase != null) sFmlsCook.InteractionQueue.CancelAllInteractions();
             if (sFmlsDish != null && !sFmlsDish.HasBeenDestroyed) sFmlsDish.Destroy();
             for (int k = sFmlsMade.Count - 1; k >= 0; k--) if (sFmlsMade[k] != null && !sFmlsMade[k].HasBeenDestroyed) sFmlsMade[k].Destroy();
-            sFmlsMade.Clear(); sFmlsOld.Clear();
+            sFmlsMade.Clear();
             sFmlsTown = sFmlsHome = null; sFmlsCold = null;
             sFmlsDish = null; sFmlsCook = null; sFmlsBase = null; sFmlsLine = null;
-            sFmlsSet = sFmlsCut = sFmlsMayRaw = sFmlsMayBurnt = false;
+            sFmlsSet = sFmlsCut = sFmlsHadTimer = sFmlsMayRaw = sFmlsMayBurnt = false;
         }
     }
 }

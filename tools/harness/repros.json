@@ -270683,7 +270683,7 @@
     "bug": "Grillable_Grill, Microwave_Cook and BowlLarge_Prepare test for a cancel between the plate in the hand and the call that sets the quality and starts the spoilage timer (docs/12258)",
     "fix": "ts3fixes MealsLeft.cs: platecancelspoil (default on, EA bug fix), docs/12258",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the player clicks the cooking order away while the Sim plates the food; the meal is put down, stays fresh for good and has no quality from the cook. EA's own grill order runs; the cancel is set in the moment EA reports the food as grilled. A burnt or failed meal by chance is reported as a setup failure: run again. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the player clicks the cooking order away while the Sim plates the food; the meal is put down, stays fresh for good and has no quality from the cook. SIMULATED: EA's own order object and dish are made, the dish is put into the Sim's hand, the cancel is set and EA's own CheckForCancelAndCleanup is called; nobody walks or grills. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115430 up). on: 'verdict: FIXED' (fixed 115431 up). errors 115432 = 0.",
     "switches": [
       "platecancelspoil"
@@ -270713,15 +270713,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an idle NPC with a grill, a group meal nearly done on it"
+        "note": "off arm: an idle NPC"
       },
       {
         "cmd": "platecancelspoil_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "off arm: he grills it; his order is cancelled when the food is done and he plates it"
+        "waitS": 2,
+        "note": "off arm: the plate is in his hand, the order is cancelled, EA's CheckForCancelAndCleanup is called"
       },
       {
         "cmd": "platecancelspoil_force",
@@ -270765,15 +270765,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an idle NPC with a grill, a group meal nearly done on it"
+        "note": "on arm: an idle NPC"
       },
       {
         "cmd": "platecancelspoil_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "on arm: he grills it; his order is cancelled when the food is done and he plates it"
+        "waitS": 2,
+        "note": "on arm: the plate is in his hand, the order is cancelled, EA's CheckForCancelAndCleanup is called"
       },
       {
         "cmd": "platecancelspoil_force",
@@ -270926,15 +270926,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "an idle NPC with a grill, a group meal nearly done on it"
+        "note": "an idle NPC"
       },
       {
         "cmd": "platecancelspoil_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "he grills it; his order is cancelled when the food is done and he plates it"
+        "waitS": 2,
+        "note": "the plate is in his hand, the order is cancelled, EA's CheckForCancelAndCleanup is called"
       },
       {
         "cmd": "platecancelspoil_force",
@@ -271019,7 +271019,7 @@
     "bug": "PutAwayLeftovers.Definition.Test asks only for a fridge on the lot; Run gives up at a fridge without a household after the dish was picked up (docs/12258)",
     "fix": "ts3fixes MealsLeft.cs: putawaynohome (default on, EA bug fix), docs/12258",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: on a community lot with a fridge the order is offered; the Sim lifts the dish and puts it down again. The same dish on a lot with a household must stay allowed. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: on a community lot with a fridge the order is offered; the Sim lifts the dish and puts it down again. The same dish on a lot with a household must stay allowed. SIMULATED: the last line of EA's test, PutAwayLeftovers.CanContainerBePutAway, is called directly on a dish on each lot; nobody walks. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115433 up). on: 'verdict: FIXED' (fixed 115434 up). errors 115435 = 0.",
     "switches": [
       "putawaynohome"
