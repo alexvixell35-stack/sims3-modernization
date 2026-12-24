@@ -270683,7 +270683,7 @@
     "bug": "AddAlarmsAndCarpool stores the home of the day of the announcement as the start of the ride; the riders are looked up on the day (docs/12269)",
     "fix": "ts3fixes PromRecital.cs: promlimoaddress (default on, EA bug fix), docs/12269",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the family moves, or the player goes on with another family, in the days between the announcement and the prom. The start of the ride is set to another house by the test in place of a move. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the family moves, or the player goes on with another family, in the days between the announcement and the prom. The start of the ride is set to another house by the test in place of a move. A prom that this save has announced already is set aside and put back. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115703 up). on: 'verdict: FIXED' (fixed 115704 up). errors 115705 = 0.",
     "switches": [
       "promlimoaddress"
@@ -270887,7 +270887,7 @@
     "bug": "VisitRabbitHoleSynchronizedWithBase.Run gives up when nobody comes along (docs/12269)",
     "fix": "ts3fixes PromRecital.cs: recitalalone (default on, EA bug fix), docs/12269",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a teen lives alone, or the family is in another world; \"Attend recital\" vanishes from the queue. Needs Generations. The test makes the teen and gives her the recital. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a teen lives alone, or the family is in another world; \"Attend recital\" vanishes from the queue. Needs Generations. The test makes the teen and gives her the recital. SIMULATED: EA's order is made and its list of guests is read in the same step; nobody walks. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115706 up). on: 'verdict: FIXED' (fixed 115707 up). errors 115708 = 0.",
     "switches": [
       "recitalalone"
@@ -270924,8 +270924,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
-        "note": "off arm: the teen gets EA's order to attend the recital"
+        "waitS": 1,
+        "note": "off arm: EA's order to attend the recital is made for the teen and its list is read"
       },
       {
         "cmd": "recitalalone_force",
@@ -270976,8 +270976,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 8,
-        "note": "on arm: the teen gets EA's order to attend the recital"
+        "waitS": 1,
+        "note": "on arm: EA's order to attend the recital is made for the teen and its list is read"
       },
       {
         "cmd": "recitalalone_force",

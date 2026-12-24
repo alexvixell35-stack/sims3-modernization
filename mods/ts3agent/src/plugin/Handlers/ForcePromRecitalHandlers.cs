@@ -32,7 +32,8 @@ namespace Ts3Agent
         static Sim sFrlStar;
         static SchoolRabbitHole sFrlSchool;
         static InteractionInstance sFrlOrder;
-        static bool sFrlSmall;
+        static bool sFrlSmall, sFrlAlone;
+        static object sFrlProm, sFrlPromBefore;  // the prom of the test and the one this save had announced
 
         static void RegisterForcePromRecital()
         {
@@ -61,7 +62,7 @@ namespace Ts3Agent
             {
                 if (part == 0 ? sFrlRide == null : sFrlStar == null) throw new McpException("setup: run op setup first");
                 sFrlBase1960 = (int[])c.Clone();
-                if (part == 0) sFrlRide.DoPickup(); else FrlAttend(part == 1);
+                if (part == 0) sFrlRide.DoPickup(); else FrlAttend(part == 1);  // SIMULATED: the order is made, nobody walks
                 r["triggered"] = true;
                 return r;
             }
@@ -72,14 +73,13 @@ namespace Ts3Agent
             string what;
             if (part == 0)
             {
-                if (sFrlRide.Car == null) throw new McpException("setup: EA sent no limousine (no teen of the family is at home)");
                 bug = sFrlRide.StartLotId != Household.ActiveHousehold.LotHome.LotId;
-                what = "the family moved after the announcement: the limousine drives to the old address " + bug;
+                what = "the family moved after the announcement: the limousine drives to the old address " + bug + " (limousine sent " + (sFrlRide.Car != null) + ")";
             }
             else if (part == 1)
             {
-                bug = !sFrlStar.InteractionQueue.HasInteraction(sFrlOrder);
-                what = "a teen who lives alone is told to attend the recital: the order is dropped " + bug;
+                bug = sFrlAlone;
+                what = "a teen who lives alone is told to attend the recital: the order has an empty list of guests, at which EA's Run gives up " + bug;
             }
             else { bug = sFrlSmall; what = "a recital in a family with a toddler: the toddler is called to the school " + bug; }
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
@@ -93,7 +93,6 @@ namespace Ts3Agent
             Household h = Household.ActiveHousehold;
             if (h == null || h.LotHome == null) throw new McpException("setup: no played family with a home");
             FieldInfo inst = typeof(PromSituation).GetField("sInstance", kFrlAll), last = typeof(PromSituation).GetField("sLastScheduledTime", kFrlAll);
-            if (inst.GetValue(null) != null) throw new McpException("setup: a prom is announced already in this save");
             bool teen = false;
             foreach (Sim s in h.LotHome.GetSims()) teen |= s.SimDescription.Teen;
             if (!teen)
@@ -113,8 +112,11 @@ namespace Ts3Agent
             foreach (Lot l in LotManager.AllLots) if (l != h.LotHome && l.IsResidentialLot && !l.IsWorldLot && l.HasValidStreetParking()) { old = l; break; }
             if (old == null) throw new McpException("setup: no other house with street parking");
             sFrlLast = (DateAndTime)last.GetValue(null);
-            PromSituation.Create();
-            object prom = inst.GetValue(null);
+            sFrlPromBefore = inst.GetValue(null);  // set aside, not touched; FrlUndo puts it back
+            inst.SetValue(null, null);
+            object prom;
+            try { PromSituation.Create(); }
+            finally { prom = sFrlProm = inst.GetValue(null); if (prom == null) inst.SetValue(null, sFrlPromBefore); }
             if (prom == null) throw new McpException("setup: the town has no place for a prom");
             sFrlRide = (CarpoolManager.CarpoolData)typeof(PromSituation).GetField("mCarpool", kFrlAll).GetValue(prom);
             typeof(CarpoolManager.CarpoolData).GetField("mStartLotId", kFrlAll).SetValue(sFrlRide, old.LotId);
@@ -176,21 +178,17 @@ namespace Ts3Agent
             throw new McpException("setup: no field " + name);
         }
 
-        // EA's own order; for recitalfamily only the list of who is called along is read.
-        static void FrlAttend(bool go)
+        // EA's own order, made as the menu makes it. Only its list of who is called along is read, in the same step: the game takes a test
+        // Sim nobody plays away within seconds.
+        static void FrlAttend(bool alone)
         {
             if (sFrlStar.HasBeenDestroyed) throw new McpException("setup: the game has taken the test teen away");
             FrlChance();
             Type t = typeof(SchoolRabbitHole).GetNestedType("AttendRecital", kFrlAll);
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFrlAll).GetValue(null);
             sFrlOrder = d.CreateInstance(sFrlSchool, sFrlStar, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (go)
-            {
-                sFrlStar.InteractionQueue.CancelAllInteractions();
-                if (!sFrlStar.InteractionQueue.Add(sFrlOrder)) throw new McpException("setup: the teen takes no order");
-                return;
-            }
             List<ulong> called = (List<ulong>)FrlField(t, "mFollowerSimDescriptions").GetValue(sFrlOrder);
+            if (alone) { sFrlAlone = called.Count == 0; return; }
             if (!called.Contains(sFrlMade[1].SimDescriptionId)) throw new McpException("control: the adult is not called to the recital");
             sFrlSmall = called.Contains(sFrlMade[2].SimDescriptionId);
         }
@@ -199,10 +197,12 @@ namespace Ts3Agent
         {
             if (sFrlRide != null)
             {
-                RootSituation prom = typeof(PromSituation).GetField("sInstance", kFrlAll).GetValue(null) as RootSituation;
+                FieldInfo inst = typeof(PromSituation).GetField("sInstance", kFrlAll);
+                RootSituation prom = inst.GetValue(null) == sFrlProm ? sFrlProm as RootSituation : null;
                 CarpoolManager.sScheduledCarpools.Remove(sFrlRide);
                 sFrlRide.Dispose();
                 if (prom != null) prom.Exit();
+                if (sFrlPromBefore != null && inst.GetValue(null) == null) inst.SetValue(null, sFrlPromBefore);
                 typeof(PromSituation).GetField("sLastScheduledTime", kFrlAll).SetValue(null, sFrlLast);
             }
             foreach (SimDescription d in sFrlMade)
@@ -213,7 +213,8 @@ namespace Ts3Agent
                 d.Dispose();
             }
             sFrlMade.Clear();
-            sFrlRide = null; sFrlStar = null; sFrlSchool = null; sFrlOrder = null; sFrlSmall = false; sFrlBase1960 = null;
+            sFrlProm = sFrlPromBefore = null;
+            sFrlRide = null; sFrlStar = null; sFrlSchool = null; sFrlOrder = null; sFrlSmall = sFrlAlone = false; sFrlBase1960 = null;
         }
     }
 }

@@ -84,3 +84,7 @@ A line that begins with "setup:" is no verdict.
 
 simler90's core replaces only `PromSituation.HasNoDateOrDateIsNotPartner` in these classes; players with it have the same three
 faults. No other switch hooks these two methods.
+
+Game run of 2026-12-24: no verdict, faults of the tests. `recitalalone-force`: the test teen was gone when the answer was read; now EA's order is
+made and its list of guests is read in the same step (SIMULATED, nobody walks). `promlimoaddress-force`: the save had a prom announced already;
+it is set aside for the test and put back.
