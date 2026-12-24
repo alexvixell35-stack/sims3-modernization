@@ -15,14 +15,13 @@ using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.Register;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
-using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12268 (one agent step per switch; ops setup|trigger|read|undo, buyorder also second|third|look; read prints
+    // Forced repros for docs/12268 (one agent step per switch; ops setup|trigger|read|undo, buyorder without setup; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger). Test Sims are NPCs.
     // mealeighth: a finished meal of eight; one NPC holds the head of its line, seven more get EA's own Grab a Serving as a player's order.
-    // buyorder: three NPCs buy from a fourth one by one with EA's own BuyWithRegister.Run. Only the shopping window is left out.
+    // buyorder: SIMULATED, one command: the sales of three NPCs go into the queue of a fourth the way EA's BuyWithRegister.Run puts them there.
     public static partial class Handlers
     {
         static void RegisterForceMealLine()
@@ -31,7 +30,7 @@ namespace Ts3Agent
             Dispatcher.Register("buyorder_force", delegate (Args a) { return FmlqRun(a, 1); });
         }
 
-        // EA's sale with a register that needs no role: the test's register is used, nothing is bought, the seller stays where he is.
+        // EA's sale for any two Sims. It is never run; the test asks for its steps one by one.
         public class FmlqSale : ShoppingRegister.BuyWithRegister
         {
             [DoesntRequireTuning]
@@ -41,9 +40,15 @@ namespace Ts3Agent
                 protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair interaction) { return "Test sale"; }
             }
             public static readonly InteractionDefinition Singleton = new Definition();
-            protected override bool TryGetRegister(Sim tender) { mRegister = sFmlqRegister; return mRegister != null; }
-            protected override bool RouteMerchantToRegister() { return true; }
-            public override void PostAnimation() { sFmlqServed.Add(Actor); }
+            public override void PostAnimation() { }
+
+            // EA's next step after the sale is in the seller's queue. Without a register its body stops at once, so nobody walks.
+            public void WayToRegister()
+            {
+                mRegister = null;
+                try { RouteCustomerToRegister(); }
+                catch (NullReferenceException) { }
+            }
         }
 
         static readonly string[] kFmlqSwitch = { "mealeighth", "buyorder" };
@@ -52,9 +57,8 @@ namespace Ts3Agent
         static int[] sFmlqBase;
         static bool sFmlqSet;
         static string sFmlqLook;  // buyorder: the order of the waiting sales, e.g. "3,2"
-        static ShoppingRegister sFmlqRegister;
         static ServingContainerGroup sFmlqMeal;
-        static readonly List<Sim> sFmlqSims = new List<Sim>(), sFmlqServed = new List<Sim>();
+        static readonly List<Sim> sFmlqSims = new List<Sim>();
         static readonly List<InteractionInstance> sFmlqOrders = new List<InteractionInstance>();
 
         static object FmlqRun(Args a, int part)
@@ -62,20 +66,17 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFmlqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FmlqUndo(); sFmlqSet = true; FmlqSetup(part); r["sims"] = sFmlqSims.Count; return r; }
+            if (op == "setup") { FmlqUndo(); sFmlqSet = true; if (part == 0) FmlqSetup(); r["sims"] = sFmlqSims.Count; return r; }
             if (op == "undo") { r["undone"] = sFmlqSet; FmlqUndo(); return r; }
-            if (!sFmlqSet) throw new McpException(sw + "_force: run op setup first");
+            if (part == 0 && !sFmlqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115678) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
-                sFmlqBase = (int[])c.Clone(); sFmlqLook = null; sFmlqServed.Clear();
-                if (part == 0) FmlqCall(); else FmlqOrder(1);
+                sFmlqBase = (int[])c.Clone(); sFmlqLook = null;
+                if (part == 0) FmlqCall(); else FmlqBuy();
                 return r;
             }
-            if (part == 1 && op == "second") { FmlqOrder(2); return r; }
-            if (part == 1 && op == "third") { FmlqOrder(3); return r; }
-            if (part == 1 && op == "look") { sFmlqLook = FmlqWaiting(); r["waiting"] = sFmlqLook; return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFmlqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             bool bad;
@@ -115,42 +116,20 @@ namespace Ts3Agent
             }
         }
 
-        static void FmlqSetup(int part)
+        static void FmlqSetup()
         {
-            FmlqGather(part == 0 ? 8 : 4);
+            FmlqGather(8);
             World.FindGoodLocationParams at = new World.FindGoodLocationParams(sFmlqSims[0].Position);
-            if (part == 0)
-            {
-                foreach (Recipe c in Recipe.Recipes)
-                    if (c != null && !string.IsNullOrEmpty(c.GroupServingContainer) && c.SingleServingContainer != "PlateChild" && !Recipe.Snacks.Contains(c))
-                    {
-                        sFmlqMeal = c.CreateFinishedFood(Recipe.MealQuantity.Group, Quality.Nice) as ServingContainerGroup;
-                        if (sFmlqMeal != null) break;
-                    }
-                if (sFmlqMeal == null) throw new McpException("setup: no recipe made a group meal");
-                if (!GlobalFunctions.PlaceAtGoodLocation(sFmlqMeal, at, false)) throw new McpException("setup: no room for the meal");
-                sFmlqMeal.BeingUsedAsServingContainer = true;
-                if (sFmlqMeal.NumServingsLeft != 8) throw new McpException("setup: the meal has " + sFmlqMeal.NumServingsLeft + " servings, not 8 (another tuning?)");
-                return;
-            }
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("register") < 0) continue;
-                GameObject o = null;
-                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
-                if (o == null) continue;
-                sFmlqRegister = o as ShoppingRegister;
-                if (sFmlqRegister != null) break;
-                o.Destroy();
-            }
-            if (sFmlqRegister == null) throw new McpException("setup: no ShoppingRegister in the catalogue (pack missing?)");
-            // the four stand close together: when there is no room between them, another place on the lot, and the four go there
-            bool room = GlobalFunctions.PlaceAtGoodLocation(sFmlqRegister, at, false);
-            Lot lot = sFmlqSims[0].LotCurrent;
-            for (int i = 0; i < 20 && !room; i++) room = GlobalFunctions.PlaceAtGoodLocation(sFmlqRegister, new World.FindGoodLocationParams(lot.GetRandomPosition(true, true)), false);
-            if (!room) throw new McpException("setup: no room for the register on the lot of the seller (20 places tried)");
-            foreach (Sim s in sFmlqSims)
-                if (!GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFmlqRegister.Position), false)) throw new McpException("setup: no room for the four at the register");
+            foreach (Recipe c in Recipe.Recipes)
+                if (c != null && !string.IsNullOrEmpty(c.GroupServingContainer) && c.SingleServingContainer != "PlateChild" && !Recipe.Snacks.Contains(c))
+                {
+                    sFmlqMeal = c.CreateFinishedFood(Recipe.MealQuantity.Group, Quality.Nice) as ServingContainerGroup;
+                    if (sFmlqMeal != null) break;
+                }
+            if (sFmlqMeal == null) throw new McpException("setup: no recipe made a group meal");
+            if (!GlobalFunctions.PlaceAtGoodLocation(sFmlqMeal, at, false)) throw new McpException("setup: no room for the meal");
+            sFmlqMeal.BeingUsedAsServingContainer = true;
+            if (sFmlqMeal.NumServingsLeft != 8) throw new McpException("setup: the meal has " + sFmlqMeal.NumServingsLeft + " servings, not 8 (another tuning?)");
         }
 
         // ---- mealeighth --------------------------------------------------------------------------------------------------------
@@ -187,52 +166,57 @@ namespace Ts3Agent
 
         // ---- buyorder ----------------------------------------------------------------------------------------------------------
 
-        static void FmlqOrder(int n)
+        // Seller and customers get empty queues of the test's own for this one command, so it does not matter where they are or what they do.
+        static void FmlqBuy()
         {
-            Sim buyer = sFmlqSims[n], seller = sFmlqSims[0];
-            if (sFmlqOrders.Count != n - 1) throw new McpException("buyorder_force: orders out of turn");
-            if (n > 1 && FmlqHalf(sFmlqOrders[n - 2]) < 0) throw new McpException("setup: the sale of customer " + (n - 1) + " is not with the seller");
-            InteractionInstance o = FmlqSale.Singleton.CreateInstance(seller, buyer, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            sFmlqOrders.Add(o);
-            if (!buyer.InteractionQueue.AddNext(o)) throw new McpException("setup: customer " + n + " does not take the order");
-        }
-
-        static int FmlqHalf(InteractionInstance master)
-        {
-            int i = 0;
-            foreach (InteractionInstance e in sFmlqSims[0].InteractionQueue.InteractionList)
+            List<Sim> sims = new List<Sim>();  // the seller, then customers 1 to 3
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (sims.Count < 4 && s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription != null && s.SimDescription.YoungAdultOrAbove && s.InteractionQueue != null) sims.Add(s);
+            if (sims.Count < 4) throw new McpException("setup: only " + sims.Count + " adult NPCs are in the world, 4 needed");
+            FieldInfo queue = typeof(Sim).GetField("mInteractionQueue", kFmlqAll), list = typeof(InteractionQueue).GetField("mInteractionList", kFmlqAll), busy = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kFmlqAll);
+            if (queue == null || list == null || busy == null) throw new McpException("setup: EA's queue fields not found");
+            InteractionQueue[] own = new InteractionQueue[4], test = new InteractionQueue[4];
+            for (int n = 0; n < 4; n++) { own[n] = sims[n].InteractionQueue; test[n] = new InteractionQueue(sims[n]); }
+            FmlqSale[] half = new FmlqSale[4];
+            try
             {
-                if (e is FmlqSale && e.LinkedInteractionInstance == master) return i;
-                i++;
+                for (int n = 0; n < 4; n++) queue.SetValue(sims[n], test[n]);
+                for (int n = 1; n < 4; n++)
+                {
+                    FmlqSale order = (FmlqSale)FmlqSale.Singleton.CreateInstance(sims[0], sims[n], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    ((List<InteractionInstance>)list.GetValue(test[n])).Add(order);  // the customer is busy with it
+                    // as in BuyWithRegister.Run
+                    half[n] = (FmlqSale)order.InteractionDefinition.CreateInstance(sims[n], sims[0], new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, true);
+                    half[n].IsMaster = false;
+                    half[n].LinkedInteractionInstance = order;
+                    if (!test[0].AddNext(half[n])) throw new McpException("setup: the seller does not take the sale of customer " + n);
+                    if (n == 1) busy.SetValue(test[0], true);  // customer 1 is being served
+                    else order.WayToRegister();
+                }
+                List<InteractionInstance> q = new List<InteractionInstance>(test[0].InteractionList);
+                if (q.Count != 3 || q[0] != half[1]) throw new McpException("setup: the seller's queue is not customer 1 and two more (" + q.Count + " entries)");
+                sFmlqLook = q[1] == half[2] ? "2,3" : "3,2";
             }
-            return -1;
-        }
-
-        static string FmlqWaiting()
-        {
-            if (sFmlqOrders.Count != 3) throw new McpException("buyorder_force: run second and third first");
-            int first = FmlqHalf(sFmlqOrders[0]), second = FmlqHalf(sFmlqOrders[1]), third = FmlqHalf(sFmlqOrders[2]);
-            if (second < 0 || third < 0) throw new McpException("setup: the sales of customers 2 and 3 are not both with the seller");
-            if (first < 0 || first > second || first > third) throw new McpException("setup: customer 1 is not the one being served");
-            return second < third ? "2,3" : "3,2";
+            finally
+            {
+                for (int n = 1; n < 4; n++) if (half[n] != null) test[0].RemoveInteractionByRef(half[n]);
+                for (int n = 0; n < 4; n++) queue.SetValue(sims[n], own[n]);
+            }
         }
 
         static string FmlqSales(out bool bad)
         {
-            if (sFmlqLook == null) throw new McpException("buyorder_force: run op look before read");
+            if (sFmlqLook == null) throw new McpException("buyorder_force: the trigger did not come through");
             bad = sFmlqLook == "3,2";
-            string done = "";
-            foreach (Sim s in sFmlqServed) done += (done.Length > 0 ? "," : "") + sFmlqSims.IndexOf(s);
-            return "customer 1 is served, behind him wait " + sFmlqLook + " (sales made so far: " + (done.Length > 0 ? done : "none") + ")";
+            return "customer 1 is served, behind him wait " + sFmlqLook;
         }
 
         static void FmlqUndo()
         {
             foreach (Sim s in sFmlqSims) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
             if (sFmlqMeal != null && !sFmlqMeal.HasBeenDestroyed) { sFmlqMeal.SimLine.DoReset(); sFmlqMeal.Destroy(); }
-            if (sFmlqRegister != null && !sFmlqRegister.HasBeenDestroyed) sFmlqRegister.Destroy();
-            sFmlqMeal = null; sFmlqRegister = null;
-            sFmlqSims.Clear(); sFmlqServed.Clear(); sFmlqOrders.Clear();
+            sFmlqMeal = null;
+            sFmlqSims.Clear(); sFmlqOrders.Clear();
             sFmlqSet = false; sFmlqBase = null; sFmlqLook = null;
         }
     }

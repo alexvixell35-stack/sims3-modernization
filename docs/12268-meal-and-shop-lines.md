@@ -75,5 +75,6 @@ Repros `mealeighth-force` and `buyorder-force`, queues `force-<switch>-1223`; of
 
 - `mealeighth-force` puts eight NPCs and a finished meal at one place. One is entered at the head of the line, seven get EA's Grab a Serving. Off: six
   wait, one is sent away. On: seven wait. Nobody eats. Still to do by hand: Call to Meal with a full household.
-- `buyorder-force` lets three NPCs buy from a fourth with EA's own `Run` and way to the counter, on a register placed there. The register's role and the
-  shopping window are left out. The verdict is the order of the waiting sales (off 3,2, on 2,3). Still to do by hand: a real shop.
+- `buyorder-force` is SIMULATED: in one command it puts the sales of three NPCs into the queue of a fourth the way EA's `Run` does (`AddNext`, then
+  `RouteCustomerToRegister`, where the fix sits). The four have empty queues of the test's own for that moment; no register, no walk, no sale. The verdict
+  is the order of the waiting sales (off 3,2, on 2,3). Still to do by hand: a real shop.
