@@ -34,7 +34,7 @@ otherwise.
 - Cause: every trick on the stage moves the meter of the crowd, only this one never calls it.
 - When: The hardest trick without a box gives nothing. A crowd that asks for it is never satisfied by an NPC magician, whatever happens.
 - Fix: after the trick the meter gets EA's bonus or penalty for tricks (`kTrickBonus`, `kTrickPenalty`). Only during a show.
-- Test: the first run (r34-big01, 2026-12-24) gave no verdict: it used the trick order of the Sim's own menu, which EA refuses during a show. Now it gives the order that EA's show itself gives. Not run in this form.
+- Test: read in EA's code, not forced in game; there is no repro. `MagicianSocialTricks.Run` ends without the `PerformanceMeter.AddPerformanceProgress` that the other tricks call. Showing it needs the whole trick with a volunteer who takes part on the stage (routes and a social of two Sims); the forced runs did not bring that about, and calling only the last lines would prove nothing. The agent step `levitatemeter_force` stays for a try by hand.
 
 ## heckleonce
 
@@ -80,7 +80,7 @@ otherwise.
 
 ## Repros
 
-`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
+`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. `levitatemeter` has none. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 A repro that needs a show stage and finds none gets it from its agent step: made by its key
