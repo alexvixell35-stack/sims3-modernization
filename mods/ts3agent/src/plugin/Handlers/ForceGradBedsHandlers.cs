@@ -26,7 +26,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12287 (one agent step per switch; ops setup|trigger|act|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // murphyhalffree: an NPC walks to a Murphy bed to lie down, the bed is folded up on the way; is his half free for another Sim?
+    // murphyhalffree: an NPC has claimed his half of a Murphy bed that is folded up (SIMULATED, no walk), EA's EnterRelaxing.Run leaves; is his half free for another Sim?
     // gradguestgone: an annex with two NPCs on its guest list is cleaned up; one is on its lot (control), one is elsewhere.
     // gradsoundonce: the annex is told its background sounds three times.
     // movekeeproommates: the active Sim calls about a move, "yes", the window opens and is cancelled; how many roommates are left?
@@ -52,7 +52,6 @@ namespace Ts3Agent
 
         delegate void FgrbVoidFn();
         static int[] sFgrbBase;
-        static string sFgrbSeen;  // what the watching task saw, for the error
         static bool sFgrbSet, sFgrbBad, sFgrbEa, sFgrbDone;
         static string sFgrbLine;
         static Sim sFgrbSim, sFgrbOther;
@@ -224,58 +223,36 @@ namespace Ts3Agent
 
         // ---- murphyhalffree -------------------------------------------------------------------------------------------------------
 
-        // EnterRelaxing on its way: as the step before the order, as the running order or at the head of his list.
-        static InteractionInstance FgrbEnter(Sim s, Bed bed, ref string now)
-        {
-            InteractionQueue q = s.InteractionQueue;
-            foreach (InteractionInstance t in new InteractionInstance[] { q.TransitionInteraction, q.RunningInteraction, q.GetHeadInteraction() })
-            {
-                if (t == null) { now += "-/"; continue; }
-                now += t.GetType().Name + "/";
-                if (t.GetType().Name == "EnterRelaxing" && t.Target == bed) return t;
-            }
-            return null;
-        }
+        delegate bool FgrbRunFn();
 
+        // SIMULATED: nobody walks. The half is claimed for the NPC as Route does when he stands at the bed, the bed is folded up, and EA's own
+        // EnterRelaxing.Run is called. Route finds his half and is content, then Run sees a folded bed and leaves; nothing in between waits.
         static void FgrbLieDown()
         {
             MurphyBed bed = FgrbMadeOne<MurphyBed>();
             Sim s = sFgrbSim;
-            // EA lets nobody relax by himself in a room closed to him: then bed and Sim go into the open, which is closed to nobody.
-            if (!s.IsAllowedInRoom(bed.LotCurrent.LotId, bed.RoomId))
-            {
-                TstgHold(s, false);
-                TstgPlace(bed, bed.LotCurrent);
-                TstgBeside(s, bed, 6f);
-                // beside the bed he lies down without a walk, and the moment under test is on the way: 4 m or more (our number)
-                for (int k = 0; k < 10 && (s.Position - bed.Position).Length() < 4f; k++) TstgPlace(s, bed.LotCurrent);
-            }
-            sFgrbSeen = "was " + (int)(s.Position - bed.Position).Length() + " m away";
+            Type t = typeof(Bed).Assembly.GetType("Sims3.Gameplay.Objects.Beds.EnterRelaxing");
+            InteractionDefinition d = t == null ? null : t.GetField("Singleton", kFgrbAll).GetValue(null) as InteractionDefinition;
+            if (d == null) throw new McpException("setup: EnterRelaxing not found");
             if (!bed.IsOpen) bed.IsOpen = true;
-            s.InteractionQueue.CancelAllInteractions();
-            InteractionInstance i = BedRelax.Singleton.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);  // autonomous as in EA's WooHoo: its tuning allows no order of a player here
-            if (!i.Test()) throw new McpException("setup: EA does not let the NPC lie down here" + FrspWhy(i, s));
-            if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
+            foreach (PartData p in bed.PartComponent.GetParts()) if (p is BedData) { sFgrbHalf = (BedData)p; break; }
+            if (sFgrbHalf == null) throw new McpException("setup: the bed has no halves");
+            InteractionInstance i = d.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
+            if (i == null || i.InstanceActor != s) throw new McpException("setup: EnterRelaxing was not made for the NPC");
             sFgrbOrder = i;
-            // folded up while he walks: he has the order to lie down and no half yet
-            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
-            {
-                for (int k = 0; k < kFgrbTicks && sFgrbOrder == i && !bed.HasBeenDestroyed && !s.HasBeenDestroyed; k++)
-                {
-                    string now = "";
-                    InteractionInstance t = FgrbEnter(s, bed, ref now);
-                    now += (s.IsRouting ? " walking" : "") + (bed.GetPartContaining(s) != null ? " in the bed" : "");
-                    if (!sFgrbSeen.EndsWith(now) && sFgrbSeen.Length < 400) sFgrbSeen += ", " + now;
-                    if (t != null && s.IsRouting && bed.GetPartContaining(s) == null) { bed.IsOpen = false; sFgrbDone = true; return; }
-                    Simulator.Sleep(0u);
-                }
-            }));
+            bed.SetContainedObject(sFgrbHalf, s);
+            if (bed.GetPartContaining(s) != sFgrbHalf) throw new McpException("setup: the half was not claimed for the NPC");
+            bed.IsOpen = false;
+            if (bed.CanBeUsedAsBed) throw new McpException("setup: the folded bed can still be used");
+            FgrbRunFn run = (FgrbRunFn)Delegate.CreateDelegate(typeof(FgrbRunFn), i, t.GetMethod("Run", kFgrbAll));  // bind-ok: EA's concrete method
+            if (run()) throw new McpException("setup: EnterRelaxing went through on a folded bed");
+            sFgrbDone = true;
         }
 
         static void FgrbHalfNow()
         {
             MurphyBed bed = FgrbMadeOne<MurphyBed>();
-            if (!sFgrbDone) throw new McpException("setup: the NPC never walked to the bed (" + sFgrbSeen + ")");
+            if (!sFgrbDone) throw new McpException("setup: EA's step to lie down was not run");
             if (FgrbQueued(sFgrbSim, sFgrbOrder)) throw new McpException("setup: the order is still running");
             bed.IsOpen = true;
             Sim other = null;
@@ -285,7 +262,7 @@ namespace Ts3Agent
             int free = 0, all = 0;
             foreach (PartData p in bed.PartComponent.GetParts()) { all++; if (PartData.CanBeUsedBy(p, other)) free++; }
             sFgrbBad = free < all;
-            sFgrbLine = "the bed was folded up while an NPC came to lie down, he left: another Sim can use " + free + " of " + all + " halves";
+            sFgrbLine = "SIMULATED: the bed was folded up while an NPC came to lie down, he left: another Sim can use " + free + " of " + all + " halves";
         }
 
         // ---- gradguestgone / gradsoundonce ----------------------------------------------------------------------------------------

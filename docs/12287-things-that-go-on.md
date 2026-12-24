@@ -73,7 +73,7 @@ the fixes. Counters are would / fixed / errors.
 Repros `<switch>-force`, queues `force-<switch>-1223`; off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. The waits (up to 40 s) and the
 4000 frames for which the test looks for its moment are guesses.
 
-- `murphyhalffree-force`: an NPC walks to a Murphy bed, it is folded up on his way; read is how many halves another Sim can use.
+- `murphyhalffree-force`: SIMULATED: the test claims an NPC's half of a folded Murphy bed and calls EA's EnterRelaxing.Run, nobody walks; read is how many halves another Sim can use.
 - `gradguestgone-force`: the clean-up of an annex with one guest there (control: goes home) and one elsewhere; read are their queues.
 - `gradsoundonce-force`: the annex gets its sounds three times; read is the list.
 - `movekeeproommates-force`: SIMULATED, without the phone call itself: the Sim runs EA's method that asks and opens the window, "yes", the window is cancelled; read is the number of roommates. Needs `kMovekeeproommates` on.
