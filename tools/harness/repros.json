@@ -270683,7 +270683,7 @@
     "bug": "the order into the pool is barred for guests also at a pool party: score -1250, and EA counts it as bad manners (docs/12391)",
     "fix": "ts3fixes HomeGuests.cs: poolpartyswim (default on), docs/12391",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a stranger is a guest of a pool party at a house with a pool, and EA scores and starts his order into the pool. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a stranger is a guest of a pool party at a house with a pool, and EA scores and starts his order into the pool. SIMULATED: guest and host are put at the house in the step that asks EA, nobody walks in.",
     "expect": "off: 'verdict: BROKEN' (would 119311 up). on: 'verdict: FIXED' (fixed 119312 up). errors 119313 = 0.",
     "switches": [
       "poolpartyswim"
@@ -270725,14 +270725,6 @@
         },
         "waitS": 5,
         "note": "off arm: an NPC guest and a host at a house"
-      },
-      {
-        "cmd": "poolpartyswim_force",
-        "args": {
-          "op": "place"
-        },
-        "waitS": 2,
-        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "poolpartyswim_force",
@@ -270785,14 +270777,6 @@
         },
         "waitS": 5,
         "note": "on arm: an NPC guest and a host at a house"
-      },
-      {
-        "cmd": "poolpartyswim_force",
-        "args": {
-          "op": "place"
-        },
-        "waitS": 2,
-        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "poolpartyswim_force",
@@ -270922,7 +270906,7 @@
     "bug": "free will bars an order whose value is equal to the guest's limit, the scolding only one above it (docs/12391)",
     "fix": "ts3fixes HomeGuests.cs: visitequal (default on), docs/12391",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA scores a treadmill order (value 2) for a visiting friend (limit 2) and for a stranger. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: EA scores a treadmill order (value 2) for a visiting friend (limit 2) and for a stranger. SIMULATED: guest and host are put at the house in the step that asks EA, nobody walks in.",
     "expect": "off: 'verdict: BROKEN' (would 119314 up). on: 'verdict: FIXED' (fixed 119315 up). errors 119316 = 0.",
     "switches": [
       "visitequal"
@@ -270964,14 +270948,6 @@
         },
         "waitS": 5,
         "note": "off arm: an NPC guest and a host at a house"
-      },
-      {
-        "cmd": "visitequal_force",
-        "args": {
-          "op": "place"
-        },
-        "waitS": 2,
-        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "visitequal_force",
@@ -271024,14 +271000,6 @@
         },
         "waitS": 5,
         "note": "on arm: an NPC guest and a host at a house"
-      },
-      {
-        "cmd": "visitequal_force",
-        "args": {
-          "op": "place"
-        },
-        "waitS": 2,
-        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "visitequal_force",
@@ -271161,7 +271129,7 @@
     "bug": "VisitLength and VisitLengthChange are loaded and never read (docs/12391)",
     "fix": "ts3fixes HomeGuests.cs: visitlength (default on), docs/12391",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the host is friendly, then rude to a guest who has been in for 5.5 hours, and EA asks whether it is time to leave. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the host is friendly, then rude to a guest who has been in for 5.5 hours, and EA asks whether it is time to leave. SIMULATED: guest and host are put at the house in the step that asks EA, nobody walks in.",
     "expect": "off: 'verdict: BROKEN' (would 119317 up). on: 'verdict: FIXED' (fixed 119318 up). errors 119319 = 0.",
     "switches": [
       "visitlength"
@@ -271203,14 +271171,6 @@
         },
         "waitS": 5,
         "note": "off arm: an NPC guest and a host at a house"
-      },
-      {
-        "cmd": "visitlength_force",
-        "args": {
-          "op": "place"
-        },
-        "waitS": 2,
-        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "visitlength_force",
@@ -271263,14 +271223,6 @@
         },
         "waitS": 5,
         "note": "on arm: an NPC guest and a host at a house"
-      },
-      {
-        "cmd": "visitlength_force",
-        "args": {
-          "op": "place"
-        },
-        "waitS": 2,
-        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "visitlength_force",

@@ -22,7 +22,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12391 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // setup puts an NPC guest and a host at a lived-in house; trigger opens the visit and asks EA's own methods.
+    // setup puts an NPC guest and a host at a lived-in house; trigger opens the visit and asks EA's own methods in one step (SIMULATED: nobody walks in).
     public static partial class Handlers
     {
         static void RegisterForceHomeGuests()
@@ -81,6 +81,22 @@ namespace Ts3Agent
                 if (s == sFhguGuest || s.LotCurrent != sFhguLot) TstgPlace(s, sFhguLot);
             }
             sFhguGuest.GreetSimOnLot(sFhguLot);
+        }
+
+        // SIMULATED: nobody walks to the house. The game notes a moved Sim's lot when it gets to him, and in some runs a guest's lot was still
+        // the old one two seconds later; here EA's own notice of a new lot is given in the same step.
+        static void FhguAt(Sim s)
+        {
+            if (s.LotCurrent == sFhguLot) return;
+            if (LotManager.GetLotAtPoint(s.Position) != sFhguLot) TstgPlace(s, sFhguLot);
+            s.InternalOnSetLotCurrent(sFhguLot);
+        }
+
+        static void FhguLotOf(Sim s)
+        {
+            if (s == null || s.HasBeenDestroyed || s.Parent != null) return;
+            Lot lot = LotManager.GetLotAtPoint(s.Position);
+            if (lot != null && s.LotCurrent != lot) s.InternalOnSetLotCurrent(lot);
         }
 
         static FieldInfo FhguField(Type t, string n)
@@ -149,17 +165,12 @@ namespace Ts3Agent
             if (!sFhguSet || sFhguGuest == null) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 119319) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "place")
-            {
-                // the reset came after setup and can have moved them; a step of its own, the game changes a Sim's lot only after the step that moves him
-                foreach (Sim s in new Sim[] { sFhguHost, sFhguGuest }) if (s.LotCurrent != sFhguLot) TstgPlace(s, sFhguLot);
-                return r;
-            }
             if (op == "trigger")
             {
                 // without a host at home EA makes a visit but gives none back
                 TstgWake(sFhguHost); TstgWake(sFhguGuest);  // the tests ask EA's autonomy
-                if (sFhguGuest.LotCurrent != sFhguLot || sFhguHost.LotCurrent != sFhguLot) throw new McpException("setup: not at the house: guest " + (sFhguGuest.LotCurrent != sFhguLot) + ", host " + (sFhguHost.LotCurrent != sFhguLot));
+                FhguAt(sFhguHost); FhguAt(sFhguGuest);
+                if (sFhguGuest.LotCurrent != sFhguLot || sFhguHost.LotCurrent != sFhguLot) throw new McpException("setup: at the house: guest " + (sFhguGuest.LotCurrent == sFhguLot) + ", host " + (sFhguHost.LotCurrent == sFhguLot));
                 sFhguVisit = VisitSituation.Create(sFhguGuest, sFhguLot);
                 if (sFhguVisit == null)
                 {
@@ -281,6 +292,7 @@ namespace Ts3Agent
         {
             sFhguSet = false;
             TstgBack();
+            FhguLotOf(sFhguHost); FhguLotOf(sFhguGuest);
             sFhguBase = null;
             sFhguLine = null;
             try { if (sFhguParty != null) sFhguParty.Exit(); } catch (ResetException) { throw; } catch (Exception) { }
