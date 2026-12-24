@@ -207,8 +207,9 @@ namespace Ts3Agent
 
         // ---- trancesleepplaces: EA's two orders, not run: only the call with which their bodies start the needs (IL checked), and its end
 
-        // Energy per hour that the order gives now, and what the Sim's Energy really gained in 10 Sim minutes.
+        // Energy per hour that the order gives now, and what the Sim's Energy really gained in 10 Sim minutes, or up to 60 (both our numbers) until it moves.
         static float sSrzfRate, sSrzfGain, sSrzfOther;
+        static DateAndTime sSrzfFrom;
 
         static IEnumerable<string> SrzfNight(Sim s, GameObject at, Type order, float place)
         {
@@ -222,12 +223,12 @@ namespace Ts3Agent
                     if (c.Commodity == CommodityKind.Energy) sSrzfRate = c.mActualValue * c.mMultiplier;
                     else sSrzfOther += c.mMultiplier;
                 float was = s.Motives.GetValue(CommodityKind.Energy);
-                DateAndTime from = SimClock.CurrentTime();
-                while (SimClock.ElapsedTime(TimeUnit.Minutes, from) < 10f) yield return order.Name + " gives Energy";
+                DateAndTime from = sSrzfFrom = SimClock.CurrentTime();
+                while (SimClock.ElapsedTime(TimeUnit.Minutes, from) < 10f || s.Motives.GetValue(CommodityKind.Energy) == was && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 60f) yield return order.Name + " gives Energy";
                 sSrzfGain = (s.Motives.GetValue(CommodityKind.Energy) - was) / SimClock.ElapsedTime(TimeUnit.Minutes, from);
             }
             finally { i.EndCommodityUpdates(false); }
-            if (sSrzfRate <= 0f || sSrzfGain <= 0f) throw new McpException("setup: " + order.Name + " gives no Energy here (rate " + sSrzfRate + ", gained " + sSrzfGain + ", EA's data " + (i.InteractionObjectPair.Tuning != null) + ")");
+            if (sSrzfRate <= 0f || sSrzfGain <= 0f) throw new McpException("setup: " + order.Name + " gives no Energy here (rate " + sSrzfRate + ", gained " + sSrzfGain + ", Energy " + s.Motives.GetValue(CommodityKind.Energy) + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, sSrzfFrom) + " min, EA's data " + (i.InteractionObjectPair.Tuning != null) + ")");
         }
 
         static IEnumerable<string> SrzfSleepRun()
