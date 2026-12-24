@@ -370,6 +370,8 @@ namespace Ts3Fixes
         // other ways to feed there use EA's function for the chair.
         public class ChcServeHook
         {
+            // a hooked method shows its hook's attributes: without this EA does not find the score (Autonomy.FindAllScoringFunctions)
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float ServeHook(Sim Actor, InteractionObjectPair interactionObjectPair)
             {
                 float r = ServeOrig(Actor, interactionObjectPair);
