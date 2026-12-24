@@ -176,8 +176,40 @@ namespace Ts3Fixes
             public bool TestOrig(Sim a, ICarryable target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; }
         }
 
-        // EA's order takes a pot that is already in the hand. So for a pot on a stove it is picked up first, and then the stove is turned
-        // off as when a cook takes his pot: else its timer, flame and smoke would go on with nothing on it.
+        // EA's order takes a pot that is already in the hand. CarrySystem.PickUp takes nothing from a stove (a stove is no ISurface), so the Sim
+        // goes to the place EA cooks from, takes the pot, and the stove is turned off as when a cook takes his pot: else its timer, flame and
+        // smoke would go on with nothing on it.
+        static bool MlsTake(Sim a, ICarryable pot, Stove stove)
+        {
+            Slot at = stove.GetContainedObject(Stove.kContainmentSlot_OvenShelf) == pot ? Slot.RoutingSlot_0 : Slot.RoutingSlot_1;
+            if (!a.RouteToSlotAndCheckInUse(stove, at)) return false;
+            if (pot.HasBeenDestroyed || pot.Parent != stove || pot.InUse || stove.Charred)
+            {
+                a.AddExitReason(ExitReason.ObjectInUse);
+                return false;
+            }
+            if (!MlsOffStove(a, pot, stove)) return false;
+            CarrySystem.EnterWhileHolding(a, pot);
+            return true;
+        }
+
+        // Also called by the repro stovepotclear-force (agent, by name).
+        public static bool MlsOffStove(Sim a, ICarryable pot, Stove stove)
+        {
+            pot.ParentToSlot(a, Sim.ContainmentSlots.RightHand);
+            if (pot.Parent != a) { PatchCounters()[kMlsPot + 2]++; return false; }
+            try
+            {
+                IPartOfCookingProcess food = pot as IPartOfCookingProcess;
+                if (food != null) food.StopVFX();
+                if (!stove.IsCookingSomething()) stove.StopCooking();
+                PatchCounters()[kMlsPot + 1]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMlsPot + 2]++; }
+            return true;
+        }
+
         public class MlsCleanHook
         {
             public bool RunHook()
@@ -186,16 +218,7 @@ namespace Ts3Fixes
                 ICarryable pot = i.Target;
                 Stove stove = pot != null && !(pot is ServingContainer) ? pot.Parent as Stove : null;
                 if (stove == null || !ShortcutOn("stovepotclear")) return RunOrig();
-                if (!CarrySystem.PickUp(i.Actor, pot)) return false;
-                try
-                {
-                    IPartOfCookingProcess food = pot as IPartOfCookingProcess;
-                    if (food != null) food.StopVFX();
-                    if (!stove.IsCookingSomething()) stove.StopCooking();
-                    PatchCounters()[pot.Parent == stove ? kMlsPot + 2 : kMlsPot + 1]++;
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kMlsPot + 2]++; }
+                if (!MlsTake(i.Actor, pot, stove)) return false;
                 return RunOrig();
             }
             public bool RunOrig() { return false; }

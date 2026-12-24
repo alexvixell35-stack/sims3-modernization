@@ -48,7 +48,9 @@ repros `ForceMealsLeftHandlers.cs`. No tuning value changes, no numbers of our o
   fire first; a fireproof one keeps the burnt pot.
 - EA excludes the stove on purpose, so this is OFF by default. With it on, the entry "Clean Up" is there when the food is burnt and the stove
   is not in use and not charred. Food that is not burnt stays protected. Sims may also do it on their own, with EA's own limits (no Slob).
-- The order takes the pot in the hand first and then turns the stove off as a cook would: else its timer, flame and smoke went on.
+- The Sim goes to the place EA cooks from, takes the pot, and the stove is turned off as when a cook takes his pot: else its timer, flame and
+  smoke went on. Until 2026-12-24 the fix used `CarrySystem.PickUp`, which refuses everything on a stove (a `Stove` is no `ISurface`): the
+  entry was there, but the order ended at once and the pot stayed. Seen in the game run of that day (allowed True, stove free False).
 - Food on a grill has no clean-up entry at all in EA's game: left out.
 
 ## Tests

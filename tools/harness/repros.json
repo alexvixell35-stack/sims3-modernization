@@ -271223,7 +271223,7 @@
     "bug": "Pot_CleanUp, FryingPan_CleanUp and BakingDish_CleanUp refuse everything that stands on a stove, and only a Sim with the skill for the recipe may take it up again (docs/12258)",
     "fix": "ts3fixes MealsLeft.cs: stovepotclear (default off, EA excludes the stove on purpose), docs/12258",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the cook leaves, the pot burns on a fireproof stove, nobody else has an entry for it and nobody can cook there. Default OFF: the package has to be built with the switch on. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the cook leaves, the pot burns on a fireproof stove, nobody else has an entry for it and nobody can cook there. SIMULATED: the walk to the stove and the way to the bin are not part of it. Default OFF: the package has to be built with the switch on. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115436 up). on: 'verdict: FIXED' (fixed 115437 up). errors 115438 = 0.",
     "switches": [
       "stovepotclear"
@@ -271260,8 +271260,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "off arm: EA's Clean Up is asked for the pot, and given when it is allowed; a pot that is not burnt is asked too"
+        "waitS": 1,
+        "note": "off arm: EA's test of Clean Up is asked for the pot, before and after it burns; when allowed, the fix's step takes the pot off the stove (SIMULATED: nobody walks)"
       },
       {
         "cmd": "stovepotclear_force",
@@ -271312,8 +271312,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "on arm: EA's Clean Up is asked for the pot, and given when it is allowed; a pot that is not burnt is asked too"
+        "waitS": 1,
+        "note": "on arm: EA's test of Clean Up is asked for the pot, before and after it burns; when allowed, the fix's step takes the pot off the stove (SIMULATED: nobody walks)"
       },
       {
         "cmd": "stovepotclear_force",

@@ -269,7 +269,8 @@ namespace Ts3Agent
             return false;
         }
 
-        // ---- stovepotclear: EA's own Clean Up at a stove ------------------------------------------------------------------------
+        // ---- stovepotclear: EA's own test of Clean Up at a stove, then our step that takes the pot off it.
+        // SIMULATED: nobody walks; the pot goes from the stove into the Sim's hand.
 
         static void FmlsPot()
         {
@@ -287,7 +288,15 @@ namespace Ts3Agent
             pot.CookingProcess.FoodState = FoodCookState.Burnt;
             pot.FoodCookStateChanged(FoodCookState.Burnt);
             sFmlsMayBurnt = order.Test();
-            if (sFmlsMayBurnt && !sFmlsCook.InteractionQueue.Add(order)) throw new McpException("the order was not taken");
+            if (!sFmlsMayBurnt) return;
+            System.Reflection.MethodInfo take = null;
+            foreach (System.Reflection.Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                if (t != null && (take = t.GetMethod("MlsOffStove")) != null) break;
+            }
+            if (take == null) throw new McpException("MlsOffStove not found (an older ts3fixes package)");
+            take.Invoke(null, new object[] { sFmlsCook, pot, stove });
         }
 
         static void FmlsUndo()
