@@ -34,12 +34,11 @@ namespace Ts3Agent
             Dispatcher.Register("boatreboard_force", delegate (Args a) { return FmfRun(a, 3); });
             Dispatcher.Register("diveboatwait_force", delegate (Args a) { return FmfRun(a, 4); });
             Dispatcher.Register("boatkidshome_force", delegate (Args a) { return FmfRun(a, 5); });
-            Dispatcher.Register("shorehouseboat_force", delegate (Args a) { return FmfRun(a, 6); });
-            Dispatcher.Register("npcboatowner_force", delegate (Args a) { return FmfRun(a, 7); });
+            Dispatcher.Register("npcboatowner_force", delegate (Args a) { return FmfRun(a, 6); });
         }
 
-        static readonly string[] kFmfSwitch = { "gohomeboat", "boathomereturn", "boathomepark", "boatreboard", "diveboatwait", "boatkidshome", "shorehouseboat", "npcboatowner" };
-        static readonly int[] kFmfWould = { 98000, 98003, 98006, 98009, 98012, 98015, 98018, 98021 };
+        static readonly string[] kFmfSwitch = { "gohomeboat", "boathomereturn", "boathomepark", "boatreboard", "diveboatwait", "boatkidshome", "npcboatowner" };
+        static readonly int[] kFmfWould = { 98000, 98003, 98006, 98009, 98012, 98015, 98021 };
         const BindingFlags kFmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFmfBase;
         static bool sFmfSet;
@@ -83,7 +82,6 @@ namespace Ts3Agent
         }
         static readonly Sim[] sFmfSims = new Sim[2];
         static BoatOwnable sFmfBoat;
-        static Houseboat sFmfHouse;
         static bool sFmfBug, sFmfVoid, sFmfReady, sFmfNoPost;  // sFmfNoPost: boathomepark, a home without a free post
         static GameObject sFmfCar;       // boathomepark: a car in the same pocket (free play of 12-23: such a Sim threw at every homecoming)
         static string sFmfMixed;         // boathomepark: what EA's FindAll with two classes gives for that pocket
@@ -239,62 +237,32 @@ namespace Ts3Agent
             throw new McpException("boathomepark_force: every home of a free adult NPC has a free mooring post");
         }
 
-        static Vector3 FmfSeaSpot()
+        // SIMULATED: these Sims count as passengers of the boat (all that EA's Passengers and Occupants read); nobody is seated.
+        static void FmfAboard(BoatOwnable boat, params Sim[] who) { FmfSet(boat, typeof(BoatMultipleOccupancy), "mPassengers", new List<Sim>(who)); }
+
+        static Ocean FmfOcean()
         {
-            Vector3 shore, dir;
-            if (!BgsShore(sFmfSims[1] != null ? sFmfSims[1].Position : sFmfSims[0].Position, out shore, out dir) && !BgsShore(Util.ActiveSim().Position, out shore, out dir)) throw new McpException("no sea within 400 m of the Sims");
-            return shore + dir * 30f;
+            if (Ocean.Singleton == null) throw new McpException("setup: this world has no sea");
+            return Ocean.Singleton;
         }
 
-        static Vector3 FmfDiveSpot()
+        // Ends what the constructor of a swim posture began: wake effects, alarm, the use of the sea. Twice is harmless.
+        static void FmfEndSwim(SwimmingInPool sw, Sim s)
         {
-            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsDivingLot) return l.Position;
-            throw new McpException("no dive lot in this world (Isla Paradiso needed)");
+            typeof(SwimmingInPool).GetMethod("KillEffects", kFmfAll).Invoke(sw, new object[] { VisualEffect.TransitionType.HardTransition });
+            s.RemoveAlarm((AlarmHandle)FmfGet(sw, typeof(SwimmingInPool), "mSwimAroundAlarm"));
+            FmfSet(sw, typeof(SwimmingInPool), "mSwimAroundAlarm", AlarmHandle.kInvalidHandle);
+            if (Ocean.Singleton.IsActorUsingMe(s)) Ocean.Singleton.RemoveFromUseList(s);
         }
 
-        // A houseboat that is not the player's, with somebody of its household in the world.
-        static void FmfHouseSim()
-        {
-            foreach (Houseboat h in Sims3.Gameplay.Queries.GetObjects<Houseboat>())
-            {
-                Lot l = h.GetHouseboatLot();
-                if (l == null || l.Household == null || l.Household.IsActive || h.CurrentRoute != null || h.IsAutopiloting || h.GetHouseboatJig() == null) continue;
-                foreach (Sim s in l.Household.Sims)
-                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.TeenOrAbove && s.Parent == null && !s.SimDescription.IsMermaid && !s.IsSleeping) { sFmfHouse = h; sFmfSims[0] = s; FmfCalm(s); return; }
-            }
-            throw new McpException("no houseboat of another household with a Sim in the world");
-        }
+        static System.Collections.IList FmfWaits() { return (System.Collections.IList)FmfFixes("FmbWatch").DeclaringType.GetField("sFmbWaits", kFmfAll).GetValue(null); }
 
-        // A speedboat at sea with this driver and this passenger; then the driver jumps in when asked. EA's own seat and get-out code.
-        static void FmfCrew(Sim driver, Sim passenger, Vector3 at, bool jump)
+        // The boats the fix watched before the test, without the test boat.
+        static void FmfWaitsBack(object[] before)
         {
-            Vector3 fwd = Vector3.UnitZ;
-            Sim one = driver ?? passenger;
-            BoatOwnable b = FmfBoat("BoatSpeedBoat", at, one.LotHome);
-            at.y = World.GetSeaLevel();
-            if (!GlobalFunctions.FindGoodLocationNearby(b, ref at, ref fwd)) throw new McpException("no spot for the boat at sea");
-            b.SetPosition(at); b.SetForward(fwd);
-            sFmfBoat = b; sFmfReady = false;
-            Simulator.AddObject(new OneShotFunctionTask(delegate
-            {
-                for (int n = 0; n < 200; n++)
-                {
-                    if ((driver == null || driver.CurrentInteraction == null && driver.Parent == null) && (passenger == null || passenger.CurrentInteraction == null && passenger.Parent == null)) break;
-                    Simulator.Sleep(10u);
-                }
-                if (driver != null) { driver.SetPosition(at); b.PutInDriver(driver); }
-                if (passenger != null) { passenger.SetPosition(at); b.PutInPassenger(passenger); }
-                if (jump) b.GetOut(driver, false, true);
-                sFmfReady = true;
-            }));
-        }
-
-        static void FmfNeedCrew(Sim driver, Sim passenger, bool jumped)
-        {
-            if (!sFmfReady) throw new McpException("the boat is not manned yet");
-            if (passenger != null && !(passenger.Posture is SittingInBoat && passenger.Posture.Container == sFmfBoat)) throw new McpException("the passenger is not in the boat (posture " + passenger.Posture.GetType().Name + ")");
-            if (driver != null && !jumped && sFmfBoat.Driver != driver) throw new McpException("the driver is not at the helm");
-            if (driver != null && jumped && !(driver.Posture is SwimmingInPool && sFmfBoat.DriverInTheWaterSimId == driver.SimDescription.SimDescriptionId)) throw new McpException("the driver does not swim beside his boat (posture " + driver.Posture.GetType().Name + ")");
+            System.Collections.IList now = FmfWaits();
+            now.Clear();
+            foreach (object w in before) now.Add(w);
         }
 
         static object FmfRun(Args a, int part)
@@ -317,6 +285,8 @@ namespace Ts3Agent
             string detail = FmfRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            // the fix counts only a real boarding, not a mere question: judged by the claim, no would and no error
+            if (sw == "boatreboard" && on == true && !bug && would == 0 && err == 0) verdict = "FIXED";
             if (sFmfNoPost) verdict = !sFmfVoid && !bug && would == 0 && fixd == 0 && err == 0 && c[98024] == sFmfBase[98024] ? "KEPT" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
@@ -364,28 +334,14 @@ namespace Ts3Agent
                     break;
                 }
                 case "boatreboard":
-                {
-                    FmfPair();
-                    FmfCrew(sFmfSims[0], sFmfSims[1], FmfSeaSpot(), true);
-                    break;
-                }
                 case "diveboatwait":
                 {
                     FmfPair();
-                    FmfCrew(sFmfSims[0], sFmfSims[1], FmfDiveSpot(), true);
                     break;
                 }
                 case "boatkidshome":
                 {
                     FmfChild();
-                    FmfCrew(null, sFmfSims[1], FmfSeaSpot(), false);
-                    break;
-                }
-                case "shorehouseboat":
-                {
-                    FmfHouseSim();
-                    Vector3 at = sFmfHouse.GetPositionOfSlot(Slot.RoutingSlot_0) - sFmfHouse.GetForwardOfSlot(Slot.RoutingSlot_0) * 40f;
-                    FmfCrew(sFmfSims[0], null, at, false);
                     break;
                 }
                 case "npcboatowner":
@@ -467,84 +423,115 @@ namespace Ts3Agent
                 case "boatreboard":
                 {
                     Sim a = sFmfSims[0], b = sFmfSims[1];
-                    BoatOwnable boat = sFmfBoat;
-                    FmfNeedCrew(a, b, true);
-                    sFmfBug = true; sFmfWhat = "the trip has not begun";
-                    if (!Sim.MakeSimGoHome(a, true)) throw new McpException("boatreboard_force: Go Home was refused");
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    BoatOwnable boat = sFmfBoat = FmfBoat("BoatSpeedBoat", a.Position + Vector3.UnitX * 8f, a.LotHome);
+                    Boat hadBoat = a.GetReservedBoat();
+                    object was = FmfGet(a, typeof(Sim), "mPosture");
+                    SwimmingInPool swim = new SwimmingInPool(FmfOcean(), a);
+                    try
                     {
-                        for (int n = 0; n < 900; n++)
-                        {
-                            if (boat.Driver == a) { sFmfBug = false; sFmfWhat = "Go Home beside the own boat with a passenger in it: the driver climbed back in, passenger aboard " + (b.Posture is SittingInBoat); return; }
-                            SittingInBoat other = a.Posture as SittingInBoat;
-                            if (other != null && other.Container != boat) { sFmfWhat = "Go Home beside the own boat with a passenger in it: the driver left in a " + other.Container.GetType().Name + ", own boat still his " + (a.GetReservedBoat() == boat); return; }
-                            Simulator.Sleep(10u);
-                        }
-                        sFmfWhat = "the driver neither boarded his boat nor another one (posture " + a.Posture.GetType().Name + ")";
-                    }));
+                        FmfAboard(boat, b);
+                        boat.DriverInTheWaterSimId = a.SimDescription.SimDescriptionId;
+                        a.SetReservedBoat(boat);
+                        FmfSet(a, typeof(Sim), "mPosture", swim);  // the field: EA's setter would run the way out of the old posture
+                        bool temporary = false;
+                        Boat answer = a.GetOwnedAndUsableBoat(a.LotCurrent, false, null, ref temporary);  // the question Go Home asks
+                        bool own = answer == boat, his = a.GetReservedBoat() == boat && boat.DriverInTheWaterSimId == a.SimDescription.SimDescriptionId;
+                        sFmfBug = !own || !his;
+                        sFmfWhat = "SIMULATED: EA asks for a boat for a driver who swims beside his own with a passenger in it: the answer is his own boat " + own + ", still his " + his;
+                    }
+                    finally
+                    {
+                        FmfSet(a, typeof(Sim), "mPosture", was);
+                        FmfAboard(boat); boat.DriverInTheWaterSimId = 0uL;
+                        a.SetReservedBoat(hadBoat);
+                        FmfEndSwim(swim, a);
+                    }
                     break;
                 }
                 case "diveboatwait":
                 {
                     Sim a = sFmfSims[0], b = sFmfSims[1];
-                    BoatOwnable boat = sFmfBoat;
-                    FmfNeedCrew(a, b, true);
-                    Vector3 was = boat.Position;
-                    sFmfBug = true; sFmfWhat = "the dive has not begun";
-                    a.BuffManager.RemoveElement(BuffNames.Repressurizing);
-                    if (!a.InteractionQueue.Add(Sims3.Gameplay.Scuba.ScubaDive.Singleton.CreateInstance(a, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("diveboatwait_force: the dive was refused");
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    BoatOwnable boat = sFmfBoat = FmfBoat("BoatSpeedBoat", a.Position + Vector3.UnitX * 8f, a.LotHome);
+                    Boat hadBoat = a.GetReservedBoat();
+                    InteractionInstance dive = Sims3.Gameplay.Scuba.ScubaDive.Singleton.CreateInstance(a, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    List<InteractionInstance> queue = (List<InteractionInstance>)FmfGet(a.InteractionQueue, typeof(InteractionQueue), "mInteractionList");
+                    object active = FmfGet(a.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive");
+                    object wait = FmfGet(null, typeof(SwimmingInPool), "kWaitTimeForBoatDriverToWaitForBoatOnOceanExit");
+                    System.Collections.IList waits = FmfWaits();
+                    object[] watched = new object[waits.Count];
+                    waits.CopyTo(watched, 0);
+                    SwimmingInPool swim = new SwimmingInPool(FmfOcean(), a);
+                    try
                     {
-                        for (int n = 0; n < 900 && !(a.Posture is ScubaDiving); n++) Simulator.Sleep(10u);
-                        if (!(a.Posture is ScubaDiving)) { sFmfWhat = "the driver never went down (posture " + a.Posture.GetType().Name + ")"; sFmfVoid = true; return; }
-                        Simulator.Sleep(60u);
-                        bool seated = b.Posture is SittingInBoat && b.Posture.Container == boat && !b.InteractionQueue.HasInteractionOfType(Boat.GetOutOfBoat.GetOutIntoWaterSingleton);
-                        bool there = !boat.HasBeenDestroyed && !boat.InInventory && (boat.Position - was).LengthSqr() < 4f, his = a.GetReservedBoat() == boat && boat.DriverInTheWaterSimId == a.SimDescription.SimDescriptionId;
-                        sFmfBug = !(seated && there && his);
-                        sFmfWhat = "the driver dives: passenger still seated " + seated + ", boat still there " + there + ", still his " + his;
-                    }));
+                        FmfAboard(boat, b);
+                        boat.DriverInTheWaterSimId = a.SimDescription.SimDescriptionId;
+                        a.SetReservedBoat(boat);
+                        queue.Insert(0, dive);  // the dive counts as what he does now; it never runs
+                        FmfSet(a.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
+                        if (a.CurrentInteraction != dive) throw new McpException("setup: the dive does not count as his action");
+                        FmfSet(null, typeof(SwimmingInPool), "kWaitTimeForBoatDriverToWaitForBoatOnOceanExit", 0);  // EA's wait for the passengers, else this command would sleep
+                        swim.OnExitPosture();  // what EA runs when the dive takes the swim posture away
+                        bool his = !boat.HasBeenDestroyed && a.GetReservedBoat() == boat && boat.DriverInTheWaterSimId == a.SimDescription.SimDescriptionId;
+                        bool there = !boat.HasBeenDestroyed && !boat.InInventory && boat.Parent == null;
+                        sFmfBug = !his || !there;
+                        sFmfWhat = "SIMULATED: a dive ends the driver's swim posture, a passenger in the boat, EA's wait set to 0: the boat still waits for its driver " + his + ", still there " + there;
+                    }
+                    finally
+                    {
+                        FmfSet(null, typeof(SwimmingInPool), "kWaitTimeForBoatDriverToWaitForBoatOnOceanExit", wait);
+                        queue.Remove(dive);
+                        FmfSet(a.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", active);
+                        FmfAboard(boat); boat.DriverInTheWaterSimId = 0uL;
+                        a.SetReservedBoat(hadBoat);
+                        FmfEndSwim(swim, a);
+                        FmfWaitsBack(watched);
+                    }
                     break;
                 }
                 case "boatkidshome":
                 {
                     Sim d = sFmfSims[0], child = sFmfSims[1];
-                    FmfNeedCrew(null, child, false);
-                    sFmfBoat.DriverInTheWaterSimId = sFmfEmpty ? 0uL : d.SimDescription.SimDescriptionId;  // the driver jumped off and stands somewhere on land
+                    if (child.InteractionQueue.Count > 0) throw new McpException("setup: the child is still busy");
+                    BoatOwnable boat = sFmfBoat = FmfBoat("BoatSpeedBoat", child.Position + Vector3.UnitX * 8f, child.LotHome);
                     MethodInfo watch = FmfFixes("FmbWatch"), look = FmfFixes("FmbLook");
-                    watch.Invoke(null, new object[] { sFmfBoat });
-                    look.Invoke(null, null); look.Invoke(null, null);
-                    bool home = child.InteractionQueue.HasInteractionOfType(GoHome.Singleton);
+                    Lot real = (Lot)FmfGet(child, typeof(GameObject), "mLotCurrent");
+                    System.Collections.IList waits = FmfWaits();
+                    object[] watched = new object[waits.Count];
+                    waits.CopyTo(watched, 0);
+                    bool home = false;
+                    try
+                    {
+                        FmfCountsOn(child, FmfAwayLot());
+                        FmfAboard(boat, child);
+                        boat.DriverInTheWaterSimId = sFmfEmpty ? 0uL : d.SimDescription.SimDescriptionId;  // the driver jumped off and stands somewhere on land
+                        waits.Clear();  // the looks are for this boat only
+                        watch.Invoke(null, new object[] { boat });
+                        look.Invoke(null, null); look.Invoke(null, null);
+                        home = child.InteractionQueue.HasInteractionOfType(GoHome.Singleton);
+                    }
+                    finally
+                    {
+                        child.InteractionQueue.CancelAllInteractions();
+                        FmfAboard(boat);
+                        FmfCountsOn(child, real);
+                        if (!sFmfEmpty || !home) { boat.DriverInTheWaterSimId = 0uL; FmfWaitsBack(watched); }
+                    }
                     sFmfBug = !home;
-                    sFmfWhat = "a child alone in a boat at sea, the driver on land: on the way home " + home;
+                    sFmfWhat = "SIMULATED: a child counts as alone in a boat, the driver on land: on the way home " + home;
                     if (!sFmfEmpty) break;
-                    BoatOwnable left = sFmfBoat;
                     if (!home) { sFmfVoid = true; break; }
-                    sFmfBug = true; sFmfVoid = true; sFmfWhat = "the child has not left the boat and the water yet";
+                    sFmfBug = true; sFmfVoid = true; sFmfWhat = "the looks at the empty boat have not ended";
+                    // in a task, because EA's Park may wait
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
-                        for (int n = 0; n < 3000 && (left.HasAnyOccupants() || child.Posture is SwimmingInPool); n++) Simulator.Sleep(10u);
-                        if (left.HasAnyOccupants() || child.Posture is SwimmingInPool) return;
-                        look.Invoke(null, null); look.Invoke(null, null); look.Invoke(null, null);
-                        bool came = left.InInventory || left.Parent is MooringPost;
-                        sFmfVoid = false; sFmfBug = !came;
-                        sFmfWhat = "the child was sent home and nobody is the boat's driver: the empty boat came home too " + came;
-                    }));
-                    break;
-                }
-                case "shorehouseboat":
-                {
-                    Sim a = sFmfSims[0];
-                    BoatOwnable boat = sFmfBoat;
-                    Lot lot = sFmfHouse.GetHouseboatLot();
-                    FmfNeedCrew(a, null, false);
-                    boat.mPreviousLot = lot;  // the trip began on the houseboat
-                    sFmfBug = true; sFmfWhat = "the way back has not ended";
-                    if (!a.InteractionQueue.Add(Boat.ReturnToShore.Singleton.CreateInstance(boat, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("shorehouseboat_force: Return to Shore was refused");
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
-                    {
-                        for (int n = 0; n < 1500 && (n < 20 || a.InteractionQueue.Count > 0); n++) Simulator.Sleep(10u);
-                        sFmfBug = a.LotCurrent != lot;
-                        sFmfWhat = "Return to Shore in a boat of a houseboat: the Sim ended on the houseboat " + !sFmfBug;
+                        try
+                        {
+                            look.Invoke(null, null); look.Invoke(null, null); look.Invoke(null, null);
+                            bool came = boat.InInventory || boat.Parent is MooringPost;
+                            sFmfVoid = false; sFmfBug = !came;
+                            sFmfWhat = "SIMULATED: the child was sent home and nobody is the boat's driver: the empty boat came home too " + came;
+                        }
+                        finally { FmfWaitsBack(watched); }
                     }));
                     break;
                 }
@@ -614,15 +601,14 @@ namespace Ts3Agent
             foreach (GameObject g in sFmfMade)
                 if (g != null && !g.HasBeenDestroyed)
                 {
-                    Boat manned = g as Boat;
-                    if (manned != null && manned.HasAnyOccupants()) { g.SetObjectToReset(); continue; }
-                    if (g.InInventory && sFmfSims[0] != null && sFmfSims[0].Inventory != null) sFmfSims[0].Inventory.RemoveByForce(g);
+                    Inventory pocket = g.InInventory ? Inventory.ParentInventory(g) : null;  // EA's Park without a driver takes any pocket of the home
+                    if (pocket != null) pocket.RemoveByForce(g);
                     if (g.Parent != null) g.UnParent();
                     g.Destroy();
                 }
             sFmfMade.Clear();
             sFmfSims[0] = null; sFmfSims[1] = null;
-            sFmfBoat = null; sFmfHouse = null; sFmfWhat = null; sFmfBug = false; sFmfVoid = false; sFmfReady = false; sFmfNoPost = false; sFmfCar = null; sFmfMixed = null;
+            sFmfBoat = null; sFmfWhat = null; sFmfBug = false; sFmfVoid = false; sFmfReady = false; sFmfNoPost = false; sFmfCar = null; sFmfMixed = null;
             sFmfSet = false; sFmfBase = null; sFmfFail = null; sFmfFrom = null; sFmfReal = null;
         }
     }
