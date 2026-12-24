@@ -121,7 +121,11 @@ namespace Ts3Agent
         }
 
         // Clothes that lie on the lot already wait on another lot until undo.
-        static readonly Dictionary<GameObject, Vector3> sFhxAside = new Dictionary<GameObject, Vector3>();
+        static readonly Dictionary<GameObject, Vector3[]> sFhxAside = new Dictionary<GameObject, Vector3[]>();
+        static void FhxNote(GameObject o) { if (!sFhxAside.ContainsKey(o)) sFhxAside[o] = new Vector3[] { o.Position, o.ForwardVector }; }
+
+        // In the open until undo: EA takes no order for a thing in a room of the house that is still hidden (Common_InFoggedRoom).
+        static void FhxInTheOpen(GameObject o) { FhxNote(o); TstgPlace(o, Household.ActiveHousehold.LotHome); }
         static void FhxPutAside(Lot lot)
         {
             ClothingPileDry[] piles = lot.GetObjects<ClothingPileDry>();
@@ -130,7 +134,7 @@ namespace Ts3Agent
             {
                 if (l == lot || !l.IsCommunityLot) continue;
                 foreach (ClothingPileDry p in piles)
-                    if (p.InWorld && p.Parent == null && !sFhxAside.ContainsKey(p)) { sFhxAside[p] = p.Position; FhxTo(p, l.EntryPoint()); }
+                    if (p.InWorld && p.Parent == null && !sFhxAside.ContainsKey(p)) { FhxNote(p); FhxTo(p, l.EntryPoint()); }
                 return;
             }
             throw new McpException("setup: no community lot for the clothes that lie here");
@@ -273,6 +277,7 @@ namespace Ts3Agent
                 case "secondtrip":
                 {
                     Hamper h = FhxHome<Hamper>();
+                    FhxInTheOpen(h);
                     FhxPutAside(h.LotCurrent);
                     sFhxSims[0] = FhxWasher(h.Position);  // a neat Sim would keep the clothes in the inventory
                     if (sFhxEnd)
@@ -294,6 +299,7 @@ namespace Ts3Agent
                 case "laundryskip":
                 {
                     WashingMachine w = FhxHome<WashingMachine>();
+                    FhxInTheOpen(w);
                     FhxPutAside(w.LotCurrent);
                     sFhxSims[0] = FhxWasher(Household.ActiveHousehold.LotHome.EntryPoint());
                     if (sFhxEnd)
@@ -446,7 +452,7 @@ namespace Ts3Agent
             }
             foreach (KeyValuePair<Hamper, int> f in sFhxFull) if (f.Key != null && !f.Key.HasBeenDestroyed) sFhxLoad.SetValue(f.Key, f.Value);
             sFhxFull.Clear();
-            foreach (KeyValuePair<GameObject, Vector3> p in sFhxAside) if (p.Key != null && !p.Key.HasBeenDestroyed) p.Key.SetPosition(p.Value);
+            foreach (KeyValuePair<GameObject, Vector3[]> p in sFhxAside) if (p.Key != null && !p.Key.HasBeenDestroyed) { p.Key.SetPosition(p.Value[0]); p.Key.SetForward(p.Value[1]); }
             sFhxAside.Clear();
             sFhxEnd = false;
             FhxLetGo();
