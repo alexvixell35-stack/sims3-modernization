@@ -342,9 +342,51 @@ namespace Ts3Agent
                 Sims3.Gameplay.InWorldSubState.IsEditTownValid(s.LotHome, ref why);
                 throw new McpException("setup: EA does not let the Sim call about a move now (edit town: " + (why ?? "allowed") + ")" + FrspWhy(i, s));
             }
-            if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
+            FgrbMoveNow go = FgrbMoveNow.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as FgrbMoveNow;
+            go.Call = i;
+            sFgrbSaid = "the test order has not begun";
+            if (!s.InteractionQueue.Add(go)) throw new McpException("setup: the order was not taken");
             sFgrbOrder = i;
-            FgrbGuard(s, i);
+        }
+
+        delegate Phone.Call.ConversationBehavior FgrbTalkFn();
+        static string sFgrbSaid;
+
+        // SIMULATED: the call itself (phone in hand, dialling, somebody answers) is left out. This order runs EA's part that asks the
+        // question and opens the window, on the Sim's own task, with EA's call standing in the queue as his current order.
+        public sealed class FgrbMoveNow : Interaction<Sim, Sim>
+        {
+            sealed class Definition : InteractionDefinition<Sim, Sim, FgrbMoveNow>
+            {
+                protected override string GetInteractionName(Sim a, Sim t, InteractionObjectPair iop) { return "Ts3Agent: move"; }
+                protected override bool Test(Sim a, Sim t, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return a == t; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            public InteractionInstance Call;
+
+            protected override bool Run()
+            {
+                List<InteractionInstance> queue = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kFgrbAll).GetValue(Actor.InteractionQueue);
+                if (sFgrbOrder != Call) return false;  // undone before it began
+                int at = queue.IndexOf(this);
+                if (at != 0) { sFgrbSaid = "the test order is not the first in the queue"; return false; }
+                FgrbTalkFn talk = (FgrbTalkFn)Delegate.CreateDelegate(typeof(FgrbTalkFn), Call, typeof(Phone.CallToMove).GetMethod("OnCallConnected", kFgrbAll));  // bind-ok: EA's concrete method, not hooked
+                queue[0] = Call;
+                try
+                {
+                    sFgrbSaid = "EA's method began, window allowed " + UIUtils.IsOkayToStartModalDialog();
+                    FgrbGuard(Actor, Call);
+                    sFgrbSaid += ", ended with " + talk();
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFgrbSaid += ", ended with " + e.GetType().Name + ": " + e.Message; }
+                finally
+                {
+                    at = queue.IndexOf(Call);
+                    if (at >= 0) queue[at] = this;
+                }
+                return true;
+            }
         }
 
         // The order pauses the game with its question and then with the move window; nobody is there to click them away when a step fails.
@@ -405,7 +447,7 @@ namespace Ts3Agent
         {
             Sim s = sFgrbSim;
             InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
-            string at = " (he does " + (now == null ? "nothing" : now.GetType().Name) + ", window allowed " + UIUtils.IsOkayToStartModalDialog();
+            string at = " (" + sFgrbSaid + "; he does " + (now == null ? "nothing" : now.GetType().Name) + ", window allowed " + UIUtils.IsOkayToStartModalDialog();
             string why = null;
             at += ", town can be edited " + Sims3.Gameplay.GameStates.IsLiveState + "/" + Sims3.Gameplay.InWorldSubState.IsEditTownValid(s.LotHome, ref why) + " " + why + ", a move goes on " + Sims3.Gameplay.Moving.MovingSituation.MovingInProgress
                 + ", roommates " + s.Household.GetNumberOfRoommates() + ")";
