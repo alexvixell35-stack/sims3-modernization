@@ -178,7 +178,7 @@ namespace Ts3Agent
                 dormOwn = test(n1, t, true, ref cb); dormOther = test(n2, t, true, ref cb);
                 t.Draft.PainterSimId = 1uL; dormOther |= test(n2, t, true, ref cb);
             }
-            finally { sub.SetValue(home, was); }
+            finally { sub.SetValue(home, was); t.Draft.PainterSimId = n1.SimDescription.SimDescriptionId; }
             if (!dorm) throw new McpException("setup: the home did not become a dorm");
             if (dormOther) throw new McpException("control failed: in the dorm somebody takes a sheet that is not his");
             pos = n1.Position;
