@@ -292,19 +292,24 @@ namespace Ts3Agent
                 case 3:  // a guest meets the selected Sim outside; their chat is broken off
                 {
                     if (me.LotCurrent != me.LotHome) throw new McpException("setup: the selected Sim is not at home");
+                    // both in the open: EA breaks the visit off at once when the chat is refused, as it is in a room that is closed to the guest
+                    TstgHold(me, false);
+                    TstgPlace(me, me.LotHome);
                     for (int k = 0; ; k++)  // EA makes no visit for some guests (a schoolmate's visit, a job on this lot): then another one, five in all
                     {
-                        Vector3 pos, fwd;
-                        if (!GlobalFunctions.FindGoodLocation(npc, new World.FindGoodLocationParams(me.Position), out pos, out fwd)) throw new McpException("setup: no place for the guest");
                         sFrspFrom.Add(new KeyValuePair<Sim, Vector3>(npc, npc.Position));  // FrspBack takes him home
-                        npc.SetPosition(pos);
+                        bool placed = false;
+                        for (int d = 0; d < 8 && !placed; d++)
+                            placed = TstgTry(npc, me.Position + new Vector3(1.5f * (float)Math.Cos(d * Math.PI / 4), 0f, 1.5f * (float)Math.Sin(d * Math.PI / 4)), me.LotHome, 4f);
+                        if (!placed) throw new McpException("setup: no place for the guest");
                         // Setting him down on the lot can count him as asked in at once, with a visit in that state: taken back, EA's call goes on from there.
                         bool asked = npc.IsGreetedOnLot(me.LotHome);
                         if (asked) npc.RemoveSimGreetedOnLot(me.LotHome);
+                        bool made = npc.LotCurrent == me.LotHome && VisitSituation.Create(npc, me.LotHome) != null;  // SetVisitToHostOutside takes up this visit, or makes it the same way
                         if (npc.LotCurrent == me.LotHome) VisitSituation.SetVisitToHostOutside(npc, null, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                         sFdtbVisit = VisitSituation.FindVisitSituationInvolvingGuest(npc);
                         if (sFdtbVisit != null && sFdtbVisit.Child is VisitSituation.HostOutside) break;
-                        string why = npc.FullName + " on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in by being set down " + asked + ", asked in now " + npc.IsGreetedOnLot(me.LotHome) + ", visit " + (sFdtbVisit == null ? "none" : sFdtbVisit.Child == null ? "without a state" : sFdtbVisit.Child.GetType().Name);
+                        string why = npc.FullName + " on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in by being set down " + asked + ", asked in now " + npc.IsGreetedOnLot(me.LotHome) + ", visit made by EA " + made + ", visit " + (sFdtbVisit == null ? made ? "ended at once: the chat was refused" : "none" : sFdtbVisit.Child == null ? "without a state" : sFdtbVisit.Child.GetType().Name);
                         if (sFdtbVisit != null) { sFdtbVisit.Exit(); sFdtbVisit = null; }
                         if (k == 4) throw new McpException("setup: no visit with a chat outside (" + why + ")");
                         sFdtbNot.Add(npc);
@@ -396,6 +401,7 @@ namespace Ts3Agent
                 if (any) sFdtbNpc.InteractionQueue.CancelAllInteractions();
             }
             FrspBack();
+            TstgBack();
             if (sFdtbAsked != null && !sFdtbAsked.HasBeenDestroyed && sFdtbMe != null) sFdtbAsked.GreetSimOnLot(sFdtbMe.LotHome);
             sFdtbAsked = null;
             sFdtbNot.Clear(); sFdtbWaits = 0;
