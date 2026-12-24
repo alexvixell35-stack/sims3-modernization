@@ -31,10 +31,11 @@ namespace Ts3Agent
             Dispatcher.Register("giglatestart_force", delegate (Args a) { return FgdRun(a, 1); });
             Dispatcher.Register("engagingmeter_force", delegate (Args a) { return FgdRun(a, 2); });
             Dispatcher.Register("crowdwishown_force", delegate (Args a) { return FgdRun(a, 3); });
+            Dispatcher.Register("singercarryon_force", delegate (Args a) { return FgdRun(a, 4); });  // no op setup
         }
 
-        static readonly string[] kFgdSwitch = { "gigendclean", "giglatestart", "engagingmeter", "crowdwishown" };
-        static readonly int[] kFgdWould = { 93000, 93003, 93009, 93012 };
+        static readonly string[] kFgdSwitch = { "gigendclean", "giglatestart", "engagingmeter", "crowdwishown", "singercarryon" };
+        static readonly int[] kFgdWould = { 93000, 93003, 93009, 93012, 93015 };
         const BindingFlags kFgdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFgdBase;
         static bool sFgdSet;
@@ -205,6 +206,58 @@ namespace Ts3Agent
             }
         }
 
+        const int kFgdPicks = 60;  // a quarter of them picks the act that is refused; none of 60 would be 3 in 100 million
+        static readonly string[] kFgdQueue = { "mInteractionList", "mRunningInteractions", "mCurrentTransitionInteraction", "mBabyOrToddlerTransitionTargetInteraction", "mIsHeadInteractionLocked", "mIsHeadInteractionActive" };
+
+        // SIMULATED: EA's pick of the next act, asked many times for a singer who idles in a show. His queue is laid aside for the
+        // command and holds the show alone before each pick, so no act is carried out and nobody walks.
+        static void FgdPicks(Dictionary<string, object> r)
+        {
+            Sim s = FgdPerf(OccupationNames.SingerCareer, 1);
+            sFgdJob = s.OccupationAsPerformanceCareer;
+            sFgdStage = ForceShowStageMake(sFgdMade, false, r);
+            sFgdStageWas = sFgdStage.Position;
+            FgdOnStage(true);
+            Type t = typeof(ShowStage).GetNestedType("PerformTheShow", kFgdAll);
+            InteractionInstance show = FgdMake(t, sFgdStage, s);
+            FgdSet(show, t, "mIdling", true);
+            FgdVoidFn pick = (FgdVoidFn)FgdFn(typeof(FgdVoidFn), show, t, "QueueAutonomousStageInteraction");
+            InteractionQueue q = s.InteractionQueue;
+            FieldInfo[] f = new FieldInfo[kFgdQueue.Length];
+            object[] had = new object[f.Length];
+            for (int i = 0; i < f.Length; i++)
+            {
+                f[i] = typeof(InteractionQueue).GetField(kFgdQueue[i], kFgdAll);
+                if (f[i] == null) throw new McpException("setup: InteractionQueue." + kFgdQueue[i] + " not found");
+                had[i] = f[i].GetValue(q);
+            }
+            int none = 0, end = 0, songs = 0;
+            try
+            {
+                for (int n = 0; n < kFgdPicks; n++)
+                {
+                    List<InteractionInstance> list = new List<InteractionInstance>();
+                    list.Add(show);
+                    f[0].SetValue(q, list); f[1].SetValue(q, new Stack<InteractionInstance>()); f[2].SetValue(q, null); f[3].SetValue(q, null); f[4].SetValue(q, true); f[5].SetValue(q, true);
+                    FgdSet(sFgdStage, typeof(ShowStage), "mShowAutonomyAlarm", AlarmHandle.kInvalidHandle);  // it has just rung
+                    pick();
+                    AlarmHandle next = (AlarmHandle)FgdGet(sFgdStage, typeof(ShowStage), "mShowAutonomyAlarm");
+                    if (list.Count < 2) { none++; if (next == AlarmHandle.kInvalidHandle) end++; }
+                    else if (list[1] is SingerCareer.PerformSong) songs++;
+                    if (next != AlarmHandle.kInvalidHandle) sFgdStage.RemoveAlarm(next);
+                }
+            }
+            finally
+            {
+                for (int i = 0; i < f.Length; i++) f[i].SetValue(q, had[i]);
+                FgdSet(sFgdStage, typeof(ShowStage), "mShowAutonomyAlarm", AlarmHandle.kInvalidHandle);
+                q.FireQueueChanged();
+            }
+            if (songs == 0) throw new McpException("setup: not one of " + kFgdPicks + " picks gave the singer a song (no verdict)");
+            sFgdBug = none > 0;
+            sFgdWhat = "SIMULATED, EA's pick asked " + kFgdPicks + " times: " + songs + " songs, " + none + " times no act for the singer, " + end + " of these without a further pick planned";
+        }
+
         static object FgdRun(Args a, int part)
         {
             RequireLive();
@@ -212,6 +265,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FgdUndo(); sFgdSet = true; FgdSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFgdSet; FgdUndo(); return r; }
+            if (op == "trigger" && part == 4) { FgdUndo(); sFgdSet = true; }  // everything in this one command
             if (!sFgdSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 93017) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -322,6 +376,7 @@ namespace Ts3Agent
                     sFgdWhat = "after a slip the meter went up " + sFgdBug;
                     break;
                 }
+                case "singercarryon": FgdPicks(r); break;
                 case "crowdwishown":
                 {
                     Sim s = sFgdHired;

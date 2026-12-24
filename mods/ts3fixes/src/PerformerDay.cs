@@ -59,6 +59,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sGdyPart = typeof(PerformanceMeter).GetField("kNaturalPerformancePercentModifier", kGdyAll);
         static readonly Type sGdyShow = typeof(ShowStage).GetNestedType("PerformTheShow", kGdyAll), sGdyFinish = typeof(ShowStage).GetNestedType("FinishTheShow", kGdyAll);
         static readonly MethodInfo sGdyQueue = sGdyShow == null ? null : sGdyShow.GetMethod("QueueAutonomousStageInteraction", kGdyAll);
+        static readonly FieldInfo sGdyAsked = typeof(ShowStage).GetField("mMakeTrickSuggestion", kGdyAll);
         delegate void GdyHoursFn(float hours);
         delegate void GdyVoidFn();
 
@@ -80,7 +81,8 @@ namespace Ts3Fixes
                 Patch(typeof(PerformanceMeter), "AddPerformanceProgress", new Type[] { typeof(Sim), typeof(float), typeof(PerformanceTricks), typeof(bool) }, typeof(GdyAddHook), "AddHook", "AddOrig");
             if (ShortcutOn("crowdwishown"))
                 Patch(typeof(PerformanceCareer), "PushAutonomousShowInteraction", new Type[] { typeof(IGameObject) }, typeof(GdyWishHook), "PushHook", "PushOrig");
-            if (ShortcutOn("singercarryon") && GdyHave("singercarryon", sGdyQueue, "PerformTheShow.QueueAutonomousStageInteraction"))
+            if (ShortcutOn("singercarryon") && GdyHave("singercarryon", sGdyQueue, "PerformTheShow.QueueAutonomousStageInteraction") && GdyHave("singercarryon", sGdyAsked, "ShowStage.mMakeTrickSuggestion")
+                && Patch(sGdyShow, "QueueAutonomousStageInteraction", Type.EmptyTypes, typeof(GdyPickHook), "PickHook", "PickOrig"))
                 Patch(sGdyShow, "PerformLoop", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(GdyLoopHook), "LoopHook", "LoopOrig");
             if (ShortcutOn("savedstagego") && Patch(typeof(ShowStage.SetupStage), "RunSavedTemplateSetup", Type.EmptyTypes, typeof(GdySavedHook), "SavedHook", "SavedOrig"))
                 Patch(typeof(ShowStage.SetupStage), "RunManualSetup", Type.EmptyTypes, typeof(GdyManualHook), "ManualHook", "ManualOrig");
@@ -389,6 +391,39 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kGdyOn + 2]++; }
             }
             public void LoopOrig(StateMachineClient smc, InteractionInstance.LoopData loopData) { }
+        }
+
+        // Is the show all this Sim has in his queue? EA asks the same before it picks an act.
+        static bool GdyPicks(InteractionInstance show, Sim s) { return s.InteractionQueue.GetHeadInteraction() == show && s.InteractionQueue.Count <= 1; }
+
+        // EA picks "engage the audience" at 25 % (kChanceToEngageTheAudience), and that act's own test refuses every singer. Nothing is
+        // queued then, and EA plans no further pick. A song is the only other act a singer has, so he sings.
+        public class GdyPickHook
+        {
+            public void PickHook()
+            {
+                InteractionInstance me = (InteractionInstance)(object)this;
+                Sim s = me.InstanceActor;
+                bool free = false;
+                try
+                {
+                    ShowStage stage = me.Target as ShowStage;
+                    // a request of the crowd that an NPC cannot fulfil is not this case
+                    free = stage != null && s != null && s.Occupation is SingerCareer && stage.PerformingSim == s && GdyPicks(me, s) && (s.IsSelectable || !(bool)sGdyAsked.GetValue(stage));
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kGdyOn + 2]++; }
+                PickOrig();
+                if (!free) return;
+                try
+                {
+                    if (!GdyPicks(me, s) || !GdyTry("singercarryon", kGdyOn)) return;
+                    GdyDone(s.OccupationAsPerformanceCareer.PushAutonomousShowInteraction(me.Target), kGdyOn);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kGdyOn + 2]++; }
+            }
+            public void PickOrig() { }
         }
 
         // ---- savedstagego --------------------------------------------------------------------------------------------------
