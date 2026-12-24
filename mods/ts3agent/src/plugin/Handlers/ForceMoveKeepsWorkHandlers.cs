@@ -190,7 +190,9 @@ namespace Ts3Agent
             Lot lot = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
             if (lot == null) throw new McpException("setup: the active household has no home");
             GameObject o = MvwfReady(kind, Sim.ActiveActor.SimDescription.SimDescriptionId, 3);
-            TstgPlace(o, lot);
+            // mural and certificate hang on a wall, and EA's search for a free place on the ground finds none for them (40 of 40): the entry of
+            // the lot then. SIMULATED: no wall. The export takes them by their lot and asks for no wall.
+            if (o is BeekeepingBox) TstgPlace(o, lot); else o.SetPosition(lot.EntryPoint());
             o.AddToWorld();
             sMvwfPlaced = o;
             Dictionary<string, object> r = Util.Obj();

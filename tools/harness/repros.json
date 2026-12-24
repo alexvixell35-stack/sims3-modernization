@@ -270683,7 +270683,7 @@
     "bug": "A painted mural is blank after a move with furniture or a library copy (docs/12359)",
     "fix": "ts3fixes MoveKeepsWork.cs: muralmove (default on, EA bug fix), docs/12359",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: buy mode's copy and an export without our keys stay blank (controls), then packing, one thing's export as an inventory makes it, and the export of the home lot. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: it stands at the entry of the home lot, on no wall. Case trace: buy mode's copy and an export without our keys stay blank (controls), then packing, one thing's export as an inventory makes it, and the export of the home lot. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 118261 up). on: 'verdict: FIXED' (118262 up).",
     "switches": [
       "muralmove"
@@ -270898,7 +270898,7 @@
     "bug": "A skill certificate is blank after a trip or a library copy (docs/12359)",
     "fix": "ts3fixes MoveKeepsWork.cs: certificatekeep (default on, EA bug fix), docs/12359",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: packing inside the town carries the certificate itself, an export without our keys stays blank, an unknown owner (controls), then one thing's export as an inventory makes it, and the export of the home lot. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: it stands at the entry of the home lot, on no wall. Case trace: packing inside the town carries the certificate itself, an export without our keys stays blank, an unknown owner (controls), then one thing's export as an inventory makes it, and the export of the home lot. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 118264 up). on: 'verdict: FIXED' (118265 up).",
     "switches": [
       "certificatekeep"
