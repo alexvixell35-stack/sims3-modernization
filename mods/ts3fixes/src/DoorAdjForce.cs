@@ -4,23 +4,29 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
-using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Appliances;
+using Sims3.Gameplay.Situations;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
     // Forced repros for dooradjport / dooradjslot / dooradjsnap / dooradjjig and their hh variants (#907, docs/914,
     // repros dooradj{port,slot,snap,jig}-force, queue force-pr907-1221). "DoorAdjCheck force <op>":
+    //   ready                       picks the household Sim and the NPC. Only when every household Sim sits, lies or rides: resets
+    //       the selected one (EA's reset, a moment later); it is the one thing clean does not undo.
     //   setup <port|slot|snap|jig>  copies an object of the world (a fridge; for slot an object with two approach slots on
-    //       one face) onto the selected Sim's lot beside a door, at the first of a fixed set of spots where the game's own
+    //       one face) onto the household's home lot beside a door, at the first of a fixed set of spots where the game's own
     //       plan to one of its slots fails ("no destination" kind, no Sim blocker) and the fix's retry plans (doorway area
-    //       ignored / the other slots); for jig a spot in front of a door the umbrella upgrade jig is refused on without
-    //       AllowInFrontOfDoors and passes with it. Also picks an NPC and puts it next to the selected Sim.
-    //   gate                        the same test again for the selected Sim and the NPC ("gate ok" or why not).
-    //   port|slot|jig <npc|hh>      one plan / one placement test through the hooks; the verdict and the counter deltas.
-    //   snap <npc|hh>, snapread <npc|hh>  a snack order at the copied fridge, then what the route did.
+    //       ignored / the other slots), for both Sims; for jig a spot in front of a door the umbrella upgrade jig is refused
+    //       on without AllowInFrontOfDoors and passes with it.
+    //   gate                        the same test again for both Sims ("gate ok" or why not).
+    //   port|slot|jig|snap <npc|hh> one plan / one placement test through the hooks; the verdict and the counter deltas. snap:
+    //       the failed plan is handed to BuBegin, which decides whether the fix takes it. The grace, the walk and the snap
+    //       after that (BuApproach) yield in the Sim's own task: not run here.
     //   clean                       destroys the copies.
+    // SIMULATED: a Sim stands on the start spot (about 2.5 m out, on the object's side of the door) only while a command runs
+    // and is back on its old place before the command returns, so it does not matter where it was (at work in a rabbit hole)
+    // and no order of it is touched. Nothing walks.
     // Plans in setup and gate run with sDaBusy set, so DaAfterPlan neither counts nor retries them.
     public static partial class Fixes
     {
@@ -28,9 +34,9 @@ namespace Ts3Fixes
         static GameObject sDfObj, sDfJig;
         static CommonDoor sDfDoor;
         static Slot sDfSlot = Slot.None;
-        static Vector3 sDfJigPos, sDfStart;
+        static Vector3 sDfJigPos, sDfStart, sDfNpcStart;
         static Quaternion sDfJigRot;
-        static Sim sDfNpc;
+        static Sim sDfHh, sDfNpc;
         static string sDfGroup = "";
         static int[] sDfBase = new int[0];
         static int sDfPlans;
@@ -40,13 +46,13 @@ namespace Ts3Fixes
         {
             string[] p = arg.Split(' ');
             string op = p[0], who = p.Length > 1 ? p[1] : "";
+            if (op == "ready") return DfReadySims();
             if (op == "setup") return DfSetup(who);
             if (op == "gate") return DfGate();
             if (op == "clean") return DfClean();
             if (op == "port" || op == "slot" || op == "jig") return DfArm(op, who == "hh");
             if (op == "snap") return DfSnap(who == "hh");
-            if (op == "snapread") return DfSnapRead(who == "hh");
-            return "dooradj force <setup port|slot|snap|jig | gate | port|slot|jig|snap|snapread npc|hh | clean>";
+            return "dooradj force <ready | setup port|slot|snap|jig | gate | port|slot|jig|snap npc|hh | clean>";
         }
 
         static List<CommonDoor> DfDoors(Lot lot)
@@ -92,7 +98,7 @@ namespace Ts3Fixes
 
         // Fixed spots beside each door: on either side of the doorway (s), left or right of it (t), 0.5 / 0.9 m out from the
         // wall, 1.0 / 1.4 m along it, facing across the doorway's front or away from the wall. First spot with the case wins.
-        static bool DfPlace(GameObject o, Lot lot, Sim sim, bool slotGroup, out string why)
+        static bool DfPlace(GameObject o, Lot lot, bool slotGroup, out string why)
         {
             why = "no door on the lot";
             float[] outs = { 0.5f, 0.9f }, alongs = { 1.0f, 1.4f };
@@ -104,6 +110,8 @@ namespace Ts3Fixes
                 f = new Vector3(f.x / n, 0f, f.z / n);
                 Vector3 r = new Vector3(f.z, 0f, -f.x);
                 for (int s = 1; s >= -1; s -= 2)
+                {
+                    if (!DfStarts(d, f, s)) { why = "no free start spot on that side of the door"; continue; }
                     for (int t = 1; t >= -1; t -= 2)
                         foreach (float a in outs)
                             foreach (float b in alongs)
@@ -117,12 +125,14 @@ namespace Ts3Fixes
                                     if (!o.InWorld) o.AddToWorld();
                                     foreach (Slot w in o.GetRoutingSlots())
                                     {
-                                        if (w == Slot.None || !DfSlotNearDoor(o, w, sim, d)) continue;
-                                        string c = DfCase(sim, o, w, slotGroup);
+                                        if (w == Slot.None || !DfSlotNearDoor(o, w, sDfHh, d)) continue;
+                                        string c = DfCase(sDfHh, o, w, slotGroup);
+                                        if (c.Length == 0) c = DfCase(sDfNpc, o, w, slotGroup);
                                         if (c.Length == 0) { sDfDoor = d; sDfSlot = w; why = ""; return true; }
                                         why = c;
                                     }
                                 }
+                }
             }
             return false;
         }
@@ -134,41 +144,103 @@ namespace Ts3Fixes
             return o;
         }
 
-        static Sim DfPickNpc(Sim sel)
+        // Can be put elsewhere and back within one command: on its own feet, in nothing.
+        static bool DfFree(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.YoungAdultOrAdult
+                && s.Parent == null && !s.IsInRidingPosture && s.RoutingComponent != null && s.RoutingComponent.RoutingParent == null;
+        }
+
+        // The household Sim (the selected one if it can be used) or the NPC nearest to the lot; a Sim in a rabbit hole only when there is no other.
+        static Sim DfPick(bool hh, Lot lot)
         {
             Sim best = null;
-            float bd = 1e9f;
+            float bd = float.MaxValue;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || !s.SimDescription.IsHuman || IsPlayerSim(s)) continue;
-                if (!s.SimDescription.YoungAdultOrAdult || s.Service != null || s.IsInRidingPosture || s.RoutingComponent == null || s.RoutingComponent.RoutingParent != null) continue;
-                float d = BuFlat(s.Position, sel.Position);
+                if (!DfFree(s) || IsPlayerSim(s) != hh || (!hh && s.Service != null)) continue;
+                float d = s == PlumbBob.SelectedActor ? -1f : BuFlat(s.Position, lot.Position);
+                if (s.RabbitHoleCurrent != null || s.SimInRabbitHolePosture) d += 1e6f;
                 if (d < bd) { bd = d; best = s; }
             }
             return best;
         }
 
-        static void DfPark(Sim s)
+        static Lot DfLot()
         {
-            s.InteractionQueue.CancelAllInteractions();
-            s.SetPosition(sDfStart);
+            Sim sel = PlumbBob.SelectedActor;
+            Lot lot = sel == null ? null : sel.LotHome ?? sel.LotCurrent;
+            return lot == null || lot.IsWorldLot ? null : lot;
+        }
+
+        static string DfReadySims()
+        {
+            Lot lot = DfLot();
+            if (lot == null) return "dooradj force ready FAILED: no selected Sim with a lot";
+            sDfHh = DfPick(true, lot);
+            sDfNpc = DfPick(false, lot);
+            if (sDfHh == null) PlumbBob.SelectedActor.SetObjectToReset();
+            return "dooradj force ready: household " + (sDfHh != null ? "ok" : "sits, lies or rides, selected Sim reset") + ", npc " + (sDfNpc != null ? "ok" : "none");
+        }
+
+        // Where a Sim was before a command, and that place again after it.
+        struct DfPlaceOf
+        {
+            Sim mSim;
+            Vector3 mPos, mFwd;
+            bool mGuest;
+            public DfPlaceOf(Sim s)
+            {
+                mSim = s; mPos = s.Position; mFwd = s.ForwardVector;
+                mGuest = VisitSituation.FindVisitSituationInvolvingGuest(s) != null;
+            }
+            public void Back()
+            {
+                if (mSim.HasBeenDestroyed) return;
+                mSim.SetPosition(mPos);
+                mSim.SetForward(mFwd);
+                VisitSituation v = mGuest ? null : VisitSituation.FindVisitSituationInvolvingGuest(mSim);
+                if (v != null) v.Exit();  // EA makes a visit of it when a Sim comes onto a home lot
+            }
+        }
+
+        static bool DfStart(Sim s, Vector3 want)
+        {
+            Vector3 pos, fwd;
+            if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(want), out pos, out fwd)) return false;
+            if (BuFlat(pos, want) > 1.5f || Math.Abs(pos.y - want.y) > 0.5f) return false;
+            s.SetPosition(pos);
+            return true;
+        }
+
+        // Puts both Sims about 2.5 m out from the door on side s; the second one finds a spot beside the first.
+        static bool DfStarts(CommonDoor d, Vector3 f, int s)
+        {
+            Vector3 want = new Vector3(d.Position.x + f.x * s * 2.5f, d.Position.y, d.Position.z + f.z * s * 2.5f);
+            if (!DfStart(sDfHh, want) || !DfStart(sDfNpc, want)) return false;
+            sDfStart = sDfHh.Position;
+            sDfNpcStart = sDfNpc.Position;
+            return true;
         }
 
         static string DfSetup(string group)
         {
-            Sim sel = PlumbBob.SelectedActor;
-            if (sel == null || sel.LotCurrent == null || sel.LotCurrent.IsWorldLot) return "dooradj force setup FAILED: no selected Sim on a lot";
-            Lot lot = sel.LotCurrent;
+            string head = "dooradj force setup " + group + ": ";
+            Lot lot = DfLot();
+            if (lot == null) return head + "FAILED: no selected Sim with a lot";
             DfClean();
             sDfGroup = group;
             sDfPlans = 0;
-            Vector3 fw;
-            if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sel, new World.FindGoodLocationParams(sel.Position), out sDfStart, out fw)) sDfStart = sel.Position;
-            sDfNpc = DfPickNpc(sel);
-            if (sDfNpc == null) return "dooradj force setup FAILED: no NPC young adult or adult in the world";
-            DfPark(sDfNpc);
-            string head = "dooradj force setup " + group + ": lot " + lot.Name + ", npc " + sDfNpc.FullName + ", household " + sel.FullName;
-            if (group == "jig") return head + DfSetupJig(lot, sel);
+            sDfHh = DfPick(true, lot);
+            sDfNpc = DfPick(false, lot);
+            if (sDfHh == null || sDfNpc == null) return head + "FAILED: no " + (sDfHh == null ? "household Sim" : "NPC") + " young adult or adult on its own feet";
+            DfPlaceOf hh = new DfPlaceOf(sDfHh), npc = new DfPlaceOf(sDfNpc);
+            try { return head + (group == "jig" ? DfSetupJig(lot, sDfHh) : DfSetupObj(lot, group)); }
+            finally { try { hh.Back(); } finally { npc.Back(); } }
+        }
+
+        static string DfSetupObj(Lot lot, string group)
+        {
             List<GameObject> srcs = new List<GameObject>();
             List<ResourceKey> keys = new List<ResourceKey>();
             if (group == "slot")
@@ -180,7 +252,7 @@ namespace Ts3Fixes
                     Slot[] rs = o.GetRoutingSlots();
                     if (rs == null || rs.Length < 2 || keys.Contains(o.GetResourceKey())) continue;
                     bool alts = false;
-                    foreach (Slot w in rs) if (w != Slot.None && DaAltSlots(o, w, sel) != null) { alts = true; break; }
+                    foreach (Slot w in rs) if (w != Slot.None && DaAltSlots(o, w, sDfHh) != null) { alts = true; break; }
                     if (alts) { srcs.Add(o); keys.Add(o.GetResourceKey()); }
                 }
             }
@@ -188,21 +260,21 @@ namespace Ts3Fixes
             {
                 foreach (Fridge f in Sims3.Gameplay.Queries.GetObjects<Fridge>()) if (f != null && f.InWorld && srcs.Count < 2) srcs.Add(f);
             }
-            if (srcs.Count == 0) return head + "; FAILED: no " + (group == "slot" ? "object with two approach slots on one face" : "fridge") + " in the world to copy";
+            if (srcs.Count == 0) return "FAILED: no " + (group == "slot" ? "object with two approach slots on one face" : "fridge") + " in the world to copy";
             string why = "";
             foreach (GameObject src in srcs)
             {
                 GameObject o = DfCopy(src);
                 if (o == null) { why = "copy of " + src.GetType().Name + " not made"; continue; }
-                if (DfPlace(o, lot, sel, group == "slot", out why))
+                if (DfPlace(o, lot, group == "slot", out why))
                 {
                     sDfObj = o;
-                    return head + "; object " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + " at " + BuAt(o.Position) + " slot " + sDfSlot + ", "
+                    return "object " + o.GetType().Name + " 0x" + o.ObjectId.Value.ToString("X") + " at " + BuAt(o.Position) + " slot " + sDfSlot + ", "
                         + sDfDoor.GetType().Name + " " + BuFlat(sDfDoor.Position, o.Position).ToString("0.0") + " m; plans " + sDfPlans + "; setup ok";
                 }
                 why = src.GetType().Name + ": " + why;
             }
-            return head + "; FAILED: " + why + " (plans " + sDfPlans + ")";
+            return "FAILED: " + why + " (plans " + sDfPlans + ")";
         }
 
         static bool DfJigTest(Sim sim, bool doors)
@@ -222,7 +294,7 @@ namespace Ts3Fixes
             sDfJig = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("umbrellaUpgrade_jig", ProductVersion.EP8) as GameObject;
             string kind = "umbrella upgrade jig";
             if (sDfJig == null) { sDfJig = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("SocialJigTwoPerson") as GameObject; kind = "two-person social jig (no EP8)"; }
-            if (sDfJig == null) return "; FAILED: no jig made";
+            if (sDfJig == null) return "FAILED: no jig made";
             sDfMade.Add(sDfJig);
             float[] outs = { 0.4f, 0.7f, 1.0f }, sides = { 0f, -0.4f, 0.4f };
             foreach (CommonDoor d in DfDoors(lot))
@@ -238,29 +310,39 @@ namespace Ts3Fixes
                         {
                             sDfJigPos = new Vector3(d.Position.x + f.x * s * a + r.x * b, d.Position.y, d.Position.z + f.z * s * a + r.z * b);
                             sDfJigRot = Quaternion.MakeFromForwardVector(new Vector3(f.x * s, 0f, f.z * s));
-                            if (!DfJigTest(sel, false) && DfJigTest(sel, true))
+                            if (!DfJigTest(sel, false) && DfJigTest(sel, true) && !DfJigTest(sDfNpc, false) && DfJigTest(sDfNpc, true))
                             {
                                 sDfDoor = d;
-                                return "; " + kind + " at " + BuAt(sDfJigPos) + ", " + d.GetType().Name + " " + a.ToString("0.0") + " m; setup ok";
+                                return kind + " at " + BuAt(sDfJigPos) + ", " + d.GetType().Name + " " + a.ToString("0.0") + " m; setup ok";
                             }
                         }
             }
-            return "; FAILED: no spot in front of a door where only the door's keep-clear area refuses the " + kind;
+            return "FAILED: no spot in front of a door where only the door's keep-clear area refuses the " + kind;
+        }
+
+        // The case once more for one Sim, who stands on its start spot meanwhile.
+        static string DfCaseAt(bool hh, bool slotGroup)
+        {
+            Sim sim = DfWho(hh);
+            if (!DfFree(sim)) return "sits, lies or rides now";
+            DfPlaceOf was = new DfPlaceOf(sim);
+            try { sim.SetPosition(hh ? sDfStart : sDfNpcStart); return DfCase(sim, sDfObj, sDfSlot, slotGroup); }
+            finally { was.Back(); }
         }
 
         static string DfGate()
         {
-            Sim sel = PlumbBob.SelectedActor;
-            if (sel == null || sDfNpc == null || sDfNpc.HasBeenDestroyed) return "dooradj force gate FAILED: setup not made";
+            Sim sel = sDfHh;
+            if (sel == null || sel.HasBeenDestroyed || sDfNpc == null || sDfNpc.HasBeenDestroyed) return "dooradj force gate FAILED: setup not made";
             if (sDfGroup == "jig")
             {
                 if (sDfJig == null) return "dooradj force gate FAILED: no jig";
                 bool okSel = !DfJigTest(sel, false) && DfJigTest(sel, true), okNpc = !DfJigTest(sDfNpc, false) && DfJigTest(sDfNpc, true);
                 return "dooradj force gate jig: household " + (okSel ? "ok" : "no case") + ", npc " + (okNpc ? "ok" : "no case") + (okSel && okNpc ? "; gate ok" : "; gate FAILED");
             }
-            if (sDfObj == null || !sDfObj.InWorld) return "dooradj force gate FAILED: no object";
+            if (sDfObj == null || !BuObjOk(sDfObj)) return "dooradj force gate FAILED: no object";
             bool slotGroup = sDfGroup == "slot";
-            string a = DfCase(sel, sDfObj, sDfSlot, slotGroup), b = DfCase(sDfNpc, sDfObj, sDfSlot, slotGroup);
+            string a = DfCaseAt(true, slotGroup), b = DfCaseAt(false, slotGroup);
             if (sDfGroup == "snap")
             {
                 // the snap needs only the game's failed plan; the doorway retry result is not needed
@@ -280,7 +362,7 @@ namespace Ts3Fixes
             return "dooradj force clean: " + n + " objects removed";
         }
 
-        static Sim DfWho(bool hh) { return hh ? PlumbBob.SelectedActor : sDfNpc; }
+        static Sim DfWho(bool hh) { return hh ? sDfHh : sDfNpc; }
 
         // The arm's counters for one switch: [would, fixed] slots as DaResult prints them (NPC = total minus household).
         static int DfDelta(int[] c, int total, int hhSlot, bool hh)
@@ -320,53 +402,55 @@ namespace Ts3Fixes
             }
             else
             {
-                if (!hh) DfPark(sim);
-                Route t = sim.CreateRoute();
-                t.DoRouteFail = false;
-                RoutePlanResult r = t.PlanToSlot(sDfObj, sDfSlot);  // the game's RouteToSlot plan; RouteBackoff's Plan hook runs DaAfterPlan
+                if (!DfFree(sim)) return sw + " force: the Sim sits, lies or rides now; verdict: NOCASE";
+                RoutePlanResult r;
+                DfPlaceOf was = new DfPlaceOf(sim);
+                try
+                {
+                    sim.SetPosition(hh ? sDfStart : sDfNpcStart);
+                    Route t = sim.CreateRoute();
+                    t.DoRouteFail = false;
+                    r = t.PlanToSlot(sDfObj, sDfSlot);  // the game's RouteToSlot plan; RouteBackoff's Plan hook runs DaAfterPlan
+                }
+                finally { was.Back(); }
                 ok = r.Succeeded();
                 what = sDfObj.GetType().Name + " 0x" + sDfObj.ObjectId.Value.ToString("X") + " " + sDfSlot + " by " + sDfDoor.GetType().Name + ": plan " + (ok ? "ok" : r.mType.ToString());
                 would = DfDelta(c, kDaWould, kDaWouldHh, hh);
                 fix = group == "port" ? DfDelta(c, kDaPortOk, kDaPortHh, hh) : DfDelta(c, kDaSlotOk, kDaSlotHh, hh);
             }
-            return sw + " force (switch " + (on ? "on" : "off") + "): " + (hh ? "household " : "npc ") + sim.FullName + " -> " + what
+            return sw + " force (switch " + (on ? "on" : "off") + "): " + (hh ? "household" : "npc") + " -> " + what
                 + ", deltas would " + would + " fixed " + fix + "; verdict: " + DfVerdict(on, ok, would, fix);
         }
 
+        // The failed plan and the decision on it, as SimRoutingComponent.DoRoute's hook makes them. BuBegin moves nothing.
         static string DfSnap(bool hh)
-        {
-            Sim sim = DfWho(hh);
-            Fridge fr = sDfObj as Fridge;
-            if (sim == null || sim.HasBeenDestroyed || fr == null) return "dooradjsnap force order: setup not made; queued false";
-            DfPark(sim);
-            sDfBase = (int[])PatchCounters().Clone();
-            InteractionInstance ii = Fridge_GetRandomSnack.GetRandomSnackSingleton.CreateInstance(fr, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            bool q = ii != null && sim.InteractionQueue.Add(ii);
-            return "dooradjsnap force order: " + (hh ? "household " : "npc ") + sim.FullName + " snack from " + fr.GetType().Name + " 0x" + fr.ObjectId.Value.ToString("X") + ": queued " + (q ? "true" : "false");
-        }
-
-        static string DfSnapRead(bool hh)
         {
             Sim sim = DfWho(hh);
             string sw = "dooradjsnap" + (hh ? "hh" : "");
             if (sim == null || sim.HasBeenDestroyed || sDfObj == null) return sw + " force: setup not made";
+            if (!DfFree(sim)) return sw + " force: the Sim sits, lies or rides now; verdict: NOCASE";
             bool on = ShortcutOn(sw);
             int[] c = PatchCounters();
+            sDfBase = (int[])c.Clone();
+            sBuCool.Remove(BuCoolKey(sim, sDfObj));  // a decision on this copy a moment ago does not count
+            RoutePlanResult r;
+            BuCase k = null;
+            DfPlaceOf was = new DfPlaceOf(sim);
+            try
+            {
+                sim.SetPosition(hh ? sDfStart : sDfNpcStart);
+                Route t = sim.CreateRoute();
+                t.DoRouteFail = false;
+                r = t.PlanToSlot(sDfObj, sDfSlot);
+                if (!r.Succeeded()) k = BuBegin(sim, t);
+            }
+            finally { was.Back(); sBuCool.Remove(BuCoolKey(sim, sDfObj)); }
             int would = DfDelta(c, kDaSnapWould, kDaSnapWouldHh, hh), cases = DfDelta(c, kDaSnapCases, kDaSnapHh, hh);
-            int moved = 0;
-            if (sDfBase.Length > kDaFaded) moved = c[kDaGraceWalked] - sDfBase[kDaGraceWalked] + c[kDaClip] - sDfBase[kDaClip] + c[kDaSnap] - sDfBase[kDaSnap];
-            InteractionInstance cur = sim.CurrentInteraction;
-            bool snacking = cur != null && ReferenceEquals(cur.InteractionDefinition, Fridge_GetRandomSnack.GetRandomSnackSingleton);
-            Vector3 sp = sDfObj.GetPositionOfSlot(sDfSlot, sim.SimDescription.AgeGenderSpecies, false);
-            float d = BuFlat(sim.Position, sp);
-            string v;
-            if (!on) v = moved == 0 && would > 0 && !snacking && d > 0.5f ? "BROKEN" : would == 0 ? "NOCASE" : "NOBUG";
-            else v = cases > 0 && moved > 0 ? "FIXED" : cases == 0 ? "NOCASE" : "BROKEN";
-            string line = sw + " force (switch " + (on ? "on" : "off") + "): " + (hh ? "household " : "npc ") + sim.FullName + " snack at the fridge by "
-                + (sDfDoor != null ? sDfDoor.GetType().Name : "a door") + ": " + (snacking ? "snack running" : "no snack running") + ", " + d.ToString("0.0") + " m from the slot, deltas would "
-                + would + " cases " + cases + " walked/clipped/snapped " + moved + "; verdict: " + v;
-            DfPark(sim);  // frees the fridge for the next Sim
-            return line;
+            bool taken = k != null && k.Door;
+            string v = r.Succeeded() ? "NOCASE" : k != null && !k.Door ? "NOCASE" : DfVerdict(on, taken, would, cases);
+            return sw + " force (switch " + (on ? "on" : "off") + "): " + (hh ? "household" : "npc") + " -> " + sDfObj.GetType().Name + " " + sDfSlot + " by " + sDfDoor.GetType().Name
+                + ": plan " + r.mType + ", " + (taken ? "taken for grace, walk or snap" : k != null ? "taken by another fix" : "left to the game's route failure")
+                + ", deltas would " + would + " cases " + cases + "; verdict: " + v;
         }
     }
 }

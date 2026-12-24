@@ -1,11 +1,11 @@
 {
-  "note": "PR #907 forced repros (2026-12-21): dooradjport, dooradjslot, dooradjsnap, dooradjjig, each with its hh variant; each job: setup gate, off arm then on arm via runtime patches, proof package with all eight switches on at load. Built 2026-12-21 from code, not yet run in game.",
+  "note": "PR #907 forced repros (2026-12-21): dooradjport, dooradjslot, dooradjsnap, dooradjjig, each with its hh variant; each job: setup gate, off arm then on arm via runtime patches, proof package with all eight switches on at load. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-dooradjport",
-      "note": "[est 8 min] dooradjport-force: setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, not yet run in game.",
+      "note": "[est 8 min] dooradjport-force: setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
       "asi": "tested",
       "fixesPackage": "build/ts3fixes-on-kDoorAdjPort-kDoorAdjPortHh-kDoorAdjSlot-kDoorAdjSlotHh-kDoorAdjSnap-kDoorAdjSnapHh-kDoorAdjJig-kDoorAdjJigHh.package",
       "pinReason": "proof package: node tools/setup/build-fixes.ts --on kDoorAdjPort,kDoorAdjPortHh,kDoorAdjSlot,kDoorAdjSlotHh,kDoorAdjSnap,kDoorAdjSnapHh,kDoorAdjJig,kDoorAdjJigHh (switches default off; read back at load, flipped per arm at runtime)",
@@ -120,7 +120,7 @@
     },
     {
       "id": "force-dooradjslot",
-      "note": "[est 8 min] dooradjslot-force: setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, not yet run in game.",
+      "note": "[est 8 min] dooradjslot-force: setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
       "asi": "tested",
       "fixesPackage": "build/ts3fixes-on-kDoorAdjPort-kDoorAdjPortHh-kDoorAdjSlot-kDoorAdjSlotHh-kDoorAdjSnap-kDoorAdjSnapHh-kDoorAdjJig-kDoorAdjJigHh.package",
       "pinReason": "proof package: node tools/setup/build-fixes.ts --on kDoorAdjPort,kDoorAdjPortHh,kDoorAdjSlot,kDoorAdjSlotHh,kDoorAdjSnap,kDoorAdjSnapHh,kDoorAdjJig,kDoorAdjJigHh (switches default off; read back at load, flipped per arm at runtime)",
@@ -235,7 +235,7 @@
     },
     {
       "id": "force-dooradjsnap",
-      "note": "[est 8 min] dooradjsnap-force: setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, not yet run in game.",
+      "note": "[est 8 min] dooradjsnap-force (the decision only; grace, walk and snap read in code, not forced): setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
       "asi": "tested",
       "fixesPackage": "build/ts3fixes-on-kDoorAdjPort-kDoorAdjPortHh-kDoorAdjSlot-kDoorAdjSlotHh-kDoorAdjSnap-kDoorAdjSnapHh-kDoorAdjJig-kDoorAdjJigHh.package",
       "pinReason": "proof package: node tools/setup/build-fixes.ts --on kDoorAdjPort,kDoorAdjPortHh,kDoorAdjSlot,kDoorAdjSlotHh,kDoorAdjSnap,kDoorAdjSnapHh,kDoorAdjJig,kDoorAdjJigHh (switches default off; read back at load, flipped per arm at runtime)",
@@ -350,7 +350,7 @@
     },
     {
       "id": "force-dooradjjig",
-      "note": "[est 8 min] dooradjjig-force: setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, not yet run in game.",
+      "note": "[est 8 min] dooradjjig-force: setup gate, off arm BROKEN (npc + household) with the would counters, on arm FIXED with the fixed counters, errors 0. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
       "asi": "tested",
       "fixesPackage": "build/ts3fixes-on-kDoorAdjPort-kDoorAdjPortHh-kDoorAdjSlot-kDoorAdjSlotHh-kDoorAdjSnap-kDoorAdjSnapHh-kDoorAdjJig-kDoorAdjJigHh.package",
       "pinReason": "proof package: node tools/setup/build-fixes.ts --on kDoorAdjPort,kDoorAdjPortHh,kDoorAdjSlot,kDoorAdjSlotHh,kDoorAdjSnap,kDoorAdjSnapHh,kDoorAdjJig,kDoorAdjJigHh (switches default off; read back at load, flipped per arm at runtime)",

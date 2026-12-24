@@ -272143,7 +272143,7 @@
     "bug": "docs/914 §5: Umbrella.RouteToUpgradeJig (and SocialJigTwoPersonHorseKick.PlaceJig) tests the jig with World.TestObjectPlacement without EA's AllowInFrontOfDoors flag; a refusal by a door's keep-clear area ends the action with a route-fail balloon and no other spot",
     "fix": "ts3fixes dooradjjig / dooradjjighh (DoorAdjJig.cs): inside those two methods a refused placement test with a door within 2.5 m is made again with AllowInFrontOfDoors; counters 5944 would (26077 household part), 5942 fixed (26074 household part), 5946 errors",
     "save": "Baseline-BP-Spring",
-    "note": "Forced, partial (umbrella path; the horse kick needs a horse and shares the World.TestObjectPlacement hook). Case trace: RouteToUpgradeJig makes umbrellaUpgrade_jig, tests it once with TestObjectPlacementBooleans.Routable (umbrella and Sim ignored, the 8-argument overload) and on false plays the route failure and returns false; there is no second spot. The setup makes the same jig (a two-person social jig when EP8 is missing) and picks the first fixed spot in front of a door where that test is refused and passes with AllowInFrontOfDoors; each arm opens the scope as the RouteToUpgradeJig swap does (DaJigEnter for the Sim) and runs EA's test for one NPC and the household Sim. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Forced, partial (umbrella path; the horse kick needs a horse and shares the World.TestObjectPlacement hook). Case trace: RouteToUpgradeJig makes umbrellaUpgrade_jig, tests it once with TestObjectPlacementBooleans.Routable (umbrella and Sim ignored, the 8-argument overload) and on false plays the route failure and returns false; there is no second spot. The setup makes the same jig (a two-person social jig when EP8 is missing) and picks the first fixed spot in front of a door where that test is refused and passes with AllowInFrontOfDoors; each arm opens the scope as the RouteToUpgradeJig swap does (DaJigEnter for the Sim) and runs EA's test for one NPC and the household Sim. SIMULATED: EA's placement test only, no Sim walks to the jig. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
     "expect": "off: 'verdict: BROKEN' for npc and household, would 5944 >= 1. on: 'verdict: FIXED', fixed 5942 / 26074 >= 1. errors 5946 = 0",
     "switches": [
       "dooradjjig",
@@ -272159,16 +272159,17 @@
         "setup": true
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "reflect_call",
         "args": {
-          "sims": [
-            "active"
-          ],
-          "autonomy": false
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force ready"
+          ]
         },
         "waitS": 3,
-        "setup": true,
-        "note": "the selected Sim: motives up, autonomy off"
+        "max": 4000,
+        "note": "picks the two Sims; resets the selected one only when every household Sim sits, lies or rides",
+        "setup": true
       },
       {
         "cmd": "reflect_call",
@@ -272356,10 +272357,10 @@
     "regexCases": {
       "dooradj force setup jig: .*setup ok": {
         "match": [
-          "dooradj force setup jig: lot Home, npc Gus Stark, household Jack Bunch; umbrella upgrade jig at 1.0,0.0,2.0, Door 0.4 m; setup ok"
+          "dooradj force setup jig: umbrella upgrade jig at 1.0,0.0,2.0, Door 0.4 m; setup ok"
         ],
         "noMatch": [
-          "dooradj force setup jig: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup jig: FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
           "dooradj force setup FAILED: no selected Sim on a lot"
         ]
       },
@@ -272374,40 +272375,40 @@
       },
       "dooradjjig force \\(switch off\\): npc .*verdict: BROKEN": {
         "match": [
-          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjjig force (switch off): npc -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjjighh force (switch off): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 0 fixed 0; verdict: NOCASE"
+          "dooradjjig force (switch on): npc -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjjighh force (switch off): household -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjjig force (switch off): npc -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 0 fixed 0; verdict: NOCASE"
         ]
       },
       "dooradjjighh force \\(switch off\\): household .*verdict: BROKEN": {
         "match": [
-          "dooradjjighh force (switch off): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjjighh force (switch off): household -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjjighh force (switch on): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjjighh force (switch on): household -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjjig force (switch off): npc -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
         ]
       },
       "dooradjjig force \\(switch on\\): npc .*verdict: FIXED": {
         "match": [
-          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjjig force (switch on): npc -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjjig force (switch off): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjjighh force (switch on): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjjig force (switch off): npc -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjjighh force (switch on): household -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjjig force (switch on): npc -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN"
         ]
       },
       "dooradjjighh force \\(switch on\\): household .*verdict: FIXED": {
         "match": [
-          "dooradjjighh force (switch on): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjjighh force (switch on): household -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjjighh force (switch off): household Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjjig force (switch on): npc Gus Stark -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjjighh force (switch off): household -> jig at 10.0,0.0,12.0 in front of Door: placement refused, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjjig force (switch on): npc -> jig at 10.0,0.0,12.0 in front of Door: placement passes, deltas would 0 fixed 1; verdict: FIXED"
         ]
       },
       "dooradjjig result \\(switch off\\): would [\\d-]+=[1-9]": {
@@ -272467,7 +272468,7 @@
     "bug": "docs/914: a routing slot of an object beside a door or arch whose Sim footprint reaches into the doorway's keep-clear (portal tunnel) area fails to plan as 'no destination'; the Sim cannot use the object although it could stand there",
     "fix": "ts3fixes dooradjport (NPCs) / dooradjporthh (household and selected Sims) (DoorAdj.cs, DaAfterPlan after RouteBackoff's Plan/Replan hooks): the failed plan is made again with EA's IgnorePortalTunnelFootprintsAtDestination; counters 5921 would (26075 household part), 5924 fixed (26071 household part), 5934 errors",
     "save": "Baseline-BP-Spring",
-    "note": "Forced. Case trace: RoutingComponent.RouteToSlot plans with Route.PlanToSlot (ClearDestinationList, AddDestination(SlotArrayDestination), Plan); the destination test counts the door's portal tunnel footprint, and EA's only escape, IgnorePortalTunnelFootprintsAtDestination, is set at two sites (horse stall, mysterious device door), so the plan fails and RouteToSlot gives up (route-fail). The setup copies a fridge of the world onto the selected Sim's lot beside a door (fixed spots, first one wins) where the game's plan to its slot fails with a non-Sim 'no destination' kind and the same plan with the option passes; the gate repeats that for the NPC and the household Sim. Each arm makes the RouteToSlot plan (PlanToSlot through the hooks) for one NPC and the household Sim. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Forced. Case trace: RoutingComponent.RouteToSlot plans with Route.PlanToSlot (ClearDestinationList, AddDestination(SlotArrayDestination), Plan); the destination test counts the door's portal tunnel footprint, and EA's only escape, IgnorePortalTunnelFootprintsAtDestination, is set at two sites (horse stall, mysterious device door), so the plan fails and RouteToSlot gives up (route-fail). The setup copies a fridge of the world onto the household's home lot beside a door (fixed spots, first one wins) where the game's plan to its slot fails with a non-Sim 'no destination' kind and the same plan with the option passes; the gate repeats that for the NPC and the household Sim. Each arm makes the RouteToSlot plan (PlanToSlot through the hooks) for one NPC and the household Sim. SIMULATED: the household Sim and one NPC stand on the start spot beside the door only while a command runs and are back before it returns; nothing is ordered, walked or waited for, and where the active Sim is (at work in a rabbit hole) does not matter. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
     "expect": "off: 'verdict: BROKEN' for npc and household, would 5921 >= 1. on: 'verdict: FIXED', fixed 5924 / 26071 >= 1. errors 5934 = 0",
     "switches": [
       "dooradjport",
@@ -272483,16 +272484,17 @@
         "setup": true
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "reflect_call",
         "args": {
-          "sims": [
-            "active"
-          ],
-          "autonomy": false
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force ready"
+          ]
         },
         "waitS": 3,
-        "setup": true,
-        "note": "the selected Sim: motives up, autonomy off"
+        "max": 4000,
+        "note": "picks the two Sims; resets the selected one only when every household Sim sits, lies or rides",
+        "setup": true
       },
       {
         "cmd": "reflect_call",
@@ -272680,10 +272682,10 @@
     "regexCases": {
       "dooradj force setup port: .*setup ok": {
         "match": [
-          "dooradj force setup port: lot Home, npc Gus Stark, household Jack Bunch; object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
+          "dooradj force setup port: object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
         ],
         "noMatch": [
-          "dooradj force setup port: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup port: FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
           "dooradj force setup FAILED: no selected Sim on a lot"
         ]
       },
@@ -272698,40 +272700,40 @@
       },
       "dooradjport force \\(switch off\\): npc .*verdict: BROKEN": {
         "match": [
-          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjport force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjporthh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 0 fixed 0; verdict: NOCASE"
+          "dooradjport force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjporthh force (switch off): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjport force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 0 fixed 0; verdict: NOCASE"
         ]
       },
       "dooradjporthh force \\(switch off\\): household .*verdict: BROKEN": {
         "match": [
-          "dooradjporthh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjporthh force (switch off): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjporthh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjporthh force (switch on): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjport force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ]
       },
       "dooradjport force \\(switch on\\): npc .*verdict: FIXED": {
         "match": [
-          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjport force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjport force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjporthh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjport force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjporthh force (switch on): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjport force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ]
       },
       "dooradjporthh force \\(switch on\\): household .*verdict: FIXED": {
         "match": [
-          "dooradjporthh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjporthh force (switch on): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjporthh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjport force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjporthh force (switch off): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjport force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
         ]
       },
       "dooradjport result \\(switch off\\): would [\\d-]+=[1-9]": {
@@ -272791,7 +272793,7 @@
     "bug": "docs/914: a caller that wanted one routing slot of an object beside a door fails when that slot reaches into the doorway's keep-clear area, although another approach slot on the same face is free",
     "fix": "ts3fixes dooradjslot / dooradjslothh (DoorAdj.cs, DaAfterPlan): a failed one-slot plan is planned again with the object's other routing slots on the same face (within 1 m, same facing, same level); counters 5921 would (26075 household part), 5926 fixed (26072 household part), 5934 errors",
     "save": "Baseline-BP-Spring",
-    "note": "Forced. Case trace: Route.PlanToSlot(obj, slot) with one slot has no fallback in RouteToSlot (single-slot callers read only that slot); the plan fails on the doorway's tunnel footprint. The setup copies an object of the world with two approach slots on one face (sofa-like) beside a door at the first fixed spot where the wanted slot fails ('no destination' kind, no Sim blocker) and the plan to it plus its same-face slots passes; dooradjport stays off so only the slot retry acts. Each arm plans PlanToSlot(obj, wanted slot) through the hooks for one NPC and the household Sim. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Forced. Case trace: Route.PlanToSlot(obj, slot) with one slot has no fallback in RouteToSlot (single-slot callers read only that slot); the plan fails on the doorway's tunnel footprint. The setup copies an object of the world with two approach slots on one face (sofa-like) beside a door at the first fixed spot where the wanted slot fails ('no destination' kind, no Sim blocker) and the plan to it plus its same-face slots passes; dooradjport stays off so only the slot retry acts. Each arm plans PlanToSlot(obj, wanted slot) through the hooks for one NPC and the household Sim. SIMULATED: the household Sim and one NPC stand on the start spot beside the door only while a command runs and are back before it returns; nothing is ordered, walked or waited for, and where the active Sim is (at work in a rabbit hole) does not matter. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
     "expect": "off: 'verdict: BROKEN' for npc and household, would 5921 >= 1. on: 'verdict: FIXED', fixed 5926 / 26072 >= 1. errors 5934 = 0",
     "switches": [
       "dooradjport",
@@ -272809,16 +272811,17 @@
         "setup": true
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "reflect_call",
         "args": {
-          "sims": [
-            "active"
-          ],
-          "autonomy": false
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force ready"
+          ]
         },
         "waitS": 3,
-        "setup": true,
-        "note": "the selected Sim: motives up, autonomy off"
+        "max": 4000,
+        "note": "picks the two Sims; resets the selected one only when every household Sim sits, lies or rides",
+        "setup": true
       },
       {
         "cmd": "reflect_call",
@@ -273014,10 +273017,10 @@
     "regexCases": {
       "dooradj force setup slot: .*setup ok": {
         "match": [
-          "dooradj force setup slot: lot Home, npc Gus Stark, household Jack Bunch; object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
+          "dooradj force setup slot: object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
         ],
         "noMatch": [
-          "dooradj force setup slot: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup slot: FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
           "dooradj force setup FAILED: no selected Sim on a lot"
         ]
       },
@@ -273032,40 +273035,40 @@
       },
       "dooradjslot force \\(switch off\\): npc .*verdict: BROKEN": {
         "match": [
-          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjslot force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjslothh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 0 fixed 0; verdict: NOCASE"
+          "dooradjslot force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjslothh force (switch off): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjslot force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 0 fixed 0; verdict: NOCASE"
         ]
       },
       "dooradjslothh force \\(switch off\\): household .*verdict: BROKEN": {
         "match": [
-          "dooradjslothh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjslothh force (switch off): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjslothh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjslothh force (switch on): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjslot force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ]
       },
       "dooradjslot force \\(switch on\\): npc .*verdict: FIXED": {
         "match": [
-          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjslot force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjslot force (switch off): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjslothh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
-          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
+          "dooradjslot force (switch off): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjslothh force (switch on): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED",
+          "dooradjslot force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN"
         ]
       },
       "dooradjslothh force \\(switch on\\): household .*verdict: FIXED": {
         "match": [
-          "dooradjslothh force (switch on): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjslothh force (switch on): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjslothh force (switch off): household Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
-          "dooradjslot force (switch on): npc Gus Stark -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
+          "dooradjslothh force (switch off): household -> Fridge 0x1A2B RoutingSlot_0 by Door: plan FailedBecauseNoDestination, deltas would 1 fixed 0; verdict: BROKEN",
+          "dooradjslot force (switch on): npc -> Fridge 0x1A2B RoutingSlot_0 by Door: plan ok, deltas would 0 fixed 1; verdict: FIXED"
         ]
       },
       "dooradjslot result \\(switch off\\): would [\\d-]+=[1-9]": {
@@ -273125,8 +273128,8 @@
     "bug": "docs/914: when a slot beside a door stays closed (the plan fails), the Sim's route fails and the use is dropped; blockeduse's grace / clip / snap rules did not cover this case for Sims blockeduse leaves to the game",
     "fix": "ts3fixes dooradjsnap / dooradjsnaphh (DoorAdj.cs DaSnapCase, BlockedUse.cs BuBegin): blockeduse's 2.5 s grace and replan, then the walk through objects, then the snap onto the slot (faded when seen); counters 26070 would (26076 household part), 5929 fixed cases (26073 household part), walked 5930 / clip 5931 / snap 5932, 5934 errors",
     "save": "Baseline-BP-Spring",
-    "note": "Forced. Case trace: Fridge_GetRandomSnack routes with RouteToSlot to the fridge's routing slot; the plan fails on the doorway's tunnel footprint; SimRoutingComponent.DoRoute (blockeduse's hook, BuBegin) sees the failed slot plan, and with blockeduse / blockedusehh / reachuse off (set in the arms) and dooradjport / dooradjslot off, DaSnapCase is the only taker; EA's DoRouteFailureBehavior then ends the snack. The setup copies a fridge beside a door at the first fixed spot where the game's plan to its slot fails ('no destination' kind, no Sim blocker). Each arm orders a snack for one NPC and then the household Sim (cancel, put at the start spot, user-directed order) and reads after 25 s. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' for npc and household (no snack running, not at the slot), would 26070 >= 1. on: 'verdict: FIXED' (snap case taken and walked / clipped / snapped), fixed 5929 / 26073 >= 1. errors 5934 = 0",
+    "note": "Forced up to the decision only. Case trace: Fridge_GetRandomSnack routes with RouteToSlot to the fridge's routing slot; the plan fails on the doorway's tunnel footprint; SimRoutingComponent.DoRoute (blockeduse's hook, BuBegin) sees the failed slot plan, and with blockeduse / blockedusehh / reachuse / reachuse2 off (set in the arms) and dooradjport / dooradjslot off, DaSnapCase is the only taker (seatreach takes seats only); EA's DoRouteFailureBehavior then ends the snack. The setup copies a fridge beside a door at the first fixed spot where the game's plan to its slot fails ('no destination' kind, no Sim blocker). Each arm makes the failed plan (PlanToSlot) for one NPC and the household Sim and hands it to BuBegin, as the DoRoute hook does. The grace time, the walk through objects and the snap after that decision (BuApproach) run in the Sim's own task: read in code, not forced. SIMULATED: the household Sim and one NPC stand on the start spot beside the door only while a command runs and are back before it returns; nothing is ordered, walked or waited for, and where the active Sim is (at work in a rabbit hole) does not matter. Built 2026-12-21 from code, set-up rebuilt 2026-12-24; no arm has run in game.",
+    "expect": "off: 'verdict: BROKEN' for npc and household (the failed plan is left to the game's route failure), would 26070 >= 1. on: 'verdict: FIXED' (the fix takes the case for grace, walk or snap), fixed 5929 / 26073 >= 1. errors 5934 = 0. The grace, walk and snap are read in code, not forced.",
     "switches": [
       "blockeduse",
       "blockedusehh",
@@ -273148,16 +273151,17 @@
         "setup": true
       },
       {
-        "cmd": "setup_sims",
+        "cmd": "reflect_call",
         "args": {
-          "sims": [
-            "active"
-          ],
-          "autonomy": false
+          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
+          "args": [
+            "force ready"
+          ]
         },
         "waitS": 3,
-        "setup": true,
-        "note": "the selected Sim: motives up, autonomy off"
+        "max": 4000,
+        "note": "picks the two Sims; resets the selected one only when every household Sim sits, lies or rides",
+        "setup": true
       },
       {
         "cmd": "reflect_call",
@@ -273197,10 +273201,13 @@
           "dooradjslothh": false,
           "blockeduse": false,
           "blockedusehh": false,
-          "reachuse": false
+          "reachuse": false,
+          "reachusehh": false,
+          "reachuse2": false,
+          "reachuse2hh": false
         },
         "waitS": 1,
-        "mustMatch": "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)",
+        "mustMatch": "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)(?=.*\"reachusehh\":false)(?=.*\"reachuse2\":false)(?=.*\"reachuse2hh\":false)",
         "note": "off arm: EA path"
       },
       {
@@ -273211,23 +273218,10 @@
             "force snap npc"
           ]
         },
-        "waitS": 25,
-        "max": 4000,
-        "mustMatch": "dooradjsnap force order: .*queued true",
-        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
-          "args": [
-            "force snapread npc"
-          ]
-        },
         "waitS": 1,
         "max": 4000,
         "mustMatch": "dooradjsnap force \\(switch off\\): npc .*verdict: BROKEN",
-        "note": "what the route did; the Sim is put back at the start spot"
+        "note": "the failed plan handed to BuBegin"
       },
       {
         "cmd": "reflect_call",
@@ -273237,23 +273231,10 @@
             "force snap hh"
           ]
         },
-        "waitS": 25,
-        "max": 4000,
-        "mustMatch": "dooradjsnap force order: .*queued true",
-        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
-          "args": [
-            "force snapread hh"
-          ]
-        },
         "waitS": 1,
         "max": 4000,
         "mustMatch": "dooradjsnaphh force \\(switch off\\): household .*verdict: BROKEN",
-        "note": "what the route did; the Sim is put back at the start spot"
+        "note": "the failed plan handed to BuBegin"
       },
       {
         "cmd": "reflect_call",
@@ -273290,10 +273271,13 @@
           "dooradjslothh": false,
           "blockeduse": false,
           "blockedusehh": false,
-          "reachuse": false
+          "reachuse": false,
+          "reachusehh": false,
+          "reachuse2": false,
+          "reachuse2hh": false
         },
         "waitS": 1,
-        "mustMatch": "^(?=.*\"dooradjsnap\":true)(?=.*\"dooradjsnaphh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)",
+        "mustMatch": "^(?=.*\"dooradjsnap\":true)(?=.*\"dooradjsnaphh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)(?=.*\"reachusehh\":false)(?=.*\"reachuse2\":false)(?=.*\"reachuse2hh\":false)",
         "note": "on arm"
       },
       {
@@ -273304,23 +273288,10 @@
             "force snap npc"
           ]
         },
-        "waitS": 25,
-        "max": 4000,
-        "mustMatch": "dooradjsnap force order: .*queued true",
-        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
-          "args": [
-            "force snapread npc"
-          ]
-        },
         "waitS": 1,
         "max": 4000,
         "mustMatch": "dooradjsnap force \\(switch on\\): npc .*verdict: FIXED",
-        "note": "what the route did; the Sim is put back at the start spot"
+        "note": "the failed plan handed to BuBegin"
       },
       {
         "cmd": "reflect_call",
@@ -273330,23 +273301,10 @@
             "force snap hh"
           ]
         },
-        "waitS": 25,
-        "max": 4000,
-        "mustMatch": "dooradjsnap force order: .*queued true",
-        "note": "snack order at the fridge by the door (cancel, start spot, user-directed); 25 s to route"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DoorAdjCheck",
-          "args": [
-            "force snapread hh"
-          ]
-        },
         "waitS": 1,
         "max": 4000,
         "mustMatch": "dooradjsnaphh force \\(switch on\\): household .*verdict: FIXED",
-        "note": "what the route did; the Sim is put back at the start spot"
+        "note": "the failed plan handed to BuBegin"
       },
       {
         "cmd": "reflect_call",
@@ -273383,10 +273341,13 @@
           "dooradjslothh": false,
           "blockeduse": true,
           "blockedusehh": false,
-          "reachuse": true
+          "reachuse": true,
+          "reachusehh": false,
+          "reachuse2": true,
+          "reachuse2hh": false
         },
         "waitS": 1,
-        "mustMatch": "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":true)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":true)",
+        "mustMatch": "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":true)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":true)(?=.*\"reachusehh\":false)(?=.*\"reachuse2\":true)(?=.*\"reachuse2hh\":false)",
         "note": "back to the defaults"
       },
       {
@@ -273413,7 +273374,10 @@
           "dooradjslothh": false,
           "blockeduse": true,
           "blockedusehh": false,
-          "reachuse": true
+          "reachuse": true,
+          "reachusehh": false,
+          "reachuse2": true,
+          "reachuse2hh": false
         }
       },
       {
@@ -273429,10 +273393,10 @@
     "regexCases": {
       "dooradj force setup snap: .*setup ok": {
         "match": [
-          "dooradj force setup snap: lot Home, npc Gus Stark, household Jack Bunch; object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
+          "dooradj force setup snap: object Fridge 0x1A2B at 1.0,0.0,2.0 slot RoutingSlot_0, Door 1.2 m; plans 14; setup ok"
         ],
         "noMatch": [
-          "dooradj force setup snap: lot Home, npc Gus Stark, household Jack Bunch; FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
+          "dooradj force setup snap: FAILED: Fridge: fails also with the doorway area ignored (plans 600)",
           "dooradj force setup FAILED: no selected Sim on a lot"
         ]
       },
@@ -273447,40 +273411,42 @@
       },
       "dooradjsnap force \\(switch off\\): npc .*verdict: BROKEN": {
         "match": [
-          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+          "dooradjsnap force (switch off): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED",
-          "dooradjsnaphh force (switch off): household Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN",
-          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 0 cases 0 walked/clipped/snapped 0; verdict: NOCASE"
+          "dooradjsnap force (switch on): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: FIXED",
+          "dooradjsnaphh force (switch off): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: BROKEN",
+          "dooradjsnap force (switch off): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: NOCASE"
         ]
       },
       "dooradjsnaphh force \\(switch off\\): household .*verdict: BROKEN": {
         "match": [
-          "dooradjsnaphh force (switch off): household Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+          "dooradjsnaphh force (switch off): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "dooradjsnaphh force (switch on): household Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED",
-          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+          "dooradjsnaphh force (switch on): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: FIXED",
+          "dooradjsnap force (switch off): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: BROKEN",
+          "dooradjsnaphh force (switch off): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: NOCASE"
         ]
       },
       "dooradjsnap force \\(switch on\\): npc .*verdict: FIXED": {
         "match": [
-          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED"
+          "dooradjsnap force (switch on): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjsnap force (switch off): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN",
-          "dooradjsnaphh force (switch on): household Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED",
-          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN"
+          "dooradjsnap force (switch off): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: BROKEN",
+          "dooradjsnaphh force (switch on): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: FIXED",
+          "dooradjsnap force (switch on): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: NOCASE"
         ]
       },
       "dooradjsnaphh force \\(switch on\\): household .*verdict: FIXED": {
         "match": [
-          "dooradjsnaphh force (switch on): household Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED"
+          "dooradjsnaphh force (switch on): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: FIXED"
         ],
         "noMatch": [
-          "dooradjsnaphh force (switch off): household Gus Stark snack at the fridge by Door: no snack running, 2.3 m from the slot, deltas would 1 cases 0 walked/clipped/snapped 0; verdict: BROKEN",
-          "dooradjsnap force (switch on): npc Gus Stark snack at the fridge by Door: snack running, 0.1 m from the slot, deltas would 0 cases 1 walked/clipped/snapped 1; verdict: FIXED"
+          "dooradjsnaphh force (switch off): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, left to the game's route failure, deltas would 1 cases 0; verdict: BROKEN",
+          "dooradjsnap force (switch on): npc -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: FIXED",
+          "dooradjsnaphh force (switch on): household -> Fridge RoutingSlot_0 by Door: plan FailedBecauseNoDestination, taken for grace, walk or snap, deltas would 0 cases 1; verdict: NOCASE"
         ]
       },
       "dooradjsnap result \\(switch off\\): would [\\d-]+=[1-9]": {
@@ -273517,36 +273483,31 @@
           "dooradjsnaphh result (switch on): would 26076=1, fixed 26073=1, errors 5934=3"
         ]
       },
-      "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)": {
+      "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)(?=.*\"reachusehh\":false)(?=.*\"reachuse2\":false)(?=.*\"reachuse2hh\":false)": {
         "match": [
-          "{\"applied\":\"x\",\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"zz\":1}"
+          "{\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"reachusehh\":false,\"reachuse2\":false,\"reachuse2hh\":false}"
         ],
         "noMatch": [
-          "{\"applied\":\"x\",\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":true,\"dooradjporthh\":true,\"dooradjslot\":true,\"dooradjslothh\":true,\"blockeduse\":true,\"blockedusehh\":true,\"reachuse\":true,\"zz\":1}"
+          "{\"dooradjsnap\":true,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"reachusehh\":false,\"reachuse2\":false,\"reachuse2hh\":false}",
+          "{\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"reachusehh\":false,\"reachuse2\":true,\"reachuse2hh\":false}"
         ]
       },
-      "^(?=.*\"dooradjsnap\":true)(?=.*\"dooradjsnaphh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)": {
+      "^(?=.*\"dooradjsnap\":true)(?=.*\"dooradjsnaphh\":true)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":false)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":false)(?=.*\"reachusehh\":false)(?=.*\"reachuse2\":false)(?=.*\"reachuse2hh\":false)": {
         "match": [
-          "{\"applied\":\"x\",\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"zz\":1}"
+          "{\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"reachusehh\":false,\"reachuse2\":false,\"reachuse2hh\":false}"
         ],
         "noMatch": [
-          "{\"applied\":\"x\",\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":true,\"dooradjporthh\":true,\"dooradjslot\":true,\"dooradjslothh\":true,\"blockeduse\":true,\"blockedusehh\":true,\"reachuse\":true,\"zz\":1}"
+          "{\"dooradjsnap\":false,\"dooradjsnaphh\":true,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"reachusehh\":false,\"reachuse2\":false,\"reachuse2hh\":false}",
+          "{\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":false,\"blockedusehh\":false,\"reachuse\":false,\"reachusehh\":false,\"reachuse2\":true,\"reachuse2hh\":false}"
         ]
       },
-      "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":true)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":true)": {
+      "^(?=.*\"dooradjsnap\":false)(?=.*\"dooradjsnaphh\":false)(?=.*\"dooradjport\":false)(?=.*\"dooradjporthh\":false)(?=.*\"dooradjslot\":false)(?=.*\"dooradjslothh\":false)(?=.*\"blockeduse\":true)(?=.*\"blockedusehh\":false)(?=.*\"reachuse\":true)(?=.*\"reachusehh\":false)(?=.*\"reachuse2\":true)(?=.*\"reachuse2hh\":false)": {
         "match": [
-          "{\"applied\":\"x\",\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":true,\"blockedusehh\":false,\"reachuse\":true,\"zz\":1}"
+          "{\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":true,\"blockedusehh\":false,\"reachuse\":true,\"reachusehh\":false,\"reachuse2\":true,\"reachuse2hh\":false}"
         ],
         "noMatch": [
-          "{\"applied\":\"x\",\"dooradjsnap\":true,\"dooradjsnaphh\":true,\"dooradjport\":true,\"dooradjporthh\":true,\"dooradjslot\":true,\"dooradjslothh\":true,\"blockeduse\":false,\"blockedusehh\":true,\"reachuse\":false,\"zz\":1}"
-        ]
-      },
-      "dooradjsnap force order: .*queued true": {
-        "match": [
-          "dooradjsnap force order: npc Gus Stark snack from Fridge 0x1A2B: queued true"
-        ],
-        "noMatch": [
-          "dooradjsnap force order: setup not made; queued false"
+          "{\"dooradjsnap\":true,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":true,\"blockedusehh\":false,\"reachuse\":true,\"reachusehh\":false,\"reachuse2\":true,\"reachuse2hh\":false}",
+          "{\"dooradjsnap\":false,\"dooradjsnaphh\":false,\"dooradjport\":false,\"dooradjporthh\":false,\"dooradjslot\":false,\"dooradjslothh\":false,\"blockeduse\":true,\"blockedusehh\":false,\"reachuse\":true,\"reachusehh\":false,\"reachuse2\":false,\"reachuse2hh\":false}"
         ]
       }
     }

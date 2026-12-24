@@ -103,4 +103,8 @@ kick is not exercised by the repro (needs a horse).
   the fix's retry passes, checks that again (setup gate), then runs an NPC and a household Sim with the switches off
   (`verdict: BROKEN`) and on (`verdict: FIXED`). Log lines `<sw> result (switch on|off): would, fixed, errors`; new
   counters 26070 (snap would, counted with the switch off) and 26071-26077 (household part of would / fixed).
-  Built from code, not yet run in game. The 12-05 `dooradj` run never made the case (6 of 9 objects placed).
+  Since 2026-12-24 each arm is one direct call (simulated): the household Sim and an NPC stand by the door only while the
+  command runs, and go back to where they were, so the active Sim may be at work. For `dooradjsnap` the failed plan is
+  handed to `BuBegin`, which shows only that the fix takes the case; the grace time, the walk through objects and the snap
+  are read in code, not forced.
+  No arm has run in game: all four stopped at the old set-up step in job r24-on201. The 12-05 `dooradj` run never made the case (6 of 9 objects placed).
