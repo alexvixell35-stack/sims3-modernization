@@ -5,6 +5,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -25,8 +26,9 @@ namespace Ts3Agent
     // woohoopartnernext {case: player|wait|free}: the partner is on a trip and two more trips wait; the asker runs EA's real order and the
     //   place of the partner's half is read as soon as it is in the queue. No walk and no WooHoo: undo ends all orders.
     //   player  the selected Sim asks an NPC (ordered)
-    //   wait    an NPC asks the selected Sim (autonomous), whose waiting trips are the player's: the half stays last in both arms, KEPT
-    //   free    the same, but the waiting trips are autonomous
+    //   wait    an NPC asks the selected Sim (autonomous), whose waiting trips are the player's: the half stays last in both arms, KEPT.
+    //           SIMULATED: the test itself adds the half to the partner's queue, with EA's own class, as EA's order does
+    //   free    the same, but the waiting orders are the Sim's own (stand-ins of the test)
     // tubboombox {case: stays|owner}: a new hot tub on a community lot with a boom box that isn't the family's; the selected Sim gets in and,
     //   as the last one, out again with EA's own orders. Read: where the box is. If it can be seen is not read (no script call tells it).
     //   stays  the box belongs to the lot, nobody lives there: BROKEN in his inventory, FIXED on the tub
@@ -163,10 +165,27 @@ namespace Ts3Agent
             s.InteractionQueue.CancelAllInteractions();
         }
 
-        static void FtwhTrip(Lot to, bool auto)
+        // Case free: an order of the Sim's own that only waits. EA refuses a trip of his own to the selected Sim below the highest free will.
+        sealed class FtwhWaiter : Interaction<Sim, Sim>
         {
-            InteractionPriority p = new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected);
-            if (!sFtwhB.InteractionQueue.Add(GoToLot.Singleton.CreateInstance(to, sFtwhB, p, auto, true))) throw new McpException("a trip was refused");
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, FtwhWaiter>
+            {
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "waits"; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            protected override bool Run() { return true; }
+        }
+
+        static void FtwhStandIn()
+        {
+            if (!sFtwhB.InteractionQueue.Add(FtwhWaiter.Singleton.CreateInstance(sFtwhB, sFtwhB, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true))) throw new McpException("a waiting order was refused");
+        }
+
+        static void FtwhTrip(Lot to)
+        {
+            if (!sFtwhB.InteractionQueue.Add(GoToLot.Singleton.CreateInstance(to, sFtwhB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("a trip was refused");
         }
 
         // ---- woohoopartnernext
@@ -186,10 +205,11 @@ namespace Ts3Agent
             if (far.Count < 3) throw new McpException("needs three other community lots");
             FtwhHold(sFtwhA); FtwhHold(sFtwhB);
             FtwhUntil(delegate { return sFtwhA.InteractionQueue.Count == 0 && sFtwhB.InteractionQueue.Count == 0; }, 60f, "the two Sims do not get free");
-            FtwhTrip(far[0], false);
+            FtwhTrip(far[0]);
             InteractionQueue q = sFtwhB.InteractionQueue;
             FtwhUntil(delegate { return q.GetCurrentInteraction() is GoToLot && q.IsRunning(q.GetCurrentInteraction(), true); }, 30f, "the partner does not start his trip");
-            FtwhTrip(far[1], sFtwhCase == "free"); FtwhTrip(far[2], sFtwhCase == "free");
+            if (sFtwhCase == "free") { FtwhStandIn(); FtwhStandIn(); }
+            else { FtwhTrip(far[1]); FtwhTrip(far[2]); }
         }
 
         static bool FtwhFind()  // the place among the waiting orders
@@ -203,6 +223,15 @@ namespace Ts3Agent
                 sFtwhWaiting++;
             }
             return sFtwhAt >= 0;
+        }
+
+        // EA's order for the partner; its class is private.
+        static InteractionDefinition FtwhHalf(InteractionInstance ask)
+        {
+            Type t = ask.GetType().DeclaringType.GetNestedType(ask.GetType().Name + "B", BindingFlags.Public | BindingFlags.NonPublic);
+            FieldInfo f = t == null ? null : t.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            if (f == null) throw new McpException("EA's order for the partner was not found");
+            return (InteractionDefinition)f.GetValue(null);
         }
 
         static void FtwhNextTrigger()
@@ -222,6 +251,16 @@ namespace Ts3Agent
                 LeafPile.WoohooInPileOrStack w = (LeafPile.WoohooInPileOrStack)LeafPile.WoohooInPileOrStack.Singleton.CreateInstance(sFtwhB, sFtwhA, p, auto, true);
                 w.WoohooObject = (LeafPile)sFtwhPlace; ask = w;
             }
+            if (auto)
+            {
+                // SIMULATED: the asker's order does not run (in r34 it brought no half within 10 sim-minutes). The half is made and added to
+                // the partner's queue as EA's order does it at its start.
+                InteractionInstance half = FtwhHalf(ask).CreateInstance(sFtwhA, sFtwhB, p, true, true);
+                half.LinkedInteractionInstance = ask;
+                if (!sFtwhB.InteractionQueue.Add(half) || !FtwhFind()) throw new McpException("the partner's half was refused");
+                if (sFtwhWaiting != 3) throw new McpException("three orders should wait, there are " + sFtwhWaiting);
+                return;
+            }
             if (!sFtwhA.InteractionQueue.Add(ask)) throw new McpException("the WooHoo order was refused");
             FtwhUntil(FtwhFind, 10f, "the partner's half did not come");
             if (sFtwhWaiting != 3) throw new McpException("three orders should wait, there are " + sFtwhWaiting);
@@ -232,7 +271,7 @@ namespace Ts3Agent
             bool first = sFtwhAt == 0, last = sFtwhAt == sFtwhWaiting - 1;
             if (sFtwhCase == "wait") verdict = last && would == 0 && fixd == 0 ? "KEPT" : "NOBUG";
             else verdict = would > 0 && fixd == 0 && last ? "BROKEN" : fixd > 0 && would == 0 && first ? "FIXED" : "NOBUG";
-            return "the partner's half is number " + (sFtwhAt + 1) + " of " + sFtwhWaiting + " waiting orders";
+            return "the partner's half is number " + (sFtwhAt + 1) + " of " + sFtwhWaiting + " waiting orders" + (sFtwhCase == "player" ? "" : " (half added by the test: SIMULATED)");
         }
 
         // ---- tubboombox

@@ -271008,7 +271008,7 @@
     "bug": "a WooHoo a Sim starts on his own with a Sim who only has actions of his own waiting: the partner's half goes to the end of that queue (docs/12306)",
     "fix": "ts3fixes TubWooHoo.cs: woohoopartnernext (default on, EA bug fix), docs/12306",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: an NPC asks the selected Sim, two autonomous trips wait. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: the asker's order does not run, the test adds the partner's half to his queue with EA's own class, as EA's order does at its start; the two waiting orders are stand-ins of the test (EA refuses the selected Sim autonomous trips). Forced repro: an NPC asks the selected Sim, two autonomous trips wait. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116597 up). on: 'verdict: FIXED' (fixed 116598 up). errors 116599 = 0.",
     "switches": [
       "woohoopartnernext"
@@ -271333,7 +271333,7 @@
     "bug": "control: a WooHoo a Sim starts on his own never gets ahead of the orders the player gave the partner (docs/12306)",
     "fix": "ts3fixes TubWooHoo.cs: woohoopartnernext (default on, EA bug fix), docs/12306",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: an NPC asks the selected Sim, two trips of the player wait. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: the asker's order does not run, the test adds the partner's half to his queue with EA's own class, as EA's order does at its start. Forced repro: an NPC asks the selected Sim, two trips of the player wait. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: KEPT'. on: 'verdict: KEPT'. errors 116599 = 0.",
     "switches": [
       "woohoopartnernext"

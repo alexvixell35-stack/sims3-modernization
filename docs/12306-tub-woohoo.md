@@ -30,7 +30,7 @@ reserved for the sauna switches and not used by these two. `kCounterSlots` is 11
 
 ## Test
 
-Repros `woohoopartnernext-force` (case player: BROKEN off, FIXED on), `-free` (an NPC asks the selected Sim on his own, the waiting trips are autonomous: BROKEN off, FIXED on), `-wait` (control: an NPC asks the selected Sim on his own, the selected Sim's waiting trips are the player's, the half stays last in both arms, KEPT off and on, would 0, fixed 0), and `tubboombox-force`, `-owner` (box of the lot stays on the tub / box of another family goes back to it). Queues `force-woohoopartnernext-1223`, `force-tubboombox-1223`.
+Repros `woohoopartnernext-force` (case player: BROKEN off, FIXED on), `-free` (an NPC asks the selected Sim on his own, the waiting trips are autonomous: BROKEN off, FIXED on), `-wait` (control: an NPC asks the selected Sim on his own, the selected Sim's waiting trips are the player's, the half stays last in both arms, KEPT off and on, would 0, fixed 0) (in `-free` and `-wait` the asker's order does not run: the test adds the partner's half to his queue with EA's own class, as EA's order does at its start; in `-free` the waiting orders are stand-ins of the test, because EA refuses the selected Sim autonomous trips: SIMULATED), and `tubboombox-force`, `-owner` (box of the lot stays on the tub / box of another family goes back to it). Queues `force-woohoopartnernext-1223`, `force-tubboombox-1223`.
 
 ## Limits
 
