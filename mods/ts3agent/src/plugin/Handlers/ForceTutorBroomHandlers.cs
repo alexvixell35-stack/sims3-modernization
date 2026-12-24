@@ -80,8 +80,45 @@ namespace Ts3Agent
         static readonly bool[] sFtubDid = new bool[2], sFtubNoted = new bool[2];
         static string sFtubSeen, sFtubWhy, sFtubLost = "", sFtubTutor = "";
 
+        // The pupil's present order and the tutor's order to tutor, as after EA's social.
+        static void FtubGive(int k)
+        {
+            Sim tutor = sFtubSims[k * 2], pupil = sFtubSims[k * 2 + 1];
+            if (tutor.HasBeenDestroyed || pupil.HasBeenDestroyed) throw new McpException("a test Sim has left the town (setup failure)");
+            tutor.InteractionQueue.CancelAllInteractions();
+            if ((tutor.Position - pupil.Position).Length() > 10f) FtubNear(tutor, pupil);  // our number
+            if (k == 0 || sFtubBusy == null || !pupil.InteractionQueue.HasInteraction(sFtubBusy))
+            {
+                InteractionInstance w = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(tutor, pupil, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (!pupil.InteractionQueue.Add(w)) throw new McpException("the pupil does not take the waiting order (setup failure)");
+                if (k == 1) sFtubBusy = w;
+            }
+            if (sFtubT[k] != null) sFtubMade.Add(sFtubT[k]);
+            sFtubT[k] = null;
+            TutorObject.OnTutorSim(tutor, pupil, null, null, null);
+            foreach (InteractionInstance i in tutor.InteractionQueue.InteractionList) if (i != null && i.Target is TutorObject) sFtubT[k] = (TutorObject)i.Target;
+            if (sFtubT[k] == null) throw new McpException("the tutor does not take the order (setup failure)");
+        }
+
+        // An order that is gone before the tutor waits (the setup's reset of a Sim can come late and empties his queue) is given again, three times at most.
+        static void FtubAgain(int[] given, DateAndTime[] when)
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                if (sFtubDid[k] || given[k] >= 3 || SimClock.ElapsedTime(TimeUnit.Minutes, when[k]) < 2f) continue;
+                bool there = false;
+                foreach (InteractionInstance i in sFtubSims[k * 2].InteractionQueue.InteractionList) if (i != null && i.Target == sFtubT[k]) there = true;
+                if (there && (k == 0 || sFtubSims[3].InteractionQueue.HasInteraction(sFtubBusy))) continue;
+                given[k]++; when[k] = SimClock.CurrentTime();
+                sFtubLost = sFtubTutor = "";
+                try { FtubGive(k); } catch (McpException e) { sFtubTutor = "pair " + (k + 1) + " again: " + e.Message + "; "; }
+            }
+        }
+
         static void FtubPairs()
         {
+            int[] given = new int[2];
+            DateAndTime[] when = { SimClock.CurrentTime(), SimClock.CurrentTime() };
             Sim tutor = sFtubSims[0];
             DateAndTime start = SimClock.CurrentTime();
             DateAndTime[] at = new DateAndTime[2];
@@ -90,6 +127,9 @@ namespace Ts3Agent
             while (sFtubSet && sFtubSims[0] == tutor && !(sFtubNoted[0] && sFtubNoted[1]) && SimClock.ElapsedTime(TimeUnit.Hours, start) < 4f)  // our number
             {
                 Sim pupil = sFtubSims[3];
+                int had = given[1];
+                FtubAgain(given, when);
+                if (given[1] != had) busy = false;
                 if (!sFtubDid[1] && sFtubTutor == "" && busy && !FtubTutors(1))
                     sFtubTutor = "second tutor's order ended after " + SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min, exit reason " + sFtubSims[2].ExitReason + ", " + (sFtubSims[2].Position - pupil.Position).Length() + " m from his pupil; ";
                 busy |= pupil.CurrentInteraction == sFtubBusy;
@@ -224,19 +264,7 @@ namespace Ts3Agent
         {
             if (part == 0)
             {
-                for (int k = 0; k < 2; k++)
-                {
-                    Sim tutor = sFtubSims[k * 2];
-                    if (tutor.HasBeenDestroyed || sFtubSims[k * 2 + 1].HasBeenDestroyed) throw new McpException("a test Sim has left the town (setup failure)");
-                    tutor.InteractionQueue.CancelAllInteractions();
-                    if ((tutor.Position - sFtubSims[k * 2 + 1].Position).Length() > 10f) FtubNear(tutor, sFtubSims[k * 2 + 1]);  // our number
-                    InteractionInstance w = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(sFtubSims[k * 2], sFtubSims[k * 2 + 1], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    if (!sFtubSims[k * 2 + 1].InteractionQueue.Add(w)) throw new McpException("the pupil does not take the waiting order (setup failure)");
-                    sFtubBusy = w;
-                    TutorObject.OnTutorSim(tutor, sFtubSims[k * 2 + 1], null, null, null);
-                    foreach (InteractionInstance i in tutor.InteractionQueue.InteractionList) if (i != null && i.Target is TutorObject) sFtubT[k] = (TutorObject)i.Target;
-                    if (sFtubT[k] == null) throw new McpException("the tutor does not take the order (setup failure)");
-                }
+                for (int k = 0; k < 2; k++) FtubGive(k);
                 Simulator.AddObject(new OneShotFunctionTask(delegate { FtubPairs(); }));
                 return;
             }
