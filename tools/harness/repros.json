@@ -271287,7 +271287,7 @@
     "bug": "a WooHoo in the shower that is cancelled while the other Sims are sent out is skipped, but EA still marks both Sims as having had their first WooHoo (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoofail (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: the cancel is the click on the queue on screen. The first WooHoo marks are put back by the undo. The test places its own shower on the home lot and holds its Sims still. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro: the cancel is the click on the queue on screen. The first WooHoo marks are put back by the undo. The test places its own shower on the home lot and holds its Sims still. The other Sims in the open on the lot are put outside it (EA's privacy step ends a shower while they stay), and the showering Sim is put right at the shower's door. Rebuilt 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116545 up, both marked). on: 'verdict: FIXED' (fixed 116546 up, marks back). errors 116547 = 0.",
     "switches": [
       "showerwoohoofail"
@@ -271586,10 +271586,10 @@
   },
   {
     "id": "showerwoohoowait-force",
-    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case cancel: the player cancels the WooHoo order behind the three trips) (docs/12304)",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case cancel: the player cancels the showering Sim's own shower while the WooHoo order waits behind three other orders) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case cancel. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case cancel. The test places its own shower on the home lot and holds its Sims still. The other Sims in the open on the lot are put outside it (EA's privacy step ends a shower while they stay), and the showering Sim is put right at the shower's door. The three orders in front are stand-ins; the WooHoo order, the shower and the click on the queue are real. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Rebuilt 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -271658,7 +271658,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "off arm: case cancel: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "off arm: case cancel: the selected Sim gets into the shower"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -271681,7 +271681,7 @@
           "everyS": 2,
           "maxS": 240
         },
-        "note": "off arm: case cancel: the player cancels the WooHoo order behind the three trips"
+        "note": "off arm: case cancel: the player cancels the showering Sim's own shower, the WooHoo order waits behind three stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -271744,7 +271744,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "on arm: case cancel: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "on arm: case cancel: the selected Sim gets into the shower"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -271767,7 +271767,7 @@
           "everyS": 2,
           "maxS": 240
         },
-        "note": "on arm: case cancel: the player cancels the WooHoo order behind the three trips"
+        "note": "on arm: case cancel: the player cancels the showering Sim's own shower, the WooHoo order waits behind three stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -271897,10 +271897,10 @@
   },
   {
     "id": "showerwoohoowait-force-end",
-    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case end: the order ends by itself behind the three trips) (docs/12304)",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case end: its own shower time is up while the order waits behind two other orders) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case end. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case end. The test places its own shower on the home lot and holds its Sims still. SIMULATED: nobody walks or showers. EA's own shower step (TakeShower.DuringShower) is called directly for a shower whose own time is up, with EA's real WooHoo orders in the queues behind two stand-in orders each. Control in both arms: with an order next in line the same call must still hold the Sim. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Rebuilt 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -271969,7 +271969,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "off arm: case end: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "off arm: case end: EA's shower step will be called directly for the selected Sim (SIMULATED)"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -271992,7 +271992,7 @@
           "everyS": 2,
           "maxS": 420
         },
-        "note": "off arm: case end: the order ends by itself behind the three trips"
+        "note": "off arm: case end: B's shower time is up, the order waits behind two stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272055,7 +272055,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "on arm: case end: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "on arm: case end: EA's shower step will be called directly for the selected Sim (SIMULATED)"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272078,7 +272078,7 @@
           "everyS": 2,
           "maxS": 420
         },
-        "note": "on arm: case end: the order ends by itself behind the three trips"
+        "note": "on arm: case end: B's shower time is up, the order waits behind two stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272211,7 +272211,7 @@
     "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case slot: no trips; the cancel comes at the shower) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case slot. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case slot. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. NOT QUEUED (2026-12-24): not a forced case. Nothing is held for long here: the Sim waits only until the other's order at the door ends, and whether the act still begins is EA's own course and can't be forced.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -272280,7 +272280,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "off arm: case slot: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "off arm: case slot: the selected Sim gets into the shower"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272366,7 +272366,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "on arm: case slot: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "on arm: case slot: the selected Sim gets into the shower"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272519,10 +272519,10 @@
   },
   {
     "id": "showerwoohoowait-force-two",
-    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case two: a second order of the same kind is queued behind) (docs/12304)",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case two: its own shower time is up while two WooHoo orders wait behind two other orders) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case two. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case two. The test places its own shower on the home lot and holds its Sims still. SIMULATED: nobody walks or showers. EA's own shower step (TakeShower.DuringShower) is called directly for a shower whose own time is up, with EA's real WooHoo orders in the queues behind two stand-in orders each. Control in both arms: with an order next in line the same call must still hold the Sim. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Rebuilt 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -272591,7 +272591,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "off arm: case two: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "off arm: case two: EA's shower step will be called directly for the selected Sim (SIMULATED)"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272614,7 +272614,7 @@
           "everyS": 2,
           "maxS": 240
         },
-        "note": "off arm: case two: a second order of the same kind is queued behind"
+        "note": "off arm: case two: B's shower time is up, two orders wait behind two stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272677,7 +272677,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "on arm: case two: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "on arm: case two: EA's shower step will be called directly for the selected Sim (SIMULATED)"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272700,7 +272700,7 @@
           "everyS": 2,
           "maxS": 240
         },
-        "note": "on arm: case two: a second order of the same kind is queued behind"
+        "note": "on arm: case two: B's shower time is up, two orders wait behind two stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272830,10 +272830,10 @@
   },
   {
     "id": "showerwoohoowait-force-third",
-    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case third: a third Sim gives an order) (docs/12304)",
+    "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case third: its own shower time is up while the orders of two Sims wait, each behind two other orders) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case third. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case third. The test places its own shower on the home lot and holds its Sims still. SIMULATED: nobody walks or showers. EA's own shower step (TakeShower.DuringShower) is called directly for a shower whose own time is up, with EA's real WooHoo orders in the queues behind two stand-in orders each. Control in both arms: with an order next in line the same call must still hold the Sim. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Rebuilt 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -272902,7 +272902,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "off arm: case third: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "off arm: case third: EA's shower step will be called directly for the selected Sim (SIMULATED)"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272925,7 +272925,7 @@
           "everyS": 2,
           "maxS": 240
         },
-        "note": "off arm: case third: a third Sim gives an order"
+        "note": "off arm: case third: B's shower time is up, the orders of two Sims wait behind stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -272988,7 +272988,7 @@
           "everyS": 2,
           "maxS": 180
         },
-        "note": "on arm: case third: another Sim gets the real WooHoo order with the showering selected Sim"
+        "note": "on arm: case third: EA's shower step will be called directly for the selected Sim (SIMULATED)"
       },
       {
         "cmd": "showerwoohoowait_force",
@@ -273011,7 +273011,7 @@
           "everyS": 2,
           "maxS": 240
         },
-        "note": "on arm: case third: a third Sim gives an order"
+        "note": "on arm: case third: B's shower time is up, the orders of two Sims wait behind stand-in orders"
       },
       {
         "cmd": "showerwoohoowait_force",

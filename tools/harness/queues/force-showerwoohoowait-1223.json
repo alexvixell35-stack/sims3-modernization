@@ -1,11 +1,11 @@
 {
-  "note": "Forced repros showerwoohoowait-force, -end, -slot, -two, -third (2026-12-23): off = BROKEN, on = FIXED. Built from code, not yet run in game.",
+  "note": "Forced repros showerwoohoowait-force, -end, -two, -third (rebuilt 2026-12-24): off = BROKEN, on = FIXED. end, two, third are SIMULATED (EA's shower step called directly, nobody walks). Case slot is not queued: whether the act begins there is EA's own course and can't be forced. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-showerwoohoowait-cancel",
-      "note": "[est 20 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case cancel (the player cancels the order behind the trips): the Sim showering for another Sim's WooHoo order leaves when the order is cancelled or ends. Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 20 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case cancel (the player cancels the showering Sim's own shower while the WooHoo order waits behind three stand-in orders): the showering Sim is let go. Rebuilt 2026-12-24 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -79,7 +79,7 @@
     },
     {
       "id": "force-showerwoohoowait-end",
-      "note": "[est 30 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case end (the order ends by itself): the Sim showering for another Sim's WooHoo order leaves when the order is cancelled or ends. Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 10 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case end (SIMULATED by a direct call: the shower time is up, the order waits behind two stand-in orders): the showering Sim is let go. Rebuilt 2026-12-24 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -152,82 +152,8 @@
       }
     },
     {
-      "id": "force-showerwoohoowait-slot",
-      "note": "[est 20 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case slot (no trips, the cancel comes at the shower): the Sim showering for another Sim's WooHoo order leaves when the order is cancelled or ends. Built 2026-12-23 from code, not yet run in game.",
-      "asi": "tested",
-      "noiseCheck": false,
-      "gameArgs": [
-        "-disablestoryprogression"
-      ],
-      "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
-      "run": {
-        "repro": "showerwoohoowait-force-slot"
-      },
-      "timeoutMin": 60,
-      "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kShowerWoohooWait(, |$)": 1,
-        "^ts3fixes: showerwoohoowait result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": 1
-      },
-      "logForbid": {
-        "^ts3fixes: showerwoohoowait result .*errors \\d+=[1-9]": 0,
-        "^FAIL\\b": 0
-      },
-      "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kShowerWoohooWait(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kShowerWoohooWait, kZzz",
-            "ts3fixes: settings on: kShowerWoohooWait"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kShowerWoohooWaitX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
-        "^ts3fixes: showerwoohoowait result \\(switch off\\): would \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: showerwoohoowait result (switch off): would 1=1, fixed 2=0, errors 3=0"
-          ],
-          "noMatch": [
-            "ts3fixes: showerwoohoowait result (switch off): would 1=0, fixed 2=0, errors 3=0",
-            "ts3fixes: showerwoohoowait result (switch on): would 1=1, fixed 2=1, errors 3=0",
-            "showerwoohoowait result (switch off): would 1=1, fixed 2=0, errors 3=0"
-          ]
-        },
-        "^ts3fixes: showerwoohoowait result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
-          "match": [
-            "ts3fixes: showerwoohoowait result (switch on): would 1=0, fixed 2=1, errors 3=0"
-          ],
-          "noMatch": [
-            "ts3fixes: showerwoohoowait result (switch on): would 1=0, fixed 2=0, errors 3=2",
-            "ts3fixes: showerwoohoowait result (switch off): would 1=1, fixed 2=0, errors 3=0",
-            "showerwoohoowait result (switch on): would 1=0, fixed 2=1, errors 3=0"
-          ]
-        },
-        "^ts3fixes: showerwoohoowait result .*errors \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: showerwoohoowait result (switch on): would 1=0, fixed 2=1, errors 3=2"
-          ],
-          "noMatch": [
-            "ts3fixes: showerwoohoowait result (switch on): would 1=0, fixed 2=1, errors 3=0",
-            "ts3fixes: showerwoohoowait result (switch off): would 1=1, fixed 2=0, errors 3=0"
-          ]
-        },
-        "^FAIL\\b": {
-          "match": [
-            "FAIL uaf check: ring (err 8)"
-          ],
-          "noMatch": [
-            "FAILED to open x",
-            "SKIP uaf check: x"
-          ]
-        }
-      }
-    },
-    {
       "id": "force-showerwoohoowait-two",
-      "note": "[est 20 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case two (a second order is queued behind): the Sim showering for another Sim's WooHoo order leaves when the order is cancelled or ends. Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 10 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case two (SIMULATED by a direct call: two orders wait behind two stand-in orders): the showering Sim is let go. Rebuilt 2026-12-24 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -301,7 +227,7 @@
     },
     {
       "id": "force-showerwoohoowait-third",
-      "note": "[est 20 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case third (a third Sim gives an order): the Sim showering for another Sim's WooHoo order leaves when the order is cancelled or ends. Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 10 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case third (SIMULATED by a direct call: the orders of two Sims wait behind stand-in orders): the showering Sim is let go. Rebuilt 2026-12-24 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
