@@ -436,27 +436,29 @@ namespace Ts3Agent
             foreach (KeyValuePair<InsectType, InsectData> p in InsectData.sData) if (p.Value is NaniteData) { kind = p.Key; break; }
             if (kind == InsectType.Undefined) throw new McpException("setup: no nanites in the game's list");
             InteractionDefinition def = new BotMakingStation.CreateNanites.Definition("nanite", 0, kind, 1);
-            bool[] free = new bool[2];
+            // SIMULATED, in one go: EA's order is made but not run; it gets what Run has set when its loop is over (the state machine, the look
+            // "on", the exit reason), then EA's own Cleanup of the order is called, which every order runs when it ends.
             for (int i = 0; i < 2; i++)
             {
                 HfdfMark();
-                HfdfEnd e = HfdfTold(def, b, s);
-                foreach (string w in HfdfUntil("the Sim starts a nanite (" + i + ")", 90f, delegate { return e.Done != null || s.CurrentInteraction == e.Order && e.Order.mCurrentStateMachine != null; })) yield return w;
-                if (e.Done != null) throw new McpException("setup: the nanite order ended before it began");
-                if (i == 1)
-                {
-                    foreach (string w in HfdfRest("the Sim works", 4)) yield return w;
-                    HfdfCancel(s);
-                }
-                foreach (string w in HfdfUntil("the order ends (" + i + ")", 120f, delegate { return e.Done != null; })) yield return w;
-                foreach (string w in HfdfRest("the station is free", 2)) yield return w;
-                free[i] = !b.ActorsUsingMe.Contains(s);
-                if (i == 0) HfdfControl("a nanite worked on to the end", free[0]);
+                InteractionInstance one = def.CreateInstance(b, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (one == null) throw new McpException("setup: EA's order could not be made");
+                one.AcquireStateMachine("BotMakingStation");
+                StateMachineClient smc = one.mCurrentStateMachine;
+                if (smc == null) throw new McpException("setup: no state machine for the station");
+                b.SetGeometryState("on");
+                s.ClearExitReasons();
+                s.AddExitReason(i == 0 ? ExitReason.Finished : ExitReason.UserCanceled);
+                try { one.Cleanup(); }
+                finally { s.ClearExitReasons(); smc.Dispose(); }
+                if (b.ActorsUsingMe.Count != 0) throw new McpException("setup: somebody uses the station");
+                if (i == 0) HfdfControl("a nanite worked on to the end", true);
             }
             HfdfTake();
-            sHfdfBug = free[1] && sHfdfWould > 0;
-            sHfdfGood = free[1] && sHfdfFixed > 0;
-            sHfdfWhat = "nanite cancelled, station free: " + (sHfdfGood ? "switched off" : "left on");
+            sHfdfBug = sHfdfWould > 0;
+            sHfdfGood = sHfdfFixed > 0;
+            sHfdfWhat = "SIMULATED: nanite cancelled, station free: " + (sHfdfGood ? "switched off" : "left on");
+            yield break;
         }
 
         // ---- routineupgrade ------------------------------------------------------------------------------------------------

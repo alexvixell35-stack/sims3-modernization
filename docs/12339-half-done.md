@@ -44,6 +44,6 @@ does not cover this. The order can also give a puddle shock twice (once itself, 
 
 ## Repros
 `karaokeupgrade-force` (Late Night), `paintingstuck-force`, `botstationoff-force` (Into the Future), `routineupgrade-force`.
-- `botstationoff`: the game has no way to read an object's look; the verdict rests on the counters. The trait chip opens a window and is not tested.
+- `botstationoff`: the game has no way to read an object's look; the verdict rests on the counters. SIMULATED: EA's nanite order is not run, it gets the state machine and the exit reason, and EA's own `Cleanup` is called. The trait chip opens a window and is not tested.
 - `routineupgrade`: the test repeats the calls of EA's order without walk and animations, on a toy's body, because the item is Store content.
 Not covered: a real save and load, a real chip or Brushmaster (the test moves the number of pictures needed), a real routine machine.

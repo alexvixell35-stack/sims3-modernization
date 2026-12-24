@@ -130,7 +130,7 @@
     },
     {
       "id": "force-botstationoff",
-      "note": "[est 8 min] botstationoff off then on (runtime switch, default on): a nanite worked on to the end (control), then a cancelled one; off = BROKEN (would 117597), on = FIXED (117598).",
+      "note": "[est 8 min] botstationoff off then on (runtime switch, default on): SIMULATED, EA's Cleanup of a nanite order that is finished (control), then of a cancelled one; off = BROKEN (would 117597), on = FIXED (117598).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

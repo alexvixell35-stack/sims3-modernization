@@ -271165,7 +271165,7 @@
     "bug": "the bot making station stays switched on after a cancelled nanite (docs/12339)",
     "fix": "ts3fixes HalfDone.cs: botstationoff (default on, EA bug fix), docs/12339",
     "save": "Baseline-BP-Spring",
-    "note": "The test: a nanite worked on to the end (control), then a cancelled one. Needs Into the Future. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: EA's nanite order is made but not run; it gets the state machine, the look 'on' and the exit reason (finished = control, then cancelled), and EA's own Cleanup of the order is called. Needs Into the Future. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117597 up). on: 'verdict: FIXED' (117598 up).",
     "switches": [
       "botstationoff"
@@ -271230,7 +271230,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "off arm: a nanite worked on to the end (control), then a cancelled one"
+        "note": "off arm: EA's Cleanup of a nanite order that is finished (control), then of a cancelled one"
       },
       {
         "cmd": "botstationoff_force",
@@ -271291,7 +271291,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "on arm: a nanite worked on to the end (control), then a cancelled one"
+        "note": "on arm: EA's Cleanup of a nanite order that is finished (control), then of a cancelled one"
       },
       {
         "cmd": "botstationoff_force",
@@ -271357,20 +271357,20 @@
       },
       "botstationoff force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"botstationoff force (switch off): nanite cancelled, station free: left on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"botstationoff force (switch off): SIMULATED: nanite cancelled, station free: left on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"botstationoff force (switch off): nanite cancelled, station free: left on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"botstationoff force (switch on): nanite cancelled, station free: switched off; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"botstationoff force (switch off): SIMULATED: nanite cancelled, station free: left on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botstationoff force (switch on): SIMULATED: nanite cancelled, station free: switched off; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "botstationoff force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"botstationoff force (switch on): nanite cancelled, station free: switched off; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"botstationoff force (switch on): SIMULATED: nanite cancelled, station free: switched off; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"botstationoff force (switch on): nanite cancelled, station free: left on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"botstationoff force (switch off): nanite cancelled, station free: left on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"botstationoff force (switch on): SIMULATED: nanite cancelled, station free: left on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"botstationoff force (switch off): SIMULATED: nanite cancelled, station free: left on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "botstationoff result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
