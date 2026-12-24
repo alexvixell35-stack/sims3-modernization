@@ -80,13 +80,9 @@ namespace Ts3Agent
             sFfedTwo = FfedMake(CASAgeGenderFlags.Child, home);
         }
 
+        // A teen on a lot; none in the town: one is made at an NPC home.
         static void FfedTeen()
         {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s.IsHuman && !s.IsSelectable && s.SimDescription.Teen && s.School != null && s.School.IsAtWork && s.SimInRabbitHolePosture && !s.SimDescription.IsVampire && !s.SimDescription.IsFrankenstein && !s.SimDescription.IsPregnant
-                    && (s.Occupation == null || !s.Occupation.IsAtWork) && s.CanBeKilled() && !(s.CurrentInteraction is Sims3.Gameplay.Interfaces.IPreventsDeath))
-                { sFfedOne = s; return; }
-            // nobody is in school now: a teen on a lot, for whom the trigger sets the state of a lesson
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FfedPupil(s)) { sFfedOne = s; return; }
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.Household != null && !s.Household.IsSpecialHousehold && s.Household.AllSimDescriptions.Count < 7 && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.LotCurrent == s.LotHome)
@@ -96,8 +92,9 @@ namespace Ts3Agent
 
         static bool FfedPupil(Sim s)
         {
-            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.Teen && s.School != null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.SimDescription.IsVampire && !s.SimDescription.IsFrankenstein
-                && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && (s.Occupation == null || !s.Occupation.IsAtWork) && s.CanBeKilled() && !(s.CurrentInteraction is Sims3.Gameplay.Interfaces.IPreventsDeath);
+            return s != null && !s.HasBeenDestroyed && s.IsHuman && !s.IsSelectable && s.SimDescription.Teen && s.CareerManager != null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.LotCurrent.IsDivingLot
+                && !s.SimDescription.IsVampire && !s.SimDescription.IsFrankenstein && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsNeverSelectable && s.Household != null && !s.Household.IsSpecialHousehold
+                && s.Service == null && (s.Occupation == null || !s.Occupation.IsAtWork) && !(s.CurrentInteraction is Sims3.Gameplay.Interfaces.IPreventsDeath);
         }
 
         static void FfedKeep(Sim s)
@@ -171,28 +168,42 @@ namespace Ts3Agent
             }
         }
 
-        // EA's own MotiveDistress for a teen who is in school; a death order is taken out of the queue at once.
+        // SIMULATED: EA's own MotiveDistress for a teen with the marks of a lesson, all set for the length of this call (nothing yields):
+        // inside a building, a school of his own that is on, and his family counts as played (EA lets an NPC die only beside a played Sim).
+        // A death order is taken out of the queue at once.
         static void FfedStarve()
         {
+            if (!FfedPupil(sFfedOne)) FfedTeen();
             Sim s = sFfedOne;
-            if (!FfedPupil(s)) throw new McpException("the teen has no school or left the lot (setup failure, no verdict)");
-            bool real = s.SimInRabbitHolePosture && s.School.IsAtWork;
-            FieldInfo pose = typeof(Sim).GetField("mPosture", kFfedAll), work = typeof(Sims3.Gameplay.Careers.Career).GetField("mIsAtWork", kFfedAll);
-            object wasPose = pose.GetValue(s), wasWork = work.GetValue(s.School);
+            if (!FfedPupil(s)) throw new McpException("the made teen is not on a lot yet (setup failure, no verdict)");
             RabbitHole hole = null;
-            if (!real) foreach (RabbitHole h in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) { hole = h; break; }
-            if (!real && hole == null) throw new McpException("no building for the lesson in this town (setup failure, no verdict)");
+            foreach (RabbitHole h in Sims3.Gameplay.Queries.GetObjects<RabbitHole>()) { hole = h; break; }
+            if (hole == null) throw new McpException("no building for the lesson in this town (setup failure, no verdict)");
+            FieldInfo pose = typeof(Sim).GetField("mPosture", kFfedAll), school = typeof(Sims3.Gameplay.Careers.CareerManager).GetField("mSchool", kFfedAll),
+                work = typeof(Sims3.Gameplay.Careers.Occupation).GetField("mIsAtWork", kFfedAll), sel = typeof(PlumbBob).GetField("mSelectedActor", kFfedAll);
+            object wasPose = pose.GetValue(s), wasSchool = school.GetValue(s.CareerManager), wasSel = sel.GetValue(PlumbBob.Singleton);
+            Sims3.Gameplay.Careers.SchoolHigh lessons = new Sims3.Gameplay.Careers.SchoolHigh();
+            lessons.OwnerDescription = s.SimDescription;
+            work.SetValue(lessons, true);
             try
             {
-                // only these two marks, for the length of this call (nothing yields): inside a building, and at school
-                if (!real) { pose.SetValue(s, new Sims3.Gameplay.ActorSystems.InRabbitHolePosture(s, hole)); work.SetValue(s.School, true); }
+                pose.SetValue(s, new Sims3.Gameplay.ActorSystems.InRabbitHolePosture(s, hole));
+                school.SetValue(s.CareerManager, lessons);
+                sel.SetValue(PlumbBob.Singleton, s);
+                if (!s.SimInRabbitHolePosture || s.School != lessons || !lessons.IsAtWork) throw new McpException("the marks of a lesson are not taken (setup failure, no verdict)");
+                if (!s.CanBeKilled()) throw new McpException("EA lets this teen not die at all (setup failure, no verdict)");
                 s.Motives.GetMotive(CommodityKind.Hunger).MotiveDistress(s, CommodityKind.Hunger);
                 IList queue = (IList)typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", kFfedAll).GetValue(s.InteractionQueue);
                 for (int k = queue.Count - 1; k >= 0; k--) if (queue[k] is Urnstone.KillSim) { queue.RemoveAt(k); sFfedBad = true; }
                 if (sFfedBad) s.RemoveExitReason(ExitReason.HigherPriorityNext);
             }
-            finally { if (!real) { pose.SetValue(s, wasPose); work.SetValue(s.School, wasWork); } }
-            sFfedLine = "a teen in school" + (real ? "" : " (marks set)") + " at the end of his hunger: death ordered " + sFfedBad;
+            finally
+            {
+                sel.SetValue(PlumbBob.Singleton, wasSel);
+                school.SetValue(s.CareerManager, wasSchool);
+                pose.SetValue(s, wasPose);
+            }
+            sFfedLine = "a teen in school (marks set) at the end of his hunger: death ordered " + sFfedBad;
         }
 
         // A visit that is only a list: one dependent on it, fed while the worker was on his way. EA's taking is not started.

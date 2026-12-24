@@ -344,5 +344,5 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 socialwarnwho_force,ForceFeedingCareHandlers,Live,none: one NPC child or pet is warned about and fed; a second one gets hungry; then the check runs (docs/12256 repro),stress,,handler,none
-teenschoolstarve_force,ForceFeedingCareHandlers,Live,none: the game's own hunger failure is called for an NPC teen who is in school (docs/12256 repro),stress,,handler,none
+teenschoolstarve_force,ForceFeedingCareHandlers,Live,none: the game's own hunger failure is called for an NPC teen with the marks of a lesson (docs/12256 repro),stress,,handler,none
 socialsecondlook_force,ForceFeedingCareHandlers,Live,none: a visit made for the test has a fed child on its list and looks again (docs/12256 repro),stress,,handler,none

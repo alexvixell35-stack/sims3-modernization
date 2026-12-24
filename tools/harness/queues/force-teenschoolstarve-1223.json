@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro teenschoolstarve-force (2026-12-23): teenschoolstarve off then on (runtime switch, default on): the game's own hunger failure is called for an NPC teen who is in school; off = BROKEN (would 115373), on = FIXED (fixed 115374). Built from code, not yet run in game.",
+  "note": "Forced repro teenschoolstarve-force (2026-12-23): teenschoolstarve off then on (runtime switch, default on): the game's own hunger failure is called for an NPC teen with the marks of a lesson; off = BROKEN (would 115373), on = FIXED (fixed 115374). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-teenschoolstarve",
-      "note": "[est 12 min] teenschoolstarve off then on (runtime switch, default on): the game's own hunger failure is called for an NPC teen who is in school; off = BROKEN (would 115373), on = FIXED (fixed 115374). School day only.",
+      "note": "[est 12 min] teenschoolstarve off then on (runtime switch, default on): the game's own hunger failure is called for an NPC teen with the marks of a lesson; off = BROKEN (would 115373), on = FIXED (fixed 115374). SIMULATED, any day.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

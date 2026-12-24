@@ -35,6 +35,8 @@ repros `ForceFeedingCareHandlers.cs`. No tuning value changes, no numbers of our
   is complete. So, from the code, the teen can also die at the school door in the afternoon, after EA has filled his hunger at noon. Not seen in game.
 - Fix: the same rule for `Sim.School` while he is inside. Everything EA tests before that line (pregnant, simbot, on the road) stays EA's.
   After lessons nothing protects him, as after work.
+- EA lets an NPC die only while a played Sim is on the same lot (`Sim.CanBeKilled`). So this is about teens of the played household, and other
+  teens only while a played Sim is on the school's lot.
 - University classes were not looked at: a degree is an `Occupation`, so EA's own line applies to it.
 
 ## socialsecondlook (off)
@@ -68,9 +70,10 @@ repros `ForceFeedingCareHandlers.cs`. No tuning value changes, no numbers of our
 
 `socialwarnwho-force`, `teenschoolstarve-force`, `socialsecondlook-force`; queues `force-<switch>-1223`. Nobody is taken away and nobody
 dies: the service call and the death order are taken back in the same tick, and `socialsecondlook-force` runs only the second look, on a
-visit made for the test. So the way from the door to "he scolds and leaves" is not covered by a repro. `teenschoolstarve-force` needs a
-school day.
+visit made for the test. So the way from the door to "he scolds and leaves" is not covered by a repro.
 
-First game run (2026-12-23): no verdict, the town had no fitting Sims. Now missing children are made for the test and taken away again. When no teen
-is in school, a teen elsewhere gets the two marks EA's rule reads (inside a building, at school) for the length of one call; the result line
-then says "marks set". That proves the rule, not a whole school day.
+`teenschoolstarve-force` is SIMULATED: a teen gets the marks EA's rule reads (inside a building, a school that is on, a played family) for one call of
+EA's `MotiveDistress`. That proves the rule, not a whole school day.
+
+Game runs: 2026-12-23 and 2026-12-24 gave no verdict for it. The test asked `CanBeKilled` of an NPC teen, and EA says no without a played Sim on the lot.
+Missing children for the other two are made for the test and taken away again.
