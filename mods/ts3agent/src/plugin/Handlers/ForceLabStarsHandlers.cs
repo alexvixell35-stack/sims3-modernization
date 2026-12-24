@@ -40,6 +40,7 @@ namespace Ts3Agent
         static bool sFlbSet, sFlbBug;
         static string sFlbWhat, sFlbError;
         static Sim sFlbSim, sFlbGhost;
+        static Vector3 sFlbGhostFrom;
         static ChemistryLab sFlbLab;
         static Telescope sFlbScope;
         static InteractionInstance sFlbOrder;
@@ -180,7 +181,7 @@ namespace Ts3Agent
             if (part == 2)
             {
                 sFlbGhost = FlbPick(sFlbSim);
-                sFlbGhost.SetPosition(sFlbSim.Position + new Vector3(2f, 0f, 2f));
+                sFlbGhostFrom = sFlbGhost.Position;
                 sFlbGhost.SimDescription.IsGhost = true;
                 FlbTune("kChanceOfSeeingGhostIfTheyExist", 101);
                 FlbTune("kNightTimeStart", -1);
@@ -278,6 +279,12 @@ namespace Ts3Agent
                 DateAndTime from = SimClock.CurrentTime();
                 if (ghost)
                 {
+                    // Set down beside the telescope only now: both are free to walk after the setup, and EA looks no farther than its search radius.
+                    sFlbGhost.SetPosition(sFlbScope.Position + new Vector3(2f, 0f, 2f));
+                    List<Sim> near = new List<Sim>(Sims3.Gameplay.Queries.GetObjects<Sim>(sFlbScope.Position, Convert.ToSingle(FlbGet(null, t, "kSearchForSimsRadius"))));
+                    near.Remove(sFlbSim);
+                    near.RemoveAll(Telescope.IsSimNotAGhost);
+                    if (near.Count == 0) throw new InvalidOperationException("no ghost within EA's search radius of the telescope");
                     sFlbScope.RunThoughtAlarmCallback();
                     float took = SimClock.ElapsedTime(TimeUnit.Minutes, from);
                     sFlbBug = sFlbSim.ThoughtBalloonManager.CurrentBalloon == null && took < 0.5f;
@@ -377,7 +384,7 @@ namespace Ts3Agent
             sFlbAsleep.Clear();
             foreach (object[] o in sFlbTuned) ((FieldInfo)o[0]).SetValue(null, o[1]);
             sFlbTuned.Clear();
-            if (sFlbGhost != null && !sFlbGhost.HasBeenDestroyed) sFlbGhost.SimDescription.IsGhost = false;
+            if (sFlbGhost != null && !sFlbGhost.HasBeenDestroyed) { sFlbGhost.SimDescription.IsGhost = false; sFlbGhost.SetPosition(sFlbGhostFrom); }
             if (sFlbStar != null) ((IList)FlbGet(sFlbSkill, typeof(LogicSkill), "mDiscoveredObjects")).Remove(sFlbStar);
             if (sFlbList != null) Telescope.DiscoveredObjects = sFlbList;
             if (sFlbKnown != null) sFlbSkill.DiscoveredPotionTypes = (List<LogicSkill.PotionType>)sFlbKnown;
