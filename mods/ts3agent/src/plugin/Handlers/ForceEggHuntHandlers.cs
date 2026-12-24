@@ -54,7 +54,8 @@ namespace Ts3Agent
         static Sim sEegSim;
         static EasterEgg sEegNear, sEegSealed;
         static bool sEegMadeHunt;
-        static int sEegLeft;
+        static int sEegLeft, sEegLeftAfter;
+        static bool sEegListed;
         static Vector3 sEegFrom;
         // egghuntlate
         static CommercialLotSubType sEegSubType;
@@ -195,19 +196,26 @@ namespace Ts3Agent
 
         static void EegPick()
         {
-            if (sEegSim.CurrentInteraction != null && sEegPolls < kEegPatience) return;  // his exit reasons are used: no other order may run
-            if (sEegSim.CurrentInteraction != null) throw new McpException("setup: the active Sim never got free");
-            EggHuntController h = sEegLot.CurrEggHuntController;
-            sEegLeft = h.NumEggsLeft;
-            EegFailedWalk(sEegNear, ExitReason.UserCanceled);
-            bool there = !sEegNear.HasBeenDestroyed, listed = EegList(h).Contains(sEegNear), used = there && sEegNear.InUse;
-            int left = h.NumEggsLeft;
-            bool firstBug = !there && left == sEegLeft - 1, firstGood = there && listed && !used && left == sEegLeft;
-            EegFailedWalk(sEegSealed, ExitReason.RouteFailed);
+            if (sEegStage == 0)
+            {
+                if (sEegSim.CurrentInteraction != null && sEegPolls < kEegPatience) return;  // his exit reasons are used: no other order may run
+                if (sEegSim.CurrentInteraction != null) throw new McpException("setup: the active Sim never got free");
+                EggHuntController h = sEegLot.CurrEggHuntController;
+                sEegLeft = h.NumEggsLeft;
+                EegFailedWalk(sEegNear, ExitReason.UserCanceled);
+                sEegListed = EegList(h).Contains(sEegNear); sEegLeftAfter = h.NumEggsLeft;
+                EegFailedWalk(sEegSealed, ExitReason.RouteFailed);
+                sEegStage = 1; sEegPolls = 0;
+                return;
+            }
+            // The game takes a destroyed object away only after the command that asked for it. The second egg was asked for last: when
+            // it is gone, the first one had its turn too.
             bool gone = sEegSealed.HasBeenDestroyed;
-            sEegBug = firstBug && gone;
-            sEegGood = firstGood && gone;
-            sEegWhat = "SIMULATED, walk clicked away: the egg is still there " + there + ", on the hunt's list " + listed + ", in use " + used + ", eggs of the hunt " + sEegLeft + " -> " + left
+            if (!gone && sEegPolls < kEegPatience) return;
+            bool there = !sEegNear.HasBeenDestroyed, used = there && sEegNear.InUse;
+            sEegBug = gone && !there && !sEegListed && sEegLeftAfter == sEegLeft - 1;
+            sEegGood = gone && there && sEegListed && !used && sEegLeftAfter == sEegLeft;
+            sEegWhat = "SIMULATED, walk clicked away: the egg is still there " + there + ", on the hunt's list " + sEegListed + ", in use " + used + ", eggs of the hunt " + sEegLeft + " -> " + sEegLeftAfter
                 + "; an egg nobody can reach, not cancelled: gone " + gone;
         }
 
