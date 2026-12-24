@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Pets;
@@ -341,7 +342,7 @@ namespace Ts3Agent
                 {
                     toy.SetPosition(lot.GetRandomPosition(true, true));
                     toy.SetForward(k % 2 == 0 ? Vector3.UnitX : Vector3.UnitZ);
-                    found = VdnfPlaces(toy, out blocked, out free);
+                    found = !TombRoomManager.IsPointInAFoggedRoom(toy.Position) && VdnfPlaces(toy, out blocked, out free);  // in a fogged room EA hides every order
                 }
                 yield return "looking for a place for the toy";
                 found = found && toy.LotCurrent == lot && VdnfPlaces(toy, out blocked, out free);
