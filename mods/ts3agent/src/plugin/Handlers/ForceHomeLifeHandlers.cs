@@ -225,6 +225,38 @@ namespace Ts3Agent
             else FhlfHuman(CASAgeGenderFlags.YoungAdult, "Poster", Household.ActiveHousehold.LotHome.GetCenterPosition());
         }
 
+        // SIMULATED: nobody walks and the queue never gets to work. "Put down here" stands on the empty list as the running order, one order waits
+        // behind it, EA's own order is run by a direct call, and the place where the real put-down went is read. The list is empty again before
+        // this step ends.
+        static void FhlfPetPlace(Sim a, Sim cat)
+        {
+            InteractionQueue q = a.InteractionQueue;
+            List<InteractionInstance> list = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kFhlfAll).GetValue(q);
+            FieldInfo locked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kFhlfAll);
+            object was = locked.GetValue(q);
+            InteractionInstance here = FhlfAt(Sim.PutDownPetHere.Singleton, a, sFhlfSpot);
+            int down = -1, waits = -1, n;
+            bool right = false;
+            try
+            {
+                list.Add(here);
+                list.Add(sFhlfWaits);
+                locked.SetValue(q, true);  // as while an order runs
+                here.RunInteractionWithoutCleanup();
+                n = list.Count;
+                for (int i = 0; i < n; i++)
+                {
+                    Sim.PutDownPet p = list[i] as Sim.PutDownPet;
+                    if (p != null) { down = i; right = p.Target == cat && (p.Destination - here.GetTargetPosition()).Length() < 0.1f; }
+                    if (object.ReferenceEquals(list[i], sFhlfWaits)) waits = i;
+                }
+            }
+            finally { list.Clear(); locked.SetValue(q, was); }
+            if (down < 0 || waits < 0 || n != 3 || !right) throw new McpException("control: an order is missing (put down at " + down + " for the cat and the spot " + right + ", the waiting one at " + waits + ", " + n + " orders)");
+            sFhlfBug = down > waits;
+            sFhlfWhat = "SIMULATED: EA's \"put down here\" run directly, the real put-down is number " + down + " on the list, the waiting order number " + waits;
+        }
+
         static void FhlfTrigger(int part)
         {
             switch (part)
@@ -271,7 +303,7 @@ namespace Ts3Agent
                     if (a.CarryingPetPosture == null || a.InteractionQueue.Count > 0) throw new McpException("setup: the Sim does not stand with the cat yet (carrying " + (a.CarryingPetPosture != null) + ", orders " + a.InteractionQueue.Count + ", asked again " + sFhlfPicks + " times, cat: " + (cat.CurrentInteraction == null ? "no order" : cat.CurrentInteraction.GetType().Name) + ")");
                     sFhlfSpot = FhlfFindSpot(a, cat);
                     sFhlfWaits = FhlfTurnOn(a);
-                    if (!a.InteractionQueue.Add(FhlfAt(Sim.PutDownPetHere.Singleton, a, sFhlfSpot)) || !a.InteractionQueue.Add(sFhlfWaits)) throw new McpException("setup: the orders are refused");
+                    FhlfPetPlace(a, cat);
                     break;
                 }
                 case 2:
@@ -360,14 +392,14 @@ namespace Ts3Agent
 
         static void FhlfRead(int part)
         {
-            if (part < 2)
+            if (part == 0)
             {
                 Sim a = sFhlfSims[0], held = sFhlfSims[1];
                 if (a.CarryingChildPosture != null || a.CarryingPetPosture != null || held.Parent != null) throw new McpException("control: the " + held.FirstName + " is still in the arms (orders " + a.InteractionQueue.Count + ")");
                 if (!sFhlfWaitsRan) throw new McpException("control: the waiting order has not run (still on the list " + a.InteractionQueue.HasInteraction(sFhlfWaits) + ")");
                 float far = (held.Position - sFhlfSpot).Length();
                 bool bug = far > kFhlfFar;
-                if (part == 0 && bug != sFhlfBug) throw new McpException("only one of the two: put down behind the waiting order " + sFhlfBug + ", " + far.ToString("F1") + " m from the chosen spot");
+                if (bug != sFhlfBug) throw new McpException("only one of the two: put down behind the waiting order " + sFhlfBug + ", " + far.ToString("F1") + " m from the chosen spot");
                 sFhlfBug = bug;
                 sFhlfWhat = "the " + held.FirstName + " sits " + far.ToString("F1") + " m from the chosen spot, the waiting order has run";
             }

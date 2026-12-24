@@ -67,7 +67,8 @@ test; `control:` and "only one of" are real ones.
 - `putdownherefirst`: the running order is a snuggle. (The first version used "Go here", which EA drops, job r22-new8p: "an order is missing".)
 - `petputdownfirst`: the Sim and the cat are made friends first (liking 80, our number), and a pick-up that ended without the cat is asked again up to 4 times (ours).
   In r22-new8p the pick-up had ended with the cat on the floor; why is not known.
-- `putdownherefirst`, `petputdownfirst`: "somewhere else" is more than 2.5 m from the chosen spot. That limit is ours.
+- `petputdownfirst` (since 12-24) is SIMULATED: the Sim holds the cat, the list is filled by hand, EA's own "Put down here" is run by a direct call and the place of the real put-down on the list is read. Nobody walks.
+- `putdownherefirst`: "somewhere else" is more than 2.5 m from the chosen spot. That limit is ours.
 - `coldfireplace`: without a fireplace on the home lot the setup makes a base game one by its resource key (the buy catalogue sells none). Controls with a burning fire in both arms. The old alarm out of a save is made by hand and checked in the on arm only, because EA's check could start a fire.
 - `hackcancel` needs a package built with `build-fixes.ts --on kHackcancel`, and a world with a club that refuses the Sim. Read in the first Sim minute after
   the order ended: cooldown and the club's list of admitted Sims must agree; the moodlet is only printed. In r22-new8p the cooldown was there an hour after the cancel, the moodlet was not.

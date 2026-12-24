@@ -270915,7 +270915,7 @@
     "bug": "\"put down here\" with a pet goes to the end of the list, and the next order puts the pet down where the Sim stands (docs/12277)",
     "fix": "ts3fixes HomeLifeFix.cs: petputdownfirst (default on, EA bug fix), docs/12277",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: \"put down here\" with a pet goes to the end of the list, and the next order puts the pet down where the Sim stands. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: \"put down here\" with a pet goes to the end of the list, and the next order puts the pet down where the Sim stands. SIMULATED: the list is filled by hand and EA's order is run by a direct call, nobody walks. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115946 up). on: 'verdict: FIXED' (fixed 115947 up). errors 115948 = 0.",
     "switches": [
       "petputdownfirst"
@@ -270977,8 +270977,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "off arm: he is told to put the cat down 5 to 10 m away and then to turn on the stereo",
+        "waitS": 1,
+        "note": "off arm: SIMULATED: EA's \"put down here\" is run directly with one order waiting behind it, and the place of the real put-down on the list is read",
         "timeoutS": 90
       },
       {
@@ -271031,8 +271031,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "on arm: he is told to put the cat down 5 to 10 m away and then to turn on the stereo",
+        "waitS": 1,
+        "note": "on arm: SIMULATED: EA's \"put down here\" is run directly with one order waiting behind it, and the place of the real put-down on the list is read",
         "timeoutS": 90
       },
       {
