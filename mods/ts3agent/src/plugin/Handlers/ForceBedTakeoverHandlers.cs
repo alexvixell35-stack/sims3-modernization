@@ -158,11 +158,7 @@ namespace Ts3Agent
                     if (two[i] == null) throw new McpException("setup: a test Sim got no body");
                     TstgPlace(two[i], h.LotHome);
                 }
-                LongTermRelationship r = Relationship.Get(two[0], two[1], true).LTR;
-                r.SetLiking(100f);
-                r.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
-                two[0].SimDescription.SetPartner(two[1].SimDescription);
-                if (two[0].Partner != two[1].SimDescription || !two[0].CanGetRomantic(two[1], true)) throw new McpException("setup: the two test Sims are no couple");
+                TstgCouple(two[0], two[1]);
                 sBktHh = h; sBktA = two[0]; sBktB = two[1];
                 foreach (Sim z in h.Sims) if (z != two[0] && z != two[1] && BktFit(z, h.LotHome)) { sBktC = z; break; }
                 return;
