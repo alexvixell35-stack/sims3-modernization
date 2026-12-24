@@ -127,29 +127,43 @@ namespace Ts3Fixes
             return done;
         }
 
+        // The asking Sim's order is over (also by a reset or an error) and the act has not begun, but EA leaves her mark "is in": the partner looks at
+        // that mark first and would play the act alone. Taken back in the same tick, wherever she stands now; the partner then takes EA's own way out.
+        static bool WecCallOff(InteractionInstance a)
+        {
+            try
+            {
+                InteractionInstance b = sWecAOther.GetValue(a) as InteractionInstance;
+                if (b == null || WecAskerStep((bool)sWecAIn.GetValue(a), WecRuns(b), (bool)sWecBIn.GetValue(b), sWecActs.Contains(b)) != 2 || !WecTry("caravancancel", kWecCaravan)) return false;
+                sWecAIn.SetValue(a, false);
+                PatchCounters()[kWecCaravan + 1]++;
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kWecCaravan + 2]++; return false; }
+        }
+
         public class WecAskerHook
         {
             public bool RunHook()
             {
-                bool r = RunOrig();
+                InteractionInstance a = (InteractionInstance)(object)this;
+                bool r = false, off = false;
+                try { r = RunOrig(); }
+                finally { if (!r) off = WecCallOff(a); }
                 if (r) return r;
                 try
                 {
-                    InteractionInstance a = (InteractionInstance)(object)this;
                     GypsyCaravan g = sWecAPlace.GetValue(a) as GypsyCaravan;
-                    if (!WecInside(a.InstanceActor, g) || !WecTry("caravancancel", kWecCaravan)) return r;
+                    if (!WecInside(a.InstanceActor, g) || !off && !WecTry("caravancancel", kWecCaravan)) return r;
                     InteractionInstance b = sWecAOther.GetValue(a) as InteractionInstance;
                     int step = b == null ? 0 : WecAskerStep((bool)sWecAIn.GetValue(a), WecRuns(b), (bool)sWecBIn.GetValue(b), sWecActs.Contains(b));
-                    if (step == 1) r = WecSitOut(a, b, g);
-                    else if (step == 2)
-                    {
-                        // The partner has not looked yet. He looks for a cancel of this Sim, never for his own: hand it on, so that he leaves at his next look.
-                        sWecAIn.SetValue(a, false);
-                        a.InstanceActor.AddExitReason(ExitReason.CanceledByScript);
-                    }
+                    // The partner looks for a cancel of this Sim, never for his own: hand it on, so that he leaves while she still walks out.
+                    if (off) a.InstanceActor.AddExitReason(ExitReason.CanceledByScript);
+                    else if (step == 1) r = WecSitOut(a, b, g);
                     WecWalkOut(a.InstanceActor, g);
                     if (step == 1) a.StandardExit();
-                    PatchCounters()[kWecCaravan + 1]++;
+                    if (!off) PatchCounters()[kWecCaravan + 1]++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kWecCaravan + 2]++; }

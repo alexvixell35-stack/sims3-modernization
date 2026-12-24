@@ -25,6 +25,9 @@ Slots 116463-116492 (`kCounterSlots` 116493); each switch: would / fixed / error
   walks out and returns true. His commodity updates are not started again. When the partner is cancelled BEFORE the act, the asking Sim walks out,
   the partner leaves by EA's own branch as soon as the asking Sim's order has ended: no act, no results (EA's game: the partner plays the act alone).
   Whoever ends with false and is still in the caravan's posture gets EA's own exit.
+- r38-big01 (switch on) showed the partner still playing the act alone after a cancel BEFORE it: the first version took her mark "is in" back only when
+  she still stood in the rabbit hole posture, and in this case she did not. Why not is open (the trace now prints her posture and exit reason). The mark
+  is now taken back whenever her order ends without the act having begun, also by a reset or an error; not yet run in the game.
 - Limits (EA's waits, not faults of ours): a cancel of the partner BEFORE the act takes effect only when the asking Sim has got in (EA's waits look at
   the other Sim only); the asking Sim's own cancel before the act works at once, as in EA's game. A cancel in the very last moment, when the
   asking Sim is already climbing out, hides him until he comes out of the door (EA shows him, we hide him again).

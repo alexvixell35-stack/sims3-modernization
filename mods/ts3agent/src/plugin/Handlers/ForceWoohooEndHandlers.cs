@@ -340,7 +340,7 @@ namespace Ts3Agent
                     if (lost++ == 0) trace += ", gone" + at + " (now " + sWefB.ExitReason + ")";
                     sWefB.AddExitReason(ExitReason.UserCanceled);
                 }
-                if (aIn && !wasIn) { wasIn = true; trace += ", asking Sim got in" + at + " (his order runs " + aNow + ", partner's reason " + sWefB.ExitReason + ")"; }
+                if (aIn && !wasIn) { wasIn = true; trace += ", asking Sim got in" + at + " (his order runs " + aNow + ", her own reason " + sWefA.ExitReason + ", posture " + (sWefA.Posture == null ? "none" : sWefA.Posture.GetType().Name) + ", partner's reason " + sWefB.ExitReason + ")"; }
                 bool lit = fx.GetValue(g) != null && bNow && bIn;
                 if (lit && !on) { on = true; began = "the act began" + at + " (asking Sim: in " + aIn + ", his order runs " + aNow + "; partner: in " + bIn + ", reason " + sWefB.ExitReason + ")"; }
                 alone |= lit && !aNow;
