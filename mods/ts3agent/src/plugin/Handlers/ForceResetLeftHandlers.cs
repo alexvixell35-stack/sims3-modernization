@@ -264,6 +264,9 @@ namespace Ts3Agent
             Sink.SpongeBath cut = RsnfBathMade(s, k, true);
             b = RsnfDisgust(k);
             cut.Cleanup();
+            // The fix ends the disgust with EA's EndBroadcast: a mark; EA takes it away in Simulate, at the lot's next look. That look is called here,
+            // only with the mark set: without it Simulate would disgust the Sims near the sink.
+            if (RsnfLive(b) && (bool)typeof(ReactionBroadcaster).GetField("bReadyToDispose", kRsnfAll).GetValue(b)) b.Simulate(0f, false);
             bool live = RsnfLive(b), name = RsnfGet(k, typeof(Sink), "mSimUsingSink") != null;
             RsnfTake();
             sRsnfBug = live && name;
