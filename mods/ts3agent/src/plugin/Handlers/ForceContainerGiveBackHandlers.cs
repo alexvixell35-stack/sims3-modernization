@@ -18,8 +18,8 @@ namespace Ts3Agent
     //                   by the active household's home lot, kept out of the world, and stores two toy boats in it.
     //                   With {of: "sandbox"} a catalogue sandbox takes the chest's place (repro containergiveback-sandbox-force):
     //                   the toys go in with the call EA's "Bury" ends with, a child's digging is not played.
-    //   {op: "trigger"} the buy-mode delete: EA's Destroy on the chest with LotManager.sIsBuildBuyModeOn set for that one
-    //                   synchronous call (the flag EA's own five give-back containers test), then put back.
+    //   {op: "trigger"} the buy-mode delete: EA's Destroy on the chest with LotManager.sIsBuildBuyModeOn set
+    //                   until read or undo (the flag EA's own five give-back containers test; the disposal comes a moment later).
     //   {op: "read"}    line "containergiveback force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the counter deltas.
     //                   BROKEN = would counter up, both toys destroyed, family inventory unchanged;
     //                   FIXED = fixed counter up and both toys in the active household's family inventory.
@@ -73,6 +73,9 @@ namespace Ts3Agent
             throw new McpException("containergiveback_force: no catalogue product makes a " + typeof(T).Name + " (its pack not installed?)");
         }
 
+        static bool? sCgfwMode;  // EA's flag as it was before the trigger
+        static void CgfwModeBack() { if (sCgfwMode.HasValue) LotManager.sIsBuildBuyModeOn = sCgfwMode.Value; sCgfwMode = null; }
+
         static object ForceContainerGiveBack(Args a)
         {
             RequireLive();
@@ -107,16 +110,17 @@ namespace Ts3Agent
                 if (sCgfwTriggered) throw new McpException("containergiveback_force: already triggered, run op setup again");
                 sCgfwFamBefore = CgfwFamily().NumItemsStored;
                 sCgfwBase = (int[])CgfwCounters().Clone();
-                bool was = LotManager.sIsBuildBuyModeOn;
+                // The game disposes of a destroyed object a moment later, in buy mode still inside buy mode: the flag stays up until read or undo.
+                sCgfwMode = LotManager.sIsBuildBuyModeOn;
                 LotManager.sIsBuildBuyModeOn = true;
-                try { sCgfwChest.Destroy(); }
-                finally { LotManager.sIsBuildBuyModeOn = was; }
+                sCgfwChest.Destroy();
                 sCgfwTriggered = true;
                 Dictionary<string, object> t = Util.Obj();
                 t["family_items"] = CgfwFamily().NumItemsStored;
                 return t;
             }
             if (op != "read") throw new McpException("containergiveback_force: op setup|trigger|read|undo");
+            CgfwModeBack();
             if (!sCgfwTriggered || sCgfwBase == null) throw new McpException("containergiveback_force: run op trigger before read");
             int[] c = CgfwCounters();
             int would = c[kCgfwWould] - sCgfwBase[kCgfwWould], fix = c[kCgfwFixed] - sCgfwBase[kCgfwFixed], items = c[kCgfwItems] - sCgfwBase[kCgfwItems], err = c[kCgfwErr] - sCgfwBase[kCgfwErr];
@@ -140,6 +144,7 @@ namespace Ts3Agent
         {
             GameObject chest = sCgfwChest;
             List<IGameObject> toys = new List<IGameObject>(sCgfwToys);
+            CgfwModeBack();
             sCgfwChest = null; sCgfwToys.Clear(); sCgfwTriggered = false; sCgfwBase = null;
             Sims3.Gameplay.Inventory fam = null;
             try { fam = CgfwFamily(); } catch (Exception) { }
