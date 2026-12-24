@@ -325,7 +325,7 @@ CcStatic.Counter,Food,LotHasUsableCounter,CallCensus.cs,CounterOrig,no,no path t
 CcStatic.Stove,Food,LotHasUsableStove,CallCensus.cs,StoveOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
 CcStatic.Microwave,Food,LotHasUsableMicrowave,CallCensus.cs,MicrowaveOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
 CcStatic.Grill,Food,LotHasUsableGrill,CallCensus.cs,GrillOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
-CcStatic.BrushTeeth,Sink,GetBrushTeethScore,CallCensus.cs,BrushTeethOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
+CcStatic.BrushTeethScored,Sink,GetBrushTeethScore,CallCensus.cs,BrushTeethOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
 CcBuffs.AnyHook,BuffManager,HasAnyElement,CallCensus.cs,AnyOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
 CcTraits.AnyHook,TraitManager,HasAnyElement,CallCensus.cs,AnyOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
 CcSocial.MultHook,SocialComponent,SocializeWithMultiplier,CallCensus.cs,MultOrig,no,no path to a yield in 1 overload(s),CallCensus,keep
