@@ -28,6 +28,8 @@ Never placed: played Sims, service Sims, dead Sims, Sims at boarding school or a
 
 **Save and load.** Nothing of ours is saved. After a load the waiting steps are read from EA's own data.
 
+**Empty entries (found 2026-12-24).** A loaded save has an entry for every quest slot, also for the empty ones (no quest id). EA's `HasCurrentOpportunity(category)` only asks for null, so after a load it says yes for every slot. The fix looks at the quest id instead, both when it looks for waiting steps and when it tries them again.
+
 **EA clears that data once (found 2026-12-24).** `OpportunityManager.Fixup` runs at each load and arrival. It moves an old record of the manager (finished quests, last quest given) into the Sim's history, then drops it. A new manager is made with an empty record, so the first `Fixup` after a Sim became playable writes "nothing" over all his "last quest given" entries. That is a new game, a household just taken over, a Sim who grew up, and a trip. The first save test lost its waiting step this way: new game, save, load. Now an empty record is dropped before EA moves it, as EA does after moving it. A record with something in it is still moved by EA. The save holds nothing new. EA also uses this entry to not offer the same quest twice in a row; that works after the first load too now.
 
 A step that begins to wait while the entry is empty gets it back: the finished step was the last one given.

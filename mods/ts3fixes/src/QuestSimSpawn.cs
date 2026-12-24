@@ -170,6 +170,13 @@ namespace Ts3Fixes
 
         // ---- what waits ----
 
+        // EA's HasCurrentOpportunity only asks for null; a loaded save has an entry for every slot, the empty ones carry no quest.
+        static bool QswSlotTaken(OpportunityHistory hist, OpportunityCategory cat)
+        {
+            OpportunityHistory.OpportunityExportInfo i = hist.GetCurrentOpportunity(cat);
+            return i != null && i.Guid != OpportunityNames.Undefined;
+        }
+
         static bool QswStillWaiting(QswHold h)
         {
             Sim sim = h.Mgr.Actor;
@@ -179,7 +186,7 @@ namespace Ts3Fixes
             if (next == null || h.Mgr.GetActiveOpportunity(next.OpportunityCategory) != null) return false;
             if (h.Import != null) return hist.GetCurrentOpportunity(next.OpportunityCategory) == h.Import;
             Opportunity prev = OpportunityManager.GetStaticOpportunity(h.Prev);
-            return prev != null && prev.OpportunityCategory == next.OpportunityCategory && hist.GetLastOpportunity(prev.OpportunityCategory) == h.Prev && !hist.HasCurrentOpportunity(next.OpportunityCategory)
+            return prev != null && prev.OpportunityCategory == next.OpportunityCategory && hist.GetLastOpportunity(prev.OpportunityCategory) == h.Prev && !QswSlotTaken(hist, next.OpportunityCategory)
                 && !hist.HasRejectedOpportunity(h.Next);
         }
 
