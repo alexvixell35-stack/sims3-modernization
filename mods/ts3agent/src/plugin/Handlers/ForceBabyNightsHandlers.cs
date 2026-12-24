@@ -579,9 +579,14 @@ namespace Ts3Agent
             // what else keeps a Sim out of bed in EA's test (BedSleep.CanSleep)
             foreach (BuffNames b in new BuffNames[] { BuffNames.CryingBaby, BuffNames.Buzzed, BuffNames.OrganicCatCreationBuzz, BuffNames.OrganicKonaLiftBuzz, BuffNames.OrganicMidnightMudBuzz, BuffNames.OrganicOldJoeBuzz, BuffNames.OrganicSlappucinoBuzz, BuffNames.LiquidEnergy, BuffNames.MonstersUnderTheBed }) s.BuffManager.RemoveElement(b);
             bool asleep = false;
+            // A TV or stereo that is on in the bed's room is another reason for EA to refuse the bed. For the call the bed then counts as in
+            // no room, which EA's question about loud devices answers with no; the devices stay as they are.
+            bool loud = LotManager.IsRoomBeingDisturbedByElectronics(sFbnBed.LotCurrent, sFbnBed.RoomId);
+            int room = sFbnBed.RoomId;
             s.Autonomy.DecrementAutonomyDisabled();
             try
             {
+                if (loud) FbnSet(sFbnBed, typeof(GameObject), "mRoomId", -1);
                 FbnFree(s, delegate
                 {
                     if (!AutonomyRestrictions.IsAnyAutonomyEnabled(s)) throw new McpException("backtobed_force: Free Will is off, the fix needs it");
@@ -608,6 +613,7 @@ namespace Ts3Agent
             }
             finally
             {
+                if (loud) FbnSet(sFbnBed, typeof(GameObject), "mRoomId", room);
                 if (asleep) FbnSet(s, typeof(Sim), "mIsSleeping", false);
                 s.Autonomy.IncrementAutonomyDisabled();
             }
