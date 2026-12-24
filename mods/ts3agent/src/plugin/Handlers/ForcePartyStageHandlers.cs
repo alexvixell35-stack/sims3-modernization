@@ -121,7 +121,8 @@ namespace Ts3Agent
         }
 
         // The small stage of Showtime by its key: it is not among the products the buy catalogue lists, so buy_object finds none.
-        // It goes on the home lot, else on the first lot with room for it; undo removes it.
+        // It goes on a community lot that is open now and has no performer (on a home lot EA may refuse the order of a townie who is not asked in),
+        // else on the home lot; undo removes it.
         static void FpsqMake(Dictionary<string, object> r)
         {
             sFpsqStage = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98D191, 0x319E4F1D, 0x58000000)) as ShowStage;
@@ -129,8 +130,9 @@ namespace Ts3Agent
             sFpsqMade = true;
             List<Lot> lots = new List<Lot>();
             Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            foreach (Lot l in LotManager.AllLots) if (l != home && !l.IsWorldLot && l.IsCommunityLot) lots.Add(l);
             if (home != null) lots.Add(home);
-            foreach (Lot l in LotManager.AllLots) if (l != home && !l.IsWorldLot) lots.Add(l);
+            foreach (Lot l in LotManager.AllLots) if (l != home && !l.IsWorldLot && !l.IsCommunityLot) lots.Add(l);
             foreach (Lot l in lots)
             {
                 Vector3 pos = l.GetCenterPosition(), fwd = Vector3.UnitZ;
@@ -141,9 +143,13 @@ namespace Ts3Agent
                 sFpsqStage.AddToWorld();
                 r["stage"] = "made on lot " + l.LotId.ToString("X") + (l == home ? " (home)" : "");
                 if (sFpsqStage.LotCurrent != l) throw new McpException("setup: the new show stage is not on its lot");
+                float from, to;
+                sFpsqStage.GetRoleTimes(out from, out to);
+                if (!SimClock.IsTimeBetweenTimes(from, to)) continue;
+                if (l.GetSims(delegate (Sim s) { return s.IsNPC && s.OccupationAsPerformanceCareer != null; }).Count > 0) continue;
                 return;
             }
-            throw new McpException("setup: no lot has room for a show stage");
+            throw new McpException("setup: no lot that is open now and has no performer has room for a show stage");
         }
 
         static void FpsqSetup(int part, Dictionary<string, object> r)
@@ -176,6 +182,9 @@ namespace Ts3Agent
             {
                 case "costumeguest":
                 {
+                    foreach (Type t in typeof(Party).Assembly.GetTypes())
+                        if (t.Name == "Other" && t.GetMethod("PartyOutfitIsInappropriate", kFpsqAll) != null)
+                            throw new McpException("setup: simler90's core is in this game and lets costumes pass itself, so EA's rule is not here and the fix stands down: run this case without the core");
                     CostumeParty party = new CostumeParty();  // never started, no guests: only its dress code is asked
                     FpsqSet(party, typeof(Party), "ClothingStyle", OutfitCategories.Everyday);  // as the phone sets it for "Costume"
                     bool costume = party.IsClothingStyleInappropriate(sFpsqGuest, OutfitCategories.Special);
@@ -221,7 +230,8 @@ namespace Ts3Agent
                     }
                     finally { FpsqEnd(); sFpsqHost.SimDescription.AssignedRole = had; }
                     r["control"] = control;
-                    if (waiting != (asked == 0)) throw new McpException("only one of the two: too late and nobody coming, still waiting " + waiting + "; time left, performers asked " + asked);
+                    if (waiting != (asked == 0)) throw new McpException("only one of the two: too late and nobody coming, still waiting " + waiting + "; time left, performers asked " + asked + ", townies fit to perform " + Household.AllTownieSimDescriptions(delegate (SimDescription d) { return d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole; }).Count
+                        + ", orders to watch refused (errors) " + ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[kFpsqWould[1] + 2] + ", before " + sFpsqBase[kFpsqWould[1] + 2]);
                     sFpsqBug = waiting;
                     sFpsqWhat = "SimFest without a performer: too late for one, still waiting " + waiting + "; time left, performers asked " + asked;
                     break;

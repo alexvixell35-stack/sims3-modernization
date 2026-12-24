@@ -270683,7 +270683,7 @@
     "bug": "a costume party that is planned on the phone has everyday wear as its dress code, and the party's rule calls every other outfit wrong. EA's own code puts the hosts and all guests into costumes when the party begins (docs/12218)",
     "fix": "ts3fixes PartyStage.cs: costumeguest (default on, EA bug fix), docs/12218",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every costume party of a player household: Sims around react to each guest in a costume as to somebody who is dressed wrongly, and the one who changes back into everyday wear is dressed right. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: Every costume party of a player household: Sims around react to each guest in a costume as to somebody who is dressed wrongly, and the one who changes back into everyday wear is dressed right. Built 2026-12-23 from code, not yet run in game. Needs a game without simler90's core: the core replaces EA's rule with its own, which lets costumes pass, and the fix stands down.",
     "expect": "off: 'verdict: BROKEN' (would 114030 up). on: 'verdict: FIXED' (fixed 114031 up). errors 114032 = 0.",
     "switches": [
       "costumeguest"
