@@ -270683,7 +270683,7 @@
     "bug": "once a day every Sim more than three links away from a resident of the world is cut out of the family tree, and his travel record is deleted. On a trip the residents are those of the travel world; neither the travelling family nor anybody at home counts. The family tree that is edited there is the one the home world gets back (docs/12217)",
     "fix": "ts3fixes TreeAbroad.cs: treeabroad (default on, EA bug fix), docs/12217",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A trip of a day or more to a world where the family has a relative: a spouse who comes from there, or a child with a local. Grandparents, aunts and uncles, nephews and nieces at home then lose their parents, children and siblings in the tree. Without such a relative nothing is cut. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Works with and without simler90's core mod: with it the off arm loses one link of three and no travel record, without it more. Case trace: A trip of a day or more to a world where the family has a relative: a spouse who comes from there, or a child with a local. Grandparents, aunts and uncles, nephews and nieces at home then lose their parents, children and siblings in the tree. Without such a relative nothing is cut. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 114000 up). on: 'verdict: FIXED' (fixed 114001 up). errors 114002 = 0.",
     "switches": [
       "treeabroad"

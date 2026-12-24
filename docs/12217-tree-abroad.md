@@ -24,7 +24,7 @@ otherwise.
 
 ## Overlap
 
-- simler90's core mod changes the same method, `Genealogy.Expand`: entries of another world, or without any Sim behind them, are neither walked through nor cut. The fix asks the installed body once with an empty entry. When that body leaves it out, the fix does nothing at all, so both together cut exactly what simler90's code cuts alone. His version can still cut a resident of the travel world who is directly related to somebody at home; that is left to his mod.
+- simler90's core mod changes the same method, `Genealogy.Expand`: entries of another world, or without any Sim behind them, are neither walked through nor cut. His version still cuts a resident of the travel world who is directly related to somebody at home, and with him that link (seen in game 2026-12-24, switch off: 2 of 3 links left, all 4 travel records left). The fix looks at what the installed body has put on the cut list, so it covers that case too; with his mod it has nothing else to do.
 - `CloudedIdentityUrn.cs` hooks `Genealogy.PurgeDistantGenealogyRelations`, the caller, to add urns to the starting points. That is another method; both work together.
 - The open branch with `stepfamilyrules` hooks `Genealogy.ClearAllGenealogyInformation`, which runs later and only for the entries that are left on the list.
 - NRaas Overwatch repairs one-sided links; this fix makes none.

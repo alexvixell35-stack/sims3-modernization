@@ -67,24 +67,10 @@ namespace Ts3Fixes
             return true;
         }
 
-        // EA's body takes up every entry. simler90's core leaves out entries of other worlds, and those without any Sim, itself: there
-        // this fix does nothing. Asked once, with an empty entry that belongs to no tree.
-        static int sTabBody;  // 0 = not asked, 1 = EA, 2 = another body
-        static bool TabEaBody()
-        {
-            if (sTabBody == 0)
-            {
-                Dictionary<Genealogy, bool> seen = new Dictionary<Genealogy, bool>();
-                TabExpandHook.ExpandOrig((Genealogy)Activator.CreateInstance(typeof(Genealogy), true), 1, new SortedDictionary<int, List<Genealogy>>(), seen, new List<Genealogy>());
-                sTabBody = seen.Count > 0 ? 1 : 2;
-                if (sTabBody == 2) DiagLine("treeabroad: another mod keeps relatives of other worlds itself, nothing to do");
-            }
-            return sTabBody == 1;
-        }
-
         public static class TabExpandHook
         {
             // The walk through the tree and its distances stay EA's. Only the entry it has just put on the cut list is looked at.
+            // simler90's core leaves out entries of other worlds, but still cuts a resident of the travel world who is directly related to one.
             public static void ExpandHook(Genealogy genealogy, int depth, SortedDictionary<int, List<Genealogy>> open, Dictionary<Genealogy, bool> visited, List<Genealogy> purge)
             {
                 int n = purge.Count;
@@ -92,7 +78,7 @@ namespace Ts3Fixes
                 if (purge.Count == n) return;
                 try
                 {
-                    if (!TreeAbroadTest && !GameUtils.IsAnyTravelBasedWorld() || !TabEaBody() || TabMayCut(genealogy) || !TabTry("treeabroad", kTabTree)) return;
+                    if (!TreeAbroadTest && !GameUtils.IsAnyTravelBasedWorld() || TabMayCut(genealogy) || !TabTry("treeabroad", kTabTree)) return;
                     purge.RemoveAt(n);
                     TabDone(purge.Count == n, kTabTree);
                 }
