@@ -271375,6 +271375,16 @@
           "gradstuckbatch": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-gradstuck",
+            "Repro-gradstuck-2"
+          ]
+        },
+        "note": "the scratch saves of this test, also when it stopped halfway"
       }
     ]
   },
