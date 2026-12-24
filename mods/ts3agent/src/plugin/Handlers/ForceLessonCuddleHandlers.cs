@@ -186,10 +186,11 @@ namespace Ts3Agent
             LcdfClear(p[1]);
             d.OnStormOff();
             bool home = d.Child is DaycareToddlerTransportSituation.MakeAdultSimGoHome, visit = d.Child is DaycareToddlerDropoffSituation.RouteIn;
-            int orders = p[1].InteractionQueue.Count;
+            int orders = 0;  // what he did before the test is called off but stays in the queue until his own task ends it
+            foreach (InteractionInstance i in p[1].InteractionQueue.InteractionList) if (!i.Cancelled) orders++;
             int noted = (int)((System.Collections.IList)history)[0];
             if (noted != 1) throw new McpException("control failed: missed appointments " + noted + ", expected 1");
-            return LcdfVerdict("daycarestormhome", slot, w, f, visit, home && orders == 1, "after storming off the step is " + (d.Child == null ? "none" : d.Child.GetType().Name) + ", orders " + orders);
+            return LcdfVerdict("daycarestormhome", slot, w, f, visit, home && orders == 1, "after storming off the step is " + (d.Child == null ? "none" : d.Child.GetType().Name) + ", orders not called off " + orders);
         }
     }
 }
