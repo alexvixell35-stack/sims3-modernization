@@ -296,7 +296,7 @@ namespace Ts3Agent
                 {
                     sQsfDone = null;
                     QsfRun(me);  // no undo in a catch here: the game's Mono loses the exception (docs/8100). op undo puts everything back
-                    if (sQsfCase != "save" && sQsfCase != "empty") { QsfTries(me); sQsfDone = QsfResult(me); }
+                    if (sQsfCase != "save" && sQsfCase != "empty") { QsfTries(me); sQsfDone = QsfTake(me); }
                     return "questsimspawn force: " + sQsfCase + ", " + sQsfPicks[0].Prev.Guid + " -> " + sQsfPicks[0].Step.Guid + ", role " + sQsfType;
                 });
             }
@@ -331,12 +331,14 @@ namespace Ts3Agent
                 return res;
             }
             if (op != "read") throw new McpException("questsimspawn_force: op run|wait|read|undo|hold|replant|held");
-            if (sQsfDone != null && (bool)sQsfDone["done"]) return sQsfDone;
-            return QsfResult(me);
+            return QsfResult(sQsfDone != null && sQsfDone.Done ? sQsfDone : QsfTake(me));
         }
 
         delegate void QsfVoidFn();
-        static Dictionary<string, object> sQsfDone;  // the answer op run has read itself
+        // What op run has read itself, right after EA's call and the fix's turn. The made Sim's body is read by op read, a step later: the engine
+        // lists a new object only from the next tick on (r32-big01 found the same body one step later, r40-big01 not in the same tick).
+        class QsfSeen { public bool There, Waits, On, Found, NoRole, Done; public int[] K; public string Last; }
+        static QsfSeen sQsfDone;
 
         // The fix's own turn, called right after EA's call instead of by its timer, so that EA's role task has no time in between: it takes the
         // role from a Sim without a body in the role's hours. EA starts a role in a task of its own, so there it takes more than one turn.
@@ -355,26 +357,50 @@ namespace Ts3Agent
             }
         }
 
-        static Dictionary<string, object> QsfResult(Sim me)
+        static QsfSeen QsfTake(Sim me)
         {
+            QsfSeen q = new QsfSeen();
             OpportunityNames guid = sQsfPicks[0].Step.Guid;
-            bool there = me.OpportunityManager.HasOpportunity(guid), waits = QsfWaits(guid, false), on = ModOn("questsimspawn") == true;
-            Dictionary<string, object> res = Util.Obj();
-            int[] c = VifCounters(), b = sQsfBase; int[] k = new int[9];
-            for (int i = 0; i < 9; i++) k[i] = c[kQsf + i] - b[kQsf + i];
-            if (!there && (sQsfCase == "before" || sQsfCase == "shift" || sQsfCase == "gone") && sQsfMade.AssignedRole == null) throw new McpException("setup: EA's role task took the made Sim's role away in between, run again");
-            int bodies = 0;
-            if (sQsfMade != null) foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s.SimDescription == sQsfMade) bodies++;
-            bool own = sQsfCase == "before" ? k[3] == 1 && bodies == 1 : sQsfCase == "shift" ? k[4] == 1 && k[3] == 0 && bodies == 1 : sQsfCase == "empty" ? k[5] >= 1 : k[6] == 1 && bodies == 1 && sQsfDropped == 0;
+            q.There = me.OpportunityManager.HasOpportunity(guid); q.Waits = QsfWaits(guid, false); q.On = ModOn("questsimspawn") == true;
+            q.Done = !q.On || !q.Waits;
+            int[] c = VifCounters(); q.K = new int[13];
+            for (int i = 0; i < q.K.Length; i++) q.K[i] = c[kQsf + i] - sQsfBase[kQsf + i];
+            q.NoRole = sQsfMade != null && sQsfMade.AssignedRole == null;
+            q.Found = me.SocialComponent.FindSimOfRelationshipType(OpportunityRelationshipTypes.InRole, new object[] { sQsfType.ToString(), null }, LongTermRelationshipTypes.Undefined) != null;
+            q.Last = (string)QsfField("sQswPlaced").GetValue(null);
+            return q;
+        }
+
+        // The made Sim's own body: it stands in the town when the engine lists it, EA counts it as in the world and it has a lot (the street is EA's world lot).
+        static string QsfBody(out bool stands)
+        {
+            stands = false;
+            Sim b = sQsfMade == null ? null : sQsfMade.CreatedSim;
+            if (b == null) return "none";
+            bool listed = false;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s == b) { listed = true; break; }
+            Lot lot = b.LotCurrent;
+            stands = listed && !b.HasBeenDestroyed && b.InWorld && lot != null && b.Position != Vector3.Origin && b.Position != Vector3.Invalid;
+            return (stands ? "in the world yes" : "in the world NO") + " (destroyed " + (b.HasBeenDestroyed ? "yes" : "no") + ", listed by the engine " + (listed ? "yes" : "no") + ", in world " + (b.InWorld ? "yes" : "no")
+                + ", lot " + (lot == null ? "none" : lot.IsWorldLot ? "the street" : lot.IsCommunityLot ? "a community lot" : "a home lot") + ")";
+        }
+
+        static Dictionary<string, object> QsfResult(QsfSeen q)
+        {
+            int[] k = q.K;
+            if (!q.There && (sQsfCase == "before" || sQsfCase == "shift" || sQsfCase == "gone") && q.NoRole) throw new McpException("setup: EA's role task took the made Sim's role away in between, run again");
+            bool stands;
+            string body = QsfBody(out stands);
+            bool own = sQsfCase == "before" ? k[3] == 1 && stands : sQsfCase == "shift" ? k[4] == 1 && k[3] == 0 && stands : sQsfCase == "empty" ? k[5] >= 1 : k[6] == 1 && stands && sQsfDropped == 0;
             string v;
-            if (sQsfCase == "dead") v = !there && !waits && sQsfDropped == 1 && k[0] == 0 && k[1] == 0 && k[2] == 0 ? "CONTROL OK" : "NOBUG";
+            if (sQsfCase == "dead") v = !q.There && !q.Waits && sQsfDropped == 1 && k[0] == 0 && k[1] == 0 && k[2] == 0 ? "CONTROL OK" : "NOBUG";
             else if (k[2] != 0) v = "NOBUG";
-            else if (on) v = there && !waits && k[1] == 1 && k[0] == 0 && k[8] == 0 && own ? "FIXED" : "NOBUG";
-            else v = !there && !waits && k[0] == 1 && k[1] == 0 && bodies == 0 && (sQsfCase != "gone" || sQsfDropped == 1) ? "BROKEN" : "NOBUG";
-            res["done"] = !on || !waits;
-            bool found = me.SocialComponent.FindSimOfRelationshipType(OpportunityRelationshipTypes.InRole, new object[] { sQsfType.ToString(), null }, LongTermRelationshipTypes.Undefined) != null;
-            res["line"] = "questsimspawn force (switch " + (on ? "on" : "off") + ") " + sQsfCase + ": " + guid + " " + (there ? "is there" : waits ? "waits" : "is gone") + ", role " + sQsfType + "; EA dropped " + sQsfDropped + ", bodies of the made Sim " + bodies + ", EA finds a Sim in the role " + (found ? "yes" : "no")
-                + ", would " + k[0] + ", held " + k[1] + ", errors " + k[2] + ", placed " + k[3] + ", role starts " + k[4] + ", role task asked " + k[5] + ", other target " + k[6] + ", added " + k[7] + ", given up " + k[8] + ", tries " + (c[kQsf + 11] - b[kQsf + 11]) + ", no body made " + (c[kQsf + 12] - b[kQsf + 12]) + ", last Sim to bring: " + QsfField("sQswPlaced").GetValue(null) + "; verdict: " + v;
+            else if (q.On) v = q.There && !q.Waits && k[1] == 1 && k[0] == 0 && k[8] == 0 && own ? "FIXED" : "NOBUG";
+            else v = !q.There && !q.Waits && k[0] == 1 && k[1] == 0 && body == "none" && (sQsfCase != "gone" || sQsfDropped == 1) ? "BROKEN" : "NOBUG";
+            Dictionary<string, object> res = Util.Obj();
+            res["done"] = q.Done;
+            res["line"] = "questsimspawn force (switch " + (q.On ? "on" : "off") + ") " + sQsfCase + ": " + sQsfPicks[0].Step.Guid + " " + (q.There ? "is there" : q.Waits ? "waits" : "is gone") + ", role " + sQsfType + "; EA dropped " + sQsfDropped + ", body of the made Sim: " + body + ", EA finds a Sim in the role " + (q.Found ? "yes" : "no")
+                + ", would " + k[0] + ", held " + k[1] + ", errors " + k[2] + ", placed " + k[3] + ", role starts " + k[4] + ", role task asked " + k[5] + ", other target " + k[6] + ", added " + k[7] + ", given up " + k[8] + ", tries " + k[11] + ", no body made " + k[12] + ", last Sim to bring: " + q.Last + "; verdict: " + v;
             return res;
         }
 

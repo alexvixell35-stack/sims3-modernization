@@ -67,6 +67,8 @@ First load, 2026-12-23: none of them gave a result. `questchainkeep-force` got n
 
 Since then the tests run in a task of their own (`QuestTestJob.cs`): the command answers at once, a log line names each step before EA's call, and after 30 real seconds (our number) the job is a FAIL with the step's name, whether its task waits or is gone, and whether a dialog is open. The Sim's running quests are held out of their slots for the test and put back by the undo; a setup error counts the refused quests per condition. Not run in game yet.
 
+The Sim is brought exactly as EA's `Role.StartRole` brings him: `SimDescription.Instantiate` on `LotManager.SelectRandomLotForNPCMoveIn(null)`, so on a footpath near a lot. Runs of 2026-12-24: in r32-big01 the cases before, shift and gone were BROKEN with the switch off and FIXED with it on, the control dead was OK, and the made Sim was in the engine's list one step after the call. In r40-big01 the test looked in the same tick as the call and missed him (quest there, placed 1, no body listed). It now reads his own body one step later and prints whether he is in the world, and on which kind of lot. The test in this form has not run in the game yet.
+
 `questsimspawn-force` (queue `questsimspawn-1223`), without a trip. A role Sim is made as a description without a body, in a role type nobody has in the town, and a quest step asks for that role:
 
 - `before`, outside his hours: he is placed, the step is added at once.
