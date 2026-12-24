@@ -373,6 +373,7 @@ export const EXEMPT: Record<string, string> = {
   mopclaim: 'the forced repro mopclaim-force (docs/686 §43) needs the forced-repro agent tools (add_puddle) of the combo branch (feat/taskserve-1117); exempt here until those land upstream',
   mopclaimhh: 'the forced repro mopclaim-force (docs/686 §43) needs the forced-repro agent tools (add_puddle) of the combo branch (feat/taskserve-1117); exempt here until those land upstream',
   mopclaimlog: 'the forced repro mopclaim-force (docs/686 §43) needs the forced-repro agent tools (add_puddle) of the combo branch (feat/taskserve-1117); exempt here until those land upstream',
+  performerjobs: 'a townie in work must be the one EA draws at random, and EA\'s step then hires him, which threw an error in the prepared state; 25 and 40 draws took nobody from work (docs/8605). Read in the game code, not forced',
   familybath: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathhh: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',

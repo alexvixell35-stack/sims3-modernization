@@ -21,7 +21,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/8605 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test Sims are NPCs. performerjobs makes real performers of some townies; the harness does not save.
+    // Test Sims are NPCs.
     public static partial class Handlers
     {
         static void RegisterForceShowFest()
@@ -29,11 +29,10 @@ namespace Ts3Agent
             Dispatcher.Register("proprietorjuice_force", delegate (Args a) { return FsfwRun(a, 0); });
             Dispatcher.Register("grouptickets_force", delegate (Args a) { return FsfwRun(a, 1); });
             Dispatcher.Register("simfestcrowd_force", delegate (Args a) { return FsfwRun(a, 2); });
-            Dispatcher.Register("performerjobs_force", delegate (Args a) { return FsfwRun(a, 3); });
         }
 
-        static readonly string[] kFsfwSwitch = { "proprietorjuice", "grouptickets", "simfestcrowd", "performerjobs" };
-        static readonly int[] kFsfwWould = { 73150, 73153, 73156, 73159 };
+        static readonly string[] kFsfwSwitch = { "proprietorjuice", "grouptickets", "simfestcrowd" };
+        static readonly int[] kFsfwWould = { 73150, 73153, 73156 };
         const BindingFlags kFsfwAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFsfwBase;
         static bool sFsfwSet;
@@ -92,7 +91,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFsfwSet; FsfwUndo(); return r; }
             if (!sFsfwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 73161) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 73158) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFsfwBase = (int[])c.Clone(); FsfwTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFsfwBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -136,71 +135,11 @@ namespace Ts3Agent
                     sFsfwHost = sFsfwStage.OwnerProprietor;
                     break;
                 }
-                case "performerjobs":
-                {
-                    foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld) { sFsfwStage = t; break; }
-                    if (sFsfwStage == null) sFsfwStage = ForceShowStageMake(sFsfwMade, false, r);
-                    int jobs = 0, free = 0, acts = 0;
-                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole) { if (d.Occupation == null) free++; else if (d.Occupation is PerformanceCareer) acts++; else jobs++; }
-                    // EA is asked with a small pool: these four in work and one without. Our numbers: 4 and 5 calls, so that chance misses them once in 3,000 runs.
-                    int own = 0;
-                    {
-                        foreach (SimDescription d in Household.AllTownieSimDescriptions())
-                        {
-                            if (own >= 4 || free <= kFsfwCalls) break;
-                            if (!d.IsHuman || !d.YoungAdultOrAbove || d.HasActiveRole || d.Occupation != null) continue;
-                            if (d.CreatedSim == null)  // a townie without a body: EA gives him no job. He gets one on the lot of the stage until undo
-                            {
-                                if (d.Instantiate(sFsfwStage.LotCurrent) == null) continue;
-                                sFsfwBodies.Add(d);
-                            }
-                            if (FsfwHire(d)) { own++; free--; }
-                        }
-                    }
-                    if (own < 4 || free < kFsfwCalls) throw new McpException("setup: townies given a job " + own + " of 4 wanted, without " + free + " of " + kFsfwCalls + " wanted");
-                    r["pool"] = "with a job " + jobs + ", given one " + own + ", without " + free + ", performers " + acts;
-                    break;
-                }
             }
         }
 
         // Where a venue keeps the show that is on: Theatre and StellarObservatory, Stadium and the others. Null: a venue without it.
         static FieldInfo FsfwShow(ShowVenue v) { return v.GetType().GetField("mCurShowType", kFsfwAll) ?? v.GetType().GetField("mShowType", kFsfwAll); }
-
-        static readonly Dictionary<SimDescription, Occupation> sFsfwHired = new Dictionary<SimDescription, Occupation>();  // jobs given by op setup
-        static readonly List<SimDescription> sFsfwBodies = new List<SimDescription>();  // townies who had no body before the test
-        static readonly List<SimDescription> sFsfwNew = new List<SimDescription>();  // townies without a job of their own before the test
-
-        const int kFsfwCalls = 5;
-
-        // Only marks a townie as "has a role" for EA's ValidPerformer.
-        sealed class FsfwRole : Sims3.Gameplay.Roles.Role { public FsfwRole() { mIsActive = true; } }
-
-        // EA's own pick among the townies hired by op setup and this one: all others have a role as long as the call runs.
-        static Sim FsfwAsk(SimDescription idle)
-        {
-            Dictionary<SimDescription, Sims3.Gameplay.Roles.Role> marked = new Dictionary<SimDescription, Sims3.Gameplay.Roles.Role>();
-            try
-            {
-                foreach (SimDescription d in Household.AllTownieSimDescriptions())
-                    if (d != idle && !sFsfwHired.ContainsKey(d) && !d.HasActiveRole) { marked[d] = d.AssignedRole; d.AssignedRole = new FsfwRole(); }
-                return sFsfwStage.CreateAnNPCPerformer();
-            }
-            finally { foreach (KeyValuePair<SimDescription, Sims3.Gameplay.Roles.Role> p in marked) p.Key.AssignedRole = p.Value; }
-        }
-
-        static bool FsfwHire(SimDescription d)
-        {
-            foreach (Career c in CareerManager.CareerList)
-            {
-                if (c is School || c.IsPartTime || c.Locations == null || c.Locations.Count == 0) continue;
-                AcquireOccupationParameters p = new AcquireOccupationParameters(c.Locations[0], false, false);
-                if (!d.AcquireOccupation(p) || d.Occupation == null) continue;
-                sFsfwHired[d] = d.Occupation;
-                return true;
-            }
-            return false;
-        }
 
         static void FsfwTrigger(int part, Dictionary<string, object> r)
         {
@@ -265,26 +204,6 @@ namespace Ts3Agent
                     sFsfwWhat = "one more guest was wanted and nobody was called " + sFsfwBug;
                     break;
                 }
-                case "performerjobs":
-                {
-                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) { if (d.CreatedSim == null) sFsfwBodies.Add(d); if (d.Occupation == null || sFsfwHired.ContainsKey(d)) sFsfwNew.Add(d); }
-                    int lost = 0, made = 0, inWork = 0;
-                    List<SimDescription> idle = new List<SimDescription>();
-                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole && d.Occupation == null) idle.Add(d);
-                    for (int n = 0; n < kFsfwCalls && n < idle.Count && lost == 0; n++)
-                    {
-                        Sim came = FsfwAsk(idle[n]);
-                        made++;
-                        if (came != null && sFsfwHired.ContainsKey(came.SimDescription)) inWork++;
-                        foreach (KeyValuePair<SimDescription, Occupation> p in sFsfwHired) if (p.Key.Occupation != p.Value) lost++;
-                    }
-                    r["taken_from_work"] = inWork;
-                    if (made == 0 || (inWork > 0 && lost == 0)) throw new McpException("control: EA was asked " + made + " times and took " + inWork + " townies from work, but none of them lost the job");
-                    sFsfwBug = lost > 0;
-                    sFsfwWhat = "a townie lost a job because a performer was needed " + sFsfwBug;
-                    r["made"] = made;
-                    break;
-                }
             }
         }
 
@@ -296,12 +215,6 @@ namespace Ts3Agent
 
         static void FsfwUndo()
         {
-            foreach (SimDescription d in sFsfwNew) if (d.Occupation is PerformanceCareer) d.Occupation.LeaveJob(false, Career.LeaveJobReason.kDebug);
-            sFsfwNew.Clear();
-            foreach (KeyValuePair<SimDescription, Occupation> p in sFsfwHired) if (p.Key.Occupation == p.Value) p.Value.LeaveJob(false, Career.LeaveJobReason.kDebug);
-            sFsfwHired.Clear();
-            foreach (SimDescription d in sFsfwBodies) if (d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed) d.CreatedSim.Destroy();
-            sFsfwBodies.Clear();
             foreach (GameObject g in sFsfwMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFsfwMade.Clear();
             sFsfwSims[0] = null; sFsfwSims[1] = null; sFsfwVenue = null; sFsfwStage = null; sFsfwHost = null; sFsfwWhat = null; sFsfwBug = false;

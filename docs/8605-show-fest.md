@@ -34,7 +34,7 @@ otherwise.
 ## performerjobs
 
 - Cause: the NPC performer for a SimFest or for the show of the day is a townie picked at random, who takes the new career whatever job he had; townies who are performers already are not looked at first.
-- When: Every day without a fitting resident one more townie changes to a show career, and every SimFest takes two: coworkers and bosses of the player's Sims leave their jobs one after the other.
+- When: By EA's code a draw can come every day without a fitting resident and at every SimFest, and coworkers and bosses of the player's Sims can be drawn. In 65 draws of two test runs nobody lost a job.
 - Fix: EA's random draw is made among townies who already perform (for a SimFest: who may perform at this venue, have not done so today and are not there yet), if there are none among townies without a job, and only then among all.
 
 ## Overlap
@@ -63,6 +63,6 @@ and `CareerManager.AcquireOccupation` ends the old job of the one it picked with
 random picks missed them. The test now gives jobs until a quarter has one and makes up to 40 picks (both our numbers); the jobs are taken back.
 
 `performerjobs-force`, second game run of 2026-12-24 (40 picks, 8 of 29 townies in work): again no job lost. Chance hardly explains that and the code
-says otherwise, so why is not known. The test no longer relies on 40 picks from the whole town: EA's own method is called with five townies to
-choose from, four of them in work, up to five times (our numbers); every other townie counts as having a role during the call. The answer now also
-says how many townies in work EA took (`taken_from_work`); if EA takes one and he keeps his job, that is an error of the test and no verdict.
+says otherwise, so why is not known. A third run (five townies to choose from, four in work)
+ended with a NullReferenceException inside EA's `PerformanceCareer.SetAttributesForNewJob`, called from `CreateAnNPCPerformer`; where the null comes from is not known.
+The forced repro is therefore gone: the bug is read in EA's code, not seen in game. How often a townie in work is taken in a normal town is not measured.
