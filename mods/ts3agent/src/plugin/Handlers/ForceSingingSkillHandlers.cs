@@ -299,8 +299,7 @@ namespace Ts3Agent
             {
                 sFsnkErr = null;
                 sFsnkSims[0] = FsnkPick(null);
-                sFsnkSims[1] = FsnkPick(sFsnkSims[0]);
-                FsnkCareer(sFsnkSims[1]);
+                sFsnkSims[1] = FsnkPick(sFsnkSims[0]);  // no career: the step does not ask for one, and EA's hiring can fail on a picked NPC
                 sFsnkBase = (int[])c.Clone();
                 for (int k = 0; k < 2; k++) { sFsnkFrom[k] = FsnkPoints(sFsnkSims[k]); sFsnkGained[k] = 0f; sFsnkRan[k] = false; }
                 for (int k = 0; k < 2; k++) FsnkFastSong(k, a.Bool("duet", false));
@@ -321,7 +320,7 @@ namespace Ts3Agent
             bool still = FsnkGain(one) == 0f && FsnkGain(two) == 0f;
             bool atSlow = Math.Abs(r1 - slow) < 0.1f && Math.Abs(r2 - slow) < 0.1f, atStage = Math.Abs(r1 - stage) < 0.1f && Math.Abs(r2 - stage) < 0.1f;
             string verdict = err > 0 || !still ? "NOBUG" : would == 2 && fixd == 0 && atSlow ? "BROKEN" : fixd == 2 && would == 0 && atStage ? "FIXED" : "NOBUG";
-            r["line"] = "singfast force (switch " + (ModOn("singfast") == true ? "on" : "off") + "): SIMULATED, singing points an hour once the song has begun: without the career " + FsnkText(r1) + ", with the singer career " + FsnkText(r2)
+            r["line"] = "singfast force (switch " + (ModOn("singfast") == true ? "on" : "off") + "): SIMULATED, singing points an hour once the song has begun: first singer " + FsnkText(r1) + ", second singer " + FsnkText(r2)
                 + " (karaoke " + FsnkText(slow) + ", stage " + FsnkText(stage) + ")"
                 + "; gain stopped=" + still + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;

@@ -271257,7 +271257,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "off arm, alone: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "off arm, alone: two idle NPCs without a job; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271303,7 +271303,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "off arm, duet: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "off arm, duet: two idle NPCs without a job; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271369,7 +271369,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "on arm, alone: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "on arm, alone: two idle NPCs without a job; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271415,7 +271415,7 @@
           "everyS": 1,
           "maxS": 60
         },
-        "note": "on arm, duet: two idle NPCs without a job, the second gets the singer career; EA's start of the song and of the gains, called for each singer at a machine of his own"
+        "note": "on arm, duet: two idle NPCs without a job; EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271471,22 +271471,22 @@
     "regexCases": {
       "\\(switch off\\).*gain stopped=True.*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 10.00, with the singer career 10.00 (karaoke 10.00, stage 34.80); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 10.00, second singer 10.00 (karaoke 10.00, stage 34.80); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: first singer 34.80, second singer 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 34.80, second singer 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 34.80, second singer 34.80 (karaoke 10.00, stage 34.80); gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*gain stopped=True.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: first singer 34.80, second singer 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 10.00, with the singer career 10.00 (karaoke 10.00, stage 34.80); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 10.00, second singer 10.00 (karaoke 10.00, stage 34.80); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 34.80, second singer 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: first singer 34.80, second singer 34.80 (karaoke 10.00, stage 34.80); gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"singfast\":false": {

@@ -103,4 +103,5 @@ passed that way in the next run.
 
 `singfast-force` first let the Sims really sing and never came to a gain; then it put the solo step into the queue under the order "Sing", and that order's own test refuses anything but a
 duet (job r39-big01). It now runs in one call without the queue (SIMULATED): EA's start of the song, EA's start and end of the order's gains, and the step of our hook at its place, told who
-sings. That the hook finds the singer by the running task is not part of this test (`duetskill-force` passed with it). Its arms with a cancel and with the switch going off during the song are gone: read in EA's code, `EndSkillUpdate` takes off what the kept multiplier says.
+sings. Job r41-big01: alone, switch off, both singers gained 10 an hour (`verdict: BROKEN`); then EA's hiring for the singer career, only a control of the test, threw on a picked
+NPC before the duet part. The test gives nobody a career any more: the speed step does not ask for one. That the hook finds the singer by the running task is not part of this test (`duetskill-force` passed with it). Its arms with a cancel and with the switch going off during the song are gone: read in EA's code, `EndSkillUpdate` takes off what the kept multiplier says.
