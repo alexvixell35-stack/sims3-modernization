@@ -418,13 +418,13 @@ namespace Ts3Agent
 
         static IEnumerable<string> SfqfArtRun()
         {
-            AbstractArtObject art = null;
-            foreach (AbstractArtObject x in Sims3.Gameplay.Queries.GetObjects<AbstractArtObject>())
-                if (x.InWorld && x.SculptureComponent == null && !x.Charred && !(x is IHasCustomPrice) && x.GetType().GetMethod("AppreciateDepreciateDailyUpdate", Type.EmptyTypes).DeclaringType == typeof(AbstractArtObject)) { art = x; break; }
-            if (art == null) throw new McpException("setup: no bought art in this world");
+            // a painting of the base game's catalogue, by its key in the game's packages; it stays out of the world and is gone after undo
+            AbstractArtObject art = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x6E7uL, 0x319E4F1Du, 0u)) as AbstractArtObject;
+            if (art == null) throw new McpException("setup: the game makes no painting of the catalogue");
+            sSfqfBack.Add(delegate { if (!art.HasBeenDestroyed) art.Destroy(); });
+            if (art.SculptureComponent != null || art is IHasCustomPrice || art.GetType().GetMethod("AppreciateDepreciateDailyUpdate", Type.EmptyTypes).DeclaringType != typeof(AbstractArtObject))
+                throw new McpException("setup: EA counts the value of this painting in another way");
             FieldInfo price = typeof(GameObject).GetField("mPurchasedPrice", kSfqfAll), modifier = typeof(GameObject).GetField("mValueModifier", kSfqfAll), least = typeof(GameObject).GetField("mMinValueModifier", kSfqfAll);
-            object p = price.GetValue(art), m = modifier.GetValue(art), l = least.GetValue(art);
-            sSfqfBack.Add(delegate { price.SetValue(art, p); modifier.SetValue(art, m); least.SetValue(art, l); });
             least.SetValue(art, -100000);
             int low = (int)SfqfGet(null, typeof(AbstractArtObject), "kLowValueMaximumDailyChange"), medium = (int)SfqfGet(null, typeof(AbstractArtObject), "kMediumValueMaximumDailyChange"), high = (int)SfqfGet(null, typeof(AbstractArtObject), "kHighValueMaximumDailyChange");
 
@@ -443,7 +443,7 @@ namespace Ts3Agent
             if ((int)SfqfGet(null, typeof(AbstractArtObject), "kMediumValueMaximumDailyChange") != medium) throw new McpException("control failed: EA's step for medium value was not put back");
             sSfqfBug = dear <= medium;
             sSfqfGood = dear > medium && dear <= high;
-            sSfqfWhat = "largest change of a day in 1500: " + art.GetType().Name + " for 20 " + cheap + " (EA's step " + low + "), for 500 " + fair + " (" + medium + "), for 5000 " + dear + " (" + high + ")";
+            sSfqfWhat = "SIMULATED, largest change of a day in 1500: " + art.GetType().Name + " for 20 " + cheap + " (EA's step " + low + "), for 500 " + fair + " (" + medium + "), for 5000 " + dear + " (" + high + ")";
         }
 
         // ---- harvestbest ---------------------------------------------------------------------------------------------------

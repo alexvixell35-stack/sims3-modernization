@@ -270924,7 +270924,7 @@
     "bug": "bought art worth 1000 or more changes its value by the small step for medium value (docs/12333)",
     "fix": "ts3fixes SmallFinds3.cs: artvalue (default on, EA bug fix), docs/12333",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a player hangs up an expensive painting of the catalogue and waits for its value to change, once a day. The test: a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a player hangs up an expensive painting of the catalogue and waits for its value to change, once a day. SIMULATED: a painting of the catalogue is made by its key, out of the world, and gets the price 20 and 500 (control), then 5000; EA's daily method is called directly 1500 times at each price. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117350 up). on: 'verdict: FIXED' (117351 up).",
     "switches": [
       "artvalue"
@@ -270989,7 +270989,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "off arm: a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price"
+        "note": "off arm: a painting made for the test gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price"
       },
       {
         "cmd": "artvalue_force",
@@ -271050,7 +271050,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "on arm: a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price"
+        "note": "on arm: a painting made for the test gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price"
       },
       {
         "cmd": "artvalue_force",

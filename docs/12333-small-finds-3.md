@@ -72,4 +72,4 @@ Yards added, today > fixed:
 ## Test
 Each switch has a forced repro `<switch>-force`; the queue `smallfinds3-1223` runs all five in one session. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
 
-What the repros don't show: `golfmood` asks EA's table and plays no golf. `artvalue` calls EA's daily method on one piece of art 1500 times instead of waiting days. `harvestbest` calls EA's harvest record with three apples and reads the record, not the window. Not covered: a lot without a household, a rack in use, waking by a reset, save and load.
+What the repros don't show: `golfmood` asks EA's table and plays no golf. `artvalue` is SIMULATED: it makes a painting of the catalogue by its key (base game, 0x6E7), out of the world, and calls EA's daily method 1500 times per price instead of waiting days (the first run on 2026-12-24 found no bought art in the world). `harvestbest` calls EA's harvest record with three apples and reads the record, not the window. Not covered: a lot without a household, a rack in use, waking by a reset, save and load.

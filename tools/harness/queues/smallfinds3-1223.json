@@ -73,7 +73,7 @@
     },
     {
       "id": "force-artvalue",
-      "note": "[est 6 min] artvalue off then on (runtime switch, default on): a piece of bought art of this world gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price; off = BROKEN (would 117350), on = FIXED (117351).",
+      "note": "[est 6 min] artvalue off then on (runtime switch, default on): a painting made for the test gets the price 20 and 500 (control), then 5000, and EA's daily method runs 1500 times at each price; off = BROKEN (would 117350), on = FIXED (117351).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
