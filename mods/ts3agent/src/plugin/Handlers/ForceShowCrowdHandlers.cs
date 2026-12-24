@@ -217,6 +217,8 @@ namespace Ts3Agent
                     sFcrJob.SetShowStage(sFcrStage);
                     PerformanceMeter.ShowPerformanceMeter(sFcrHired, sFcrStage, 0f, JobId.Invalid);
                     sFcrSims[0] = FcrPick(sFcrHired);
+                    // Both stand beside the stage already: only the last steps onto it are EA's own
+                    foreach (Sim who in new Sim[] { sFcrHired, sFcrSims[0] }) { TstgHold(who, true); TstgBeside(who, sFcrStage, 12f); }
                     break;
                 }
                 case "heckleonce":
@@ -286,7 +288,8 @@ namespace Ts3Agent
                     PerformanceMeter meter = s.PerformanceMeter;
                     if (meter == null) throw new McpException("levitatemeter_force: no meter");
                     int before = (int)FcrGet(meter, typeof(PerformanceMeter), "mNumSamples");
-                    InteractionInstance i = new MagicianCareer.MagicianSocialTricks.Definition(MagicianCareer.MagicianSocialTrickTypes.LevitateSim).CreateInstance(sFcrSims[0], s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    // The order EA's show gives; the one from the Sim's own menu is refused during a show
+                    InteractionInstance i = new MagicianCareer.MagicianSocialTricks.Definition(PerformanceTricks.LevitateOther).CreateInstance(sFcrSims[0], s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     if (!s.InteractionQueue.AddNext(i)) throw new McpException("levitatemeter_force: the trick was not queued");
                     sFcrWhat = "the trick did not take place";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
@@ -392,6 +395,7 @@ namespace Ts3Agent
             if (sFcrJob != null) sFcrJob.SetShowStage(null);
             if (sFcrHeld && sFcrStage != null && !sFcrStage.HasBeenDestroyed) { FcrSet(sFcrStage, typeof(ShowStage), "mPerformingSim", null); sFcrStage.TrickToPerformForReward = PerformanceTricks.Invalid; }
             if (sFcrSims[0] != null && !sFcrSims[0].HasBeenDestroyed && !sFcrSims[0].SimDescription.Child) sFcrSims[0].InteractionQueue.CancelAllInteractions();
+            TstgBack();
             FcrFire();
             foreach (GameObject g in sFcrMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFcrMade.Clear();

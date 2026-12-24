@@ -34,6 +34,7 @@ otherwise.
 - Cause: every trick on the stage moves the meter of the crowd, only this one never calls it.
 - When: The hardest trick without a box gives nothing. A crowd that asks for it is never satisfied by an NPC magician, whatever happens.
 - Fix: after the trick the meter gets EA's bonus or penalty for tricks (`kTrickBonus`, `kTrickPenalty`). Only during a show.
+- Test: the first run (r34-big01, 2026-12-24) gave no verdict: it used the trick order of the Sim's own menu, which EA refuses during a show. Now it gives the order that EA's show itself gives. Not run in this form.
 
 ## heckleonce
 
