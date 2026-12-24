@@ -28,7 +28,7 @@ namespace Ts3Agent
     public static partial class Handlers
     {
         static object MzfSelfRun(Args a) { RequireLive(); return MzfOp("zapself", 116951, a, "self|ordinary", MzfZapSetup); }
-        static object MzfZapRun(Args a) { RequireLive(); return MzfOp("zapwalkfirst", 116942, a, "far|near|fail|cancel", MzfZapSetup); }
+        static object MzfZapRun(Args a) { RequireLive(); return MzfOp("zapwalkfirst", 116942, a, "far|near|fail|cancel|save", MzfZapSetup); }
 
         // A new object of EA's in the Sim's inventory
         static T MzfGive<T>(Sim s, string name, ProductVersion version) where T : GameObject
@@ -60,14 +60,15 @@ namespace Ts3Agent
             bool self = sMzfSwitch == "zapself";
             MzfTune(typeof(MoodModifier), "kZapChanceOfFailure", sMzfCase == "fail" ? 1f : 0f);
             MzfTune(typeof(MoodModifier), "kZapNakedChance", sMzfCase == "ordinary" ? 0f : 1f);
-            Sim target = MzfSim("Target", MzfHome(), false), zapper = target;
+            bool save = sMzfCase == "save";  // as far, but both in the played family: the bodies of Sims without a house were not in the loaded save
+            Sim target = MzfSim("Target", MzfHome(), save), zapper = target;
             if (!self)
             {
-                bool wide = sMzfCase == "far" || sMzfCase == "cancel";
-                zapper = MzfSim("Zapper", wide ? MzfFar(target, 30f) : target.Position + new Vector3(3f, 0f, 0f), false);
+                bool wide = sMzfCase == "far" || sMzfCase == "cancel" || save;
+                zapper = MzfSim("Zapper", wide ? MzfFar(target, 30f) : target.Position + new Vector3(3f, 0f, 0f), save);
             }
             MoodModifier item = MzfGive<MoodModifier>(zapper, "MoodletManager", ProductVersion.BaseGame);
-            sMzfControl = sMzfCase != "self" && sMzfCase != "far";
+            sMzfControl = sMzfCase != "self" && sMzfCase != "far" && !save;
             sMzfFixedInControl = sMzfCase == "near" ? 1 : 0;
             sMzfTrigger = delegate { MzfZapGo(zapper, target, item); };
         }
@@ -111,7 +112,7 @@ namespace Ts3Agent
             else sMzfGood = cancelled && !stopped && !naked && back;
         }
 
-        // The save test: case far, op leave during the walk, save, load, then this op, trigger and read. After the load nothing of the old world may
+        // The save test: case save, op leave during the walk, save, load, then this op, trigger and read. After the load nothing of the old world may
         // be touched, so the steps of undo are dropped (the tuning values go back) and the two test Sims are looked up again by their names.
         // Right: both are there, no order of the zap is left in their queues after at most 60 Sim minutes (our own number), both are dressed and
         // the Moodlet Manager isn't held in use (EA clears the bags of Sims nobody plays, so it may be gone). Whether the zap is carried on or dropped after a load is the game's choice.
@@ -123,11 +124,13 @@ namespace Ts3Agent
             MzfClear(failed);
             if (failed.Count > 0) throw new McpException("afterload: " + string.Join(" / ", failed.ToArray()));
             Sim zapper = null, target = null;
-            foreach (Sim s in Queries.GetObjects<Sim>())
+            int known = 0;
+            foreach (SimDescription d0 in Household.EverySimDescription())
             {
-                SimDescription d = s.SimDescription;
+                SimDescription d = d0;
                 if (d == null || d.LastName != "Test" || (d.FirstName != "Zapper" && d.FirstName != "Target")) continue;
-                if (d.FirstName == "Zapper") zapper = s; else target = s;
+                known++;
+                if (d.FirstName == "Zapper") zapper = d.CreatedSim; else target = d.CreatedSim;
                 Household family = d.Household;
                 sMzfUndo.Add(delegate
                 {
@@ -141,7 +144,7 @@ namespace Ts3Agent
             sMzfSwitch = "zapwalkfirst"; sMzfCase = "afterload"; sMzfWould = 116942; sMzfControl = true;
             sMzfTrigger = delegate
             {
-                if (zapper == null || target == null) { sMzfVoid = "the test Sims aren't in the loaded save"; return; }
+                if (zapper == null || target == null) { sMzfVoid = "the test Sims aren't in the loaded save (known " + known + " of 2, with a body " + ((zapper != null ? 1 : 0) + (target != null ? 1 : 0)) + ")"; return; }
                 bool before = MzfZapOrder(zapper) || MzfZapOrder(target);
                 bool over = MzfUntil(delegate { return !MzfZapOrder(zapper) && !MzfZapOrder(target); }, 60f);
                 MoodModifier item = zapper.Inventory.Find<MoodModifier>();

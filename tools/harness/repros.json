@@ -273558,7 +273558,7 @@
         "cmd": "zapwalkfirst_force",
         "args": {
           "op": "setup",
-          "case": "far"
+          "case": "save"
         },
         "waitS": 1,
         "timeoutS": 120,
