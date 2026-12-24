@@ -268,7 +268,8 @@ namespace Ts3Fixes
                     OpportunityCategory cat = (OpportunityCategory)i;
                     OpportunityNames last = hist.GetLastOpportunity(cat);
                     if (m.GetActiveOpportunity(cat) != null) { QswFound(cat, last, "a quest is running"); continue; }
-                    if (now[i] != null)
+                    // A loaded save has an entry for every slot; the empty ones carry no quest.
+                    if (now[i] != null && now[i].Guid != OpportunityNames.Undefined)
                     {
                         if (VacIsHeld(m, now[i].Guid)) { QswFound(cat, last, "travelled quest " + now[i].Guid + " is held by vacimportfix"); QswPlace(SimDescription.Find(now[i].TargetSimDescriptionId)); QswPlace(SimDescription.Find(now[i].SourceSimDescriptionId)); continue; }  // held during the load
                         if (QswHas(m, now[i].Guid, true)) continue;
