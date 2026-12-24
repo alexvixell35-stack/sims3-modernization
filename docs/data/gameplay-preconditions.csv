@@ -343,8 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-woohoobathboth_force,ForceSharedCreditHandlers,Live,none: two NPCs are placed at a bathroom and given the WooHoo order (docs/12250 repro),stress,,handler,none
-photoboothboth_force,ForceSharedCreditHandlers,Live,none: two NPCs are placed at a photo booth and given its orders (docs/12250 repro),stress,,handler,none
 fireworkcancel_force,ForceSharedCreditHandlers,Live,none: EA's firework order is started at city hall and cancelled (docs/12250 repro),stress,,handler,none
 routinegnome_force,ForceSharedCreditHandlers,Live,none: EA's gnome choice of the routine machine is called (docs/12250 repro),stress,,handler,none
 boothrefund_force,ForceSharedCreditHandlers,Live,none: a love tester order is started and its partner drops out (docs/12250 repro),stress,,handler,none
