@@ -27,7 +27,10 @@ namespace Ts3Fixes
     // Nothing of ours is saved. "Still waiting" is read from EA's data: chained step = the finished step is still the last one given in its
     // category, is recorded as completed, and its next step was neither given nor done. Import = the history holds it, the manager does not.
     // 119456 would, 119457 held, 119458 errors, 119459 Sims placed, 119460 role starts asked for, 119461 role task asked for,
-    // 119462 other target picked, 119463 held step added, 119464 given up. 119465-119480 spare.
+    // 119462 other target picked, 119463 held step added, 119464 given up, 119465 "last given" kept at a load, 119466 would. 119467-119480 spare.
+    // EA fault at a load: OpportunityManager.Fixup moves the manager's OLD record (completed, last given) into the Sim's history when the manager
+    // still has one. Every new manager is made with an empty one, so the first load, or an arrival, after it was made overwrites all "last given"
+    // entries with nothing. Here such an empty record is dropped first, as EA does after moving it. A record with something in it is EA's to move.
     public static partial class Fixes
     {
         const int kQsw = 119456;
@@ -44,16 +47,62 @@ namespace Ts3Fixes
         static readonly List<SimDescription> sQswWanted = new List<SimDescription>();  // Sims a held import waits for
         static AlarmHandle sQswAlarm = AlarmHandle.kInvalidHandle;
         static bool sQswTrying, sQswRunning;
+        static bool sQswLook;  // the first look after a load is still to come; that one is logged
+        static int sQswLines;
+        static readonly FieldInfo sQswOldDone = typeof(OpportunityManager).GetField("mCompletedOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
+        static readonly FieldInfo sQswOldLast = typeof(OpportunityManager).GetField("mLastOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo sQswDone = typeof(OpportunityHistory).GetField("mCompletedOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly MethodInfo sQswStart = typeof(Role).GetMethod("StartRoleAlarmHandler", BindingFlags.Instance | BindingFlags.NonPublic);
 
         static void ApplyQuestSimSpawn()
         {
-            World.OnWorldLoadFinishedEventHandler += delegate { QswClear(); if (ShortcutOn("questsimspawn")) QswArm(sVacDefer.Count > 0 ? 1f : kQswEvery); };
+            World.OnWorldLoadFinishedEventHandler += delegate
+            {
+                QswClear();
+                if (!ShortcutOn("questsimspawn")) return;
+                sQswLook = true; sQswLines = 0;
+                QswArm(sVacDefer.Count > 0 ? 1f : kQswEvery);
+                if (sQswAlarm == AlarmHandle.kInvalidHandle) DiagLine("questsimspawn: load: no alarm could be set, waiting steps are not looked for");
+            };
             World.OnWorldQuitEventHandler += delegate { QswClear(); };
+            Patch(typeof(OpportunityManager), "Fixup", typeof(QswFixupHook), "FixupHook", "FixupOrig");
         }
 
-        static void QswClear() { sQswHeld.Clear(); sQswWanted.Clear(); sQswAlarm = AlarmHandle.kInvalidHandle; sQswTrying = false; sQswRunning = false; }
+        // An instance method, as EA's is (see QckHook).
+        public class QswFixupHook
+        {
+            public void FixupHook()
+            {
+                try { QswKeepLast((OpportunityManager)(object)this); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { QswError(e); }
+                FixupOrig();
+            }
+            public void FixupOrig() { } // receives EA's body
+        }
+
+        static void QswKeepLast(OpportunityManager m)
+        {
+            if (sQswOldDone == null || sQswOldLast == null || m.Actor == null || m.Actor.SimDescription == null) return;
+            Dictionary<ulong, bool> done = sQswOldDone.GetValue(m) as Dictionary<ulong, bool>;
+            OpportunityNames[] last = sQswOldLast.GetValue(m) as OpportunityNames[];
+            OpportunityHistory hist = m.Actor.SimDescription.OpportunityHistory;
+            if (done == null || done.Count > 0 || last == null || hist == null) return;
+            foreach (OpportunityNames n in last) if (n != OpportunityNames.Undefined) return;
+            string lost = "";
+            for (int i = 0; i < last.Length; i++)
+            {
+                OpportunityNames n = hist.GetLastOpportunity((OpportunityCategory)i);
+                if (n != OpportunityNames.Undefined) lost += " " + (OpportunityCategory)i + "=" + n;
+            }
+            if (lost.Length == 0) return;
+            bool on = ShortcutOn("questsimspawn");
+            PatchCounters()[kQsw + (on ? 9 : 10)]++;
+            if (on) sQswOldDone.SetValue(m, null);
+            DiagLine("questsimspawn: load: EA " + (on ? "would have cleared" : "clears") + " the last given quests of a Sim:" + lost);
+        }
+
+        static void QswClear() { sQswHeld.Clear(); sQswWanted.Clear(); sQswAlarm = AlarmHandle.kInvalidHandle; sQswTrying = false; sQswRunning = false; sQswLook = false; }
 
         static void QswArm(float minutes)
         {
@@ -77,12 +126,12 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (Exception e) { QswError(e); }
             finally { sQswRunning = false; }
-            if (sQswHeld.Count > 0 || sQswWanted.Count > 0) QswArm(kQswEvery);
+            if (sQswHeld.Count > 0 || sQswWanted.Count > 0 || sQswLook) QswArm(kQswEvery);
         }
 
         static void QswTick()
         {
-            if (!ShortcutOn("questsimspawn")) { sQswHeld.Clear(); sQswWanted.Clear(); return; }
+            if (!ShortcutOn("questsimspawn")) { sQswHeld.Clear(); sQswWanted.Clear(); sQswLook = false; return; }
             foreach (SimDescription d in sQswWanted.ToArray())
             {
                 sQswWanted.Remove(d);  // first: placing may wait, and an error must not bring the same Sim up for ever
@@ -111,8 +160,8 @@ namespace Ts3Fixes
             QswBring(h.Mgr.Actor, next);
             if (h.Import != null && VacIsHeld(h.Mgr, h.Next)) return true;  // #1168's wait has it, and that one has its own end
             bool last = h.Import != null && !QswImportWaits(h.Import, next);  // nobody to wait for any more: EA's import decides, once (its message is not repeated)
-            if (QswTry(h)) { PatchCounters()[kQsw + 7]++; return false; }
-            if (last || !QswStillWaiting(h)) return false;  // or the player said no
+            if (QswTry(h)) { PatchCounters()[kQsw + 7]++; DiagLine("questsimspawn: " + h.Next + " added"); return false; }
+            if (last || !QswStillWaiting(h)) { DiagLine("questsimspawn: " + h.Next + " waits no longer (" + (last ? "EA's import decided" : "refused, or another quest was given") + ")"); return false; }
             if (SimClock.CurrentTime().Ticks < h.Until) return true;
             QswGiveUp(h, next);
             return false;
@@ -170,10 +219,40 @@ namespace Ts3Fixes
             return false;
         }
 
+        // The first look after a load, one line per quest slot with something in it.
+        static void QswFound(OpportunityCategory cat, OpportunityNames last, string what)
+        {
+            if (sQswLook && sQswLines++ < 40) DiagLine("questsimspawn: load: " + cat + ", last given " + last + ": " + what);
+        }
+
+        // Null: this chained step was lost only because its Sim is not here. Only what is certain: EA gives the finished step once, this Sim finished
+        // it himself (EA notes that for steps inside a chain), and nothing was given to him after it. A next step he refused, cancelled, failed or
+        // finished was given, so it is not found here.
+        static string QswNotWaiting(Sim sim, OpportunityManager m, OpportunityHistory hist, Opportunity prev, Opportunity next)
+        {
+            if (prev == null) return "not in the tables";
+            if (next == null) return "has no next step";
+            if (prev.RepeatLevel != Repeatability.Never && prev.RepeatLevel != Repeatability.OncePerHousehold) return "can be repeated, so finished now or earlier can't be told";
+            if (prev.OpportunityCategory != next.OpportunityCategory) return "the next step is in another slot";
+            if (prev.SharedData.mCompletionWinChance < 100) return "could have been lost";
+            if (QswHas(m, next.Guid, false)) return "waits already";
+            if (!QswDoneByHim(hist, prev.Guid)) return "not finished by him (cancelled, failed or a first step)";
+            if (hist.HasCompletedOpportunity(sim, next.Guid)) return "the next step was finished before";
+            if (hist.HasRejectedOpportunity(next.Guid)) return "the next step was refused";
+            return QswWaitsForSim(sim, next) ? null : "the next step " + next.Guid + " needs no missing Sim, belongs to another world or has another condition that fails";
+        }
+
         // After a load or a trip: what waits by EA's own saved data.
         static void QswFind()
         {
-            if (Household.ActiveHousehold == null) return;
+            if (Household.ActiveHousehold == null) return;  // sQswLook stays: looked for again at the next try
+            try { QswFindAll(); }
+            finally { sQswLook = false; }
+        }
+
+        static void QswFindAll()
+        {
+            if (sQswLook) DiagLine("questsimspawn: load: looking for waiting quest steps");
             foreach (Sim sim in Household.ActiveHousehold.AllActors.ToArray())
             {
                 OpportunityManager m = sim.OpportunityManager;
@@ -183,27 +262,27 @@ namespace Ts3Fixes
                 for (int i = 0; i < now.Length; i++)
                 {
                     OpportunityCategory cat = (OpportunityCategory)i;
-                    if (m.GetActiveOpportunity(cat) != null) continue;
+                    OpportunityNames last = hist.GetLastOpportunity(cat);
+                    if (m.GetActiveOpportunity(cat) != null) { QswFound(cat, last, "a quest is running"); continue; }
                     if (now[i] != null)
                     {
-                        if (VacIsHeld(m, now[i].Guid)) { QswPlace(SimDescription.Find(now[i].TargetSimDescriptionId)); QswPlace(SimDescription.Find(now[i].SourceSimDescriptionId)); continue; }  // held during the load
+                        if (VacIsHeld(m, now[i].Guid)) { QswFound(cat, last, "travelled quest " + now[i].Guid + " is held by vacimportfix"); QswPlace(SimDescription.Find(now[i].TargetSimDescriptionId)); QswPlace(SimDescription.Find(now[i].SourceSimDescriptionId)); continue; }  // held during the load
                         if (QswHas(m, now[i].Guid, true)) continue;
                         Opportunity o = OpportunityManager.GetStaticOpportunity(now[i].Guid);
-                        if (o == null || !QswInWorld(sim, o)) continue;
-                        if (!QswImportWaits(now[i], o)) continue;
+                        if (o == null || !QswInWorld(sim, o)) { QswFound(cat, last, "travelled quest " + now[i].Guid + " belongs to another world"); continue; }
+                        if (!QswImportWaits(now[i], o)) { QswFound(cat, last, "travelled quest " + now[i].Guid + " waits for nobody"); continue; }
+                        QswFound(cat, last, "travelled quest " + now[i].Guid + " waits");
                         // After a trip this is only the time the entry was read at; EA would fail the quest as expired. Its own time limit starts with the import.
                         now[i].ExpirationTime = new DateAndTime(long.MaxValue);
                         QswAdd(m, OpportunityNames.Undefined, now[i].Guid, now[i].Chain, null, null, false, now[i]);
                         continue;
                     }
-                    Opportunity prev = OpportunityManager.GetStaticOpportunity(hist.GetLastOpportunity(cat));
+                    if (last == OpportunityNames.Undefined) continue;
+                    Opportunity prev = OpportunityManager.GetStaticOpportunity(last);
                     Opportunity next = prev == null ? null : OpportunityManager.GetStaticOpportunity(prev.SharedData.mCompletionTriggerOpportunity);
-                    // Only what is certain: EA gives the finished step once, this Sim finished it himself (EA notes that for steps inside a chain),
-                    // and nothing was given to him after it. A next step he refused, cancelled, failed or finished was given, so it is not found here.
-                    if (next == null || (prev.RepeatLevel != Repeatability.Never && prev.RepeatLevel != Repeatability.OncePerHousehold) || prev.OpportunityCategory != next.OpportunityCategory
-                        || prev.SharedData.mCompletionWinChance < 100 || QswHas(m, next.Guid, false)) continue;
-                    if (!QswDoneByHim(hist, prev.Guid) || hist.HasCompletedOpportunity(sim, next.Guid) || hist.HasRejectedOpportunity(next.Guid)) continue;
-                    if (!QswWaitsForSim(sim, next)) continue;
+                    string no = QswNotWaiting(sim, m, hist, prev, next);
+                    QswFound(cat, last, no == null ? "finished, " + next.Guid + " waits" : no);
+                    if (no != null) continue;
                     List<OpportunityNames> chain = new List<OpportunityNames>();
                     for (Opportunity p = prev; p != null && !chain.Contains(p.Guid); p = OpportunityManager.GetStaticOpportunity(p.SharedData.mParentOpportunity)) chain.Insert(0, p.Guid);
                     QswAdd(m, prev.Guid, next.Guid, chain, null, null, !prev.TriggerQuietly, null);
@@ -219,7 +298,7 @@ namespace Ts3Fixes
             h.Until = SimClock.CurrentTime().Ticks + SimClock.ConvertToTicks(kQswGiveUp, TimeUnit.Hours);
             sQswHeld.Add(h);
             PatchCounters()[kQsw + 1]++;
-            ShortcutLog("questsimspawn: " + next + " waits for a Sim who is not here");
+            DiagLine("questsimspawn: " + next + " waits for a Sim who is not here");
         }
 
         // ---- the two places a quest is lost ----
@@ -250,9 +329,12 @@ namespace Ts3Fixes
             Opportunity next = OpportunityManager.GetStaticOpportunity(guid);
             Opportunity prev = OpportunityManager.GetStaticOpportunity(chain[chain.Count - 1]);
             if (next == null || prev == null || m.GetActiveOpportunity(next.OpportunityCategory) != null) return;
-            if (m.Actor.SimDescription.OpportunityHistory.GetLastOpportunity(prev.OpportunityCategory) != prev.Guid) return;  // offered, and the player said no
+            OpportunityHistory hist = m.Actor.SimDescription.OpportunityHistory;
+            if (hist.GetLastOpportunity(prev.OpportunityCategory) == guid) return;  // offered, and the player said no
             if (QswHas(m, guid, false) || !QswWaitsForSim(m.Actor, next)) return;
             if (!ShortcutOn("questsimspawn")) { PatchCounters()[kQsw]++; return; }
+            // The finished step had this slot until now, so it is the last one given; a load without this fix may have cleared the entry.
+            if (prev.OpportunityCategory == next.OpportunityCategory) hist.SetLastOpportunityGiven(prev.Guid, prev.OpportunityCategory);
             QswAdd(m, prev.Guid, guid, new List<OpportunityNames>(chain), src, tgt, allowReject, null);
             QswStart();
         }
@@ -472,6 +554,7 @@ namespace Ts3Fixes
             if (h.Import != null) hist.RemoveCurrentOpportunity(next.OpportunityCategory);
             else { Opportunity prev = OpportunityManager.GetStaticOpportunity(h.Prev); hist.SetLastOpportunityGiven(h.Next, prev.OpportunityCategory); }
             PatchCounters()[kQsw + 8]++;
+            DiagLine("questsimspawn: " + h.Next + " given up, its Sim did not come");
             sim.ShowTNSIfSelectable(Localization.LocalizeString(sim.IsFemale, "Gameplay/Opportunities:CannotCompleteOpportunity", sim, next.Name), StyledNotification.NotificationStyle.kGameMessagePositive, ObjectGuid.InvalidObjectGuid, sim.ObjectId);
         }
 
@@ -482,11 +565,11 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string s = "questsimspawn result (switch " + (ShortcutOn("questsimspawn") ? "on" : "off") + "): would " + kQsw + "=" + c[kQsw] + ", fixed " + (kQsw + 1) + "=" + c[kQsw + 1] + ", errors " + (kQsw + 2) + "=" + c[kQsw + 2]
-                    + ", placed " + c[kQsw + 3] + ", role starts " + c[kQsw + 4] + ", role task asked " + c[kQsw + 5] + ", other target " + c[kQsw + 6] + ", added " + c[kQsw + 7] + ", given up " + c[kQsw + 8] + ", waiting " + sQswHeld.Count;
+                    + ", placed " + c[kQsw + 3] + ", role starts " + c[kQsw + 4] + ", role task asked " + c[kQsw + 5] + ", other target " + c[kQsw + 6] + ", added " + c[kQsw + 7] + ", given up " + c[kQsw + 8] + ", waiting " + sQswHeld.Count + ", last given kept " + c[kQsw + 9] + ", would be cleared " + c[kQsw + 10];
                 DiagLine(s);
                 return s;
             }
-            bool ok = EpSwapCount(typeof(QckHook)) == 1 && EpSwapCount(typeof(VacImportHook)) == 1 && sQswStart != null;
+            bool ok = EpSwapCount(typeof(QckHook)) == 1 && EpSwapCount(typeof(VacImportHook)) == 1 && EpSwapCount(typeof(QswFixupHook)) == 1 && sQswOldDone != null && sQswOldLast != null && sQswStart != null;
             return "questsimspawn check: hooks and role start " + (ok ? "there" : "missing") + "; verdict: " + (ok ? "OK" : "UNEXPECTED");
         }
     }

@@ -693,6 +693,7 @@ namespace Ts3Fixes
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
                 case "questchainkeep": return EpLive(typeof(QckHook), 1);
+                case "questsimspawn": return EpLive(typeof(QswFixupHook), 1);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "randposbasement": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
@@ -997,7 +998,7 @@ namespace Ts3Fixes
                 case "vacexitreturn": return EpJoin(EpLive(typeof(VacListenerHook), 4), EpLive(typeof(VacTripHook), 1));
                 case "vacexport": return EpJoin(EpJoin(EpLive(typeof(VacListenerHook), 4), EpLive(typeof(VacPickupHook), 1)), EpLive(typeof(VacSelectHook), 1));
                 case "vachomerezone": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
-                case "vacimportfix": return EpJoin(EpLive(typeof(VacImportHook), 1), EpLive(typeof(VacListenerHook), 4));
+                case "vacimportfix": return EpJoin(EpJoin(EpLive(typeof(QswFixupHook), 1), EpLive(typeof(VacImportHook), 1)), EpLive(typeof(VacListenerHook), 4));
                 case "vaclistenernull": return EpLive(typeof(VacListenerHook), 4);
                 case "vaclistenerpad": return EpJoin(EpLive(typeof(VacImportHook), 1), EpLive(typeof(VacListenerHook), 4));
                 case "vacreturnskip": return EpJoin(EpLive(typeof(VacBackHook), 0), EpLive(typeof(VacListenerHook), 4));

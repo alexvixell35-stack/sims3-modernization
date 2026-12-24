@@ -26,17 +26,28 @@ For the reported step (`EP1_Quest_Necteaux11` -> `11a`) the later steps ask for 
 
 Never placed: played Sims, service Sims, dead Sims, Sims at boarding school or away by passport, time travellers, imaginary friends.
 
-**Save and load.** Nothing of ours is saved. After a load the waiting steps are read from EA's own data:
+**Save and load.** Nothing of ours is saved. After a load the waiting steps are read from EA's own data.
+
+**EA clears that data once (found 2026-12-24).** `OpportunityManager.Fixup` runs at each load and arrival. It moves an old record of the manager (finished quests, last quest given) into the Sim's history, then drops it. A new manager is made with an empty record, so the first `Fixup` after a Sim became playable writes "nothing" over all his "last quest given" entries. That is a new game, a household just taken over, a Sim who grew up, and a trip. The first save test lost its waiting step this way: new game, save, load. Now an empty record is dropped before EA moves it, as EA does after moving it. A record with something in it is still moved by EA. The save holds nothing new. EA also uses this entry to not offer the same quest twice in a row; that works after the first load too now.
+
+A step that begins to wait while the entry is empty gets it back: the finished step was the last one given.
+
+At the first look after a load (15 sim-minutes, our number) the log says for each quest slot of the played household what was found, and why a step does not wait.
+
+What is read:
+
 
 - A step after a finished one comes back only if EA gives the finished step once (`Never`, `OncePerHousehold`), this Sim finished it himself, nothing was given to him in that category after it, and the next step was never given. A quest that was finished, refused, cancelled or failed is not found by this: its last step was given.
 - **Lost by a save during the wait:** of the 113 steps in the tables that need such a Sim, 24. 14 follow a step that can be repeated, 10 follow the first step of a once-per-household quest (EA then notes only that somebody in the household did it).
 - The 24 hours start again after a load. The former source and target are not known any more, EA picks them by the quest's original kind.
-- A step that EA lost in this way before the fix was installed can come back too, when nothing was given in its category since.
+- A step that EA lost in this way before the fix was installed can come back too, when nothing was given in its category since and EA has not cleared the entry. If EA cleared it, a lost step and a cancelled one look the same, so nothing is brought back.
 - An import from a trip that waits is EA's own history entry, so it is found again.
 
 A step that names one living Sim who is not in the world is covered on arrival only, not after a finished step. A town without such a shop never gets the merchant: the quest ends after the 24 hours, with the message.
 
-Counters 119456-119464: would, held, errors, Sims placed, role starts, role task asked, other target picked, held step added, given up.
+Counters 119456-119466: would, held, errors, Sims placed, role starts, role task asked, other target picked, held step added, given up, last given kept at a load, would be cleared (switch off).
+
+`questchainkeep` has no such gap: it keeps nothing over time, the step is added in the same call or not at all.
 
 An opportunity that ends with "one of the targets is no longer available" on arrival is another fault: `vacimportfix` (docs/210, docs/2078).
 
@@ -64,7 +75,7 @@ Since then the tests run in a task of their own (`QuestTestJob.cs`): the command
 
 `questsimspawn-empty-force`: all Sims of one role type of the town lose the job, EA's role task hires again, the step is added. The undo gives the jobs back.
 
-`questsimspawn-save`: one step waits, the next step of a second quest was given and cancelled. Save, load: the first waits again, the second stays gone. The test puts its two requirement lines back after the load, because the quest tables are not in a save.
+`questsimspawn-save`: one step waits, the next step of a second quest was given and cancelled. Save, load: the first waits again, the second stays gone. The test puts its two requirement lines back after the load, because the quest tables are not in a save. It gives the Sim's manager the empty old record that a new one has, so that EA's clearing happens in every save it runs in. Run of 2026-12-24 (before the repair of the clearing): waited before the save, LOST after the load.
 
 Not shown: a real trip, a shop with a register, a vacation local, the 24 hours and their message, the 24 steps a save loses. `dead` shows that EA drops the import; EA's message itself is taken out by the test.
 

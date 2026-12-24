@@ -271761,7 +271761,7 @@
         "args": {
           "op": "replant"
         },
-        "mustMatch": "replanted",
+        "mustMatch": "replanted; .* last given KEPT; finished step recorded: yes",
         "timeoutS": 60,
         "note": "the test's lines again"
       },
@@ -271803,7 +271803,7 @@
             "result"
           ]
         },
-        "mustMatch": "questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "mustMatch": "questsimspawn result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b.*, last given kept [1-9]",
         "note": "on arm counters (also written to ts3native.log)"
       }
     ],

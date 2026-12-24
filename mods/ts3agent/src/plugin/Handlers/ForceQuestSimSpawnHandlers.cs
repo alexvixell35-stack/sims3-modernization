@@ -277,7 +277,10 @@ namespace Ts3Agent
                     int n = 0;
                     for (Opportunity o = p.Step; o != null && n < 40; o = OpportunityManager.GetStaticOpportunity(o.SharedData.mCompletionTriggerOpportunity), n++) QsfPlant(o, n == 0 ? QsfLine(sQsfType) : null);
                 }
-                return QckLine("replanted; waiting right after the load: " + (QsfWaits(sQsfPicks[0].Step.Guid, false) ? "yes" : "no"));
+                OpportunityHistory hist = me.SimDescription.OpportunityHistory;
+                OpportunityNames was = sQsfPicks[0].Prev.Guid, last = hist.GetLastOpportunity(sQsfPicks[0].Step.OpportunityCategory);
+                return QckLine("replanted; waiting right after the load: " + (QsfWaits(sQsfPicks[0].Step.Guid, false) ? "yes" : "no") + "; last given " + (last == was ? "KEPT" : "CLEARED, now " + last)
+                    + "; finished step recorded: " + (hist.HasCompletedOpportunity(me, was) ? "yes" : "no"));
             }
             OpportunityNames guid = sQsfPicks[0].Step.Guid;
             bool there = me.OpportunityManager.HasOpportunity(guid), waits = QsfWaits(guid, false), on = ModOn("questsimspawn") == true;
@@ -321,6 +324,10 @@ namespace Ts3Agent
             {
                 QsfPicked no = QsfPick(me, true);
                 OpportunityHistory hist = me.SimDescription.OpportunityHistory;
+                QtjStep("empty old record");  // as in every manager made since the last load: EA's load then clears "last given"
+                FieldInfo old = typeof(OpportunityManager).GetField("mCompletedOpportunities", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (old == null) throw new McpException("setup: EA's old record was not found");
+                if (old.GetValue(me.OpportunityManager) == null) old.SetValue(me.OpportunityManager, new Dictionary<ulong, bool>());
                 QtjStep("mark the finished steps");
                 hist.DEBUG_ForceCompleteOpportunity(p.Prev.Guid);
                 QtjStep("mark the second quest's finished step");
