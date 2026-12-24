@@ -331,7 +331,16 @@ namespace Ts3Agent
                 {
                     FsgxGig(8f);  // this evening
                     sFsgxCount = sFsgxJob.OwnerSim.InteractionQueue.Count;
-                    sFsgxJob.PushToGigLocation();  // the alarm of a gig that was cancelled this morning
+                    // the performer is an NPC, and for an NPC's show EA's method also marks the show's lot on the map; the town's show manager knows that lot, for the test it is ours
+                    Lot shows = NPCShowManager.TargetLot;
+                    NPCShowManager.TargetLot = sFsgxVenue;
+                    try { sFsgxJob.PushToGigLocation(); }  // the alarm of a gig that was cancelled this morning
+                    finally
+                    {
+                        NPCShowManager.ClearShowTags();
+                        NPCShowManager.TargetLot = shows;
+                        if (shows != null && NPCShowManager.isNPCShowScheduled && shows.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length > 0) NPCShowManager.AddMapTags();
+                    }
                     sFsgxBug = sFsgxJob.OwnerSim.InteractionQueue.Count > sFsgxCount;
                     sFsgxWhat = "eight hours before the show the performer is sent to the venue " + sFsgxBug;
                     break;
