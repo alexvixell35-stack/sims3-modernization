@@ -124,3 +124,13 @@ there. `selftest-all`: the failures that are left are the existing Windows-only 
 layout-map, rewind-census, stove-repeat-core, night-run, machine-load), and they fail the same way without these
 changes. Package `~/dev/ts3-runs/pkg/ts3fixes.r63.package` (kHitchCauseHooks variant). Pairs: `pushwaitskip
 PushWaitSkipCheck`, `suatgradebonus SuatGradeBonusCheck`.
+
+## Correction (2026-12-24): the census hook took the score of brushing teeth away
+
+`callcensus` hooks `Sink.GetBrushTeethScore` from `Fixes.Apply()`, also while the switch is off. EA lists the scoring
+functions by their attribute `[ScoringFunction]` (`Autonomy.FindAllScoringFunctions`). The game's Mono reads the
+attributes of a method through its token and class, and `Patch` replaces both, so the hooked method showed the
+attributes of the hook, which had none. EA skipped it, and the order "Brush Teeth" lost its factor: 1 in a room with a
+toilet, 0.2 elsewhere (shipped tuning). Without a factor every sink counts as 1. The hook
+now carries the attribute. Rule: a hook that goes in before EA's scan, on a method EA finds by an attribute, must carry
+the same attribute. `scoremarker-check` reads EA's list in the game. Read from code; not yet seen in the game.

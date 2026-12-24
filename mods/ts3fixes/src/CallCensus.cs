@@ -53,6 +53,20 @@ namespace Ts3Fixes
         static int sCcLines;
         static StopWatch sCcWatch;
 
+        // EA lists the scoring functions by the attribute [ScoringFunction] (Autonomy.FindAllScoringFunctions) and an order whose function is not
+        // on the list gets no score. A hooked method shows its hook's attributes, so the hook has to carry the same one. These are the scores
+        // ts3fixes hooks, here or in other changes; each must be on EA's list whatever the switches say.
+        static readonly string[] kScoreNames = { "GetBrushTeethScore", "CleaningScoringFunction", "BedSleepScoringFunction", "PutBabyOrToddlerInCrib",
+            "ServeFoodMultiplier", "BeFlirtyScoringFunction", "PetBedSnuggleScoringFunction", "GetInterestInBook" };
+
+        public static object ScoreMarkerCheck(string what)
+        {
+            string missing = "";
+            foreach (string name in kScoreNames)
+                if (Autonomy.GetScoringFunction(name) == null) missing += (missing == "" ? "" : ", ") + name;
+            return "scoremarker check: " + kScoreNames.Length + " scores asked for; verdict: " + (missing == "" ? "ALL THERE" : "MISSING " + missing);
+        }
+
         static void ApplyCallCensus()
         {
             Patch(typeof(Food), "LotHasUsableCounter", typeof(CcStatic), "Counter", "CounterOrig");
@@ -139,6 +153,8 @@ namespace Ts3Fixes
             public static bool MicrowaveOrig(Lot lot) { return false; } // receives Food.LotHasUsableMicrowave's original header
             public static bool Grill(Lot lot) { if (!CcOn()) return GrillOrig(lot); CcCount(3); uint t = CcT0(); try { return GrillOrig(lot); } finally { CcTime(3, t); } }
             public static bool GrillOrig(Lot lot) { return false; } // receives Food.LotHasUsableGrill's original header
+            // a hooked method shows its hook's attributes: without this EA does not find the score (Autonomy.FindAllScoringFunctions)
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float BrushTeeth(Sim actor, InteractionObjectPair iop) { if (!CcOn()) return BrushTeethOrig(actor, iop); CcCount(4); uint t = CcT0(); try { return BrushTeethOrig(actor, iop); } finally { CcTime(4, t); } }
             public static float BrushTeethOrig(Sim actor, InteractionObjectPair iop) { return 0f; } // receives Sink.GetBrushTeethScore's original header
             // minirelset (AlgoSweep665.cs, docs/665 §3.1) answers here when on; the census times whichever path ran

@@ -270679,6 +270679,26 @@
     ]
   },
   {
+    "id": "scoremarker-check",
+    "bug": "docs/604: with our hook on it, Sink.GetBrushTeethScore is not on EA's list of scoring functions, so Sims on their own like the kitchen sink for brushing teeth as much as the bathroom sink (EA: 1 with a toilet in the room, 0.2 without)",
+    "fix": "ts3fixes CallCensus.cs: the hook carries EA's attribute [ScoringFunction], docs/604 (no switch)",
+    "save": "any",
+    "note": "reads EA's own list for every score ts3fixes hooks; no arms, the hooks are always in",
+    "expect": "verdict: ALL THERE",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScoreMarkerCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: ALL THERE"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
