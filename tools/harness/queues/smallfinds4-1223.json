@@ -73,7 +73,7 @@
   },
   {
    "id": "force-massagetowel",
-   "note": "[est 10 min] massagetowel off then on (runtime switch, default on): the masseur gives up while the guest undresses, then the guest is reset in the towel; off = BROKEN (would 117474), on = FIXED (117475).",
+   "note": "[est 10 min] massagetowel off then on (runtime switch, default on): the guest's order ends without a massage while he is in the towel, then the guest is reset in the towel; off = BROKEN (would 117474), on = FIXED (117475).",
    "asi": "tested",
    "noiseCheck": false,
    "gameArgs": [

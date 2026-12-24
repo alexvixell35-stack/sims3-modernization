@@ -319,6 +319,16 @@ namespace Ts3Agent
             return give;
         }
 
+        // The guest's half of it, given to him directly: the masseur has nothing to do in it, so no walk of his can keep it from coming about.
+        static InteractionInstance SfkfGuestOrder(MassageTable table, Sim masseur, Sim guest)
+        {
+            Type t = typeof(MassageTable).GetNestedType("GetMassage", kSfkfAll);
+            InteractionInstance get = SfkfOrder((InteractionDefinition)SfkfGet(null, t, "Singleton"), table, guest);
+            t.GetField("mMassInfo", kSfkfAll).SetValue(get, MassageTable.MassageInfos[0]);
+            t.GetField("mMasseuse", kSfkfAll).SetValue(get, masseur);
+            return get;
+        }
+
         static OutfitCategories SfkfWears(Sim s) { return s.GetCurrentOutfitCategoryFromOutfitInGameObject(); }
 
         // What EA's order puts on: the towel of the Store content, or sleepwear where that outfit is missing.
@@ -352,8 +362,9 @@ namespace Ts3Agent
         static int sSfkfWatch;         // the number of the watch that may still act; undo and the next watch end the older ones
         static string sSfkfWatched;    // null: still watching; "done", or what went wrong
 
-        // Looks at the guest in every tick, because EA's spin leaves him undressed with his order still running for a moment only.
-        static void SfkfWatch(Sim masseur, Sim guest, Type order, bool reset)
+        // SIMULATED: puts the towel on the guest as soon as EA's order runs on him, wherever he is, and then ends the order the way a masseur who
+        // does not come ends it (an exit reason, EA's Run returns false), or resets the guest at the sync level he has at the table.
+        static void SfkfWatch(Sim guest, InteractionInstance order, bool reset)
         {
             int me = ++sSfkfWatch;
             sSfkfWatched = null;
@@ -364,13 +375,19 @@ namespace Ts3Agent
                     DateAndTime from = SimClock.CurrentTime();
                     while (me == sSfkfWatch && sSfkfWatched == null)
                     {
-                        if (order.IsInstanceOfType(guest.CurrentInteraction) && SfkfUndressed(guest))
+                        if (guest.CurrentInteraction == order)
                         {
-                            if (!reset) { masseur.InteractionQueue.CancelAllInteractions(); sSfkfWatched = "done"; return; }
                             SfkfTowel(guest);
-                            if (SfkfWears(guest) == OutfitCategories.SkinnyDippingTowel) { guest.SetObjectToReset(); sSfkfWatched = "done"; return; }
+                            if (guest.CurrentInteraction == order && SfkfWears(guest) == OutfitCategories.SkinnyDippingTowel)
+                            {
+                                if (reset) { guest.SynchronizationLevel = Sim.SyncLevel.Started; guest.SetObjectToReset(); }
+                                else guest.AddExitReason(ExitReason.CanceledByScript);
+                                sSfkfWatched = "done";
+                                return;
+                            }
                         }
-                        if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > 90f) { sSfkfWatched = "the guest was never undressed at the table"; return; }
+                        else if (!SfkfQueued(guest, order)) { sSfkfWatched = "EA's order was over before the guest had the towel on"; return; }
+                        if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > 60f) { sSfkfWatched = "EA's order never ran on the guest"; return; }
                         Simulator.Sleep(0u);
                     }
                 }
@@ -382,13 +399,12 @@ namespace Ts3Agent
         {
             Sim masseur = SfkfPick(null), guest = SfkfPick(null);
             SfkfFunds(guest, 5000);
-            Type order = typeof(MassageTable).GetNestedType("GetMassage", kSfkfAll);
+            if (MassageTable.MassageInfos.Count == 0) throw new McpException("setup: EA's list of massages is empty");
             MassageTable table = null;
             foreach (MassageTable t in Sims3.Gameplay.Queries.GetObjects<MassageTable>()) if (!t.InUse && !t.InInventory) table = t;
             bool real = table != null;
             // The table is Store content, and no pack holds it. EA's class then stands on the body of the base game's xylophone (its key in the
-            // pack), which has the two routing slots both orders go to. Everything up to the change of clothes is EA's code; the massage itself
-            // needs the Store's animations.
+            // pack), which has the two routing slots both orders go to. The massage itself needs the Store's animations.
             if (!real) table = SfkfPut(GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x593UL, 0x319E4F1Du, 0u), typeof(MassageTable).FullName, null), masseur) as MassageTable;
             if (table == null) throw new McpException("setup: the game makes no object with the class MassageTable");
             sSfkfBack.Add(delegate { sSfkfWatch++; });
@@ -404,12 +420,12 @@ namespace Ts3Agent
             foreach (string w in SfkfDress(guest)) yield return w;
 
             // control: the massage is cancelled while the guest is still on his way
-            SfkfStand(masseur, table, 3f); SfkfStand(guest, table, 8f);
+            SfkfStand(guest, table, 8f);
             SfkfMark();
-            InteractionInstance give = SfkfMassage(table, masseur, guest);
-            foreach (string w in SfkfUntil("the guest sets out", 60f, delegate { return order.IsInstanceOfType(guest.CurrentInteraction) || !SfkfQueued(masseur, give); })) yield return w;
-            masseur.InteractionQueue.CancelAllInteractions(); guest.InteractionQueue.CancelAllInteractions();
-            foreach (string w in SfkfUntil("the early end", 60f, delegate { return masseur.InteractionQueue.Count == 0 && guest.InteractionQueue.Count == 0; })) yield return w;
+            InteractionInstance get = SfkfGuestOrder(table, masseur, guest);
+            foreach (string w in SfkfUntil("the guest sets out", 60f, delegate { return guest.CurrentInteraction == get || !SfkfQueued(guest, get); })) yield return w;
+            guest.InteractionQueue.CancelAllInteractions();
+            foreach (string w in SfkfUntil("the early end", 60f, delegate { return guest.InteractionQueue.Count == 0; })) yield return w;
             if (SfkfWears(guest) != OutfitCategories.Everyday) throw new McpException("setup: he was at the table before the cancel");
             SfkfControl("cancelled on the way", true);
 
@@ -417,7 +433,7 @@ namespace Ts3Agent
             {
                 SfkfStand(masseur, table, 3f); SfkfStand(guest, table, 8f);
                 SfkfMark();
-                give = SfkfMassage(table, masseur, guest);
+                InteractionInstance give = SfkfMassage(table, masseur, guest);
                 foreach (string w in SfkfUntil("the whole massage", 400f, delegate { return !SfkfQueued(masseur, give) && guest.InteractionQueue.Count == 0; })) yield return w;
                 SfkfControl("after a whole massage the guest wears " + SfkfWears(guest), SfkfWears(guest) == OutfitCategories.Everyday);
             }
@@ -429,14 +445,12 @@ namespace Ts3Agent
             {
                 string name = round == 0 ? "the masseur gives up" : "the guest is reset";
                 foreach (string w in SfkfDress(guest)) yield return w;
-                SfkfStand(masseur, table, 3f); SfkfStand(guest, table, 8f);
-                SfkfWatch(masseur, guest, order, round == 1);
-                give = SfkfMassage(table, masseur, guest);
+                SfkfStand(guest, table, 8f);
+                SfkfWatch(guest, SfkfGuestOrder(table, masseur, guest), round == 1);
                 foreach (string w in SfkfUntil(name, 100f, delegate { return sSfkfWatched != null; })) yield return w;
                 if (sSfkfWatched != "done") throw new McpException("setup: " + name + ": " + sSfkfWatched);
                 foreach (string w in SfkfRest(name, 2)) yield return w;
-                masseur.InteractionQueue.CancelAllInteractions();
-                foreach (string w in SfkfUntil(name + ", the orders end", 120f, delegate { return masseur.InteractionQueue.Count == 0 && guest.InteractionQueue.Count == 0; })) yield return w;
+                foreach (string w in SfkfUntil(name + ", the order ends", 120f, delegate { return guest.InteractionQueue.Count == 0; })) yield return w;
                 foreach (string w in SfkfRest(name, 4)) yield return w;  // clothes are loaded in the background
                 after[round] = SfkfWears(guest).ToString();
                 if (SfkfUndressed(guest)) undressed++;
@@ -445,7 +459,7 @@ namespace Ts3Agent
             SfkfTake();
             sSfkfBug = undressed == 2;
             sSfkfGood = undressed == 0;
-            sSfkfWhat = "the guest wears: when the masseur gives up " + after[0] + ", after a reset " + after[1] + "; " + (real ? "a real table, after a whole massage Everyday" : "EA's class on another object's body, no whole massage tried");
+            sSfkfWhat = "SIMULATED (towel put on by the test); the guest wears: when the masseur gives up " + after[0] + ", after a reset " + after[1] + "; " + (real ? "a real table, after a whole massage Everyday" : "EA's class on another object's body, no whole massage tried");
         }
 
         // ---- stylist7

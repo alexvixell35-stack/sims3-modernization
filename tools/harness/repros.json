@@ -270924,7 +270924,7 @@
     "bug": "the guest of a Store massage that does not happen stays in the towel (docs/12336)",
     "fix": "ts3fixes SmallFinds4.cs: massagetowel (default on, EA bug fix), docs/12336",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a player orders a massage at the Store table and it ends before it begins. The table is Store content, and the test machine has none: without one in the world EA's class stands on the body of a toy xylophone and no whole massage is tried; EA then puts sleepwear on instead of the Store's towel, and the test gives the guest the towel of EA's skinny dippers for the reset (needs Late Night). Controls: a reset in a towel without a massage, a massage cancelled on the way. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a player orders a massage at the Store table and it ends before it begins. The table is Store content, and the test machine has none: without one in the world EA's class stands on the body of a toy xylophone and no whole massage is tried. SIMULATED: EA's order runs on the guest, the test puts the towel of EA's skinny dippers on him (needs Late Night), then ends the order as when the masseur does not come, or resets him. Controls: a reset in a towel without a massage, a massage cancelled on the way. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117474 up). on: 'verdict: FIXED' (117475 up).",
     "switches": [
       "massagetowel"
@@ -270989,7 +270989,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "off arm: the masseur gives up while the guest undresses, then the guest is reset in the towel"
+        "note": "off arm: the guest's order ends without a massage while he is in the towel, then the guest is reset in the towel"
       },
       {
         "cmd": "massagetowel_force",
@@ -271050,7 +271050,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "on arm: the masseur gives up while the guest undresses, then the guest is reset in the towel"
+        "note": "on arm: the guest's order ends without a massage while he is in the towel, then the guest is reset in the towel"
       },
       {
         "cmd": "massagetowel_force",
