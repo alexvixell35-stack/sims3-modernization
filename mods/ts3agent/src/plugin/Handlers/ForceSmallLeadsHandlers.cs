@@ -13,7 +13,6 @@ using Sims3.Gameplay.Moving;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Miscellaneous;
-using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -25,8 +24,9 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12283 (one agent step per switch; ops setup|trigger|act|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger). Test Sims are NPCs.
-    // petbathaway: EA's own test of the order, for a cat and an NPC of its family on a visit. SIMULATED: made and asked in one command, for which
-    // both count as on the host's lot; nobody walks and nobody is bathed.
+    // petbathaway: EA's own test of the order, asked for the active Sim and a cat of an NPC family. SIMULATED in one command: for the call both
+    // count as on a home without a bathtub, and if the active home has none, the Sim counts as living in one that has. Nothing is placed,
+    // nobody walks and nobody is bathed.
     // npcmoveinbusy: an NPC really asks the active Sim; "a move is under way" is set while the question is open, then "yes" is clicked.
     // couponorphan: EA's order runs for a newspaper that is not in the inventory it says it is in, so the start fails.
     // harplasers: EA's clean-up of a serenade that had its place and its lasers but no listener. Nobody plays.
@@ -48,7 +48,7 @@ namespace Ts3Agent
         static bool sFsmlSet, sFsmlBad, sFsmlMoveSet, sFsmlLikingSaved;
         static string sFsmlLine;
         static Sim sFsmlSim, sFsmlCat;
-        static Lot sFsmlHost;
+        static Lot sFsmlHost, sFsmlTubHome;
         static InteractionInstance sFsmlAsk;
         static ulong sFsmlAbove, sFsmlControl;  // object ids: the newspaper and the control coupon
         static float sFsmlLiking, sFsmlOldLiking;
@@ -89,13 +89,26 @@ namespace Ts3Agent
 
         static int FsmlTubs(Lot l) { return l.GetObjects<IBathtub>().Length; }
 
-        // An adult human NPC on a lot; away: on another lot than his own, with no bathtub there.
-        static Sim FsmlPick(bool away)
+        // The first home with (without) a bathtub, not the given lot; one where a family lives first.
+        static Lot FsmlHome(bool tub, Lot not)
+        {
+            Lot empty = null;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsResidentialLot || l == not || FsmlTubs(l) > 0 != tub) continue;
+                if (l.Household != null) return l;
+                if (empty == null) empty = l;
+            }
+            return empty;
+        }
+
+        // An adult human NPC on a lot; forCat: his family has room for a cat.
+        static Sim FsmlPick(bool forCat)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && !s.SimDescription.HasActiveRole
                     && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Household != null && !s.Household.IsSpecialHousehold && s.LotHome != null && s.Parent == null && s.GetObjectInRightHand() == null
-                    && (!away || s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat))) return s;
+                    && (!forCat || s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat))) return s;
             throw new McpException("setup: no adult NPC on a lot");
         }
 
@@ -120,16 +133,13 @@ namespace Ts3Agent
             if (part == 0)
             {
                 // a visit: EA offers the order only where the cat's family is welcome, that is on somebody's lot and not in the park
-                Lot host = null;
-                foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsResidentialLot && l != sFsmlSim.LotHome && l.Household != null && FsmlTubs(l) == 0) { host = l; break; }
-                if (host == null) foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsResidentialLot && l != sFsmlSim.LotHome && FsmlTubs(l) == 0) { host = l; break; }
-                if (host == null) throw new McpException("setup: every other home in this town has a bathtub");
-                sFsmlHost = host;
-                if (FsmlTubs(sFsmlSim.LotHome) == 0)
-                {
-                    FrspPlace(FsmlReal(typeof(Bathtub), "bathtub"), sFsmlSim.LotHome.EntryPoint(), false);
-                    if (FsmlTubs(sFsmlSim.LotHome) == 0) throw new McpException("setup: the bathtub does not stand on the test Sim's home lot");
-                }
+                Sim me = Util.ActiveSim();
+                if (me == null || me.Household == null || me.LotHome == null) throw new McpException("setup: no active Sim with a home");
+                Lot tubHome = FsmlTubs(me.LotHome) > 0 ? me.LotHome : FsmlHome(true, null);
+                if (tubHome == null) throw new McpException("setup: no home in this town has a bathtub");
+                sFsmlTubHome = tubHome;
+                sFsmlHost = FsmlHome(false, me.LotHome);
+                if (sFsmlHost == null) throw new McpException("setup: every other home in this town has a bathtub");
                 SimDescription sd = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
                 if (sd == null) throw new McpException("setup: the game made no cat (Pets not installed?)");
                 GeneticsPet.AssignRandomTraits(sd);
@@ -137,8 +147,7 @@ namespace Ts3Agent
                 SpawnedSims().Add(sd.SimDescriptionId);  // remove_sims gets it even when undo is not reached
                 sFsmlCat = sd.Instantiate(sFsmlSim.Position);
                 if (sFsmlCat == null) throw new McpException("setup: the cat was not instantiated");
-                foreach (Sim s in new Sim[] { sFsmlSim, sFsmlCat })
-                    if (!s.IsGreetedOnLot(host)) { sFrspGreeted.Add(new KeyValuePair<Sim, Lot>(s, host)); s.GreetSimOnLot(host); }
+                if (!sFsmlCat.IsGreetedOnLot(sFsmlHost)) { sFrspGreeted.Add(new KeyValuePair<Sim, Lot>(sFsmlCat, sFsmlHost)); sFsmlCat.GreetSimOnLot(sFsmlHost); }
             }
             if (part == 1)
             {
@@ -150,25 +159,35 @@ namespace Ts3Agent
 
         // ---- petbathaway --------------------------------------------------------------------------------------------------------
 
+        delegate bool FsmlTestFn(Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback why);
+
         static void FsmlBath()
         {
+            Sim me = Util.ActiveSim();
             if (!sFsmlCat.IsGreetedOnLot(sFsmlHost)) throw new McpException("setup: the cat is not welcome on this lot, EA does not offer the order");
-            InteractionInstance i = Sim.PushBathOnSmallPet.Singleton.CreateInstance(sFsmlCat, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            FieldInfo where = typeof(GameObject).GetField("mLotCurrent", kFsmlAll);
-            object simWas = where.GetValue(sFsmlSim), catWas = where.GetValue(sFsmlCat);
+            // EA's own condition of the order, not the general ones (tuning, mood) before it. A delegate, because Invoke fails on a hooked method.
+            FsmlTestFn test = (FsmlTestFn)Delegate.CreateDelegate(typeof(FsmlTestFn), Sim.PushBathOnSmallPet.Singleton,
+                typeof(Sim.PushBathOnSmallPet.Definition).GetMethod("Test", kFsmlAll | BindingFlags.DeclaredOnly)); // bind-ok: sealed class, the hooked method as EA calls it
+            FieldInfo where = typeof(GameObject).GetField("mLotCurrent", kFsmlAll), home = typeof(Household).GetField("mLotHome", kFsmlAll);
+            Household family = me.Household;
+            object simWas = where.GetValue(me), catWas = where.GetValue(sFsmlCat), homeWas = home.GetValue(family);
+            bool ownTub = sFsmlTubHome == me.LotHome;
+            GreyedOutTooltipCallback why = null;
             try
             {
-                where.SetValue(sFsmlSim, sFsmlHost);
+                where.SetValue(me, sFsmlHost);
                 where.SetValue(sFsmlCat, sFsmlHost);
-                sFsmlBad = i.Test();
+                if (!ownTub) home.SetValue(family, sFsmlTubHome);
+                if (me.LotCurrent != sFsmlHost || sFsmlCat.LotCurrent != sFsmlHost || FsmlTubs(me.LotHome) == 0) throw new McpException("setup: the prepared lots do not count for the active Sim or the cat");
+                sFsmlBad = test(me, sFsmlCat, false, ref why);
             }
             finally
             {
-                where.SetValue(sFsmlSim, simWas);
+                if (!ownTub) home.SetValue(family, homeWas);
+                where.SetValue(me, simWas);
                 where.SetValue(sFsmlCat, catWas);
             }
-            i.Cleanup();
-            sFsmlLine = "cat away from home, bathtub only at home: Bathe is offered " + sFsmlBad;
+            sFsmlLine = "cat away from home, bathtub only at home (" + (ownTub ? "the active Sim's own" : "another home, counted as his") + "): Bathe is offered " + sFsmlBad;
         }
 
         // ---- npcmoveinbusy ------------------------------------------------------------------------------------------------------
@@ -355,7 +374,7 @@ namespace Ts3Agent
                     sd.Dispose(true, false, true);
                 }
             }
-            sFsmlSim = sFsmlCat = null; sFsmlHost = null;
+            sFsmlSim = sFsmlCat = null; sFsmlHost = sFsmlTubHome = null;
             sFsmlSet = false; sFsmlBase = null; sFsmlLine = null;
         }
     }

@@ -270683,7 +270683,7 @@
     "bug": "PushBathOnSmallPet.HasTubInLot asks for a tub at the Sim's home, the order looks for one where they stand (docs/12283)",
     "fix": "ts3fixes SmallLeads.cs: petbathaway (default on, EA bug fix), docs/12283",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim visits friends with his cat, their house has no bathtub, his own has. Bathe is offered on the cat, and nothing happens. EA's own test of the order is read for an NPC and a cat made for the test; nobody is bathed. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
+    "note": "Case trace: a Sim visits friends with his cat, their house has no bathtub, his own has. Bathe is offered on the cat, and nothing happens. EA's own test of the order is asked for the active Sim and a cat made for the test; nothing is placed and nobody is bathed. The off arm was BROKEN in run r40-big01 (12-23) with an NPC; changed 2026-12-24 after set-up failures, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116123 up). on: 'verdict: FIXED' (fixed 116124 up). errors 116125 = 0.",
     "switches": [
       "petbathaway"
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: SIMULATED in one command: an NPC, a cat of his family and a bathtub at his home are made ready, both count as on a home without a bathtub, and EA's test of the order Bathe is read"
+        "note": "off arm: SIMULATED in one command: for one call the active Sim and a cat made for the test count as on a home without a bathtub (if the active home has no bathtub, the Sim also counts as living in one that has), and EA's test of the order Bathe is read"
       },
       {
         "cmd": "petbathaway_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: SIMULATED in one command: an NPC, a cat of his family and a bathtub at his home are made ready, both count as on a home without a bathtub, and EA's test of the order Bathe is read"
+        "note": "on arm: SIMULATED in one command: for one call the active Sim and a cat made for the test count as on a home without a bathtub (if the active home has no bathtub, the Sim also counts as living in one that has), and EA's test of the order Bathe is read"
       },
       {
         "cmd": "petbathaway_force",

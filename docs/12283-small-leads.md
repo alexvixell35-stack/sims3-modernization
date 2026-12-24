@@ -71,7 +71,9 @@ repros `ForceSmallLeadsHandlers.cs`. No tuning value changes, no numbers of our 
 
 Repros `<switch>-force`, queues `force-<switch>-1223`; off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-- `petbathaway-force` (SIMULATED, all in one command) reads EA's test for an NPC and a cat of his family who count as on a visit to a home without a bathtub. Nobody walks and nobody is bathed.
+- `petbathaway-force` (SIMULATED, all in one command) asks EA's test for the active Sim and a cat made for the test. For that one call both count as on a
+  visit to a home without a bathtub; if the active home has no bathtub, the Sim also counts as living in one that has. EA's general conditions before
+  the test (tuning, mood) are left out. Nothing is placed, nobody walks and nobody is bathed.
 - `npcmoveinbusy-force` lets an NPC ask the active Sim. While the question is open, EA's flag "a move is under way" is set, then yes is clicked.
   There is no real move. The agent's autopilot, which answers questions by itself, leaves this one alone for 90 s at most; undo closes it.
 - `couponorphan-force` runs the order for a newspaper that is not in the inventory. A step later the repro looks for the coupon itself: the game takes deleted objects away only at the end of the tick.
