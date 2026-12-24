@@ -32,8 +32,8 @@ Nothing of ours is saved. A lot that is a spring festival without a hunt in an o
 ## Limits
 
 - Not tested in game. Read only in code, not seen.
-- Our own numbers (EA gives none): the repro puts the egg 12-25 m from the Sim and clicks after 2 m of walk, polls 60 times (10 in the off arm), and forces the season when fewer than 3 days of it are left. The clock is not put back: the queues use `rewind auto`, the save queue `rewind off`, alone and last.
+- Our own numbers (EA gives none): the repro puts the egg 12-25 m from the Sim and polls up to 60 times, and forces the season when fewer than 3 days of it are left. The clock is not put back: the queues use `rewind auto`, the save queue `rewind off`, alone and last.
 
 ## Test
 
-Repros `eggcancelkeep-force` and `egghuntlate-force`: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0 (the egg nobody can reach is gone in both arms). Queues `force-eggcancelkeep-1223`, `force-egghuntlate-1223`. Save test: repro `egghuntlate-saveload`, queue `egghunt-save-1223`: a spring festival lot without a hunt is saved, loaded with the switch off (BROKEN), then on (FIXED: a hunt, one refill alarm), refilled, saved and loaded again (FIXED, same number of eggs), then the season ends and the hunt ends (`hunt over: YES`). The scratch save `Repro-h1223-egghunt` is deleted.
+Repros `eggcancelkeep-force` and `egghuntlate-force`: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0 (the egg nobody can reach is gone in both arms). `eggcancelkeep-force` is SIMULATED: it calls EA's own steps after a failed walk (`RemoveEggAndAreMoreEggsAvailable`, `DestroyObject`) on EA's order, with the reason a cancel leaves and with the reason of a failed route; the walk itself is not tested. Queues `force-eggcancelkeep-1223`, `force-egghuntlate-1223`. Save test: repro `egghuntlate-saveload`, queue `egghunt-save-1223`: a spring festival lot without a hunt is saved, loaded with the switch off (BROKEN), then on (FIXED: a hunt, one refill alarm), refilled, saved and loaded again (FIXED, same number of eggs), then the season ends and the hunt ends (`hunt over: YES`). The scratch save `Repro-h1223-egghunt` is deleted.

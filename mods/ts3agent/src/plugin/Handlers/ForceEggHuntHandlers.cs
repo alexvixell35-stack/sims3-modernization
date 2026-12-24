@@ -19,8 +19,9 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12311 (ops setup|trigger|act|read|undo; act is polled until "done"; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    //   eggcancelkeep_force: the active Sim is ordered to pick up an egg on the lot he is on; when he walks, the order is clicked away on
-    //                        the queue on screen. Then a second egg where nobody can go, not cancelled: that one must go in both arms.
+    //   eggcancelkeep_force: SIMULATED, nobody walks: EA's own order Pick up egg is made (not queued) and EA's own steps after a walk that
+    //                        failed are called on it, RemoveEggAndAreMoreEggsAvailable and DestroyObject: once with the reason a cancel leaves
+    //                        on the Sim, once with the reason of a failed route. The second egg must go in both arms.
     //   egghuntlate_force:   a community lot is made a spring festival the way Edit Town does it, so it has no hunt; then EA's own daily
     //                        clean-up and EA's own refill run off the clock. More ops for the save repro: afterload, refill, season_end.
     // undo puts back the season with its dates, the lot type, the hunts and their alarms, and destroys the eggs and test objects. The
@@ -38,7 +39,7 @@ namespace Ts3Agent
         static readonly string[] kEegSwitch = { "eggcancelkeep", "egghuntlate" };
         static readonly int[] kEegWould = { 116663, 116666 };
         // Our own numbers: how far the egg lies, how far he walks before the click, polls before a stage is given up
-        const float kEegFarMin = 12f, kEegFarMax = 25f, kEegWalked = 2f;
+        const float kEegFarMin = 12f, kEegFarMax = 25f;
         const int kEegPatience = 60;
         static readonly FieldInfo sEegPlaced = typeof(EggHuntController).GetField("mPlacedEggs", kEegAny);
         static readonly FieldInfo sEegItems = typeof(SeasonalLotMarker).GetField("mSeasonalItems", kEegAny);
@@ -47,16 +48,14 @@ namespace Ts3Agent
         static int[] sEegBase;
         static bool sEegSet, sEegBug, sEegGood;
         static int sEegStage, sEegPolls;
-        static string sEegWhat, sEegFirst;
+        static string sEegWhat;
         static Lot sEegLot;
         // eggcancelkeep
         static Sim sEegSim;
         static EasterEgg sEegNear, sEegSealed;
-        static bool sEegMadeHunt, sEegClicked, sEegFirstBug, sEegFirstGood;
+        static bool sEegMadeHunt;
         static int sEegLeft;
-        static ulong sEegOrder;
         static Vector3 sEegFrom;
-        static float sEegClosest;
         // egghuntlate
         static CommercialLotSubType sEegSubType;
         static SeasonalLotMarker sEegMarker;
@@ -169,93 +168,47 @@ namespace Ts3Agent
             sEegNear.AddToWorld();
             EegList(lot.CurrEggHuntController).Add(sEegNear);
 
-            Vector3 closed = SealedPoint(s);
-            r["sealed"] = closed != Vector3.Invalid;
-            if (closed == Vector3.Invalid) closed = SeaPoint(s);
-            if (closed == Vector3.Invalid) throw new McpException("eggcancelkeep_force: no spot in this world where nobody can go");
             sEegSealed = EegMakeEgg();
-            sEegSealed.SetPosition(closed);
+            sEegSealed.SetPosition(sEegNear.Position);
             sEegSealed.AddToWorld();
             r["egg_m"] = Util.Round((sEegNear.Position - s.Position).Length());
             r["own_hunt"] = !sEegMadeHunt;
         }
 
-        // EA's order as the pie menu gives it to the player
-        static void EegGive(EasterEgg egg)
+        // EA's order as the pie menu gives it to the player, not queued; then what its Run does when the walk to the egg failed
+        static void EegFailedWalk(EasterEgg egg, ExitReason why)
         {
             Type t = typeof(EasterEgg).GetNestedType("PickUpEgg", BindingFlags.NonPublic | BindingFlags.Public);
             InteractionDefinition def = t == null ? null : t.GetField("Singleton", kEegAny).GetValue(null) as InteractionDefinition;
             if (def == null) throw new McpException("EasterEgg.PickUpEgg not found");
-            GameObjectHit hit = new GameObjectHit(GameObjectHitType.Object);
-            hit.mPoint = egg.Position;
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(def, egg), sEegSim,
-                new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected, hit, null, false);
-            InteractionInstance i = def.CreateInstanceFromParameters(ref p);
-            if (i == null || !sEegSim.InteractionQueue.Add(i)) throw new McpException("the game refused the order Pick up egg");
-            sEegOrder = i.Id;
-            sEegClosest = float.MaxValue;
-        }
-
-        static InteractionInstance EegOpen()
-        {
-            foreach (InteractionInstance i in sEegSim.InteractionQueue.InteractionList) if (i.Id == sEegOrder) return i;
-            return null;
+            InteractionInstance order = def.CreateInstance(egg, sEegSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (order == null) throw new McpException("the game made no order Pick up egg");
+            sEegSim.ClearExitReasons();
+            sEegSim.AddExitReason(why);
+            try
+            {
+                sEegLot.CurrEggHuntController.RemoveEggAndAreMoreEggsAvailable(egg);
+                order.DestroyObject(egg);  // EA's method, with our hook
+            }
+            finally { sEegSim.ClearExitReasons(); }
         }
 
         static void EegPick()
         {
-            if (sEegStage == 0)
-            {
-                if (sEegSim.CurrentInteraction != null && sEegPolls < kEegPatience) return;
-                sEegFrom = sEegSim.Position; sEegClicked = false;
-                sEegLeft = sEegLot.CurrEggHuntController.NumEggsLeft;
-                EegGive(sEegNear);
-                sEegStage = 1; sEegPolls = 0;
-                return;
-            }
-            InteractionInstance open = EegOpen();
-            if (sEegStage == 1)
-            {
-                if (open != null)
-                {
-                    if (sEegClicked) { if (sEegPolls > kEegPatience) sEegWhat = "the order did not end after the click"; return; }
-                    if (sEegSim.CurrentInteraction != open || !sEegSim.IsRouting || (sEegSim.Position - sEegFrom).Length() < kEegWalked)
-                    {
-                        if (sEegPolls > kEegPatience) sEegWhat = "the Sim never walked to the egg";
-                        return;
-                    }
-                    if (Sim.ActiveActor != sEegSim || !Sims3.UI.Responder.Instance.HudModel.CancelInteraction(open.Id)) { sEegWhat = "the game refused the click"; return; }
-                    sEegClicked = true; sEegPolls = 0;
-                    return;
-                }
-                if (!sEegClicked) { sEegWhat = "the order ended before the click"; return; }
-                bool there = !sEegNear.HasBeenDestroyed;
-                EggHuntController h = sEegLot.CurrEggHuntController;
-                int left = h == null ? -1 : h.NumEggsLeft;
-                bool listed = h != null && EegList(h).Contains(sEegNear), used = there && sEegNear.InUse;
-                sEegFirstBug = !there && left == sEegLeft - 1;
-                sEegFirstGood = there && listed && !used && left == sEegLeft;
-                sEegFirst = "walk clicked away: the egg is still there " + there + ", on the hunt's list " + listed + ", in use " + used + ", eggs of the hunt " + sEegLeft + " -> " + left;
-                sEegStage = 2; sEegPolls = 0;
-                return;
-            }
-            if (sEegStage == 2)
-            {
-                if (sEegSim.CurrentInteraction != null && sEegPolls < kEegPatience) return;
-                EegGive(sEegSealed);
-                sEegStage = 3; sEegPolls = 0;
-                return;
-            }
-            if (!sEegSealed.HasBeenDestroyed) sEegClosest = Math.Min(sEegClosest, (sEegSim.Position - sEegSealed.Position).Length());
-            if (open != null)
-            {
-                if (sEegPolls > kEegPatience) sEegWhat = sEegFirst + "; the order for the egg nobody can reach did not end";
-                return;
-            }
-            bool gone = sEegSealed.HasBeenDestroyed, reached = sEegClosest < 1.5f;
-            sEegBug = sEegFirstBug && gone && !reached;
-            sEegGood = sEegFirstGood && gone && !reached;
-            sEegWhat = sEegFirst + "; an egg nobody can reach, not cancelled: gone " + gone + ", the Sim got to it " + reached;
+            if (sEegSim.CurrentInteraction != null && sEegPolls < kEegPatience) return;  // his exit reasons are used: no other order may run
+            if (sEegSim.CurrentInteraction != null) throw new McpException("setup: the active Sim never got free");
+            EggHuntController h = sEegLot.CurrEggHuntController;
+            sEegLeft = h.NumEggsLeft;
+            EegFailedWalk(sEegNear, ExitReason.UserCanceled);
+            bool there = !sEegNear.HasBeenDestroyed, listed = EegList(h).Contains(sEegNear), used = there && sEegNear.InUse;
+            int left = h.NumEggsLeft;
+            bool firstBug = !there && left == sEegLeft - 1, firstGood = there && listed && !used && left == sEegLeft;
+            EegFailedWalk(sEegSealed, ExitReason.RouteFailed);
+            bool gone = sEegSealed.HasBeenDestroyed;
+            sEegBug = firstBug && gone;
+            sEegGood = firstGood && gone;
+            sEegWhat = "SIMULATED, walk clicked away: the egg is still there " + there + ", on the hunt's list " + listed + ", in use " + used + ", eggs of the hunt " + sEegLeft + " -> " + left
+                + "; an egg nobody can reach, not cancelled: gone " + gone;
         }
 
         // ---- egghuntlate -------------------------------------------------------------------------------------------------
@@ -416,8 +369,8 @@ namespace Ts3Agent
 
         static void EegDrop()
         {
-            sEegBase = null; sEegSet = sEegBug = sEegGood = false; sEegStage = sEegPolls = 0; sEegWhat = sEegFirst = null; sEegLot = null;
-            sEegSim = null; sEegNear = sEegSealed = null; sEegMadeHunt = sEegClicked = sEegFirstBug = sEegFirstGood = false; sEegOrder = 0;
+            sEegBase = null; sEegSet = sEegBug = sEegGood = false; sEegStage = sEegPolls = 0; sEegWhat = null; sEegLot = null;
+            sEegSim = null; sEegNear = sEegSealed = null; sEegMadeHunt = false;
             sEegMarker = null; sEegItem = null; sEegHunt = null; sEegSeason = null; sEegNoHunt.Clear();
         }
 

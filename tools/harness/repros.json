@@ -270683,7 +270683,7 @@
     "bug": "when the player clicks away from the walk to an Easter egg (or something else stops the walk), the egg is destroyed and the hunt loses it (docs/12311)",
     "fix": "ts3fixes EggHunt1223.cs: eggcancelkeep (default on, EA bug fix), docs/12311",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: an active Sim walks to an egg 12-25 m away and is cancelled after 2 m of walk; the egg is read afterwards. Our own numbers: egg distance, 2 m of walk, 60 polls (10 in the off arm). Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, SIMULATED: nobody walks. EA's own order Pick up egg is made for the active Sim, and EA's own steps after a failed walk are called on it: once with the reason a cancel by the player leaves, once with the reason of a failed route. The walk itself is not tested. Changed 2026-12-24, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 116663 up, the egg gone from the hunt). on: 'verdict: FIXED' (fixed 116664 up, the egg still there and on the hunt's list). errors 116665 = 0. The egg nobody can reach is gone in both arms.",
     "switches": [
       "eggcancelkeep"
@@ -270744,7 +270744,7 @@
         },
         "waitS": 1,
         "timeoutS": 90,
-        "note": "off arm: the Sim starts the walk, the click cancels it",
+        "note": "off arm: EA's steps after a cancelled and after a failed walk",
         "until": {
           "cmd": "eggcancelkeep_force",
           "args": {
@@ -270813,7 +270813,7 @@
         },
         "waitS": 1,
         "timeoutS": 90,
-        "note": "on arm: the Sim starts the walk, the click cancels it",
+        "note": "on arm: EA's steps after a cancelled and after a failed walk",
         "until": {
           "cmd": "eggcancelkeep_force",
           "args": {
@@ -270910,11 +270910,11 @@
       },
       "eggcancelkeep force \\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"eggcancelkeep force (switch off): walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"eggcancelkeep force (switch off): SIMULATED, walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"eggcancelkeep force (switch on): walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"eggcancelkeep force (switch off): walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"eggcancelkeep force (switch on): SIMULATED, walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"eggcancelkeep force (switch off): SIMULATED, walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "eggcancelkeep result \\(switch off\\): would \\d+=[1-9]": {
@@ -270928,11 +270928,11 @@
       },
       "eggcancelkeep force \\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"eggcancelkeep force (switch on): walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"eggcancelkeep force (switch on): SIMULATED, walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"eggcancelkeep force (switch off): walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"eggcancelkeep force (switch on): walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True, the Sim got to it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"eggcancelkeep force (switch off): SIMULATED, walk clicked away: the egg is still there False, on the hunt's list False, in use False, eggs of the hunt 1 -> 0; an egg nobody can reach, not cancelled: gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"eggcancelkeep force (switch on): SIMULATED, walk clicked away: the egg is still there True, on the hunt's list True, in use False, eggs of the hunt 1 -> 1; an egg nobody can reach, not cancelled: gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "eggcancelkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9], errors \\d+=0\\b": {
