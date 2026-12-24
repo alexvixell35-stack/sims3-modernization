@@ -52,6 +52,7 @@ namespace Ts3Agent
 
         delegate void FgrbVoidFn();
         static int[] sFgrbBase;
+        static string sFgrbSeen;  // what the watching task saw, for the error
         static bool sFgrbSet, sFgrbBad, sFgrbEa, sFgrbDone;
         static string sFgrbLine;
         static Sim sFgrbSim, sFgrbOther;
@@ -233,7 +234,10 @@ namespace Ts3Agent
                 TstgHold(s, false);
                 TstgPlace(bed, bed.LotCurrent);
                 TstgBeside(s, bed, 6f);
+                // beside the bed he lies down without a walk, and the moment under test is on the way: 4 m or more (our number)
+                for (int k = 0; k < 10 && (s.Position - bed.Position).Length() < 4f; k++) TstgPlace(s, bed.LotCurrent);
             }
+            sFgrbSeen = "was " + (int)(s.Position - bed.Position).Length() + " m away";
             if (!bed.IsOpen) bed.IsOpen = true;
             s.InteractionQueue.CancelAllInteractions();
             InteractionInstance i = BedRelax.Singleton.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);  // autonomous as in EA's WooHoo: its tuning allows no order of a player here
@@ -246,6 +250,8 @@ namespace Ts3Agent
                 for (int k = 0; k < kFgrbTicks && sFgrbOrder == i && !bed.HasBeenDestroyed && !s.HasBeenDestroyed; k++)
                 {
                     InteractionInstance t = s.InteractionQueue.TransitionInteraction;
+                    string now = (t == null ? "no transition" : t.GetType().Name) + (s.IsRouting ? " walking" : "") + (bed.GetPartContaining(s) != null ? " in the bed" : "");
+                    if (!sFgrbSeen.EndsWith(now) && sFgrbSeen.Length < 400) sFgrbSeen += ", " + now;
                     if (t != null && t.GetType().Name == "EnterRelaxing" && t.Target == bed && s.IsRouting && bed.GetPartContaining(s) == null) { bed.IsOpen = false; sFgrbDone = true; return; }
                     Simulator.Sleep(0u);
                 }
@@ -255,7 +261,7 @@ namespace Ts3Agent
         static void FgrbHalfNow()
         {
             MurphyBed bed = FgrbMadeOne<MurphyBed>();
-            if (!sFgrbDone) throw new McpException("setup: the NPC never walked to the bed");
+            if (!sFgrbDone) throw new McpException("setup: the NPC never walked to the bed (" + sFgrbSeen + ")");
             if (FgrbQueued(sFgrbSim, sFgrbOrder)) throw new McpException("setup: the order is still running");
             bed.IsOpen = true;
             Sim other = null;
