@@ -341,6 +341,7 @@ namespace Ts3Agent
             PtlfClear(cat); PtlfClear(human);
             PtlfOnLot(cat, home);
             GameObjectHit hit = InteractionInstance.CreateFakeGameObjectHit(other.EntryPoint());  // the place to fish of the order; nobody goes there
+            hit.mType = GameObjectHitType.WaterSea;  // SIMULATED: EA's test of the order (Terrain.CatFishHere) refuses a place that is no water
             bool noted;
             InteractionInstance bring;
 
