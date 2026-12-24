@@ -71,7 +71,9 @@ namespace Ts3Agent
         {
             foreach (BuildBuyProduct p in Catalog())
             {
-                if ((p.CatalogName ?? "").ToLowerInvariant().IndexOf(word) < 0) continue;
+                // the name in the shop need not say what a thing is; the name of its model does
+                string name = ((p.CatalogName ?? "") + " " + (p.ObjectInstanceName ?? "")).ToLowerInvariant();
+                if (name.IndexOf(word) < 0) continue;
                 IGameObject o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey);
                 if (o != null && t.IsInstanceOfType(o)) return (GameObject)o;
                 if (o != null) o.Destroy();
@@ -86,7 +88,7 @@ namespace Ts3Agent
                 : kind == "plaque" ? GlobalFunctions.CreateObjectOutOfWorld("AnniversaryPlaque", ProductVersion.EP8)
                 : kind == "trophy" ? GlobalFunctions.CreateObjectOutOfWorld("sculptureRewardTrophySimFest", ProductVersion.EP6)
                 : kind == "never" ? MkmfCatalog("toilet", typeof(Sims3.Gameplay.Objects.Plumbing.Toilet))
-                : kind == "fortune" ? MkmfCatalog("fortune", typeof(FortuneCookieMaker))
+                : kind == "fortune" ? MkmfCatalog("fortune", typeof(FortuneCookieMaker)) ?? MkmfCatalog("cookie", typeof(FortuneCookieMaker))
                 : kind == "tee" ? MkmfCatalog("driving", typeof(DrivingRangeGolfTee)) : MkmfCatalog("archery", typeof(ArcheryRange));
             Type t = kind == "phone" ? typeof(PhoneSmart) : kind == "plaque" ? typeof(AnniversarySculpture) : kind == "trophy" ? typeof(SimFestTrophy) : typeof(GameObject);
             if (o != null && !t.IsInstanceOfType(o)) { o.Destroy(); o = null; }
