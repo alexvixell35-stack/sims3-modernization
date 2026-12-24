@@ -77,6 +77,9 @@ namespace Ts3Agent
         static readonly Sim[] sFqcSims = new Sim[2];
         static readonly List<string> sFqcLeft = new List<string>();
         static bool sFqcBug;
+        static ObjectGuid sFqcTask;
+        static OutfitCategories sFqcWore;
+        static int sFqcWoreIndex;
         static string sFqcWhat;
 
         // Sim 1 is at work on the object, the order of Sim 0 for the same work is cancelled while it waits. Is the mark of Sim 1 gone?
@@ -144,8 +147,14 @@ namespace Ts3Agent
             {
                 case "cprqueued":
                 {
-                    sFqcSims[0] = FqcPick(); sFqcSims[1] = FqcPick(sFqcSims);
-                    sFqcSims[0].SwitchToOutfitWithoutSpin(OutfitCategories.Everyday, 0);
+                    // a Sim with work clothes: EA would first have to make some for the others
+                    List<Sim> not = new List<Sim>();
+                    Sim s = FqcPick();
+                    for (int k = 0; k < 40 && s.SimDescription.GetOutfitCount(OutfitCategories.Career) == 0; k++) { not.Add(s); s = FqcPick(not.ToArray()); }
+                    if (s.SimDescription.GetOutfitCount(OutfitCategories.Career) == 0) throw new McpException("cprqueued_force: no NPC with work clothes among the first 40");
+                    sFqcSims[0] = s; sFqcSims[1] = FqcPick(sFqcSims);
+                    sFqcWore = s.CurrentOutfitCategory; sFqcWoreIndex = s.CurrentOutfitIndex;
+                    s.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday, 0);
                     break;
                 }
                 case "competitionqueued":
@@ -176,7 +185,7 @@ namespace Ts3Agent
                     InteractionInstance i = Lifeguard.GiveCPR.Singleton.CreateInstance(sFqcSims[1], sFqcSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     Sim a = sFqcSims[0];
                     sFqcWhat = "the cleanup has not ended";
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    sFqcTask = Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         i.Cleanup();  // the order is cancelled while it waits in the queue
                         sFqcBug = a.CurrentOutfitCategory != OutfitCategories.Everyday;
@@ -224,12 +233,30 @@ namespace Ts3Agent
 
         static string FqcRead(int part, out bool bug)
         {
+            Sim.SwitchOutfitHelper h = part == 0 && sFqcSims[0] != null ? sFqcSims[0].ActiveSwitchOutfitHelper : null;
+            if (h != null && !sFqcBug)
+            {
+                // EA waits for the clothes and the spin: that the change has begun is enough
+                OutfitCategories to = (OutfitCategories)FqcGet(h, typeof(Sim.SwitchOutfitHelper), "mCategory");
+                if (h.WillChange && to == OutfitCategories.Career) { bug = true; return "after the cancel the Sim is changing into " + to; }
+            }
             bug = sFqcBug;
             return sFqcWhat;
         }
 
         static void FqcUndo()
         {
+            if (sFqcTask != ObjectGuid.InvalidObjectGuid)
+            {
+                Simulator.DestroyObject(sFqcTask);  // it may still wait for the clothes
+                sFqcTask = ObjectGuid.InvalidObjectGuid;
+                Sim s = sFqcSims[0];
+                if (s != null && !s.HasBeenDestroyed)
+                {
+                    if (s.ActiveSwitchOutfitHelper != null) { s.ActiveSwitchOutfitHelper.Dispose(); s.SetObjectToReset(); }
+                    s.SwitchToOutfitWithoutSpin(sFqcWore, sFqcWoreIndex);
+                }
+            }
             foreach (GameObject g in sFqcMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFqcMade.Clear();
             sFqcLeft.Clear();

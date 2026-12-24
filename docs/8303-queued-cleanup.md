@@ -57,4 +57,6 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `cprqueued-force` calls EA's Cleanup of an
+order that never began on a Sim with work clothes; the off arm counts the change of clothes as soon as it has begun, because EA waits
+for the clothes and the spin.

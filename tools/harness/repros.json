@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 12,
-        "note": "off arm: cancels a CPR order that never began"
+        "note": "off arm: SIMULATED: EA's Cleanup of a CPR order that never began, called directly; a change into work clothes that has begun counts"
       },
       {
         "cmd": "cprqueued_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 12,
-        "note": "on arm: cancels a CPR order that never began"
+        "note": "on arm: SIMULATED: EA's Cleanup of a CPR order that never began, called directly; a change into work clothes that has begun counts"
       },
       {
         "cmd": "cprqueued_force",
