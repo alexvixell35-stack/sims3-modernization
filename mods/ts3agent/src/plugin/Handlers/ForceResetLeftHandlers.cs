@@ -203,23 +203,6 @@ namespace Ts3Agent
 
         static bool RsnfQueued(Sim s, InteractionInstance i) { return new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); }
 
-        // One from the catalogue by its resource key, on free ground near a Sim; undo takes it away.
-        static GameObject RsnfReal(Type t, string hint, Sim near)
-        {
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(hint) < 0) continue;
-                GameObject o = null;
-                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
-                if (o == null) continue;
-                if (!t.IsInstanceOfType(o)) { o.Destroy(); continue; }
-                sRsnfBack.Add(delegate { RsnfDestroy(o); });
-                FrspPlace(o, near.Position, false);
-                return o;
-            }
-            throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
-        }
-
         // ---- spongebathreset
 
         static ReactionBroadcaster RsnfDisgust(Sink k) { return (ReactionBroadcaster)RsnfGet(k, typeof(Sink), "mDisgustedEffectBroadcast"); }
@@ -254,9 +237,27 @@ namespace Ts3Agent
             }
             other.SetPosition(from);
             try { FrspStand(s, s.LotHome.EntryPoint()); } catch (McpException) { }  // the new one goes to his own lot when there is room
-            Sink made = (Sink)RsnfReal(typeof(Sink), "sinkpedestal", s);
-            FrspStand(s, made.Position);
-            return made;
+            string why = "";
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                string name = p.ObjectInstanceName ?? "";
+                if (name.ToLowerInvariant().IndexOf("sinkpedestal") < 0) continue;
+                GameObject o = null;
+                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                Sink made = o as Sink;
+                if (made == null) { if (o != null) o.Destroy(); why += name + " not made; "; continue; }
+                sRsnfBack.Add(delegate { RsnfDestroy(made); });
+                // in the open on his own lot, no wall and no room needed
+                try { TstgPlace(made, s.LotHome); } catch (McpException) { why += name + " no room; "; made.Destroy(); continue; }
+                made.AddToWorld();
+                bool near = RsnfAt(other, made) && RsnfAt(s, made);
+                if (near && RsnfTakes(s, made)) { other.SetPosition(from); return made; }
+                why += name + (near ? " refused" + FrspWhy(Sink.SpongeBath.Singleton.CreateInstance(made, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true), s) : " out of reach") + "; ";
+                made.Destroy();
+                if (why.Length > 600) break;
+            }
+            other.SetPosition(from);
+            throw new McpException("setup: no sink for a sponge bath (" + tried + " in town tried; new ones: " + why + ")");
         }
 
         // EA's own test of the order: a bath is not allowed at every sink (whose lot it is, a closed venue, a dirty sink and a neat Sim).
