@@ -108,7 +108,10 @@ namespace Ts3Agent
         static float FprPrice(ImageObject o)
         {
             float sum = 0f;
-            for (int i = 0; i < 300; i++) { o.CalculateInitialValue(1); sum += o.Cost; }
+            // EA pays more for each painting made before: a painter without the skill gets about 2 for the first one, and 15% of that is nothing
+            // in whole money. Our number: the 1000th painting.
+            for (int i = 0; i < 300; i++) { o.CalculateInitialValue(1000); sum += o.Cost; }
+            if (sum < 300f * 20f) throw new McpException("setup: the test painting is too cheap for 15% to show (average " + sum / 300f + ")");
             return sum / 300f;
         }
 
