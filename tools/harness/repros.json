@@ -271113,7 +271113,7 @@
     "bug": "the console sets its TV to online play and then queues the plain order, which is for offline play. The TV refuses offline play while it is set to online, so the order is dropped without a word. The TV stays set to online, and offline play on it is refused from then on (docs/12210)",
     "fix": "ts3fixes Reported.cs: consoleonline (default on, EA bug fix), docs/12210",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every \"Play online\" that is chosen on the console and not on the TV (University Life, Social Networking skill as a nerd). The TV's own \"Play online\" is right. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Every \"Play online\" that is chosen on the console and not on the TV (University Life, Social Networking skill as a nerd). The TV's own \"Play online\" is right. The end of EA's method is SIMULATED, because simler90's core queues the right order itself. Not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 109206 up). on: 'verdict: FIXED' (fixed 109207 up). errors 109208 = 0.",
     "switches": [
       "consoleonline"
@@ -271143,7 +271143,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a TV and a console stand next to each other on the home lot"
+        "note": "off arm: a TV and a console are bought"
       },
       {
         "cmd": "consoleonline_force",
@@ -271151,7 +271151,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: an NPC does \"Play online\" on the console, and his order is read before the queue gets to it"
+        "note": "off arm: the last lines of EA's \"Play online\" for an NPC and our part after it (SIMULATED); the order is read before the queue gets to it"
       },
       {
         "cmd": "consoleonline_force",
@@ -271195,7 +271195,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a TV and a console stand next to each other on the home lot"
+        "note": "on arm: a TV and a console are bought"
       },
       {
         "cmd": "consoleonline_force",
@@ -271203,7 +271203,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: an NPC does \"Play online\" on the console, and his order is read before the queue gets to it"
+        "note": "on arm: the last lines of EA's \"Play online\" for an NPC and our part after it (SIMULATED); the order is read before the queue gets to it"
       },
       {
         "cmd": "consoleonline_force",
@@ -271259,20 +271259,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"consoleonline force (switch off): SIMULATED, the end of EA's Play online on the console: the TV is set to Online, the order is for Local, the TV accepts it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"consoleonline force (switch on): SIMULATED, the end of EA's Play online on the console: the TV is set to Online, the order is for Online, the TV accepts it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"consoleonline force (switch off): SIMULATED, the end of EA's Play online on the console: the TV is set to Online, the order is for Local, the TV accepts it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"consoleonline force (switch on): SIMULATED, the end of EA's Play online on the console: the TV is set to Online, the order is for Online, the TV accepts it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"consoleonline force (switch off): Play online on the console; the TV is set to Online, the order is for Local; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"consoleonline force (switch on): Play online on the console; the TV is set to Online, the order is for Local; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"consoleonline force (switch off): SIMULATED, the end of EA's Play online on the console: the TV is set to Online, the order is for Local, the TV accepts it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"consoleonline force (switch on): SIMULATED, the end of EA's Play online on the console: the TV is set to Online, the order is for Online, the TV accepts it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"consoleonline\":false": {

@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Reported.cs`
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-**Whose code runs.** simler90's core queues the right order for online play itself: `consoleonline` compares the order with what was chosen and does nothing there. It changes neither the vampire's callbacks nor the import of the gem. With his core installed the off arm of `consoleonline-force` reads NOBUG, so that repro has to run without it.
+**Whose code runs.** simler90's core queues the right order for online play itself: `consoleonline` compares the order with what was chosen and does nothing there. It changes neither the vampire's callbacks nor the import of the gem. So `consoleonline-force` does not run EA's `Run`: it repeats that method's own last lines (the TV's plain order, the TV set to online, the order queued) and then calls the hook's part after `Run` (`RptOrder`), SIMULATED. It runs with and without his core.
 
 **What the repros do not cover.** `gemcutempty-force` proves the repair that a load runs. The hook on the import itself is built but no repro sends a gem through a real export and import. The repair of a TV that was left on online play has no repro either.
 
@@ -51,4 +51,4 @@ otherwise.
 
 `hunted-saveload` (queue `hunted-saveload-1222`) is a real save and two loads of it: a Sim of the household is hunted by a vampire that does not
 exist any more. Expected: `verdict: BROKEN` after the load with the switch off, `verdict: FIXED` after the load with it on.
-`consoleonline-force` has to run without simler90's core.
+`consoleonline-force` is SIMULATED, see "Whose code runs".

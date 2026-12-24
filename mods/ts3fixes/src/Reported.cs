@@ -208,25 +208,30 @@ namespace Ts3Fixes
             public bool OnlineHook()
             {
                 bool r = OnlineOrig();
-                try
-                {
-                    InteractionInstance me = (InteractionInstance)(object)this;
-                    VideoGameSystemBase.PlayVideoGameSystemOnline.Definition d = me.InteractionDefinition as VideoGameSystemBase.PlayVideoGameSystemOnline.Definition;
-                    if (!r || d == null || me.InstanceActor == null) return r;
-                    TV.PlayVideoGameSystemOnTV play = null;  // EA adds its order at the end of the queue
-                    foreach (InteractionInstance i in me.InstanceActor.InteractionQueue.InteractionList) if (i is TV.PlayVideoGameSystemOnTV) play = (TV.PlayVideoGameSystemOnTV)i;
-                    TV.PlayVideoGameSystemOnTV.Definition had = play == null ? null : play.InteractionDefinition as TV.PlayVideoGameSystemOnTV.Definition;
-                    // simler90's core queues the right definition itself: then there is nothing to do here
-                    if (had == null || (TV.MultiplayerGameType)sRptWanted.GetValue(had) == d.mGameType || ((TV)play.Target).MultiplayerGame != d.mGameType || !RptTry("consoleonline", kRptGame)) return r;
-                    // as the TV's own "Play online" does
-                    play.InteractionObjectPair = new InteractionObjectPair(new TV.PlayVideoGameSystemOnTV.Definition(TV.ConsoleGames.None, d.mGameType), play.Target);
-                    RptDone((TV.MultiplayerGameType)sRptWanted.GetValue(play.InteractionDefinition) == d.mGameType, kRptGame);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kRptGame + 2]++; }
+                if (r) RptOrder((InteractionInstance)(object)this);
                 return r;
             }
             public bool OnlineOrig() { return false; }
+        }
+
+        // After EA's Run: the order it has queued gets the kind of play that was asked for. Also called by the repro.
+        public static void RptOrder(InteractionInstance me)
+        {
+            try
+            {
+                VideoGameSystemBase.PlayVideoGameSystemOnline.Definition d = me.InteractionDefinition as VideoGameSystemBase.PlayVideoGameSystemOnline.Definition;
+                if (d == null || me.InstanceActor == null) return;
+                TV.PlayVideoGameSystemOnTV play = null;  // EA adds its order at the end of the queue
+                foreach (InteractionInstance i in me.InstanceActor.InteractionQueue.InteractionList) if (i is TV.PlayVideoGameSystemOnTV) play = (TV.PlayVideoGameSystemOnTV)i;
+                TV.PlayVideoGameSystemOnTV.Definition had = play == null ? null : play.InteractionDefinition as TV.PlayVideoGameSystemOnTV.Definition;
+                // simler90's core queues the right definition itself: then there is nothing to do here
+                if (had == null || (TV.MultiplayerGameType)sRptWanted.GetValue(had) == d.mGameType || ((TV)play.Target).MultiplayerGame != d.mGameType || !RptTry("consoleonline", kRptGame)) return;
+                // as the TV's own "Play online" does
+                play.InteractionObjectPair = new InteractionObjectPair(new TV.PlayVideoGameSystemOnTV.Definition(TV.ConsoleGames.None, d.mGameType), play.Target);
+                RptDone((TV.MultiplayerGameType)sRptWanted.GetValue(play.InteractionDefinition) == d.mGameType, kRptGame);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kRptGame + 2]++; }
         }
 
         // The dropped order leaves the TV on "online", and offline play is then refused without a word.

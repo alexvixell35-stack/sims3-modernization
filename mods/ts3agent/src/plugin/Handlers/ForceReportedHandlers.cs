@@ -61,7 +61,6 @@ namespace Ts3Agent
         static bool sRprNerd, sRprArcade;
         static string sRprGot, sRprTvIs;
         const ulong kRprNobody = 109200UL;   // no Sim has this id: the vampire that is gone
-        delegate bool RprBoolFn();
         delegate void RprCastFn(Sim s, ReactionBroadcaster rb);
         static object RprGet(object o, Type t, string f) { return t.GetField(f, kRprAll).GetValue(o); }
         static void RprSet(object o, Type t, string f, object v) { t.GetField(f, kRprAll).SetValue(o, v); }
@@ -134,6 +133,21 @@ namespace Ts3Agent
             return r;
         }
 
+        static bool sRprPlays;
+        delegate void RprOrderFn(InteractionInstance me);
+        static void RprOrder(InteractionInstance me)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod("RptOrder");
+                if (m == null) continue;
+                ((RprOrderFn)Delegate.CreateDelegate(typeof(RprOrderFn), m))(me);  // bind-ok: our own static method
+                return;
+            }
+            throw new McpException("Fixes.RptOrder not found (older ts3fixes package)");
+        }
+
         static object RprRun(Args a, int part)
         {
             RequireLive();
@@ -204,10 +218,6 @@ namespace Ts3Agent
                     sRprTv = RprBuy("TVCheap", "tv") as TV;
                     sRprBox = RprBuy("VideoGameSystemBase", "videogamesystem") as VideoGameSystemBase;
                     if (sRprTv == null || sRprBox == null) throw new McpException("no TV or no console");
-                    Vector3 at = sRprTv.Position;
-                    at.x += 0.8f;
-                    sRprBox.SetPosition(at);
-                    if (GlobalFunctions.GetClosestObject<TV>(sRprBox, false, false, sRprBox.RoomId, null, null) != sRprTv) throw new McpException("the console does not find the new TV");
                     if (sRprTv.Parent != null || sRprTv.Repairable != null && sRprTv.Repairable.Broken || sRprTv.MultiplayerGame != TV.MultiplayerGameType.None) throw new McpException("the new TV is not free to play on");
                     sRprSim = RprPick();
                     r["player"] = sRprSim.FullName; r["console"] = sRprBox.GetType().Name;
@@ -240,12 +250,23 @@ namespace Ts3Agent
                     sRprArcade = sRprSim.SkillManager.GetElement(SkillNames.ArcadeMachine) == null;
                     VideoGameSystemBase.PlayVideoGameSystemOnline o = new VideoGameSystemBase.PlayVideoGameSystemOnline.Definition(TV.MultiplayerGameType.Online).CreateInstance(sRprBox, sRprSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as VideoGameSystemBase.PlayVideoGameSystemOnline;
                     if (o == null) throw new McpException("no instance of Play online");
-                    if (!((RprBoolFn)RprFn(typeof(RprBoolFn), o, typeof(VideoGameSystemBase.PlayVideoGameSystemOnline), "Run"))()) throw new McpException("EA's Play online queued nothing");
+                    // simler90's core queues the right order itself (docs/12210), so EA's own lines at the end of Run are repeated here: the TV's
+                    // plain order, the TV set to online, the order queued. Then our hook's part after Run is called.
+                    InteractionInstance plain = TV.PlayVideoGameSystemOnTV.Singleton.CreateInstance(sRprTv, sRprSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    ((TV.PlayVideoGameSystemOnTV)plain).VideoGameSystemBeingPlayed = sRprBox;
+                    sRprTv.MultiplayerGame = TV.MultiplayerGameType.Online;
+                    if (!sRprSim.InteractionQueue.Add(plain)) throw new McpException("the queue refused EA's order");
+                    RprOrder(o);
                     // read here: the queue tests the order as soon as it gets time, and drops the wrong one
                     foreach (InteractionInstance i in sRprSim.InteractionQueue.InteractionList)
                         if (i is TV.PlayVideoGameSystemOnTV && (object)i.Target == (object)sRprTv)
                             sRprGot = RprGet(i.InteractionDefinition, typeof(TV.PlayVideoGameSystemOnTV.Definition), "mDesiredMultiplayerType").ToString();
                     sRprTvIs = sRprTv.MultiplayerGame.ToString();
+                    if (sRprGot != null)
+                    {
+                        GreyedOutTooltipCallback why = null;
+                        sRprPlays = sRprTv.CanSimPlayVideoGames(sRprSim, (TV.MultiplayerGameType)Enum.Parse(typeof(TV.MultiplayerGameType), sRprGot), ref why);
+                    }
                     sRprSim.InteractionQueue.CancelAllInteractions();
                     if (sRprGot == null) throw new McpException("the order is not in the queue");
                     r["order_for"] = sRprGot;
@@ -266,8 +287,8 @@ namespace Ts3Agent
                 bug = sRprGem.IsCut();
                 return "an uncut gem as the import leaves it; after the pass the game takes it for " + (bug ? "cut" : "uncut");
             }
-            bug = sRprGot != "Online";
-            return "Play online on the console; the TV is set to " + sRprTvIs + ", the order is for " + sRprGot;
+            bug = sRprGot != "Online" && !sRprPlays;
+            return "SIMULATED, the end of EA's Play online on the console: the TV is set to " + sRprTvIs + ", the order is for " + sRprGot + ", the TV accepts it " + sRprPlays;
         }
 
         static void RprUndo()
@@ -282,7 +303,7 @@ namespace Ts3Agent
             }
             foreach (GameObject g in sRprMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sRprMade.Clear();
-            sRprKid = null; sRprVamp = null; sRprSim = null; sRprGem = null; sRprTv = null; sRprBox = null; sRprGot = null; sRprTvIs = null; sRprNerd = false; sRprArcade = false;
+            sRprKid = null; sRprVamp = null; sRprSim = null; sRprGem = null; sRprTv = null; sRprBox = null; sRprGot = null; sRprTvIs = null; sRprPlays = false; sRprNerd = false; sRprArcade = false;
             sRprSet = false; sRprBase = null;
         }
     }
