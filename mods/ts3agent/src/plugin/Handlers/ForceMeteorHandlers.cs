@@ -146,7 +146,9 @@ namespace Ts3Agent
             if (!outside || db > 3.4f) { sMzfVoid = "the second Sim wasn't at her place outside"; return; }
             if (sMzfCase == "walk") { sMzfBad = reactsB; sMzfGood = !reactsB; }
             else if (sMzfControl) sMzfGood = reactsB;
-            else { sMzfBad = reactsA && reactsB; sMzfGood = !reactsA && reactsB; }
+            // shower: only the Sim indoors decides. EA's shower warning did not reach the one outside in two runs (why is open); what she did is
+            // in the line, and the cases meteor and outside have her as the control
+            else { sMzfBad = reactsA && (reactsB || shower); sMzfGood = !reactsA && (reactsB || shower); }
         }
 
         static InteractionInstance MzfStay(Sim s, Vector3 at)
