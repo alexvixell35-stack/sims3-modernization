@@ -271251,7 +271251,7 @@
     "bug": "with a clicked stove EA tries only that one. A cook who started at the fridge looks at every stove (docs/12170)",
     "fix": "ts3fixes WaitTurn.cs: cookotherstove (default on, EA bug fix), docs/12170",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player clicks a stove for a dish, and somebody else has put a pan on it by the time the dish is ready for it. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The player clicks a stove for a dish, and somebody else has put a pan on it by the time the dish is ready for it. SIMULATED: two test stoves in the open, the busy one only marked as in use by an NPC; the cook beside them gets the order with the pan ready for the stove. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 112006 up). on: 'verdict: FIXED' (fixed 112007 up). errors 112008 = 0.",
     "switches": [
       "cookotherstove"

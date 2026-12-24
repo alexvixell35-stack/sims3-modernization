@@ -150,20 +150,28 @@ namespace Ts3Agent
             return pan;
         }
 
-        // A second stove like the first one, for the test only.
-        // In the open at the lot's entry: beside the first stove it blocked the kitchen, and the cook had no way to either (r30-big01).
-        static Stove FwtqSecond(Stove like)
+        // Two stoves like the one at home, in the open on the lot, for the test only: the busy one and the free one. In the kitchen a second
+        // stove blocked the way, and the cook was taken off to work from there. sFwtqObj is the clicked one.
+        static readonly List<GameObject> sFwtqMade = new List<GameObject>();
+
+        static Stove FwtqStove(Stove like)
         {
             Stove o = GlobalFunctions.CreateObjectOutOfWorld(like.GetResourceKey()) as Stove;
-            if (o == null) throw new McpException("no second stove");
-            sFwtqFree = o;  // removed by undo, also when the next line fails
-            Vector3 pos, fwd;
-            if (!GlobalFunctions.FindGoodLocation(o, new World.FindGoodLocationParams(like.LotCurrent.EntryPoint()), out pos, out fwd)) throw new McpException("setup: no room for a second stove");
-            o.SetPosition(pos);
-            o.SetForward(fwd);
+            if (o == null) throw new McpException("setup: no stove for the test");
+            sFwtqMade.Add(o);  // removed by undo, also when the next line fails
+            if (sFwtqMade.Count == 1) TstgPlace(o, sFwtqLot);
+            else
+            {
+                Vector3 at = sFwtqMade[0].Position;
+                bool placed = false;
+                for (int k = 0; k < 8 && !placed; k++) placed = TstgTry(o, at + new Vector3(3f * (float)Math.Cos(k * Math.PI / 4), 0f, 3f * (float)Math.Sin(k * Math.PI / 4)), sFwtqLot, 6f);
+                if (!placed) TstgPlace(o, sFwtqLot);
+            }
             o.AddToWorld();
             return o;
         }
+
+        static int sFwtqAgain;  // how often the busy stove had to be taken again
 
         static void FwtqRelease()
         {
@@ -223,7 +231,13 @@ namespace Ts3Agent
             bool cook = sFwtqPan != null, there;
             // The clicked stove has to stay busy to the end, or the case is not there.
             if (cook && sFwtqFree != null && !sFwtqDone && !sFwtqReleased)
-                foreach (GameObject o in sFwtqHeld) if (!o.ActorsUsingMe.Contains(sFwtqHolder)) throw new McpException("setup: the busy stove was let go, holder destroyed " + sFwtqHolder.HasBeenDestroyed);
+                foreach (GameObject o in sFwtqHeld)
+                {
+                    if (o.ActorsUsingMe.Contains(sFwtqHolder)) continue;
+                    if (sFwtqHolder.HasBeenDestroyed) throw new McpException("setup: the Sim who holds the busy stove is gone");
+                    o.AddToUseList(sFwtqHolder);  // EA let go of it; a pan put on it in between is no BROKEN
+                    sFwtqAgain++;
+                }
             long minute = SimClock.ConvertToTicks(1f, TimeUnit.Minutes);
             if (cook) there = !sFwtqPan.HasBeenDestroyed && sFwtqPan.Parent is Stove;
             else there = object.ReferenceEquals(sFwtqObj.SimLine.FirstSim, sFwtqSim);
@@ -237,7 +251,7 @@ namespace Ts3Agent
                 sFwtqDone = true;
                 sFwtqBug = !there;
                 float min = (SimClock.CurrentTicks - sFwtqSince) / (float)minute;
-                sFwtqWhat = cook ? "a cook with a pan is sent to a busy stove" + (sFwtqFree != null ? ", another one is free" : "") + ": pan on a stove " + there + ", on the other one " + (sFwtqFree != null && object.ReferenceEquals(sFwtqPan.Parent, sFwtqFree)) + ", after " + (int)min + " minutes"
+                sFwtqWhat = cook ? "a cook with a pan is sent to a busy stove" + (sFwtqFree != null ? ", another one is free" : "") + ": pan on a stove " + there + ", on the other one " + (sFwtqFree != null && object.ReferenceEquals(sFwtqPan.Parent, sFwtqFree)) + ", after " + (int)min + " minutes" + (sFwtqAgain > 0 ? ", busy stove taken again " + sFwtqAgain + " times" : "")
                     : "a second Sim is ordered to a busy shower: got his turn " + there + ", after " + (int)min + " minutes";
             }
             if (!sFwtqDone) r["why"] = "the second Sim does " + (sFwtqSim.CurrentInteraction == null ? "nothing" : sFwtqSim.CurrentInteraction.GetType().Name) + ", walks " + sFwtqSim.IsRouting + ", " + (int)(sFwtqSim.Position - sFwtqObj.Position).Length() + " m away";
@@ -326,14 +340,13 @@ namespace Ts3Agent
                     sFwtqLot = sFwtqSim.LotHome;
                     List<Stove> all = new List<Stove>(sFwtqLot.GetObjects<Stove>());
                     if (all.Count == 0) throw new McpException("no stove at home");
-                    sFwtqObj = all[0];
-                    sFwtqFree = FwtqSecond(all[0]);
-                    all = new List<Stove>(sFwtqLot.GetObjects<Stove>());
+                    // SIMULATED: both stoves stand in the open, the busy one is only marked as in use. The cook stands beside them.
+                    sFwtqObj = FwtqStove(all[0]);
+                    sFwtqFree = FwtqStove(all[0]);
                     sFwtqHolder = FwtqPick(sFwtqSim);
-                    FwtqNear(sFwtqSim, sFwtqObj);
-                    sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj, r);
-                    foreach (Stove o in all) if (!object.ReferenceEquals(o, sFwtqFree) && !o.InUse) { o.AddToUseList(sFwtqHolder); sFwtqHeld.Add(o); }
-                    r["stoves"] = all.Count; r["held"] = sFwtqHeld.Count;
+                    TstgHold(sFwtqHolder, true);
+                    TstgHold(sFwtqSim, true);  // also out of a building where he works; the reset comes a moment later, so the rest is done in the trigger
+                    r["stoves"] = all.Count + 2;
                     break;
                 }
             }
@@ -359,6 +372,18 @@ namespace Ts3Agent
                 }
                 case "cookotherstove":
                 {
+                    if (sFwtqSim.CurrentInteraction != null || sFwtqSim.RabbitHoleCurrent != null)
+                    {
+                        string now = sFwtqSim.CurrentInteraction == null ? "in a building" : sFwtqSim.CurrentInteraction.GetType().Name;
+                        TstgHold(sFwtqSim, true);
+                        throw new McpException("setup: the cook is still busy (" + now + ")");
+                    }
+                    foreach (GameObject o in sFwtqMade)
+                        if (Array.IndexOf(sFwtqLot.GetObjects<Stove>(), o as Stove) < 0) throw new McpException("setup: a test stove does not count as one of the lot");
+                    TstgBeside(sFwtqSim, sFwtqObj, 5f);
+                    if (sFwtqPan == null) sFwtqPan = FwtqPan(sFwtqSim, sFwtqObj, r);
+                    if (!sFwtqHeld.Contains(sFwtqObj)) { sFwtqObj.AddToUseList(sFwtqHolder); sFwtqHeld.Add(sFwtqObj); }
+                    if (sFwtqFree.InUse || !sFwtqObj.InUse) throw new McpException("setup: the stoves are not one busy and one free (" + sFwtqObj.InUse + ", " + sFwtqFree.InUse + ")");
                     sFwtqOrder = FwtqMake(typeof(FryingPan).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.FryingPan_Prepare", true), sFwtqPan, sFwtqSim);
                     if (!sFwtqSim.InteractionQueue.Add(sFwtqOrder)) throw new McpException("the order was refused");
                     break;
@@ -379,7 +404,9 @@ namespace Ts3Agent
             if (sFwtqHolder != null) FwtqRelease();
             if (sFwtqSim != null && sFwtqOrder != null) sFwtqSim.InteractionQueue.CancelAllInteractions();
             if (sFwtqPan != null && !sFwtqPan.HasBeenDestroyed) sFwtqPan.Destroy();
-            if (sFwtqFree != null && !sFwtqFree.HasBeenDestroyed) sFwtqFree.Destroy();
+            TstgBack();
+            foreach (GameObject o in sFwtqMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sFwtqMade.Clear(); sFwtqAgain = 0;
             FwtqSkillBack();
             if (sFwtqHygiene != null && sFwtqHolder != null && !sFwtqHolder.HasBeenDestroyed) sFwtqHolder.Motives.SetValue(CommodityKind.Hygiene, sFwtqHygiene.Value);
             if (sFwtqMoved)

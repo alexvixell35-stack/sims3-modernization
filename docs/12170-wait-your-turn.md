@@ -53,3 +53,6 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+- `cookotherstove-force` is SIMULATED: two test stoves stand in the open on the home lot, the busy one is only marked as in use by an NPC, and the
+  cook stands beside them with a pan that is ready for the stove. In the first version the cook was taken off to work and the stove was let go.
