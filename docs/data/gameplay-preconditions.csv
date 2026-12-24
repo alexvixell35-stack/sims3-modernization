@@ -347,5 +347,5 @@ overclockcancel_force,ForceReportsPlaypenHandlers,Live,none (test setup: a Compu
 reportonce_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test investigator with a test laptop),harness,,handler,none
 reportcount_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test investigator),harness,,handler,none
 talkcastghost_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot),harness,,handler,none
-penplayown_force,ForceReportsPlaypenHandlers,Live,none (test setup: a playpen on the home lot and four test Sims),harness,,handler,none
+penplayown_force,ForceReportsPlaypenHandlers,Live,none (test setup: EA's playpen class on a base game body and two test Sims),harness,,handler,none
 laptopmouse_force,ForceReportsPlaypenHandlers,Live,none (test setup: a test Sim with a test laptop),harness,,handler,none

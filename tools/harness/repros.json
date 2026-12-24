@@ -271523,7 +271523,7 @@
     "bug": "The playpen has one mark for both sides: when one grown-up stops playing, the toddler of the other one stops as well (docs/12278)",
     "fix": "ts3fixes ReportsPlaypen.cs: penplayown (default on, EA bug fix), docs/12278",
     "save": "Baseline-BP-Spring",
-    "note": "Two grown-ups put two toddlers into the playpen, each plays with one, and the first is cancelled. For the test the play takes 300 minutes; undo puts that back. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "note": "SIMULATED: the playpen is Store content that no installed pack holds, so EA's class is put on a base game body, and nobody walks or plays. The state after the other grown-up has stopped (the one mark of the playpen is out) is made by hand with one more pair, and the Run of the toddler's order (EA's body with our hook) is called: it has to go on while his own grown-up plays. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115985 up). on: 'verdict: FIXED' (fixed 115986 up). errors 115987 = 0.",
     "switches": [
       "penplayown"
@@ -271548,26 +271548,12 @@
         "note": "arm off"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PlaypenClassic",
-          "name": "playpenclassic",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "note": "off arm: a playpen on the home lot (undo takes it away)"
-      },
-      {
         "cmd": "penplayown_force",
         "args": {
           "op": "setup"
         },
-        "waitS": 90,
-        "note": "off arm: two grown-ups carry two toddlers into the playpen",
+        "waitS": 3,
+        "note": "off arm: a playpen (EA's class on a base game body), a grown-up and a toddler",
         "timeoutS": 90
       },
       {
@@ -271575,16 +271561,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
-        "note": "off arm: each grown-up plays with his toddler"
-      },
-      {
-        "cmd": "penplayown_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 8,
-        "note": "off arm: the first grown-up is cancelled"
+        "waitS": 4,
+        "note": "off arm: the toddler's order is called while his grown-up plays and the mark is out"
       },
       {
         "cmd": "penplayown_force",
@@ -271623,26 +271601,12 @@
         "note": "arm on"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PlaypenClassic",
-          "name": "playpenclassic",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "note": "on arm: a playpen on the home lot (undo takes it away)"
-      },
-      {
         "cmd": "penplayown_force",
         "args": {
           "op": "setup"
         },
-        "waitS": 90,
-        "note": "on arm: two grown-ups carry two toddlers into the playpen",
+        "waitS": 3,
+        "note": "on arm: a playpen (EA's class on a base game body), a grown-up and a toddler",
         "timeoutS": 90
       },
       {
@@ -271650,16 +271614,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
-        "note": "on arm: each grown-up plays with his toddler"
-      },
-      {
-        "cmd": "penplayown_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 8,
-        "note": "on arm: the first grown-up is cancelled"
+        "waitS": 4,
+        "note": "on arm: the toddler's order is called while his grown-up plays and the mark is out"
       },
       {
         "cmd": "penplayown_force",
@@ -271715,20 +271671,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"penplayown force (switch off): the first grown-up stopped: his toddler still plays False, the other one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"penplayown force (switch off): the other grown-up has stopped, this one still plays (simulated): his toddler plays on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"penplayown force (switch on): the first grown-up stopped: his toddler still plays False, the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"penplayown force (switch off): the first grown-up stopped: his toddler still plays False, the other one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"penplayown force (switch on): the other grown-up has stopped, this one still plays (simulated): his toddler plays on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"penplayown force (switch off): the other grown-up has stopped, this one still plays (simulated): his toddler plays on False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"penplayown force (switch on): the first grown-up stopped: his toddler still plays False, the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"penplayown force (switch on): the other grown-up has stopped, this one still plays (simulated): his toddler plays on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"penplayown force (switch off): the first grown-up stopped: his toddler still plays False, the other one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"penplayown force (switch on): the first grown-up stopped: his toddler still plays False, the other one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"penplayown force (switch off): the other grown-up has stopped, this one still plays (simulated): his toddler plays on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"penplayown force (switch on): the other grown-up has stopped, this one still plays (simulated): his toddler plays on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"penplayown\":false": {

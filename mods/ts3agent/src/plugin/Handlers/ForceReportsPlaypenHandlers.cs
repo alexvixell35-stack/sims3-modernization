@@ -24,8 +24,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12278 (one agent step per switch; ops setup|trigger|stop|read|undo, for the save test census; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test Sims join the household and get a laptop on a desk of their own; undo takes all of it away. penplayown needs the Store's playpen
-    // (its buy_object step), talkcastghost makes do with EA's class on a base game object.
+    // Test Sims join the household and get a laptop on a desk of their own; undo takes all of it away. penplayown and talkcastghost
+    // make do with EA's playpen class on a base game object (the playpen is Store content).
     public static partial class Handlers
     {
         static void RegisterForceReportsPlaypen()
@@ -42,6 +42,8 @@ namespace Ts3Agent
         const int kRpwfFirst = 115973, kRpwfLast = 115990;
         const BindingFlags kRpwfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         delegate void RpwfVoidFn();
+        delegate bool RpwfRunFn();
+        static string sRpwfPlay;  // penplayown: null until the toddler's order was looked at, then "" or what went wrong
         static int[] sRpwfBase;
         static bool sRpwfSet, sRpwfBug, sRpwfStopped;
         static string sRpwfWhat;
@@ -133,7 +135,7 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kRpwfLast) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sRpwfBase = (int[])c.Clone(); sRpwfWhat = null; sRpwfStopped = false; sRpwfAgain = 0; RpwfTrigger(part); return r; }
-            if (op == "stop" && (part == 0 || part == 4 || part == 5)) { RpwfStop(part); return r; }
+            if (op == "stop" && (part == 0 || part == 5)) { RpwfStop(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|stop|read|undo|census");
             if (sRpwfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kRpwfFirst + 3 * part;
@@ -153,7 +155,7 @@ namespace Ts3Agent
             if (part == 3 || part == 4)
             {
                 foreach (PlaypenClassic p in home.GetObjects<PlaypenClassic>()) if (p.InWorld && !p.HasBeenDestroyed && p.ActorsUsingMe.Count == 0) { sRpwfPen = p; break; }
-                if (sRpwfPen == null && part == 3)
+                if (sRpwfPen == null)
                 {
                     // Store content, no installed pack holds it: EA's class on the body of the base game's xylophone. The circle needs no animation.
                     sRpwfPen = RpwfMake(0x593UL, typeof(PlaypenClassic).FullName) as PlaypenClassic;
@@ -161,15 +163,10 @@ namespace Ts3Agent
                     FrspPlace(sRpwfPen, home.EntryPoint(), false);
                     sRpwfPen.AddToWorld();
                 }
-                if (sRpwfPen == null) throw new McpException("setup: no free playpen on the home lot (the repro's buy_object step buys one)");
                 if (part == 3) return;
-                if (!Household.ActiveHousehold.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 4, true)) throw new McpException("setup: the household has no room for four more Sims");
-                RpwfTune(typeof(PlaypenClassic).GetNestedType("PlayWithOutsideSim", kRpwfAll), "kPlayDuration", 300f);  // long enough for the test to be in the middle of it
-                for (int k = 0; k < 2; k++)
-                {
-                    Sim adult = RpwfMember(CASAgeGenderFlags.Adult, "Playmate" + k, sRpwfPen.Position), child = RpwfMember(CASAgeGenderFlags.Toddler, "Tot" + k, sRpwfPen.Position);
-                    RpwfGive(RpwfDef(typeof(PlaypenClassic).GetNestedType("PutChildOnLotInPlaypen", kRpwfAll), new Type[] { typeof(PlaypenClassic), typeof(string), typeof(string[]) }, sRpwfPen, "Put In Playpen", new string[0]), child, adult);
-                }
+                if (!Household.ActiveHousehold.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 2, true)) throw new McpException("setup: the household has no room for two more Sims");
+                RpwfMember(CASAgeGenderFlags.Adult, "Playmate", sRpwfPen.Position);
+                RpwfMember(CASAgeGenderFlags.Toddler, "Tot", sRpwfPen.Position);
                 return;
             }
             Sim s = RpwfMember(CASAgeGenderFlags.Adult, "Typist", home.EntryPoint());
@@ -237,14 +234,59 @@ namespace Ts3Agent
                 RpwfF(typeof(PlaypenClassic), "mLearnToTalkBroadcaster").SetValue(sRpwfPen, null);
                 RpwfLoadPass();
             }
-            else
+            else RpwfPlay();
+        }
+
+        // SIMULATED: the moment after the other grown-up has stopped, when EA's code has put the playpen's one mark out. The second pair is built by
+        // hand: the grown-up's order stands at the head of his queue as the one he is doing, the toddler has him in his use list. Then the Run of the
+        // toddler's order (EA's body with our hook) is called, and a tick later a second task looks whether it has ended, and ends the grown-up's play.
+        static void RpwfPlay()
+        {
+            Sim adult = sRpwfSims[0], child = sRpwfSims[1];
+            PlaypenClassic pen = sRpwfPen;
+            InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            InteractionInstance plays = RpwfDef(typeof(PlaypenClassic).GetNestedType("PlayWithOutsideSim", kRpwfAll), new Type[] { typeof(Sim), typeof(PlaypenClassic) }, child, pen).CreateInstance(child, adult, p, false, true);
+            Type t = typeof(PlaypenClassic).GetNestedType("PlayingWithOutsideSim", kRpwfAll);
+            InteractionInstance played = ((InteractionDefinition)RpwfF(t, "Singleton").GetValue(null)).CreateInstance(pen, child, p, false, false);
+            RpwfRunFn run = (RpwfRunFn)Delegate.CreateDelegate(typeof(RpwfRunFn), played, t.GetMethod("Run", kRpwfAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null));  // bind-ok: the toddler's own order
+            sRpwfPlay = null;
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
-                for (int k = 0; k < 2; k++)
+                bool ended = false;
+                try
                 {
-                    if (!(sRpwfSims[2 * k + 1].Posture is PlaypenClassic.InPlaypenPosture)) throw new McpException("setup: toddler " + k + " is not in the playpen yet");
-                    RpwfGive(RpwfDef(typeof(PlaypenClassic).GetNestedType("PlayWithOutsideSim", kRpwfAll), new Type[] { typeof(Sim), typeof(PlaypenClassic) }, sRpwfSims[2 * k + 1], sRpwfPen), sRpwfSims[2 * k + 1], sRpwfSims[2 * k]);
+                    RpwfF(typeof(PlaypenClassic), "mPlayingWithOutsideSim").SetValue(pen, false);
+                    adult.ClearExitReasons();
+                    RpwfHead(adult, plays, true);
+                    RpwfHead(child, played, true);
+                    child.ActorsUsingMe.Add(adult);
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                    {
+                        try
+                        {
+                            if (sRpwfPlay != null) return;
+                            sRpwfBug = ended;
+                            string wrong = adult.CurrentInteraction == plays ? "" : "the grown-up's order did not stay";
+                            sRpwfWhat = "the other grown-up has stopped, this one still plays (simulated): his toddler plays on " + !ended;
+                            sRpwfPlay = wrong;
+                        }
+                        finally { RpwfHead(adult, plays, false); child.ActorsUsingMe.Remove(adult); }
+                    }));
+                    run();
                 }
-            }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sRpwfPlay = e.GetType().Name + " in the toddler's order"; }
+                finally { ended = true; RpwfHead(child, played, false); }
+            }));
+        }
+
+        // Puts an order at the head of a queue as the running one, or takes it out again. Not by Add: nothing may be started.
+        static void RpwfHead(Sim s, InteractionInstance order, bool put)
+        {
+            if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) return;
+            IList list = (IList)RpwfF(typeof(InteractionQueue), "mInteractionList").GetValue(s.InteractionQueue);
+            if (put) list.Insert(0, order); else list.Remove(order);
+            RpwfF(typeof(InteractionQueue), "mIsHeadInteractionActive").SetValue(s.InteractionQueue, put);
         }
 
         static bool RpwfDoes(Sim s, string what)
@@ -256,11 +298,7 @@ namespace Ts3Agent
         static void RpwfStop(int part)
         {
             Sim s = sRpwfSims[0];
-            if (part == 4)
-            {
-                if (!RpwfDoes(sRpwfSims[1], "PlayingWithOutsideSim") || !RpwfDoes(sRpwfSims[3], "PlayingWithOutsideSim")) throw new McpException("setup: the two pairs are not playing yet");
-            }
-            else if (!RpwfDoes(s, part == 0 ? "Overclock" : "UpgradeGraphics") || s.CurrentInteraction.mCurrentStateMachine == null)
+            if (!RpwfDoes(s, part == 0 ? "Overclock" : "UpgradeGraphics") || s.CurrentInteraction.mCurrentStateMachine == null)
             {
                 if (s.CurrentInteraction == null && s.InteractionQueue.Count == 0)
                 {
@@ -278,7 +316,7 @@ namespace Ts3Agent
         static void RpwfRead(int part, int left)
         {
             Sim s = sRpwfSims.Count == 0 ? null : sRpwfSims[0];
-            if ((part == 0 || part == 4 || part == 5) && !sRpwfStopped) throw new McpException("setup: run op stop before read");
+            if ((part == 0 || part == 5) && !sRpwfStopped) throw new McpException("setup: run op stop before read");
             if (part == 0)
             {
                 if (RpwfDoes(s, "Overclock")) throw new McpException("setup: still at the computer");
@@ -314,12 +352,8 @@ namespace Ts3Agent
             }
             else
             {
-                if (RpwfDoes(sRpwfSims[0], "PlayWithOutsideSim")) throw new McpException("setup: the first pair is still playing");
-                if (!RpwfDoes(sRpwfSims[2], "PlayWithOutsideSim")) throw new McpException("setup: the second grown-up has stopped too");
-                bool first = RpwfDoes(sRpwfSims[1], "PlayingWithOutsideSim"), second = RpwfDoes(sRpwfSims[3], "PlayingWithOutsideSim");
-                sRpwfBug = !second;
-                sRpwfWhat = "the first grown-up stopped: his toddler still plays " + first + ", the other one " + second;
-                if (first) sRpwfWhat += " (control: the first should have stopped)";
+                if (sRpwfPlay == null) throw new McpException("setup: the toddler's order was not looked at yet (game paused?)");
+                if (sRpwfPlay != "") throw new McpException("setup: " + sRpwfPlay);
             }
         }
 
@@ -381,7 +415,7 @@ namespace Ts3Agent
             sRpwfMade.Clear();
             FrspBack();
             sRpwfPen = null; sRpwfPc = null;
-            sRpwfSet = false; sRpwfBug = false; sRpwfStopped = false; sRpwfBase = null; sRpwfWhat = null;
+            sRpwfSet = false; sRpwfBug = false; sRpwfStopped = false; sRpwfBase = null; sRpwfWhat = null; sRpwfPlay = null;
         }
     }
 }

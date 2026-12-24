@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro penplayown-force (2026-12-23): penplayown off then on (runtime switch, default on): one of two grown-ups stops playing; off = BROKEN (would 115985), on = FIXED (fixed 115986). Built from code, not yet run in game.",
+  "note": "Forced repro penplayown-force (2026-12-23): penplayown off then on (runtime switch, default on): the other grown-up has stopped, the toddler's order is called (simulated); off = BROKEN (would 115985), on = FIXED (fixed 115986). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-penplayown",
-      "note": "[est 9 min] penplayown off then on (runtime switch, default on): one of two grown-ups stops playing; off = BROKEN (would 115985), on = FIXED (fixed 115986).",
+      "note": "[est 1 min] penplayown off then on (runtime switch, default on): the other grown-up has stopped, the toddler's order is called (simulated); off = BROKEN (would 115985), on = FIXED (fixed 115986).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
