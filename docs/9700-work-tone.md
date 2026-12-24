@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WorkTone.cs`
 installed only when it is on at load; those of the class (`classtonekeep`, `cheatnextclass`) always, and the switch is read at each call. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-What is in the save: EA's field `Career.LastTone` holds one extra EA tone object whose name carries the choice. It is in no list, so a game without the mod shows "business as usual" for it, as it does today after every load. A trip adds one string to the exported career; EA skips keys it does not know.
+What is in the save: EA's field `Career.LastTone` holds one extra EA tone object whose name carries the choice. It is in no list, so a game without the mod shows "business as usual" for it, as it does today after every load. The class of the object is EA's own (`TakeItEasyTone`), so nothing in the save needs the mod; EA offers the object to the work day, finds it in no list and sets no tone, and the next tone picked in the queue replaces it. With the switch off it is the same, and switched on again the choice is back. A trip adds one string to the exported career; EA skips keys it does not know.
 
 NPCs: nobody picks a tone for them, so only the two trait tones run, as before.
 
@@ -52,3 +52,6 @@ NPCs: nobody picks a tone for them, so only the two trait tones run, as before.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`worktonekeep-save` (queue `worktonekeep-save-1224`, on arm only): a worker and a pupil get a tone, a second worker none; saved and loaded twice. Both tones
+must be back after each load, after the second one also a start of the day with the switch off (business as usual, no error). Class tones are not in it: they stay in EA's own field, without an extra object.

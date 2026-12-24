@@ -271291,6 +271291,257 @@
     }
   },
   {
+    "id": "worktonekeep-save",
+    "bug": "save test of worktonekeep: the work and school tone the player chose come through two saves and loads, with nothing extra left in the save (docs/9700)",
+    "fix": "ts3fixes WorkTone.cs: worktonekeep (default on), docs/9700",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: the click of the player and the start of the next work or school day are direct calls; nobody walks or works. Two Sims nobody plays (a worker: Work Hard, a pupil: Take It Easy) get a tone, a second worker gets none. The game is saved and loaded twice. After the first load both tones are back. After the second load the switch is off first (EA's own code with our kept object in the save, as without the mod): business as usual, no error; then on again: both tones are back. Class tones are not in this test. Built 2026-12-24 from code, not yet run in game.",
+    "expect": "ok true in all four answers: both tones back after each load, the Sim without a choice on business as usual, 2 kept choices in town, 0 stray, errors 0",
+    "switches": [
+      "worktonekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-WorkTone-1224"
+          ]
+        },
+        "note": "local: the scratch save of an earlier run"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "worktonekeep": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "worktonekeep_force",
+        "args": {
+          "op": "do",
+          "what": "pick"
+        },
+        "mustMatch": "\"ok\":\\s*true",
+        "note": "the player picks both tones"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-WorkTone-1224"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-WorkTone-1224.sims3"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "first load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "worktonekeep_force",
+        "args": {
+          "op": "do",
+          "what": "check"
+        },
+        "mustMatch": "\"ok\":\\s*true",
+        "note": "both tones are back"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-WorkTone-1224"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-WorkTone-1224.sims3"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "saved and loaded again"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "worktonekeep": false
+        },
+        "waitS": 1,
+        "note": "EA's own code reads the save"
+      },
+      {
+        "cmd": "worktonekeep_force",
+        "args": {
+          "op": "do",
+          "what": "checkoff"
+        },
+        "mustMatch": "\"ok\":\\s*true",
+        "note": "business as usual, the kept choice is untouched, no error"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "worktonekeep": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "worktonekeep_force",
+        "args": {
+          "op": "do",
+          "what": "check"
+        },
+        "mustMatch": "\"ok\":\\s*true",
+        "note": "both tones are back"
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "the scratch save is no longer open"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-WorkTone-1224"
+          ]
+        },
+        "note": "local: the scratch save goes"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "worktonekeep": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"ok\":\\s*true": {
+        "match": [
+          "{\"ok\": true}"
+        ],
+        "noMatch": [
+          "{\"ok\": false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
