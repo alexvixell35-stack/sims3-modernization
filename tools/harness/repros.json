@@ -272720,7 +272720,7 @@
     "bug": "EA ends a self-chosen activity from Hygiene -60 on so that the Sim goes and helps, but its own score for a diaper change stays 0 until Hygiene is below -98 (docs/10400)",
     "fix": "ts3fixes ChildCare.cs: infantexitfair (default on, EA bug fix), docs/10400",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A potty-trained toddler is between the two marks for about eight hours. While it is awake, everybody who turns on the TV or takes a book by free will stops at once, picks something else and stops again. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A potty-trained toddler is between the two marks for about eight hours. While it is awake, everybody who turns on the TV or takes a book by free will stops at once, picks something else and stops again. Built 2026-12-22 from code. SIMULATED: nobody is busy with the toddler while EA is asked; babyoneclaim is off.",
     "expect": "off: 'verdict: BROKEN' (would 91000 up). on: 'verdict: FIXED' (fixed 91001 up). errors 91002 = 0.",
     "switches": [
       "infantexitfair"
@@ -272734,6 +272734,15 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyoneclaim": false
+        },
+        "mustMatch": "\"babyoneclaim\":false",
+        "waitS": 1,
+        "note": "babyoneclaim (docs/9600) off: it holds everybody else back while one Sim is on the way to the toddler"
       },
       {
         "cmd": "patches",
@@ -272851,6 +272860,13 @@
       {
         "cmd": "patches",
         "args": {
+          "babyoneclaim": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
           "infantexitfair": true
         },
         "note": "switch back to the default"
@@ -272921,10 +272937,10 @@
   },
   {
     "id": "letthemsleep-force",
-    "bug": "EA refuses a social with a sleeping child by free will, but only when the two already stand together; picking the child up or taking it out of the crib comes before that and does not ask (docs/10400)",
+    "bug": "EA refuses a social by free will while the child sleeps on an order of the player, and with a child that fell asleep by itself only when the two already stand together; picking the child up or taking it out of the crib comes before that and does not ask (docs/10400)",
     "fix": "ts3fixes ChildCare.cs: letthemsleep (default on, EA bug fix), docs/10400",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Family-Oriented parent takes the sleeping toddler out of the crib to teach it to talk. When the sleep ranks higher the parent stands at the crib for half an hour and gives up. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Family-Oriented parent takes the sleeping toddler out of the crib to teach it to talk. When the sleep ranks higher the parent stands at the crib for half an hour and gives up. Built 2026-12-22 from code. SIMULATED: the sleep of the setup counts as sleep of its own (priority Zero, as EA queues it) while EA is asked.",
     "expect": "off: 'verdict: BROKEN' (would 91003 up). on: 'verdict: FIXED' (fixed 91004 up). errors 91005 = 0.",
     "switches": [
       "letthemsleep"

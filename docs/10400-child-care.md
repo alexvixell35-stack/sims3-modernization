@@ -24,7 +24,7 @@ otherwise.
 
 ## letthemsleep
 
-- Cause: EA refuses a social with a sleeping child by free will, but only when the two already stand together; picking the child up or taking it out of the crib comes before that and does not ask.
+- Cause: EA refuses these by free will while the child sleeps on an order of the player (the order ranks higher). A child that fell asleep by itself sleeps with the lowest priority, and there EA refuses a social only when the two already stand together; picking the child up or taking it out of the crib comes before that and does not ask.
 - When: A Family-Oriented parent takes the sleeping toddler out of the crib to teach it to talk. When the sleep ranks higher the parent stands at the crib for half an hour and gives up.
 - Fix: an adult's own choice no longer includes these while the child sleeps: cuddle, play, tickle, toss in the air, the claw, teach to talk, teach to walk, steal candy, the hug and peek-a-boo of children, and reading from the bookcase (which takes the nearest toddler that is awake). If the child falls asleep while the adult is on the way, the adult leaves it in the crib. Putting a sleeping child into a crib, care, going home with the child, fire, and every order of the player stay as they are.
 

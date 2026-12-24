@@ -370,11 +370,21 @@ namespace Ts3Agent
                     kid.Motives.SetValue(CommodityKind.Hygiene, -75f);
                     float care = Autonomy.GetScoringFunction("ChangeDiaperMultiplier")(s, new InteractionObjectPair(FccqDef("PutChildInCrib"), kid));
                     if (care > 0f) throw new McpException("infantexitfair_force: a diaper change is offered at Hygiene -75 already");
-                    sFccqBug = Motives.IsSimLeavingInfantUnattended(s, kid);
-                    kid.Motives.SetMax(CommodityKind.Hygiene);
-                    kid.Motives.SetValue(CommodityKind.Hunger, -50f);
-                    if (!Motives.IsSimLeavingInfantUnattended(s, kid)) throw new McpException("infantexitfair_force: a hungry toddler does not call any more");
-                    kid.Motives.SetMax(CommodityKind.Hunger);
+                    // SIMULATED: nobody is busy with the toddler. EA's rule says no while another Sim is, and babyoneclaim (docs/9600, off
+                    // in this repro) while one is on the way; the family may do either between two steps.
+                    InteractionInstance now = kid.CurrentInteraction, with = now == null ? null : now.LinkedInteractionInstance;
+                    if (with != null) now.LinkedInteractionInstance = null;
+                    bool hungry;
+                    try
+                    {
+                        sFccqBug = Motives.IsSimLeavingInfantUnattended(s, kid);
+                        kid.Motives.SetMax(CommodityKind.Hygiene);
+                        kid.Motives.SetValue(CommodityKind.Hunger, -50f);
+                        hungry = Motives.IsSimLeavingInfantUnattended(s, kid);
+                        kid.Motives.SetMax(CommodityKind.Hunger);
+                    }
+                    finally { if (with != null) now.LinkedInteractionInstance = with; }
+                    if (!hungry) throw new McpException("infantexitfair_force: a hungry toddler does not call any more (babyoneclaim " + (ModOn("babyoneclaim") == true ? "on" : "off") + ")");
                     sFccqWhat = "a toddler who needs a wash later ends what the adult does, and nobody may wash it " + sFccqBug;
                     break;
                 }
@@ -383,7 +393,15 @@ namespace Ts3Agent
                     Sim s = sFccqSims[0], kid = sFccqKids[0];
                     if (!kid.IsSleeping) throw new McpException("letthemsleep_force: the toddler is not asleep yet");
                     if (!FccqTest("Snuggle", s, kid, false)) throw new McpException("letthemsleep_force: the player's order is refused");
-                    bool snuggle = FccqTest("Snuggle", s, kid, true), teach = FccqTest("TeachToTalk", s, kid, true);
+                    // SIMULATED: the toddler fell asleep by itself, which EA queues with priority Zero (BuffSleepy, BuffExhausted). The
+                    // order of the setup ranks higher, and EA refuses everybody's free will while a child carries out an order.
+                    InteractionInstance sleep = kid.InteractionQueue.GetHeadInteraction();
+                    if (sleep == null) throw new McpException("letthemsleep_force: the toddler sleeps without an action");
+                    InteractionPriority was = sleep.GetPriority();
+                    bool snuggle, teach;
+                    sleep.SetPriority(InteractionPriorityLevel.Zero);
+                    try { snuggle = FccqTest("Snuggle", s, kid, true); teach = FccqTest("TeachToTalk", s, kid, true); }
+                    finally { sleep.SetPriority(was.Level, was.Value); }
                     sFccqBug = snuggle || teach;
                     sFccqWhat = "an adult may cuddle or teach a sleeping toddler by free will " + sFccqBug;
                     r["snuggle"] = snuggle; r["teach"] = teach;
