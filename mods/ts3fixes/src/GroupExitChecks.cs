@@ -15,7 +15,7 @@ using RelUpdate = Sims3.Gameplay.Socializing.SocialComponent.RelationshipUpdate;
 
 namespace Ts3Fixes
 {
-    // docs/12334 harness checks and forced repros. Never save after a repro, but for groupexit-saveload's own scratch save.
+    // docs/12334 harness checks and forced repros. Never save after a repro.
     public static partial class Fixes
     {
         static readonly string[] kGxNames = { "tagfriendsleft", "designerfriends", "tagwaitall", "firepitexit", "fightlockleft", "gigleaderreset" };
@@ -23,10 +23,9 @@ namespace Ts3Fixes
         // GroupExitCheck run: every hook is in, and the tuned amounts still tell the two kinds of entries apart.
         //   result  one line per switch "<switch> result (switch on|off): would N=, fixed N=, errors N=" (also to ts3native.log)
         //   force:<switch>  a small case made by hand with its controls; tagwaitall needs start:tagwaitall some seconds before
-        //   old:add, old:read  leftover entries before a save, and what is left of them after the load
         public static object GroupExitCheck(string what)
         {
-            if (what != null && (what.StartsWith("force:") || what.StartsWith("start:") || what.StartsWith("old:"))) return GxTest(what);
+            if (what != null && (what.StartsWith("force:") || what.StartsWith("start:"))) return GxTest(what);
             if (what == "result")
             {
                 string all = "";
@@ -40,7 +39,7 @@ namespace Ts3Fixes
                 }
                 return all;
             }
-            if (what != "run") return "groupexit <run|result|force:SWITCH|start:tagwaitall|old:add|old:read>";
+            if (what != "run") return "groupexit <run|result|force:SWITCH|start:tagwaitall>";
             string gone = "";
             foreach (System.Type t in new System.Type[] { typeof(GxTagLeaveHook), typeof(GxTagReportHook), typeof(GxJobHook), typeof(GxFirePitHook), typeof(GxFightHook), typeof(GxGigHook) })
                 if (EpSwapCount(t) == 0) gone += " " + t.Name;
@@ -52,7 +51,6 @@ namespace Ts3Fixes
 
         static List<Sim> sGxSims;
         static PlayTagSituation sGxGame;
-        static ulong sGxOldA, sGxOldB;
 
         static object GxTest(string what)
         {
@@ -60,7 +58,6 @@ namespace Ts3Fixes
             string at = "";
             try
             {
-                if (op == "old") return GxOld(sw);
                 int slot = kGxTag + 3 * Array.IndexOf(kGxNames, sw);
                 if (slot < kGxTag) return "groupexit: no such switch";
                 int[] was = (int[])PatchCounters().Clone();
@@ -271,28 +268,6 @@ namespace Ts3Fixes
             bug = !over;
             controls = !playing && !later;
             return "gig over for the waiting player: in the warm-up " + over + ", while playing " + playing + ", when he is still on his way " + later;
-        }
-
-        static string GxOld(string op)
-        {
-            if (op == "add")
-            {
-                List<Sim> p = GxPick(2);
-                GxAdd(p[0], p[1], GxVal(sGxTagStc), GxVal(sGxTagLtr));
-                GxAdd(p[0], p[1], GxVal(sGxJobStc), GxVal(sGxJobLtr));
-                GxAdd(p[0], p[1], 30f, 8f);
-                sGxOldA = p[0].SimDescription.SimDescriptionId; sGxOldB = p[1].SimDescription.SimDescriptionId;
-            }
-            Sim a = null, b = null;
-            foreach (Sim s in Sims3.Gameplay.Core.LotManager.Actors)
-            {
-                if (s.SimDescription.SimDescriptionId == sGxOldA) a = s;
-                if (s.SimDescription.SimDescriptionId == sGxOldB) b = s;
-            }
-            if (a == null || b == null) return "groupexit old: setup: the two Sims are not in the world";
-            int tag = GxCount(a, b, GxVal(sGxTagStc), GxVal(sGxTagLtr)), job = GxCount(a, b, GxVal(sGxJobStc), GxVal(sGxJobLtr)), other = GxCount(a, b, 30f, 8f);
-            return "groupexit old entries " + (op == "add" ? "before the save" : "after the load") + ": tag " + tag + ", job " + job + ", of another activity " + other
-                + "; verdict: " + (other != 1 ? "LOST" : tag == 1 && job == 1 ? "BROKEN" : tag == 0 && job == 0 ? "CLEANED" : "PARTLY");
         }
     }
 }

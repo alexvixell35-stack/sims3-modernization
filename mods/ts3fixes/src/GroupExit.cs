@@ -94,11 +94,6 @@ namespace Ts3Fixes
             return u != null && u.Commodity == CommodityTypes.Friendly && u.STCIncrement == (float)stc.GetValue(null) && u.LTRIncrement == (float)ltr.GetValue(null);
         }
 
-        static bool GxAre(FieldInfo stc, float s, FieldInfo ltr, float l)
-        {
-            return stc != null && ltr != null && (float)stc.GetValue(null) == s && (float)ltr.GetValue(null) == l;
-        }
-
         // Takes the tag entries of `of` towards `to` away; counts one case for the pair.
         static void GxDropTag(Sim of, Sim to)
         {
@@ -107,76 +102,14 @@ namespace Ts3Fixes
             list.RemoveAll(delegate (RelUpdate u) { return u.Target == to && GxIs(u, sGxTagStc, sGxTagLtr); });
         }
 
-        static bool GxStillTag(Sim a, Sim b)
-        {
-            foreach (Situation s in Situation.sAllSituations)
-            {
-                PlayTagSituation t = s as PlayTagSituation;
-                if (t != null && !t.HasExited && t.Players.ContainsKey(a) && t.Players.ContainsKey(b)) return true;
-            }
-            return false;
-        }
-
-        static bool GxStillJob(Sim designer, Sim client)
-        {
-            Occupation o = designer.Occupation;
-            if (o == null || o.Jobs == null) return false;
-            foreach (Job j in o.Jobs)
-            {
-                InteriorDesigner.Renovation r = j as InteriorDesigner.Renovation;
-                if (r != null && r.Accepted && r.Client == client) return true;
-            }
-            return false;
-        }
-
         static readonly List<GxRound> sGxRounds = new List<GxRound>();
         static readonly Dictionary<SnowWaterFight, Dictionary<Sim, int>> sGxStale = new Dictionary<SnowWaterFight, Dictionary<Sim, int>>();
 
-        // every world load (from UfTpCleanupWorldLoad)
+        // every world load (from UfTpCleanupWorldLoad). Friendship entries need no pass: EA does not save them (RelationshipUpdate is not [Persistable]).
         static void GroupExitWorldLoad()
         {
             sGxRounds.Clear();
             sGxStale.Clear();
-            if (AlarmManager.Global != null)
-                AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, delegate { GroupExitOldEntries(); }, "Ts3Fixes.GroupExit", AlarmType.NeverPersisted, null);
-        }
-
-        // Entries left by games and jobs of before the fix. What they have already paid stays. Returns "tag n, job m" (seen, switch on or off).
-        internal static string GroupExitOldEntries()
-        {
-            int tags = 0, jobs = 0;
-            if (sGxUpdates == null) return "not run";
-            // only with the shipped amounts: changed ones can be those of another activity (75 and 2 are also playing catch's)
-            bool tagKind = GxAre(sGxTagStc, 70f, sGxTagLtr, 5f), jobKind = GxAre(sGxJobStc, 50f, sGxJobLtr, 1f);
-            foreach (Sim s in new List<Sim>(LotManager.Actors))
-            {
-                try
-                {
-                    List<RelUpdate> list = GxEntries(s);
-                    if (list == null) continue;
-                    for (int i = list.Count - 1; i >= 0; i--)
-                    {
-                        RelUpdate u = list[i];
-                        if (u == null || u.Target == null || u.Target.HasBeenDestroyed) continue;  // EA drops these itself
-                        if (tagKind && GxIs(u, sGxTagStc, sGxTagLtr))
-                        {
-                            if (GxStillTag(s, u.Target)) continue;
-                            tags++;
-                            if (GxCase("tagfriendsleft", kGxTag)) list.RemoveAt(i);
-                        }
-                        else if (jobKind && GxIs(u, sGxJobStc, sGxJobLtr))
-                        {
-                            if (GxStillJob(s, u.Target)) continue;
-                            jobs++;
-                            if (GxCase("designerfriends", kGxDesigner)) list.RemoveAt(i);
-                        }
-                    }
-                }
-                catch (Exception e) { GxError("tagfriendsleft", kGxTag, e); }
-            }
-            if (tags + jobs > 0) DiagLine("groupexit: friendship entries without a running game or job after the load: tag " + tags + " (switch " + (ShortcutOn("tagfriendsleft") ? "on" : "off")
-                + "), designer " + jobs + " (switch " + (ShortcutOn("designerfriends") ? "on" : "off") + ")");
-            return "tag " + tags + ", job " + jobs;
         }
 
         // Right after EA has added the entry (no wait in between, so it is the last one): it goes, and its amounts are paid once.

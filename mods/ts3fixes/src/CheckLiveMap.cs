@@ -213,7 +213,6 @@ namespace Ts3Fixes
                 case "decayfreezerestorehh": return EpJoin(EpJoin(EpLive(typeof(AfxDecayHook), 3), EpLive(typeof(AfxDesireHook), 1)), EpLive(typeof(AfxPickHook), 1));
                 case "decaymemo": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
                 case "decaymemoverify": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
-                case "designerfriends": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GxFightHook), 0), EpLive(typeof(GxFirePitHook), 1)), EpLive(typeof(GxGigHook), 0, "sGxJammers", sGxJammers, null, "sGxGigOver", sGxGigOver, typeof(bool))), EpLive(typeof(GxJobHook), 0)), EpLive(typeof(GxTagLeaveHook), 0, "sGxReported", sGxReported, null)), EpLive(typeof(GxTagReportHook), 0));
                 case "designerfunds": return EpLive(typeof(MnyRenoHook), 3, "sMnyOver", sMnyOver, typeof(bool), "sMnyOver", sMnyOver, "static", "sMnyBalance", sMnyBalance, typeof(int), "sMnyDebit", sMnyDebit, typeof(int));
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
@@ -905,7 +904,6 @@ namespace Ts3Fixes
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);
                 case "synctime": return EpLive(typeof(SfHook), 1);
-                case "tagfriendsleft": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GxFightHook), 0), EpLive(typeof(GxFirePitHook), 1)), EpLive(typeof(GxGigHook), 0, "sGxJammers", sGxJammers, null, "sGxGigOver", sGxGigOver, typeof(bool))), EpLive(typeof(GxJobHook), 0)), EpLive(typeof(GxTagLeaveHook), 0, "sGxReported", sGxReported, null)), EpLive(typeof(GxTagReportHook), 0));
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);
                 case "takeariskguard": return EpLive(typeof(TakeARiskHook), 1);
                 case "talkoccupationchance": return EpLive(typeof(BTaoHook), 1);

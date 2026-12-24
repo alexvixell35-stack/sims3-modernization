@@ -4,8 +4,8 @@ Built 2026-12-23 from the decompiled code (EA 1.67), **not run in game**. Code: 
 
 | Switch | Slots | What the player sees without it |
 |---|---|---|
-| `tagfriendsleft` | 117381-117383 | after a game of tag the friendship of the two rises for good, without contact |
-| `designerfriends` | 117384-117386 | after an interior designer accepts a renovation, his friendship with the client rises for good |
+| `tagfriendsleft` | 117381-117383 | after a game of tag the friendship of the two goes on rising without contact, until the world is loaded again |
+| `designerfriends` | 117384-117386 | after an interior designer accepts a renovation, his friendship with the client goes on rising, until the world is loaded again |
 | `tagwaitall` | 117387-117389 | tag with three or more: the others stand and wait when the last one still running drops out |
 | `firepitexit` | 117390-117392 | a Sim who got up at a fire pit is not planned around until his next walk; "Chilly" from an ice seat stays paused |
 | `fightlockleft` | 117393-117395 | snowball / water balloon fight: a target whose thrower has left throws nothing and is thrown at by nobody |
@@ -24,17 +24,16 @@ Built 2026-12-23 from the decompiled code (EA 1.67), **not run in game**. Code: 
 
 ## Old saves
 
-`SocialComponent` is saved with its entries, so leftovers survive a save. One Sim minute after a world load, one pass removes entries of exactly these two kinds whose two Sims are in no running game of tag together, or whose designer has no accepted job for that client. Friendship already gained stays.
+Nothing to clean. EA does not save friendship entries: `RelationshipUpdate` has no `[Persistable]`, so `PersistedClass.Init` refuses it and `SocialComponent` loads with an empty list. Seen in the game on 2026-12-24: three entries before the save, none after the load, among them one of another activity that nothing of ours touches. So a leftover ends at the next load, and an earlier pass of this fix over loaded entries was taken out. Friendship already gained stays.
 
-An entry carries no mark of its origin. We tell it by "friendly" and both amounts. Read by script from all 5727 tuning files of the game's gameplay package: 17 classes add such entries, and no other one uses either pair (70/5, 50/1), the trampoline's halved amounts (10/2.5) included. When a mod has changed tag's or the designer's amounts, the pass leaves that kind alone: changed amounts can be those of another activity. The entry of a job that still runs stays until the first load after the job.
+An entry carries no mark of its origin. We tell it by "friendly" and both amounts. Read by script from all 5727 tuning files of the game's gameplay package: 17 classes add such entries, and no other one uses either pair (70/5, 50/1), the trampoline's halved amounts (10/2.5) included.
 
 ## Limits
 
 - `tagwaitall` keeps its list of who is done in memory: a round in progress during a load is left to EA.
-- A mod that gives another activity exactly 70/5 or 50/1 would lose that entry at a load.
 - Fire pits only: the other classes that leave out the base call in `OnExitPosture` (bed, hitching post, cat bag, bar, treehouse, fairy house, cane, backpack, jetpack, hoverboard) come straight from `Posture`, or from a bed base without a version of its own, and `Posture`'s is empty.
 - `designerfriends` pays at each accepted job. EA offers the window only until the job is accepted and has no way back, so a job pays once.
 
 ## Tests
 
-Queue `groupexit-1223`: `<switch>-force`, off `BROKEN`, on `FIXED`. Queue `groupexit-saveload-1223`: one save and one load, leftovers gone, another activity's entry kept. The repros build the case by hand: no accept window or job (`designerfriends`), no real seat, throw or gig.
+Queue `groupexit-1223`: `<switch>-force`, off `BROKEN`, on `FIXED`. The repros build the case by hand: no accept window or job (`designerfriends`), no real seat, throw or gig.
