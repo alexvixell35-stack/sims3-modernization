@@ -36,9 +36,6 @@ namespace Ts3Agent
         static Sim sFngOther;                    // autospeedswitch: a Sim of the family to switch to
         static Sim sFngOwner, sFngSleeper;       // alarmpartner
         static AlarmClock sFngClock;
-        static bool sFngMoved;
-        static Vector3 sFngFrom, sFngBed;
-        static bool sFngLaid;  // the sleeper was put beside the clock; sFngBed is where he stood
         static readonly FieldInfo sFngRoom = typeof(GameObject).GetField("mRoomId", kFngAll);
         static List<IAlarmClock> sFngClocks;
         static AlarmHandle sFngAlarm;
@@ -85,15 +82,14 @@ namespace Ts3Agent
                     sFngOwner.WakeupAlarmClocks.Clear();
                     foreach (IAlarmClock c in sFngClocks) sFngOwner.WakeupAlarmClocks.Add(c);
                 }
-                if (sFngMoved) sFngOwner.SetPosition(sFngFrom);
             }
-            if (sFngLaid && sFngSleeper != null && !sFngSleeper.HasBeenDestroyed) sFngSleeper.SetPosition(sFngBed);
+            TstgBack();
             if (sFngClock != null && !sFngClock.HasBeenDestroyed)
             {
                 ((List<Sim>)typeof(AlarmClock).GetField("SimsWithAlarms", kFngAll).GetValue(sFngClock)).Clear();
                 sFngClock.Destroy();
             }
-            sFngClock = null; sFngOwner = null; sFngSleeper = null; sFngClocks = null; sFngMoved = sFngLaid = false;
+            sFngClock = null; sFngOwner = null; sFngSleeper = null; sFngClocks = null;
         }
 
         // ---- autospeedswitch ---------------------------------------------------------------------------------------------
@@ -212,28 +208,63 @@ namespace Ts3Agent
 
         static bool FngFits(Sim s)
         {
-            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.TeenOrAbove && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy
-                && !s.SimDescription.IsVampire && s.Service == null && s.SimDescription.AssignedRole == null && s.Household != null && s.LotHome != null && s.LotHome.IsResidentialLot && s.LotCurrent == s.LotHome && !s.IsSleeping;
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.TeenOrAbove && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy
+                && !s.SimDescription.IsVampire && s.Service == null && s.SimDescription.AssignedRole == null && s.Household != null && !s.IsSleeping && s.Parent == null && !s.SimInRabbitHolePosture;
+        }
+
+        // EA wakes everybody who sleeps in the clock's room, whoever he is
+        static bool FngWakes(Sim s)
+        {
+            return FngFits(s) && !s.TraitManager.HasElement(TraitNames.HeavySleeper) && !s.BuffManager.HasElement(BuffNames.TurboSleep) && !s.BuffManager.HasElement(BuffNames.RudeAwakening);
+        }
+
+        // An object in a room of that house, null = none (a house far away may have no rooms at the moment)
+        static GameObject FngInside(Lot home)
+        {
+            if (home == null || !home.IsResidentialLot) return null;
+            foreach (GameObject o in home.GetObjects<GameObject>()) if (!(o is Sim) && o.InWorld && o.RoomId > 0 && !World.IsPositionOutside(o.Position)) return o;
+            return null;
+        }
+
+        // The clock's owner: the player's family first (its house is always there), then the rest of the town. The sleeper: any other Sim, those at
+        // that house first. Where they are does not matter, they are taken to the house and brought back.
+        static GameObject FngCast()
+        {
+            List<Sim> town = new List<Sim>();
+            Sim me = Util.ActiveSim();
+            if (me != null) town.AddRange(me.Household.AllActors);
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (!town.Contains(s)) town.Add(s);
+            foreach (Sim o in town)
+            {
+                if (!FngFits(o)) continue;
+                GameObject inside = FngInside(o.LotHome);
+                if (inside == null) continue;
+                Sim other = null;
+                foreach (Sim s in town)
+                {
+                    if (s == o || !FngWakes(s)) continue;
+                    if (other == null || s.LotCurrent == o.LotHome) other = s;
+                    if (s.LotCurrent == o.LotHome) break;
+                }
+                if (other == null) continue;
+                sFngOwner = o; sFngSleeper = other;
+                return inside;
+            }
+            throw FngNo("no awake grown Sim with a house that has a room, or no second one");
         }
 
         static void FngClockSetup(Dictionary<string, object> r)
         {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-            {
-                if (!FngFits(s) || s.RoomId == 0 || s.TraitManager.HasElement(TraitNames.HeavySleeper) || s.BuffManager.HasElement(BuffNames.TurboSleep) || s.BuffManager.HasElement(BuffNames.RudeAwakening)) continue;
-                foreach (Sim o in s.Household.AllActors)
-                    if (o != s && FngFits(o) && (sFngOwner == null || o.RoomId != s.RoomId)) { sFngOwner = o; sFngSleeper = s; if (o.RoomId != s.RoomId) break; }
-                if (sFngOwner != null && sFngOwner.RoomId != sFngSleeper.RoomId) break;
-            }
-            if (sFngOwner == null) throw FngNo("no family in town with two awake Sims at home, one of them indoors");
+            GameObject inside = FngCast();
             GameObject g = GlobalFunctions.CreateObjectOutOfWorld("AlarmClockCheap") as GameObject;
             sFngClock = g as AlarmClockCheap;
             if (sFngClock == null) { if (g != null) g.Destroy(); throw FngNo("the game made no cheap alarm clock"); }
-            sFngOwner.InteractionQueue.CancelAllInteractions();
-            sFngSleeper.InteractionQueue.CancelAllInteractions();
-            if (sFngOwner.RoomId == sFngSleeper.RoomId) { sFngFrom = sFngOwner.Position; sFngMoved = true; sFngOwner.SetPosition(sFngOwner.LotHome.EntryPoint()); }
-            sFngClock.SetPosition(sFngSleeper.Position);
+            TstgHold(sFngOwner, true);
+            TstgHold(sFngSleeper, true);
+            TstgPlace(sFngOwner, sFngOwner.LotHome);
+            sFngClock.SetPosition(inside.Position);
             sFngClock.AddToWorld();
+            sFngSleeper.SetPosition(inside.Position);
             sFngClocks = new List<IAlarmClock>(sFngOwner.WakeupAlarmClocks);
             sFngAlarm = sFngOwner.WakeupAlarm;
             sFngOwner.WakeupAlarmClocks.Clear();
@@ -269,23 +300,15 @@ namespace Ts3Agent
         static string FngClockTrigger(out bool broken, out bool right)
         {
             if (sFngClock == null || sFngOwner == null || sFngOwner.HasBeenDestroyed || sFngSleeper.HasBeenDestroyed) throw FngNo("run op setup first");
+            // Held since setup; the reset of a running order may have put one of them elsewhere: back in place, in the frame in which the clock rings
+            if (sFngSleeper.RoomId != sFngClock.RoomId || sFngSleeper.LotCurrent != sFngClock.LotCurrent) sFngSleeper.SetPosition(sFngClock.Position);
+            if (sFngOwner.RoomId == sFngClock.RoomId || sFngOwner.LotCurrent != sFngClock.LotCurrent) TstgPlace(sFngOwner, sFngOwner.LotHome);
             if (sFngOwner.LotHome != sFngClock.LotCurrent || sFngOwner.LotCurrent != sFngClock.LotCurrent || sFngSleeper.LotCurrent != sFngClock.LotCurrent) throw FngNo("the clock, its owner and the sleeper are not on the home lot");
             if (sFngClock.RoomId <= 0) throw FngNo("the clock stands in no room (" + sFngClock.RoomId + ")");
             if (sFngRoom == null) throw FngNo("GameObject.mRoomId not found");
             if (sFngOwner.IsSleeping || sFngSleeper.InteractionQueue.HasInteractionOfType(ReactToDisturbance.Singleton) || sFngSleeper.BuffManager.HasElement(BuffNames.RudeAwakening)) throw FngNo("the owner sleeps, or the sleeper is disturbed already");
-            // Both may have walked since setup: they are put in place here, in the same frame in which the clock rings.
             int up, asleep, wasS = sFngSleeper.RoomId, wasO = sFngOwner.RoomId, room = sFngClock.RoomId;
             bool toldS = false, toldO = false;
-            if (wasS != room)
-            {
-                if (!sFngLaid) { sFngBed = sFngSleeper.Position; sFngLaid = true; }
-                sFngSleeper.SetPosition(sFngClock.Position);
-            }
-            if (wasO == room)
-            {
-                if (!sFngMoved) { sFngFrom = sFngOwner.Position; sFngMoved = true; }
-                sFngOwner.SetPosition(sFngOwner.LotHome.EntryPoint());
-            }
             try
             {
                 // the engine may tell a Sim his new room only later: until then he is told here (0 is outside)
