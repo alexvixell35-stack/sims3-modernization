@@ -92,9 +92,10 @@ namespace Ts3Agent
             Sim s = null;
             foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (c != null && !c.HasBeenDestroyed && c.InWorld && c.IsHuman && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.Elder && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
-                    && !c.SimDescription.IsMummy && c.Service == null && c.SimDescription.AssignedRole == null && c.Occupation == null && c.SimDescription.CareerManager.School == null && c.LotCurrent != null && !c.LotCurrent.IsWorldLot && c.Household != null && c.Parent == null)
+                    && !c.SimDescription.IsMummy && c.Service == null && c.SimDescription.AssignedRole == null && c.Occupation == null && c.SimDescription.CareerManager.School == null && c.LotCurrent != null && !c.LotCurrent.IsWorldLot && c.Household != null && c.Parent == null
+                    && c.Autonomy != null && c.Motives != null && c.BuffManager != null && FccwFits(c))
                 { s = c; break; }
-            if (s == null) throw new McpException("no idle NPC without a job on a lot");
+            if (s == null) throw new McpException("setup: no idle NPC without a job on a lot whom the fix would let go on (no urgent need, awake)");
             s.InteractionQueue.CancelAllInteractions();
             if (!s.AcquireOccupation(new Sims3.Gameplay.Careers.AcquireOccupationParameters(career, false, true)) || s.Occupation == null || s.Occupation.Guid != career) throw new McpException("the game refused the career " + career);
             sFccwHired = s;
@@ -266,6 +267,7 @@ namespace Ts3Agent
         static void FccwBegin(OccupationNames career, int level)
         {
             Sim s = FccwHire(career, level);
+            if (s.HasBeenDestroyed || s.Autonomy == null || s.LotCurrent == null) throw new McpException("setup: the hired Sim " + (s.HasBeenDestroyed ? "was removed from the world" : s.Autonomy == null ? "has no autonomy" : "is on no lot") + " by the hiring");
             sFccwLot = s.LotCurrent;
             s.GreetSimOnLot(sFccwLot);
             FccwTest(s);
@@ -421,7 +423,7 @@ namespace Ts3Agent
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFccwBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFccwWould[part];
-            int would = c[ws] - sFccwBase[ws], fixd = c[ws + 1] - sFccwBase[ws + 1], err = c[ws + 2] - sFccwBase[ws + 2];
+            int would = c[ws] - sFccwBase[ws], fixd = c[ws + 1] - sFccwBase[ws + 1], err = c[ws + 2] - sFccwBase[ws + 2] + c[78107] - sFccwBase[78107];  // 78107: an exception in the fix's queue hooks
             bool bug;
             string detail = FccwRead(part, out bug);
             bool? on = ModOn(sw);
@@ -439,9 +441,27 @@ namespace Ts3Agent
 
         // The fix leaves a Sim alone who has an urgent need, sleeps or may not act on his own. The needs are filled again, and a Sim who is still
         // unfit ends the test here: he would stand there with and without the fix.
-        static void FccwFitNow(Sim s)
+        static bool FccwFits(Sim s)
+        {
+            FccwFill(s);
+            MethodInfo fit = FccwFixes().GetMethod("AcoFit", kFccwAll);
+            return fit == null || (bool)fit.Invoke(null, new object[] { s });
+        }
+
+        // Every need of the fix's own list (also those of an occult or a robot), and the moodlets it reads as an urgent need.
+        static void FccwFill(Sim s)
         {
             foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Social, CommodityKind.Fun }) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
+            FieldInfo kinds = FccwFixes().GetField("sUrnKinds", kFccwAll), moods = FccwFixes().GetField("sUrnMoodlets", kFccwAll);
+            CommodityKind[] all = kinds == null ? null : kinds.GetValue(null) as CommodityKind[];
+            if (all != null) foreach (CommodityKind k in all) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
+            BuffNames[] bad = moods == null ? null : moods.GetValue(null) as BuffNames[];
+            if (bad != null) foreach (BuffNames b in bad) if (s.BuffManager.HasElement(b)) s.BuffManager.RemoveElement(b);
+        }
+
+        static void FccwFitNow(Sim s)
+        {
+            FccwFill(s);
             MethodInfo fit = FccwFixes().GetMethod("AcoFit", kFccwAll), need = FccwFixes().GetMethod("UrgentNeed", kFccwAll);
             if (fit == null || need == null) throw new McpException("setup: an older ts3fixes without AcoFit or UrgentNeed");
             if (!(bool)fit.Invoke(null, new object[] { s })) throw new McpException("setup: the Sim is not fit to go on by himself (urgent need " + need.Invoke(null, new object[] { s }) + ", asleep " + s.IsSleeping + ")");
@@ -457,7 +477,9 @@ namespace Ts3Agent
             if (part == 2) foreach (IGameObject o in sFccwAll) ((Sim)o).InteractionQueue.CancelAllInteractions();
             string left = part == 1 || part == 2 ? FccwLeft(part) : "";
             FccwFitNow(s);
-            FccwFirst(part);
+            InteractionInstance first = FccwFirst(part), head = s.InteractionQueue.GetHeadInteraction();
+            // DeQueue below ends the head; with anything else there the order would still wait and look like the fix's work
+            if (head != first) throw new McpException(kFccwSwitch[part] + "_force: setup: the order is not at the head of the queue, " + (head == null ? "nothing" : head.GetType().FullName) + " is");
             if (part == 5 || part == 4) sFccwFirst = sFccwAll[0];
             if (part == 5 || part == 4) sFccwAll.RemoveAt(0);  // done: EA takes it off the list
             if (part == 6) ((PrivateEye)s.Occupation).ReportsToWrite = 1;
