@@ -27,7 +27,7 @@ namespace Ts3Agent
     // sneakwalkstuck: EA's PunishmentPreRun starts the sneaking, then the two calls EA makes at a household switch; then two orders inside one another.
     // curfewparentwork: an adult's shift in a building stands in for a real job; EA's EnforceChildCurfew is called for a child who is out.
     // policeparentwait: EA's BringTeensHome starts, then the visit goes to Leave as in EA's branch without a place for the teen.
-    // teennight_save (ops setup|start|run|count|end|meet|caught|undo): the save and load repro. One teen gave up at home, one sneaks out with EA's
+    // teennight_save (ops setup|start|run|count|end|next|meet|caught|undo): the save and load repro. One teen gave up at home, one sneaks out with EA's
     // own order, a child is on the way home at curfew. After a load the old references are dead, so the Sims are found by name.
     public static partial class Handlers
     {
@@ -363,9 +363,17 @@ namespace Ts3Agent
             if (op == "run") { r["to"] = FtntLeave(sFtntSims.Count == 4 ? sFtntSims[3] : null); return r; }
             Sim gaveUp = FtntNamed("Sneaker"), out1 = FtntNamed("Runaway"), child = FtntNamed("Curfew"), adult = FtntNamed("Nightshift");
             if (gaveUp == null || out1 == null || child == null || adult == null) throw new McpException("control: a test Sim is missing in the household");
+            if (op == "next")
+            {
+                // after the load nothing gave her another order yet; asked again until it runs
+                if (sFtntOrder == null) sFtntOrder = FtntGive(FtntStay.Singleton, gaveUp, gaveUp, InteractionPriorityLevel.UserDirected);
+                if (!gaveUp.InteractionQueue.HasInteraction(sFtntOrder)) throw new McpException("setup: the teen's other order is gone before the adult comes");
+                r["runs"] = gaveUp.InteractionQueue.RunningInteraction == sFtntOrder;
+                return r;
+            }
             if (op == "meet")
             {
-                sFtntSims.Clear(); sFtntSims.Add(gaveUp); sFtntSims.Add(adult);
+                sFtntSims.Clear(); sFtntSims.Add(gaveUp); sFtntSims.Add(adult); sFtntSims.Add(out1); sFtntSims.Add(child);
                 sFtntSet = true;
                 FtntMeet();
                 return r;
@@ -396,7 +404,7 @@ namespace Ts3Agent
                 r["cansave"] = save; r["emergency"] = why; r["test_orders"] = own; r["watches_ended"] = ended;
                 return r;
             }
-            if (op != "end") throw new McpException("teennight_save: op setup|start|run|count|end|meet|caught|undo");
+            if (op != "end") throw new McpException("teennight_save: op setup|start|run|count|end|next|meet|caught|undo");
             int err = 0;
             if (sFtntBase != null) for (int i = kFtntFirst + 2; i <= kFtntLast; i += 3) err += c[i] - sFtntBase[i];
             if (left && !sFtntOut) { sFtntOut = true; sFtntOutAt = Sims3.Gameplay.Utilities.SimClock.CurrentTime(); }

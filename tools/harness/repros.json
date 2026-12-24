@@ -271731,10 +271731,32 @@
       {
         "cmd": "teennight_save",
         "args": {
+          "op": "next"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "teennight_save",
+          "args": {
+            "op": "next"
+          },
+          "all": [
+            {
+              "path": "runs",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "the teen who gave up gets another order; until it runs"
+      },
+      {
+        "cmd": "teennight_save",
+        "args": {
           "op": "meet"
         },
         "waitS": 25,
-        "note": "the teen who gave up does something else and the adult comes by"
+        "note": "the adult comes by"
       },
       {
         "cmd": "teennight_save",
