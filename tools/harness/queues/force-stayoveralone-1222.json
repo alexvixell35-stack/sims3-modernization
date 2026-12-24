@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro stayoveralone-force (2026-12-23): stayoveralone off then on (runtime switch, default on): the guest gets the permission to stay the night and all hosts are moved away; off = BROKEN (would 113130), on = FIXED (fixed 113131). Built from code, not yet run in game.",
+  "note": "Forced repro stayoveralone-force (2026-12-23): stayoveralone off then on (runtime switch, default on): SIMULATED: EA's own check of the visit is called with nobody of the house at home; off = BROKEN (would 113130), on = FIXED (fixed 113131). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-stayoveralone",
-      "note": "[est 8 min] stayoveralone off then on (runtime switch, default on): the guest gets the permission to stay the night and all hosts are moved away; off = BROKEN (would 113130), on = FIXED (fixed 113131).",
+      "note": "[est 8 min] stayoveralone off then on (runtime switch, default on): SIMULATED: EA's own check of the visit is called with nobody of the house at home; off = BROKEN (would 113130), on = FIXED (fixed 113131).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

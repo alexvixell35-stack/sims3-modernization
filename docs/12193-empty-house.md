@@ -45,3 +45,6 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`stayoveralone-force` is SIMULATED: for one command the house belongs to a test family without Sims, and EA's `CheckForArrivingAndLeaving`
+is called directly, with the permission and then without it. Nobody walks or is moved.

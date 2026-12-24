@@ -270722,24 +270722,15 @@
           "op": "setup"
         },
         "waitS": 4,
-        "note": "off arm: a test guest at the door of a neighbour's house with one to three Sims at home"
+        "note": "off arm: a test guest at the door of a neighbour's house"
       },
       {
         "cmd": "stayoveralone_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
-        "note": "off arm: the guest gets the permission to stay the night and all hosts are moved away"
-      },
-      {
-        "cmd": "stayoveralone_force",
-        "args": {
-          "op": "do",
-          "what": "check"
-        },
         "waitS": 1,
-        "note": "EA's own check of the visit runs, then once more without the permission"
+        "note": "off arm: SIMULATED: the house belongs to a family without Sims for this one command; EA's own check of the visit runs with the permission and once more without it"
       },
       {
         "cmd": "stayoveralone_force",
@@ -270783,24 +270774,15 @@
           "op": "setup"
         },
         "waitS": 4,
-        "note": "on arm: a test guest at the door of a neighbour's house with one to three Sims at home"
+        "note": "on arm: a test guest at the door of a neighbour's house"
       },
       {
         "cmd": "stayoveralone_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
-        "note": "on arm: the guest gets the permission to stay the night and all hosts are moved away"
-      },
-      {
-        "cmd": "stayoveralone_force",
-        "args": {
-          "op": "do",
-          "what": "check"
-        },
         "waitS": 1,
-        "note": "EA's own check of the visit runs, then once more without the permission"
+        "note": "on arm: SIMULATED: the house belongs to a family without Sims for this one command; EA's own check of the visit runs with the permission and once more without it"
       },
       {
         "cmd": "stayoveralone_force",
@@ -270856,20 +270838,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, nobody of the house at home (SIMULATED, EA's check called directly): sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, nobody of the house at home (SIMULATED, EA's check called directly): sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, nobody of the house at home (SIMULATED, EA's check called directly): sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, nobody of the house at home (SIMULATED, EA's check called directly): sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, all hosts out: sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"stayoveralone force (switch off): a guest with permission for the night, nobody of the house at home (SIMULATED, EA's check called directly): sent home True; permission over: sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stayoveralone force (switch on): a guest with permission for the night, nobody of the house at home (SIMULATED, EA's check called directly): sent home True; permission over: sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"stayoveralone\":false": {

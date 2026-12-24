@@ -16,9 +16,9 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12193 (one agent step per switch; ops setup|trigger|do|read|undo; read prints
+    // Forced repros for docs/12193 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // The test guest is removed again, the hosts are put back, the mailbox gets its own mail back.
+    // The test guest is removed again, the mailbox gets its own mail back.
     public static partial class Handlers
     {
         static void RegisterForceEmptyHouse()
@@ -34,10 +34,8 @@ namespace Ts3Agent
         static bool sFehSet;
         delegate void FehVoid();
         delegate bool FehNeeds(Lot lot);
-        static readonly List<Sim> sFehOut = new List<Sim>();
-        static readonly List<Vector3> sFehWas = new List<Vector3>();
         static Sim sFehGuest;
-        static Household sFehHome;
+        static Household sFehHome, sFehEmpty;
         static Lot sFehLot;
         static VisitSituation sFehVisit;
         static bool sFehBug;
@@ -64,21 +62,38 @@ namespace Ts3Agent
             return s;
         }
 
-        // One of EA's own checks "have hosts arrived or left", now and once more after the permission has ended.
-        static object FehDo(string what, Dictionary<string, object> r)
+        // A visit whose hosts are all out, and EA's own check "have hosts arrived or left", all in one command: for that long the house
+        // belongs to a test family without Sims (EA's Create gives no visit to a guest whom nobody receives, so its constructor is called).
+        static void FehVisit()
         {
-            if (sFehVisit == null) throw new McpException("no visit");
-            foreach (Sim s in sFehLot.Household.Sims) if (s.IsAtHome) throw new McpException("a host is still at home");
-            if (sFehVisit.SituationExited) throw new McpException("the visit has ended");
-            FehVoid check = (FehVoid)Delegate.CreateDelegate(typeof(FehVoid), sFehVisit, typeof(VisitSituation).GetMethod("CheckForArrivingAndLeaving", kFehAll));  // bind-ok: EA's concrete method
-            check();
-            sFehBug = FehAlone();
-            sFehVisit.AllowedToStayOver = false;
-            check();
-            if (!FehAlone()) throw new McpException("without the permission the guest is not sent home");
-            sFehWhat = "a guest with permission for the night, all hosts out: sent home " + sFehBug + "; permission over: sent home True";
-            r["done"] = true;
-            return r;
+            FieldInfo family = typeof(Lot).GetField("mHousehold", kFehAll);
+            ConstructorInfo make = typeof(VisitSituation).GetConstructor(kFehAll, null, new Type[] { typeof(Sim), typeof(Lot), typeof(Sim) }, null);
+            if (family == null || make == null) throw new McpException("setup: members of EA not found");
+            VisitSituation before = VisitSituation.FindVisitSituationInvolvingGuest(sFehGuest);
+            if (before != null) before.Exit();
+            sFehEmpty = Household.Create();
+            object real = family.GetValue(sFehLot);
+            try
+            {
+                family.SetValue(sFehLot, sFehEmpty);
+                sFehVisit = (VisitSituation)make.Invoke(new object[] { sFehGuest, sFehLot, null });
+                sFehVisit.AllowedToStayOver = true;
+                FehVoid check = (FehVoid)Delegate.CreateDelegate(typeof(FehVoid), sFehVisit, typeof(VisitSituation).GetMethod("CheckForArrivingAndLeaving", kFehAll));  // bind-ok: EA's concrete method
+                if (FehAlone()) throw new McpException("setup: the new visit sends the guest home already");
+                check();
+                if (sFehVisit.SituationExited) throw new McpException("setup: the visit has ended");
+                sFehBug = FehAlone();
+                sFehVisit.AllowedToStayOver = false;
+                check();
+                if (!FehAlone()) throw new McpException("without the permission the guest is not sent home");
+            }
+            finally
+            {
+                if (sFehVisit != null && !sFehVisit.SituationExited) sFehVisit.Exit();
+                family.SetValue(sFehLot, real);
+                sFehGuest.InteractionQueue.CancelAllInteractions();
+            }
+            sFehWhat = "a guest with permission for the night, nobody of the house at home (SIMULATED, EA's check called directly): sent home " + sFehBug + "; permission over: sent home True";
         }
 
         static object FehRun(Args a, int part)
@@ -92,8 +107,7 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 113135) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFehBase = (int[])c.Clone(); FehTrigger(part, r); return r; }
-            if (op == "do") return FehDo(a.Str("what"), r);
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFehBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFehWould[part];
             int would = c[ws] - sFehBase[ws], fixd = c[ws + 1] - sFehBase[ws + 1], err = c[ws + 2] - sFehBase[ws + 2];
@@ -115,15 +129,10 @@ namespace Ts3Agent
                 {
                     Sim me = Sim.ActiveActor;
                     if (me == null || me.LotCurrent == null) throw new McpException("no active Sim on a lot");
-                    Lot home = null; int best = 4;
+                    Lot home = null;
                     foreach (Lot l in LotManager.AllLots)
-                    {
-                        if (l.Household == null || l.IsActive || l == me.LotCurrent || l.Household == me.Household || l.IsApartmentLot || l.IsDormitoryLot) continue;
-                        int n = 0;
-                        foreach (Sim s in l.Household.Sims) if (s.IsAtHome) n++;
-                        if (n > 0 && n < best) { home = l; best = n; }
-                    }
-                    if (home == null) throw new McpException("no neighbour's house with one to three Sims at home");
+                        if (l.Household != null && !l.IsActive && l != me.LotCurrent && l.Household != me.Household && !l.IsCommunityLot && !l.IsApartmentLot && !l.IsDormitoryLot) { home = l; break; }
+                    if (home == null) throw new McpException("no neighbour's house");
                     sFehLot = home;
                     sFehGuest = FehMake(home);
                     sFehGuest.GreetSimOnLot(home);
@@ -139,39 +148,8 @@ namespace Ts3Agent
             {
                 case "stayoveralone":
                 {
-                    Sim me = Sim.ActiveActor;
                     if (sFehGuest.LotCurrent != sFehLot) throw new McpException("the test guest is not on the lot of his hosts");
-                    // The hosts may have left since the setup (work, school): one is brought back to his door.
-                    Sim host = null, away = null;
-                    foreach (Sim s in sFehLot.Household.Sims)
-                    {
-                        if (!s.IsHuman || s.SimDescription.ToddlerOrBelow) continue;
-                        if (s.IsAtHome) host = s;
-                        else if (s.InWorld && s.RabbitHoleCurrent == null) away = s;
-                    }
-                    if (host == null)
-                    {
-                        if (away == null) throw new McpException("setup: all hosts are out and none can be brought home");
-                        sFehOut.Add(away); sFehWas.Add(away.Position);
-                        away.InteractionQueue.CancelAllInteractions();
-                        away.SetPosition(FehSpot(sFehLot.EntryPoint()));
-                        if (!away.IsAtHome) throw new McpException("setup: the host brought home does not count as at home");
-                    }
-                    // A visit that began before, on another lot or already with nobody at home, is ended and made anew.
-                    sFehVisit = VisitSituation.FindVisitSituationInvolvingGuest(sFehGuest);
-                    if (sFehVisit != null && (sFehVisit.Lot != sFehLot || FehAlone())) { sFehVisit.Exit(); sFehVisit = null; }
-                    if (sFehVisit == null) sFehVisit = VisitSituation.Create(sFehGuest, sFehLot);
-                    if (sFehVisit == null) throw new McpException("setup: EA made no visit for the test guest");
-                    if (sFehVisit.Lot != sFehLot) throw new McpException("setup: the visit is on another lot");
-                    if (FehAlone()) throw new McpException("setup: the new visit has no host at home");
-                    sFehVisit.AllowedToStayOver = true;
-                    foreach (Sim s in new List<Sim>(sFehLot.Household.Sims))
-                    {
-                        if (!s.IsAtHome) continue;
-                        if (!sFehOut.Contains(s)) { sFehOut.Add(s); sFehWas.Add(s.Position); }
-                        s.InteractionQueue.CancelAllInteractions();
-                        s.SetPosition(FehSpot(me.Position));
-                    }
+                    FehVisit();
                     break;
                 }
                 case "mailwaitletter":
@@ -239,8 +217,6 @@ namespace Ts3Agent
         static void FehUndo()
         {
             if (sFehVisit != null && !sFehVisit.SituationExited) sFehVisit.Exit();
-            for (int i = 0; i < sFehOut.Count; i++) if (!sFehOut[i].HasBeenDestroyed) sFehOut[i].SetPosition(sFehWas[i]);
-            sFehOut.Clear(); sFehWas.Clear();
             if (sFehGuest != null)
             {
                 SimDescription d = sFehGuest.SimDescription;
@@ -248,7 +224,8 @@ namespace Ts3Agent
                 if (d != null) { if (d.Household != null) d.Household.Remove(d); d.Dispose(); }
             }
             if (sFehHome != null) sFehHome.Destroy();
-            sFehGuest = null; sFehHome = null; sFehLot = null; sFehVisit = null; sFehWhat = null; sFehBug = false;
+            if (sFehEmpty != null) sFehEmpty.Destroy();
+            sFehGuest = null; sFehHome = null; sFehEmpty = null; sFehLot = null; sFehVisit = null; sFehWhat = null; sFehBug = false;
             sFehSet = false; sFehBase = null;
         }
     }
