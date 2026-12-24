@@ -26,7 +26,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12327: promisedgains_force op setup|trigger|read|undo, sw = one of the 13 switches. The active Sim gets the
     // real order (Definition.CreateInstance) and skill points or motives are read before and after. Five orders belong to university
-    // buildings: the building is made by its class and only EA's InRabbitHole runs, without the walk; no building = VOID, never a pass.
+    // buildings: the building is made and only EA's InRabbitHole runs, in the Sim's own queue, without the walk; no building = VOID, never a pass.
     // Hourly gains are compared with the same Sim's idle rate, measured just before. undo puts everything back.
     public static partial class Handlers
     {
@@ -50,7 +50,7 @@ namespace Ts3Agent
         static string sPgfWhat, sPgfVoid;
         static Sim sPgfSim;
 
-        delegate void Action0();
+        public delegate void Action0();
         delegate bool PgfTest();
         delegate bool PgfInside();
         sealed class PgfVoid : Exception { public PgfVoid(string m) : base(m) { } }
@@ -69,16 +69,18 @@ namespace Ts3Agent
             {
                 PgfPutBack();
                 Sim s = Sim.ActiveActor;
-                if (s == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || !s.IsHuman || s.SimDescription.ChildOrBelow) throw new McpException("the active Sim must be a human teen or older on a lot");
+                if (s == null || !s.IsHuman || s.SimDescription.ChildOrBelow) throw new McpException("setup: the active Sim must be a human teen or older");
                 sPgfSim = s; sPgfPart = part;
-                s.InteractionQueue.CancelAllInteractions();
+                // the case needs a Sim with nothing else to do: no order of his own, no walk, no nap in between
+                TstgHold(s, true);
+                if (s.LotCurrent == null || s.LotCurrent.IsWorldLot) TstgPlace(s, s.LotHome);
                 r["sim"] = s.SimDescription.SimDescriptionId.ToString();
                 return r;
             }
             if (op == "afterload")
             {
                 // the session is the same, the world is new: nothing of the old one may be touched
-                sPgfRunNo++; sPgfUndo.Clear(); sPgfMade.Clear();
+                sPgfRunNo++; sPgfUndo.Clear(); sPgfMade.Clear(); sTstg.Clear();
                 sPgfSim = Sim.ActiveActor; sPgfPart = part; sPgfBase = null; sPgfDone = false; sPgfVoid = null; sPgfWhat = null; sPgfAfterLoad = true;
                 if (sPgfSim == null) throw new McpException("no active Sim after the load");
                 r["orderStillThere"] = PgfCheers();
@@ -145,12 +147,16 @@ namespace Ts3Agent
 
         // ---- small helpers -------------------------------------------------------------------------------------------------
 
-        static void PgfUntil(int run, string what, PgfTest there)
+        delegate string PgfTell();
+
+        static void PgfUntil(int run, string what, PgfTest there) { PgfUntil(run, what, there, null); }
+
+        static void PgfUntil(int run, string what, PgfTest there, PgfTell more)
         {
             DateAndTime from = SimClock.CurrentTime();
             while (!there())
             {
-                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > kPgfWait) throw new PgfVoid("this did not happen: " + what);
+                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > kPgfWait) throw new PgfVoid("this did not happen: " + what + (more == null ? "" : " (" + more() + ")"));
                 Simulator.Sleep(0u);
                 if (run != sPgfRunNo) throw new PgfVoid("a newer run took over");
             }
@@ -173,13 +179,37 @@ namespace Ts3Agent
 
         static void PgfRuns(int run, InteractionInstance i)
         {
-            PgfUntil(run, "the order starts: " + i.GetType().Name, delegate { return sPgfSim.CurrentInteraction == i || !sPgfSim.InteractionQueue.HasInteraction(i); });
+            PgfUntil(run, "the order starts: " + i.GetType().Name, delegate { return sPgfSim.CurrentInteraction == i || !sPgfSim.InteractionQueue.HasInteraction(i); }, delegate
+            {
+                InteractionInstance now = sPgfSim.CurrentInteraction;
+                return "the Sim does " + (now == null ? "nothing" : now.GetType().Name) + ", posture " + (sPgfSim.Posture == null ? "none" : sPgfSim.Posture.GetType().Name) + ", asleep " + sPgfSim.IsSleeping;
+            });
             if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the game dropped the order: " + i.GetType().Name);
         }
 
         static void PgfEnds(int run, InteractionInstance i)
         {
             PgfUntil(run, "the order ends: " + i.GetType().Name, delegate { return !sPgfSim.InteractionQueue.HasInteraction(i); });
+        }
+
+        // Keys of the objects as shipped (Seasons' group for candy, University Life's for the rest).
+        static ResourceKey[] PgfKeys(Type t)
+        {
+            uint ep9 = 0x88000000u, ep8 = 0x78000000u;
+            if (t == typeof(Candy)) return PgfKey(ep8, 0x98B056uL);
+            if (t == typeof(AnatomySkeleton)) return PgfKey(ep9, 0x98DC81uL);
+            if (t == typeof(AdminstrationCenter)) return PgfKey(ep9, 0x98DB93uL);
+            if (t == typeof(CollegeOfScience)) return PgfKey(ep9, 0x98DB45uL);
+            if (t == typeof(CollegeOfArts)) return PgfKey(ep9, 0x98DB42uL);
+            if (t == typeof(GraffitiSurface)) return PgfKey(ep9, 0x98DB1CuL, 0x98DB25uL, 0x98DB27uL, 0x98DB28uL, 0x98DC6FuL, 0x98DC70uL, 0x98DC71uL, 0x98DC88uL);
+            return new ResourceKey[0];
+        }
+
+        static ResourceKey[] PgfKey(uint group, params ulong[] ids)
+        {
+            ResourceKey[] k = new ResourceKey[ids.Length];
+            for (int i = 0; i < ids.Length; i++) k[i] = new ResourceKey(ids[i], 0x319E4F1Du, group);
+            return k;
         }
 
         static GameObject PgfMake(Type t, params string[] names)
@@ -194,7 +224,16 @@ namespace Ts3Agent
                 if (g != null && t.IsInstanceOfType(g)) { sPgfMade.Add(g); return g; }
                 if (g != null) g.Destroy();
             }
-            throw new PgfVoid("no " + t.Name + " in the catalog (not testable here)");
+            // not in the buy catalog: EA's own object by its key in the pack
+            string tried = "";
+            foreach (ResourceKey key in PgfKeys(t))
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(key) as GameObject;
+                if (g != null && t.IsInstanceOfType(g)) { sPgfMade.Add(g); return g; }
+                tried += " 0x" + key.InstanceId.ToString("X") + "=" + (g == null ? "nothing" : g.GetType().Name);
+                if (g != null) g.Destroy();
+            }
+            throw new PgfVoid("the game makes no " + t.Name + ", not from the catalog and not by its key:" + tried);
         }
 
         static void PgfPlace(GameObject o, Vector3 near)
@@ -292,20 +331,51 @@ namespace Ts3Agent
             Type t = building.GetNestedType(order, kPgfAll);
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kPgfAll | BindingFlags.DeclaredOnly).GetValue(null);
             InteractionInstance i = d.CreateInstance(o, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (i.InteractionObjectPair.Tuning == null) throw new PgfVoid("the game has no tuning for " + order);
             PgfInside inside = (PgfInside)Delegate.CreateDelegate(typeof(PgfInside), i, t.GetMethod("InRabbitHole", kPgfAll | BindingFlags.DeclaredOnly)); // bind-ok
-            sPgfSim.ClearExitReasons();
-            sPgfSim.Motives.SetValue(k, 0f);
-            DateAndTime from = SimClock.CurrentTime();
-            float got, took;
-            try
+            float got = 0f, took = 0f;
+            bool ended = false, left = false;
+            string how = "";
+            PgfStay stay = (PgfStay)PgfStay.Singleton.CreateInstance(sPgfSim, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            stay.Order = i;
+            stay.Inside = delegate
             {
-                inside();
-                took = SimClock.ElapsedTime(TimeUnit.Minutes, from);
-                got = sPgfSim.Motives.GetValue(k) - idle * took;
-            }
-            finally { i.Cleanup(); sPgfSim.ClearExitReasons(); }
-            if (took < minutes * 0.8f) throw new PgfVoid("EA's order ended after " + PgfN(took) + " of " + PgfN(minutes) + " min");
+                sPgfSim.Motives.SetValue(k, 0f);
+                DateAndTime from = SimClock.CurrentTime();
+                try
+                {
+                    inside();
+                    took = SimClock.ElapsedTime(TimeUnit.Minutes, from);
+                    got = sPgfSim.Motives.GetValue(k) - idle * took;
+                    how = sPgfSim.ExitReason.ToString();
+                    left = i.HasMotiveDelta;
+                    ended = true;
+                }
+                finally { i.Cleanup(); }
+            };
+            if (!sPgfSim.InteractionQueue.Add(stay)) throw new PgfVoid("the order was not taken: " + order);
+            PgfRuns(run, stay); PgfEnds(run, stay);
+            if (!ended) throw new PgfVoid("EA's order was thrown out before its end");
+            if (took < minutes * 0.8f) throw new PgfVoid("EA's order ended after " + PgfN(took) + " of " + PgfN(minutes) + " min (" + how + ")");
             PgfMotive(run, k, got, perHour * took / 60f, idle, took);
+            if (left) { sPgfClean = false; sPgfWhat += ", the gain was not ended with the order"; }
+        }
+
+        // The time inside a building without the walk. EA applies an order's hourly gains only while it is the Sim's current order
+        // (Motive.UpdateMotiveWithDecay reads CurrentInteraction.MotiveDeltas), so this order stands in the queue for EA's and shows its gains.
+        public sealed class PgfStay : Interaction<Sim, Sim>
+        {
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, PgfStay>
+            {
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair i) { return "inside"; }
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback why) { return a == target; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            internal InteractionInstance Order;
+            internal Action0 Inside;
+            public override List<MotiveDelta> MotiveDeltas { get { return Order == null ? base.MotiveDeltas : Order.MotiveDeltas; } }
+            protected override bool Run() { Inside(); return true; }
         }
 
         static Sim PgfOther(bool otherFamily)
@@ -412,7 +482,7 @@ namespace Ts3Agent
             List<Sims3.UI.BlogPhotoInfo> list = ((SocialNetworkingSkill)k).GetPhotosForBlog();
             List<Sims3.UI.BlogPhotoInfo> kept = new List<Sims3.UI.BlogPhotoInfo>(list);
             sPgfUndo.Add(delegate { type.SetValue(k, was); list.Clear(); list.AddRange(kept); });
-            if (Convert.ToInt32(was) == 0) type.SetValue(k, Enum.ToObject(type.FieldType, 1));
+            if (!((SocialNetworkingSkill)k).HasABlogApp()) type.SetValue(k, BlogAppTypes.Personal);
             // a new day first: an earlier arm or the player may have posted today; and before noon, so that both photos fall on one day
             PgfNextMorning(run);
             float m = 0f, m2 = 0f, m3 = 0f;
@@ -507,6 +577,7 @@ namespace Ts3Agent
 
         static void PgfBeforeSave(int run)
         {
+            TstgWake(sPgfSim);  // nothing of the stage goes into the save
             PgfMinutes(run, 2f);
             PgfInfluence(SkillNames.InfluenceSocialite, 1);
             sPgfIdleSaved = PgfDrift(run, CommodityKind.Fun);
@@ -544,6 +615,7 @@ namespace Ts3Agent
             sPgfUndo.Clear();
             foreach (GameObject g in sPgfMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sPgfMade.Clear();
+            TstgBack();
             sPgfSim = null; sPgfBase = null; sPgfWhat = null; sPgfVoid = null;
             sPgfDone = false; sPgfGain = false; sPgfClean = false;
         }

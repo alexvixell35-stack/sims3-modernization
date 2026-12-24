@@ -85,8 +85,9 @@ then holds it; `SavedStacks.cs` points it back at EA's code at the load. That ne
 `<switch>-force` for all 13 (agent command `promisedgains_force`), one queue `force-promisedgains-1223`; the save test alone in
 `promisedgains-saveload-1223`. Motives start at 0 and are compared with the same Sim's idle rate over 10 Sim minutes (our number).
 Controls: selfie and cheer called off after a minute, a giver without money, a second photo on the same day and one the next day, and ten
-minutes after the order for every motive (nothing may go on). The five orders of university buildings run only EA's `InRabbitHole`, on a
-building made from the catalog, without the walk. When an object can't be made the verdict is VOID: no result. Nothing has run yet.
+minutes after the order for every motive (nothing may go on). The five orders of university buildings run only EA's `InRabbitHole`, without the walk,
+from an order in the Sim's own queue: EA applies hourly gains only from the Sim's current order (`Motive.UpdateMotiveWithDecay`), so a call from outside the
+queue shows no gain. Objects come from the catalog or by their shipped key. When an object can't be made the verdict is VOID: no result.
 
 ## Looked at and dropped
 
