@@ -270887,7 +270887,7 @@
     "bug": "an animal that joins a talk throws everybody out of it except the one it came for (`SocialComponent.JoinConversationWith`), and nothing keeps it from choosing somebody who is talking (docs/10000)",
     "fix": "ts3fixes TalkOrders.cs: petjoinstalk (default on, improvement: a talk between people is not broken off by an animal), docs/10000",
     "save": "Baseline-BP",
-    "note": "Case trace: Two people talk, also by order of the player. The dog comes to be petted: the other one is out of the talk, and when the dog is done, so is the first one. The player has to start again. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Two people talk, also by order of the player. The dog comes to be petted: the other one is out of the talk, and when the dog is done, so is the first one. The player has to start again. SIMULATED: two people and a new dog stand side by side in the open, EA's own test (CanSocializeWith) is asked for the dog and the dog joins with EA's own line; nobody walks. In r36-big02 the test had picked somebody inside a rabbit hole, whom EA lets nobody talk to.",
     "expect": "off: 'verdict: BROKEN' (would 87003 up). on: 'verdict: FIXED' (fixed 87004 up). errors 87005 = 0.",
     "switches": [
       "petjoinstalk"

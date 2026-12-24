@@ -35,13 +35,15 @@ namespace Ts3Agent
         const BindingFlags kFtoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFtoBase;
         static bool sFtoSet;
-        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled. Not one inside a rabbit hole (he is "in the world" and on
+        // a lot too, but EA refuses every talk with him) and not one at work.
         static Sim FtoPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && !(s.Posture is Sims3.Gameplay.ActorSystems.InRabbitHolePosture)
+                    && (s.CareerManager.Occupation == null || !s.CareerManager.Occupation.IsAtWork))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -214,12 +216,14 @@ namespace Ts3Agent
                 case "petjoinstalk":
                 {
                     sFtoSims[0] = FtoPick(); sFtoSims[1] = FtoPick(sFtoSims[0]);
-                    sFtoSims[1].SetPosition(sFtoSims[0].Position); sFtoSims[1].AddToWorld();
+                    TstgHold(sFtoSims[0], true); TstgPlace(sFtoSims[0], sFtoSims[0].LotCurrent);
+                    TstgHold(sFtoSims[1], true); TstgBeside(sFtoSims[1], sFtoSims[0], 3f);
                     FtoMeet(sFtoSims[0], sFtoSims[1]);
                     SimDescription dog = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, CASAgeGenderFlags.Dog);
                     if (dog == null) throw new McpException("petjoinstalk_force: no dog (Pets is not installed)");
                     Household.PetHousehold.Add(dog);
                     sFtoDog = dog.Instantiate(sFtoSims[0].Position);
+                    TstgHold(sFtoDog, false); TstgBeside(sFtoDog, sFtoSims[0], 4f);  // in the open and welcome: EA refuses a pet the talk otherwise
                     FtoMeet(sFtoSims[0], sFtoDog);
                     break;
                 }
@@ -293,10 +297,14 @@ namespace Ts3Agent
                     sFtoDog.Motives.SetValue(CommodityKind.Hunger, line - 5f);
                     InteractionTestResult beg = SocialInteractionA.Definition.CanSocializeWith("Pet Beg For Food", sFtoDog, a, true, ref why, false, false, false);  // hungry: must not wait
                     sFtoDog.Motives.SetValue(CommodityKind.Hunger, was);
-                    bool begs = beg != InteractionTestResult.Social_AD_PairedInGroup;
+                    // Anything but "yes" and the answer of the fix is EA's no for another reason: the setup is wrong and the test says nothing.
+                    foreach (InteractionTestResult t in new InteractionTestResult[] { own, order, beg })
+                        if (t != InteractionTestResult.Pass && t != InteractionTestResult.Social_AD_PairedInGroup)
+                            throw new McpException("petjoinstalk_force setup: EA refuses the social for another reason (by itself " + own + ", order " + order + ", hungry " + beg + ")");
+                    bool begs = beg == InteractionTestResult.Pass;
                     if (own == InteractionTestResult.Pass) sFtoDog.SocialComponent.JoinConversationWith(a);  // what EA does when the dog arrives
                     bool torn = b.Conversation == null;
-                    sFtoBug = torn || !begs;
+                    sFtoBug = torn || !begs || !ordered;
                     sFtoWhat = "the dog ends the talk of the two people " + torn + ", an order to the dog is still possible " + ordered + ", a hungry dog may still beg " + begs;
                     r["own"] = own.ToString(); r["order"] = order.ToString(); r["beg"] = beg.ToString();
                     a.SocialComponent.LeaveConversation();
