@@ -171,9 +171,10 @@ namespace Ts3Agent
                 if (g != null) g.Destroy();
             }
             if (made == null) throw new McpException("not in the catalog: " + what);
-            Vector3 pos = lot.GetCenterPosition(), fwd = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(made, ref pos, ref fwd)) { made.Destroy(); throw new McpException("no free place for the " + what); }
-            made.SetPosition(pos); made.SetForward(fwd); made.AddToWorld();
+            // in the open: EA takes no order for a chair in a room of the house that is still hidden (Common_InFoggedRoom)
+            try { TstgPlace(made, lot); }
+            catch (McpException) { made.Destroy(); throw; }
+            made.AddToWorld();
             return made;
         }
 
