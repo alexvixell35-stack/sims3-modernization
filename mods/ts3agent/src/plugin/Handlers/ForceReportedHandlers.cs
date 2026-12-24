@@ -253,21 +253,44 @@ namespace Ts3Agent
                     // simler90's core queues the right order itself (docs/12210), so EA's own lines at the end of Run are repeated here: the TV's
                     // plain order, the TV set to online, the order queued (EA's queue tests it at once and refuses it). Then our hook's part after Run.
                     // The console stands at the TV and its reach (2 m) is wide for the call, so only the kind of play decides.
+                    // Before the TV is asked, EA's general test refuses a Sim who has not been let into this home (likely what stopped r41-big01): for the call the
+                    // tuning of this order (the same object for EA's and for our order) allows every lot and every mood.
                     sRprBox.SetPosition(sRprTv.Position);
                     object tune = typeof(VideoGameSystemBase).GetProperty("Tuning", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).GetValue(sRprBox, null);
                     FieldInfo reach = tune.GetType().GetField("kUsableRadiusAroundVGS");  // public, in a class only EA may name
                     object reachWas = reach.GetValue(tune);
+                    InteractionTuning gate = null;
+                    Availability gateWas = null;
+                    bool stressWas = false;
                     try
                     {
                         reach.SetValue(tune, 1000f);
                         InteractionInstance plain = TV.PlayVideoGameSystemOnTV.Singleton.CreateInstance(sRprTv, sRprSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                         ((TV.PlayVideoGameSystemOnTV)plain).VideoGameSystemBeingPlayed = sRprBox;
-                        if (!plain.Test()) throw new McpException("setup: EA refuses play on this TV even while it is free (TV room " + sRprTv.RoomId + ", console room " + sRprBox.RoomId + ", console found " + (GlobalFunctions.GetClosestObject<VideoGameSystemBase>(sRprTv, false, false, sRprTv.RoomId, null, null) != null) + ")");
+                        gate = plain.InteractionObjectPair.Tuning;
+                        if (gate != null)
+                        {
+                            gateWas = gate.Availability;
+                            stressWas = gate.mTradeoff.StressExit;
+                            Availability open = new Availability();
+                            FieldInfo flags = typeof(Availability).GetField("mFlags", BindingFlags.Instance | BindingFlags.NonPublic);
+                            flags.SetValue(open, Enum.Parse(flags.FieldType, "AllowOnAllLots"));
+                            gate.Availability = open;
+                            gate.mTradeoff.StressExit = false;
+                        }
+                        InteractionInstanceParameters ask = plain.GetInteractionParameters();
+                        GreyedOutTooltipCallback no = null;
+                        InteractionTestResult free = plain.InteractionDefinition.Test(ref ask, ref no);
+                        if (!IUtil.IsPass(free)) throw new McpException("setup: EA refuses play on this TV even while it is free: " + free);
                         sRprTv.MultiplayerGame = TV.MultiplayerGameType.Online;
                         if (sRprSim.InteractionQueue.Add(plain)) throw new McpException("not this case: the queue took EA's order for offline play");
                         RprOrder(o, sRprTv);
                     }
-                    finally { reach.SetValue(tune, reachWas); }
+                    finally
+                    {
+                        reach.SetValue(tune, reachWas);
+                        if (gateWas != null) { gate.Availability = gateWas; gate.mTradeoff.StressExit = stressWas; }
+                    }
                     // read here, before the queue gets to it
                     foreach (InteractionInstance i in sRprSim.InteractionQueue.InteractionList)
                         if (i is TV.PlayVideoGameSystemOnTV && (object)i.Target == (object)sRprTv)
