@@ -319,12 +319,9 @@ namespace Ts3Agent
                 case "stylistsolicit":
                 {
                     Sim s = FjkHire(OccupationNames.Stylist, 3);
-                    Lot l = FjkLot(true, s.LotHome);
                     foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
                         if (o.IsNPC && o.IsHuman && o.InWorld && o != s && o.LotHome == null && o.Household != null && o.SimDescription.YoungAdultOrAbove && !o.IsPerformingAService && o.SimDescription.AssignedRole == null && !o.SimDescription.IsGhost && !o.SimDescription.IsPregnant && o.Parent == null) { sFjkSims[0] = o; break; }
                     if (sFjkSims[0] == null) throw new McpException("stylistsolicit_force: nobody without a home in town");
-                    sFjkSims[0].InteractionQueue.CancelAllInteractions();
-                    sFjkSims[0].SetPosition(l.GetCenterPosition());
                     break;
                 }
                 case "makeoveragain":
@@ -382,7 +379,30 @@ namespace Ts3Agent
                 }
                 case "stylistsolicit":
                 {
-                    sFjkBug = ((Stylist)sFjkHired.Occupation).CanCreateRandomJobForCustomer(sFjkSims[0]);
+                    // SIMULATED: she counts as on a lived-in lot, the two as well enough acquainted (EA asks strangers never) and no job as done lately.
+                    FieldInfo at = typeof(GameObject).GetField("mLotCurrent", kFjkAll);
+                    object was = at.GetValue(sFjkSims[0]), cooldown = FjkGet(null, typeof(Occupation), "sJobCooldownList");
+                    object ltr = FjkGet(null, typeof(Styling), "kLtrThresholdForMakeover"), stc = FjkGet(null, typeof(Styling), "kStcThresholdForMakeover");
+                    Stylist job = (Stylist)sFjkHired.Occupation;
+                    Lot l = FjkLot(true, sFjkHired.LotHome);
+                    try
+                    {
+                        at.SetValue(sFjkSims[0], l);
+                        FjkSet(null, typeof(Occupation), "sJobCooldownList", Activator.CreateInstance(cooldown.GetType(), new object[] { 200, false }));
+                        FjkSet(null, typeof(Styling), "kLtrThresholdForMakeover", -1000f);
+                        FjkSet(null, typeof(Styling), "kStcThresholdForMakeover", -1000f);
+                        if (sFjkSims[0].LotCurrent != l) throw new McpException("stylistsolicit_force: the client does not count as on the lot");
+                        if (job.Level < Stylist.FreestyleMakeoverUnlockJobLevel) throw new McpException("stylistsolicit_force: the stylist has only level " + job.Level);
+                        if (!Styling.CanSimReceiveMakeover(sFjkSims[0], sFjkHired, false)) throw new McpException("stylistsolicit_force: CanSimReceiveMakeover refuses this client");
+                        sFjkBug = job.CanCreateRandomJobForCustomer(sFjkSims[0]);
+                    }
+                    finally
+                    {
+                        FjkSet(null, typeof(Styling), "kStcThresholdForMakeover", stc);
+                        FjkSet(null, typeof(Styling), "kLtrThresholdForMakeover", ltr);
+                        FjkSet(null, typeof(Occupation), "sJobCooldownList", cooldown);
+                        at.SetValue(sFjkSims[0], was);
+                    }
                     sFjkWhat = "somebody without a home can be asked for a job " + sFjkBug;
                     break;
                 }
