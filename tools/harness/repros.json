@@ -271381,7 +271381,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 6,
         "note": "off arm: two idle NPCs on one lot"
       },
       {
@@ -271449,7 +271449,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 6,
         "note": "on arm: two idle NPCs on one lot"
       },
       {

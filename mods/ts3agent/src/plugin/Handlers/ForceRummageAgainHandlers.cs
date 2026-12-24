@@ -226,6 +226,12 @@ namespace Ts3Agent
             return r;
         }
 
+        static bool FrmgWay(Sim s)
+        {
+            Route way = s.CreateRoute();
+            return way.PlanToSlot(sFrmgThing, (Slot[])typeof(Piano).GetField("kRoutingSlots", kFrmgAll).GetValue(null)).Succeeded();
+        }
+
         static void FrmgTrigger(int part)
         {
             Sim one = sFrmgOne;
@@ -279,12 +285,18 @@ namespace Ts3Agent
                 sFrmgThing = FrmgReal(typeof(Piano), "piano", one.Position);
                 // in the open: EA refuses every order in a fogged room
                 Lot lot = one.LotCurrent != null && !one.LotCurrent.IsWorldLot ? one.LotCurrent : one.LotHome;
-                TstgPlace(sFrmgThing, lot);
                 TstgHold(one, false); TstgHold(sFrmgTwo, false);
-                TstgBeside(sFrmgTwo, sFrmgThing, 6f);
-                TstgBeside(one, sFrmgThing, 6f);
-                // the second one far enough away to be caught on the walk
-                for (int n = 0; n < 40 && (one.Position - sFrmgThing.Position).Length() < 9f; n++) TstgTry(one, lot.GetRandomPosition(false, true), lot, float.MaxValue);
+                // a place where EA's own route planner brings both to the stool: a free place is not always one
+                bool ways = false;
+                for (int n = 0; n < kTstgTries && !ways; n++)
+                {
+                    if (n == 0) TstgPlace(sFrmgThing, lot); else if (!TstgTry(sFrmgThing, lot.GetRandomPosition(false, true), lot, float.MaxValue)) continue;
+                    try { TstgBeside(sFrmgTwo, sFrmgThing, 6f); TstgBeside(one, sFrmgThing, 6f); } catch (McpException) { continue; }
+                    // the second one far enough away to be caught on the walk
+                    for (int k = 0; k < kTstgTries && (one.Position - sFrmgThing.Position).Length() < 9f; k++) TstgTry(one, lot.GetRandomPosition(false, true), lot, float.MaxValue);
+                    ways = FrmgWay(sFrmgTwo) && FrmgWay(one);
+                }
+                if (!ways) throw new McpException("setup: no place on the test lot where both Sims have a way to the piano");
                 one.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
                 sFrmgTwo.SkillManager.AddElement(((Piano)sFrmgThing).SkillName);
                 FrmgAdd(sFrmgTwo, sFrmgWait = FrmgMake(typeof(Piano), "Play", sFrmgThing, sFrmgTwo));
