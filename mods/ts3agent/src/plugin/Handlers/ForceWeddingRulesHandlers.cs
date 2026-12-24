@@ -217,10 +217,27 @@ namespace Ts3Agent
                 }
                 case "weddingguestpartner":
                 {
-                    sFwdSims[0] = FwdPick();
-                    foreach (Sim s in sFwdSims[0].Household.Sims) if (s != sFwdSims[0]) sFwdSims[1] = s;
-                    if (sFwdSims[1] == null) throw new McpException("this NPC lives alone, run setup again");
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (sFwdSims[2] == null && s.IsHuman && !s.IsSelectable && s.Household != null && s.Household != sFwdSims[0].Household && s.SimDescription.YoungAdultOrAbove) sFwdSims[2] = s;
+                    // EA's method and our hook only read the family, so anybody will do who shares a home; nobody there may be engaged already
+                    // (with two couples the fix does nothing).
+                    foreach (Household h in Household.sHouseholdList)
+                    {
+                        if (h == null || h.IsActive || h.IsSpecialHousehold || h.LotHome == null) continue;
+                        Sim host = null, child = null;
+                        bool engaged = false;
+                        foreach (Sim s in h.Sims)
+                        {
+                            if (s == null || s.HasBeenDestroyed || !s.IsHuman) continue;
+                            engaged |= s.SimDescription.IsEngaged;
+                            if (!s.SimDescription.YoungAdultOrAbove) continue;
+                            if (host == null) host = s; else if (child == null) child = s;
+                        }
+                        if (engaged || child == null) continue;
+                        sFwdSims[0] = host; sFwdSims[1] = child;
+                        break;
+                    }
+                    if (sFwdSims[1] == null) throw new McpException("weddingguestpartner_force: no other family with two adults in town and nobody engaged");
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (sFwdSims[2] == null && s.IsHuman && !s.IsSelectable && s.Household != null && s.Household != sFwdSims[0].Household && s.SimDescription.YoungAdultOrAbove && s.SimDescription != sFwdSims[0].SimDescription.Partner) sFwdSims[2] = s;
+                    if (sFwdSims[2] == null) throw new McpException("weddingguestpartner_force: nobody from another household in town");
                     break;
                 }
                 case "weddingcakepick":

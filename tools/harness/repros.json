@@ -271295,7 +271295,7 @@
     "bug": "the menu offers a wedding when anybody in the house is engaged, but only the partner of the host himself is put on the guest list (docs/9500)",
     "fix": "ts3fixes WeddingRules.cs: weddingguestpartner (default on, EA adds the partner of the host the same way; with several engaged couples nothing changes), docs/9500",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A parent plans the wedding of a daughter, and the groom is not invited. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A parent plans the wedding of a daughter, and the groom is not invited. SIMULATED: two adults of one family are taken as host and engaged child, somebody from another household as the partner, and EA's method for the guest list is called; nobody walks or phones. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 82012 up). on: 'verdict: FIXED' (fixed 82013 up). errors 82014 = 0.",
     "switches": [
       "weddingguestpartner"
