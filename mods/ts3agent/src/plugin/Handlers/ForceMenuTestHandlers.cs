@@ -140,13 +140,8 @@ namespace Ts3Agent
                 }
                 case "holodiscuser":
                 {
-                    sFmnSim = FmnPick();
-                    sFmnOther = FmnPick(sFmnSim);
                     sFmnDisc = GlobalFunctions.CreateObjectOutOfWorld("holoDisc", ProductVersion.EP11) as HoloDisc;
                     if (sFmnDisc == null) throw new McpException("no Holo Disc (Into the Future is not installed)");
-                    sFmnForm = FutureSkill.kFutureSkillPets[0];
-                    sFmnSkill[0] = FmnSkill(sFmnSim, true, out sFmnFlags[0], out sFmnNew[0]);
-                    sFmnSkill[1] = FmnSkill(sFmnOther, false, out sFmnFlags[1], out sFmnNew[1]);
                     break;
                 }
             }
@@ -187,11 +182,22 @@ namespace Ts3Agent
                 }
                 case "holodiscuser":
                 {
+                    if (sFmnDisc.HasBeenDestroyed || sFmnDisc.ItemComp == null) throw new McpException("setup: the disc has not started up");
+                    // The Sims are chosen and asked in the same moment: nobody can leave the town in between.
+                    sFmnSim = FmnPick();
+                    sFmnOther = FmnPick(sFmnSim);
+                    sFmnForm = HoloPetType.PetJ;
+                    sFmnSkill[0] = FmnSkill(sFmnSim, true, out sFmnFlags[0], out sFmnNew[0]);
+                    sFmnSkill[1] = FmnSkill(sFmnOther, false, out sFmnFlags[1], out sFmnNew[1]);
                     HoloDisc.ChangeForm.Definition d = new HoloDisc.ChangeForm.Definition(sFmnForm);
                     FmnForm test = (FmnForm)FmnFn(typeof(FmnForm), d, typeof(HoloDisc.ChangeForm.Definition), "Test");
                     GreyedOutTooltipCallback why = null;
                     // EA gives a new disc a random form when it starts up, after the setup step. With the test form in it EA's test says no to everybody.
-                    foreach (string f in new string[] { "mPreloadedForm", "mCurrentForm" }) FmnSet(sFmnDisc, typeof(HoloDisc), f, FutureSkill.kFutureSkillPets[1]);
+                    foreach (string f in new string[] { "mPreloadedForm", "mCurrentForm" }) FmnSet(sFmnDisc, typeof(HoloDisc), f, HoloPetType.PetA);
+                    // What EA's test asks before the unlocked forms has to be out of the way, or it says no to everybody.
+                    if (sFmnDisc.MyHoloPet != null || !sFmnDisc.CommonTest(sFmnSim) || !sFmnDisc.CommonTest(sFmnOther))
+                        throw new McpException("setup: EA's test refuses for another reason: pet out " + (sFmnDisc.MyHoloPet != null) + ", users " + sFmnDisc.UseCount + ", free for the skilled Sim " + sFmnDisc.CommonTest(sFmnSim) + ", for the beginner " + sFmnDisc.CommonTest(sFmnOther));
+                    if (sFmnSim.ObjectId.ObjectFromId<Sim>() != sFmnSim || sFmnDisc.ItemComp.InventoryParent != null) throw new McpException("setup: EA does not find the last user, or the disc is in a pocket");
                     FmnSet(sFmnDisc, typeof(HoloDisc), "mLastUsed", sFmnOther.ObjectId);
                     bool skilled = test(sFmnSim, sFmnDisc, false, ref why);
                     FmnSet(sFmnDisc, typeof(HoloDisc), "mLastUsed", sFmnSim.ObjectId);
@@ -202,9 +208,9 @@ namespace Ts3Agent
                     bool kept = (HoloPetType)FmnGet(sFmnDisc, typeof(HoloDisc), "mCurrentForm") == sFmnForm;
                     if ((ObjectGuid)FmnGet(sFmnDisc, typeof(HoloDisc), "mLastUsed") != sFmnSim.ObjectId) throw new McpException("the last user was not put back");
                     FmnSet(sFmnDisc, typeof(HoloDisc), "mCurrentForm", own);
-                    if (skilled == beginner || beginner != kept) throw new McpException("half done: skilled " + skilled + ", beginner " + beginner + ", form kept " + kept);
+                    if (skilled == beginner || beginner != kept) throw new McpException("half done: skilled " + skilled + ", beginner " + beginner + ", form kept " + kept + ", form unlocked for the skilled Sim " + sFmnSkill[0].SpriteUnlocked(sFmnForm) + ", for the beginner " + sFmnSkill[1].SpriteUnlocked(sFmnForm));
                     sFmnBug = beginner;
-                    sFmnWhat = "a disc in the world, last used by the other one: skilled Sim may pick the form " + skilled + ", beginner may " + beginner + ", beginner turns it on with that form " + kept;
+                    sFmnWhat = "SIMULATED, a disc in the world, last used by the other one: skilled Sim may pick the form " + skilled + ", beginner may " + beginner + ", beginner turns it on with that form " + kept;
                     break;
                 }
             }
