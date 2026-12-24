@@ -60,7 +60,7 @@ tiny-ui-fix changes `BaseFoodStand.ShowBuyFoodDialog`, which is not hooked.
 |---|---|
 | `standemptytype-force` | Ice cream is taken off the menu, as in winter, and EA's draw is called 100 times. |
 | `baristacancel-force` | The active Sim orders a snack; the cancel is set as soon as he is served. Needs a game without simler90's core mod: with it the setup stops, because his order has no such fault. The test notes each change of the family's funds by itself, so bills or wages in the same minutes do not count. |
-| `coffeenorecipe-force` | EA's field is emptied as after the start of the game, and a test Sim makes coffee. |
+| `coffeenorecipe-force` | SIMULATED: EA's order for coffee with no drink named yet is run in one command without a machine, so nobody walks. The drink then goes into a cup as EA does it, and EA is asked if the cup is empty after the last sip (off: never, on: yes). |
 
 The bar repro uses a staffed coffee bar of the town. Where there is none, one is placed at home and a test Sim gets the role without its working hours; that is a test set-up, not play. The waits of 90 and 150 s are estimates.
-Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line that starts with `setup:` is no verdict. Money, menu and recipe are put back.
+Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line that starts with `setup:` is no verdict. Money and menu are put back.

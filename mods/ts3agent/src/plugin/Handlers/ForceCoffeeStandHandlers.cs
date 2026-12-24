@@ -27,7 +27,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12267 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // A line that starts with "setup:" is no verdict. The funds, the menu of the stand and the machine's recipe are put back.
+    // A line that starts with "setup:" is no verdict. The funds and the menu of the stand are put back. coffeenorecipe has no setup.
     public static partial class Handlers
     {
         static void RegisterForceCoffeeStand()
@@ -53,11 +53,7 @@ namespace Ts3Agent
         static readonly Dictionary<object, object> sFcofSeasons = new Dictionary<object, object>();
         static FieldInfo sFcofSeason;
         static SimDescription sFcofMaker;
-        static HotBeverageMachine sFcofMachine;
         static Role sFcofRole;
-        static object sFcofPlain, sFcofOldDrink;
-        static FieldInfo sFcofDrink;
-        static HotBeverageMachine.Cup sFcofCup;
         static readonly List<GameObject> sFcofMade = new List<GameObject>();
 
         static object FcofRun(Args a, int part)
@@ -65,15 +61,15 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFcofSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FcofUndo(); sFcofSet = true; FcofSetup(part); return r; }
+            if (op == "setup") { FcofUndo(); sFcofSet = true; if (part != 2) FcofSetup(part); return r; }
             if (op == "undo") { r["undone"] = sFcofSet; FcofUndo(); return r; }
-            if (!sFcofSet) throw new McpException(sw + "_force: run op setup first");
+            if (part != 2 && !sFcofSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115654) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFcofBase = (int[])c.Clone(); FcofTrigger(part, r); return r; }
+            if (op == "trigger") { sFcofBase = (int[])c.Clone(); if (part == 2) FcofCoffee(); else FcofTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFcofBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (part != 0) FcofRead(part);
+            if (part == 1) FcofRead();
             int ws = kFcofWould + 3 * part;
             int would = c[ws] - sFcofBase[ws], fixd = c[ws + 1] - sFcofBase[ws + 1], err = c[ws + 2] - sFcofBase[ws + 2];
             bool? on = ModOn(sw);
@@ -83,16 +79,16 @@ namespace Ts3Agent
             return r;
         }
 
-        // The coffee bar, the counter and the machine by their resource keys (not everything is in the buy catalogue), else from the catalogue.
+        // The coffee bar by its resource key (it is not in every buy catalogue), else from the catalogue.
         static GameObject FcofReal(Type t, Vector3 near)
         {
-            ResourceKey key = t == typeof(BaristaBar) ? new ResourceKey(0x98DB7E, 0x319E4F1D, 0x88000000) : t == typeof(Counter) ? new ResourceKey(0x1126, 0x319E4F1D, 0) : new ResourceKey(0x561, 0x319E4F1D, 0);
+            ResourceKey key = new ResourceKey(0x98DB7E, 0x319E4F1D, 0x88000000);
             GameObject g = GlobalFunctions.CreateObjectOutOfWorld(key) as GameObject;
             if (g != null && t.IsInstanceOfType(g)) { sFcofMade.Add(g); return g; }
             if (g != null) g.Destroy();
             foreach (BuildBuyProduct p in Catalog())
             {
-                if (((p.ObjectInstanceName ?? "") + "|" + (p.CatalogName ?? "")).ToLowerInvariant().Replace(" ", "").IndexOf(t == typeof(Counter) ? "counter" : t == typeof(BaristaBar) ? "barista" : "coffee") < 0
+                if (((p.ObjectInstanceName ?? "") + "|" + (p.CatalogName ?? "")).ToLowerInvariant().Replace(" ", "").IndexOf("barista") < 0
                     && ((p.ObjectInstanceName ?? "").IndexOf(t.Name) < 0)) continue;
                 GameObject o = null;
                 try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
@@ -117,7 +113,7 @@ namespace Ts3Agent
         static void FcofSetup(int part)
         {
             if (Sim.ActiveActor == null || Sim.ActiveActor.LotHome == null) throw new McpException("setup: no active Sim with a home");
-            Sim a = part == 2 ? Sim.ActiveActor : FcofGuest();
+            Sim a = FcofGuest();
             if (part == 0)
             {
                 sFcofStand = new ConcessionsStand();
@@ -131,29 +127,6 @@ namespace Ts3Agent
                 sFcofHunger = a.Motives.GetMotiveValue(CommodityKind.Hunger);
                 a.Motives.SetValue(CommodityKind.Hunger, 50f);
                 if (a.Motives.GetMotiveValue(CommodityKind.Hunger) < sFcofStand.HungerToDisallowDrinks) throw new McpException("setup: the Sim counts as very hungry, EA gives him food only");
-                return;
-            }
-            if (part == 2)
-            {
-                Type make = typeof(HotBeverageMachine).GetNestedType("MakeHotBeverage", kFcofAll);
-                sFcofPlain = make.GetField("NormalSingleton", kFcofAll).GetValue(null);
-                sFcofDrink = make.GetNestedType("Definition", kFcofAll).GetField("Drink", kFcofAll);
-                sFcofMaker = Sims3.Gameplay.CAS.Genetics.MakeSim(CASAgeGenderFlags.Adult);
-                Household.NpcHousehold.Add(sFcofMaker);
-                Sim n = sFcofMaker.Instantiate(Sims3.Gameplay.Services.Service.GetPositionInRandomLot(a.LotHome));
-                if (n == null) throw new McpException("setup: the test Sim has no body");
-                foreach (HotBeverageMachine m in Sims3.Gameplay.Queries.GetObjects<HotBeverageMachine>())
-                    if (sFcofMachine == null && m.LotCurrent == a.LotHome && m.Parent is Counter && !m.InUse) sFcofMachine = m;
-                if (sFcofMachine == null)
-                {
-                    GameObject counter = FcofReal(typeof(Counter), n.Position);
-                    World.FindGoodLocationParams at = new World.FindGoodLocationParams(n.Position);
-                    if (!GlobalFunctions.PlaceAtGoodLocation(counter, at, false)) throw new McpException("setup: no room for a counter");
-                    sFcofMachine = (HotBeverageMachine)FcofReal(typeof(HotBeverageMachine), n.Position);
-                    if (!sFcofMachine.ParentToSlot(counter, Slot.ContainmentSlot_0)) throw new McpException("setup: the machine does not go on the counter");
-                }
-                sFcofOldDrink = sFcofDrink.GetValue(sFcofPlain);
-                sFcofDrink.SetValue(sFcofPlain, null);  // as after the start of the game, before any row was named
                 return;
             }
             // simler90's core has its own order: no cancel test behind the payment, the Sim eats on, and baristacancel stands down.
@@ -199,7 +172,7 @@ namespace Ts3Agent
 
         static void FcofTrigger(int part, Dictionary<string, object> r)
         {
-            sFcofServed = false; sFcofStop = false; sFcofPrice = 0; sFcofCup = null;
+            sFcofServed = false; sFcofStop = false; sFcofPrice = 0;
             if (part == 0)
             {
                 // EA's own draw, private, called through a delegate so that the hook in it runs
@@ -208,20 +181,6 @@ namespace Ts3Agent
                 for (int i = 0; i < 100; i++) if (sFcofStand.GetAvailibleFoodGuids(draw(sFcofSim), sFcofSim).Count == 0) none++;
                 sFcofBug = none > 0;
                 sFcofWhat = "100 own choices at a stand without ice cream: " + none + " end with nothing";
-                return;
-            }
-            if (part == 2)
-            {
-                Sim n = sFcofMaker.CreatedSim;
-                InteractionInstance make = ((InteractionDefinition)sFcofPlain).CreateInstance(sFcofMachine, n, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                if (!n.InteractionQueue.Add(make)) throw new McpException("setup: the order for coffee was not taken");
-                FcofWatch(delegate
-                {
-                    if (sFcofCup == null) sFcofCup = n.GetObjectInRightHand() as HotBeverageMachine.Cup;
-                    if (sFcofCup == null || n.InteractionQueue.RunningInteraction is EatHeldFood == false) return false;
-                    sFcofServed = true;
-                    return true;
-                });
                 return;
             }
             Sim a = sFcofSim;
@@ -239,6 +198,33 @@ namespace Ts3Agent
             });
             FcofLedger(a, sFcofPrice);
             if (!a.InteractionQueue.Add(order)) throw new McpException("setup: the order was not taken");
+        }
+
+        sealed class FcofNoMachine : HotBeverageMachine { }  // EA's class is abstract; this one is never put into the world
+        delegate bool FcofRunCall();
+
+        // SIMULATED, one command: EA's order for coffee with the drink nobody has named yet, as after the start of the game, is run without a
+        // machine, so EA's body stops on its first line and nobody walks. EA's next use of the drink is `cup.Contents = Drink`: done here by hand.
+        static void FcofCoffee()
+        {
+            Sim who = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != null && !s.HasBeenDestroyed && s.IsHuman && !s.IsSelectable && s.SimDescription != null && s.SimDescription.TeenOrAbove) { who = s; break; }
+            if (who == null) throw new McpException("setup: no NPC in the world");
+            Type make = typeof(HotBeverageMachine).GetNestedType("MakeHotBeverage", kFcofAll), plain = make == null ? null : make.GetNestedType("Definition", kFcofAll);
+            FieldInfo drink = plain == null ? null : plain.GetField("Drink", kFcofAll), target = make == null ? null : make.GetField("Target", kFcofAll);
+            MethodInfo run = make == null ? null : make.GetMethod("Run", kFcofAll, null, Type.EmptyTypes, null);
+            if (drink == null || target == null || run == null) throw new McpException("setup: EA's order for coffee not found");
+            object order = Activator.CreateInstance(plain, true);  // the test's own copy, EA's stays as it is
+            InteractionInstance it = ((InteractionDefinition)order).CreateInstance(new FcofNoMachine(), who, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (drink.GetValue(order) != null) throw new McpException("setup: the new order has a drink already");
+            target.SetValue(it, null);
+            try { ((FcofRunCall)Delegate.CreateDelegate(typeof(FcofRunCall), it, run))(); }  // bind-ok: concrete; hooked, so Invoke would throw
+            catch (NullReferenceException) { }  // the machine that is not there
+            HotBeverageMachine.Cup cup = new HotBeverageMachine.Cup();
+            cup.Contents = (HotBeverageMachine.DrinkRecipe)drink.GetValue(order);
+            cup.FoodUnits = 0;
+            sFcofBug = cup.Contents == null && !cup.IsEmpty;
+            sFcofWhat = "coffee is ordered before any row was named: cup without a recipe " + (cup.Contents == null) + ", EA counts it as empty after the last sip " + cup.IsEmpty;
         }
 
         delegate bool FcofStep();
@@ -269,15 +255,9 @@ namespace Ts3Agent
             });
         }
 
-        static void FcofRead(int part)
+        static void FcofRead()
         {
             if (!sFcofServed) throw new McpException("setup: the order was not served yet (barista busy, no way to the bar, or too short a wait)");
-            if (part == 2)
-            {
-                sFcofBug = sFcofCup.Contents == null;
-                sFcofWhat = "a townie makes coffee before any row was named: cup without a recipe " + sFcofBug + ", sips left " + sFcofCup.FoodUnits + ", cup gone " + sFcofCup.HasBeenDestroyed;
-                return;
-            }
             sFcofStop = true;
             int gone = sFcofPaid - sFcofBack;  // paid and given back within one tick: neither is seen
             if (gone != 0 && gone != sFcofPrice) throw new McpException("control: price " + sFcofPrice + ", but paid " + sFcofPaid + " and back " + sFcofBack);
@@ -298,7 +278,6 @@ namespace Ts3Agent
                 if (sFcofSim.LotHome != null) GlobalFunctions.PlaceAtGoodLocation(sFcofSim, new World.FindGoodLocationParams(sFcofSim.LotHome.EntryPoint()), false);
                 sFcofSim.ModifyFunds(sFcofPaid - sFcofBack - sFcofLent);
             }
-            if (sFcofDrink != null && sFcofPlain != null && sFcofDrink.GetValue(sFcofPlain) == null) sFcofDrink.SetValue(sFcofPlain, sFcofOldDrink);
             if (sFcofRole != null) sFcofRole.RemoveSimFromRole();
             sFcofRole = null;
             if (sFcofMaker != null && sFcofMaker.IsValidDescription)
@@ -307,10 +286,9 @@ namespace Ts3Agent
                 if (sFcofMaker.Household != null) sFcofMaker.Household.Remove(sFcofMaker);
                 sFcofMaker.Dispose(true, false, false);
             }
-            if (sFcofCup != null && !sFcofCup.HasBeenDestroyed) sFcofCup.Destroy();
             for (int i = sFcofMade.Count - 1; i >= 0; i--) if (!sFcofMade[i].HasBeenDestroyed) sFcofMade[i].Destroy();
             sFcofMade.Clear();
-            sFcofMaker = null; sFcofMachine = null; sFcofPlain = null; sFcofOldDrink = null; sFcofDrink = null; sFcofCup = null; sFcofStand = null; sFcofBar = null; sFcofSim = null;
+            sFcofMaker = null; sFcofStand = null; sFcofBar = null; sFcofSim = null;
             sFcofPaid = 0; sFcofBack = 0; sFcofOther = 0; sFcofLent = 0; sFcofWhat = null; sFcofBug = false; sFcofSet = false; sFcofBase = null;
         }
     }

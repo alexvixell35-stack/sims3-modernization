@@ -271091,7 +271091,7 @@
     "bug": "HotBeverageMachine.MakeHotBeverage takes the drink that was set when the row was last named; before the first naming there is none, and such a cup never gets empty (docs/12267)",
     "fix": "ts3fixes CoffeeStand.cs: coffeenorecipe (default on, EA bug fix), docs/12267",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: right after the start of the game a townie makes coffee and drinks without end. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: right after the start of the game a townie makes coffee and drinks without end. SIMULATED: in one command EA's order for coffee, with the drink nobody has named yet, is run without a machine (EA's body stops on its first line, the fix sits before it); then the drink goes into a cup as EA does it, and EA is asked if the cup is empty after the last sip. Nobody walks or drinks. Built from code, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 115652 up). on: 'verdict: FIXED' (fixed 115653 up). errors 115654 = 0.",
     "switches": [
       "coffeenorecipe"
@@ -271118,18 +271118,10 @@
       {
         "cmd": "coffeenorecipe_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: a test Sim, a coffee machine on a counter at home, and no drink in EA's order as after the start of the game"
-      },
-      {
-        "cmd": "coffeenorecipe_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "off arm: the test Sim makes coffee"
+        "waitS": 1,
+        "note": "off arm: EA's order for coffee with no drink named yet, run without a machine"
       },
       {
         "cmd": "coffeenorecipe_force",
@@ -271156,7 +271148,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -271170,18 +271162,10 @@
       {
         "cmd": "coffeenorecipe_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: a test Sim, a coffee machine on a counter at home, and no drink in EA's order as after the start of the game"
-      },
-      {
-        "cmd": "coffeenorecipe_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "on arm: the test Sim makes coffee"
+        "waitS": 1,
+        "note": "on arm: EA's order for coffee with no drink named yet, run without a machine"
       },
       {
         "cmd": "coffeenorecipe_force",
@@ -271208,7 +271192,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -271231,26 +271215,26 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "forget the result"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"coffeenorecipe force (switch off): a townie makes coffee before any row was named: cup without a recipe True, sips left 4, cup gone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"coffeenorecipe force (switch off): coffee is ordered before any row was named: cup without a recipe True, EA counts it as empty after the last sip False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"coffeenorecipe force (switch on): a townie makes coffee before any row was named: cup without a recipe False, sips left 4, cup gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"coffeenorecipe force (switch off): a townie makes coffee before any row was named: cup without a recipe True, sips left 4, cup gone False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"coffeenorecipe force (switch on): coffee is ordered before any row was named: cup without a recipe False, EA counts it as empty after the last sip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"coffeenorecipe force (switch off): coffee is ordered before any row was named: cup without a recipe True, EA counts it as empty after the last sip False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"coffeenorecipe force (switch on): a townie makes coffee before any row was named: cup without a recipe False, sips left 4, cup gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"coffeenorecipe force (switch on): coffee is ordered before any row was named: cup without a recipe False, EA counts it as empty after the last sip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"coffeenorecipe force (switch off): a townie makes coffee before any row was named: cup without a recipe True, sips left 4, cup gone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"coffeenorecipe force (switch on): a townie makes coffee before any row was named: cup without a recipe False, sips left 4, cup gone False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"coffeenorecipe force (switch off): coffee is ordered before any row was named: cup without a recipe True, EA counts it as empty after the last sip False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"coffeenorecipe force (switch on): coffee is ordered before any row was named: cup without a recipe False, EA counts it as empty after the last sip True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"coffeenorecipe\":false": {
