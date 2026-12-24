@@ -132,6 +132,8 @@ namespace Ts3Fixes
 
         public class BbnCribHook
         {
+            // a hooked method shows its hook's attributes: without this EA does not find the score (Autonomy.FindAllScoringFunctions)
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float CribHook(Sim actor, InteractionObjectPair pair)
             {
                 float r = CribOrig(actor, pair);
