@@ -270684,7 +270684,7 @@
     "fix": "ts3fixes VenueOrders.cs: contestplaces (default on, EA bug fix), docs/12317",
     "save": "Baseline-BP-Spring",
     "note": "Forced repro: a pie eating stand or an apple bobbing tank (Seasons' own objects, made by key) is put on the lot of a Sim of the player. In the cases eating and tank a townsperson joins first; then the menu is built with EA's own method, as many guests as it allows are picked and the host's invitation runs. control: an empty stand, three guests are right. The test ends the contest once everybody has a place or none. VOID = the scene did not come about (no way to a place, another Sim joined on his own). Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off, eating and tank: 'verdict: BROKEN' (3 guests can be picked, one order lost for want of a place, would +1). on: 'verdict: FIXED' (2 guests, three of three took a place, none lost, fixed +1). control off and on: CONTROL (3 guests, four of four took a place, would and fixed stay the same). errors 116815 = 0.",
+    "expect": "switch off, eating and tank gives 'verdict: BROKEN' (3 guests can be picked, one order lost for want of a place, would +1). switch on gives 'verdict: FIXED' (2 guests, three of three took a place, none lost, fixed +1). control off and on: CONTROL (3 guests, four of four took a place, would and fixed stay the same). errors 116815 = 0.",
     "switches": [
       "contestplaces"
     ],
@@ -271251,7 +271251,7 @@
     "fix": "ts3fixes VenueOrders.cs: bakesalecancel (default on, EA bug fix), docs/12317",
     "save": "Baseline-BP-Spring",
     "note": "Forced repro: a bake sale table with EA's own stock on the lot of a Sim of the player, a townsperson is the other side, every price 2 (our number, no EA low price point is under it). buyer: the player's Sim buys and his order is clicked away; seller and auto: the player's Sim sells, his order is clicked away, the buyer was sent by an order (seller) or on his own (auto). control: nobody cancels. FIXED also needs a second, normal purchase at the same table. Notices and 'told to eat' are printed only. Undo puts back money, hunger, moodlets and the selected Sim. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off, buyer, seller, auto: 'verdict: BROKEN' (paid 2, goods -1, counts as bought, would +1). on: 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116818 = 0.",
+    "expect": "switch off, buyer, seller, auto gives 'verdict: BROKEN' (paid 2, goods -1, counts as bought, would +1). switch on gives 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116818 = 0.",
     "switches": [
       "bakesalecancel"
     ],
@@ -271958,7 +271958,7 @@
     "fix": "ts3fixes VenueOrders.cs: bakesalepoor (default on, EA bug fix), docs/12317",
     "save": "Baseline-BP-Spring",
     "note": "Forced repro: the table of bakesalecancel-force; every price is 2 and the buyer's family has 1 left once he looks over the goods. player: the player's Sim buys; auto: a townsperson comes on his own and the player's Sim sells; control: the buyer has just enough (2). FIXED also needs a second, normal purchase at the same table. Notices and 'told to eat' are printed only. Undo puts back money, hunger, moodlets and the selected Sim. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off, player and auto: 'verdict: BROKEN' (paid 0 but counts as bought, would +1). on: 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116821 = 0.",
+    "expect": "switch off, player and auto gives 'verdict: BROKEN' (paid 0 but counts as bought, would +1). switch on gives 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116821 = 0.",
     "switches": [
       "bakesalepoor"
     ],
