@@ -47,7 +47,8 @@ namespace Ts3Agent
         static string sFcofWhat;
         static Sim sFcofSim;
         static BaristaBar sFcofBar;
-        static int sFcofFunds = -1, sFcofPrice;
+        static int sFcofPrice, sFcofLent;  // lent: money given by setup, taken back by undo
+        static int sFcofPaid, sFcofBack, sFcofOther;  // changes of the family's funds while the order runs: the price gone, the price back, all else (bills, wages)
         static float sFcofHunger;
         static ConcessionsStand sFcofStand;
         static readonly Dictionary<object, object> sFcofSeasons = new Dictionary<object, object>();
@@ -156,6 +157,9 @@ namespace Ts3Agent
                 sFcofDrink.SetValue(sFcofPlain, null);  // as after the start of the game, before any row was named
                 return;
             }
+            // simler90's core has its own order: no cancel test behind the payment, the Sim eats on, and baristacancel stands down.
+            if (part == 2 && typeof(BaristaBar.BuyDrinkFromBar).GetMethod("Cleanup", kFcofAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null) != null)
+                throw new McpException("setup: the order at the coffee bar is simler90's, which has no such fault; this test needs a game without his core mod");
             foreach (BaristaBar b in Sims3.Gameplay.Queries.GetObjects<BaristaBar>())
                 if (sFcofBar == null && b.InteractionTestAvailability() && !b.CurrentRole.SimInRole.IsSelectable) sFcofBar = b;
             if (sFcofBar == null) FcofOwnBar(a);
@@ -163,8 +167,7 @@ namespace Ts3Agent
             a.InteractionQueue.CancelAllInteractions();
             World.FindGoodLocationParams near = new World.FindGoodLocationParams(sFcofBar.Position);
             if (!GlobalFunctions.PlaceAtGoodLocation(a, near, false)) throw new McpException("setup: no room for the customer at the bar");
-            sFcofFunds = a.FamilyFunds;
-            if (sFcofFunds < 1000) a.ModifyFunds(1000);
+            if (a.FamilyFunds < 1000) { a.ModifyFunds(1000); sFcofLent = 1000; }
         }
 
         // No staffed coffee bar in this town: one is placed on an empty community lot (EA allows the order on no other lot), and a test Sim gets the role.
@@ -268,20 +271,36 @@ namespace Ts3Agent
                     return true;
                 });
             }
-            sFcofFunds = a.FamilyFunds;
+            FcofLedger(a, sFcofPrice);
             if (!a.InteractionQueue.Add(order)) throw new McpException("setup: the order was not taken");
         }
 
         delegate bool FcofStep();
 
-        // Looks every tick until the step says it is done (at most three sim-hours).
+        // Looks every tick until the step says it is done (at most twelve sim-hours).
         static void FcofWatch(FcofStep step)
         {
             Simulator.AddObject(new OneShotFunctionTask(delegate
             {
                 DateAndTime from = Sims3.Gameplay.Utilities.SimClock.CurrentTime();
-                while (!sFcofStop && sFcofSet && Sims3.Gameplay.Utilities.SimClock.ElapsedTime(TimeUnit.Hours, from) < 3f && !step()) Simulator.Sleep(0u);
+                while (!sFcofStop && sFcofSet && Sims3.Gameplay.Utilities.SimClock.ElapsedTime(TimeUnit.Hours, from) < 12f && !step()) Simulator.Sleep(0u);
             }));
+        }
+
+        // Notes every change of the family's funds by itself, tick by tick, until read: other money that moves meanwhile doesn't blur the price.
+        static void FcofLedger(Sim a, int price)
+        {
+            sFcofPaid = 0; sFcofBack = 0; sFcofOther = 0;
+            int last = a.FamilyFunds;
+            FcofWatch(delegate
+            {
+                int now = a.FamilyFunds, d = now - last;
+                last = now;
+                if (d == -price) sFcofPaid += price;
+                else if (d == price) sFcofBack += price;
+                else sFcofOther += d;
+                return false;
+            });
         }
 
         static void FcofRead(int part)
@@ -293,12 +312,14 @@ namespace Ts3Agent
                 sFcofWhat = "a townie makes coffee before any row was named: cup without a recipe " + sFcofBug + ", sips left " + sFcofCup.FoodUnits + ", cup gone " + sFcofCup.HasBeenDestroyed;
                 return;
             }
-            int gone = sFcofFunds - sFcofSim.FamilyFunds;
-            if (gone != 0 && gone != sFcofPrice) throw new McpException("control: price " + sFcofPrice + ", but " + gone + " is missing");
+            sFcofStop = true;
+            int gone = sFcofPaid - sFcofBack;  // paid and given back within one tick: neither is seen
+            if (gone != 0 && gone != sFcofPrice) throw new McpException("control: price " + sFcofPrice + ", but paid " + sFcofPaid + " and back " + sFcofBack);
             sFcofBug = part == 0 ? gone == 0 : gone != 0;
             GameObject held = sFcofSim.GetObjectInRightHand();
             sFcofWhat = part == 0 ? "a drink shown for " + sFcofPrice + ", ordered at the bar: money gone " + gone
                 : "a snack for " + sFcofPrice + " cancelled while it is served: money gone " + gone + ", still in the hand " + (held is IRemovableFromFridgeAsInitialRecipeStep);
+            sFcofWhat += ", other money meanwhile " + sFcofOther;
         }
 
         static void FcofUndo()
@@ -311,7 +332,7 @@ namespace Ts3Agent
             {
                 sFcofSim.InteractionQueue.CancelAllInteractions();
                 if (sFcofSim.LotHome != null) GlobalFunctions.PlaceAtGoodLocation(sFcofSim, new World.FindGoodLocationParams(sFcofSim.LotHome.EntryPoint()), false);
-                if (sFcofFunds >= 0) sFcofSim.ModifyFunds(sFcofFunds - sFcofSim.FamilyFunds);
+                sFcofSim.ModifyFunds(sFcofPaid - sFcofBack - sFcofLent);
             }
             if (sFcofDrink != null && sFcofPlain != null && sFcofDrink.GetValue(sFcofPlain) == null) sFcofDrink.SetValue(sFcofPlain, sFcofOldDrink);
             if (sFcofRole != null) sFcofRole.RemoveSimFromRole();
@@ -326,7 +347,7 @@ namespace Ts3Agent
             for (int i = sFcofMade.Count - 1; i >= 0; i--) if (!sFcofMade[i].HasBeenDestroyed) sFcofMade[i].Destroy();
             sFcofMade.Clear();
             sFcofMaker = null; sFcofMachine = null; sFcofPlain = null; sFcofOldDrink = null; sFcofDrink = null; sFcofCup = null; sFcofStand = null; sFcofBar = null; sFcofSim = null;
-            sFcofFunds = -1; sFcofWhat = null; sFcofBug = false; sFcofSet = false; sFcofBase = null;
+            sFcofPaid = 0; sFcofBack = 0; sFcofOther = 0; sFcofLent = 0; sFcofWhat = null; sFcofBug = false; sFcofSet = false; sFcofBase = null;
         }
     }
 }
