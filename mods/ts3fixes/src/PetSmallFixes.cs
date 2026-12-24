@@ -132,6 +132,8 @@ namespace Ts3Fixes
 
         public class PsfBedHook
         {
+            // a hooked method shows its hook's attributes: without this EA does not find the score (Autonomy.FindAllScoringFunctions)
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float ScoreHook(Sim actor, InteractionObjectPair pair)
             {
                 PetBed bed = pair.Target as PetBed;
