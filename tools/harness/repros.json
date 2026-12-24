@@ -270933,7 +270933,7 @@
     "bug": "Sim.BeSkittishAboutFullMoon.Definition.Test asks only whether Pets and Supernatural are installed (docs/6703)",
     "fix": "ts3fixes MoonPets.cs: skittishmoononly (default on, EA bug fix), docs/6703",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: No other test, tuning row or advertiser asks for the moon or the hour. simler90's core changes this Test too: with it installed the off arm shows NOBUG. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: No other test, tuning row or advertiser asks for the moon or the hour. NOT in the forced queue (its queue file was removed 2026-12-24): simler90's core asks for night and full moon in the same Test, so with that core installed the off arm can never show BROKEN; in r36-big01 it was NOBUG (refused in daytime). Kept for a later load without simler90's core. EA's Test read in code, not forced in game.",
     "expect": "off: 'verdict: BROKEN' (would 56063 up). on: 'verdict: FIXED' (fixed 56064 up). errors 56065 = 0.",
     "switches": [
       "skittishmoononly"

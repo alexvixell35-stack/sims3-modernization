@@ -38,3 +38,7 @@ NOBUG.
 
 `<switch>-force`, agent steps `<switch>_force` in `ForceMoonPetsHandlers.cs`. The clip that plays cannot be read back, so
 `skittishdoganim` goes by the counters. Look at the dog once in a run.
+
+`skittishmoononly-force` is not in the forced queue. The test install has simler90's core, whose Test already asks for night and full
+moon, so the off arm cannot show BROKEN there (r36-big01: NOBUG, refused in daytime). EA's Test was read in code, not forced in game.
+The repro stays for a later load without that core.
