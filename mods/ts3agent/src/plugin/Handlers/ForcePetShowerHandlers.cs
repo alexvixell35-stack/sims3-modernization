@@ -193,14 +193,14 @@ namespace Ts3Agent
         static void FpshTrigFree()  // the worker has the pet, and the visit ends before they leave
         {
             sFpshVisit.SetState(new SocialWorkerPetPutUpSituation.GrabPet(sFpshVisit));
-            if (!FpshFrozen(sFpshPet)) throw new McpException("the worker did not take the pet");
+            if (!FpshFrozen(sFpshPet)) throw new McpException("the worker did not take the pet (never selectable " + sFpshPet.SimDescription.IsNeverSelectable + ", closed to others " + sFpshPet.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) + ", to the player " + sFpshPet.InteractionsAreDisabled(InteractionsDisabledType.UserDirected) + ", no free will " + sFpshPet.Autonomy.AutonomyDisabled + ", visit over " + sFpshVisit.SituationExited + ")");
             sFpshVisit.Exit();
             Simulator.Sleep(30u);
         }
 
         static bool FpshFrozen(Sim p)
         {
-            return p.SimDescription.IsNeverSelectable && p.InteractionsAreDisabled(InteractionsDisabledType.All) && p.Autonomy.AutonomyDisabled;
+            return p.SimDescription.IsNeverSelectable && p.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) && p.Autonomy.AutonomyDisabled;
         }
 
         // after a load: the family's pet that nobody can use; the statics of before the load are gone

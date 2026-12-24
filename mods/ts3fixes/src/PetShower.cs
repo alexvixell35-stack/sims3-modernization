@@ -153,7 +153,8 @@ namespace Ts3Fixes
             d.IsNeverSelectable = false;
             if (pet != null && !pet.HasBeenDestroyed)
             {
-                pet.EnableInteractions();
+                // GrabPet.Init resets the pet in between, and the reset already gives the first of the two back
+                if (pet.InteractionsAreDisabled(InteractionsDisabledType.UserDirected)) pet.EnableInteractions();
                 pet.EnableAutonomousInteractions();
                 if (pet.Autonomy != null) pet.Autonomy.DecrementAutonomyDisabled();
             }
@@ -167,7 +168,8 @@ namespace Ts3Fixes
         {
             SimDescription d = pet == null || pet.HasBeenDestroyed ? null : pet.SimDescription;
             if (d == null || !d.IsPet || !d.IsNeverSelectable || d.DeathStyle != SimDescription.DeathType.None || d.IsUnicorn) return false;
-            if (!pet.InteractionsAreDisabled(InteractionsDisabledType.All) || pet.Autonomy == null || !pet.Autonomy.AutonomyDisabled) return false;
+            // not All: the reset in GrabPet.Init gives the player's clicks back before the pet is saved
+            if (!pet.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) || pet.Autonomy == null || !pet.Autonomy.AutonomyDisabled) return false;
             foreach (Situation s in Situation.sAllSituations)
                 if (s is SocialWorkerPetPutUpSituation && !s.SituationExited && sPshPetDesc.GetValue(s) == d) return false;
             return true;
