@@ -69,7 +69,7 @@ namespace Ts3Agent
             float d = (sSmfqA.Position - sSmfqB.Position).Length();
             if (d > kSmfqNear) return "the witness is " + d.ToString("0.0") + " m away";
             if (!Lot.AreInSameRoom(sSmfqB, sSmfqA)) return "the witness is in another room";
-            if (sSmfqB.Conversation != null || !(sSmfqB.Posture is Sim.StandingPosture)) return "the witness talks or does not stand";
+            if (sSmfqB.Conversation != null || !(sSmfqB.Posture is Sim.StandingPosture)) return "the witness " + (sSmfqB.Conversation != null ? "talks" : "does not stand but is in " + (sSmfqB.Posture == null ? "no posture" : sSmfqB.Posture.GetType().Name));
             return sSmfqB.CanReact(AutonomyLevel.One) ? null : "the witness cannot react";
         }
 
@@ -168,6 +168,13 @@ namespace Ts3Agent
                 if (s == null || s.HasBeenDestroyed) throw new McpException("lunacywitness_force: one of the two NPCs is gone");
                 InteractionInstance now = s.InteractionQueue.GetHeadInteraction();
                 if (now != null) { not = s.FullName + " is busy with " + now.GetType().Name; s.InteractionQueue.CancelAllInteractions(); continue; }
+                // a talk that still runs or a seat he kept (no order in the queue ends either): EA's own reset does
+                if (s.Conversation != null || !(s.Posture is Sim.StandingPosture))
+                {
+                    not = s.FullName + " " + (s.Conversation != null ? "talks" : "is in " + (s.Posture == null ? "no posture" : s.Posture.GetType().Name)) + " and is reset";
+                    s.SetObjectToReset();
+                    continue;
+                }
                 Vector3 at = s == sSmfqA ? sSmfqAtA : sSmfqAtB;
                 if ((s.Position - at).Length() > 0.5f) { not = s.FullName + " was away and is put back"; s.SetPosition(at); }
             }
