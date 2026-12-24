@@ -5,7 +5,6 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
-        public static object DigslopeCheck(string what) { return Rp3Check("digslope", what, kRp3Dig); }
         public static object TubbrokenfxCheck(string what) { return Rp3Check("tubbrokenfx", what, kRp3Tub); }
         public static object ConsignlistnullCheck(string what) { return Rp3Check("consignlistnull", what, kRp3List); }
         public static object TreeorphanCheck(string what) { return Rp3Check("treeorphan", what, kRp3Tree); }
@@ -24,7 +23,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = Rp3Name("ep3hottubbroken") == "ep3hottubbroken" && sRp3Jig != null && sRp3Steps != null && sRp3Guid != null;
+            bool rows = Rp3Name("ep3hottubbroken") == "ep3hottubbroken" && sRp3Steps != null && sRp3Guid != null;
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

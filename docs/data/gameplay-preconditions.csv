@@ -251,7 +251,6 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
-digslope_force,ForceReported3Handlers,Live,"none (forced repro, test set-up): a dig site on a slope where the search finds no standing spot, and an NPC on flat ground of the same lot; the NPC is told to excavate the site",stress,,handler,none
 tubbrokenfx_force,ForceReported3Handlers,Live,"none (forced repro, test set-up): one hot tub of each of the two classes and one of the class they are made from; all three are asked for the name of their 'broken' effect",stress,,handler,none
 consignlistnull_force,ForceReported3Handlers,Live,"none (forced repro, test set-up): both lists of consigned goods are noted, and each register shows its goods once as a control; both lists are set to null, the pass that follows a load is run, and both registers are asked for their goods",stress,,handler,none
 treeorphan_force,ForceReported3Handlers,Live,"none (forced repro, test set-up): a Tree of Prosperity with a stand-in for its loop; the tree is removed",stress,,handler,none

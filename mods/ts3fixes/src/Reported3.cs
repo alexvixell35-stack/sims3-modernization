@@ -21,17 +21,17 @@ using Sims3.Store.Objects;
 
 namespace Ts3Fixes
 {
-    // Four faults players reported and one side find, tubbrokenfx (docs/12213). All ON by default. No tuning value changes. [verified, decompiled].
+    // Three faults players reported and one side find, tubbrokenfx (docs/12213). All ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
-    //   digslope         [112600-112602] a dig site on a slope: a second search for a standing spot, with EA's AllowOnSlopes
+    //   (112600-112602 unused)
     //   tubbrokenfx      [112603-112605] two Island Paradise hot tubs: the name of the "broken" effect without the typing error
     //   consignlistnull  [112606-112608] a consignment list that is null after a load is made new, as EA does for the bot shop
     //   treeorphan       [112609-112611] a Tree of Prosperity that is gone does not start its loop and alarm again
     //   oppskillmax      [112612-112614] a "gain a level" step counts as met at the top level, as EA's own wish does
     public static partial class Fixes
     {
-        const int kRp3Dig = 112600, kRp3Tub = 112603, kRp3List = 112606, kRp3Tree = 112609, kRp3Skill = 112612;
+        const int kRp3Tub = 112603, kRp3List = 112606, kRp3Tree = 112609, kRp3Skill = 112612;
         const BindingFlags kRp3All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). Rp3Done counts fixed, or an error when the changed state
@@ -51,8 +51,6 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        static readonly Type kRp3Dig0 = typeof(DigSite).GetNestedType("ExcavateBase", kRp3All);
-        static readonly FieldInfo sRp3Jig = kRp3Dig0 == null ? null : kRp3Dig0.GetField("mSimJig", kRp3All);
         static readonly FieldInfo sRp3Steps = typeof(Opportunity).GetField("mListenerList", kRp3All);
         static readonly FieldInfo sRp3Guid = typeof(GuidListener<SkillNames>).GetField("mGuid", kRp3All);
         static readonly Type[] kRp3Shops = { typeof(ConsignmentRegister), typeof(PotionShopConsignmentRegister) };
@@ -62,8 +60,6 @@ namespace Ts3Fixes
             // Not behind the switches: both passes ask for them at each load.
             World.OnWorldLoadFinishedEventHandler -= Rp3Loaded;
             World.OnWorldLoadFinishedEventHandler += Rp3Loaded;
-            if (ShortcutOn("digslope") && Rp3Have("digslope", sRp3Jig, "DigSite.ExcavateBase.mSimJig"))
-                Patch(kRp3Dig0, "DoRoute", new Type[] { typeof(Route), typeof(Vector3).MakeByRefType() }, typeof(Rp3DigHook), "RouteHook", "RouteOrig");
             if (ShortcutOn("tubbrokenfx"))
                 Patch(typeof(HotTubGrottoTIGranite), "get_BrokenFXName", Type.EmptyTypes, typeof(Rp3GraniteHook), "NameHook", "NameOrig");
             if (ShortcutOn("tubbrokenfx"))
@@ -72,54 +68,6 @@ namespace Ts3Fixes
                 Patch(typeof(TreeOfProsperity), "DoReset", new Type[] { typeof(GameObject).GetNestedType("ResetInformation", kRp3All) }, typeof(Rp3TreeHook), "ResetHook", "ResetOrig");
             if (ShortcutOn("oppskillmax") && Rp3Have("oppskillmax", sRp3Steps, "Opportunity.mListenerList") && Rp3Have("oppskillmax", sRp3Guid, "GuidListener.mGuid"))
                 Patch(typeof(OpportunityManager), "SetupOneListener", new Type[] { typeof(Sim), typeof(Opportunity), typeof(Opportunity.OpportunitySharedData.EventInfo), typeof(OpportunityManager.OpportunityPropagateInfo) }, typeof(Rp3StepHook), "StepHook", "StepOrig");
-        }
-
-        // ---- digslope ----------------------------------------------------------------------------------------------------
-
-        // EA's three distances and flags, plus the one flag.
-        public static bool Rp3Spot(IGameObject jig, Vector3 site, ref Vector3 pos, ref Vector3 fwd, FindGoodLocationBooleans more)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                pos = site;
-                if (GlobalFunctions.FindGoodLocationNearby(jig, ref pos, ref fwd, DigSite.kRouteDistance + 0.5f * i, GlobalFunctions.FindGoodLocationStrategies.SamePosition,
-                    FindGoodLocationBooleans.Routable | FindGoodLocationBooleans.TemporaryPlacement | more)) return true;
-            }
-            return false;
-        }
-
-        public class Rp3DigHook
-        {
-            public bool RouteHook(Route r, out Vector3 fwd)
-            {
-                if (RouteOrig(r, out fwd)) return true;
-                SocialJig jig = null;
-                Sim actor = null;
-                try
-                {
-                    Interaction<Sim, DigSite> dig = (Interaction<Sim, DigSite>)(object)this;
-                    // EA gave up before the walk: the jig of the search is still there and was never put into the world.
-                    SocialJig one = sRp3Jig.GetValue(this) as SocialJigOnePerson;
-                    if (one == null || one.HasBeenDestroyed || one.InWorld || dig.Target.HasBeenDestroyed || dig.Target.LotCurrent.IsWorldLot) return false;
-                    Vector3 pos = dig.Target.Position, look = (r.GetDestPoint() - pos).Normalize();
-                    if (!Rp3Spot(one, dig.Target.Position, ref pos, ref look, FindGoodLocationBooleans.AllowOnSlopes) || !Rp3Try("digslope", kRp3Dig)) return false;
-                    one.Destroy();
-                    jig = GlobalFunctions.CreateObjectOutOfWorld("SocialJigTwoPerson") as SocialJig;
-                    sRp3Jig.SetValue(this, jig);
-                    jig.RegisterParticipants(dig.Actor, null);
-                    jig.SetPosition(pos);
-                    jig.SetForward(-look);
-                    jig.SetOpacity(0f, 0f);
-                    jig.AddToWorld();
-                    fwd = look;
-                    actor = dig.Actor;
-                    Rp3Done(jig.InWorld, kRp3Dig);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kRp3Dig + 2]++; }
-                return actor != null && actor.DoRoute(jig.RouteToJigA(actor));
-            }
-            public bool RouteOrig(Route r, out Vector3 fwd) { fwd = Vector3.Zero; return false; }
         }
 
         // ---- tubbrokenfx -------------------------------------------------------------------------------------------------

@@ -14168,7 +14168,7 @@
       "from": 12213,
       "to": 12213,
       "by": "reported3-1222",
-      "what": "digslope, tubbrokenfx, consignlistnull, treeorphan, oppskillmax",
+      "what": "tubbrokenfx, consignlistnull, treeorphan, oppskillmax",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 112600,
       "to": 112629,
       "by": "reported3-1222",
-      "what": "digslope 112600-112602, tubbrokenfx 112603-112605, consignlistnull 112606-112608, treeorphan 112609-112611, oppskillmax 112612-112614, the rest spare",
+      "what": "112600-112602 unused, tubbrokenfx 112603-112605, consignlistnull 112606-112608, treeorphan 112609-112611, oppskillmax 112612-112614, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

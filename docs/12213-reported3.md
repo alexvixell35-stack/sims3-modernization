@@ -1,32 +1,24 @@
-# 12213. Four faults players have reported and one side find (2026-12-22)
+# 12213. Three faults players have reported and one side find (2026-12-22)
 
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Reported3.cs`, checks in `Reported3Checks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-Players have reported four of the five faults. `tubbrokenfx` was found while comparing the effect names of all fountains and hot tubs.
+Players have reported three of the four faults. `tubbrokenfx` was found while comparing the effect names of all fountains and hot tubs.
 
-**Two points are not proven until the game has run.**
-- `digslope`: that the engine refuses a slope without the flag AllowOnSlopes is [inferred] from the name of the flag. The forced repro looks for a place on a lot where the search fails without the flag and works with it. If it finds none, it stops with "the engine does not refuse slopes here", and this switch has to go.
+**One point is not proven until the game has run.**
 - `treeorphan`: the restart after the reset is certain in the script code. Whether the end of a waiting loop raises an exception inside it is decided by the engine and is not known. The repro uses a stand-in for the loop with the same wait and the same two catches, because the real loop needs the Store item. If no new loop starts with the switch off, this switch has to go.
 
 That the missing list reaches the home town is inferred too: EA sets it to null just before the trip home from another world. The repro sets it to null by hand.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
-| `digslope` | on | 112600 / 112601 / 112602 | a dig site on a slope of a lot can be dug |
 | `tubbrokenfx` | on | 112603 / 112604 / 112605 | two Island Paradise hot tubs show the effect of a broken tub |
 | `consignlistnull` | on | 112606 / 112607 / 112608 | a consignment shop whose list is missing after a load works again |
 | `treeorphan` | on | 112609 / 112610 / 112611 | a Tree of Prosperity that is gone does not start its loop again |
 | `oppskillmax` | on | 112612 / 112613 / 112614 | a "gain a level" step of an opportunity counts as met when the skill is at its top |
 
-112615-112629 are spare.
-
-## digslope
-
-- Cause: on a lot, a Sim who is to dig looks for a standing spot at three distances. All three searches leave out the flag AllowOnSlopes, so on a slope they can all find nothing, and the Sim gives up with a route failure before he walks.
-- When: A dig site on uneven ground of a lot, such as a tomb lot. Dig sites outside lots use another way to walk there and are not affected.
-- Fix: only when all three of EA's searches have failed and the Sim has not walked yet, the same three searches run once more with AllowOnSlopes. The Sim then walks to that spot the way EA does it. On flat ground, and when the walk itself fails, nothing changes.
+112600-112602 are unused, 112615-112629 are spare.
 
 ## tubbrokenfx
 
@@ -54,12 +46,13 @@ That the missing list reaches the home town is inferred too: EA sets it to null 
 
 ## Overlap
 
-- simler90's core mod has no change for the dig site, the hot tubs, the registers or the opportunity manager. It changes `Opportunity.CheckAllRequirements`, which is not used here.
+- simler90's core mod has no change for the hot tubs, the registers or the opportunity manager. It changes `Opportunity.CheckAllRequirements`, which is not used here.
 - `feature/clouded-control-1213` and the vacation branch also touch `OpportunityManager.SetupOneListener`. Whoever is merged second has to look at that method.
 - `fix/prosperitytree` (#1669) hooks other methods of the Tree of Prosperity. No method in common.
 
 ## Looked at and left alone
 
+- Dig sites on slopes: in a test of 2923 steep places on the lots of one town the engine refused none only because EA leaves out the flag AllowOnSlopes, so there was no fault to fix.
 - Fountains without water: FountainTIAztec2x1 and FountainTIFish3x1 (Island Paradise), FountainCityHallEP6 (Showtime) and FountainEP11 (Into the Future) name no slot file in their model, and EA's code hangs the water on a slot. This is missing data and not something a script fix can add well. Only the Island Paradise fountains were reported; whether the other two lack water in the game is not known.
 - A Tree of Prosperity that still stands and whose loop fails before its first wait starts again at once, over and over. Not covered.
 - Consigned goods in a list whose object no longer exists are not cleared here; `fix/consigngoneowner` works on that area.
