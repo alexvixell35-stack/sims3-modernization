@@ -209,8 +209,13 @@ namespace Ts3Agent
         static InteractionInstance WcfOrder(InteractionDefinition def, GameObject target, Sim s)
         {
             InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order");
-            return i;
+            if (i == null) throw new McpException("EA made no order " + def.GetType().DeclaringType);
+            if (s.InteractionQueue.Add(i)) return i;
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            string why = def.Test(ref p, ref tip).ToString();
+            throw new McpException("the queue refused EA's order " + def.GetType().DeclaringType.Name + " (EA's test: " + why + (tip == null ? "" : ", " + tip()) + "; same lot " + (s.LotCurrent == target.LotCurrent)
+                + ", greeted " + s.IsGreetedOnLot(target.LotCurrent) + ", asleep " + s.IsSleeping + ", energy " + (int)s.Motives.GetValue(CommodityKind.Energy) + ")");
         }
 
         static InteractionDefinition WcfDef(Type order) { return (InteractionDefinition)WcfGet(null, order, "Singleton"); }
@@ -290,7 +295,7 @@ namespace Ts3Agent
                 {
                     Vector3 mid = l.GetCenterPosition(), fwd = Vector3.UnitZ;
                     Vector3 p = i == 4 ? mid : l.Corners[i] + (mid - l.Corners[i]) * 0.3f;  // our own number: well inside the lot
-                    if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref fwd) || LotManager.GetLotAtPoint(p) != l) continue;
+                    if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref fwd) || LotManager.GetLotAtPoint(p) != l || !World.IsPositionOutside(p) || Sims3.Gameplay.Controllers.TombRoomManager.IsPointInAFoggedRoom(p)) continue;  // in the open: EA takes no order for a thing in a hidden room
                     o.SetPosition(p);
                     o.SetForward(fwd);
                     o.AddToWorld();
@@ -349,9 +354,22 @@ namespace Ts3Agent
         static void WcfTrait(Sim s, TraitNames t)
         {
             if (s.HasTrait(t)) return;
-            s.TraitManager.AddHiddenElement(t);
-            if (!s.HasTrait(t)) throw new McpException("the test Sim did not take the trait " + t);
-            sWcfBack.Add(delegate { if (!s.HasBeenDestroyed) s.TraitManager.RemoveElement(t); });
+            // EA's AddHiddenElement takes only traits without a CAS group, and a grown-up has all his traits already: some of his own go until undo
+            List<TraitNames> gone = new List<TraitNames>();
+            sWcfBack.Add(delegate
+            {
+                if (s.HasBeenDestroyed) return;
+                s.TraitManager.RemoveElement(t);
+                foreach (TraitNames g in gone) s.TraitManager.AddElement(g);
+            });
+            foreach (Trait own in new List<Trait>(s.TraitManager.List))
+            {
+                if (s.TraitManager.AddElement(t)) break;
+                if (own.IsReward || own.CasGroup == Sims3.UI.CAS.TraitGroup.None) continue;
+                s.TraitManager.RemoveElement(own.Guid);
+                gone.Add(own.Guid);
+            }
+            if (!s.HasTrait(t) && !s.TraitManager.AddElement(t)) throw new McpException("the test Sim did not take the trait " + t);
         }
 
         // ---- linekeep ----------------------------------------------------------------------------------------------------
@@ -463,6 +481,12 @@ namespace Ts3Agent
             Sim a = WcfPick();
             BedDreamPod pod = (BedDreamPod)WcfMake("BedDreamPodPoor", 0x98DE71, 0xA0000000, null);
             WcfStand(a, pod, 5f);
+            Lot at = pod.LotCurrent;
+            if (!at.IsCommunityLot && a.LotHome != at && !a.IsGreetedOnLot(at))
+            {
+                a.GreetSimOnLot(at);  // a stranger may not lie down in a house
+                sWcfBack.Add(delegate { if (!a.HasBeenDestroyed) a.RemoveSimGreetedOnLot(at); });
+            }
             a.Motives.SetValue(CommodityKind.Energy, -60f);
             InteractionInstance rest = WcfOrder(BedRelax.Singleton, pod, a);
             foreach (string w in WcfUntil("the Sim lies down in the dream pod", 180f, delegate
