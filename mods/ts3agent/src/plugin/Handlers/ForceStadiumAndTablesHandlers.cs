@@ -325,18 +325,21 @@ namespace Ts3Agent
                 }
                 case "poolrefused":
                 {
-                    PoolTable far = FsgwCls<PoolTable>();
-                    if (!sFsgwOther.InteractionQueue.Add(FsgwMake(FsgwNest(typeof(PoolTable), "PlayPoolAlone"), far, sFsgwOther))) throw new McpException("poolrefused_force: the guest takes no order");
+                    // EA's own test for "Play Pool" refuses a fifth player: four entries in the table's list, and the guest's queue refuses the
+                    // invitation at once. Nobody plays, nobody is ordered to do anything.
+                    List<Sim> full = (List<Sim>)FsgwGet(sFsgwThing, typeof(PoolTable), "mPlayers");
+                    for (int n = 0; n < 4; n++) full.Add(sFsgwSim);
                     Type t = FsgwNest(typeof(PoolTable), "PlayPoolWith");
                     InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFsgwAll).GetValue(null);
                     InteractionInstance i = d.CreateInstance(sFsgwThing, sFsgwSim, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
                     i.SelectedObjects = new List<object>(new object[] { sFsgwOther });
-                    ((FsgwRunFn)FsgwFn(typeof(FsgwRunFn), i, t, "Run"))();
+                    try { ((FsgwRunFn)FsgwFn(typeof(FsgwRunFn), i, t, "Run"))(); }
+                    finally { full.Clear(); }
                     bool waits = ((List<Sim>)FsgwGet(sFsgwThing, typeof(PoolTable), "mExpectedPlayers")).Contains(sFsgwOther);
                     bool comes = false;
                     foreach (InteractionInstance q in sFsgwOther.InteractionQueue.InteractionList) comes |= q.Target == sFsgwThing;
                     sFsgwBug = waits && !comes;
-                    sFsgwWhat = "the guest has an order of his own and does not come " + !comes + ", the table waits for him " + waits;
+                    sFsgwWhat = "the guest's queue refused the invitation " + !comes + ", the table waits for him " + waits;
                     break;
                 }
             }
