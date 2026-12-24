@@ -271091,7 +271091,7 @@
     "bug": "after a lost fight EA tells the burglar to wait for the arrest, but unless the officer already stands on the lot the next line sends him away (docs/9400)",
     "fix": "ts3fixes EmergencyCrew.cs: burglarwaitcop (default on, EA bug fix), docs/9400",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Call the police and win the fight while they drive. The burglar runs off, the officer finds nobody, and the reward is not paid. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Call the police and win the fight while they drive. The burglar runs off, the officer finds nobody, and the reward is not paid. SIMULATED: burglar and officer are made, the officer counts as on the road, EA's two calls after the fight are made, and both are taken away again, all in one step. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 81006 up). on: 'verdict: FIXED' (fixed 81007 up). errors 81008 = 0.",
     "switches": [
       "burglarwaitcop"

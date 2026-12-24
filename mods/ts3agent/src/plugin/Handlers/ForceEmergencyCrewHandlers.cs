@@ -77,11 +77,21 @@ namespace Ts3Agent
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFecqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        // A lived-in lot of another household, for a call that has nothing to do with the player.
+        // A lived-in lot of another household, for a call that has nothing to do with the player: an empty one, else the one with the fewest Sims.
         static Lot FecqLot()
         {
-            foreach (Lot l in LotManager.AllLots) if (!l.IsWorldLot && l.IsResidentialLot && l.Household != null && !l.Household.IsActive && l.FireManager.NoFire && !l.HasVirtualResidentialSlots && l.GetSimsCount() == 0) return l;
-            throw new McpException("no empty lot of another household");
+            Lot best = null;
+            int lived = 0, fire = 0, flats = 0;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive) continue;
+                lived++;
+                if (!l.FireManager.NoFire) { fire++; continue; }
+                if (l.HasVirtualResidentialSlots) { flats++; continue; }
+                if (best == null || l.GetSimsCount() < best.GetSimsCount()) best = l;
+            }
+            if (best == null) throw new McpException("no lot of another household: " + lived + " lived in, of them " + fire + " on fire, " + flats + " with flats");
+            return best;
         }
 
         delegate SimDescription FecqFindFn(Lot lot);
@@ -174,9 +184,7 @@ namespace Ts3Agent
                 case "burglarwaitcop":
                 {
                     sFecqLot = FecqLot();
-                    sFecqMan = FecqSend(FecqOf(ServiceType.Burglar), sFecqLot);
-                    Sim cop = FecqSend(Police.Instance, sFecqLot);
-                    if (cop.LotCurrent == sFecqLot) throw new McpException("burglarwaitcop_force: the officer starts on the lot");
+                    if (FecqOf(ServiceType.Burglar) == null || Police.Instance == null) throw new McpException("burglarwaitcop_force: no burglars or no police here");
                     break;
                 }
                 case "firefighterwalk":
@@ -257,13 +265,32 @@ namespace Ts3Agent
                 }
                 case "burglarwaitcop":
                 {
-                    BurglarSituation b = ServiceSituation.FindServiceSituationInvolving(sFecqMan) as BurglarSituation;
-                    if (b == null) throw new McpException("burglarwaitcop_force: the burglar has no job");
-                    b.HasBeenDefeated = true;
-                    BurglarSituation.SetToWaitToBeApprehendedState(sFecqMan);  // the two calls of EA's "after the fight"
-                    BurglarSituation.SetToLeavingUnsuccessfulState(sFecqMan);
-                    sFecqBug = !(b.Child is BurglarSituation.WaitToBeApprehended);
-                    sFecqWhat = "the burglar is beaten while an officer drives here: he runs off " + sFecqBug;
+                    // SIMULATED: both are made by EA's own steps for one assignment, judged and taken away again in this one call, so the
+                    // people of the lot never meet them. The officer counts as still on the road (the world lot).
+                    int last;
+                    Service burglars = FecqOf(ServiceType.Burglar);
+                    Dictionary<ulong, int> days = (Dictionary<ulong, int>)FecqGet(burglars, burglars.GetType(), "WhenLastBurgled");
+                    bool burgled = days.TryGetValue(sFecqLot.LotId, out last);
+                    try
+                    {
+                        sFecqMan = FecqSend(burglars, sFecqLot);
+                        Sim cop = FecqSend(Police.Instance, sFecqLot);
+                        typeof(GameObject).GetField("mLotCurrent", kFecqAll).SetValue(cop, LotManager.GetWorldLot());
+                        if (cop.LotCurrent == null || cop.LotCurrent == sFecqLot) throw new McpException("burglarwaitcop_force: the officer does not count as on the road");
+                        BurglarSituation b = ServiceSituation.FindServiceSituationInvolving(sFecqMan) as BurglarSituation;
+                        if (b == null) throw new McpException("burglarwaitcop_force: the burglar has no job");
+                        b.HasBeenDefeated = true;
+                        BurglarSituation.SetToWaitToBeApprehendedState(sFecqMan);  // the two calls of EA's "after the fight"
+                        if (!(b.Child is BurglarSituation.WaitToBeApprehended)) throw new McpException("burglarwaitcop_force: EA's first call does not make him wait");
+                        BurglarSituation.SetToLeavingUnsuccessfulState(sFecqMan);
+                        sFecqBug = !(b.Child is BurglarSituation.WaitToBeApprehended);
+                        sFecqWhat = "the burglar is beaten while an officer drives here: he runs off " + sFecqBug;
+                    }
+                    finally
+                    {
+                        FecqBack();
+                        if (burgled) days[sFecqLot.LotId] = last; else days.Remove(sFecqLot.LotId);
+                    }
                     break;
                 }
                 case "firefighterwalk":
