@@ -11,7 +11,9 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Beds;
+using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
@@ -50,6 +52,7 @@ namespace Ts3Agent
         static readonly List<BktSim> sBktSims = new List<BktSim>();
         static readonly List<BktBed> sBktBeds = new List<BktBed>();
         static readonly List<Bed> sBktMade = new List<Bed>();
+        static readonly List<SimDescription> sBktOwn = new List<SimDescription>();  // the couple made for the test
         static readonly List<ulong> sBktIds = new List<ulong>();  // SimDescription ids of the last test: the same Sims in the other arm and after a load
         static ulong sBktHhId;
         static Household sBktHh;
@@ -136,6 +139,48 @@ namespace Ts3Agent
             return false;
         }
 
+        // No couple at home in the whole town: two test Sims of our own move in with the first household that has a house and room.
+        static void BktCouple(List<Household> all)
+        {
+            foreach (Household h in all)
+            {
+                if (h.IsSpecialHousehold || h.LotHome == null || h.LotHome.IsApartmentLot || !h.LotHome.IsResidentialLot || !h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 2, true)) continue;
+                Sim[] two = new Sim[2];
+                for (int i = 0; i < 2; i++)
+                {
+                    SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, i == 0 ? CASAgeGenderFlags.Female : CASAgeGenderFlags.Male, GameUtils.GetCurrentWorld(), uint.MaxValue);
+                    if (d == null) throw new McpException("setup: the game made no Sim");
+                    d.FirstName = i == 0 ? "One" : "Other"; d.LastName = "Bedtest";
+                    h.Add(d);
+                    SpawnedSims().Add(d.SimDescriptionId);  // remove_sims gets them even when undo is not reached
+                    sBktOwn.Add(d);
+                    two[i] = d.Instantiate(h.LotHome.EntryPoint());
+                    if (two[i] == null) throw new McpException("setup: a test Sim got no body");
+                    TstgPlace(two[i], h.LotHome);
+                }
+                LongTermRelationship r = Relationship.Get(two[0], two[1], true).LTR;
+                r.SetLiking(100f);
+                r.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
+                two[0].SimDescription.SetPartner(two[1].SimDescription);
+                if (two[0].Partner != two[1].SimDescription || !two[0].CanGetRomantic(two[1], true)) throw new McpException("setup: the two test Sims are no couple");
+                sBktHh = h; sBktA = two[0]; sBktB = two[1];
+                foreach (Sim z in h.Sims) if (z != two[0] && z != two[1] && BktFit(z, h.LotHome)) { sBktC = z; break; }
+                return;
+            }
+            throw new McpException("setup: no couple at home, and no household in a house with room for one");
+        }
+
+        static void BktCoupleGone()
+        {
+            foreach (SimDescription d in sBktOwn)
+            {
+                SpawnedSims().Remove(d.SimDescriptionId);
+                if (d.Household != null) d.Household.Remove(d);
+                d.Dispose(true, false, true);
+            }
+            sBktOwn.Clear();
+        }
+
         static void BktSetup(int part, Dictionary<string, object> r)
         {
             if (sBktEvent == null) throw new McpException(kBktSwitch[part] + "_force: Household.HouseholdSimsChanged not found");
@@ -143,7 +188,8 @@ namespace Ts3Agent
             foreach (Household h in Household.sHouseholdList) if (h != null) { if (h.IsActive || h.HouseholdId == sBktHhId) all.Insert(0, h); else all.Add(h); }
             bool found = false;
             foreach (Household h in all) if (BktPick(h, part != 0)) { found = true; break; }
-            if (!found) throw new McpException(kBktSwitch[part] + "_force: no household with " + (part == 0 ? "two Sims who are no couple" : "a couple") + " at home");
+            if (!found && part != 0) { BktCouple(all); found = true; }
+            if (!found) throw new McpException(kBktSwitch[part] + "_force: no household with two Sims who are no couple at home");
             sBktSet = true;
             r["same_sims"] = sBktIds.Count > 1 && sBktIds[0] == sBktA.SimDescription.SimDescriptionId && sBktIds[1] == sBktB.SimDescription.SimDescriptionId;
             r["active_household"] = sBktHh.IsActive;
@@ -376,7 +422,7 @@ namespace Ts3Agent
 
         static void BktDrop()
         {
-            sBktSims.Clear(); sBktBeds.Clear(); sBktMade.Clear();
+            sBktSims.Clear(); sBktBeds.Clear(); sBktMade.Clear(); sBktOwn.Clear();
             sBktHh = null; sBktA = null; sBktB = null; sBktC = null; sBktOne = null; sBktTwo = null;
             sBktBase = null; sBktSet = false; sBktWhat = null; sBktStage = 0; sBktBug = sBktGood = false;
         }
@@ -413,6 +459,7 @@ namespace Ts3Agent
                     k.S.SetPosition(k.Pos); k.S.SetForward(k.Fwd);
                 }
             }
+            BktCoupleGone();
             BktDrop();
         }
     }
