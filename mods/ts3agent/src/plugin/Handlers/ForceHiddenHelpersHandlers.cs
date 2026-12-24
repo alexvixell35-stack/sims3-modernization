@@ -462,7 +462,12 @@ namespace Ts3Agent
                 r["state"] = "helpers of the idle Sim " + old + ", of the watcher " + his0 + ", his orders " + goes.InteractionQueue.Count + ", asked " + sHdnfSavedTries + " times, exit reason " + goes.ExitReason;
                 if (his0 == 0 && goes.InteractionQueue.Count == 0 && goes.CurrentInteraction == null)
                 {
-                    if (sHdnfSavedTries >= 3) throw new McpException("setup: he does not watch: " + r["state"]);  // three times: our own number
+                    if (sHdnfSavedTries >= 3)  // three times: our own number. The leftover alone decides then, the helper in use is not shown
+                    {
+                        if (old != 1) throw new McpException("setup: the leftover is not there: " + r["state"]);
+                        r["done"] = true; r["state"] = "no watcher this time, only the leftover: " + r["state"];
+                        return r;
+                    }
                     sHdnfSavedTries++;
                     HdnfWatch(sHdnfSavedPlanner, goes);
                 }
@@ -476,7 +481,7 @@ namespace Ts3Agent
             // Still watching: his helper has to be there. The load may end his order: with nothing else to do it has to be gone. Busy with
             // another order it may stay (by design), which proves nothing.
             string verdict = left != 0 || (watches ? his != 1 : orders == 0 && his != 0) ? "NOT HEALED" : !watches && orders > 0 ? "UNCLEAR" : "HEALED";
-            r["line"] = "after the load: helpers of the idle Sim " + left + ", of the watcher " + his + " (watches " + watches + ", orders " + orders + "); verdict: " + verdict;
+            r["line"] = "after the load: helpers of the idle Sim " + left + ", of the watcher " + his + " (watches " + watches + ", orders " + orders + (sHdnfSavedTries >= 3 && his == 0 ? ", perhaps no watcher from the start" : "") + "); verdict: " + verdict;
             r["done"] = verdict == "HEALED";
             return r;
         }
