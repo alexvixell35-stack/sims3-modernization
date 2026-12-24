@@ -391,7 +391,11 @@ namespace Ts3Agent
             dog.TraitManager.RemoveElement(TraitNames.FriendlyPet);
             dog.TraitManager.AddElement(TraitNames.LoyalPet);
             if (!dog.HasTrait(TraitNames.LoyalPet) || dog.HasTrait(TraitNames.FriendlyPet)) throw new McpException("setup: the dog's traits did not change");
-            PtlfControl("a Loyal dog below the lower limit stays as it is", !PtlfFriends(ltr, ask, limit + step - 2f));
+            bool below = PtlfFriends(ltr, ask, limit + step - 2f);
+            string traits = "";
+            foreach (Trait x in dog.TraitManager.List) traits += " " + x.Guid;
+            PtlfControl("a Loyal dog below the lower limit stays as it is (liking " + ltr.Liking + ", limit " + limit + " now " + PtlfTuned(t, "kPetBaseBFFLtrValueThreshold") + ", step " + step + ", independent " + PtlfTuned(t, "kPetRequireHigherLtrThreshold")
+                + ", state " + ltr.CurrentLTR + ", traits" + traits + ")", !below);
             PtlfControl("a Loyal dog above EA's limit becomes a best friend anyway", PtlfFriends(ltr, ask, limit + 5f));
             yield return "controls done";
             bool friends = PtlfFriends(ltr, ask, between);
