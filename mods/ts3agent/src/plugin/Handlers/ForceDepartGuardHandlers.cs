@@ -149,8 +149,16 @@ namespace Ts3Agent
                 + ", skipped " + skipped + ", would " + would + ", fixed " + fixd + ", empty parents met " + tree + ", errors " + err;
             bool all = threw == null && seen == town.Count && err == 0 && whole;
             if (how == 0) return all && missing == 0 && skipped == 0;
+            // simler90's core mod asks in both uncle checks whether that parent is somebody: with it only the null entry stops the loop
+            if (!sDgfOn && how == 1 && DgfCoreMod()) { sDgfWhat += " (simler90's core mod passes over it)"; return all && missing == 0 && skipped == 0 && would == 0 && tree > 0; }
             if (!sDgfOn) return threw != null && seen < town.Count && missing > 0 && would > 0 && fixd == 0 && err == 0;
             return how == 1 ? all && missing == 0 && skipped == 0 && tree > 0 : all && skipped > 0 && fixd == skipped && missing == skipped;
+        }
+
+        static bool DgfCoreMod()
+        {
+            foreach (Assembly m in AppDomain.CurrentDomain.GetAssemblies()) if (m.GetName().Name == "simler90Extras") return true;
+            return false;
         }
 
         static DgfKept DgfRemember(List<SimDescription> town)

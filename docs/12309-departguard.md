@@ -45,9 +45,12 @@ Five hooks, always installed from `Fixes.Apply()`, the switch is read per call.
 ## Test
 
 - `uncleguard` (docs of v0.3.5, on by default) already passes over an empty parent in `IsFatherSideUncle` and `IsMotherSideUncle`. In a game with it on, that one case no longer stops the loop; departguard then adds the catch per Sim for every other error (null parent entry, birth, record). The forced repro turns `uncleguard` off in both arms to show EA's own behavior.
+- simler90's core mod has the same null check in its `IsFatherSideUncle` and `IsMotherSideUncle` (read in its decompiled code).
 - Forced repro `departguard-force` (queue `force-departguard-1223`, about 8 min, estimate): EA's own `AddMiniSims` three times on an empty
   mini list of its own (town as it is = control, empty parent, null parent), so no record of the game is changed. List, both references
   of every family tree entry, the added parent and the game speed are put back after each pass (also after a throw) and read back.
+  With simler90's core mod in the game (the test game has it) the empty entry stops nothing, switch off or on: its two uncle checks
+  ask first whether the parent is somebody. The off arm then says so and rests on the null entry alone.
   Off `verdict: BROKEN` (both entries make EA's loop throw, fewer Sims seen than in town, 116643 up). On `verdict: FIXED` (nothing thrown,
   all Sims seen; empty parent: every Sim gets a record and 116649 rose; null parent: exactly the thrown-on Sims skipped, 116644 = 116646).
   NOBUG with a bad control pass = the town already had such a Sim. `setup:` = no verdict.
