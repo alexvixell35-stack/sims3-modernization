@@ -53,8 +53,8 @@ Two player sources describe `clinicclosing`: the Medicine page of The Sims Wiki 
 
 ## housecallpatient
 
-- Cause: the search leaves out Sims at school, but not Sims at work, and it accepts adult pets.
-- When: The doctor drives to the house and waits for somebody who is on shift until the evening, while the rest of the family is at home.
+- Cause: EA picks at random among the grown residents who are on the lot, and only when there is none among all residents. Both steps leave out Sims at school, but accept adult pets, Sims who are asleep and, in the second step, Sims at work.
+- When: The patient is the dog, or somebody who is asleep while another one is awake. When no grown resident is at home, it can be somebody who is on shift until the evening although another one could come.
 - Fix: EA's own list of valid patients, but the best kind first: awake at home, then at home, then somewhere else, then at work. Pets are left out. When all residents are equal, EA's random pick stays.
 
 ## housecallhold

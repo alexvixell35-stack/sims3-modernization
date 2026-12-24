@@ -23,7 +23,7 @@ namespace Ts3Fixes
     //   clinicend         [79066-79068] a clinic ends on time, also when the doctor was reset
     //   clinicquit        [79069-79071] quitting, being fired or retiring during a clinic or an emergency ends it cleanly
     //   housecallstale    [79072-79074] a house call does not go to a patient who died, moved or belongs to another call
-    //   housecallpatient  [79075-79077] a house call picks a patient who is at home and awake, not one at work and not a pet
+    //   housecallpatient  [79075-79077] a house call picks a patient who is awake at home, not one asleep, at work or a pet
     //   housecallhold     [79078-79080] the patient waits again after a break while the doctor is on the way or there
     //   lecturecount      [79081-79083] a lecture that runs over the end of the day counts once
     //   lecturehour       [79084-79086] the lectures of the day are counted at the end of the shift the teacher has now
@@ -309,7 +309,10 @@ namespace Ts3Fixes
                     {
                         List<Sim> pool = ClnPool(home, valid), best = new List<Sim>();
                         int top = -1, low = 9;
-                        foreach (Sim s in pool) { int r = ClnRankOf(s); low = Math.Min(low, r); if (r > top) { top = r; best.Clear(); } if (r == top && r >= 0) best.Add(s); }
+                        // EA looks at who is on the lot first, and at all residents only when nobody is there
+                        List<Sim> eas = home == null ? pool : home.GetSims(delegate(Sim s) { return valid(s); });
+                        foreach (Sim s in eas.Count > 0 ? eas : pool) low = Math.Min(low, ClnRankOf(s));
+                        foreach (Sim s in pool) { int r = ClnRankOf(s); if (r > top) { top = r; best.Clear(); } if (r == top && r >= 0) best.Add(s); }
                         if (best.Count > 0 && low < top && ClnTry("housecallpatient", kClnPatient))
                         {
                             Sim s = RandomUtil.GetRandomObjectFromList(best);

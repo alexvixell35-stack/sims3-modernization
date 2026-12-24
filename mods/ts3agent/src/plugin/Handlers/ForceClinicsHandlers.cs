@@ -217,6 +217,7 @@ namespace Ts3Agent
             return n;
         }
         delegate void FcnSimFn(Sim s, float x);
+        delegate bool FcnTestFn(Sim s);
         static readonly Sim[] sFcnSims = new Sim[2];
         static Job sFcnJob;
         static VaccinationSessionSituation sFcnSession;
@@ -334,21 +335,18 @@ namespace Ts3Agent
                 case "housecallpatient":
                 {
                     Sim s = FcnHire(OccupationNames.Medical, 1);
+                    FcnTestFn valid = (FcnTestFn)FcnFn(typeof(FcnTestFn), s.Occupation, typeof(Medical), "IsValidTarget");
                     foreach (Lot l in LotManager.AllLots)
                     {
                         if (l.Household == null || l.Household.IsActive || !l.IsResidentialLot) continue;
-                        List<Sim> grown = new List<Sim>();
-                        foreach (Sim o in l.Household.Sims) if (o.SimDescription.TeenOrAbove && o.IsNPC && !o.IsPerformingAService && !o.SimDescription.HasActiveRole && !(o.School != null && (o.School.IsAtWork || o.School.MissingWork))) grown.Add(o);
-                        if (grown.Count != 2) continue;
-                        sFcnSims[0] = grown[0]; sFcnSims[1] = grown[1];
-                        foreach (Sim g in grown) { g.InteractionQueue.CancelAllInteractions(); g.SetPosition(l.GetCenterPosition()); }
-                        grown[1].InteractionQueue.CancelAllInteractions();
-                        sFcnSims[1].SetPosition(s.Position);  // one is out, the other one is at home
                         FcnSet(s.Occupation, typeof(Medical), "mHouseCallLot", l);
+                        List<Sim> grown = new List<Sim>();
+                        foreach (Sim o in l.Household.Sims) if (o != s && o.IsHuman && o.InWorld && o.Parent == null && valid(o) && !o.IsAtWork && !(o.Occupation != null && o.Occupation.ShouldBeAtWork())) grown.Add(o);
+                        if (grown.Count < 2) continue;
+                        sFcnSims[0] = grown[0]; sFcnSims[1] = grown[1];
                         break;
                     }
-                    if (sFcnSims[0] == null) throw new McpException("housecallpatient_force: no family with two grown Sims");
-                    if (sFcnSims[0].LotCurrent != sFcnSims[0].LotHome || sFcnSims[1].LotCurrent == sFcnSims[1].LotHome) throw new McpException("housecallpatient_force: the two Sims are not where they should be");
+                    if (sFcnSims[0] == null) throw new McpException("housecallpatient_force: no family with two grown Sims who are off work");
                     break;
                 }
                 case "lecturehour":
@@ -427,12 +425,32 @@ namespace Ts3Agent
                 case "housecallpatient":
                 {
                     Medical m = (Medical)sFcnHired.Occupation;
-                    for (int n = 0; n < 40 && !sFcnBug; n++)
+                    // SIMULATED: for this one call both are at home, the first one awake, the second one asleep; nobody is moved.
+                    Lot l = sFcnSims[0].LotHome;
+                    List<Sim> there = (List<Sim>)FcnGet(l, typeof(Lot), "mSims"), were = new List<Sim>(there);
+                    object[] lot = new object[2], asleep = new object[2];
+                    for (int i = 0; i < 2; i++) { lot[i] = FcnGet(sFcnSims[i], typeof(GameObject), "mLotCurrent"); asleep[i] = FcnGet(sFcnSims[i], typeof(Sim), "mIsSleeping"); }
+                    try
                     {
-                        FcnSet(m, typeof(Medical), "mHouseCallSim", null);
-                        sFcnBug = m.GetSimToFollowUp() == sFcnSims[1];
+                        for (int i = 0; i < 2; i++)
+                        {
+                            FcnSet(sFcnSims[i], typeof(GameObject), "mLotCurrent", l);
+                            FcnSet(sFcnSims[i], typeof(Sim), "mIsSleeping", i == 1);
+                            if (!there.Contains(sFcnSims[i])) there.Add(sFcnSims[i]);
+                        }
+                        for (int n = 0; n < 100 && !sFcnBug; n++)
+                        {
+                            FcnSet(m, typeof(Medical), "mHouseCallSim", null);
+                            sFcnBug = m.GetSimToFollowUp() == sFcnSims[1];
+                        }
                     }
-                    sFcnWhat = "a patient who is out was picked while another one is at home " + sFcnBug;
+                    finally
+                    {
+                        for (int i = 0; i < 2; i++) { FcnSet(sFcnSims[i], typeof(GameObject), "mLotCurrent", lot[i]); FcnSet(sFcnSims[i], typeof(Sim), "mIsSleeping", asleep[i]); }
+                        there.Clear();
+                        there.AddRange(were);
+                    }
+                    sFcnWhat = "a patient who is asleep was picked while another one is awake at home " + sFcnBug;
                     break;
                 }
                 case "housecallhold":
