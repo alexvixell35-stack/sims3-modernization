@@ -121,17 +121,17 @@ namespace Ts3Agent
             return d.CreateInstanceWithCallbacks(sFhlfStereo, a, kFhlfUser, false, true, null, delegate (Sim s, float f) { sFhlfWaitsRan = true; }, null);
         }
 
-        // All fireplaces and fire pits of the home lot, for the save test.
+        // All fireplaces and fire pits of the town, for the save test: without room at home the test's own stands on another lot.
         static string FhlfCensus()
         {
             int all = 0, lit = 0, cold = 0;
-            foreach (Fireplace f in Household.ActiveHousehold.LotHome.GetObjects<Fireplace>())
+            foreach (Fireplace f in Sims3.Gameplay.Queries.GetObjects<Fireplace>())
             {
-                if (!f.InWorld || f.HasBeenDestroyed) continue;
+                if (f == null || !f.InWorld || f.HasBeenDestroyed) continue;
                 all++;
                 if (f.IsLit) lit++; else if (FhlfAlarm(f)) cold++;
             }
-            if (all == 0) throw new McpException("setup: no fireplace on the home lot");
+            if (all == 0) throw new McpException("setup: no fireplace in the world");
             return "fireplaces " + all + ", lit " + lit + ", out with a fire-danger alarm " + cold;
         }
 
@@ -188,11 +188,19 @@ namespace Ts3Agent
                 {
                     // a base game fireplace by its resource key: the buy catalogue does not sell it, build mode does
                     sFhlfFire = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x3CD, 0x319E4F1D, 0)) as Fireplace;
+                    if (sFhlfFire == null)  // or one like another in town
+                        foreach (Fireplace f in Sims3.Gameplay.Queries.GetObjects<Fireplace>())
+                        {
+                            if (f == null || f.HasBeenDestroyed || !f.InWorld || f.Upgradable == null) continue;
+                            sFhlfFire = GlobalFunctions.CreateObjectOutOfWorld(f.GetResourceKey()) as Fireplace;
+                            if (sFhlfFire != null) break;
+                        }
                     if (sFhlfFire != null)
                     {
                         sFhlfMine = true;
-                        if (FrspPlace(sFhlfFire, home.GetCenterPosition(), true) != home) throw new McpException("setup: no room for the fireplace on the home lot");
+                        FrspPlace(sFhlfFire, home.GetCenterPosition(), true);
                         sFhlfFire.AddToWorld();
+                        if (!sFhlfFire.InWorld) throw new McpException("setup: the new fireplace is not in the world");
                     }
                     else  // one that stands somewhere in town, cold and without an upgrade; undo leaves it so
                         foreach (Fireplace f in Sims3.Gameplay.Queries.GetObjects<Fireplace>())
