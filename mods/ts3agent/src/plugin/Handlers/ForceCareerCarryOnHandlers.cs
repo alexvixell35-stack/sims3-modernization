@@ -437,15 +437,26 @@ namespace Ts3Agent
             FccwMake(part);
         }
 
+        // The fix leaves a Sim alone who has an urgent need, sleeps or may not act on his own. The needs are filled again, and a Sim who is still
+        // unfit ends the test here: he would stand there with and without the fix.
+        static void FccwFitNow(Sim s)
+        {
+            foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Social, CommodityKind.Fun }) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
+            MethodInfo fit = FccwFixes().GetMethod("AcoFit", kFccwAll), need = FccwFixes().GetMethod("UrgentNeed", kFccwAll);
+            if (fit == null || need == null) throw new McpException("setup: an older ts3fixes without AcoFit or UrgentNeed");
+            if (!(bool)fit.Invoke(null, new object[] { s })) throw new McpException("setup: the Sim is not fit to go on by himself (urgent need " + need.Invoke(null, new object[] { s }) + ", asleep " + s.IsSleeping + ")");
+        }
+
         static void FccwTrigger(int part, Dictionary<string, object> r)
         {
             Sim s = sFccwHired;
             if (!s.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException(kFccwSwitch[part] + "_force: the Sim is still busy (longer waitS after setup)");
             // he may have walked off to another lot since the setup; EA takes the order, and the fix goes on, only on the lot of the target
-            if ((part == 1 || part == 6) && s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
+            if ((part == 1 || part == 5 || part == 6) && s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
             // an angry ghost insults or slaps the hunter first and the fix waits for that; here none may be at it
             if (part == 2) foreach (IGameObject o in sFccwAll) ((Sim)o).InteractionQueue.CancelAllInteractions();
             string left = part == 1 || part == 2 ? FccwLeft(part) : "";
+            FccwFitNow(s);
             FccwFirst(part);
             if (part == 5 || part == 4) sFccwFirst = sFccwAll[0];
             if (part == 5 || part == 4) sFccwAll.RemoveAt(0);  // done: EA takes it off the list
@@ -453,6 +464,7 @@ namespace Ts3Agent
             s.InteractionQueue.DeQueue(true);  // the ordered task is finished
             InteractionInstance next = s.InteractionQueue.GetHeadInteraction();
             sFccwBug = next == null;
+            if (part == 5) left += ", on the lot of the objects " + (s.LotCurrent == sFccwAll[0].LotCurrent);
             sFccwWhat = "one task was ordered and is done, one is left, the Sim stands there " + sFccwBug + left;
             if (next != null) r["next"] = next.GetType().FullName;
             s.InteractionQueue.CancelAllInteractions();
