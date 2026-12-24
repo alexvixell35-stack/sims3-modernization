@@ -344,7 +344,7 @@ namespace Ts3Agent
             res["done"] = !on || !waits;
             bool found = me.SocialComponent.FindSimOfRelationshipType(OpportunityRelationshipTypes.InRole, new object[] { sQsfType.ToString(), null }, LongTermRelationshipTypes.Undefined) != null;
             res["line"] = "questsimspawn force (switch " + (on ? "on" : "off") + ") " + sQsfCase + ": " + guid + " " + (there ? "is there" : waits ? "waits" : "is gone") + ", role " + sQsfType + "; EA dropped " + sQsfDropped + ", bodies of the made Sim " + bodies + ", EA finds a Sim in the role " + (found ? "yes" : "no")
-                + ", would " + k[0] + ", held " + k[1] + ", errors " + k[2] + ", placed " + k[3] + ", role starts " + k[4] + ", role task asked " + k[5] + ", other target " + k[6] + ", added " + k[7] + ", given up " + k[8] + "; verdict: " + v;
+                + ", would " + k[0] + ", held " + k[1] + ", errors " + k[2] + ", placed " + k[3] + ", role starts " + k[4] + ", role task asked " + k[5] + ", other target " + k[6] + ", added " + k[7] + ", given up " + k[8] + ", tries " + (c[kQsf + 11] - b[kQsf + 11]) + ", no body made " + (c[kQsf + 12] - b[kQsf + 12]) + "; verdict: " + v;
             return res;
         }
 

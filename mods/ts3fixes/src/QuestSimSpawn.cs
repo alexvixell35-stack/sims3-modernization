@@ -27,7 +27,7 @@ namespace Ts3Fixes
     // Nothing of ours is saved. "Still waiting" is read from EA's data: chained step = the finished step is still the last one given in its
     // category, is recorded as completed, and its next step was neither given nor done. Import = the history holds it, the manager does not.
     // 119456 would, 119457 held, 119458 errors, 119459 Sims placed, 119460 role starts asked for, 119461 role task asked for,
-    // 119462 other target picked, 119463 held step added, 119464 given up, 119465 "last given" kept at a load, 119466 would. 119467-119480 spare.
+    // 119462 other target picked, 119463 held step added, 119464 given up, 119465 "last given" kept at a load, 119466 would, 119467 tries for a held step, 119468 EA made no body. 119469-119480 spare.
     // EA fault at a load: OpportunityManager.Fixup moves the manager's OLD record (completed, last given) into the Sim's history when the manager
     // still has one. Every new manager is made with an empty one, so the first load, or an arrival, after it was made overwrites all "last given"
     // entries with nothing. Here such an empty record is dropped first, as EA does after moving it. A record with something in it is EA's to move.
@@ -158,6 +158,7 @@ namespace Ts3Fixes
         {
             if (!QswStillWaiting(h)) return false;
             Opportunity next = OpportunityManager.GetStaticOpportunity(h.Next);
+            PatchCounters()[kQsw + 11]++;
             QswBring(h.Mgr.Actor, next);
             if (h.Import != null && VacIsHeld(h.Mgr, h.Next)) return true;  // #1168's wait has it, and that one has its own end
             bool last = h.Import != null && !QswImportWaits(h.Import, next);  // nobody to wait for any more: EA's import decides, once (its message is not repeated)
@@ -532,7 +533,7 @@ namespace Ts3Fixes
             }
             if (d.LotHome != null) d.SendSimHome();
             else d.Instantiate(LotManager.SelectRandomLotForNPCMoveIn(null));
-            if (d.CreatedSim == null) return false;
+            if (d.CreatedSim == null) { PatchCounters()[kQsw + 12]++; DiagLine("questsimspawn: EA made no body for a Sim who is waited for, tried again later"); return false; }
             PatchCounters()[kQsw + 3]++;
             return true;
         }
@@ -577,7 +578,7 @@ namespace Ts3Fixes
             if (what == "result")
             {
                 string s = "questsimspawn result (switch " + (ShortcutOn("questsimspawn") ? "on" : "off") + "): would " + kQsw + "=" + c[kQsw] + ", fixed " + (kQsw + 1) + "=" + c[kQsw + 1] + ", errors " + (kQsw + 2) + "=" + c[kQsw + 2]
-                    + ", placed " + c[kQsw + 3] + ", role starts " + c[kQsw + 4] + ", role task asked " + c[kQsw + 5] + ", other target " + c[kQsw + 6] + ", added " + c[kQsw + 7] + ", given up " + c[kQsw + 8] + ", waiting " + sQswHeld.Count + ", last given kept " + c[kQsw + 9] + ", would be cleared " + c[kQsw + 10];
+                    + ", placed " + c[kQsw + 3] + ", role starts " + c[kQsw + 4] + ", role task asked " + c[kQsw + 5] + ", other target " + c[kQsw + 6] + ", added " + c[kQsw + 7] + ", given up " + c[kQsw + 8] + ", waiting " + sQswHeld.Count + ", last given kept " + c[kQsw + 9] + ", would be cleared " + c[kQsw + 10] + ", tries " + c[kQsw + 11] + ", no body made " + c[kQsw + 12];
                 DiagLine(s);
                 return s + "; the last look said: " + sQswSaid;
             }

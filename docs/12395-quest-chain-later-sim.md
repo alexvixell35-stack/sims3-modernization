@@ -47,7 +47,7 @@ What is read:
 
 A step that names one living Sim who is not in the world is covered on arrival only, not after a finished step. A town without such a shop never gets the merchant: the quest ends after the 24 hours, with the message.
 
-Counters 119456-119466: would, held, errors, Sims placed, role starts, role task asked, other target picked, held step added, given up, last given kept at a load, would be cleared (switch off).
+Counters 119456-119468: would, held, errors, Sims placed, role starts, role task asked, other target picked, held step added, given up, last given kept at a load, would be cleared (switch off). 119467 tries for a held step, 119468 tries at which EA made no body for the Sim.
 
 `questchainkeep` has no such gap: it keeps nothing over time, the step is added in the same call or not at all.
 
