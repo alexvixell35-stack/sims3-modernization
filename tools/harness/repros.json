@@ -271091,7 +271091,7 @@
     "bug": "RouteAndCleanBoard and RouteToThrow wait three times three minutes also for a cancelled Sim, and after that the game ends for everybody (docs/12276)",
     "fix": "ts3fixes HomeGames.cs: dartswalk (default on, EA bug fix), docs/12276",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a player is called away on his walk to the dartboard: he stands there for nine Sim minutes, then the game of all four is over. An NPC walks to a board placed some steps before him and is cancelled on the way. Built 2026-12-23 from code, changed after a run without a full verdict, not run since.",
+    "note": "Case trace: a player is called away on his walk to the dartboard: he stands there for nine Sim minutes, then the game of all four is over. SIMULATED: EA's RouteToThrow is called for a cancelled NPC from a task of ours (nobody walks, EA's tries and pauses are left), then DoFinishGame(false) as EA's Run does, with the order to throw counted as running. Rebuilt 2026-12-24, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 115919 up). on: 'verdict: FIXED' (fixed 115920 up). errors 115921 = 0.",
     "switches": [
       "dartswalk"
@@ -271129,7 +271129,7 @@
           "op": "trigger"
         },
         "waitS": 45,
-        "note": "off arm: one of two players is cancelled on his walk to the board"
+        "note": "off arm: EA's walk and the end of the game are called for a cancelled player"
       },
       {
         "cmd": "dartswalk_force",
@@ -271181,7 +271181,7 @@
           "op": "trigger"
         },
         "waitS": 45,
-        "note": "on arm: one of two players is cancelled on his walk to the board"
+        "note": "on arm: EA's walk and the end of the game are called for a cancelled player"
       },
       {
         "cmd": "dartswalk_force",
@@ -271237,20 +271237,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"dartswalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"dartswalk force (switch off): cancelled before the walk (simulated): held up for more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"dartswalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3), the other one's game goes on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"dartswalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"dartswalk force (switch on): cancelled before the walk (simulated): held up for more than six minutes False (0.3), the other one's game goes on True, his order to throw is queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dartswalk force (switch off): cancelled before the walk (simulated): held up for more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"dartswalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3), the other one's game goes on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"dartswalk force (switch on): cancelled before the walk (simulated): held up for more than six minutes False (0.3), the other one's game goes on True, his order to throw is queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"dartswalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"dartswalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3), the other one's game goes on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"dartswalk force (switch off): cancelled before the walk (simulated): held up for more than six minutes True (9.2), the other one's game goes on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dartswalk force (switch on): cancelled before the walk (simulated): held up for more than six minutes False (0.3), the other one's game goes on True, his order to throw is queued True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"dartswalk\":false": {
@@ -271499,7 +271499,7 @@
     "bug": "HorseshoeCourt.TakeTurn.RouteToStart waits three times three minutes also for a cancelled Sim (docs/12276)",
     "fix": "ts3fixes HomeGames.cs: horseshoewalk (default on, EA bug fix), docs/12276",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a player is called away on his walk to the horseshoe court: he stands there for nine Sim minutes and the others wait. An NPC gets the order at a court placed near him and is cancelled on the way. Built 2026-12-23 from code, changed after a run without a full verdict, not run since.",
+    "note": "Case trace: a player is called away on his walk to the horseshoe court: he stands there for nine Sim minutes and the others wait. SIMULATED: EA's RouteToStart is called for a cancelled NPC from a task of ours (no order, nobody walks, EA's tries and pauses are left). Rebuilt 2026-12-24, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 115925 up). on: 'verdict: FIXED' (fixed 115926 up). errors 115927 = 0.",
     "switches": [
       "horseshoewalk"
@@ -271537,7 +271537,7 @@
           "op": "trigger"
         },
         "waitS": 60,
-        "note": "off arm: a player is cancelled on his walk to the throwing place"
+        "note": "off arm: EA's walk to the throwing place is called for a cancelled player"
       },
       {
         "cmd": "horseshoewalk_force",
@@ -271589,7 +271589,7 @@
           "op": "trigger"
         },
         "waitS": 60,
-        "note": "on arm: a player is cancelled on his walk to the throwing place"
+        "note": "on arm: EA's walk to the throwing place is called for a cancelled player"
       },
       {
         "cmd": "horseshoewalk_force",
@@ -271645,20 +271645,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"horseshoewalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"horseshoewalk force (switch off): cancelled before the walk (simulated): held up for more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"horseshoewalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"horseshoewalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"horseshoewalk force (switch on): cancelled before the walk (simulated): held up for more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"horseshoewalk force (switch off): cancelled before the walk (simulated): held up for more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"horseshoewalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"horseshoewalk force (switch on): cancelled before the walk (simulated): held up for more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"horseshoewalk force (switch off): cancelled on the walk: gone after more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"horseshoewalk force (switch on): cancelled on the walk: gone after more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"horseshoewalk force (switch off): cancelled before the walk (simulated): held up for more than six minutes True (9.2); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"horseshoewalk force (switch on): cancelled before the walk (simulated): held up for more than six minutes False (0.3); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"horseshoewalk\":false": {

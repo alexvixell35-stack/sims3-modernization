@@ -44,8 +44,12 @@ namespace Ts3Agent
         static readonly List<GameObject> sFhgmMade = new List<GameObject>();
         static readonly List<KeyValuePair<FieldInfo, object>> sFhgmOld = new List<KeyValuePair<FieldInfo, object>>();
         static int sFhgmWatch;           // number of the running watch; another number ends it
-        static float sFhgmMinutes = -1f;  // Sim minutes from the cancel to the end of the order
-        static bool sFhgmCancelled, sFhgmGoesOn;  // sFhgmGoesOn: the other one's game, seen in the moment the first one is gone
+        static float sFhgmMinutes = -1f;  // Sim minutes the walk took, below 0: not back yet
+        static bool sFhgmGoesOn, sFhgmNext;  // the other one's game, and his order, right after EA's call
+        static string sFhgmFault;
+        static readonly string[] kFhgmQueue = { "mInteractionList", "mRunningInteractions", "mCurrentTransitionInteraction", "mBabyOrToddlerTransitionTargetInteraction", "mIsHeadInteractionLocked", "mIsHeadInteractionActive" };
+        delegate bool FhgmWalkFn(Sim s);
+        delegate void FhgmAfterFn();
         delegate void FhgmPressFn(StateMachineClient smc, IEvent evt);
 
         // Idle adult human NPCs on a lot; their actions are cancelled.
@@ -152,27 +156,23 @@ namespace Ts3Agent
                 case 1: FhgmAccuse(one, two, sFhgmSims[2]); break;
                 case 2:
                 {
-                    FrspStand(two, one.Position);  // the next thrower waits beside him, as in a real game
                     Dartboard d = FhgmBoard();
-                    d.SetPosition(one.Position + one.ForwardVector * 8f);  // a wall object: put there by hand, some steps to walk
+                    d.SetPosition(one.Position + one.ForwardVector * 8f);  // a wall object: put there by hand
                     d.AddToWorld();
                     FhgmTeam(d, one);
                     FhgmTeam(d, two);
                     d.CurrentTeam = d.Teams[0];
                     d.CurrentPlayer = one;
-                    if (!one.InteractionQueue.Add(FhgmOrder(Dartboard.TakeTurnThrowingDarts.Singleton, d, one))) throw new McpException("setup: the order to throw was not taken");
-                    FhgmCancelOnWalk(one, "TakeTurnThrowingDarts", d);
+                    FhgmCalledOff(one, d.RouteToThrow, delegate { FhgmEnd(d, one, two); });
                     break;
                 }
                 case 3: FhgmTie(one); break;
                 case 4:
                 {
                     GameObject court = FhgmReal(typeof(HorseshoeCourt), "horseshoe", one.Position);
-                    FrspStand(one, court.Position + court.ForwardVector * 9f);  // some steps to walk
-                    Type join = typeof(HorseshoeCourt).GetNestedType("Join", kFhgmAll);
-                    InteractionInstance throws = FhgmOrder((InteractionDefinition)join.GetField("Singleton", kFhgmAll).GetValue(null), court, one);
-                    if (!one.InteractionQueue.Add(throws)) throw new McpException("setup: the order for the horseshoe court was not taken" + FrspWhy(throws, one));
-                    FhgmCancelOnWalk(one, "TakeTurn", court);
+                    Type turn = typeof(HorseshoeCourt).GetNestedType("TakeTurn", kFhgmAll);
+                    InteractionInstance throws = FhgmOrder((InteractionDefinition)turn.GetField("Singleton", kFhgmAll).GetValue(null), court, one);
+                    FhgmCalledOff(one, (FhgmWalkFn)Delegate.CreateDelegate(typeof(FhgmWalkFn), throws, turn.GetMethod("RouteToStart", kFhgmAll)), null);  // bind-ok: EA's concrete method
                     break;
                 }
             }
@@ -232,60 +232,98 @@ namespace Ts3Agent
             sFhgmLine = "a tie at darts, credited games: first player " + first + ", second player " + second;
         }
 
-        // Cancels the order as soon as the Sim is on his way, and takes the time until it has ended.
-        static void FhgmCancelOnWalk(Sim s, string turn, GameObject target)
+        // EA's own walk, called for a Sim who is cancelled. The call comes from a task of ours: there EA's DoRoute gives up at once, so
+        // nobody walks, and only the tries and the pauses are left. after: what EA does when the walk has failed.
+        static void FhgmCalledOff(Sim s, FhgmWalkFn walk, FhgmAfterFn after)
         {
             int me = ++sFhgmWatch;
-            sFhgmMinutes = -1f; sFhgmCancelled = sFhgmGoesOn = false;
+            sFhgmMinutes = -1f; sFhgmGoesOn = false; sFhgmFault = null;
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 try
                 {
-                    InteractionInstance walk = null;
+                    s.AddExitReason(ExitReason.UserCanceled);
                     DateAndTime since = SimClock.CurrentTime();
-                    while (me == sFhgmWatch && !s.HasBeenDestroyed)
-                    {
-                        InteractionInstance now = s.CurrentInteraction;
-                        if (walk == null)
-                        {
-                            if (now != null && now.Target == target && now.GetType().Name == turn && s.IsRouting)
-                            {
-                                walk = now;
-                                since = SimClock.CurrentTime();
-                                sFhgmCancelled = true;
-                                s.AddExitReason(ExitReason.UserCanceled);
-                            }
-                        }
-                        else if (now != walk)
-                        {
-                            // read here and not in op read: 45 s later the other one may have thrown his turns or not found his way, and that ends the game too
-                            Dartboard d = target as Dartboard;
-                            Sim two = sFhgmSims[1];
-                            sFhgmGoesOn = d != null && two != null && d.GetTeam(two) != null && d.GetTeam(s) == null && d.CurrentPlayer == two;
-                            sFhgmMinutes = SimClock.ElapsedTime(TimeUnit.Minutes, since);
-                            return;
-                        }
-                        Simulator.Sleep(0);
-                    }
+                    bool there = walk(s);
+                    float took = SimClock.ElapsedTime(TimeUnit.Minutes, since);
+                    if (me != sFhgmWatch) return;
+                    if (there) throw new McpException("the cancelled Sim got there");
+                    if (after != null) after();
+                    sFhgmMinutes = took;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { sFhgmMinutes = -2f; }
+                catch (Exception e) { if (me == sFhgmWatch) sFhgmFault = e is McpException ? e.Message : e.GetType().Name; }
+                finally { if (!s.HasBeenDestroyed) s.RemoveExitReason(ExitReason.UserCanceled); }
             }));
+            // what he does by himself in the meantime would wipe the cancel out
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                while (me == sFhgmWatch && sFhgmMinutes < 0f && sFhgmFault == null && !s.HasBeenDestroyed)
+                {
+                    if (!s.HasExitReason(ExitReason.UserCanceled)) s.AddExitReason(ExitReason.UserCanceled);
+                    Simulator.Sleep(0);
+                }
+            }));
+        }
+
+        // EA's call after a failed walk, while the order to throw counts as the one he is doing. The queues and exit reasons of both are laid
+        // aside for the call (no pause in it) and put back, so the next thrower's order is not carried out either.
+        static void FhgmEnd(Dartboard d, Sim one, Sim two)
+        {
+            Sim[] both = { one, two };
+            FieldInfo why = typeof(Sim).GetField("mExitReason", kFhgmAll);
+            FieldInfo[] f = new FieldInfo[kFhgmQueue.Length];
+            for (int i = 0; i < f.Length; i++)
+            {
+                f[i] = typeof(InteractionQueue).GetField(kFhgmQueue[i], kFhgmAll);
+                if (f[i] == null) throw new McpException("setup: InteractionQueue." + kFhgmQueue[i] + " not found");
+            }
+            if (why == null) throw new McpException("setup: Sim.mExitReason not found");
+            object[,] had = new object[2, f.Length];
+            object[] reason = new object[2];
+            for (int k = 0; k < 2; k++)
+            {
+                reason[k] = why.GetValue(both[k]);
+                for (int i = 0; i < f.Length; i++) had[k, i] = f[i].GetValue(both[k].InteractionQueue);
+            }
+            try
+            {
+                InteractionInstance turn = FhgmOrder(Dartboard.TakeTurnThrowingDarts.Singleton, d, one);
+                for (int k = 0; k < 2; k++)
+                {
+                    InteractionQueue q = both[k].InteractionQueue;
+                    List<InteractionInstance> list = new List<InteractionInstance>();
+                    if (k == 0) list.Add(turn);
+                    f[0].SetValue(q, list); f[1].SetValue(q, new Stack<InteractionInstance>()); f[2].SetValue(q, null); f[3].SetValue(q, null);
+                    f[4].SetValue(q, k == 0); f[5].SetValue(q, k == 0);
+                }
+                if (one.CurrentInteraction != turn) throw new McpException("setup: the order to throw does not count as the one he is doing");
+                d.DoFinishGame(false);
+                sFhgmGoesOn = d.GetTeam(two) != null && d.GetTeam(one) == null && d.CurrentPlayer == two;
+                sFhgmNext = ((List<InteractionInstance>)f[0].GetValue(two.InteractionQueue)).Count > 0;
+            }
+            finally
+            {
+                for (int k = 0; k < 2; k++)
+                {
+                    for (int i = 0; i < f.Length; i++) f[i].SetValue(both[k].InteractionQueue, had[k, i]);
+                    why.SetValue(both[k], reason[k]);
+                    both[k].InteractionQueue.FireQueueChanged();
+                }
+            }
         }
 
         static void FhgmWalked(int part)
         {
-            Sim one = sFhgmSims[0];
-            if (!sFhgmCancelled || sFhgmMinutes < 0f)
-                throw new McpException("setup: no result yet (no verdict): cancelled on the walk " + sFhgmCancelled + ", minutes " + sFhgmMinutes + ", he does " + (one.CurrentInteraction == null ? "nothing" : one.CurrentInteraction.GetType().Name));
+            if (sFhgmFault != null) throw new McpException("setup (no verdict): " + sFhgmFault);
+            if (sFhgmMinutes < 0f) throw new McpException("setup: EA's walk has not come back yet (no verdict)");
             bool late = sFhgmMinutes >= 6f;  // EA waits three times three minutes
             sFhgmBad = late;
-            sFhgmLine = "cancelled on the walk: gone after more than six minutes " + late + " (" + sFhgmMinutes.ToString("0.0") + ")";
+            sFhgmLine = "cancelled before the walk (simulated): held up for more than six minutes " + late + " (" + sFhgmMinutes.ToString("0.0") + ")";
             if (part != 2) return;
             bool on = sFhgmGoesOn;
             sFhgmBad = late && !on;
-            if (late == on) sFhgmLine += ", only one of the two";
-            sFhgmLine += ", the other one's game goes on " + on;
+            sFhgmLine += ", the other one's game goes on " + on + (on ? ", his order to throw is queued " + sFhgmNext : "");
             if (late == on) throw new McpException("only one of the two: " + sFhgmLine);
         }
 

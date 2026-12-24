@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro horseshoewalk-force (2026-12-23): horseshoewalk off then on (runtime switch, default on): a player is cancelled on his walk to the throwing place; off = BROKEN (would 115925), on = FIXED (fixed 115926). Built from code, not yet run in game.",
+  "note": "Forced repro horseshoewalk-force (2026-12-23): horseshoewalk off then on (runtime switch, default on): EA's walk to the throwing place is called for a cancelled player (simulated); off = BROKEN (would 115925), on = FIXED (fixed 115926). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-horseshoewalk",
-      "note": "[est 8 min] horseshoewalk off then on (runtime switch, default on): a player is cancelled on his walk to the throwing place; off = BROKEN (would 115925), on = FIXED (fixed 115926).",
+      "note": "[est 8 min] horseshoewalk off then on (runtime switch, default on): EA's walk to the throwing place is called for a cancelled player (simulated); off = BROKEN (would 115925), on = FIXED (fixed 115926).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -89,11 +89,15 @@ Seen on the way, not built:
 
 - `consoletogether-force`: an NPC plays at a TV with a console placed near him; the second press is EA's own step, called for another NPC.
 - `dartsaccuse-force`: two teams end a game at a rigged board out of the world. Control: with the rigger in the game they still feel cheated.
-- `dartswalk-force`, `horseshoewalk-force`: the NPC is cancelled in the moment he starts to walk; the time to the end of his order is
-  taken. The line between the arms is six Sim minutes (a number of the test only; EA waits nine).
+- `dartswalk-force`, `horseshoewalk-force` (simulated): EA's `RouteToThrow` / `RouteToStart` is called for an NPC who is cancelled, from a task
+  of ours. There EA's `DoRoute` gives up at once, so nobody walks and only the tries and pauses are left. The time until the call comes back is
+  taken; the line between the arms is six Sim minutes (a number of the test only; EA waits nine). For darts `DoFinishGame(false)` follows, as in
+  EA's `Run`, with the order to throw counted as running: is the other player still in the game, and is it his turn?
 - `dartstie-force`: a household Sim and an NPC end a game with equal points; the events are counted.
 - The blocked half of `dartswalk` has no forced repro.
 - Run of 2026-12-23: `dartsaccuse`, `dartstie` proven. `dartswalk` off BROKEN, on: the cancelled Sim was gone after 0.3 minutes, but the other one's game was read 45 s
-  later and had ended by then. It is now read in the moment the first one is gone, and the second Sim stands beside him. `horseshoewalk` had no room for the court,
-  `consoletogether` no order: the console now stands one metre beside the TV (EA wants it within 2 m, in the same room). Not run since.
+  later and had ended by then. That was the test: the second Sim got his turn, and once he is alone a failed walk of his own ends the game
+  rightly (likely, not logged). Reading the code gave no fault in the switch. Run r40-big01: neither order was taken (horseshoes: EA refuses
+  in deep snow). Since 2026-12-24 both repros need no order; not run since.
+- `consoletogether` had no order: the console now stands one metre beside the TV (EA wants it within 2 m, in the same room). Not run since.
 - Room for big objects and test Sims: agent file `FreeSpot.cs` (up to 40 places per lot, our number); moved Sims go back with op undo.

@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro dartswalk-force (2026-12-23): dartswalk off then on (runtime switch, default on): one of two players is cancelled on his walk to the board; off = BROKEN (would 115919), on = FIXED (fixed 115920). Built from code, not yet run in game.",
+  "note": "Forced repro dartswalk-force (2026-12-23): dartswalk off then on (runtime switch, default on): EA's walk and the end of the game are called for a cancelled player (simulated); off = BROKEN (would 115919), on = FIXED (fixed 115920). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-dartswalk",
-      "note": "[est 8 min] dartswalk off then on (runtime switch, default on): one of two players is cancelled on his walk to the board; off = BROKEN (would 115919), on = FIXED (fixed 115920).",
+      "note": "[est 8 min] dartswalk off then on (runtime switch, default on): EA's walk and the end of the game are called for a cancelled player (simulated); off = BROKEN (would 115919), on = FIXED (fixed 115920).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

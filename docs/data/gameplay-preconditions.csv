@@ -345,6 +345,6 @@ save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 consoletogether_force,ForceHomeGamesHandlers,Live,none: an NPC plays on a console placed near him and a second one presses the remote (docs/12276 repro),stress,,handler,none
 dartsaccuse_force,ForceHomeGamesHandlers,Live,none: three NPCs end games at a dartboard out of the world (docs/12276 repro),stress,,handler,none
-dartswalk_force,ForceHomeGamesHandlers,Live,none: an NPC is cancelled on his walk to a dartboard placed near him (docs/12276 repro),stress,,handler,none
+dartswalk_force,ForceHomeGamesHandlers,Live,none: EA's walk to a dartboard is called for a cancelled NPC (docs/12276 repro),stress,,handler,none
 dartstie_force,ForceHomeGamesHandlers,Live,none: a household Sim and an NPC end a game at a dartboard out of the world (docs/12276 repro),stress,,handler,none
-horseshoewalk_force,ForceHomeGamesHandlers,Live,none: an NPC is cancelled on his walk to a horseshoe court placed near him (docs/12276 repro),stress,,handler,none
+horseshoewalk_force,ForceHomeGamesHandlers,Live,none: EA's walk to a horseshoe court is called for a cancelled NPC (docs/12276 repro),stress,,handler,none
