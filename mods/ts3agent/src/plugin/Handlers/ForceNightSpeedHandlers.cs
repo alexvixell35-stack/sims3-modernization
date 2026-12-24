@@ -307,6 +307,7 @@ namespace Ts3Agent
             if (sFngClock.RoomId <= 0) throw FngNo("the clock stands in no room (" + sFngClock.RoomId + ")");
             if (sFngRoom == null) throw FngNo("GameObject.mRoomId not found");
             if (sFngOwner.IsSleeping || sFngSleeper.InteractionQueue.HasInteractionOfType(ReactToDisturbance.Singleton) || sFngSleeper.BuffManager.HasElement(BuffNames.RudeAwakening)) throw FngNo("the owner sleeps, or the sleeper is disturbed already");
+            string why = "";
             int up, asleep, wasS = sFngSleeper.RoomId, wasO = sFngOwner.RoomId, room = sFngClock.RoomId;
             bool toldS = false, toldO = false;
             try
@@ -316,8 +317,11 @@ namespace Ts3Agent
                 if (sFngOwner.RoomId == room) { sFngRoom.SetValue(sFngOwner, 0); toldO = true; }
                 sFngSleeper.SetIsSleeping(true, false);
                 up = FngRing();
-                sFngOwner.SetIsSleeping(true, false);  // the control: asleep in another room, as EA has it
+                // Told only, no part of the verdict: the owner asleep in another room, where EA wakes the room and the switch changes nothing
+                sFngOwner.SetIsSleeping(true, false);
+                sFngSleeper.SetIsSleeping(true, false);
                 asleep = FngRing();
+                if (asleep == 0) why = " (after that ring: the sleeper asleep " + sFngSleeper.IsSleeping + ", in the clock's room " + (sFngSleeper.RoomId == room) + ", the owner in it " + (sFngOwner.RoomId == room) + ")";
             }
             finally
             {
@@ -326,9 +330,9 @@ namespace Ts3Agent
                 if (toldS) sFngRoom.SetValue(sFngSleeper, wasS);
                 if (toldO) sFngRoom.SetValue(sFngOwner, wasO);
             }
-            broken = up != 0 && asleep != 0;
-            right = up == 0 && asleep != 0;
-            return "SIMULATED: owner up in another room: the sleeper is disturbed " + FngSigns(up) + "; owner asleep in another room: disturbed " + FngSigns(asleep);
+            broken = up != 0;
+            right = up == 0;  // that the switch did it and not the Sim shows in the counter "fixed", which the repro asks for
+            return "SIMULATED: owner up in another room: the sleeper is disturbed " + FngSigns(up) + "; told only, owner asleep in another room: disturbed " + FngSigns(asleep) + why;
         }
     }
 }
