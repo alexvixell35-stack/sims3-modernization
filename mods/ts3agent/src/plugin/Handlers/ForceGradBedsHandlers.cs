@@ -224,6 +224,19 @@ namespace Ts3Agent
 
         // ---- murphyhalffree -------------------------------------------------------------------------------------------------------
 
+        // EnterRelaxing on its way: as the step before the order, as the running order or at the head of his list.
+        static InteractionInstance FgrbEnter(Sim s, Bed bed, ref string now)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            foreach (InteractionInstance t in new InteractionInstance[] { q.TransitionInteraction, q.RunningInteraction, q.GetHeadInteraction() })
+            {
+                if (t == null) { now += "-/"; continue; }
+                now += t.GetType().Name + "/";
+                if (t.GetType().Name == "EnterRelaxing" && t.Target == bed) return t;
+            }
+            return null;
+        }
+
         static void FgrbLieDown()
         {
             MurphyBed bed = FgrbMadeOne<MurphyBed>();
@@ -249,10 +262,11 @@ namespace Ts3Agent
             {
                 for (int k = 0; k < kFgrbTicks && sFgrbOrder == i && !bed.HasBeenDestroyed && !s.HasBeenDestroyed; k++)
                 {
-                    InteractionInstance t = s.InteractionQueue.TransitionInteraction;
-                    string now = (t == null ? "no transition" : t.GetType().Name) + (s.IsRouting ? " walking" : "") + (bed.GetPartContaining(s) != null ? " in the bed" : "");
+                    string now = "";
+                    InteractionInstance t = FgrbEnter(s, bed, ref now);
+                    now += (s.IsRouting ? " walking" : "") + (bed.GetPartContaining(s) != null ? " in the bed" : "");
                     if (!sFgrbSeen.EndsWith(now) && sFgrbSeen.Length < 400) sFgrbSeen += ", " + now;
-                    if (t != null && t.GetType().Name == "EnterRelaxing" && t.Target == bed && s.IsRouting && bed.GetPartContaining(s) == null) { bed.IsOpen = false; sFgrbDone = true; return; }
+                    if (t != null && s.IsRouting && bed.GetPartContaining(s) == null) { bed.IsOpen = false; sFgrbDone = true; return; }
                     Simulator.Sleep(0u);
                 }
             }));
