@@ -347,5 +347,4 @@ hungerstrikeleft_force,ForceNeverEndsHandlers,Live,"none (forced repro, test set
 protestfrozen_force,ForceNeverEndsHandlers,Live,"none (forced repro, test set-up): three residents, a protest on one's lot; undo ends it",stress,,handler,live
 cleansheetsstay_force,ForceNeverEndsHandlers,Live,"none (forced repro, test set-up): a resident sleeps for a moment at home; undo wakes him",stress,,handler,live
 doingmoodlets_force,ForceNeverEndsHandlers,Live,"none (forced repro, test set-up): six moodlets and two resets for a resident; undo removes them",stress,,handler,live
-fireenginewish_force,ForceNeverEndsHandlers,Live,"none (forced repro, test set-up): a resident improves a parked fire engine twice; undo puts its level back",stress,,handler,live
 neverends_saved,ForceNeverEndsHandlers,Live,"none (save-and-load repro, test set-up): two leftover moodlets and a running hunger strike; the scratch save is deleted",stress,,handler,live

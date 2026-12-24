@@ -45,6 +45,7 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call. All
 - **Cause:** two clocks run. If the walk-in animation takes longer than the 2 minutes of grace, the stage clock ends the order first. EA then fills up the missing work, but sends its event only when the other clock ended it.
 - **Fix:** level raised, ended by the stage clock and not by the other one: EA's event is sent, once.
 - How often the animation takes that long is not measured.
+- Read in EA's code, not forced in game: `ImproveHoresPower.Run` raises the level only after a walk, an animation and a loop, so the end by the stage clock cannot be called in one step, and EA's tuning turns every resident but a firefighter away. `NeverEndsCheck` only shows that the hook is in.
 
 ## Hooks
 
@@ -57,7 +58,7 @@ A guess from the code. The agent's Sim details now print `fun_decays`; `false` o
 
 ## Repros
 
-- Queue `neverends-1223`: `cleansheetsstay-force`, `doingmoodlets-force`, `hungerstrikeleft-force`, `protestfrozen-force`, `fireenginewish-force`, each off (BROKEN) then on (FIXED) with controls.
+- Queue `neverends-1223`: `cleansheetsstay-force`, `doingmoodlets-force`, `hungerstrikeleft-force`, `protestfrozen-force`, each off (BROKEN) then on (FIXED) with controls.
   `hungerstrikeleft-force` has two halves, both must show the bug and the fix: one leaves early, one arrives after EA's own end by the police.
   Control: who joined by the same step while the strike ran keeps the moodlet until its end.
 - Queue `neverends-saveload-1223`: one real save and load, two leftovers healed, a running strike untouched.

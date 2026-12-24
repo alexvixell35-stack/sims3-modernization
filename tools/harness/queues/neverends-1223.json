@@ -1,5 +1,5 @@
 {
-  "note": "The five forced repros of docs/12338 in one game session (2026-12-23), each off then on (runtime switches, all on by default). The protests need University Life, the fire engine Ambitions. Built 2026-12-23 from code, not yet run in game.",
+  "note": "The four forced repros of docs/12338 in one game session (2026-12-23), each off then on (runtime switches, all on by default). The protests need University Life. Built 2026-12-23 from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -258,74 +258,6 @@
             "ts3fixes: protestfrozen result (switch on): would 117544=1, fixed 117545=0",
             "ts3fixes: protestfrozen result (switch off): would 117544=1, fixed 117545=1",
             "protestfrozen result (switch on): would 117544=1, fixed 117545=1"
-          ]
-        },
-        "^FAIL\\b": {
-          "match": [
-            "FAIL uaf check: ring (err 8)"
-          ],
-          "noMatch": [
-            "FAILED to open x",
-            "SKIP uaf check: x"
-          ]
-        }
-      },
-      "reuseSession": {
-        "maxJobs": 5,
-        "onFail": "restart"
-      }
-    },
-    {
-      "id": "force-fireenginewish",
-      "note": "[est 9 min] fireenginewish off then on (runtime switch, default on): an improvement ended by the level's own clock (control), then one ended by the stage clock; off = BROKEN (would 117553), on = FIXED (117554). Built 2026-12-23 from code, not yet run in game.",
-      "asi": "tested",
-      "noiseCheck": false,
-      "gameArgs": [
-        "-disablestoryprogression"
-      ],
-      "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
-      "run": {
-        "repro": "fireenginewish-force"
-      },
-      "timeoutMin": 35,
-      "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kFireEngineWish(, |$)": 1,
-        "^ts3fixes: fireenginewish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
-        "^ts3fixes: fireenginewish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
-      },
-      "logForbid": {
-        "^FAIL\\b": 0
-      },
-      "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kFireEngineWish(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kFireEngineWish, kZzz",
-            "ts3fixes: settings on: kFireEngineWish"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kFireEngineWishX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
-        "^ts3fixes: fireenginewish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
-          "match": [
-            "ts3fixes: fireenginewish result (switch off): would 117553=1, fixed 117554=0"
-          ],
-          "noMatch": [
-            "ts3fixes: fireenginewish result (switch off): would 117553=0, fixed 117554=0",
-            "ts3fixes: fireenginewish result (switch on): would 117553=1, fixed 117554=1",
-            "fireenginewish result (switch off): would 117553=1, fixed 117554=0"
-          ]
-        },
-        "^ts3fixes: fireenginewish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
-          "match": [
-            "ts3fixes: fireenginewish result (switch on): would 117553=1, fixed 117554=1"
-          ],
-          "noMatch": [
-            "ts3fixes: fireenginewish result (switch on): would 117553=1, fixed 117554=0",
-            "ts3fixes: fireenginewish result (switch off): would 117553=1, fixed 117554=1",
-            "fireenginewish result (switch on): would 117553=1, fixed 117554=1"
           ]
         },
         "^FAIL\\b": {

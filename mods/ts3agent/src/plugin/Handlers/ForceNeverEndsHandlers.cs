@@ -44,7 +44,6 @@ namespace Ts3Agent
             Dispatcher.Register("protestfrozen_force", NvrfFrozen);
             Dispatcher.Register("cleansheetsstay_force", NvrfSheets);
             Dispatcher.Register("doingmoodlets_force", NvrfDoing);
-            Dispatcher.Register("fireenginewish_force", NvrfEngine);
             Dispatcher.Register("neverends_saved", NvrfSaved);
         }
 
@@ -83,12 +82,6 @@ namespace Ts3Agent
         {
             RequireLive();
             return NvrfOp(a, "doingmoodlets");
-        }
-
-        static object NvrfEngine(Args a)
-        {
-            RequireLive();
-            return NvrfOp(a, "fireenginewish");
         }
 
         static object NvrfOp(Args a, string sw)
@@ -133,8 +126,7 @@ namespace Ts3Agent
                 case "hungerstrikeleft": return NvrfStrikeRun();
                 case "protestfrozen": return NvrfFrozenRun();
                 case "cleansheetsstay": return NvrfSheetsRun();
-                case "doingmoodlets": return NvrfDoingRun();
-                default: return NvrfEngineRun();
+                default: return NvrfDoingRun();
             }
         }
 
@@ -246,28 +238,6 @@ namespace Ts3Agent
                 if (s.GetRoomId(eRoomDefinition.LightBlocking) == 0) return;
             }
             throw new McpException("setup: no free place " + dist + " m from the " + by.GetType().Name);
-        }
-
-        static void NvrfDestroy(GameObject o) { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
-
-        // An order of EA's that tells how it ended: true = done, false = not done, null = still going.
-        sealed class NvrfEnd { public InteractionInstance Order; public bool? Done; }
-
-        static NvrfEnd NvrfTold(InteractionDefinition def, GameObject target, Sim s)
-        {
-            NvrfEnd e = new NvrfEnd();
-            e.Order = def.CreateInstanceWithCallbacks(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true, null, delegate { e.Done = true; }, delegate { e.Done = false; });
-            if (e.Order == null || !s.InteractionQueue.Add(e.Order)) throw new McpException("setup: the queue refused EA's order" + (e.Order == null ? "" : NvrfWhy(e.Order)));
-            return e;
-        }
-
-        // What EA's test says to an order the queue refused.
-        static string NvrfWhy(InteractionInstance i)
-        {
-            GreyedOutTooltipCallback tip = null;
-            InteractionInstanceParameters q = i.GetInteractionParameters();
-            InteractionTestResult why = i.InteractionDefinition.Test(ref q, ref tip);
-            return " (EA's test: " + why + (tip == null ? "" : ", " + tip()) + ")";
         }
 
         static string NvrfSay(bool? done) { return done == null ? "still going" : done.Value ? "done" : "not done"; }
@@ -484,66 +454,6 @@ namespace Ts3Agent
             NvrfTake();
             sNvrfBug = left == had; sNvrfGood = left == 0;
             sNvrfWhat = "after a reset " + left + " of " + had + " moodlets are left";
-        }
-
-        // ---- fireenginewish ------------------------------------------------------------------------------------------------
-
-        static IEnumerable<string> NvrfEngineRun()
-        {
-            FireEngine engine = null;
-            foreach (FireEngine f in Sims3.Gameplay.Queries.GetObjects<FireEngine>())
-                if (f != null && !f.HasBeenDestroyed && f.InWorld && f.Parent is ParkingSpace && !f.PendingUse && !f.InUse) { engine = f; break; }
-            if (engine == null)
-            {
-                ParkingSpace free = null;
-                foreach (ParkingSpace q in Sims3.Gameplay.Queries.GetObjects<ParkingSpace>())
-                    if (q != null && q.InWorld && !q.InUse && q.GetContainedVehicle() == null && q.LotCurrent != null && q.LotCurrent.IsCommunityLot && q.GetRoomId(eRoomDefinition.LightBlocking) == 0) { free = q; break; }
-                if (free == null) throw new McpException("setup: no parked fire engine and no free parking space on a community lot");
-                engine = GlobalFunctions.CreateObjectOutOfWorld("carFireEngine", ProductVersion.EP2, null, null) as FireEngine;
-                if (engine == null) throw new McpException("setup: EA made no fire engine (Ambitions not installed?)");
-                FireEngine made = engine;
-                sNvrfBack.Add(delegate { NvrfDestroy(made); });
-                if (!free.TryParkVehicle(engine)) throw new McpException("setup: the fire engine does not fit into the parking space");
-            }
-            FireEngine.ImprovementLevel level = engine.CurrentEngineLevel;
-            float time = engine.CurrentImprovementTime;
-            sNvrfBack.Add(delegate { if (!engine.HasBeenDestroyed) { engine.CurrentEngineLevel = level; engine.CurrentImprovementTime = time; } });
-            Sim s = NvrfPick(null);
-            int[] sent = new int[1];
-            EventListener ear = EventTracker.AddListener(EventTypeId.kFirefighterImproveFireEngine, delegate { sent[0]++; return ListenerAction.Keep; }, s);
-            sNvrfBack.Add(delegate { EventTracker.RemoveListener(ear); });
-            foreach (string w in NvrfRest("the Sim stops what he was doing", 5)) yield return w;
-            Vector3 at = engine.GetPositionOfSlot(Slot.RoutingSlot_4);  // where EA's order sends him: no walk
-            s.SetPosition(at);
-            InteractionDefinition improve = (InteractionDefinition)typeof(FireEngine).GetNestedType("ImproveHoresPower", kNvrfAll).GetField("Singleton", kNvrfAll).GetValue(null);
-            // the townie needs none of the skill that EA's tuning asks for; the shipped value comes back in the undo
-            InteractionInstance look = improve.CreateInstance(engine, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            InteractionTuning tuning = look == null || look.InteractionObjectPair == null ? null : look.InteractionObjectPair.Tuning;
-            if (tuning == null || tuning.Availability == null) throw new McpException("setup: EA's order has no tuning");
-            // -1: a Sim who never learned a skill has level -1 for EA, so 0 would still turn him away
-            int need = tuning.Availability.SkillThresholdValue;
-            sNvrfBack.Add(delegate { tuning.Availability.SkillThresholdValue = need; });
-            tuning.Availability.SkillThresholdValue = -1;
-            for (int round = 0; round < 2; round++)
-            {
-                bool late = round == 1;
-                engine.CurrentEngineLevel = FireEngine.ImprovementLevel.None;
-                engine.CurrentImprovementTime = 50f;  // of the 60 minutes the first level takes as shipped
-                sent[0] = 0;
-                NvrfMark();
-                NvrfEnd e = NvrfTold(improve, engine, s);
-                foreach (string w in NvrfUntil("the improvement begins", 60f, delegate { return e.Done != null || engine.CurrentImprovementTime > 50.5f; })) yield return w;
-                if (e.Done != null) throw new McpException("setup: the order ended before the improvement began");
-                // the lead-in that took longer than the 2 minutes of grace: the work is behind the stage clock
-                if (late) engine.CurrentImprovementTime -= 8f;
-                foreach (string w in NvrfUntil("the improvement ends", 90f, delegate { return e.Done != null; })) yield return w;
-                foreach (string w in NvrfRest("the improvement is over", 2)) yield return w;
-                if (engine.CurrentEngineLevel == FireEngine.ImprovementLevel.None) throw new McpException("setup: the engine got no better");
-                if (!late) NvrfControl("an improvement that ends by the level's own clock sends the event once", sent[0] == 1);
-            }
-            NvrfTake();
-            sNvrfBug = sent[0] == 0; sNvrfGood = sent[0] == 1;
-            sNvrfWhat = "engine one level better, ended by the stage clock: EA's event sent " + sent[0] + " times";
         }
 
         // ---- save and load: leftovers are healed, a running strike is not -------------------------------------------------------
