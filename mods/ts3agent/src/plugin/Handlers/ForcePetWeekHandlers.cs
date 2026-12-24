@@ -247,7 +247,7 @@ namespace Ts3Agent
                 Sim dog = FpwStillThere();
                 sFpwDone = false; sFpwWhat = "the action has not ended; verdict: NOBUG";
                 dog.Motives.SetValue(CommodityKind.Bladder, -50f);
-                InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);  // autonomous, as EA's DogPeeStart gives it
                 if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_balcony_force: the order was refused" + FpwWhy(i, dog));
                 FpwTask(delegate
                 {
@@ -405,7 +405,8 @@ namespace Ts3Agent
                 {
                     Sim dog = FpwStillThere();
                     dog.Motives.SetValue(CommodityKind.Bladder, -50f);
-                    InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    // autonomous, as EA's DogPeeStart gives it after the player's click too: the tuning refuses it as an order of the player
+                    InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
                     if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_force: the order was refused" + FpwWhy(i, dog));
                     FpwTask(delegate
                     {

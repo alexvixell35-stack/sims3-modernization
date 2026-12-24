@@ -98,3 +98,6 @@ To check in the game first: whether a completely fenced garden counts as "outsid
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+- `petwayout-force` and `petwayout-balcony-force` give the outdoor action as EA's `DogPeeStart` does, as autonomous: its tuning refuses it as an
+  order of the player (`Tuning_DisallowUserDirected`), and that stopped both tests in the game.
