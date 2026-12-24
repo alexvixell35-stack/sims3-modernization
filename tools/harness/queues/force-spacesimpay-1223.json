@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro spacesimpay-force (2026-12-23): spacesimpay off then on (runtime switch, default on): the townsperson rides alone at low speed; off = BROKEN (would 115280), on = FIXED (fixed 115281). Built from code, not yet run in game.",
+  "note": "Forced repro spacesimpay-force (2026-12-23): spacesimpay off then on (runtime switch, default on): the payment step of EA's ride order in one command (simulated, nobody rides); off = BROKEN (would 115280), on = FIXED (fixed 115281). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-spacesimpay",
-      "note": "[est 8 min] spacesimpay off then on (runtime switch, default on): the townsperson rides alone at low speed; off = BROKEN (would 115280), on = FIXED (fixed 115281).",
+      "note": "[est 1 min] spacesimpay off then on (runtime switch, default on): the payment step of EA's ride order in one command (simulated, nobody rides); off = BROKEN (would 115280), on = FIXED (fixed 115281).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

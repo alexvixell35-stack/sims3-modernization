@@ -67,7 +67,8 @@ Its list of changed methods (`docs/data/mod-method-diff.csv`) has no row for `Sp
 
 ## Repro
 
-`spacesimpay-force` (agent step `spacesimpay_force`, ops setup, trigger, read, undo), queue `force-spacesimpay-1223`. A space simulator is placed beside a
-townsperson on a community lot and he gets EA's order "Ride Alone" at low speed. Expected: off `paid 10 of 10, ride began False`, `verdict: BROKEN`; on
-`paid 10 of 10, ride began True, full time True`, `verdict: FIXED`; errors 0. The off arm makes one script error of EA's on purpose, so the queue allows up to 5.
+`spacesimpay-force` (agent step `spacesimpay_force`, ops setup, trigger, read, undo), queue `force-spacesimpay-1223`. No object of the installed
+packs uses the class `SpaceSimulator`, so the test is simulated: EA's class is put on a base game body beside a townsperson on a community lot, and one command
+does the payment step of `Ride.Run` in EA's order (`IsOwnedBy` with our hook, the fee, the household of the lot). Nobody walks or rides. Expected: off
+`paid 10 of 10, then the order fails True`, `verdict: BROKEN`; on `paid 10 of 10, then the order fails False`, `verdict: FIXED`; errors 0.
 The ride with a partner is not covered by the repro: it goes through the same `IsOwnedBy`.

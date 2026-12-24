@@ -10,12 +10,12 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Entertainment;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
-using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
     // Forced repro for docs/12253 (ops setup|trigger|read|undo; read prints "spacesimpay force (switch off|on): ...; verdict:
-    // BROKEN|FIXED|NOBUG" with the counter deltas since trigger). A townsperson on a community lot takes EA's own ride order.
+    // BROKEN|FIXED|NOBUG" with the counter deltas since trigger). SIMULATED: no installed pack has the simulator, so EA's class is put on a
+    // base game body on a community lot, and trigger itself does the payment step of EA's Ride.Run for a townsperson there. Nobody rides.
     public static partial class Handlers
     {
         static void RegisterForceSpaceRidePay()
@@ -25,12 +25,11 @@ namespace Ts3Agent
 
         const BindingFlags kFsprdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFsprdBase;
-        static bool sFsprdSet, sFsprdBegan;
+        static bool sFsprdSet, sFsprdFails;
         static Sim sFsprdSim;
         static SpaceSimulator sFsprdRide;
         static int sFsprdPaid, sFsprdCost;
-        static float sFsprdMinutes;
-        static string sFsprdWhy;  // null when the order ended by itself
+        delegate bool FsprdOwned(Sim a);
 
         static object FsprdRun(Args a)
         {
@@ -45,14 +44,13 @@ namespace Ts3Agent
             if (op == "trigger") { sFsprdBase = (int[])c.Clone(); FsprdGo(); return r; }
             if (op != "read") throw new McpException("spacesimpay_force: op setup|trigger|read|undo");
             if (sFsprdBase == null) throw new McpException("spacesimpay_force: run op trigger before read");
-            if (sFsprdWhy != null) throw new McpException("spacesimpay_force: no result: " + sFsprdWhy);
             int would = c[115280] - sFsprdBase[115280], fixd = c[115281] - sFsprdBase[115281], err = c[115282] - sFsprdBase[115282];
             bool? on = ModOn("spacesimpay");
-            bool full = sFsprdBegan && sFsprdMinutes >= SpaceSimulator.kTimeRideLasts, paid = sFsprdPaid == sFsprdCost;
-            string verdict = err > 0 || !paid ? "NOBUG" : would > 0 && fixd == 0 && !sFsprdBegan ? "BROKEN" : fixd > 0 && would == 0 && full ? "FIXED" : "NOBUG";
-            r["line"] = "spacesimpay force (switch " + (on == true ? "on" : "off") + "): a ride on a community lot: paid " + sFsprdPaid + " of " + sFsprdCost + ", ride began " + sFsprdBegan
-                + ", full time " + full + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
-            r["would"] = would; r["fixed"] = fixd; r["errors"] = err; r["minutes"] = sFsprdMinutes;
+            bool paid = sFsprdPaid == sFsprdCost;
+            string verdict = err > 0 || !paid ? "NOBUG" : would > 0 && fixd == 0 && sFsprdFails ? "BROKEN" : fixd > 0 && would == 0 && !sFsprdFails ? "FIXED" : "NOBUG";
+            r["line"] = "spacesimpay force (switch " + (on == true ? "on" : "off") + "): the payment step of a ride on a community lot (simulated): paid " + sFsprdPaid + " of " + sFsprdCost
+                + ", then the order fails " + sFsprdFails + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
@@ -70,61 +68,40 @@ namespace Ts3Agent
                 break;
             }
             if (sFsprdSim == null) throw new McpException("no adult townsperson with money on a community lot now");
-            sFsprdSim.InteractionQueue.CancelAllInteractions();
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("space") < 0) continue;
-                GameObject o = null;
-                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
-                if (o == null) continue;
-                sFsprdRide = o as SpaceSimulator;
-                if (sFsprdRide != null) break;
-                o.Destroy();
-            }
-            if (sFsprdRide == null) throw new McpException("no space simulator in the catalogue (pack missing?)");
+            // the body of the base game's xylophone: the payment needs no slots and no animation
+            sFsprdRide = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x593UL, 0x319E4F1Du, 0u), typeof(SpaceSimulator).FullName, null) as SpaceSimulator;
+            if (sFsprdRide == null) throw new McpException("setup: the game makes no object with the class SpaceSimulator");
             if (!GlobalFunctions.PlaceAtGoodLocation(sFsprdRide, new World.FindGoodLocationParams(sFsprdSim.Position), false)) throw new McpException("no room for the space simulator near the test Sim");
+            sFsprdRide.AddToWorld();
             Lot owner = sFsprdRide.GetOwnerLot();
             if (owner == null || owner.Household != null || !owner.IsCommunityLot) throw new McpException("the space simulator does not belong to the community lot");
             r["placed"] = true;
         }
 
-        // EA's order "Ride Alone", low speed (nobody is sick after it), and a task that watches it.
+        // The payment step of EA's Ride.Run, in EA's order: ask IsOwnedBy (our hook sits there), take the fee, pay the household of the lot.
         static void FsprdGo()
         {
             sFsprdCost = (int)typeof(SpaceSimulator).GetField("kCostOfRide", kFsprdAll).GetValue(null);
-            object item = Activator.CreateInstance(typeof(SpaceSimulator.RideItems), new object[] { SpaceSimulator.RideType.Low, sFsprdCost, "Low" });
-            Type d = typeof(SpaceSimulator.Ride).GetNestedType("RideAloneDefinition", kFsprdAll);
-            InteractionDefinition def = (InteractionDefinition)Activator.CreateInstance(d, new object[] { item });
+            FsprdOwned owned = (FsprdOwned)Delegate.CreateDelegate(typeof(FsprdOwned), sFsprdRide, typeof(SpaceSimulator).GetMethod("IsOwnedBy", kFsprdAll));  // bind-ok: private, not virtual
             Sim sim = sFsprdSim;
+            if (sim.HasBeenDestroyed || sim.LotCurrent != sFsprdRide.LotCurrent) throw new McpException("setup: the test Sim has left the lot");
             int before = sim.FamilyFunds;
-            sFsprdPaid = 0; sFsprdBegan = false; sFsprdMinutes = 0f; sFsprdWhy = "the order did not end";
-            InteractionInstance ride = def.CreateInstance(sFsprdRide, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!sim.InteractionQueue.Add(ride)) { sFsprdWhy = "the Sim did not take the order"; return; }
-            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            sFsprdFails = false;
+            if (!owned(sim))
             {
-                try
-                {
-                    DateAndTime at = SimClock.CurrentTime();
-                    while (!sim.HasBeenDestroyed && sim.InteractionQueue.HasInteraction(ride))
-                    {
-                        if (ride.StandardEntryCalled && !sFsprdBegan) { sFsprdBegan = true; at = SimClock.CurrentTime(); }
-                        Simulator.Sleep(0u);
-                    }
-                    if (sFsprdSim != sim) return;  // undone meanwhile
-                    if (sFsprdBegan) sFsprdMinutes = SimClock.ElapsedTime(TimeUnit.Minutes, at);
-                    sFsprdPaid = before - sim.FamilyFunds;
-                    sFsprdWhy = sFsprdPaid == 0 ? "the Sim did not get to the payment (no way there, or the order was dropped)" : null;
-                }
-                catch (ResetException) { throw; }
-                catch (Exception e) { sFsprdWhy = e.GetType().Name + ": " + e.Message; }
-            }));
+                sim.ModifyFunds(-sFsprdCost);
+                Household to = sFsprdRide.GetOwnerLot().Household;
+                if (to == null) sFsprdFails = true;  // EA calls ModifyFamilyFunds on it all the same: the order ends with an error here
+                else to.ModifyFamilyFunds(sFsprdCost);
+            }
+            sFsprdPaid = before - sim.FamilyFunds;
         }
 
         static void FsprdUndo()
         {
-            if (sFsprdSim != null && !sFsprdSim.HasBeenDestroyed) sFsprdSim.InteractionQueue.CancelAllInteractions();
+            if (sFsprdSim != null && !sFsprdSim.HasBeenDestroyed && sFsprdPaid != 0) sFsprdSim.ModifyFunds(sFsprdPaid);
             if (sFsprdRide != null && !sFsprdRide.HasBeenDestroyed) sFsprdRide.Destroy();
-            sFsprdSim = null; sFsprdRide = null; sFsprdSet = false; sFsprdBase = null;
+            sFsprdSim = null; sFsprdRide = null; sFsprdSet = false; sFsprdBase = null; sFsprdPaid = 0; sFsprdFails = false;
         }
     }
 }

@@ -343,4 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-spacesimpay_force,ForceSpaceRidePayHandlers,Live,"none: a space simulator is placed beside a townsperson on a community lot and EA's ride order is given (docs/12253 repro)",stress,"a townsperson with money on a community lot without an owner",handler,live
+spacesimpay_force,ForceSpaceRidePayHandlers,Live,"none: an object with EA's space simulator class is placed beside a townsperson on a community lot and the payment step of EA's ride order is done for him (docs/12253 repro)",stress,"a townsperson with money on a community lot without an owner",handler,live
