@@ -270683,7 +270683,7 @@
     "bug": "a Sim who ordered a meal from a food synthesizer's waiter takes an old used plate for it and stops waiting; the meal is paid and put down elsewhere (docs/12326)",
     "fix": "ts3fixes PaidNothing.cs: synthwaiter (default on, EA bug fix), docs/12326",
     "save": "Baseline-BP-Spring",
-    "note": "Needs Into the Future and a dining table with a chair on a community lot of the world. The test: a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid). A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs Into the Future and a dining table with a chair on a community lot of the world. Nobody walks, sits, eats or pays. The test: SIMULATED, EA's look of the waiting guest at his place is called directly: a free place, then the meal (control); an old used plate; with the switch on also the meal after it, and a plate when no waiter has the order (the wait ends without a meal). A control that goes wrong ends the run with an error. Not yet run in game in this form. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117056 up). on: 'verdict: FIXED' (117057 or 117061 up).",
     "switches": [
       "synthwaiter"
@@ -270748,7 +270748,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "off arm: a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid)"
+        "note": "off arm: SIMULATED, EA's look of the waiting guest at his place is called directly: a free place, then the meal (control); an old used plate; with the switch on also the meal after it, and a plate when no waiter has the order (the wait ends without a meal)"
       },
       {
         "cmd": "synthwaiter_force",
@@ -270809,7 +270809,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "on arm: a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid)"
+        "note": "on arm: SIMULATED, EA's look of the waiting guest at his place is called directly: a free place, then the meal (control); an old used plate; with the switch on also the meal after it, and a plate when no waiter has the order (the wait ends without a meal)"
       },
       {
         "cmd": "synthwaiter_force",
@@ -270883,20 +270883,20 @@
       },
       "synthwaiter force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"synthwaiter force (switch off): a meal for 25 at a place with an old plate: the guest waited for it False, served at the place False, paid 25; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"synthwaiter force (switch off): SIMULATED, EA's look at the place called directly: an old used plate taken for the meal True, the wait ends at it True, the meal put there later ends the wait False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"synthwaiter force (switch on): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 1; verdict: FIXED\"}",
-          "{\"line\": \"synthwaiter force (switch off): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+          "{\"line\": \"synthwaiter force (switch on): SIMULATED, EA's look at the place called directly: an old used plate taken for the meal False, the wait ends at it False, the meal put there later ends the wait True; without a waiter the wait ends without a meal; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"synthwaiter force (switch off): SIMULATED, EA's look at the place called directly: an old used plate taken for the meal False, the wait ends at it False, the meal put there later ends the wait True; without a waiter the wait ends without a meal; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
         ]
       },
       "synthwaiter force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"synthwaiter force (switch on): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"synthwaiter force (switch on): SIMULATED, EA's look at the place called directly: an old used plate taken for the meal False, the wait ends at it False, the meal put there later ends the wait True; without a waiter the wait ends without a meal; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"synthwaiter force (switch off): a meal for 25 at a place with an old plate: the guest waited for it False, served at the place False, paid 25; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
-          "{\"line\": \"synthwaiter force (switch on): a meal for 25 at a place with an old plate: the guest waited for it True, served at the place True, paid 25; a plate with food stayed, the guest took his meal elsewhere and paid 25; without a waiter the wait ended at once, unpaid; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+          "{\"line\": \"synthwaiter force (switch off): SIMULATED, EA's look at the place called directly: an old used plate taken for the meal True, the wait ends at it True, the meal put there later ends the wait False; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"synthwaiter force (switch on): SIMULATED, EA's look at the place called directly: an old used plate taken for the meal False, the wait ends at it False, the meal put there later ends the wait True; without a waiter the wait ends without a meal; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
         ]
       },
       "synthwaiter result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {

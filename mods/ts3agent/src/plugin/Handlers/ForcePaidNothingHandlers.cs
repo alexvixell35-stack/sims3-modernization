@@ -27,8 +27,8 @@ using Sims3.UI.Hud;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12326, one agent step per switch: ops start, step, read, undo. "start" prepares a run that takes EA's own orders
-    // through the queue; every "step" carries it on until it has to wait (done = true at the end); "read" prints
+    // Forced repros for docs/12326, one agent step per switch: ops start, step, read, undo. "start" prepares a run that calls EA's own
+    // methods directly (SIMULATED); "step" does it all in one go (done = true at the end); "read" prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". The controls run first and no counter may move in them: one that goes
     // wrong ends the run with "error". undo takes back money, tuning, objects and places. Never save afterwards.
     public static partial class Handlers
@@ -40,7 +40,6 @@ namespace Ts3Agent
         }
 
         const BindingFlags kPdnfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        delegate bool PdnfCond();
         delegate void PdnfBack();
 
         static IEnumerator<string> sPdnfRun;
@@ -141,21 +140,7 @@ namespace Ts3Agent
             if (PdnfMoved(4) != 0) throw new McpException("errors counted: " + PdnfMoved(4));
         }
 
-        // ---- waiting, orders, Sims
-        static IEnumerable<string> PdnfUntil(string what, float minutes, PdnfCond ready)
-        {
-            DateAndTime from = SimClock.CurrentTime();
-            while (!ready())
-            {
-                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > minutes) throw new McpException("not within " + minutes + " Sim minutes");
-                yield return what;
-            }
-        }
-
-        static void PdnfAdd(Sim s, InteractionInstance i) { if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order"); }
-
-        static bool PdnfQueued(Sim s, InteractionInstance i) { return s.InteractionQueue.IsRunning(i, true) || new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); }
-
+        // ---- tuning, money, Sims
         static void PdnfSet(Type t, string f, object v)
         {
             FieldInfo fi = t.GetField(f, kPdnfAll);
@@ -204,12 +189,12 @@ namespace Ts3Agent
         }
 
         // Puts a Sim beside a thing, on the same lot and in the same room.
-        static void PdnfStand(Sim s, GameObject by, float dist)
+        static void PdnfStand(Sim s, GameObject by)
         {
             for (int i = 0; i < 16; i++)
             {
                 double w = Math.PI * i / 8;
-                Vector3 p = by.Position + new Vector3((float)(dist * Math.Cos(w)), 0f, (float)(dist * Math.Sin(w))), fwd = Vector3.UnitZ;
+                Vector3 p = by.Position + new Vector3((float)(2.5 * Math.Cos(w)), 0f, (float)(2.5 * Math.Sin(w))), fwd = Vector3.UnitZ;
                 if (!GlobalFunctions.FindGoodLocationNearby(s, ref p, ref fwd) || LotManager.GetLotAtPoint(p) != by.LotCurrent) continue;
                 s.SetPosition(p);
                 if (s.RoomId == by.RoomId) return;
@@ -250,8 +235,48 @@ namespace Ts3Agent
             return m;
         }
 
-        static IGameObject sPdnfAte;
+        // Puts a thing at the place, or empties the place.
+        static void PdnfPut(TableDining table, Slot place, ServingContainerSingle what)
+        {
+            GameObject there = table.GetContainedObject(place) as GameObject;
+            if (there != null) there.UnParent();
+            if (what != null && !what.ParentToSlot(table, place) || !ReferenceEquals(table.GetContainedObject(place), what)) throw new McpException("setup: the place at the table does not hold what it should");
+        }
 
+        // One look of EA's wait, called directly while the order stands at the head of the guest's queue. True: the wait ends here.
+        // came: EA took what stands at the place for the meal.
+        static bool PdnfLook(FutureFoodSynthesizer.WaitForFood wait, Sim guest, out bool came)
+        {
+            FieldInfo list = typeof(InteractionQueue).GetField("mInteractionList", kPdnfAll), active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kPdnfAll);
+            InteractionQueue q = guest.InteractionQueue;
+            object was = list.GetValue(q), wasActive = active.GetValue(q);
+            ExitReason reasons = guest.ExitReason;
+            try
+            {
+                list.SetValue(q, new List<InteractionInstance>(new InteractionInstance[] { wait }));
+                active.SetValue(q, true);
+                guest.ClearExitReasons();
+                InteractionInstance.LoopData ld = new InteractionInstance.LoopData();
+                ld.mLifeTime = 1f;  // far below EA's longest wait
+                wait.WaitForFoodLoopCallback(null, ld);
+                came = ((FutureFoodSynthesizer.WaitForFood.Definition)wait.InteractionDefinition).mFoodArrived;
+                return guest.HasExitReason(ExitReason.Finished);
+            }
+            finally
+            {
+                guest.ClearExitReasons();
+                if (reasons != ExitReason.None) guest.AddExitReason(reasons);
+                list.SetValue(q, was);
+                active.SetValue(q, wasActive);
+            }
+        }
+
+        static FutureFoodSynthesizer.WaitForFood PdnfWait(TableDining table, Slot place, Sim guest)
+        {
+            return (FutureFoodSynthesizer.WaitForFood)new FutureFoodSynthesizer.WaitForFood.Definition(place).CreateInstance(table, guest, new InteractionPriority(InteractionPriorityLevel.High), true, true);
+        }
+
+        // SIMULATED: nobody walks, sits, eats or pays. The waiter's order only stands in his queue while EA's look at the place is called.
         static IEnumerable<string> PdnfMeals()
         {
             Recipe meal = null;
@@ -261,77 +286,53 @@ namespace Ts3Agent
             ChairDining chair; Slot place;
             TableDining table = PdnfTable(out chair, out place);
             Sim guest = PdnfPick(), waiter = PdnfPick();
-            PdnfFunds(guest, 5000);
-            // case 0: nothing at the place (control); 1: an old used plate; with the switch on also 2: somebody's plate with food on it stays, the guest
-            // takes his meal where the waiter put it and pays; 3: nobody has the order any more, the wait ends at once and costs nothing
-            for (int n = 0; n < (ModOn("synthwaiter") == true ? 4 : 2); n++)
+            PdnfStand(waiter, table);  // the fix looks for the waiter on the table's lot
+            if (waiter.LotCurrent != table.LotCurrent) throw new McpException("setup: the waiter is not on the table's lot");
+            ServingContainerSingle dish = PdnfMeal(meal, false), old = PdnfMeal(meal, true);
+            InteractionInstance bring = new FutureFoodSynthesizer.TakeFoodToTable.Definition(place, guest.SimDescription.SimDescriptionId, meal).CreateInstance(table, waiter, new InteractionPriority(InteractionPriorityLevel.High), true, false);
+            FieldInfo list = typeof(InteractionQueue).GetField("mInteractionList", kPdnfAll);
+            object was = list.GetValue(waiter.InteractionQueue);
+            bool came, ends;
+            try
             {
-                string name = n == 0 ? "free place" : n == 1 ? "old used plate" : n == 2 ? "plate with food" : "no waiter";
-                guest.InteractionQueue.CancelAllInteractions();
-                waiter.InteractionQueue.CancelAllInteractions();
-                foreach (string w in PdnfUntil(name + ": both are idle", 60f, delegate { return guest.CurrentInteraction == null && waiter.CurrentInteraction == null; })) yield return w;
-                IGameObject left = table.GetContainedObject(place);
-                if (left != null) left.Destroy();
-                if (guest.Posture.Container != chair)
-                {
-                    if (!(guest.Posture is SittingPosture)) PdnfStand(guest, table, 2.5f);
-                    InteractionInstance sit = Sit.Singleton.CreateInstance(chair, guest, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    PdnfAdd(guest, sit);
-                    foreach (string w in PdnfUntil(name + ": the guest sits down", 60f, delegate { return !PdnfQueued(guest, sit); })) yield return w;
-                    if (!(guest.Posture is SittingPosture) || guest.Posture.Container != chair) throw new McpException("the guest sits elsewhere");
-                }
-                guest.Household.SetFamilyFunds(5000);
-                ServingContainerSingle old = n == 0 || n == 3 ? null : PdnfMeal(meal, n == 1);
-                if (old != null && !old.ParentToSlot(table, place)) throw new McpException("the plate does not stand at the place");
+                list.SetValue(waiter.InteractionQueue, new List<InteractionInstance>(new InteractionInstance[] { bring }));
+                // control: nothing at the place, then the meal
                 PdnfMark();
-                sPdnfAte = null;
-                InteractionInstance wait = new FutureFoodSynthesizer.WaitForFood.Definition(place).CreateInstance(table, guest, new InteractionPriority(InteractionPriorityLevel.High), true, true);
-                if (n == 3)
+                FutureFoodSynthesizer.WaitForFood free = PdnfWait(table, place, guest);
+                PdnfPut(table, place, null);
+                ends = PdnfLook(free, guest, out came);
+                PdnfControl("a free place: the wait goes on", !ends && !came);
+                PdnfPut(table, place, dish);
+                ends = PdnfLook(free, guest, out came);
+                PdnfControl("a free place: the meal ends the wait", ends && came);
+
+                // the case: an old used plate stands there while the waiter is on his way
+                PdnfPut(table, place, old);
+                PdnfMark();
+                FutureFoodSynthesizer.WaitForFood wait = PdnfWait(table, place, guest);
+                bool oldEnds = PdnfLook(wait, guest, out came), oldTaken = came, mealTaken = false;
+                if (!oldEnds)
                 {
-                    PdnfAdd(guest, wait);
-                    // our own number, well below EA's 60 minutes
-                    foreach (string w in PdnfUntil(name + ": the wait ends", 20f, delegate { return !PdnfQueued(guest, wait); })) yield return w;
-                    if (guest.FamilyFunds != 5000 || PdnfMoved(4) != 0) throw new McpException("no waiter: paid " + (5000 - guest.FamilyFunds) + ", errors " + PdnfMoved(4));
-                    sPdnfWhat += "; without a waiter the wait ended at once, unpaid";
-                    yield break;
+                    PdnfPut(table, place, dish);
+                    mealTaken = PdnfLook(wait, guest, out came) && came;
                 }
-                ServingContainerSingle dish = PdnfMeal(meal, false);
-                try { PdnfStand(waiter, table, 8f); }
-                catch (McpException) { PdnfStand(waiter, table, 4f); }  // a small room
-                dish.SetPosition(waiter.Position);
-                dish.AddToWorld();
-                CarrySystem.EnterWhileHolding(waiter, dish);
-                // the waiter has the order before the wait begins, as in EA's game
-                InteractionInstance bring = new FutureFoodSynthesizer.TakeFoodToTable.Definition(place, guest.SimDescription.SimDescriptionId, meal).CreateInstance(table, waiter, new InteractionPriority(InteractionPriorityLevel.High), true, false);
-                PdnfAdd(waiter, bring);
-                PdnfAdd(guest, wait);
-                bool early = false;
-                PdnfCond look = delegate
-                {
-                    // beside the food EA's Eat hands over to EatHeldFood at once, faster than these looks come
-                    InteractionInstance e = guest.CurrentInteraction;
-                    if ((e is Eat || e is EatHeldFood) && sPdnfAte == null) sPdnfAte = e.Target;
-                    if (PdnfQueued(waiter, bring) && !PdnfQueued(guest, wait) && sPdnfAte != dish) early = true;
-                    return !PdnfQueued(waiter, bring);
-                };
-                foreach (string w in PdnfUntil(name + ": the waiter brings the meal", 60f, look)) yield return w;
-                bool served = !dish.HasBeenDestroyed && (table.GetContainedObject(place) == dish || dish.Parent == guest && n != 2);
-                foreach (string w in PdnfUntil(name + ": the wait ends", 90f, delegate { look(); return !PdnfQueued(guest, wait) && (!served && n != 2 || sPdnfAte != null); })) yield return w;
-                int paid = 5000 - guest.FamilyFunds;
-                if (n == 2)
-                {
-                    if (old.HasBeenDestroyed || !old.HasFoodLeft() || table.GetContainedObject(place) != old || served || sPdnfAte != dish || paid != meal.VenueValue)
-                        throw new McpException("the plate with food: still there " + !old.HasBeenDestroyed + ", served " + served + ", took his meal " + (sPdnfAte == dish) + ", paid " + paid);
-                    if (PdnfMoved(4) != 0) throw new McpException("errors counted: " + PdnfMoved(4));
-                    sPdnfWhat += "; a plate with food stayed, the guest took his meal elsewhere and paid " + paid;
-                    continue;
-                }
-                if (n == 0) { PdnfControl("a free place (waited " + !early + ", served " + served + ", paid " + paid + ")", !early && served && paid == meal.VenueValue && sPdnfAte == dish); continue; }
                 PdnfTake();
-                sPdnfBug = !served && paid == meal.VenueValue;
-                sPdnfGood = !early && served && paid == meal.VenueValue && sPdnfAte == dish;
-                sPdnfWhat = "a meal for " + meal.VenueValue + " at a place with an old plate: the guest waited for it " + !early + ", served at the place " + served + ", paid " + paid;
+                sPdnfBug = oldEnds && oldTaken;
+                sPdnfGood = !oldEnds && !oldTaken && mealTaken;
+                sPdnfWhat = "SIMULATED, EA's look at the place called directly: an old used plate taken for the meal " + oldTaken + ", the wait ends at it " + oldEnds + ", the meal put there later ends the wait " + mealTaken;
             }
+            finally
+            {
+                list.SetValue(waiter.InteractionQueue, was);
+                PdnfPut(table, place, null);
+            }
+            if (ModOn("synthwaiter") != true) yield break;
+            // nobody has the order any more: the wait ends without a meal
+            PdnfPut(table, place, old);
+            ends = PdnfLook(PdnfWait(table, place, guest), guest, out came);
+            PdnfPut(table, place, null);
+            if (!ends || came || PdnfMoved(4) != 0) throw new McpException("no waiter: the wait ends " + ends + ", plate taken " + came + ", errors " + PdnfMoved(4));
+            sPdnfWhat += "; without a waiter the wait ends without a meal";
         }
 
         // ---- tattoofunds ---------------------------------------------------------------------------------------------------

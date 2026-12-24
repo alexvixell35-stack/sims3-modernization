@@ -49,15 +49,19 @@ Slots 117056-117085 are reserved for this doc (`kCounterSlots` 117086). 117070-1
 
 | Repro | Queue | Off | On | Controls |
 |---|---|---|---|---|
-| `synthwaiter-force` | `force-synthwaiter-1223` | old plate: not served, paid: BROKEN | served, eaten, paid once: FIXED; food at the place stays and the guest fetches and pays his meal; without a waiter the wait ends unpaid | a free place: served and paid, no counter moves |
+| `synthwaiter-force` | `force-synthwaiter-1223` | old plate taken for the meal, the wait ends: BROKEN | the wait goes on and ends at the meal: FIXED; without a waiter it ends without a meal | a free place: the wait goes on, the meal ends it, no counter moves |
 | `tattoofunds-force` | `force-tattoofunds-1223` | one less than the price: row offered, session counts as a tattoo: BROKEN | row refused with EA's text, session is none: FIXED | exactly the price: row offered; a session of two residents counts as a tattoo |
 
-`synthwaiter-force` starts at the waiter's walk with a meal made by the test and does not go through the synthesizer. It needs a community lot with a dining table and chair in the world (not checked for Baseline-BP-Spring).
+`synthwaiter-force` is SIMULATED: EA's look of the waiting guest at his place (`WaitForFoodLoopCallback`) is called directly with an order made by the test; nobody walks, sits, eats or pays. It needs a community lot with a dining table and chair in the world. Not shown by it any more: the waiter's part (clearing the old plate, paying only a served meal, telling the guest where the meal is).
 Not covered: choosing the chair, a broken or sold synthesizer in play, several guests at one table, a save in the middle.
 
 Load r37-big01 (2026-12-24): synthwaiter off arm BROKEN. With the switch on the game did what it should (the guest waited, was served at his place and paid once), but the test said NOBUG because
 117057 stayed 0. Probable reason (from the code, the counter 117061 was not read there): the waiter cleared the old plate before the guest's wait looked at the place for the first time. The test now
 counts a cleared plate (117061) as the fix at work too.
+
+Load r38-big01 (2026-12-24): the played test stopped before its first case, because its two Sims were not idle within 60 Sim minutes (which order held them was not read). It is replaced by the
+direct one above. The played run of r37-big01 stays the evidence for the whole way: switch off, old plate: not waited, not served, paid 10; switch on: waited, served, paid 10 once; beside a plate
+with food the guest took his meal elsewhere and paid 10; without a waiter the wait ended unpaid. Its verdict with the switch on was NOBUG for the counter alone.
 
 Load r37 (2026-12-24): `tattoofunds-force` failed in its set-up (it waited for three idle Sims). The test now calls EA's test of the row, EA's method of the session that pays and counts, and the method
 before the thanks directly in one command (SIMULATED). Not shown by it: the pie menu, the walk to the chair, the session itself. Not yet run in game.

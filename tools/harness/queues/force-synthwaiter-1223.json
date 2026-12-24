@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro synthwaiter-force (2026-12-23): synthwaiter off then on (runtime switch, default on): a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid); off = BROKEN (would 117056), on = FIXED (117057). Built from code, not yet run in game.",
+  "note": "Forced repro synthwaiter-force (2026-12-23): synthwaiter off then on (runtime switch, default on): SIMULATED, EA's look of the waiting guest at his place is called directly: a free place, then the meal (control); an old used plate; with the switch on also the meal after it, and a plate when no waiter has the order (the wait ends without a meal); off = BROKEN (would 117056), on = FIXED (117057). Not yet run in game in this form.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-synthwaiter",
-      "note": "[est 15 min] synthwaiter off then on (runtime switch, default on): a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid); off = BROKEN (would 117056), on = FIXED (117057).",
+      "note": "[est 15 min] synthwaiter off then on (runtime switch, default on): SIMULATED, EA's look of the waiting guest at his place is called directly: a free place, then the meal (control); an old used plate; with the switch on also the meal after it, and a plate when no waiter has the order (the wait ends without a meal); off = BROKEN (would 117056), on = FIXED (117057).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
