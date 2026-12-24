@@ -9,9 +9,9 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call.
 
 - **Player sees:** a Sim is still busy while a Plumbot dances for them. The dance ends, then the Sim comes to watch and claps at a Plumbot that stands still, until the player cancels. The cancelled order does not count for the story step `EP11_StoryArc_Bots05`.
 - **Cause:** the dancer tells the watcher to stop only if they are watching at that moment. The watching has no end of its own, and the shipped tuning gives it none (no fun exit, no stress exit).
-- **Fix:** nobody dances when the watching would start: the order ends at once and does not count, there was nothing to see. The player can ask the Plumbot to dance again. The dance breaks off while the Sim watches: the order ends as done and counts.
-- **Unchanged:** a dance that ends normally (EA's own end), and a cancel in the middle of a dance, which still does not count.
-- Edge: a Sim who comes while the Plumbot is just taking its bow, or walking to its place for a second dance, starts watching and it counts.
+- **Fix:** nobody dances when the watching would start: the order ends at once and does not count, there was nothing to see. The player can ask the Plumbot to dance again. A second look during the watching ends the order as done when the Plumbot no longer dances (see Edge).
+- **Unchanged:** a dance that ends normally (EA's own end), a cancel in the middle of a dance, which still does not count, and a dance broken off by a reset: EA then resets the watcher too, so nobody goes on clapping (seen in the game 2026-12-24 with the switch off).
+- Edge: a Sim who comes while the Plumbot is just taking its bow, or walking to its place for a second dance, starts watching and it counts. The order then ends by the second look, with no test for it.
 
 ## `devicedoorstep` (default ON: EA bug fix; 117504-117506)
 

@@ -291,23 +291,11 @@ namespace Ts3Agent
             s.InteractionQueue.CancelAllInteractions();
             foreach (string w in SfvfUntil("the Sim is free again", 30f, delegate { return late.Done != null; })) yield return w;
 
-            // the second case: the dance breaks off without EA's word to the watcher
-            SfvfOrder(Sim.RobotDance.Singleton, s, bot);
-            foreach (string w in SfvfUntil("the Plumbot dances again", 60f, delegate { return bot.CurrentInteraction is Sim.RobotDance && s.CurrentInteraction is Sim.WatchRobotDance; })) yield return w;
-            s.InteractionQueue.CancelAllInteractions();  // EA's watch order makes room for one that tells its end
-            SfvfEnd broken = SfvfTold(Sim.WatchRobotDance.Singleton, bot, s);
-            foreach (string w in SfvfUntil("the Sim watches the second dance", 30f, delegate { return s.CurrentInteraction == broken.Order; })) yield return w;
-            foreach (string w in SfvfRest("the Sim watches the second dance", 3)) yield return w;
-            if (!(bot.CurrentInteraction is Sim.RobotDance) || broken.Done != null) throw new McpException("setup: the second dance ended early");
-            bot.SetObjectToReset();
-            t = SimClock.CurrentTime();
-            foreach (string w in SfvfUntil("the dance was broken off", 60f, delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, t) >= 10f; })) yield return w;
-            bool? brokenDone = broken.Done;
             SfvfTake();
             s.InteractionQueue.CancelAllInteractions();
-            sSfvfBug = lateDone == null && brokenDone == null;
-            sSfvfGood = lateDone == false && brokenDone == true;
-            sSfvfWhat = "10 minutes after the Sim came too late for the dance: " + SfvfSay(lateDone) + "; 10 minutes after a dance he saw was broken off: " + SfvfSay(brokenDone);
+            sSfvfBug = lateDone == null;
+            sSfvfGood = lateDone == false;
+            sSfvfWhat = "10 minutes after the Sim came too late for the dance: " + SfvfSay(lateDone);
         }
 
         // ---- devicedoorstep ------------------------------------------------------------------------------------------------

@@ -74,7 +74,7 @@ namespace Ts3Fixes
             protected bool Orig() { return false; }  // receives Sim.WatchRobotDance.Run's original body
         }
 
-        // The dance ended without EA's word to the watcher (a reset, for example): he has seen it, so the order ends as done.
+        // The watching began while the Plumbot was still taking its bow, after EA's word to the watcher: he has seen the end of the dance, so the order ends as done.
         public class SfvqWatchLoopHook
         {
             public void Hook(StateMachineClient smc, InteractionInstance.LoopData ld)

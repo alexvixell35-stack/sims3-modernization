@@ -62,7 +62,7 @@
     },
     {
       "id": "force-robotclapend",
-      "note": "[est 9 min] robotclapend off then on (runtime switch, default on): a dance ended by EA (control), then a watch order after the dance, then a dance broken off by a reset; off = BROKEN (would 117501), on = FIXED (117502).",
+      "note": "[est 9 min] robotclapend off then on (runtime switch, default on): a dance ended by EA (control), then a watch order after the dance; off = BROKEN (would 117501), on = FIXED (117502).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
