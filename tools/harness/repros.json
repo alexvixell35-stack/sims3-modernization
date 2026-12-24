@@ -270903,36 +270903,6 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "TrashcanIndoor",
-          "name": "bin",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a bin on the home lot"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "TrashcanOutside",
-          "name": "can",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a can on the home lot"
-      },
-      {
         "cmd": "patches",
         "args": {
           "binwait": false
@@ -270947,15 +270917,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a full indoor bin, and somebody at the outdoor can"
+        "note": "off arm: a full rubbish bag next to the outdoor can, and somebody at the can (SIMULATED)"
       },
       {
         "cmd": "binwait_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 120,
-        "note": "off arm: orders \"Empty Trash\" and frees the can two minutes after the Sim has come there"
+        "waitS": 60,
+        "note": "off arm: orders EA's \"Dispose\" of the bag and frees the can when the Sim has stood there with it for four minutes"
       },
       {
         "cmd": "binwait_force",
@@ -270999,15 +270969,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a full indoor bin, and somebody at the outdoor can"
+        "note": "on arm: a full rubbish bag next to the outdoor can, and somebody at the can (SIMULATED)"
       },
       {
         "cmd": "binwait_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 120,
-        "note": "on arm: orders \"Empty Trash\" and frees the can two minutes after the Sim has come there"
+        "waitS": 60,
+        "note": "on arm: orders EA's \"Dispose\" of the bag and frees the can when the Sim has stood there with it for four minutes"
       },
       {
         "cmd": "binwait_force",
@@ -271063,20 +271033,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"binwait force (switch off): the bag lies on the ground next to the can True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"binwait force (switch off): SIMULATED, a bag that lies near the busy outdoor can: after EA's order it lies on the ground True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"binwait force (switch on): the bag lies on the ground next to the can True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"binwait force (switch off): the bag lies on the ground next to the can True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"binwait force (switch on): SIMULATED, a bag that lies near the busy outdoor can: after EA's order it lies on the ground False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"binwait force (switch off): SIMULATED, a bag that lies near the busy outdoor can: after EA's order it lies on the ground True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"binwait force (switch on): the bag lies on the ground next to the can True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"binwait force (switch on): SIMULATED, a bag that lies near the busy outdoor can: after EA's order it lies on the ground False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"binwait force (switch off): the bag lies on the ground next to the can True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"binwait force (switch on): the bag lies on the ground next to the can True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"binwait force (switch off): SIMULATED, a bag that lies near the busy outdoor can: after EA's order it lies on the ground True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"binwait force (switch on): SIMULATED, a bag that lies near the busy outdoor can: after EA's order it lies on the ground False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"binwait\":false": {

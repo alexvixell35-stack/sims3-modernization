@@ -192,7 +192,8 @@ namespace Ts3Agent
         static readonly Sim[] sFhxSims = new Sim[2];
         static GameObject sFhxObj, sFhxCan, sFhxWasher;
         static object sFhxOld;
-        static int sFhxUnits, sFhxNear;
+        static int sFhxNear;
+        static Vector3 sFhxAt;
         static AlarmHandle sFhxAlarm = AlarmHandle.kInvalidHandle;
         static bool sFhxBug;
         static bool sFhxEnd;  // op setup, case "end": nothing can be fetched (laundryskip), or no hamper takes the clothes (secondtrip)
@@ -202,13 +203,39 @@ namespace Ts3Agent
         delegate void FhxToyFn(PetToy toy);
         delegate bool FhxPayFn(Sims3.Gameplay.Core.Mailbox box, bool fromInventory);
 
-        // The other Sim leaves the outdoor can two minutes after the one with the bag has come near.
+        // The moodlet off both Sims, and with it EA's note that it has worn off: with that note the switch freshclothingresume gives none until
+        // the next wash (EA's OnDryerCycleFinished clears all notes).
+        static void FhxUnfresh()
+        {
+            PairedListDictionary<ulong, float> notes = (PairedListDictionary<ulong, float>)FhxGet(Household.ActiveHousehold.LotHome.LaundryManager, typeof(LaundryManager), "mFreshClothingTimeouts");
+            foreach (Sim s in sFhxSims)
+            {
+                if (s == null || s.HasBeenDestroyed) continue;
+                s.BuffManager.RemoveElement(BuffNames.FreshClothing); s.BuffManager.RemoveElement(BuffNames.VeryFreshClothing);
+                notes.Remove(s.SimDescription.SimDescriptionId);
+            }
+        }
+
+        // The lot's own outdoor can (EA puts one on every home lot, it is not in the catalogue), else a new one of EA's kind.
+        static TrashcanOutside FhxCan(Lot home)
+        {
+            foreach (TrashcanOutside t in Sims3.Gameplay.Queries.GetObjects<TrashcanOutside>(home)) if (t.InWorld && !t.InUse && !t.IsTippedOver) return t;
+            TrashcanOutside n = FhxObj<TrashcanOutside>("TrashcanOutdoor", "trashcanOutdoorFuture");
+            if (!sFhxMade.Contains(n)) throw new McpException("binwait_force: no outdoor can could be made");
+            TstgPlace(n, home);
+            n.AddToWorld();
+            return n;
+        }
+
+        // The other Sim leaves the outdoor can when the one with the bag has stood still next to it for four minutes (picking the bag up takes less).
         static void FhxBinTick()
         {
             Sim s = sFhxSims[0];
             if (s == null || s.HasBeenDestroyed || sFhxCan == null) return;
-            if (s.GetObjectInRightHand() is TrashPile && (s.Position - sFhxCan.Position).Length() < 4f) sFhxNear++;
-            if (sFhxNear == 2) sFhxCan.RemoveFromUseList(sFhxSims[1]);
+            bool waits = s.GetObjectInRightHand() is TrashPile && (s.Position - sFhxCan.Position).Length() < 4f && (s.Position - sFhxAt).Length() < 0.05f;
+            sFhxAt = s.Position;
+            sFhxNear = waits ? sFhxNear + 1 : 0;
+            if (sFhxNear == 4) sFhxCan.RemoveFromUseList(sFhxSims[1]);
         }
 
         static object FhxRun(Args a, int part)
@@ -260,19 +287,24 @@ namespace Ts3Agent
                     sFhxOld = FhxGet(m, typeof(LaundryManager), "mMoodMultiplier");
                     FhxSet(m, typeof(LaundryManager), "mMoodMultiplier", 1.3f);  // EA's value for a delicate wash
                     FhxSet(m, typeof(LaundryManager), "mIsMoodMultiplierApplied", false);
-                    foreach (Sim s in sFhxSims) { s.BuffManager.RemoveElement(BuffNames.FreshClothing); s.BuffManager.RemoveElement(BuffNames.VeryFreshClothing); }
+                    FhxUnfresh();
                     FhxSet(m, typeof(LaundryManager), "mIsMoodMultiplierApplied", false);
                     break;
                 }
                 case "binwait":
                 {
-                    sFhxCan = FhxHome<TrashcanOutside>();
-                    sFhxObj = FhxHome<TrashcanIndoor>();
-                    TrashcanIndoor bin = (TrashcanIndoor)sFhxObj;
-                    sFhxUnits = bin.TrashUnitsUsed;
-                    bin.TrashUnitsUsed = bin.TrashUnitCapacity;
-                    sFhxSims[1] = FhxGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
-                    sFhxSims[0] = FhxGrown(bin.Position, false);
+                    // SIMULATED: the full bag lies next to the outdoor can already, so nothing depends on the way from an indoor bin
+                    Lot home = Household.ActiveHousehold.LotHome;
+                    sFhxCan = FhxCan(home);
+                    TrashPile bag = FhxObj<TrashPile>("TrashPileIndoor");
+                    if (!sFhxMade.Contains(bag)) throw new McpException("binwait_force: no bag could be made");
+                    sFhxObj = bag;
+                    bag.SwitchToBag();
+                    bag.TrashUnits = 1;
+                    if (!TstgTry(bag, sFhxCan.Position, home, 5f)) throw new McpException("binwait_force: no free place for the bag next to the can");
+                    bag.AddToWorld();
+                    sFhxSims[1] = FhxGrown(home.EntryPoint(), false);
+                    sFhxSims[0] = FhxGrown(bag.Position, false);
                     break;
                 }
                 case "secondtrip":
@@ -453,7 +485,7 @@ namespace Ts3Agent
                     sFhxCan.AddToUseList(sFhxSims[1]);  // somebody is at the outdoor can
                     sFhxNear = 0;
                     sFhxAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, FhxBinTick, 1f, TimeUnit.Minutes, "Ts3Agent.binwait", AlarmType.NeverPersisted, null);
-                    if (!sFhxSims[0].InteractionQueue.Add(FhxMake(typeof(TrashcanIndoor.EmptyTrash), sFhxObj, sFhxSims[0]))) throw new McpException("binwait_force: the order was refused");
+                    FhxOrder(sFhxSims[0], FhxMake(typeof(TrashPile.DisposeOutside), sFhxObj, sFhxSims[0]));
                     break;
                 }
                 case "secondtrip":
@@ -506,8 +538,11 @@ namespace Ts3Agent
             switch (kFhxSwitch[part])
             {
                 case "binwait":
-                    foreach (TrashPile p in sFhxObj.LotCurrent.GetObjects<TrashPile>()) if (p.InWorld && !(p.Parent is Sim) && (p.Position - sFhxCan.Position).Length() < 8f) sFhxBug = true;
-                    sFhxWhat = "the bag lies on the ground next to the can " + sFhxBug;
+                    // EA's order still at work counts for neither side
+                    bool lies = !sFhxObj.HasBeenDestroyed && sFhxObj.InWorld && !(sFhxObj.Parent is Sim);
+                    if (!lies && !sFhxObj.HasBeenDestroyed && sFhxObj.Parent is Sim) throw new McpException("binwait_force: the Sim still holds the bag");
+                    sFhxBug = lies;
+                    sFhxWhat = "SIMULATED, a bag that lies near the busy outdoor can: after EA's order it lies on the ground " + sFhxBug;
                     break;
             }
             bug = sFhxBug;
@@ -519,10 +554,9 @@ namespace Ts3Agent
             AlarmManager.Global.RemoveAlarm(sFhxAlarm);
             sFhxAlarm = AlarmHandle.kInvalidHandle;
             if (sFhxCan != null && !sFhxCan.HasBeenDestroyed && sFhxSims[1] != null) sFhxCan.RemoveFromUseList(sFhxSims[1]);
-            if (sFhxObj is TrashcanIndoor && !sFhxObj.HasBeenDestroyed) ((TrashcanIndoor)sFhxObj).TrashUnitsUsed = sFhxUnits;
             if (sFhxOld != null)
             {
-                foreach (Sim s in sFhxSims) if (s != null) { s.BuffManager.RemoveElement(BuffNames.FreshClothing); s.BuffManager.RemoveElement(BuffNames.VeryFreshClothing); }
+                FhxUnfresh();
                 FhxSet(Household.ActiveHousehold.LotHome.LaundryManager, typeof(LaundryManager), "mMoodMultiplier", sFhxOld);
             }
             foreach (KeyValuePair<Hamper, int> f in sFhxFull) if (f.Key != null && !f.Key.HasBeenDestroyed) sFhxLoad.SetValue(f.Key, f.Value);
