@@ -270729,6 +270729,14 @@
       {
         "cmd": "poolpartyswim_force",
         "args": {
+          "op": "place"
+        },
+        "waitS": 2,
+        "note": "both at the house, a step before they are asked"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
           "op": "trigger"
         },
         "waitS": 90,
@@ -270777,6 +270785,14 @@
         },
         "waitS": 5,
         "note": "on arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "poolpartyswim_force",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 2,
+        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "poolpartyswim_force",
@@ -270952,6 +270968,14 @@
       {
         "cmd": "visitequal_force",
         "args": {
+          "op": "place"
+        },
+        "waitS": 2,
+        "note": "both at the house, a step before they are asked"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
           "op": "trigger"
         },
         "waitS": 2,
@@ -271000,6 +271024,14 @@
         },
         "waitS": 5,
         "note": "on arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "visitequal_force",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 2,
+        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "visitequal_force",
@@ -271175,6 +271207,14 @@
       {
         "cmd": "visitlength_force",
         "args": {
+          "op": "place"
+        },
+        "waitS": 2,
+        "note": "both at the house, a step before they are asked"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
           "op": "trigger"
         },
         "waitS": 120,
@@ -271223,6 +271263,14 @@
         },
         "waitS": 5,
         "note": "on arm: an NPC guest and a host at a house"
+      },
+      {
+        "cmd": "visitlength_force",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 2,
+        "note": "both at the house, a step before they are asked"
       },
       {
         "cmd": "visitlength_force",

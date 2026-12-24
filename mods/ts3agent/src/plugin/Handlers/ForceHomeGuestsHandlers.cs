@@ -128,7 +128,7 @@ namespace Ts3Agent
             FhguField(typeof(VisitSituation), "mMostFriendlyHost").SetValue(sFhguVisit, sFhguHost);
             FhguOwn<FhguVoidFn>("UpdateInappropriatenessLevels")();
             int now = LTRData.Get(Relationship.GetLongTermRelationship(sFhguHost, sFhguGuest)).VisitorPriveleges;
-            if (now != limit) throw new McpException("setup: the guest's limit is " + now + ", the test needs " + limit);
+            if (now != limit) throw new McpException("setup: the guest's limit is " + now + ", the test needs " + limit + "; asked for " + t + ", EA made it " + Relationship.GetLongTermRelationship(sFhguHost, sFhguGuest));
         }
 
         static InteractionInstance FhguHome()
@@ -147,10 +147,15 @@ namespace Ts3Agent
             if (!sFhguSet || sFhguGuest == null) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 119319) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "place")
+            {
+                // the reset came after setup and can have moved them; a step of its own, the game changes a Sim's lot only after the step that moves him
+                foreach (Sim s in new Sim[] { sFhguHost, sFhguGuest }) if (s.LotCurrent != sFhguLot) TstgPlace(s, sFhguLot);
+                return r;
+            }
             if (op == "trigger")
             {
-                // the reset came after setup and can have moved them; without a host at home EA makes a visit but gives none back
-                foreach (Sim s in new Sim[] { sFhguHost, sFhguGuest }) if (s.LotCurrent != sFhguLot) TstgPlace(s, sFhguLot);
+                // without a host at home EA makes a visit but gives none back
                 TstgWake(sFhguHost); TstgWake(sFhguGuest);  // the tests ask EA's autonomy
                 if (sFhguGuest.LotCurrent != sFhguLot || sFhguHost.LotCurrent != sFhguLot) throw new McpException("setup: not at the house: guest " + (sFhguGuest.LotCurrent != sFhguLot) + ", host " + (sFhguHost.LotCurrent != sFhguLot));
                 sFhguVisit = VisitSituation.Create(sFhguGuest, sFhguLot);
