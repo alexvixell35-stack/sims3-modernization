@@ -15,34 +15,22 @@ using Sims3.Gameplay.Utilities;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12254 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repro for docs/12254 (one agent step; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // tutorwait is SIMULATED in one command: EA's own orders lie in the lists of two NPCs and EA's own methods are called. broomtipgone: a real order to watch with the active Sim; the arena and its jar
-    // are made for the test, its rider is only entered as the performer, and the money is given back.
+    // tutorwait is SIMULATED in one command: EA's own orders lie in the lists of two NPCs and EA's own methods are called.
     public static partial class Handlers
     {
         static void RegisterForceTutorBroom()
         {
             Dispatcher.Register("tutorwait_force", delegate (Args a) { return FtubRun(a, 0); });
-            Dispatcher.Register("broomtipgone_force", delegate (Args a) { return FtubRun(a, 1); });
         }
 
-        static readonly string[] kFtubSwitch = { "tutorwait", "broomtipgone" };
-        static readonly int[] kFtubWould = { 115310, 115313 };
+        static readonly string[] kFtubSwitch = { "tutorwait" };
+        static readonly int[] kFtubWould = { 115310 };
         const BindingFlags kFtubAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFtubBase;
         static bool sFtubSet;
-        static readonly Sim[] sFtubSims = new Sim[2];        // tutor, pupil; or the spectator
-        static readonly List<GameObject> sFtubMade = new List<GameObject>();
-        static InteractionInstance sFtubWatch;                // the order to watch
-        static MagicBroomArena sFtubArena;
-        static Sim sFtubRider;
-        static object sFtubChance;
-        static int sFtubFunds;
-        static bool sFtubLeft, sFtubMoney;
-        static string sFtubWhy;
-        static readonly FieldInfo sFtubPerf = typeof(MagicBroomArena).GetField("mCurrentPerformer", kFtubAll), sFtubPct = typeof(MagicBroomArena).GetField("kTipPercent", kFtubAll);
-
+        static readonly Sim[] sFtubSims = new Sim[2];        // tutor, pupil
         // An idle human NPC on a lot, not one of these; who doesn't walk. A pupil has a school.
         static Sim FtubPick(bool pupil, params Sim[] not)
         {
@@ -55,11 +43,6 @@ namespace Ts3Agent
                 return s;
             }
             throw new McpException("no idle " + (pupil ? "child or teen of a school" : "adult") + " NPC on a lot (setup failure)");
-        }
-
-        static void FtubNear(GameObject o, Sim s)
-        {
-            if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(s.Position), false)) throw new McpException("no room near " + s.GetType().Name + " (setup failure)");
         }
 
         // ---- tutorwait: three endings, each with a tutoring of its own ---------------------------------------------------------
@@ -193,30 +176,6 @@ namespace Ts3Agent
             sFtubSeen = seen;
         }
 
-        // Every tick until the spectator is on his way to the jar: then the rider is gone. At most three sim-hours.
-        static void FtubLeave()
-        {
-            MagicBroomArena arena = sFtubArena;
-            InteractionInstance w = sFtubWatch;
-            FieldInfo seen = w.GetType().GetField("mLastStuntTime", kFtubAll);
-            DateAndTime start = SimClock.CurrentTime();
-            bool began = false;
-            sFtubWhy = "his order never began";
-            while (sFtubWatch == w && SimClock.ElapsedTime(TimeUnit.Hours, start) < 3f)
-            {
-                Sim s = w.InstanceActor;
-                if (s != null && s.CurrentInteraction == w) { began = true; sFtubWhy = "he watches, stunt seen " + ((float)seen.GetValue(w) == 1f); }
-                else if (began) { sFtubWhy += ", then his order ended with " + (s == null ? "no Sim" : s.ExitReason.ToString()); return; }
-                if (s != null && s.CurrentInteraction == w && (float)seen.GetValue(w) == 1f && s.IsRouting)
-                {
-                    sFtubPerf.SetValue(arena, null);
-                    sFtubLeft = true;
-                    return;
-                }
-                Simulator.Sleep(0u);
-            }
-        }
-
         static object FtubRun(Args a, int part)
         {
             RequireLive();
@@ -226,7 +185,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFtubSet; FtubUndo(); return r; }
             if (!sFtubSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 115315) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 115312) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFtubBase = (int[])c.Clone(); FtubTrigger(part, c); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFtubBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -243,77 +202,25 @@ namespace Ts3Agent
 
         static void FtubSetup(int part, Dictionary<string, object> r)
         {
-            if (part == 0)
-            {
-                for (int k = 0; k < 2; k++) sFtubSims[k] = FtubPick(k == 1, sFtubSims);
-                return;
-            }
-            Sim me = PlumbBob.SelectedActor;
-            if (me == null || !me.IsHuman || !me.SimDescription.TeenOrAbove) throw new McpException("no active human Sim, teen or older (setup failure)");
-            sFtubSims[0] = me;
-            me.InteractionQueue.CancelAllInteractions();
-            sFtubRider = FtubPick(false, sFtubSims);
-            sFtubRider.InteractionQueue.CancelAllInteractions();
-            const string cls = "Sims3.Gameplay.Objects.HobbiesSkills.MagicBroomArena";
-            GameObject o = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, cls, null) as GameObject;  // any model will do: nobody rides
-            if (o == null || o.GetType().FullName != cls) throw new McpException("no broom arena (pack missing?)");
-            sFtubMade.Add(o);
-            FtubNear(o, me);
-            GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("TipJar") as GameObject;
-            if (jar == null) throw new McpException("no tip jar (setup failure)");
-            sFtubMade.Add(jar);
-            // seven metres off: next to the spectator there would be no walk in which the rider can leave
-            if (!GlobalFunctions.PlaceAtGoodLocation(jar, new World.FindGoodLocationParams(me.Position + new Vector3(7f, 0f, 0f)), false)) throw new McpException("no room for the tip jar (setup failure)");
-            sFtubArena = (MagicBroomArena)o;
-            typeof(MagicBroomArena).GetField("mTipJar", kFtubAll).SetValue(o, jar);
-            typeof(MagicBroomArena).GetField("mAcceptingTips", kFtubAll).SetValue(o, true);
-            typeof(MagicBroomArena).GetField("mLastStuntTime", kFtubAll).SetValue(o, 1f);
-            sFtubPerf.SetValue(o, sFtubRider);
-            sFtubChance = sFtubPct.GetValue(null);
-            sFtubPct.SetValue(null, 100f);
+            for (int k = 0; k < 2; k++) sFtubSims[k] = FtubPick(k == 1, sFtubSims);
         }
 
         static void FtubTrigger(int part, int[] c)
         {
-            if (part == 0)
-            {
-                FtubEndings(c);
-                return;
-            }
-            Type watch = typeof(MagicBroomArena).GetNestedType("WatchStuntRide", kFtubAll);
-            sFtubWatch = ((InteractionDefinition)watch.GetField("Singleton", kFtubAll).GetValue(null)).CreateInstance(sFtubArena, sFtubSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            sFtubFunds = sFtubSims[0].FamilyFunds;
-            sFtubMoney = true;
-            if (!sFtubSims[0].InteractionQueue.Add(sFtubWatch)) throw new McpException("the active Sim does not take the order (setup failure)");
-            Simulator.AddObject(new OneShotFunctionTask(delegate { FtubLeave(); }));
+            FtubEndings(c);
         }
 
         static string FtubRead(int part, out bool bug, out bool mixed)
         {
-            mixed = false;
-            if (part == 0)
-            {
-                if (sFtubSeen == null) throw new McpException("setup: the trigger did not come to its end, no verdict");
-                bug = sFtubBug;
-                mixed = sFtubMixed;
-                return sFtubSeen;
-            }
-            if (!sFtubLeft) throw new McpException("the spectator never walked to the tip jar (setup failure, no verdict): " + sFtubWhy + "; he does " + (sFtubSims[0].CurrentInteraction == null ? "nothing" : sFtubSims[0].CurrentInteraction.GetType().Name));
-            if (sFtubSims[0].CurrentInteraction == sFtubWatch) throw new McpException("the spectator still watches (setup failure, no verdict)");
-            bug = sFtubSims[0].FamilyFunds < sFtubFunds;
-            return "the rider left during the walk to the tip jar: money gone " + bug;
+            if (sFtubSeen == null) throw new McpException("setup: the trigger did not come to its end, no verdict");
+            bug = sFtubBug;
+            mixed = sFtubMixed;
+            return sFtubSeen;
         }
 
         static void FtubUndo()
         {
-            if (sFtubChance != null) sFtubPct.SetValue(null, sFtubChance);
-            sFtubWatch = null;  // ends the task
-            if (sFtubMoney && sFtubSims[0] != null && !sFtubSims[0].HasBeenDestroyed) sFtubSims[0].ModifyFunds(sFtubFunds - sFtubSims[0].FamilyFunds);
-            if (sFtubArena != null && sFtubSims[0] != null && !sFtubSims[0].HasBeenDestroyed) sFtubSims[0].InteractionQueue.CancelAllInteractions();
-            foreach (GameObject g in sFtubMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFtubMade.Clear();
             Array.Clear(sFtubSims, 0, 2); sFtubBug = sFtubMixed = false;
-            sFtubArena = null; sFtubRider = null; sFtubChance = null; sFtubLeft = sFtubMoney = false;
             sFtubSet = false; sFtubBase = null; sFtubSeen = null;
         }
     }

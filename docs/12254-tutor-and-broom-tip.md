@@ -1,15 +1,14 @@
-# 12254: tutor and pupil, and the tip for a rider who is gone
+# 12254: tutor and pupil
 
 **Status:** built 2026-12-23 from code, NOT RUN in game. Source `mods/ts3fixes/src/TutorBroom.cs`, checks `TutorBroomChecks.cs`,
-repros `ForceTutorBroomHandlers.cs`. No tuning value changes, no numbers of our own. Counters are would / fixed / errors.
+repro `ForceTutorBroomHandlers.cs`. No tuning value changes, no numbers of our own. Counters are would / fixed / errors.
 All statements about EA's code are [verified, decompiled].
 
 | Switch | Default | Slots | What it does |
 |---|---|---|---|
 | `tutorwait` | on | 115310 / 115311 / 115312 | school tutoring: tutor and pupil notice when the other one drops out |
-| `broomtipgone` | on | 115313 / 115314 / 115315 | nobody pays a broom rider who left while the spectator walked to the tip jar |
 
-115316-115339 are spare.
+115313-115339 are spare.
 
 ## tutorwait
 
@@ -33,17 +32,15 @@ All statements about EA's code are [verified, decompiled].
   present order. The hook gets control only at EA's first look, one sim-minute into the wait. The leftover lesson is removed in that case too.
 - Not tested: a save made while the tutor waits. From the first look on the wait runs inside the hook.
 
-## broomtipgone
+## broomtipgone (taken out 2026-12-24)
 
-- Cause: `MagicBroomArena.WatchStuntRide.Loop` reads the rider after the walk to the tip jar. Only the event asks whether there is one; the
-  spectator pays (when he is in the active household), and the next line reads the missing rider: script error.
-- When: the ride ends while a spectator walks to the jar.
-- Fix: the walk counts as failed when nobody rides at its end. No tip, and EA's own last line ends the watching.
-- A rider who leaves during the tip animation is still paid: EA holds on to him from before the animation.
+- It did the same as `broomtipperformer` (docs/587 §14, #540), which is in main and on by default: same method
+  (`MagicBroomArena.RouteToTipJar`), same field, same answer. With that switch on, the second hook never saw a case.
+- That is why its forced repro ended NOBUG with `broomtipgone` off: `broomtipperformer` had already stopped the tip.
+- EA's bug itself is as described (read in EA's code): the spectator pays, then the missing rider is read and the order ends in a script error.
 
 ## Overlap
 
-- `arenabroomowner`, `arenatipowner`, `arenaswitchwatch` (#1643) hook other methods of the broom arena. Merge in any order.
 - `tutorjigleak` and `tutorjigspot` (#1647) are about `Sim.Tutoring`, skill tutoring between adults, a different class.
 - docs/data/mod-method-diff.csv lists neither class, so simler90's core mod does not replace them as far as that list shows.
 
@@ -56,7 +53,7 @@ All statements about EA's code are [verified, decompiled].
 
 ## Repros
 
-`<switch>-force`, queues `force-<switch>-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`tutorwait-force`, queue `force-tutorwait-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 - `tutorwait-force`: SIMULATED, in one command; nobody walks or teaches. EA's orders are put into the lists of an adult NPC and a pupil, the
   lesson behind the pupil's present order. Everything is put back in the same command. Three endings are judged one by one:
@@ -68,5 +65,3 @@ All statements about EA's code are [verified, decompiled].
   - The verdict is BROKEN or FIXED only when all three agree. A reset during the lesson has no forced repro.
 - The older version played the orders for real and cancelled the tutor in the tick in which he arrived. That is before EA's first look, the
   case under "What stays": the pupil's order is broken off with the fix too, so that test could not come out FIXED.
-- `broomtipgone-force`: the active Sim watches at an arena made for the test (a book model, nobody really rides) with a certain tip. The
-  rider is taken away in the tick in which the walk to the jar begins. The off arm causes EA's script error on purpose; the money goes back.

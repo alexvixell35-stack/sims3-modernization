@@ -14168,7 +14168,7 @@
       "from": 12254,
       "to": 12254,
       "by": "tutorbroom-build-1223",
-      "what": "tutorwait, broomtipgone",
+      "what": "tutorwait",
       "at": "2026-12-23T13:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 115310,
       "to": 115339,
       "by": "tutorbroom-build-1223",
-      "what": "tutorwait 115310-115312, broomtipgone 115313-115315, the rest spare",
+      "what": "tutorwait 115310-115312, the rest spare",
       "at": "2026-12-23T13:00:00.000Z",
       "worktree": "<worktree>"
     }

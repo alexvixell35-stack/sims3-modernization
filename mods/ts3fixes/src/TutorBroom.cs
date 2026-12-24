@@ -12,22 +12,20 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Two orders that belong together and do not notice when the other Sim is gone (docs/12254). Both ON by default. No tuning value
+    // Two orders that belong together and do not notice when the other Sim is gone (docs/12254). ON by default. No tuning value
     // changes, no waiting limit. [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   tutorwait      [115310-115312] school tutoring: tutor and pupil notice when the other one drops out
-    //   broomtipgone   [115313-115315] nobody pays a broom rider who left while the spectator walked to the tip jar
     //
     // tutorwait: the tutor's order puts the lesson into the pupil's queue, not linked, and waits. EA's own answers are used: the tutor's
     //   wait ends by itself when the lesson has no pupil (Target.Student == null), and EA's "break off what the pupil does" is skipped then.
     public static partial class Fixes
     {
-        const int kTubrTutor = 115310, kTubrTip = 115313;
+        const int kTubrTutor = 115310;
         const BindingFlags kTubrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const ExitReason kTubrDone = ExitReason.Finished | ExitReason.StageComplete;  // what EA's loop counts as a good end
 
         static readonly Type sTubrTutor = typeof(TutorObject).GetNestedType("TutorSim", kTubrAll), sTubrLesson = typeof(TutorObject).GetNestedType("GetTutored", kTubrAll);
-        static readonly FieldInfo sTubrRider = typeof(MagicBroomArena).GetField("mCurrentPerformer", kTubrAll);
 
         static void ApplyTutorBroom()
         {
@@ -41,11 +39,6 @@ namespace Ts3Fixes
                     Patch(sTubrLesson, "Cleanup", Type.EmptyTypes, typeof(TubrPupilEndHook), "PupilEndHook", "PupilEndOrig");
                 }
             }
-            if (ShortcutOn("broomtipgone"))
-            {
-                if (sTubrRider == null) AppliedLog().Add("broomtipgone: not found: MagicBroomArena.mCurrentPerformer");
-                else Patch(typeof(MagicBroomArena), "RouteToTipJar", new Type[] { typeof(Sim) }, typeof(TubrTipHook), "JarHook", "JarOrig");
-            }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -56,9 +49,6 @@ namespace Ts3Fixes
         // The pupil's lesson is over: does the tutor still have to be told? Not when EA has told him that the lesson is done. A tutor who
         // still waits is told in any case: a "done" would only start a lesson with nobody.
         internal static bool TubrTellTutor(bool waits, bool done) { return waits || !done; }
-
-        // The spectator stands at the jar: is there anybody to pay?
-        internal static bool TubrNoTip(bool atJar, bool rider) { return atJar && !rider; }
 
         // ---- tutorwait -----------------------------------------------------------------------------------------------------
 
@@ -198,22 +188,6 @@ namespace Ts3Fixes
                 PupilEndOrig();
             }
             public void PupilEndOrig() { }
-        }
-
-        // ---- broomtipgone: EA's watcher looks for the rider only after this walk, and pays before he does --------------------
-
-        public class TubrTipHook
-        {
-            public bool JarHook(Sim sim)
-            {
-                bool there = JarOrig(sim);
-                if (!TubrNoTip(there, sTubrRider.GetValue(this) != null)) return there;
-                int[] c = PatchCounters();
-                if (!ShortcutOn("broomtipgone")) { c[kTubrTip]++; return there; }
-                c[kTubrTip + 1]++;
-                return false;  // as when the walk fails: no tip, and EA's next line ends the watching because nobody rides
-            }
-            public bool JarOrig(Sim sim) { return false; }
         }
     }
 }
