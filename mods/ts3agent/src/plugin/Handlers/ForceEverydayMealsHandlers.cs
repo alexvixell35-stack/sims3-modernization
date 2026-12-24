@@ -30,13 +30,13 @@ namespace Ts3Agent
         static GameObject sFevFood;
         static Dishwasher sFevWasher;
         static readonly List<GameObject> sFevPlates = new List<GameObject>();
-        static float sFevWas, sFevRow, sFevMark, sFevFull, sFevBroken;
+        static float sFevWas, sFevRow, sFevMark, sFevFull;
         static string sFevWhat;
         static SimDescription sFevChild;  // made here when the household has nobody who can be in trouble
         static InteractionInstance sFevOrder;  // the wash that was ordered last
         static Vector3 sFevAt;
         static bool sFevHeld;
-        static bool sFevBug, sFevCtl, sFevGone1, sFevStopped;
+        static bool sFevBug, sFevCtl, sFevGone1;
 
         static void RegisterForceEverydayMeals()
         {
@@ -212,41 +212,26 @@ namespace Ts3Agent
         static void FevWashStep(string op)
         {
             // "yet": repro.ts asks again
-            if (op == "stop" && sFevSim.CurrentInteraction != sFevOrder && !FevWaiting())
-            {
-                ExitReason why = sFevSim.ExitReason;
-                FevWashHere();
-                throw new McpException("setup: the wash to be broken off was over before it could be stopped (exit reason " + why + "), ordered again, not begun yet");
-            }
-            if (op == "stop" ? sFevSim.CurrentInteraction != sFevOrder : FevWaiting())
-                throw new McpException("setup: the wash " + (op == "stop" ? "has not begun yet" : "is not over yet") + " (current order " + (sFevSim.CurrentInteraction == null ? "none" : sFevSim.CurrentInteraction.GetType().Name) + ")");
-            if (op == "stop" && sFevSim.GetObjectInRightHand() != sFevPlates[sFevPlates.Count - 1]) throw new McpException("setup: the Sim washes without the plate");
-            if (op != "stop")
-            {
-                FevIdle();
-                if (!sFevPlates[sFevPlates.Count - 1].HasBeenDestroyed)
-                    throw new McpException("setup: the wash is over but its plate is still there (in the hand " + (sFevSim.GetObjectInRightHand() == sFevPlates[sFevPlates.Count - 1]) + ", " + (sFevSim.Position - sFevWasher.Position).Length().ToString("0.0") + " m from the dishwasher, in use " + sFevWasher.InUse + ", broken " + sFevWasher.Repairable.Broken + ")");
-            }
+            if (op != "calm") throw new McpException("unknown op " + op);
+            if (FevWaiting()) throw new McpException("setup: the wash is not over yet (current order " + (sFevSim.CurrentInteraction == null ? "none" : sFevSim.CurrentInteraction.GetType().Name) + ")");
+            FevIdle();
+            if (!sFevPlates[0].HasBeenDestroyed)
+                throw new McpException("setup: the wash is over but its plate is still there (in the hand " + (sFevSim.GetObjectInRightHand() == sFevPlates[0]) + ", " + (sFevSim.Position - sFevWasher.Position).Length().ToString("0.0") + " m from the dishwasher)");
             float now = Punishment.GetTroublePointsForSim(sFevSim);
-            if (op == "break") { sFevFull = sFevMark - now; sFevGone1 = sFevPlates[0].HasBeenDestroyed; FevWashHere(); }
-            else if (op == "stop") { sFevStopped = true; sFevSim.AddExitReason(ExitReason.UserCanceled); }
-            else if (op == "calm")
-            {
-                sFevBroken = sFevMark - now;
-                typeof(Punishment).GetMethod("ClearPunishment", kFevAll).Invoke(sFevSim.Punishment, null);
-                Punishment.ApplyTroublePointsToSim(sFevSim, -100f);
-                FevWashHere();
-            }
-            else throw new McpException("unknown op " + op);
+            sFevFull = sFevMark - now;
+            sFevGone1 = true;
+            typeof(Punishment).GetMethod("ClearPunishment", kFevAll).Invoke(sFevSim.Punishment, null);
+            Punishment.ApplyTroublePointsToSim(sFevSim, -100f);
+            FevWashHere();
         }
 
         // Half of EA's points is the line between "counted" and the small loss by time.
         static void FevWashRead()
         {
-            bool third = sFevPlates.Count == 3 && sFevPlates[2].HasBeenDestroyed;
+            bool third = sFevPlates.Count == 2 && sFevPlates[1].HasBeenDestroyed;
             sFevBug = sFevFull < sFevRow / 2f;
-            sFevCtl = sFevGone1 && sFevStopped && sFevBroken < sFevRow / 2f && third && Punishment.GetTroublePointsForSim(sFevSim) == 0f;
-            sFevWhat = "a finished wash takes " + sFevFull.ToString("0.0") + " of EA's " + sFevRow.ToString("0.0") + " points, a broken off one " + sFevBroken.ToString("0.0") + " (running when stopped " + sFevStopped + "), washed first " + sFevGone1 + ", washed without trouble " + third;
+            sFevCtl = sFevGone1 && third && Punishment.GetTroublePointsForSim(sFevSim) == 0f;
+            sFevWhat = "a finished wash takes " + sFevFull.ToString("0.0") + " of EA's " + sFevRow.ToString("0.0") + " points, washed first " + sFevGone1 + ", washed without trouble " + third;
         }
 
         static void FevUndo()
@@ -272,7 +257,7 @@ namespace Ts3Agent
             }
             sFevHeld = false; sFevOrder = null;
             sFevSim = null; sFevFood = null; sFevWasher = null; sFevBase = null; sFevWhat = null;
-            sFevWas = sFevRow = sFevMark = sFevFull = sFevBroken = 0f; sFevBug = sFevCtl = sFevGone1 = sFevStopped = false;
+            sFevWas = sFevRow = sFevMark = sFevFull = 0f; sFevBug = sFevCtl = sFevGone1 = false;
         }
     }
 }

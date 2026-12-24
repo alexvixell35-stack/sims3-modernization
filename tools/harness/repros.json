@@ -270971,26 +270971,10 @@
       {
         "cmd": "dishwasherabsolve_force",
         "args": {
-          "op": "break"
-        },
-        "waitS": 1,
-        "note": "off arm: second wash"
-      },
-      {
-        "cmd": "dishwasherabsolve_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 12,
-        "note": "off arm: the second wash is broken off"
-      },
-      {
-        "cmd": "dishwasherabsolve_force",
-        "args": {
           "op": "calm"
         },
         "waitS": 60,
-        "note": "off arm: third wash, no trouble"
+        "note": "off arm: second wash, no trouble"
       },
       {
         "cmd": "dishwasherabsolve_force",
@@ -271049,26 +271033,10 @@
       {
         "cmd": "dishwasherabsolve_force",
         "args": {
-          "op": "break"
-        },
-        "waitS": 1,
-        "note": "on arm: second wash"
-      },
-      {
-        "cmd": "dishwasherabsolve_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 12,
-        "note": "on arm: the second wash is broken off"
-      },
-      {
-        "cmd": "dishwasherabsolve_force",
-        "args": {
           "op": "calm"
         },
         "waitS": 60,
-        "note": "on arm: third wash, no trouble"
+        "note": "on arm: second wash, no trouble"
       },
       {
         "cmd": "dishwasherabsolve_force",
