@@ -270683,7 +270683,7 @@
     "bug": "GenieLamp has no ExportContent or ImportContent, and Bin.ImportInventoryInternal destroys the inventory and makes it again from the stream (docs/7200)",
     "fix": "ts3fixes GenieLampFix.cs: lampkeep (default on, EA bug fix), docs/7200",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: GameStates (StartVacation and EndVacation) and Bin.PlaceHousehold call Bin.ImportSim, which imports the inventory; GameObject.ExportContent writes components, price and flags only. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: GameStates (StartVacation and EndVacation) and Bin.PlaceHousehold call Bin.ImportSim, which imports the inventory; GameObject.ExportContent writes components, price and flags only. SIMULATED: the trip is EA's export and import of the one lamp; in r36-big01 the Rub test ran in the same step, while the old lamp still had the genie.",
     "expect": "off: 'verdict: BROKEN' (would 61000 up). on: 'verdict: FIXED' (fixed 61001 up). errors 61002 = 0.",
     "switches": [
       "lampkeep"
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: writes the lamp to EA's travel stream, makes it again from it and runs EA's Rub test"
+        "note": "off arm: SIMULATED: writes the lamp to EA's travel stream and makes it again from it"
       },
       {
         "cmd": "lampkeep_force",
@@ -270729,7 +270729,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "note": "off arm verdict: EA's Rub test, asked one step after the trip, when the old lamp is gone"
       },
       {
         "cmd": "reflect_call",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: writes the lamp to EA's travel stream, makes it again from it and runs EA's Rub test"
+        "note": "on arm: SIMULATED: writes the lamp to EA's travel stream and makes it again from it"
       },
       {
         "cmd": "lampkeep_force",
@@ -270781,7 +270781,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "note": "on arm verdict: EA's Rub test, asked one step after the trip, when the old lamp is gone"
       },
       {
         "cmd": "reflect_call",
@@ -271295,7 +271295,7 @@
     "bug": "AdjustRemainingWishes keeps the lamp at 0 wishes while the freeing quest runs, and MakeWish.Test refuses at 0 (docs/7200)",
     "fix": "ts3fixes GenieLampFix.cs: lampquestagain (default on, EA bug fix), docs/7200",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancelling the quest leaves a lamp that can summon her, grants nothing and cannot be sold (CanBeSold is false). Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Cancelling the quest leaves a lamp that can summon her, grants nothing and cannot be sold (CanBeSold is false). SIMULATED: the genie is made without her clothes; waiting for them ended the on arm's setup in r36-big01 (off arm there: BROKEN).",
     "expect": "off: 'verdict: BROKEN' (would 61009 up). on: 'verdict: FIXED' (fixed 61010 up). errors 61011 = 0.",
     "switches": [
       "lampquestagain"

@@ -25,7 +25,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/7200 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    //   lampkeep_force:       a lamp with one wish left and a genie goes through EA's export and import; then EA's Rub test runs. BROKEN = fresh lamp.
+    //   lampkeep_force:       a lamp with one wish left and a genie goes through EA's export and import; then, one step later, EA's Rub test runs. BROKEN = fresh lamp.
     //   itemstatekeep_force:  a spoiled mermadic kelp does the same. BROKEN = it is good again.
     //   showlampgift_force:   the step after EA's CompletedShowCallback runs for a legendary show. BROKEN = no lamp in the inventory.
     //   lampquestagain_force: a summoned genie, no wish left and no freeing quest; EA's Make a Wish test. BROKEN = refused.
@@ -83,13 +83,22 @@ namespace Ts3Agent
             return l;
         }
 
-        // EA's own first rub: a new genie, tied to this lamp and this summoner.
+        // SIMULATED: a new genie, tied to this lamp and this summoner, as EA's first rub makes her (OccultGenie.CreateGenie), but she becomes a
+        // genie before her body is made and without the genie's clothes. EA's order waits for those clothes on a Sim out of the world;
+        // in r36-big01 she was gone before they were ready and the wait ended with a ResetException.
         static void GlfGenie(Sim summoner)
         {
             GenieLamp l = GlfLamp(summoner);
             sGlfOld = l;
-            sGlfDesc = l.mGenieDescription = OccultGenie.CreateGenie(summoner, l);
-            sGlfGenie = sGlfDesc.CreatedSim;
+            sGlfDesc = l.mGenieDescription = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult);
+            sGlfDesc.FirstName = sGlfDesc.LastName = "ts3fixes";
+            Household.NpcHousehold.Add(sGlfDesc);
+            sGlfDesc.OccultManager.AddOccultType(OccultTypes.Genie, false, false, false);
+            OccultGenie g = sGlfDesc.OccultManager.GetOccultType(OccultTypes.Genie) as OccultGenie;
+            if (g == null) throw new McpException("the test Sim did not become a genie");
+            sGlfGenie = sGlfDesc.Instantiate(Vector3.OutOfWorld);
+            if (sGlfGenie == null) throw new McpException("the genie has no body");
+            g.SetGenieLampRelations(summoner, sGlfGenie, l);
         }
 
         // What a trip does to one carried thing: written to a stream, destroyed, made again from the stream (Bin.ImportInventoryInternal).
@@ -175,7 +184,7 @@ namespace Ts3Agent
                 sGlfSim = sGlfHome.AllSimDescriptions[0].Instantiate(Vector3.OutOfWorld);
                 GlfGenie(sGlfSim);
             }
-            r["sim"] = sGlfSim.FullName;
+            r["ready"] = true;
         }
 
         static void GlfTrigger(int part, Dictionary<string, object> r)
@@ -183,12 +192,7 @@ namespace Ts3Agent
             GreyedOutTooltipCallback cb = null;
             if (part == 0)
             {
-                GenieLamp l = (GenieLamp)sGlfNew;
-                GlfTrip(sGlfOld, l);
-                Type def = typeof(GenieLamp).GetNestedType("RubLamp", kGlfAll).GetNestedType("Definition", kGlfAll);
-                ((GlfRubTest)Delegate.CreateDelegate(typeof(GlfRubTest), Activator.CreateInstance(def, true), def.GetMethod("Test", kGlfAll, null, new Type[] { typeof(Sim), typeof(GenieLamp), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null)))(sGlfSim, l, false, ref cb);  // bind-ok: EA's concrete method
-                sGlfBug = l.mRemainingWishes != 1 || l.mGenieDescription != sGlfDesc;
-                sGlfWhat = "lamp after a trip: wishes " + l.mRemainingWishes + ", same genie " + (l.mGenieDescription == sGlfDesc);
+                GlfTrip(sGlfOld, sGlfNew);  // EA's Rub test follows in op read: the old lamp is gone only after this step, as after a real trip
             }
             else if (part == 1)
             {
@@ -236,6 +240,16 @@ namespace Ts3Agent
 
         static string GlfRead(int part, out bool bug)
         {
+            if (part == 0)
+            {
+                if (!sGlfOld.HasBeenDestroyed) throw new McpException("lampkeep_force: the old lamp is still there, no verdict");
+                GreyedOutTooltipCallback cb = null;
+                GenieLamp l = (GenieLamp)sGlfNew;
+                Type def = typeof(GenieLamp).GetNestedType("RubLamp", kGlfAll).GetNestedType("Definition", kGlfAll);
+                ((GlfRubTest)Delegate.CreateDelegate(typeof(GlfRubTest), Activator.CreateInstance(def, true), def.GetMethod("Test", kGlfAll, null, new Type[] { typeof(Sim), typeof(GenieLamp), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null)))(sGlfSim, l, false, ref cb);  // bind-ok: EA's concrete method
+                sGlfBug = l.mRemainingWishes != 1 || l.mGenieDescription != sGlfDesc;
+                sGlfWhat = "lamp after a trip: wishes " + l.mRemainingWishes + ", same genie " + (l.mGenieDescription == sGlfDesc);
+            }
             bug = sGlfBug;
             return sGlfWhat;
         }
