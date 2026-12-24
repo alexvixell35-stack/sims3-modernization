@@ -114,13 +114,13 @@ namespace Ts3Agent
             {
                 case "grouptickets":
                 {
-                    foreach (ShowVenue v in Sims3.Gameplay.Queries.GetObjects<ShowVenue>()) { sFsfwVenue = v; break; }
-                    if (sFsfwVenue == null) throw new McpException("grouptickets_force: no theatre or stadium");
+                    foreach (ShowVenue v in Sims3.Gameplay.Queries.GetObjects<ShowVenue>()) if (FsfwShow(v) != null) { sFsfwVenue = v; break; }
+                    if (sFsfwVenue == null) throw new McpException("setup: no venue whose show can be set");
                     foreach (Household h in Household.GetHouseholdsLivingInWorld())
                     {
                         if (h.IsActive) continue;
                         int n = 0;
-                        foreach (Sim s in h.Sims) if (s.IsHuman && s.InWorld && s.SimDescription.YoungAdultOrAbove && !s.HasTrait(TraitNames.ComplimentaryEntertainment) && sFsfwVenue.CalculateShowPrice(s) > 0 && s.GetSituationOfType<Sims3.Gameplay.Situations.GroupingSituation>() == null) { sFsfwSims[n++] = s; if (n == 2) break; }
+                        foreach (Sim s in h.Sims) if (s.IsHuman && s.InWorld && s.SimDescription.YoungAdultOrAbove && !(s.Occupation is Journalism) && !s.HasTrait(TraitNames.ComplimentaryEntertainment) && sFsfwVenue.CalculateShowPrice(s) > 0 && s.GetSituationOfType<Sims3.Gameplay.Situations.GroupingSituation>() == null) { sFsfwSims[n++] = s; if (n == 2) break; }
                         if (n == 2) break;
                         sFsfwSims[0] = null;
                     }
@@ -142,10 +142,37 @@ namespace Ts3Agent
                     if (sFsfwStage == null) sFsfwStage = ForceShowStageMake(sFsfwMade, false, r);
                     int jobs = 0, free = 0;
                     foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole) { if (d.Occupation == null) free++; else if (!(d.Occupation is PerformanceCareer)) jobs++; }
-                    if (jobs == 0 || free == 0) throw new McpException("performerjobs_force: townies with a job " + jobs + ", without " + free);
+                    if (jobs == 0)  // half of those without one get a job until undo
+                    {
+                        int give = free / 2;
+                        foreach (SimDescription d in Household.AllTownieSimDescriptions())
+                        {
+                            if (jobs == give) break;
+                            if (!d.IsHuman || !d.YoungAdultOrAbove || d.HasActiveRole || d.Occupation != null || d.CreatedSim == null) continue;
+                            FsfwHire(d); jobs++; free--;
+                        }
+                    }
+                    if (jobs == 0 || free == 0) throw new McpException("setup: townies with a job " + jobs + ", without " + free);
                     break;
                 }
             }
+        }
+
+        // Where a venue keeps the show that is on: Theatre and StellarObservatory, Stadium and the others. Null: a venue without it.
+        static FieldInfo FsfwShow(ShowVenue v) { return v.GetType().GetField("mCurShowType", kFsfwAll) ?? v.GetType().GetField("mShowType", kFsfwAll); }
+
+        static readonly Dictionary<SimDescription, Occupation> sFsfwHired = new Dictionary<SimDescription, Occupation>();  // jobs given by op setup
+        static void FsfwHire(SimDescription d)
+        {
+            foreach (Career c in CareerManager.CareerList)
+            {
+                if (c is School || c.IsPartTime || c.Locations == null || c.Locations.Count == 0) continue;
+                AcquireOccupationParameters p = new AcquireOccupationParameters(c.Locations[0], false, false);
+                if (!d.AcquireOccupation(p) || d.Occupation == null) continue;
+                sFsfwHired[d] = d.Occupation;
+                return;
+            }
+            throw new McpException("setup: EA gave a townie no job (" + d.Age + ", in the world " + (d.CreatedSim != null) + ")");
         }
 
         static void FsfwTrigger(int part, Dictionary<string, object> r)
@@ -166,8 +193,11 @@ namespace Ts3Agent
                     Sims3.Gameplay.Situations.GroupingSituation g = new Sims3.Gameplay.Situations.GroupingSituation(lead, other, false);
                     FsfwNameFn ask = (FsfwNameFn)Delegate.CreateDelegate(typeof(FsfwNameFn), t.GetMethod("GetInteractionNameShared", kFsfwAll));  // bind-ok: static
                     string name, free, paid;
+                    FieldInfo show = FsfwShow(sFsfwVenue);
+                    object was = show.GetValue(sFsfwVenue);
                     try
                     {
+                        show.SetValue(sFsfwVenue, Enum.Parse(show.FieldType, "kMovie"));  // with no show on, the order's name says only when the next one is
                         name = ask(lead, sFsfwVenue, null);
                         // what EA calls the order when both are free, and when both pay (the fix has nothing to do in either)
                         if (!other.TraitManager.AddElement(TraitNames.ComplimentaryEntertainment)) throw new McpException("setup: the reward was refused");
@@ -178,6 +208,7 @@ namespace Ts3Agent
                     }
                     finally
                     {
+                        show.SetValue(sFsfwVenue, was);
                         other.TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
                         lead.TraitManager.RemoveElement(TraitNames.ComplimentaryEntertainment);
                         g.Exit();
@@ -234,6 +265,8 @@ namespace Ts3Agent
 
         static void FsfwUndo()
         {
+            foreach (KeyValuePair<SimDescription, Occupation> p in sFsfwHired) if (p.Key.Occupation == p.Value) p.Value.LeaveJob(false, Career.LeaveJobReason.kDebug);
+            sFsfwHired.Clear();
             foreach (GameObject g in sFsfwMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFsfwMade.Clear();
             sFsfwSims[0] = null; sFsfwSims[1] = null; sFsfwVenue = null; sFsfwStage = null; sFsfwHost = null; sFsfwWhat = null; sFsfwBug = false;
