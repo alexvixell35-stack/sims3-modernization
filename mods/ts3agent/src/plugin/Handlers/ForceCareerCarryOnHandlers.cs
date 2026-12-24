@@ -131,7 +131,7 @@ namespace Ts3Agent
         static IGameObject sFccwFirst;
         static Lot sFccwLot;
         static Sim sFccwChild;
-        static Vector3 sFccwWas;
+        static Vector3 sFccwWas, sFccwSpot;
         static bool sFccwStill;
         static readonly List<IGameObject> sFccwAll = new List<IGameObject>();
         delegate bool FccwGhostFn(Vector3 position, out SimDescription ghost);
@@ -269,6 +269,7 @@ namespace Ts3Agent
             Sim s = FccwHire(career, level);
             if (s.HasBeenDestroyed || s.Autonomy == null || s.LotCurrent == null) throw new McpException("setup: the hired Sim " + (s.HasBeenDestroyed ? "was removed from the world" : s.Autonomy == null ? "has no autonomy" : "is on no lot") + " by the hiring");
             sFccwLot = s.LotCurrent;
+            sFccwSpot = s.Position;
             s.GreetSimOnLot(sFccwLot);
             FccwTest(s);
             if (!sFccwPlay) { s.Autonomy.IncrementAutonomyDisabled(); sFccwStill = true; }
@@ -472,9 +473,20 @@ namespace Ts3Agent
             Sim s = sFccwHired;
             if (!s.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException(kFccwSwitch[part] + "_force: the Sim is still busy (longer waitS after setup)");
             // he may have walked off to another lot since the setup; EA takes the order, and the fix goes on, only on the lot of the target
-            if ((part == 1 || part == 5 || part == 6) && s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
+            if ((part == 1 || part == 3 || part == 5 || part == 6) && s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
             // an angry ghost insults or slaps the hunter first and the fix waits for that; here none may be at it
-            if (part == 2) foreach (IGameObject o in sFccwAll) ((Sim)o).InteractionQueue.CancelAllInteractions();
+            if (part == 2)
+            {
+                if (s.LotCurrent != sFccwLot) FrspStand(s, sFccwSpot);  // the job is booked for this lot
+                foreach (IGameObject o in sFccwAll)
+                {
+                    Sim ghost = (Sim)o;
+                    if (ghost.HasBeenDestroyed) throw new McpException("setup: a ghost was removed from the world since the setup");
+                    ghost.InteractionQueue.CancelAllInteractions();
+                    if (ghost.LotCurrent != sFccwLot) FrspStand(ghost, sFccwSpot);
+                    if (s.LotCurrent != sFccwLot || ghost.LotCurrent != sFccwLot) throw new McpException("setup: the hunter or a ghost is not on the lot of the job");
+                }
+            }
             string left = part == 1 || part == 2 ? FccwLeft(part) : "";
             FccwFitNow(s);
             InteractionInstance first = FccwFirst(part), head = s.InteractionQueue.GetHeadInteraction();
