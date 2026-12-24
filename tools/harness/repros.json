@@ -270905,7 +270905,7 @@
     "bug": "a protest cancelled on the way there leaves its listener behind (docs/12369)",
     "fix": "ts3fixes ProtestPrize.cs: protestcancelstart (default on, EA bug fix), docs/12369",
     "save": "Baseline-BP-Spring",
-    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12369, Repros.",
+    "note": "SIMULATED: EA starts the protest and EA's own Run of the organiser's order is called from the test, where EA refuses the walk at once; nobody walks. What it does not show: docs/12369, Repros.",
     "expect": "off: 'verdict: BROKEN' (would 118584 up). on: 'verdict: FIXED' (fixed 118585 up). errors 118586 = 0.",
     "switches": [
       "protestcancelstart"

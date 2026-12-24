@@ -26,6 +26,8 @@ namespace Ts3Agent
         static Sim sFprzSim;
         static string sFprzWhat;
         static bool sFprzBug, sFprzCtl;
+        static Lot sFprzLot;
+        delegate bool FprzRunOrder();
 
         static void RegisterForceProtestPrize()
         {
@@ -43,17 +45,9 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "setup") { FprzUndo(); if (spawn) FprzPlaceSetup(r); else FprzProtestSetup(r); return r; }
-            if (sFprzPlace == null && sFprzProtest == null) throw new McpException("setup: run op setup first");
-            if (op == "trigger") { sFprzBase = (int[])c.Clone(); if (spawn) FprzPlaceTrigger(); else FprzProtestTrigger(); r["done"] = true; return r; }
+            if (sFprzPlace == null && sFprzSim == null) throw new McpException("setup: run op setup first");
+            if (op == "trigger") { sFprzBase = null; int[] now = (int[])c.Clone(); if (spawn) FprzPlaceTrigger(); else FprzProtestTrigger(); sFprzBase = now; r["done"] = true; return r; }
             if (sFprzBase == null) throw new McpException("setup: run op trigger before read");
-            if (!spawn)
-            {
-                bool left = FprzListens(sFprzChild);
-                sFprzBug = left; sFprzWhat = "the listener is left " + left;
-                Sims3.Gameplay.Interactions.InteractionInstance now = sFprzSim.InteractionQueue.GetHeadInteraction();
-                sFprzWhat += ", the child still names its protest " + (sFprzChild.GenericParent != null) + ", the order still runs " + (now is ImprovedProtestSituation.StartImprovedProtest);
-                if (ImprovedProtestSituation.FindProtestByOrganizer(sFprzSim) != null) { sFprzCtl = false; sFprzWhat += " (the protest is still there)"; }
-            }
             int would = c[w] - sFprzBase[w], fix = c[w + 1] - sFprzBase[w + 1], err = c[w + 2] - sFprzBase[w + 2];
             string v = err > 0 || !sFprzCtl ? "NOBUG" : would > 0 && fix == 0 && sFprzBug ? "BROKEN" : fix > 0 && would == 0 && !sFprzBug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sFprzWhat + "; control " + (sFprzCtl ? "ok" : "failed") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + v;
@@ -137,29 +131,51 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null || s.SimDescription.AssignedRole != null
-                    || s.IsSleeping || s.LotHome == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Household == null || s.Household.IsServiceNpcHousehold) continue;
-                Lot far = null;
-                float best = float.MaxValue;  // the nearest one: he goes on foot, a car trip would end long after the cancel; 40 m or more, so he still walks when the trigger comes
+                    || s.IsSleeping || s.LotHome == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Household == null || s.Household.IsServiceNpcHousehold || s.RoutingComponent.RoutingParent != null
+                    || ImprovedProtestSituation.FindProtestByOrganizer(s) != null) continue;
                 foreach (Lot l in LotManager.AllLots)
-                    if (l != null && l.IsCommunityLot && l != s.LotCurrent && ImprovedProtestSituation.FindProtest(l) == null && (l.Position - s.Position).Length() > 40f && (l.Position - s.Position).Length() < best) { far = l; best = (l.Position - s.Position).Length(); }
-                if (far == null) continue;
-                sFprzSim = s;
-                sFprzProtest = ImprovedProtestSituation.Create(s, far, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f), 0, ImprovedProtestSituationType.StandardProtest, ImprovedProtestCauses.WorldResourcesTooLow);
-                if (sFprzProtest == null) continue;
-                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sFprzProtest, typeof(ImprovedProtestSituation).GetMethod("StartProtestCallback", kFprzAll)))();  // bind-ok: a plain method with a body; a fix hooks it, Invoke would refuse the target
-                sFprzChild = sFprzProtest.Child;
-                r["protest"] = "started, " + (int)best + " m away";
-                return;
+                    if (l != null && l.IsCommunityLot && l != s.LotCurrent && ImprovedProtestSituation.FindProtest(l) == null) { sFprzSim = s; sFprzLot = l; r["protest"] = "place and organiser found"; return; }
             }
-            throw new McpException("setup: no NPC with a community lot far away");
+            throw new McpException("setup: no NPC with a community lot elsewhere");
         }
 
+        // SIMULATED, all in one command: EA starts the protest, its order leaves the queue before it can begin, then EA's own Run of that order is called
+        // from here. EA refuses a walk that the Sim's own task did not ask for (RoutingComponent.DoRoute), so Run takes the way of a failed walk at once.
         static void FprzProtestTrigger()
         {
-            Sims3.Gameplay.Interactions.InteractionInstance now = sFprzSim.InteractionQueue.GetHeadInteraction();
-            if (sFprzChild == null || sFprzProtest.Child != sFprzChild || !(now is ImprovedProtestSituation.StartImprovedProtest)) throw new McpException("setup: the NPC is not on the way to the protest (order " + (now == null ? "none" : now.GetType().Name) + ")");
+            Sim s = sFprzSim;
+            if (s.HasBeenDestroyed || Simulator.CurrentTask == s.ObjectId) throw new McpException("setup: the NPC is gone, or this runs as his own task");
+            sFprzProtest = ImprovedProtestSituation.Create(s, sFprzLot, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f), 0, ImprovedProtestSituationType.StandardProtest, ImprovedProtestCauses.WorldResourcesTooLow);
+            if (sFprzProtest == null) throw new McpException("setup: EA made no protest");
+            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sFprzProtest, typeof(ImprovedProtestSituation).GetMethod("StartProtestCallback", kFprzAll)))();  // bind-ok: a plain method with a body; a fix hooks it, Invoke would refuse the target
+            sFprzChild = sFprzProtest.Child;
+            List<Sims3.Gameplay.Interactions.InteractionInstance> list = (List<Sims3.Gameplay.Interactions.InteractionInstance>)FprzGet(s.InteractionQueue, s.InteractionQueue.GetType(), "mInteractionList");
+            Sims3.Gameplay.Interactions.InteractionInstance order = null;
+            foreach (Sims3.Gameplay.Interactions.InteractionInstance i in list) if (i is ImprovedProtestSituation.StartImprovedProtest) order = i;
+            if (order == null || sFprzChild == null) throw new McpException("setup: EA gave the NPC no order for the protest, or the protest no child");
+            list.Remove(order);  // without EA's cancel: that would end the protest the right way
             sFprzCtl = FprzListens(sFprzChild);  // while the protest lives the child listens, in both arms
-            sFprzSim.AddExitReason(ExitReason.UserCanceled);  // the walk stops with this reason, as after the player's cancel
+            float leadIn = Sims3.Gameplay.TuningValues.TraitTuning.ChanceForRouteLeadIn;
+            Sim.RouteFailFrequency shows = s.PlayRouteFailFrequency;
+            bool ran, had = s.HasExitReason(ExitReason.UserCanceled);
+            try
+            {
+                // no animations: they would make this command wait
+                Sims3.Gameplay.TuningValues.TraitTuning.ChanceForRouteLeadIn = 0f;
+                s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;
+                s.AddExitReason(ExitReason.UserCanceled);  // the walk was cancelled
+                ran = ((FprzRunOrder)Delegate.CreateDelegate(typeof(FprzRunOrder), order, typeof(ImprovedProtestSituation.StartImprovedProtest).GetMethod("Run", kFprzAll, null, Type.EmptyTypes, null)))();  // bind-ok: a plain method with a body, our own fix hooks it
+            }
+            finally
+            {
+                Sims3.Gameplay.TuningValues.TraitTuning.ChanceForRouteLeadIn = leadIn;
+                s.PlayRouteFailFrequency = shows;
+                if (!had) s.RemoveExitReason(ExitReason.UserCanceled);
+            }
+            if (ran || ImprovedProtestSituation.FindProtestByOrganizer(s) != null) throw new McpException("setup: EA's order did not take the way of a failed walk (result " + ran + ")");
+            sFprzProtest.FailedSetUpImprovedProtest(s, 0f);  // what the queue calls after an order that failed
+            sFprzBug = FprzListens(sFprzChild);
+            sFprzWhat = "SIMULATED, EA's order after a failed walk: the listener is left " + sFprzBug + ", the child still names its protest " + (sFprzChild.GenericParent != null);
         }
 
         static void FprzUndo()
@@ -172,7 +188,7 @@ namespace Ts3Agent
             }
             if (sFprzProtest != null && Situation.sAllSituations.Contains(sFprzProtest)) sFprzProtest.Exit();
             if (sFprzChild != null && FprzListens(sFprzChild)) sFprzChild.Dispose();
-            sFprzPlace = null; sFprzProtest = null; sFprzChild = null; sFprzSim = null; sFprzBase = null; sFprzWhat = null; sFprzBug = sFprzCtl = false;
+            sFprzPlace = null; sFprzLot = null; sFprzProtest = null; sFprzChild = null; sFprzSim = null; sFprzBase = null; sFprzWhat = null; sFprzBug = sFprzCtl = false;
         }
     }
 }

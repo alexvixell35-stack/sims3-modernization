@@ -30,4 +30,4 @@ each call. No tuning value changes. All code claims are [verified, decompiled] u
 `protestspawncount-force`, `protestcancelstart-force`, queue `protestprize-1223`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 - `protestspawncount-force` fills one place, sets EA's prize numbers and runs the place's own next step twice; then it sets the numbers back. A second win is EA's end alarm plus a second call. No protest is held and three days don't pass.
-- `protestcancelstart-force` starts EA's protest for an NPC, stops the walk and looks for the handler. The player's click is not used.
+- `protestcancelstart-force` is SIMULATED: EA starts the protest for an NPC, his order is taken out of the queue and EA's own `Run` of it is called from the test. EA refuses a walk the Sim's own task did not ask for, so `Run` goes the way of a failed walk; then the callback for a failed order is called and the test looks for the handler. Nobody walks and the player's click is not used.
