@@ -191,10 +191,11 @@ namespace Ts3Fixes
 
         // ---- mailempty ---------------------------------------------------------------------------------------------------
 
-        // Switch off: was the first thing that lay in the box taken by somebody else? A letter or present is used up when it is taken, so a destroyed one says nothing.
+        // Switch off: did he open an empty box? It was empty already when he set off, or the first thing that lay in it was taken by somebody else. A letter or present is used up when it is taken, so a destroyed one says nothing.
         static bool BpqTaken(IGameObject first, Mailbox box, Sim s)
         {
-            if (first == null || box.Inventory.Contains(first) || s.Inventory.Contains(first)) return false;
+            if (first == null) return !box.FlagUp;
+            if (box.Inventory.Contains(first) || s.Inventory.Contains(first)) return false;
             return first is Bill || !first.HasBeenDestroyed;
         }
 

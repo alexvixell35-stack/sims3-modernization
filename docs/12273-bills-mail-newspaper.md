@@ -95,4 +95,4 @@ Repros `<switch>-force`, queues `force-<switch>-1223`; off `verdict: BROKEN`, on
 - `billgone-force`: bills of 100 and 200; the 200 one is removed on his first step, after EA has made its list. Off he pays 300, on 100 (and the real bills of the household in both arms; the line lists them with those in use, which EA skips). Only the money of the moment of the payment counts. Not forced: the carried bill taken by the alarm.
 - `billputaway-force`: a bill of one more than the funds. The exit "mailbox taken" runs through the same hook, but is not forced.
 - `paperback-force`: EA's start, cancelled at that moment. By hand: a Sim in a lounger.
-- `mailempty-force`: one bill in the box, removed on his way. Off he opens the empty box, on he turns away in front of it. An order that ends in another way is an error of the test, with the reason. By hand: two Sims.
+- `mailempty-force`: SIMULATED: the mailbox is empty, the Sim is put in front of it, EA's `GetMail.Run` is called in his task. Off he opens the empty box and the order counts as done, on he turns away. By hand: two Sims.

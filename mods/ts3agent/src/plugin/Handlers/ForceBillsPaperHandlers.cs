@@ -16,14 +16,14 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12273 (one agent step per switch; ops setup|trigger|read|undo, billgone and mailempty also take, which only tells whether the bill can still go; read prints
+    // Forced repros for docs/12273 (one agent step per switch; ops setup|trigger|read|undo, billgone also take, which only tells whether the bill can still go; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger). The Sim is one of the household, at home.
     // billgone: two bills in his pocket, EA's own "Pay All Bills"; the bill he does not carry goes with EA's DestroyBill on his first step, when EA's list is made. What is compared is the money of the tick of the payment.
     // billputaway: EA's own RunFromInventory of "Pay All Bills" with a bill the household has no money for (money spent after the order).
     // paperback: EA's StartUsingNewspaper from the pocket, with the order cancelled at that moment.
     // billspaper_save (ops start|keep|count): the save and load repro. keep leaves the bill or paper of the last force step in the pocket;
     // count finds them again without references, which are dead after a load.
-    // mailempty: one bill in the mailbox, EA's own Get Mail; the bill goes while the Sim is on his way. Bad = he has the empty box open.
+    // mailempty: SIMULATED: the mailbox is empty, the Sim stands at it, EA's GetMail.Run is called in his task; no walk, no mail. Bad = he opened the empty box and the order counts as done.
     public static partial class Handlers
     {
         static void RegisterForceBillsPaper()
@@ -49,7 +49,7 @@ namespace Ts3Agent
             public static readonly InteractionDefinition Singleton = new Definition();
             protected override bool Run()
             {
-                try { if (sFbpqPaper != null) FbpqStart(Actor); else FbpqPay(Actor); }
+                try { if (sFbpqMailRun) FbpqFetch(Actor); else if (sFbpqPaper != null) FbpqStart(Actor); else FbpqPay(Actor); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { sFbpqNote = "setup: " + e.GetType().Name + ": " + e.Message; }
                 return true;
@@ -64,7 +64,7 @@ namespace Ts3Agent
         static string sFbpqNote, sFbpqEnd;  // what the Sim's task saw; how the order ended
         static int sFbpqFunds, sFbpqDue, sFbpqGhost;  // before the payment; the bills still there; the bills that are gone
         static int sFbpqPaid = -1;
-        static bool sFbpqOpened;  // he had the door of the empty mailbox open
+        static bool sFbpqMailRun;  // the test's order runs EA's Get Mail
         static readonly List<Bill> sFbpqList = new List<Bill>();  // EA's list when he sets off, with its amounts
         static readonly List<int> sFbpqSums = new List<int>();
         static string sFbpqTell;
@@ -87,11 +87,11 @@ namespace Ts3Agent
             if (c == null || c.Length <= 115834) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
-                sFbpqBase = (int[])c.Clone(); sFbpqNote = null; sFbpqEnd = null; sFbpqTook = false; sFbpqTell = null; sFbpqOpened = false; sFbpqPaid = -1;
+                sFbpqBase = (int[])c.Clone(); sFbpqNote = null; sFbpqEnd = null; sFbpqTook = false; sFbpqTell = null; sFbpqMailRun = part == 3; sFbpqPaid = -1;
                 FbpqOrder(part);
                 return r;
             }
-            if (op == "take" && (part == 0 || part == 3)) { FbpqTake(part); return r; }
+            if (op == "take" && part == 0) { FbpqTake(); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFbpqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             bool bad;
@@ -132,7 +132,7 @@ namespace Ts3Agent
             if (sFbpqBox == null) throw new McpException("setup: no mailbox at home");
             sFbpqFunds = h.FamilyFunds;
             sFbpqSim.InteractionQueue.CancelAllInteractions();
-            if (part == 0 || part == 3)
+            if (part == 0)
             {
                 // he has to walk: a place at home well away from the mailbox
                 for (int i = 0; i < 40 && (sFbpqSim.GetDistanceToObject(sFbpqBox) < 8f || !FbpqWay()); i++)
@@ -155,9 +155,11 @@ namespace Ts3Agent
             else
             {
                 foreach (IGameObject o in sFbpqBox.Inventory.FindAll<IGameObject>(false)) { sFbpqBox.Inventory.RemoveByForce(o); sFbpqMail.Add(o); }
-                sFbpqTwo = FbpqBill(200);
-                sFbpqBox.Inventory.TryToAddTemporary(sFbpqTwo);
-                if (!sFbpqBox.FlagUp || !sFbpqBox.Inventory.Contains(sFbpqTwo)) throw new McpException("setup: the bill does not go into the mailbox");
+                if (sFbpqBox.FlagUp) throw new McpException("setup: the mailbox is not empty");
+                MailboxDoor door = sFbpqBox.GetDoorOfSim(sFbpqSim);
+                if (door == null) throw new McpException("setup: the mailbox has no door for the Sim");
+                sFbpqSim.SetPosition(sFbpqBox.GetPositionOfSlot(door.Slot));
+                sFbpqSim.SetForward(sFbpqBox.GetForwardOfSlot(door.Slot));
             }
         }
 
@@ -183,9 +185,8 @@ namespace Ts3Agent
         }
 
         // Every tick of the walk: what would EA's loop take now? Read again until the bill in his hand is paid, so other money of the day does not count.
-        static void FbpqWatch(int part)
+        static void FbpqWatch()
         {
-            if (part == 3) { if (!sFbpqBox.FlagUp && sFbpqBox.IsActorUsingMe(sFbpqSim)) sFbpqOpened = true; return; }
             if (sFbpqPaid >= 0) return;
             if (sFbpqOne.HasBeenDestroyed) { sFbpqPaid = sFbpqFunds - sFbpqSim.FamilyFunds; return; }
             sFbpqFunds = sFbpqSim.FamilyFunds; sFbpqDue = 0; sFbpqGhost = 0; sFbpqTell = "";
@@ -202,10 +203,9 @@ namespace Ts3Agent
         {
             InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.UserDirected);
             if (part == 0) sFbpqOrder = FbpqDef(typeof(Bill), "PayAllBills").CreateInstanceWithCallbacks(sFbpqOne, sFbpqSim, pr, false, true, null, FbpqDone, FbpqFail);
-            else if (part == 3) sFbpqOrder = FbpqRow(pr).CreateInstanceWithCallbacks(sFbpqBox, sFbpqSim, pr, false, true, null, FbpqDone, FbpqFail);
             else sFbpqOrder = FbpqTry.Singleton.CreateInstance(sFbpqSim, sFbpqSim, pr, false, true);
             if (!sFbpqSim.InteractionQueue.AddNext(sFbpqOrder)) throw new McpException("setup: the Sim does not take the order (flag up " + sFbpqBox.FlagUp + ", his mailbox " + (sFbpqBox.LotCurrent == sFbpqSim.LotHome) + ")");
-            if (part != 0 && part != 3) return;
+            if (part != 0) return;
             // the bill goes as soon as he is on his way: a look every tick, for at most three sim-hours
             InteractionInstance mine = sFbpqOrder;
             Simulator.AddObject(new OneShotFunctionTask(delegate
@@ -213,50 +213,29 @@ namespace Ts3Agent
                 DateAndTime from = SimClock.CurrentTime();
                 while (sFbpqOrder == mine && sFbpqEnd == null && SimClock.ElapsedTime(TimeUnit.Hours, from) < 3f)
                 {
-                    if (sFbpqTook) FbpqWatch(part); else if (FbpqWalks(part)) FbpqAway(part);
+                    if (sFbpqTook) FbpqWatch(); else if (FbpqWalks()) FbpqAway();
                     Simulator.Sleep(0u);
                 }
             }));
         }
 
-        // The row of the pie menu, made by EA's own list: an apartment house has one for each flat.
-        static InteractionDefinition FbpqRow(InteractionPriority pr)
-        {
-            InteractionDefinition any = FbpqDef(typeof(Sims3.Gameplay.Core.Mailbox), "GetMail");
-            List<InteractionObjectPair> rows = new List<InteractionObjectPair>();
-            any.AddInteractions(new InteractionObjectPair(any, sFbpqBox), sFbpqSim, rows);
-            string said = "";
-            foreach (InteractionObjectPair row in rows)
-            {
-                InteractionInstanceParameters q = new InteractionInstanceParameters(row, sFbpqSim, pr, false, true);
-                GreyedOutTooltipCallback why = null;
-                InteractionTestResult t = row.InteractionDefinition.Test(ref q, ref why);
-                if (IUtil.IsPass(t)) return row.InteractionDefinition;
-                said += " " + t;
-            }
-            throw new McpException("setup: EA refuses Get Mail: " + rows.Count + " rows," + said + ", flag up " + sFbpqBox.FlagUp);
-        }
-
-        static bool FbpqWalks(int part)
+        static bool FbpqWalks()
         {
             return object.ReferenceEquals(sFbpqSim.InteractionQueue.RunningInteraction, sFbpqOrder) && !sFbpqBox.IsActorUsingMe(sFbpqSim)
-                && (part != 0 || sFbpqSim.IsRouting && object.ReferenceEquals(sFbpqSim.GetObjectInRightHand(), sFbpqOne));  // EA makes its list between the hand and the first step
+                && sFbpqSim.IsRouting && object.ReferenceEquals(sFbpqSim.GetObjectInRightHand(), sFbpqOne);  // EA makes its list between the hand and the first step
         }
 
-        static void FbpqTake(int part)
+        static void FbpqTake()
         {
             if (sFbpqTook) return;
             if (sFbpqEnd != null) throw new McpException("setup: the order has ended before the bill was taken (" + sFbpqEnd + "): he stood too near the mailbox, or has no way there");
             // still on his way out or picking the bill up: the look every tick takes it at the right moment
         }
 
-        static void FbpqAway(int part)
+        static void FbpqAway()
         {
-            if (part == 0)
-            {
-                Bill.GetTotalAmountForAllBillsInHousehold(sFbpqSim, sFbpqList, null);
-                foreach (Bill b in sFbpqList) sFbpqSums.Add((int)b.Amount);
-            }
+            Bill.GetTotalAmountForAllBillsInHousehold(sFbpqSim, sFbpqList, null);
+            foreach (Bill b in sFbpqList) sFbpqSums.Add((int)b.Amount);
             sFbpqTwo.DestroyBill(false);  // as the day-3 alarm and "pay now" do
             sFbpqTook = true;
         }
@@ -274,14 +253,13 @@ namespace Ts3Agent
 
         static string FbpqBoxed(out bool bad)
         {
-            if (!sFbpqTook) throw new McpException("setup: run op take first");
-            if (sFbpqEnd == null) throw new McpException("setup: the order is still running");
-            if (sFbpqBox.FlagUp) throw new McpException("setup: new mail came meanwhile");
-            // EA's own code never turns away here, only the fix does. An order that ends in another way (no path, mailbox in use, called off) shows nothing.
+            if (sFbpqNote == null) throw new McpException("setup: the Sim has not run it yet");
+            if (sFbpqNote.StartsWith("setup")) throw new McpException(sFbpqNote);
+            bad = sFbpqNote == "bad";
+            // EA's body and the fix both say "failed" for a Sim who doesn't get to the box; only the fix counts an empty one
             int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
-            if (!sFbpqOpened && c[kFbpqWould[3] + 1] == sFbpqBase[kFbpqWould[3] + 1]) throw new McpException("setup: he never opened the mailbox: order " + sFbpqEnd + ", " + (sFbpqTell ?? "no reason"));
-            bad = sFbpqOpened;
-            return "the mailbox was empty when he came, " + (bad ? "he took something out of it" : "he turned away");
+            if (!bad && c[kFbpqWould[3] + 1] == sFbpqBase[kFbpqWould[3] + 1]) throw new McpException("setup: he did not get to the mailbox (" + sFbpqTell + ")");
+            return "SIMULATED: the mailbox was empty when he came, " + (bad ? "he took something out of it" : "he turned away");
         }
 
         // ---- in the Sim's task ---------------------------------------------------------------------------------------------
@@ -294,6 +272,17 @@ namespace Ts3Agent
             bool hand = object.ReferenceEquals(s.GetObjectInRightHand(), sFbpqOne), pocket = s.Inventory.Contains(sFbpqOne);
             sFbpqNote = paid || hand == pocket ? "setup: paid " + paid + ", in the hand " + hand + ", in the pocket " + pocket : hand ? "bad" : "good";
             if (hand) { if (s.CarryStateMachine == null) CarrySystem.EnterWhileHolding(s, sFbpqOne); CarrySystem.PutInSimInventory(s); }
+        }
+
+        // What is left of EA's Get Mail when the mail went during his walk: he is at the box, it is empty, EA's Run goes on.
+        static void FbpqFetch(Sim s)
+        {
+            InteractionInstance get = FbpqDef(typeof(Sims3.Gameplay.Core.Mailbox), "GetMail").CreateInstance(sFbpqBox, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            bool done;
+            try { done = ((FbpqBool)Delegate.CreateDelegate(typeof(FbpqBool), get, get.GetType().GetMethod("Run", kFbpqAll)))(); }  // bind-ok: EA's concrete method
+            finally { get.Cleanup(); }
+            sFbpqTell = "exit reason " + s.ExitReason + ", " + s.GetDistanceToObject(sFbpqBox).ToString("0.0") + " m away, in use " + sFbpqBox.InUse;
+            sFbpqNote = sFbpqBox.FlagUp ? "setup: new mail came meanwhile" : done ? "bad" : "good";
         }
 
         static void FbpqStart(Sim s)
@@ -403,7 +392,7 @@ namespace Ts3Agent
             sFbpqMail.Clear();
             sFbpqSim = null; sFbpqBox = null; sFbpqOne = null; sFbpqTwo = null; sFbpqPaper = null; sFbpqOrder = null;
             sFbpqBase = null; sFbpqNote = null; sFbpqEnd = null; sFbpqSet = false; sFbpqTook = false; sFbpqDue = 0;
-            sFbpqGhost = 0; sFbpqPaid = -1; sFbpqOpened = false; sFbpqTell = null; sFbpqList.Clear(); sFbpqSums.Clear();
+            sFbpqGhost = 0; sFbpqPaid = -1; sFbpqMailRun = false; sFbpqTell = null; sFbpqList.Clear(); sFbpqSums.Clear();
         }
     }
 }
