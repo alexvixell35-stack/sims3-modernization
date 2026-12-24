@@ -21,6 +21,7 @@ namespace Ts3Agent
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // Hosts and guests are NPCs, the parties are made for the test and ended afterwards. Nothing of the player's household is changed
     // (npcpartycrash gives it the map tag of the test party, which goes with it).
+    // poolpartylate is SIMULATED in op trigger alone, one command without op setup: nobody walks, changes clothes or likes anybody less afterwards.
     public static partial class Handlers
     {
         static void RegisterForcePartyRules()
@@ -132,7 +133,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FptUndo(); sFptSet = true; FptSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFptSet; FptUndo(); return r; }
-            if (!sFptSet) throw new McpException(sw + "_force: run op setup first");
+            if (!sFptSet && sw != "poolpartylate") throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 82086) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFptBase = (int[])c.Clone(); FptTrigger(part, r); return r; }
@@ -177,11 +178,6 @@ namespace Ts3Agent
                     break;
                 }
                 case "invitelate":
-                {
-                    sFptSims[0] = FptPick(); sFptSims[1] = FptPick(sFptSims);
-                    break;
-                }
-                case "poolpartylate":
                 {
                     sFptSims[0] = FptPick(); sFptSims[1] = FptPick(sFptSims);
                     break;
@@ -275,14 +271,7 @@ namespace Ts3Agent
                 }
                 case "poolpartylate":
                 {
-                    PoolParty p = (PoolParty)FptParty(typeof(PoolParty), sFptSims[1]);
-                    FieldInfo hour = typeof(PoolParty).GetField("kHourToGoHome", kFptAll);
-                    int was = (int)hour.GetValue(null);
-                    hour.SetValue(null, 0);  // it is past the hour already when the party begins
-                    try { ((AlarmTimerCallback)FptFn(typeof(AlarmTimerCallback), p, typeof(PoolParty), "CheckIfGuestsNeedToGoHome"))(); }
-                    finally { hour.SetValue(null, was); }
-                    sFptBug = !p.Guests.Contains(sFptSims[1]);
-                    sFptWhat = "a pool party has just begun in the evening, its guest is sent home " + sFptBug;
+                    FptPoolAsk();
                     break;
                 }
                 case "partyleavecancel":
@@ -331,8 +320,60 @@ namespace Ts3Agent
             }
         }
 
+        // EA's pool party; a guest who is sent home leaves its list and nothing else (EA's own also changes his clothes and his liking of the host).
+        public class FptPool : PoolParty
+        {
+            public override void RemoveGuest(Sim sim, bool bLeftEarly) { Guests.Remove(sim); SimsWhoLeftParty.Add(sim); }
+        }
+
+        // Asks EA's check twice: at a party that has just begun, and (control) at one whose shortest time is over. The guest has an empty queue of
+        // the test's own meanwhile, so EA's order to go home never reaches him.
+        static void FptPoolAsk()
+        {
+            Sim host = null, guest = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.LotHome == null || s.LotCurrent == null
+                    || s.InteractionQueue == null || s.Autonomy == null || s.SocialComponent == null || s.MoodManager == null) continue;
+                if (guest == null && !s.MoodManager.IsInNegativeMood) guest = s;  // a bad mood is another reason of EA's to leave
+                else if (host == null) host = s;
+            }
+            if (host == null || guest == null) throw new McpException("setup: no two adult NPCs with a home in town, one of them not in a bad mood");
+            FieldInfo queue = typeof(Sim).GetField("mInteractionQueue", kFptAll), hour = typeof(PoolParty).GetField("kHourToGoHome", kFptAll);
+            if (queue == null || hour == null) throw new McpException("setup: EA's fields not found");
+            object own = queue.GetValue(guest), was = hour.GetValue(null);
+            try
+            {
+                sFptSims[0] = host;
+                FptPool p = (FptPool)FptParty(typeof(FptPool), guest);
+                AlarmTimerCallback check = (AlarmTimerCallback)FptFn(typeof(AlarmTimerCallback), p, typeof(PoolParty), "CheckIfGuestsNeedToGoHome");
+                InteractionQueue test = new InteractionQueue(guest);
+                GC.SuppressFinalize(test);  // EA's finalizer would end the order to go home later, on the Sim himself
+                queue.SetValue(guest, test);
+                hour.SetValue(null, 0);  // it is past the hour already when the party begins
+                check();
+                bool sent = !p.Guests.Contains(guest);
+                if (sent) { p.Guests.Add(guest); p.SimsWhoLeftParty.Clear(); }
+                FptSet(p, typeof(HostedSituation), "EarliestPossibleEndTime", SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, -1f));
+                check();
+                if (p.Guests.Contains(guest)) throw new McpException("control: the guest stays although the shortest time of the party is over");
+                sFptBug = sent;
+                sFptWhat = "a pool party has just begun in the evening, its guest is sent home " + sent + "; two hours later he is sent home True";
+            }
+            finally
+            {
+                hour.SetValue(null, was);
+                queue.SetValue(guest, own);
+                sFptSims[0] = null;
+                HostedSituation party = sFptParty;
+                sFptParty = null;
+                if (party != null && !party.SituationExited) party.Exit();
+            }
+        }
+
         static string FptRead(int part, out bool bug)
         {
+            if (sFptWhat == null) throw new McpException(kFptSwitch[part] + "_force: the trigger did not come through");
             bug = sFptBug;
             return sFptWhat;
         }

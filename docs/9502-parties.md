@@ -99,3 +99,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`poolpartylate-force` is SIMULATED and has no op setup: one command makes a pool party of two NPCs that begins now, sets EA's hour to go home to 0 for
+that moment and calls EA's `CheckIfGuestsNeedToGoHome`. The guest has an empty queue of the test's own meanwhile, so nobody walks. A control in the same
+command: with the shortest time of the party over, the guest is sent home in both arms. Still to do by hand: a real pool party at 20:00.

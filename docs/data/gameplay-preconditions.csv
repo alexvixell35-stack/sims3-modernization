@@ -255,7 +255,7 @@ npcpartycrash_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-u
 partynexthost_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-up): two housemates who know nobody else; plans a party with a first host who knows nobody",stress,,handler,none
 socialiteinvite_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-up): an adult NPC who stands for a socialite of the house; asks who of the house is invited to the kegger of a stranger",stress,,handler,none
 invitelate_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-up): two adult NPCs as host and late guest; invites a guest when the others were called already",stress,,handler,none
-poolpartylate_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-up): two adult NPCs as host and guest; checks the guests of a pool party that has begun after the going home hour",stress,,handler,none
+poolpartylate_force,ForcePartyRulesHandlers,Live,"none: a pool party of two NPCs is made for the test and ended in the same command (docs/9502 repro)",stress,,handler,none
 partyleavecancel_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-up): three adult NPCs as host and two guests; sends one guest home while another is on his way",stress,,handler,none
 feastcancel_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-up): two adult NPCs as host and guest; calls a feast off before the meal",stress,,handler,none
 slumbervisitnull_force,ForcePartyRulesHandlers,Live,"none (forced repro, test set-up): two adult NPCs as host and guest; lets a guest without a visit arrive at a slumber party",stress,,handler,none

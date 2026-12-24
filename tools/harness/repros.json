@@ -271499,7 +271499,7 @@
     "bug": "guests of a pool party go home from 20:00 on, whenever it began, and the planner accepts 20:00 and 21:00 (docs/9502)",
     "fix": "ts3fixes PartyRules.cs: poolpartylate (default on, EA bug fix; the hour itself is not changed), docs/9502",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Guests of a late pool party arrive, change and leave at the next check. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Guests of a late pool party arrive, change and leave at the next check. SIMULATED: in one command a pool party of two NPCs is made that begins now, EA's hour to go home is set to 0 for that moment, and EA's PoolParty.CheckIfGuestsNeedToGoHome is called. The guest has an empty queue of the test's own meanwhile, so nobody walks. Control in the same command: once the party's shortest time is over the guest is sent home in both arms. Built from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 82072 up). on: 'verdict: FIXED' (fixed 82073 up). errors 82074 = 0.",
     "switches": [
       "poolpartylate"
@@ -271526,18 +271526,10 @@
       {
         "cmd": "poolpartylate_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: checks the guests of a pool party that has begun after the going home hour"
+        "note": "off arm: checks the guests of a pool party that has begun after the going home hour; everything is taken back in the same command"
       },
       {
         "cmd": "poolpartylate_force",
@@ -271564,7 +271556,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -271578,18 +271570,10 @@
       {
         "cmd": "poolpartylate_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs as host and guest"
-      },
-      {
-        "cmd": "poolpartylate_force",
-        "args": {
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: checks the guests of a pool party that has begun after the going home hour"
+        "note": "on arm: checks the guests of a pool party that has begun after the going home hour; everything is taken back in the same command"
       },
       {
         "cmd": "poolpartylate_force",
@@ -271616,7 +271600,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -271639,26 +271623,26 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "forget the result"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; two hours later he is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home False; two hours later he is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; two hours later he is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home False; two hours later he is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"poolpartylate force (switch off): a pool party has just begun in the evening, its guest is sent home True; two hours later he is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"poolpartylate force (switch on): a pool party has just begun in the evening, its guest is sent home False; two hours later he is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"poolpartylate\":false": {
