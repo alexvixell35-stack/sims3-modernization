@@ -12,11 +12,9 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.InteractionsShared;
 using Sims3.Gameplay.Interfaces;
-using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Objects.Plumbing;
-using Sims3.Gameplay.ThoughtBalloons;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -47,7 +45,7 @@ namespace Ts3Agent
         const float kFpoEvictMinutes = 14f;  // facilityhhwait: EA ends the wait at a shower after 15 (shipped tuning)
 
         static int[] sFpoBase;
-        static bool sFpoSet, sFpoDone, sFpoBug, sFpoBalloon, sFpoBlocked;
+        static bool sFpoSet, sFpoDone, sFpoBug;
         static Vector3 sFpoHomeAt = Vector3.Invalid;
         static string sFpoWhat;
         static Type sFpoMod;
@@ -196,7 +194,7 @@ namespace Ts3Agent
                     r["activeSim"] = sFpoSim == Sim.ActiveActor;
                     break;
                 case 2: FpoLineSetup(); break;
-                case 3: FpoSeatSetup(r); break;
+                case 3: sFpoSim = FpoActive(); break;
                 case 4:
                     sFpoSim = FpoActive();
                     FpoTrashSetup(r);
@@ -307,74 +305,25 @@ namespace Ts3Agent
             sFpoSim.Motives.SetValue(CommodityKind.Bladder, 20f);
         }
 
-        // A living chair with one seat. Only seats with a SittableComponent walk through the code slotretry hooks (RouteToUnusedPart), and
-        // in EA's code all of those have a seating group; a dining chair plans its walk itself.
-        static bool FpoChair(GameObject o)
+        // One command, no walk: the Sim is given the exit reason a failed walk leaves, and the seat retry's own test before its last try,
+        // the only loud one, is asked as SlotRetry.cs asks it. Stop = that try never runs, and with the repair off nothing shows the
+        // failure afterwards either. Control: an order the player has cancelled is stopped in both arms.
+        static void FpoSeatAsk()
         {
-            return o is Sims3.Gameplay.Objects.Seating.MultiSeatObject && o.InWorld && o.GetType().Name.IndexOf("ChairLiving") >= 0 && o.Sittable != null && FpoParts(o).Count == 1;
-        }
-
-        // A copy of a single chair (from home, else from anywhere in the world), in the room where a Sim of the household stands. More
-        // copies on its standing places follow in the next step: no walk to it can be planned then, although it is free.
-        static void FpoSeatSetup(Dictionary<string, object> r)
-        {
-            sFpoSim = FpoActive();
-            GameObject like = null;
-            foreach (GameObject o in sFpoSim.LotHome.GetObjects<GameObject>()) if (FpoChair(o)) { like = o; break; }
-            r["fromHome"] = like != null;
-            if (like == null) foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>()) if (FpoChair(o)) { like = o; break; }
-            if (like == null) throw new McpException("no living chair with one seat in this world to copy");
-            sFpoSim.InteractionQueue.CancelAllInteractions();
-            if (sFpoSim.LotCurrent != sFpoSim.LotHome) sFpoSim.SetPosition(FpoSpot(sFpoSim, sFpoSim.LotHome.EntryPoint()));
-            GameObject seat = FpoCopy(like);
-            // Outside on his own lot: chair and Sim need a free ring of 3 m, more than a furnished room has. He stands outside the ring of
-            // copies: one put down on him, or a seat beside him, would be no closed-in chair, and within EA's 3 m (FpoTrigger).
-            Vector3 stand = Vector3.Invalid;
-            int chairs = 0;
-            for (int n = 0; n < kFrspTries && stand == Vector3.Invalid; n++)
+            object had = FpoGet(typeof(Sim), sFpoSim, "mExitReason");
+            bool stop, cancelled;
+            try
             {
-                if (!FrspTry(seat, n == 0 ? sFpoSim.LotHome.EntryPoint() : sFpoSim.LotHome.GetRandomPosition(false, true), sFpoSim.LotHome, true)) continue;
-                chairs++;
-                FpoPlace(seat, seat.Position);
-                sFpoObj = seat;
-                for (int i = 0; i < 16 && stand == Vector3.Invalid; i++)
-                {
-                    double w = i * Math.PI / 4;
-                    World.FindGoodLocationParams g = new World.FindGoodLocationParams(seat.PositionOnFloor + new Vector3((float)Math.Cos(w), 0f, (float)Math.Sin(w)) * (i < 8 ? 2.8f : 2.6f));
-                    Vector3 p, q;
-                    if (GlobalFunctions.FindGoodLocation(sFpoSim, g, out p, out q) && World.IsPositionOutside(p) && (p - seat.Position).Length() > 2.4f && (p - seat.Position).Length() < 2.95f) stand = p;
-                }
+                FpoPut(typeof(Sim), sFpoSim, "mExitReason", ExitReason.RouteFailed);
+                stop = (bool)FpoCall("PordSeatStop", sFpoSim);
+                if (stop && ModOn("slotretryend") == false) FpoCall("PordSeatFail", sFpoSim);  // counts the case and plays nothing
+                FpoPut(typeof(Sim), sFpoSim, "mExitReason", ExitReason.RouteFailed | ExitReason.UserCanceled);
+                cancelled = (bool)FpoCall("PordSeatStop", sFpoSim);
             }
-            if (stand == Vector3.Invalid) throw new McpException("setup: no place outside at home for the chair and the Sim beside it (room for the chair " + chairs + " times in " + kFrspTries + ")");
-            sFpoSim.SetPosition(stand);
-            Sims3.UI.Responder.Instance.HudModel.MoveCameraToSim(sFpoSim.ObjectId);  // EA plays the balloon only for a Sim in view
-            r["chair"] = like.GetType().Name; r["room"] = seat.RoomId;
-        }
-
-        // Asked in the step after FpoSeatSetup, when the chair stands in the world. true = the chair was ready before this call.
-        static bool FpoSeatBlock()
-        {
-            if (sFpoBlocked) return true;
-            List<PartData> parts = FpoParts(sFpoObj);
-            if (!sFpoObj.InWorld || parts.Count == 0) return false;
-            foreach (PartData p in parts)
-                foreach (Slot k in p.RoutingSlot)
-                    FpoPlace(FpoCopy(sFpoObj), sFpoObj.GetPositionOfSlot(k, sFpoSim.SimDescription.AgeGenderSpecies, false));
-            // and a ring round it, so that no standing place stays free beside a copy
-            for (int i = 0; i < 8; i++)
-            {
-                double w = i * Math.PI / 4;
-                FpoPlace(FpoCopy(sFpoObj), sFpoObj.Position + new Vector3((float)Math.Cos(w), 0f, (float)Math.Sin(w)) * 1.2f);
-            }
-            sFpoBlocked = true;
-            return false;
-        }
-
-        static List<PartData> FpoParts(GameObject seat)
-        {
-            List<PartData> l = new List<PartData>();
-            foreach (PartData p in ((SittableComponent)seat.Sittable).PartDataList.Values) l.Add(p);
-            return l;
+            finally { FpoPut(typeof(Sim), sFpoSim, "mExitReason", had); }
+            sFpoBug = stop;
+            sFpoWhat = (cancelled ? "" : "NOSETUP (a cancelled order is tried again) ") + "SIMULATED failed walk to a seat: the last try, the one with EA's balloon, is left out " + stop + ", control: after a cancel it is left out " + cancelled;
+            sFpoDone = true;
         }
 
         // Two adults of one townie household, out of sight at home, with nothing to do; and a place far away that takes both.
@@ -425,21 +374,7 @@ namespace Ts3Agent
                     sFpoOrder = FpoOrder(Shower.TakeShower.Singleton, sFpoObj, sFpoSim);
                     if (!sFpoSim.InteractionQueue.Add(sFpoOrder)) throw new McpException("the order was refused");
                     break;
-                case 3:
-                {
-                    Route route = sFpoSim.CreateRoute();
-                    bool close;
-                    SimRoutingComponent.PlanToUnusedPart(route, FpoParts(sFpoObj), null, false, out close);
-                    route.DoRouteFail = false;
-                    route.Plan();
-                    // close = he stands within 3 m of the chair (EA's alreadyClose), not that he can get to it. From farther off EA adds a
-                    // spot near the chair as a goal, and that walk succeeds: then nothing is tested.
-                    if (!close) throw new McpException("the Sim stands more than 3 m from the test chair");
-                    if (route.PlanResult.Succeeded()) throw new McpException("the test chair can be reached after all");
-                    sFpoOrder = FpoOrder(Sit.Singleton, sFpoObj, sFpoSim);
-                    if (!sFpoSim.InteractionQueue.Add(sFpoOrder)) throw new McpException("the order was refused");
-                    break;
-                }
+                case 3: FpoSeatAsk(); break;
                 case 4:
                 {
                     object core = FpoMod("sTof");
@@ -515,25 +450,10 @@ namespace Ts3Agent
             {
                 r["ready"] = line ? object.ReferenceEquals(sFpoObj.SimLine.FirstSim, sFpoOther) && sFpoObj.InUse && sFpoObj.ActorsUsingMe.Contains(sFpoOther)
                     : part == 5 ? sFpoOther.CurrentInteraction == null && sFpoSim.CurrentInteraction == null && sFpoSim.LotCurrent == sFpoSim.LotHome && sFpoOther.LotCurrent == sFpoSim.LotHome
-                    : (part != 3 || FpoSeatBlock() && sFpoSim.Autonomy.IsSufficientlyOnScreenForHighLODSimulation) && sFpoSim.CurrentInteraction == null;
+                    : sFpoSim.CurrentInteraction == null;
                 return;
             }
             if (!sFpoDone && line) FpoLineEnd();
-            if (!sFpoDone && part == 3)
-            {
-                ThoughtBalloonManager.BalloonData b = sFpoSim.ThoughtBalloonManager == null ? null : sFpoSim.ThoughtBalloonManager.CurrentBalloon;
-                if (b != null && (b.Icon + " " + b.LowIcon + " " + b.HighIcon).IndexOf("routefail") >= 0) sFpoBalloon = true;
-                if (!FpoHas(sFpoSim, sFpoOrder))
-                {
-                    if (sFpoBegan == 0) sFpoBegan = SimClock.CurrentTicks;
-                    if (sFpoBalloon || FpoMinutes(sFpoBegan) >= 2f)
-                    {
-                        sFpoBug = !sFpoBalloon;
-                        sFpoWhat = (sFpoSim.Autonomy.IsSufficientlyOnScreenForHighLODSimulation ? "" : "NOSETUP (the Sim is out of view) ") + "ordered to a chair nobody can reach: the \"can't get there\" balloon was seen " + sFpoBalloon;
-                        sFpoDone = true;
-                    }
-                }
-            }
             if (!sFpoDone && part == 4 && !FpoHas(sFpoSim, sFpoOrder))
             {
                 bool pile = !sFpoMade[sFpoMade.Count - 1].HasBeenDestroyed;
@@ -591,7 +511,7 @@ namespace Ts3Agent
             sFpoQuiet.Clear(); sFpoMade.Clear();
             sFpoSim = null; sFpoOther = null; sFpoObj = null; sFpoTwin = null; sFpoLot = null; sFpoOrder = null; sFpoFirst = null; sFpoMean = null;
             sFpoSince = 0; sFpoBegan = 0; sFpoChance = -1f; sFpoOutdoor = false; sFpoIndoor = false; sFpoRun++; sFpoWhat = null;
-            sFpoSet = false; sFpoDone = false; sFpoBug = false; sFpoBalloon = false; sFpoBlocked = false; sFpoHomeAt = Vector3.Invalid; sFpoBase = null;
+            sFpoSet = false; sFpoDone = false; sFpoBug = false; sFpoHomeAt = Vector3.Invalid; sFpoBase = null;
         }
     }
 }

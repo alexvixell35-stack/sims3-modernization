@@ -271205,7 +271205,7 @@
     "bug": "slotretry let an order to a seat nobody can reach end without EA's balloon and shrug: its last retry, the only loud one, never ran (docs/12238)",
     "fix": "ts3fixes PlayerOrders.cs: slotretryend (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. A living chair is copied and closed in by more copies outside at home, the Sim stands within 3 m of it, the camera is on him. Built 2026-12-23 from code, changed after a fourth run without a verdict, not run since.",
+    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. SIMULATED: nobody walks and no balloon is shown. The Sim gets the exit reason of a failed walk and the retry's own stop test is asked. A closed-in chair doesn't work as a test: seatreach walks the Sim through to it (run of 2026-12-24). Changed 2026-12-24, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 114863 up). on: 'verdict: FIXED' (fixed 114864 up). errors 114865 = 0.",
     "switches": [
       "slotretryend"
@@ -271219,15 +271219,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the poll counts sim-minutes"
       },
       {
         "cmd": "patches",
@@ -271244,31 +271235,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "off arm: a chair at home whose standing places are blocked"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "off arm: the start is reached",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "note": "off arm: the active Sim is picked"
       },
       {
         "cmd": "slotretryend_force",
@@ -271276,31 +271243,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: the active Sim is ordered to sit on it"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "off arm: the case has come to its end",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
+        "note": "off arm: SIMULATED, one command: the exit reason of a failed walk is set, the test before the last try is asked, the exit reason is put back"
       },
       {
         "cmd": "slotretryend_force",
@@ -271344,31 +271287,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "on arm: a chair at home whose standing places are blocked"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "on arm: the start is reached",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
+        "note": "on arm: the active Sim is picked"
       },
       {
         "cmd": "slotretryend_force",
@@ -271376,31 +271295,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: the active Sim is ordered to sit on it"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "on arm: the case has come to its end",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
+        "note": "on arm: SIMULATED, one command: the exit reason of a failed walk is set, the test before the last try is asked, the exit reason is put back"
       },
       {
         "cmd": "slotretryend_force",

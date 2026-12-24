@@ -131,7 +131,7 @@
     },
     {
       "id": "force-slotretryend",
-      "note": "[est 8 min] slotretryend off then on (runtime name, on by default): a chair at home whose standing places are blocked; the active Sim is ordered to sit on it; off = BROKEN (would 114863), on = FIXED (fixed 114864).",
+      "note": "[est 8 min] slotretryend off then on (runtime name, on by default): SIMULATED, nobody walks: the active Sim gets the exit reason of a failed walk and the seat retry's test before its last, loud try is asked, in one step; control: a cancelled order; off = BROKEN (would 114863), on = FIXED (fixed 114864).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

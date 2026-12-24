@@ -55,14 +55,14 @@ Forced by hand, so not proof for these parts:
 First run, 2026-12-23: shuffleorder, facilityhhwait and visitfamily BROKEN off, FIXED on.
 Second run, 2026-12-23: toiletorder, slotretryend and trashorder without a verdict, the test was at fault in all three. Third run, 2026-12-23, with new set-ups:
 - trashorder: BROKEN off (he used the indoor can), FIXED on (he used the outdoor can). The pile was gone both times. The BROKEN of the second run doesn't count: that test read a number EA never raises for the outdoor can.
-- slotretryend: the chair with its ring of copies and the Sim now stand outside at home. In the run of 2026-12-23 the room had a place for the chair and none for the Sim. Not run since.
 - Room for big objects and test Sims: agent file `FreeSpot.cs` (up to 40 places per lot, our number); moved Sims go back with op undo.
 - toiletorder: **not forced.** The log has the first Sim done with the toilet and on to a shower, and the ordered one on his way to the toilet: it was free again before the planner was ever asked. The line waits one
   sim-minute at most, so the case needs a use that lasts and a planner check inside that minute; the test could not hold that state. The step is removed. What stands for the repair is the code: v0.3.6 takes the predicted rest of the
   use for the wait, so it can send an ordered Sim to a shower at the first check. No run has shown that.
-- slotretryend: no verdict. The chair was closed in as wanted (the log has the plan as `FailedBecauseNoPathToDestination`, a chair in the way), but the test refused it: it read EA's `alreadyClose` as "he can get there", and that only
-  means "within 3 m of the seat". Changed, not run since: the Sim stands 2.4 to 2.95 m off (our numbers, inside EA's 3 m) and only the failed plan counts. From farther off EA adds a spot near the seat as a goal and that walk
-  succeeds, so the test covers a Sim who is near the seat. The camera is on him, because EA plays the balloon only in view.
+- slotretryend: never proven in game. The chair closed in by copies needed five set-ups. In the run of 2026-12-24 it stood right and the ordered walk failed as wanted, but `seatreach` (docs/686 §39) then
+  walked the Sim 3.7 m through the chairs to the seat (`blockeduse: ... clip 3.7 m to slot`). The order succeeded, `slotretry` had nothing to do, NOBUG. So with `seatreach` on, a closed-in seat is no case for this repair; what stays are walks `seatreach` leaves alone or can't finish.
+  The step now walks nobody (SIMULATED): the Sim gets the exit reason of a failed walk and the test before the last retry is asked, as `SlotRetry.cs` asks it. Off: the retry is left out. On: it runs. Control: after a cancel by the player it is left out in both arms.
+  It doesn't show the balloon itself. Not run since.
 - trashorder: a lot with an outdoor can and without a waste chute, home first; the Sim is put there. The indoor can is a copy beside him, nearer than the outdoor one.
 - facilityhhwait: a free shower is set up outside; the first Sim's need is held low; the learned length of a use is set back.
 - facilityhhwait: read once a sim-minute; under 7 is the old way, 9 or more the new one (EA ends the wait at 15). Between them: no verdict.
