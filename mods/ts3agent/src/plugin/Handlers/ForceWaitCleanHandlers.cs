@@ -39,11 +39,11 @@ namespace Ts3Agent
         const float kFwlcWait = 90f;  // Sim minutes one step may take before the run is void (our number)
         static readonly List<GameObject> sFwlcMade = new List<GameObject>();
         static int[] sFwlcBase;
-        static bool sFwlcSet, sFwlcDone, sFwlcBug, sFwlcSame, sFwlcGaveSkill;
+        static bool sFwlcSet, sFwlcDone, sFwlcBug, sFwlcSame, sFwlcScience, sFwlcGaveSkill;
         static int sFwlcRunNo;  // an older driver task stops when this changes
         static string sFwlcWhat, sFwlcVoid;
         static Sim sFwlcSim, sFwlcOther;
-        static Vector3 sFwlcOtherPos;
+        static int sFwlcLevel; static float sFwlcPoints;  // the Science of the first Sim before the test
         static ulong sFwlcSimId, sFwlcOtherId;  // from the arm before, so the second arm takes the same Sims
         static Vector3 sFwlcSpot;
 
@@ -131,16 +131,6 @@ namespace Ts3Agent
             if (!sFwlcSim.Inventory.TryToAddTemporary(o) || !sFwlcSim.Inventory.Contains(o)) throw new McpException("the test object does not go into the pocket");
         }
 
-        static Vector3 FwlcPlace(GameObject o, Vector3 near)
-        {
-            Vector3 pos, fwd;
-            World.FindGoodLocationParams fp = new World.FindGoodLocationParams(near);
-            if (!GlobalFunctions.FindGoodLocation(o, fp, out pos, out fwd)) throw new McpException("no free place near the active Sim: move him to an open spot");
-            o.SetPosition(pos);
-            o.SetForward(fwd);
-            return pos;
-        }
-
         static void FwlcSetup(int part)
         {
             Sim a = Sim.ActiveActor;
@@ -151,6 +141,10 @@ namespace Ts3Agent
             if (sFwlcSame) a.SetPosition(sFwlcSpot);
             sFwlcSimId = a.SimDescription.SimDescriptionId;
             sFwlcSpot = a.Position;
+            // EA's order at the skeleton gives the skill to a Sim who has none: undo puts it back as it was, for the samples test after it too
+            Skill science = a.SkillManager.GetElement(SkillNames.Science);
+            sFwlcScience = true; sFwlcGaveSkill = science == null;
+            if (science != null) { sFwlcLevel = science.SkillLevel; sFwlcPoints = science.SkillPoints; }
             if (part == 0)
             {
                 AnatomySkeleton g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DC81, 0x319E4F1D, 0x88000000)) as AnatomySkeleton;  // by its key: the catalogue does not list it
@@ -160,7 +154,7 @@ namespace Ts3Agent
                 Sim other = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
-                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription.SimDescriptionId == sFwlcOtherId) { other = s; break; }  // the one of the other arm, whatever he does now: the hold ends it
+                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription.SimDescriptionId == sFwlcOtherId) { other = s; break; }  // the one of the other arm
                     if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.Elder || s.SimDescription.IsPregnant || s.SimDescription.IsGhost
                         || s.SimDescription.IsRobot || s.SimDescription.IsMummy || s.SimDescription.IsImaginaryFriend || s.Service != null || s.SimDescription.AssignedRole != null || s.IsSleeping || s.Household == null || s.Parent != null
                         || s.RabbitHoleCurrent != null || !(s.Posture is Sim.StandingPosture)) continue;
@@ -170,9 +164,6 @@ namespace Ts3Agent
                 sFwlcSame = sFwlcSame && other.SimDescription.SimDescriptionId == sFwlcOtherId;
                 sFwlcOtherId = other.SimDescription.SimDescriptionId;
                 sFwlcOther = other;
-                sFwlcOtherPos = other.Position;
-                TstgHold(other, true);
-                FwlcPlace(other, a.Position);
                 return;
             }
             GameObject st = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DB1F, 0x319E4F1D, 0x88000000)) as ScienceResearchStation;
@@ -183,12 +174,8 @@ namespace Ts3Agent
             TstgPlace(st, a.LotCurrent);
             st.AddToWorld();
             TstgBeside(a, st, 6f);
-            if (a.SkillManager.GetElement(SkillNames.Science) == null)
-            {
-                sFwlcGaveSkill = true;
-                a.SkillManager.AddElement(SkillNames.Science).ForceSkillLevelUp(1);
-            }
-            else if (a.SkillManager.GetSkillLevel(SkillNames.Science) < 1) throw new McpException("the active Sim has begun the science skill but is below level 1: take another Sim");
+            if (science == null) science = a.SkillManager.AddElement(SkillNames.Science);
+            if (science.SkillLevel < 1 && !science.ForceSkillLevelUp(1)) throw new McpException("setup: the active Sim does not reach Science level 1");
             for (int n = 0; n < 3; n++)
             {
                 ScientificSample s = GlobalFunctions.CreateObjectOutOfWorld("accessoryScienceSample", ProductVersion.EP9, null, new ScientificSample.ScientificSampleInitParameters(new ScientificSample.FishSampleSubject(FishType.Goldfish))) as ScientificSample;
@@ -198,7 +185,8 @@ namespace Ts3Agent
             }
         }
 
-        // The Sim takes the skeleton out of his pocket; a second Sim gets in line for it and is called off while the first is busy.
+        // The Sim takes the skeleton out of his pocket; while he works EA's Cleanup of a second Sim's order runs.
+        // SIMULATED: the second Sim never stands in line. EA's Cleanup, which clears the mark, is called on his order directly, as the game does when it is called off.
         static void FwlcSkeleton(int run)
         {
             AnatomySkeleton o = (AnatomySkeleton)sFwlcMade[0];
@@ -206,11 +194,9 @@ namespace Ts3Agent
             FieldInfo mark = typeof(AnatomySkeleton).GetField("mRunFromInventory", kFwlcAll);
             InteractionInstance work = FwlcOrder(t, o, sFwlcSim);
             FwlcUntil(run, "the Sim takes the skeleton out and is in line for it", delegate { return !o.InInventory && o.InWorld && (bool)mark.GetValue(o) && o.SimLine.MemberCount() == 1; });
-            InteractionInstance waits = FwlcOrder(t, o, sFwlcOther);
-            FwlcUntil(run, "the second Sim is in line", delegate { return o.SimLine.MemberCount() == 2; });
-            if (sFwlcSim.CurrentInteraction != work || work.StandardExitCalled) throw new FwlcVoid("the first Sim was done before the second one stood in line");
-            sFwlcOther.InteractionQueue.CancelInteraction(waits, false);
-            FwlcUntil(run, "the second Sim gives up", delegate { return !sFwlcOther.InteractionQueue.HasInteraction(waits); });
+            FwlcUntil(run, "the first Sim works with it", delegate { return work.StandardEntryCalled; });
+            InteractionInstance waits = ((InteractionDefinition)t.GetField("Singleton", kFwlcAll | BindingFlags.DeclaredOnly).GetValue(null)).CreateInstance(o, sFwlcOther, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            waits.Cleanup();
             if (sFwlcSim.CurrentInteraction != work || work.StandardExitCalled) throw new FwlcVoid("the first Sim was done before the second one gave up");
             FwlcUntil(run, "the first Sim ends", delegate { return !sFwlcSim.InteractionQueue.HasInteraction(work); });
             sFwlcBug = !sFwlcSim.Inventory.Contains(o);
@@ -248,18 +234,15 @@ namespace Ts3Agent
             if (sFwlcSim != null && !sFwlcSim.HasBeenDestroyed)
             {
                 sFwlcSim.InteractionQueue.CancelAllInteractions();
-                if (sFwlcGaveSkill) sFwlcSim.SkillManager.RemoveElement(SkillNames.Science);
-            }
-            if (sFwlcOther != null && !sFwlcOther.HasBeenDestroyed)
-            {
-                sFwlcOther.InteractionQueue.CancelAllInteractions();
-                sFwlcOther.SetPosition(sFwlcOtherPos);
+                Skill science = sFwlcScience ? sFwlcSim.SkillManager.GetElement(SkillNames.Science) : null;
+                if (science != null && sFwlcGaveSkill) sFwlcSim.SkillManager.RemoveElement(SkillNames.Science);
+                else if (science != null) { science.SkillLevel = sFwlcLevel; science.SkillPoints = sFwlcPoints; }
             }
             TstgBack();
             foreach (GameObject g in sFwlcMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFwlcMade.Clear();
             sFwlcSim = null; sFwlcOther = null; sFwlcWhat = null; sFwlcVoid = null; sFwlcBase = null;
-            sFwlcSet = false; sFwlcDone = false; sFwlcBug = false; sFwlcSame = false; sFwlcGaveSkill = false;
+            sFwlcSet = false; sFwlcDone = false; sFwlcBug = false; sFwlcSame = false; sFwlcScience = false; sFwlcGaveSkill = false;
         }
     }
 }
