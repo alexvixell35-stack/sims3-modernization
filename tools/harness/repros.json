@@ -271129,7 +271129,7 @@
     "bug": "VisitLength and VisitLengthChange are loaded and never read (docs/12391)",
     "fix": "ts3fixes HomeGuests.cs: visitlength (default on), docs/12391",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the host is friendly, then the balance of the visit is set to -1 hour, the guest has been in for 5.5 hours, and EA asks whether it is time to leave. SIMULATED: the balance; guest and host are put at the house in the step that asks EA, nobody walks in.",
+    "note": "Case trace: the host is friendly, then the balance of the visit is set to -1 hour, the guest has been in for 5.5 hours, and EA asks whether it is time to leave. SIMULATED: the balance and the guest's empty queue for that one call; guest and host are put at the house in the step that asks EA, nobody walks in.",
     "expect": "off: 'verdict: BROKEN' (would 119317 up). on: 'verdict: FIXED' (fixed 119318 up). errors 119319 = 0.",
     "switches": [
       "visitlength"

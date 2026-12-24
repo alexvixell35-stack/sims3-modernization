@@ -275,7 +275,30 @@ namespace Ts3Agent
             sFhguLine = "score against " + train.InteractionDefinition.GetType().DeclaringType.Name + ": stranger " + stranger.ToString("0") + ", friend " + friend.ToString("0") + "; EA scolds the friend for it: " + (scolded > 0f);
         }
 
+        // SIMULATED: for this one call the guest has nothing in his queue and no reason to leave, whatever he was up to: an order home left
+        // from the arm before (EA's cancel keeps it) or one EA gave him counts as "already leaving". His orders are put back after it.
         static void FhguLength()
+        {
+            Type q = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue);
+            List<InteractionInstance> list = (List<InteractionInstance>)FhguField(q, "mInteractionList").GetValue(sFhguGuest.InteractionQueue);
+            FieldInfo head = FhguField(q, "mIsHeadInteractionActive"), locked = FhguField(q, "mIsHeadInteractionLocked");
+            object wasHead = head.GetValue(sFhguGuest.InteractionQueue), wasLocked = locked.GetValue(sFhguGuest.InteractionQueue);
+            List<InteractionInstance> before = new List<InteractionInstance>(list);
+            list.Clear();
+            head.SetValue(sFhguGuest.InteractionQueue, false);
+            locked.SetValue(sFhguGuest.InteractionQueue, false);
+            sFhguVisit.Reason = VisitSituation.GuestLeaveReason.None;
+            sFhguVisit.AllowedToStayOver = false;
+            try { FhguLengthAsk(); }
+            finally
+            {
+                list.InsertRange(0, before);
+                head.SetValue(sFhguGuest.InteractionQueue, wasHead);
+                locked.SetValue(sFhguGuest.InteractionQueue, wasLocked);
+            }
+        }
+
+        static void FhguLengthAsk()
         {
             FhguKnown(LongTermRelationshipTypes.Stranger, 1);
             FhguVoidFn ask = FhguOwn<FhguVoidFn>("CheckIfItsTimeToLeave");
@@ -297,7 +320,7 @@ namespace Ts3Agent
             FhguBalance(bad);
             FhguAge(5.5f);
             string held = ((FhguTextFn)FhguOurs("HguHeld", typeof(FhguTextFn)))(sFhguVisit);
-            if (held != null) throw new McpException("setup: the guest is held: " + held + " (greeted " + sFhguGuest.IsGreetedOnLot(sFhguLot) + ", at the house " + (sFhguGuest.LotCurrent == sFhguLot) + ")");
+            if (held != null) throw new McpException("setup: the guest is held: " + held + " (reason " + sFhguVisit.Reason + ", order home " + (FhguHome() != null) + ", greeted " + sFhguGuest.IsGreetedOnLot(sFhguLot) + ", at the house " + (sFhguGuest.LotCurrent == sFhguLot) + ")");
             ask();
             bool goes = FhguHome() != null, called = true, again = goes;
             if (goes)
