@@ -402,12 +402,17 @@ namespace Ts3Agent
             ImprovedProtestSituation p = b.Parent;
             CommodityKind mark = b.ProtestCommodity;
             NvrfJoin(b, dropped);
+            bool joined = !NvrfDecays(dropped, CommodityKind.Hunger);
             // SIMULATED: nobody waits for the picket sign. EA's step for a picketing that was broken off takes him off the list.
             dropped.InteractionQueue.CancelAllInteractions();
             if (p.IsProtesting(dropped)) ((Callback)NvrfBound(typeof(Callback), b, "OnFailedProtestInteraction"))(dropped, 0f);
             if (p.IsProtesting(dropped)) throw new McpException("setup: EA's step did not take him off the list");
             if (dropped.LotCurrent != lot) throw new McpException("setup: the protester left the lot");
-            NvrfControl("needs stay stopped while the protest runs", !NvrfDecays(dropped, CommodityKind.Hunger));
+            bool dropping = !NvrfDecays(dropped, CommodityKind.Hunger);
+            // SIMULATED: EA's own step for a protester stops his needs once more, so that he stands there as one who dropped out: off the list, needs stopped
+            if (!dropping) b.AddBeAtProtestMotive(dropped, mark);
+            NvrfControl("needs stay stopped while the protest runs (stopped when he joined " + joined + ", when he dropped out " + dropping + ", played " + dropped.IsSelectable + ", protest motive "
+                + dropped.Motives.HasMotive(mark) + ")", !NvrfDecays(dropped, CommodityKind.Hunger) && !p.SituationExited);
             NvrfMark();
             p.Exit();
             foreach (string w in NvrfRest("the protest is over", 3)) yield return w;
@@ -416,7 +421,7 @@ namespace Ts3Agent
             if (NvrfDecays(other, CommodityKind.Hunger)) throw new McpException("control failed: needs that something else stopped run again");
             NvrfTake();
             sNvrfBug = still; sNvrfGood = falls;
-            sNvrfWhat = "needs of the townie who dropped out, after the protest: " + (falls ? "fall again" : still ? "stand still" : "partly") + ", needs stopped by something else stay stopped";
+            sNvrfWhat = "needs of the townie who dropped out, after the protest (needs stopped when he joined " + joined + ", when he dropped out " + dropping + "): " + (falls ? "fall again" : still ? "stand still" : "partly") + ", needs stopped by something else stay stopped";
         }
 
         // ---- cleansheetsstay -----------------------------------------------------------------------------------------------
@@ -515,9 +520,10 @@ namespace Ts3Agent
             InteractionInstance look = improve.CreateInstance(engine, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             InteractionTuning tuning = look == null || look.InteractionObjectPair == null ? null : look.InteractionObjectPair.Tuning;
             if (tuning == null || tuning.Availability == null) throw new McpException("setup: EA's order has no tuning");
+            // -1: a Sim who never learned a skill has level -1 for EA, so 0 would still turn him away
             int need = tuning.Availability.SkillThresholdValue;
             sNvrfBack.Add(delegate { tuning.Availability.SkillThresholdValue = need; });
-            tuning.Availability.SkillThresholdValue = 0;
+            tuning.Availability.SkillThresholdValue = -1;
             for (int round = 0; round < 2; round++)
             {
                 bool late = round == 1;
