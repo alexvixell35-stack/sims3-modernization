@@ -96,6 +96,7 @@ namespace Ts3Agent
             if (v == null) throw new McpException("this service does not exist in this world");
             Type t = v.GetType();
             SimDescription d = ((FecqFindFn)Delegate.CreateDelegate(typeof(FecqFindFn), v, t.GetMethod("FindSimForAssignment", kFecqAll)))(lot);  // bind-ok: EA's concrete methods
+            if (d == null) d = (FecqGet(v, typeof(Service), "mPool") as List<SimDescription>).Find(delegate (SimDescription x) { return x.CreatedSim == null; });
             if (d == null) throw new McpException("no worker for " + v.ServiceType);
             Sim s = v.CreateSim(lot, d);
             sFecqSent.Add(s);
@@ -215,42 +216,33 @@ namespace Ts3Agent
                     int per = (int)FecqGet(null, typeof(Firefighter), "kNumTilesPerFirefighter");
                     object fires = FecqGet(sFecqLot.FireManager, typeof(FireManager), "mFires");
                     List<Fire> many = new List<Fire>();
-                    // An earlier try that sent nobody leaves its request: EA's own turn then sends one man for it, before the fire below is there.
-                    Firefighter.Instance.ClearServiceForLot(sFecqLot);
-                    if (Firefighter.sFirefighterDictionary != null) Firefighter.sFirefighterDictionary.Remove(sFecqLot.LotId);
-                    // a turn may go to another lot that asked before: up to 5 turns (our number), the one that serves the test lot counts
-                    int turns = 0, others = 0;
+                    // SIMULATED: no request and no turn of the fire department, which may serve another lot or send a man between two tries.
+                    // Each firefighter is made by EA's own steps for one assignment (FecqSend); EA's sign for one more man at once
+                    // (AssignAnother) is read after each, as CheckForAssignment does.
+                    Firefighter dept = Firefighter.Instance;
                     List<Sim> before = new List<Sim>();
-                    foreach (Lot l in LotManager.AllLots) foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(l)) before.Add(s);
-                    int free = FecqFree(3, before);
+                    foreach (Lot l in LotManager.AllLots) foreach (Sim s in dept.GetSimsAssignedToLot(l)) before.Add(s);
+                    if (dept.NumSimsAssignedToLot(sFecqLot) > 0) throw new McpException("setup: a firefighter is on duty at the test lot already");
+                    FecqFree(3, before);
                     for (int i = 0; i <= 2 * per; i++) many.Add(null);  // enough burning tiles for three firefighters
+                    bool more = dept.AssignAnother;
                     try
                     {
                         FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", many);
-                        Firefighter.Instance.MakeServiceRequest(sFecqLot, true, ObjectGuid.InvalidObjectGuid);
-                        while (turns < 5 && Firefighter.Instance.NumSimsAssignedToLot(sFecqLot) == 0)
-                        {
-                            turns++;
-                            ((FecqVoidFn)FecqFn(typeof(FecqVoidFn), Firefighter.Instance, typeof(Service), "CheckForAssignment"))();  // one turn of the fire department
-                        }
+                        do { dept.AssignAnother = false; FecqSend(dept, sFecqLot); }
+                        while (dept.AssignAnother && sFecqSent.Count < 5);  // EA's pool is smaller than that
                     }
-                    finally { FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", fires); }
-                    foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(sFecqLot)) { sFecqSent.Add(s); sFecqFrom.Add(Firefighter.Instance); }
+                    finally { FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", fires); dept.AssignAnother = more; }
                     int crew = sFecqSent.Count;
-                    foreach (Lot l in LotManager.AllLots)
-                        if (l != sFecqLot) foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(l)) if (!before.Contains(s)) { others++; sFecqSent.Add(s); sFecqFrom.Add(Firefighter.Instance); }  // undone too
-                    if (crew == 0)
-                        throw new McpException("setup: nobody was sent to the test lot in " + turns + " turns (sent to other lots " + others + ", asked for " + Firefighter.Instance.IsServiceRequested(sFecqLot) + ", firefighters known " + Firefighter.Instance.PoolStrength
-                            + ", free " + free + ", on duty before " + before.Count + ", special fire " + sFecqLot.FireManager.EmergencyFireSituation + ")");
                     int riders = 0;
-                    foreach (Sim s in sFecqSent.GetRange(0, crew))
+                    foreach (Sim s in sFecqSent)
                     {
                         InteractionInstance i = s.InteractionQueue.GetHeadInteraction();
                         DriveToLotInServiceCar.Definition d = i == null ? null : i.InteractionDefinition as DriveToLotInServiceCar.Definition;
                         if (d != null && d.Workers != null) riders += d.Workers.Count;
                     }
                     sFecqBug = crew < 3;
-                    sFecqWhat = "a fire that needs 3 firefighters: " + crew + " sent in one turn, " + riders + " in one engine, too few " + sFecqBug;
+                    sFecqWhat = "a fire that needs 3 firefighters: " + crew + " sent at once, " + riders + " in one engine, too few " + sFecqBug;
                     break;
                 }
                 case "burglarwaitcop":
