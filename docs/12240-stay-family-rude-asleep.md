@@ -106,3 +106,6 @@ first has left. Which of the two it was is not in the log. "setup: ..." is no ve
 steps of both repros also read the check of another switch (`mushroomrevive`); they read their own now. Both have a control in each arm: after bad manners both guests are
 sent out; a host who is awake is sent to the guest. `rudeasleep-force` sets the sleeping mark on the host, he does not lie in a bed: it proves
 who is sent, not the waking itself. The path with your own two Sims (the yard, the greeting), toddlers and pets are not in the repro.
+
+Game run of 2026-12-24: no verdict for `rudeasleep-force`: a guest had left the hosts' lot in the seconds between setup and trigger (why is not known).
+The trigger now puts the guests and the host there again and does everything in the same step.

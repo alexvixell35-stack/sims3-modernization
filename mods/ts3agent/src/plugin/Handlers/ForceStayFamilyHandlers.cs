@@ -114,11 +114,13 @@ namespace Ts3Agent
 
         static void FsfqVisit()
         {
+            if (sFsfqHost.LotCurrent != sFsfqLot) TstgPlace(sFsfqHost, sFsfqLot);
             foreach (Sim s in sFsfqGuests)
             {
-                if (s.LotCurrent != sFsfqLot) throw new McpException("a guest is not on the lot of the hosts");
                 s.InteractionQueue.CancelAllInteractions();
-                s.GreetSimOnLot(sFsfqLot);
+                if (s.LotCurrent != sFsfqLot) TstgPlace(s, sFsfqLot);  // gone again since setup: everything from here on happens in this one step
+                TstgGreet(s, sFsfqLot);
+                if (s.LotCurrent != sFsfqLot) throw new McpException("setup: a guest is not on the lot of the hosts (on a lot " + (s.LotCurrent != null && !s.LotCurrent.IsWorldLot) + ", stands inside its borders " + (LotManager.GetLotAtPoint(s.Position) == sFsfqLot) + ")");
                 VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s);
                 if (v == null || v.Lot != sFsfqLot) v = VisitSituation.Create(s, sFsfqLot);
                 if (v == null) throw new McpException("setup: EA makes no visit here (guest in a public hall " + s.IsInPublicResidentialRoom + ", host at home " + sFsfqHost.IsAtHome + ")");

@@ -270887,7 +270887,7 @@
     "bug": "a guest misbehaves and every host on the lot is sent to him, also one who sleeps. GuestBehavingInappropriately.Init asks only for the lot (docs/12240)",
     "fix": "ts3fixes StayFamily.cs: rudeasleep (default on, EA bug fix), docs/12240",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: your Sim is a guest at a neighbour's at night and takes a shower he has no right to: the hosts asleep get up. The repro sets EA's sleeping mark on the host, he does not lie in a bed. Built 2026-12-23 from code, not yet run in game. SIMULATED: the test brings the guests and the host to the hosts' lot, wherever in the town they are, and holds them there until the undo.",
+    "note": "Case trace: your Sim is a guest at a neighbour's at night and takes a shower he has no right to: the hosts asleep get up. The repro sets EA's sleeping mark on the host, he does not lie in a bed. Built 2026-12-23 from code, not yet run in game. SIMULATED: the test brings the guests and the host to the hosts' lot, wherever in the town they are, and holds them there until the undo; EA's own DoGuestBehavingInappropriately is called, nobody walks.",
     "expect": "off: 'verdict: BROKEN' (would 114923 up). on: 'verdict: FIXED' (fixed 114924 up). errors 114925 = 0.",
     "switches": [
       "rudeasleep"
