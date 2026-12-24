@@ -286,9 +286,10 @@ namespace Ts3Agent
                     text = "friendship change after the harmful elixir " + (to - from).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
                     break;
                 case 1:
+                    from = sFskrChance;  // both Sims ask in the same tick: before the second one asks, the first one's lowered number is still there (EA never reads it then)
                     good = to < from * 0.99f && Math.Abs(FskrFail() - sFskrChance) < 0.0001f; bad = from > 0f && Math.Abs(to - from) < 0.0001f;
-                    text = "chance to fail at a trap " + from.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " before EA asks for the reward, " + to.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)
-                        + " after, EA's number back later " + (Math.Abs(FskrFail() - sFskrChance) < 0.0001f);
+                    text = "chance to fail at a trap " + from.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " by EA's number, " + to.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)
+                        + " when EA reads it, EA's number back later " + (Math.Abs(FskrFail() - sFskrChance) < 0.0001f);
                     break;
                 case 2:
                     float limit = (float)typeof(BedDreamPod).GetField("kMinScoreForGoodDreamOutcome", kFskrAll).GetValue(null);

@@ -271033,20 +271033,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; without it: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.400 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 by EA's number, 0.400 when EA reads it, EA's number back later True; without it: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; without it: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.400 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 by EA's number, 0.400 when EA reads it, EA's number back later True; without it: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.400 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; without it: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 by EA's number, 0.400 when EA reads it, EA's number back later True; without it: chance to fail at a trap 0.500 by EA's number, 0.500 when EA reads it, EA's number back later True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"hazmattraps\":false": {
