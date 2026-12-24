@@ -222,6 +222,7 @@ namespace Ts3Agent
                 }
                 if (sFbrtMom.SimDescription.Pregnancy != null) sFbrtMom.SimDescription.Pregnancy.ClearPregnancyData();
                 sFbrtMom.BuffManager.RemoveElement(BuffNames.BabyIsComing);
+                sFbrtMom.Autonomy.BabyIsComing = false;  // EA's copy of the moodlet, renewed only by her autonomy: till then every order would be refused (Common_Birth)
                 sFbrtMom.SetObjectToReset();
             }
             if (sFbrtDad != null && !sFbrtDad.HasBeenDestroyed) sFbrtDad.SetObjectToReset();
