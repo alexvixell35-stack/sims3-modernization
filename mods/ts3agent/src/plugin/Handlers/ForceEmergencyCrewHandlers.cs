@@ -224,7 +224,12 @@ namespace Ts3Agent
                     foreach (Lot l in LotManager.AllLots) foreach (Sim s in dept.GetSimsAssignedToLot(l)) before.Add(s);
                     if (dept.NumSimsAssignedToLot(sFecqLot) > 0) throw new McpException("setup: a firefighter is on duty at the test lot already");
                     FecqFree(3, before);
-                    for (int i = 0; i <= 2 * per; i++) many.Add(null);  // enough burning tiles for three firefighters
+                    // SIMULATED fire: one tile, counted often enough for three firefighters. EA asks the tiles where they burn while the men
+                    // get their orders, so it has to be a real one. It is never registered with the lot, and gone again in this same step.
+                    Fire tile = GlobalFunctions.CreateObject("FireTile", sFecqLot.EntryPoint(), 0, Vector3.UnitZ) as Fire;
+                    if (tile == null) throw new McpException("setup: no burning tile could be made");
+                    if (tile.LotCurrent == null) tile.InternalOnSetLotCurrent(sFecqLot);
+                    for (int i = 0; i <= 2 * per; i++) many.Add(tile);
                     bool more = dept.AssignAnother;
                     try
                     {
@@ -232,7 +237,12 @@ namespace Ts3Agent
                         do { dept.AssignAnother = false; FecqSend(dept, sFecqLot); }
                         while (dept.AssignAnother && sFecqSent.Count < 5);  // EA's pool is smaller than that
                     }
-                    finally { FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", fires); dept.AssignAnother = more; }
+                    finally
+                    {
+                        FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", fires);
+                        dept.AssignAnother = more;
+                        Simulator.DestroyObject(tile.ObjectId);  // not Fire.Destroy, which marks the rooms of the lot the tile was registered with
+                    }
                     int crew = sFecqSent.Count;
                     int riders = 0;
                     foreach (Sim s in sFecqSent)
