@@ -108,7 +108,7 @@ namespace Ts3Agent
         // A control must come out as EA does it and must not move the switch's counters.
         static void PtlfControl(string what, bool ok)
         {
-            if (!ok || PtlfCount(sPtlfSlot) != sPtlfWould || PtlfCount(sPtlfSlot + 1) != sPtlfFixed) throw new McpException("control failed: " + what);
+            if (!ok || PtlfCount(sPtlfSlot) != sPtlfWould || PtlfCount(sPtlfSlot + 1) != sPtlfFixed) throw new McpException("control failed: " + what + " (outcome right " + ok + ", would +" + (PtlfCount(sPtlfSlot) - sPtlfWould) + ", fixed +" + (PtlfCount(sPtlfSlot + 1) - sPtlfFixed) + ")");
         }
 
         static void PtlfTune(Type t, string field, object value)
@@ -281,8 +281,14 @@ namespace Ts3Agent
             PtlfFishTuning(100f);
             PtlfCatPerson(human);
 
-            PtlfFishOrder(cat, hit);
-            foreach (string s in PtlfTrip(cat, "control: the cat fishes for itself")) yield return s;
+            for (int tries = 0; tries < 3; tries++)  // our number: EA's order also ends when the cat finds no way to the water
+            {
+                PtlfPlace(cat, shore);
+                PtlfFishOrder(cat, hit);
+                foreach (string s in PtlfTrip(cat, "control: the cat fishes for itself")) yield return s;
+                if (sPtlfFished) break;
+            }
+            if (!sPtlfFished) throw new McpException("setup: the cat never reached the water in 3 orders");
             float alone = sPtlfLearn;
             PtlfControl("a cat that fishes for itself keeps the fish", PtlfFish(cat).Count == 1);
 
@@ -388,6 +394,8 @@ namespace Ts3Agent
             PtlfControl("a dog with neither trait stays below the limit", !PtlfFriends(ltr, ask, between));
             dog.TraitManager.AddElement(TraitNames.FriendlyPet);
             PtlfControl("a Friendly dog becomes a best friend by EA's own rule", PtlfFriends(ltr, ask, between));
+            // Also takes the liking down before the dog turns Loyal: at the old one the question EA asks while the bit goes is the case itself, and was counted.
+            PtlfControl("a Friendly dog below the lower limit stays as it is", !PtlfFriends(ltr, ask, limit + step - 2f));
             dog.TraitManager.RemoveElement(TraitNames.FriendlyPet);
             dog.TraitManager.AddElement(TraitNames.LoyalPet);
             if (!dog.HasTrait(TraitNames.LoyalPet) || dog.HasTrait(TraitNames.FriendlyPet)) throw new McpException("setup: the dog's traits did not change");
@@ -406,12 +414,11 @@ namespace Ts3Agent
 
         static bool PtlfFriends(LongTermRelationship ltr, PtlfBff ask, float liking)
         {
-            ltr.RemoveInteractionBit(LongTermRelationship.InteractionBits.BFF);
-            // EA's SetLiking asks the same question itself: no chance then, so that only the call below can answer
+            // EA's RemoveInteractionBit and SetLiking ask the same question themselves: no chance then, so that only the call below can answer
             FieldInfo chance = typeof(LongTermRelationship).GetField("kChanceToBecomeBff", kPtlfAll);
             object sure = chance.GetValue(null);
             chance.SetValue(null, 0f);
-            try { ltr.SetLiking(liking); }
+            try { ltr.RemoveInteractionBit(LongTermRelationship.InteractionBits.BFF); ltr.SetLiking(liking); }
             finally { chance.SetValue(null, sure); }
             if (Math.Abs(ltr.Liking - liking) > 0.1f || ltr.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) throw new McpException("setup: the relationship did not take " + liking + " (it is " + ltr.Liking + ", best friends " + ltr.HasInteractionBit(LongTermRelationship.InteractionBits.BFF) + ")");
             ask();
