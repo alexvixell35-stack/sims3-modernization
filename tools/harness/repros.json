@@ -270683,7 +270683,7 @@
     "bug": "a Sim who leaves a hunger strike early, or arrives while the police are on their way, keeps its moodlet for good (docs/12338)",
     "fix": "ts3fixes NeverEnds.cs: hungerstrikeleft (default on, EA bug fix), docs/12338",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: two residents on a hunger strike (control), then one goes home and the other stays; the police end the strike and a third arrives before the officer. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: two residents on a hunger strike (control), then EA's own handler for a changed lot is called for one of them (SIMULATED, nobody walks) and the other stays; the police end the strike and a third arrives before the officer. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117541 up). on: 'verdict: FIXED' (117542 up).",
     "switches": [
       "hungerstrikeleft"
@@ -270924,7 +270924,7 @@
     "bug": "a townie whose picketing is broken off keeps frozen needs after the protest (docs/12338)",
     "fix": "ts3fixes NeverEnds.cs: protestfrozen (default on, EA bug fix), docs/12338",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a protester's picket order is cancelled while he stays on the lot, then the protest ends; a second Sim whose needs something else stopped (control). A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: EA's own step for a broken off picket order is called for a protester who stays on the lot (SIMULATED, nobody pickets), then the protest ends; a second Sim whose needs something else stopped (control). A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117544 up). on: 'verdict: FIXED' (117545 up).",
     "switches": [
       "protestfrozen"
@@ -271647,7 +271647,7 @@
     "bug": "a finished fire engine improvement does not count for the wish (docs/12338)",
     "fix": "ts3fixes NeverEnds.cs: fireenginewish (default on, EA bug fix), docs/12338",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: an improvement ended by the level's own clock (control), then one ended by the stage clock. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace, the townie stands at the engine and the skill that EA's tuning asks for is lifted for the test (SIMULATED): an improvement ended by the level's own clock (control), then one ended by the stage clock. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117553 up). on: 'verdict: FIXED' (117554 up).",
     "switches": [
       "fireenginewish"

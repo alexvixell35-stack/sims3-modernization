@@ -257,8 +257,17 @@ namespace Ts3Agent
         {
             NvrfEnd e = new NvrfEnd();
             e.Order = def.CreateInstanceWithCallbacks(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true, null, delegate { e.Done = true; }, delegate { e.Done = false; });
-            if (e.Order == null || !s.InteractionQueue.Add(e.Order)) throw new McpException("setup: the queue refused EA's order");
+            if (e.Order == null || !s.InteractionQueue.Add(e.Order)) throw new McpException("setup: the queue refused EA's order" + (e.Order == null ? "" : NvrfWhy(e.Order)));
             return e;
+        }
+
+        // What EA's test says to an order the queue refused.
+        static string NvrfWhy(InteractionInstance i)
+        {
+            GreyedOutTooltipCallback tip = null;
+            InteractionInstanceParameters q = i.GetInteractionParameters();
+            InteractionTestResult why = i.InteractionDefinition.Test(ref q, ref tip);
+            return " (EA's test: " + why + (tip == null ? "" : ", " + tip()) + ")";
         }
 
         static string NvrfSay(bool? done) { return done == null ? "still going" : done.Value ? "done" : "not done"; }
@@ -306,6 +315,14 @@ namespace Ts3Agent
             });
         }
 
+        delegate void NvrfLot(Sim s, Lot from, Lot to);
+
+        // EA's private step of a protest, bound to it: a direct call, so our hook on it is in the way as in play.
+        static Delegate NvrfBound(Type how, ImprovedProtestSituation.BaseProtest b, string step)
+        {
+            return Delegate.CreateDelegate(how, b, typeof(ImprovedProtestSituation.BaseProtest).GetMethod(step, kNvrfAll));  // bind-ok
+        }
+
         static bool NvrfDecays(Sim s, CommodityKind k) { Motive m = s.Motives.GetMotive(k); return m != null && m.HasDecay; }
 
         // ---- hungerstrikeleft ----------------------------------------------------------------------------------------------
@@ -329,13 +346,11 @@ namespace Ts3Agent
             NvrfFree(b, stays);
             p.AddUserDirectedProtestor(stays);  // EA's step for a Sim who was told to join
             NvrfJoin(b, leaves);
-            foreach (string w in NvrfRest("both are on hunger strike", 5)) yield return w;
             NvrfControl("both strikers have the moodlet while they strike", stays.BuffManager.HasElement(BuffNames.HungerStrike) && leaves.BuffManager.HasElement(BuffNames.HungerStrike));
             NvrfMark();
-            NvrfStand(leaves, NvrfMailbox(leaves), 4f);
-            // EA's own handler takes him off the list and takes the motive away: the proof that it ran
-            foreach (string w in NvrfUntil("one goes home", 20f, delegate { return !b.Parent.IsProtesting(leaves) && !leaves.Motives.HasMotive(b.ProtestCommodity); })) yield return w;
-            foreach (string w in NvrfRest("one is at home", 3)) yield return w;
+            // SIMULATED: nobody walks, EA's own handler for "a Sim changed the lot" is called with this lot and the leaver's home
+            ((NvrfLot)NvrfBound(typeof(NvrfLot), b, "OnSimLotChanged"))(leaves, lot, leaves.LotHome);
+            if (p.IsProtesting(leaves) || leaves.Motives.HasMotive(b.ProtestCommodity)) throw new McpException("setup: EA's handler did not take the leaver off the strike");
             bool has = leaves.BuffManager.HasElement(BuffNames.HungerStrike);
             if (!stays.BuffManager.HasElement(BuffNames.HungerStrike)) throw new McpException("control failed: the one who stayed lost the moodlet");
             NvrfTake();
@@ -387,11 +402,10 @@ namespace Ts3Agent
             ImprovedProtestSituation p = b.Parent;
             CommodityKind mark = b.ProtestCommodity;
             NvrfJoin(b, dropped);
-            b.StartProtestSpecificInteraction(dropped);  // EA's picket or megaphone order, with EA's callbacks
-            foreach (string w in NvrfUntil("the protester begins", 30f, delegate { return dropped.CurrentInteraction is ImprovedProtestSituation.CarryPicketSign || dropped.CurrentInteraction is ImprovedProtestSituation.UseMegaphone; })) yield return w;
-            foreach (string w in NvrfRest("the protester protests", 4)) yield return w;
-            // EA starts the next order when one counts as done, so the cancel is repeated until EA takes him off its list
-            foreach (string w in NvrfUntil("the picketing is broken off", 60f, delegate { if (p.IsProtesting(dropped)) dropped.InteractionQueue.CancelAllInteractions(); return !p.IsProtesting(dropped); })) yield return w;
+            // SIMULATED: nobody waits for the picket sign. EA's step for a picketing that was broken off takes him off the list.
+            dropped.InteractionQueue.CancelAllInteractions();
+            if (p.IsProtesting(dropped)) ((Callback)NvrfBound(typeof(Callback), b, "OnFailedProtestInteraction"))(dropped, 0f);
+            if (p.IsProtesting(dropped)) throw new McpException("setup: EA's step did not take him off the list");
             if (dropped.LotCurrent != lot) throw new McpException("setup: the protester left the lot");
             NvrfControl("needs stay stopped while the protest runs", !NvrfDecays(dropped, CommodityKind.Hunger));
             NvrfMark();
@@ -494,7 +508,16 @@ namespace Ts3Agent
             EventListener ear = EventTracker.AddListener(EventTypeId.kFirefighterImproveFireEngine, delegate { sent[0]++; return ListenerAction.Keep; }, s);
             sNvrfBack.Add(delegate { EventTracker.RemoveListener(ear); });
             foreach (string w in NvrfRest("the Sim stops what he was doing", 5)) yield return w;
-            NvrfStand(s, engine, 5f);
+            Vector3 at = engine.GetPositionOfSlot(Slot.RoutingSlot_4);  // where EA's order sends him: no walk
+            s.SetPosition(at);
+            InteractionDefinition improve = (InteractionDefinition)typeof(FireEngine).GetNestedType("ImproveHoresPower", kNvrfAll).GetField("Singleton", kNvrfAll).GetValue(null);
+            // the townie needs none of the skill that EA's tuning asks for; the shipped value comes back in the undo
+            InteractionInstance look = improve.CreateInstance(engine, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionTuning tuning = look == null || look.InteractionObjectPair == null ? null : look.InteractionObjectPair.Tuning;
+            if (tuning == null || tuning.Availability == null) throw new McpException("setup: EA's order has no tuning");
+            int need = tuning.Availability.SkillThresholdValue;
+            sNvrfBack.Add(delegate { tuning.Availability.SkillThresholdValue = need; });
+            tuning.Availability.SkillThresholdValue = 0;
             for (int round = 0; round < 2; round++)
             {
                 bool late = round == 1;
@@ -502,7 +525,7 @@ namespace Ts3Agent
                 engine.CurrentImprovementTime = 50f;  // of the 60 minutes the first level takes as shipped
                 sent[0] = 0;
                 NvrfMark();
-                NvrfEnd e = NvrfTold((InteractionDefinition)typeof(FireEngine).GetNestedType("ImproveHoresPower", kNvrfAll).GetField("Singleton", kNvrfAll).GetValue(null), engine, s);
+                NvrfEnd e = NvrfTold(improve, engine, s);
                 foreach (string w in NvrfUntil("the improvement begins", 60f, delegate { return e.Done != null || engine.CurrentImprovementTime > 50.5f; })) yield return w;
                 if (e.Done != null) throw new McpException("setup: the order ended before the improvement began");
                 // the lead-in that took longer than the 2 minutes of grace: the work is behind the stage clock
