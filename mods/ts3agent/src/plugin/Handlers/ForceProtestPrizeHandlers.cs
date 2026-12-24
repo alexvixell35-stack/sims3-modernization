@@ -75,6 +75,9 @@ namespace Ts3Agent
                 for (int i = 0; i < 4 && FprzHolds(s) < max; i++) s.ForceAnUnscheduledSpawnAttempt();
                 s.PercentChanceBoost = was;
                 if (FprzHolds(s) != max) continue;
+                // a forced object leaves the alarm "a new object later" running; EA's own step after each object ends it when the place is full
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), s, typeof(ObjectSpawner).GetMethod("UpdateSpawnAlarm", kFprzAll, null, Type.EmptyTypes, null)))();  // bind-ok: a fix hooks it, Invoke would refuse the target
+                if (FprzWaits(s, "mSpawnNewObjectAlarm")) continue;
                 sFprzPlace = s;
                 r["place"] = s.GetType().Name + " holds " + max + " of " + max;
                 return;
@@ -122,7 +125,7 @@ namespace Ts3Agent
         // ---- protestcancelstart ------------------------------------------------------------------------------------------
         static bool FprzListens(Situation child)
         {
-            Delegate d = FprzGet(null, typeof(Sim), "OnLotChangedEvent") as Delegate;
+            Delegate d = FprzGet(null, typeof(Sim), "sOnLotChangedDelegates") as Delegate;  // the event's own field
             if (d != null) foreach (Delegate x in d.GetInvocationList()) if (ReferenceEquals(x.Target, child)) return true;
             return false;
         }
