@@ -36,6 +36,8 @@ namespace Ts3Agent
         static InteractionInstance sFevOrder;  // the wash that was ordered last
         static Vector3 sFevAt;
         static bool sFevHeld;
+        static DateAndTime sFevMarkAt;
+        static float sFevAged;  // points EA's clock alone took during the first wash
         static bool sFevBug, sFevCtl, sFevGone1;
 
         static void RegisterForceEverydayMeals()
@@ -187,6 +189,7 @@ namespace Ts3Agent
             sFevSim.SetPosition(pos);
             sFevSim.SetForward(fwd);
             sFevMark = Punishment.GetTroublePointsForSim(sFevSim);
+            sFevMarkAt = SimClock.CurrentTime();
             FevWash();
         }
 
@@ -218,20 +221,23 @@ namespace Ts3Agent
             if (!sFevPlates[0].HasBeenDestroyed)
                 throw new McpException("setup: the wash is over but its plate is still there (in the hand " + (sFevSim.GetObjectInRightHand() == sFevPlates[0]) + ", " + (sFevSim.Position - sFevWasher.Position).Length().ToString("0.0") + " m from the dishwasher)");
             float now = Punishment.GetTroublePointsForSim(sFevSim);
-            sFevFull = sFevMark - now;
+            // EA also takes points by the clock (Punishment.GetTroublePoints), and the test sees the end of a wash only sim-hours later
+            float daily = (float)typeof(Punishment).GetField("kTroublePointsDailyDecay", kFevAll).GetValue(null);
+            sFevAged = Math.Min(sFevMark, daily * SimClock.ElapsedTime(TimeUnit.Days, sFevMarkAt, SimClock.CurrentTime()));
+            sFevFull = sFevMark - now - sFevAged;
             sFevGone1 = true;
             typeof(Punishment).GetMethod("ClearPunishment", kFevAll).Invoke(sFevSim.Punishment, null);
             Punishment.ApplyTroublePointsToSim(sFevSim, -100f);
             FevWashHere();
         }
 
-        // Half of EA's points is the line between "counted" and the small loss by time.
+        // Half of EA's points is the line between "counted" and "not counted"; the loss by time is already taken off.
         static void FevWashRead()
         {
             bool third = sFevPlates.Count == 2 && sFevPlates[1].HasBeenDestroyed;
             sFevBug = sFevFull < sFevRow / 2f;
             sFevCtl = sFevGone1 && third && Punishment.GetTroublePointsForSim(sFevSim) == 0f;
-            sFevWhat = "a finished wash takes " + sFevFull.ToString("0.0") + " of EA's " + sFevRow.ToString("0.0") + " points, washed first " + sFevGone1 + ", washed without trouble " + third;
+            sFevWhat = "a finished wash takes " + sFevFull.ToString("0.0") + " of EA's " + sFevRow.ToString("0.0") + " points (the clock took " + sFevAged.ToString("0.0") + " more), washed first " + sFevGone1 + ", washed without trouble " + third;
         }
 
         static void FevUndo()
@@ -257,7 +263,7 @@ namespace Ts3Agent
             }
             sFevHeld = false; sFevOrder = null;
             sFevSim = null; sFevFood = null; sFevWasher = null; sFevBase = null; sFevWhat = null;
-            sFevWas = sFevRow = sFevMark = sFevFull = 0f; sFevBug = sFevCtl = sFevGone1 = false;
+            sFevWas = sFevRow = sFevMark = sFevFull = sFevAged = 0f; sFevBug = sFevCtl = sFevGone1 = false;
         }
     }
 }
