@@ -135,16 +135,21 @@ namespace Ts3Agent
             sPtlfBack.Add(delegate { if (!s.HasBeenDestroyed) { PtlfClear(s); s.Autonomy.DecrementAutonomyDisabled(); } });
         }
 
-        static Sim PtlfHuman()
+        static Sim PtlfHuman() { return PtlfHuman(false); }
+
+        // played: someone of the family. EA destroys what a Sim or pet nobody plays puts into its inventory, so the cat has to be the family's.
+        static Sim PtlfHuman(bool played)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || s.IsSleeping || s.LotHome == null || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable != played || s.IsSleeping || s.LotHome == null || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost
                     || s.Service != null || s.SimDescription.AssignedRole != null || s.HasTrait(TraitNames.CatPerson) || s.Household.IsTouristHousehold) continue;
                 PtlfHold(s);
+                Vector3 from = s.Position;
+                sPtlfBack.Add(delegate { if (!s.HasBeenDestroyed) s.SetPosition(from); });
                 return s;
             }
-            throw new McpException("setup: no grown-up resident awake");
+            throw new McpException("setup: no grown-up " + (played ? "of the family (without the Cat Person trait)" : "resident") + " awake");
         }
 
         static Sim PtlfPet(Sim owner, CASAgeGenderFlags species)
@@ -249,7 +254,8 @@ namespace Ts3Agent
 
         static IEnumerable<string> PtlfPresentRun()
         {
-            Sim human = PtlfHuman(), cat = PtlfCat(human, 90f);
+            Sim human = PtlfHuman(true), cat = PtlfCat(human, 90f);
+            if (cat.IsNPC) throw new McpException("setup: the cat does not count as the family's");
             Lot lot; Vector3 shore;
             GameObjectHit hit = PtlfShore(human, cat, out lot, out shore);
             PtlfFishTuning(100f);
@@ -315,7 +321,7 @@ namespace Ts3Agent
             GameObjectHit hit = PtlfShore(human, cat, out lot, out shore);
             float ea = TraitTuning.AlphaPetTraitHuntingSkillMultiplier;
             PtlfFishTuning(1f);
-            PtlfTune(typeof(TraitTuning), "AlphaPetTraitHuntingSkillMultiplier", 100f);
+            PtlfTune(typeof(TraitTuning), "kAlphaPetTraitHuntingSkillMultiplier", 100f);
             PtlfFishOrder(cat, hit);
             foreach (string s in PtlfTrip(cat, "control: a cat without the reward")) yield return s;
             PtlfControl("without the reward the chance stays 1 in 100 (a catch happens once in 100 runs)", PtlfFish(cat).Count == 0);
@@ -330,7 +336,8 @@ namespace Ts3Agent
 
         static IEnumerable<string> PtlfMealRun()
         {
-            Sim human = PtlfHuman(), cat = PtlfCat(human, 90f);
+            Sim human = PtlfHuman(true), cat = PtlfCat(human, 90f);
+            if (cat.IsNPC) throw new McpException("setup: the cat does not count as the family's");
             Lot lot; Vector3 shore;
             GameObjectHit hit = PtlfShore(human, cat, out lot, out shore);
             PtlfFishTuning(100f);
@@ -376,8 +383,13 @@ namespace Ts3Agent
         static bool PtlfFriends(LongTermRelationship ltr, PtlfBff ask, float liking)
         {
             ltr.RemoveInteractionBit(LongTermRelationship.InteractionBits.BFF);
-            ltr.SetLiking(liking);
-            if (Math.Abs(ltr.Liking - liking) > 0.1f || ltr.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) throw new McpException("setup: the relationship did not take " + liking);
+            // EA's SetLiking asks the same question itself: no chance then, so that only the call below can answer
+            FieldInfo chance = typeof(LongTermRelationship).GetField("kChanceToBecomeBff", kPtlfAll);
+            object sure = chance.GetValue(null);
+            chance.SetValue(null, 0f);
+            try { ltr.SetLiking(liking); }
+            finally { chance.SetValue(null, sure); }
+            if (Math.Abs(ltr.Liking - liking) > 0.1f || ltr.HasInteractionBit(LongTermRelationship.InteractionBits.BFF)) throw new McpException("setup: the relationship did not take " + liking + " (it is " + ltr.Liking + ", best friends " + ltr.HasInteractionBit(LongTermRelationship.InteractionBits.BFF) + ")");
             ask();
             return ltr.HasInteractionBit(LongTermRelationship.InteractionBits.BFF);
         }
@@ -406,15 +418,18 @@ namespace Ts3Agent
         static IEnumerable<string> PtlfSingRun()
         {
             Sim human = PtlfHuman(), dog = PtlfPet(human, CASAgeGenderFlags.Dog);
-            PtlfPlace(dog, human.LotHome.EntryPoint());
-            FairyHouse h = PtlfHouse(dog.Position + 5f * Vector3.UnitX);
+            FairyHouse h = PtlfHouse(human.LotHome.EntryPoint());
+            TstgPlace(h, human.LotHome);
             yield return "the house stands";
+            TstgBeside(dog, h, 6f);
+            yield return "the dog is beside it";
             if (h.AllowsPetSingAlong) throw new McpException("control failed: the empty house says yes to singing pets");
             List<Sim> party = (List<Sim>)typeof(FairyHouse).GetField("mSimsAtParty", kPtlfAll).GetValue(h);
             party.Add(human);
             sPtlfBack.Add(delegate { party.Remove(human); });
             if (!h.AllowsPetSingAlong) throw new McpException("setup: the party does not count as one");
             bool offered = PtlfOffers(h), sang = false;
+            string why = "";
             if (offered)
             {
                 InteractionInstance i = PetSingAlong.Singleton.CreateInstance(h, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -426,9 +441,10 @@ namespace Ts3Agent
                     if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > 60f) break;
                     if (!sang) yield return "the dog is on its way";
                 }
+                if (!sang) why = " (" + (dog.Position - h.Position).Length().ToString("0.0") + " m from the house, exit reason " + dog.ExitReason + ")";
             }
             sPtlfBug = !offered; sPtlfGood = offered && sang;
-            sPtlfWhat = "party in the fairy house: sing-along " + (offered ? "offered, the dog " + (sang ? "sings" : "did not get to the singing") : "not offered");
+            sPtlfWhat = "party in the fairy house: sing-along " + (offered ? "offered, the dog " + (sang ? "sings" : "did not get to the singing" + why) : "not offered");
         }
     }
 }
