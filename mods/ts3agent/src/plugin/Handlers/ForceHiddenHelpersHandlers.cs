@@ -403,6 +403,8 @@ namespace Ts3Agent
         // ---- a real save and load: an old leftover of an idle Sim and a watcher in the middle of a presentation
 
         static ulong sHdnfIdle, sHdnfBusy;
+        static AcademicBusinessPlanner sHdnfSavedPlanner;
+        static int sHdnfSavedTries;
 
         static Sim HdnfById(ulong id)
         {
@@ -420,7 +422,7 @@ namespace Ts3Agent
                 Sim idle = HdnfPick(null), busy = HdnfPick(null);
                 AcademicBusinessPlanner p = HdnfPlanner(busy, idle);
                 HdnfStand(busy, p, 9f);
-                HdnfWatch(p, busy);
+                sHdnfSavedPlanner = p; sHdnfSavedTries = 0;  // the order comes with op ready, as in the forced repro: here he still ends his old one, and EA's object lists lack the planner
                 SocialJigOnePerson j = SocialJigOnePerson.CreateOutOfWorld();  // as EA's RouteToEmptyZoneNearObject leaves it
                 j.RegisterParticipants(idle, null);
                 j.SetPosition(idle.Position);
@@ -430,7 +432,20 @@ namespace Ts3Agent
                 r["line"] = "before the save: a leftover and a watcher are set";
                 return r;
             }
-            if (a.Str("op", "") == "ready") { r["done"] = HdnfCount(HdnfById(sHdnfIdle)) == 1 && HdnfCount(HdnfById(sHdnfBusy)) == 1; return r; }
+            if (a.Str("op", "") == "ready")
+            {
+                Sim sits = HdnfById(sHdnfIdle), goes = HdnfById(sHdnfBusy);
+                int old = HdnfCount(sits), his0 = HdnfCount(goes);
+                r["done"] = old == 1 && his0 == 1;
+                r["state"] = "helpers of the idle Sim " + old + ", of the watcher " + his0 + ", his orders " + goes.InteractionQueue.Count + ", asked " + sHdnfSavedTries + " times, exit reason " + goes.ExitReason;
+                if (his0 == 0 && goes.InteractionQueue.Count == 0 && goes.CurrentInteraction == null)
+                {
+                    if (sHdnfSavedTries >= 3) throw new McpException("setup: he does not watch: " + r["state"]);  // three times: our own number
+                    sHdnfSavedTries++;
+                    HdnfWatch(sHdnfSavedPlanner, goes);
+                }
+                return r;
+            }
             if (a.Str("op", "") != "loaded") throw new McpException("hiddenhelpers_saved: op setup|ready|loaded");
             Sim was = HdnfById(sHdnfIdle), watcher = HdnfById(sHdnfBusy);
             int left = HdnfCount(was), his = HdnfCount(watcher), orders = watcher.InteractionQueue.Count;
