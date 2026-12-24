@@ -47,7 +47,7 @@ namespace Ts3Agent
             foreach (IGameObject o in sMvwfMade)
                 try { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
                 catch (Exception e) { sAsyncLog.Add("movekeepswork undo: " + e.Message); }
-            sMvwfMade.Clear();
+            sMvwfMade.Clear(); sMvwfPlaced = null;
             return r;
         }
 
@@ -183,16 +183,26 @@ namespace Ts3Agent
             return MvwfRead(kind, o, keys, ids, s, false);
         }
 
-        // EA's export of the whole home lot with the thing on it; only the part of the thing is read back, into a new one
-        static GameObject MvwfLot(string kind, GameObject o)
+        // one step before the run: EA's list of the things on a lot (its export asks the same list) has a new thing only from the next step on
+        static GameObject sMvwfPlaced;
+        static object MvwfPlace(string kind)
         {
             Lot lot = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
             if (lot == null) throw new McpException("setup: the active household has no home");
-            Vector3 pos = lot.EntryPoint();
-            foreach (Sim a in lot.GetAllActors()) { pos = a.Position; break; }
-            o.SetPosition(pos);
+            GameObject o = MvwfReady(kind, Sim.ActiveActor.SimDescription.SimDescriptionId, 3);
+            TstgPlace(o, lot);
             o.AddToWorld();
-            if (Array.IndexOf(lot.GetObjects<GameObject>(), o) < 0) throw new McpException("setup: the " + kind + " did not land on the home lot");
+            sMvwfPlaced = o;
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = kind + " placed on the home lot";
+            return r;
+        }
+
+        // EA's export of the whole home lot with the thing on it; only the part of the thing is read back, into a new one
+        static GameObject MvwfLot(string kind, GameObject o)
+        {
+            Lot lot = Household.ActiveHousehold.LotHome;
+            if (Array.IndexOf(lot.GetObjects<GameObject>(), o) < 0) throw new McpException("setup: the " + kind + " did not land on the home lot; it is on " + (o.LotCurrent == null ? "no lot" : o.LotCurrent == lot ? "it by its own word" : "another lot") + ", in the world " + o.InWorld);
             ResKeyTable keys = new ResKeyTable(); ObjectIdTable ids = new ObjectIdTable(); MemoryStream s = new MemoryStream(); PropertyStreamWriter w = new PropertyStreamWriter();
             w.Open(new BinaryWriter(s));
             bool ok = lot.ExportContent(keys, ids, w);
@@ -205,8 +215,14 @@ namespace Ts3Agent
 
         static object MvwfRun(Args a, string sw, string kind, int slot)
         {
+            string op = a.Str("op", "run");
+            GameObject placed = op == "run" ? sMvwfPlaced : null;
+            if (placed != null) sMvwfMade.Remove(placed);
             Dictionary<string, object> undone = MvwfUndo();
-            if (a.Str("op", "run") == "undo") return undone;
+            if (op == "undo") return undone;
+            if (op == "place") return MvwfPlace(kind);
+            if (placed == null || placed.HasBeenDestroyed) throw new McpException("setup: op place first");
+            sMvwfMade.Add(placed); sMvwfPlaced = placed;
             ulong owner = Sim.ActiveActor.SimDescription.SimDescriptionId;
             GameObject o = MvwfReady(kind, owner, 3);
             string want = MvwfState(o), blank = MvwfState(MvwfNew(kind)), controls = "";
@@ -231,7 +247,8 @@ namespace Ts3Agent
             string got = "", first = null; int kept = 0, lost = 0, n = 0;
             for (int i = kind == "certificate" ? 1 : 0; i < 3; i++)
             {
-                string s = MvwfState(i == 0 ? MvwfPack(o) : i == 1 ? MvwfInventory(kind, o, true) : MvwfLot(kind, o));
+                if (i == 2) want = MvwfState(placed);  // the bees of the box on the lot went on since the step before
+                string s = MvwfState(i == 0 ? MvwfPack(o) : i == 1 ? MvwfInventory(kind, o, true) : MvwfLot(kind, placed));
                 n++;
                 got += (i == 0 ? "packed" : i == 1 ? ", inventory" : ", lot") + (s == want ? " kept" : s == blank ? " lost" : " DIFFERENT " + s);
                 if (s == want) kept++; else if (s == blank) lost++;

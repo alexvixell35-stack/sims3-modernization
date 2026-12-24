@@ -270730,6 +270730,15 @@
       {
         "cmd": "muralmove_force",
         "args": {
+          "op": "place"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "one of them on the home lot, a step before EA's export of the lot looks for it"
+      },
+      {
+        "cmd": "muralmove_force",
+        "args": {
           "op": "run"
         },
         "mustMatch": "muralmove force \\(switch off\\): .*verdict: BROKEN",
@@ -270765,6 +270774,15 @@
         "mustMatch": "\"muralmove\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "muralmove_force",
+        "args": {
+          "op": "place"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "one of them on the home lot, a step before EA's export of the lot looks for it"
       },
       {
         "cmd": "muralmove_force",
@@ -270927,6 +270945,15 @@
       {
         "cmd": "certificatekeep_force",
         "args": {
+          "op": "place"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "one of them on the home lot, a step before EA's export of the lot looks for it"
+      },
+      {
+        "cmd": "certificatekeep_force",
+        "args": {
           "op": "run"
         },
         "mustMatch": "certificatekeep force \\(switch off\\): .*verdict: BROKEN",
@@ -270962,6 +270989,15 @@
         "mustMatch": "\"certificatekeep\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "certificatekeep_force",
+        "args": {
+          "op": "place"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "one of them on the home lot, a step before EA's export of the lot looks for it"
       },
       {
         "cmd": "certificatekeep_force",
@@ -271124,6 +271160,15 @@
       {
         "cmd": "beeboxmove_force",
         "args": {
+          "op": "place"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "one of them on the home lot, a step before EA's export of the lot looks for it"
+      },
+      {
+        "cmd": "beeboxmove_force",
+        "args": {
           "op": "run"
         },
         "mustMatch": "beeboxmove force \\(switch off\\): .*verdict: BROKEN",
@@ -271159,6 +271204,15 @@
         "mustMatch": "\"beeboxmove\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "beeboxmove_force",
+        "args": {
+          "op": "place"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "one of them on the home lot, a step before EA's export of the lot looks for it"
       },
       {
         "cmd": "beeboxmove_force",
