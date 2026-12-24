@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro skillsport-force (2026-12-23): skillsport off then on (runtime switch, default on): kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken); off = BROKEN (would 117131), on = FIXED (fixed 117132). Built from code, not yet run in game.",
+  "note": "Forced repro skillsport-force (2026-12-23): skillsport off then on (runtime switch, default on): kicking in a door (EA order made for a door of the town, SIMULATED, only the skill updates of the order are called, no door is broken); off = BROKEN (would 117131), on = FIXED (fixed 117132). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-skillsport",
-      "note": "[est 8 min] skillsport off then on (runtime switch, default on): kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken); off = BROKEN (would 117131), on = FIXED (fixed 117132).",
+      "note": "[est 8 min] skillsport off then on (runtime switch, default on): kicking in a door (EA order made for a door of the town, SIMULATED, only the skill updates of the order are called, no door is broken); off = BROKEN (would 117131), on = FIXED (fixed 117132).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

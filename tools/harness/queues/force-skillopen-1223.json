@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro skillopen-force (2026-12-23): skillopen off then on (runtime switch, default off): meditating at an aroma machine placed for the test (the order is played); off = BROKEN (would 117143), on = FIXED (fixed 117144). Built from code, not yet run in game.",
+  "note": "Forced repro skillopen-force (2026-12-23): skillopen off then on (runtime switch, default off): meditating at an aroma machine; off = BROKEN (would 117143), on = FIXED (fixed 117144). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-skillopen",
-      "note": "[est 16 min] skillopen off then on (runtime switch, default off): meditating at an aroma machine placed for the test (the order is played); off = BROKEN (would 117143), on = FIXED (fixed 117144).",
+      "note": "[est 16 min] skillopen off then on (runtime switch, default off): meditating at an aroma machine; off = BROKEN (would 117143), on = FIXED (fixed 117144).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

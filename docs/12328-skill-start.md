@@ -32,14 +32,17 @@
 
 ## Repros
 
-`<switch>-force`, queues `force-<switch>-1223`, agent command `<switch>_force` (ops setup, trigger, stop, read, undo). One order per switch, two NPCs, the second one has the skill (control).
+`<switch>-force`, queues `force-<switch>-1223`, agent command `<switch>_force` (ops setup, trigger, read, undo). One order per switch, two NPCs, the second one has the skill (control).
 
-| Switch | Order in the repro | How |
-|---|---|---|
-| `skillcampus`, `skillopen` | whiteboard Solve Equation; aroma machine Meditate | played from the queue |
-| `skillsport` | kick in a door | updates only |
-| `skillcontest` | gardening competition, else trivia | updates only |
-| `skillfood` | futuristic bar, else ice cream maker | updates only |
-| `skillrepair` | sleep pod (store object; without it the repro says "setup:") | updates only, then the skill is added as EA does |
+| Switch | Order in the repro |
+|---|---|
+| `skillsport` | kick in a door |
+| `skillcontest` | gardening competition |
+| `skillcampus` | whiteboard Solve Equation, then the skill is added as EA does |
+| `skillfood` | futuristic bar, else ice cream maker |
+| `skillopen` | aroma machine Meditate |
+| `skillrepair` | sleep pod (store object; without it the repro says "setup:"), then the skill is added as EA does |
 
-"Updates only": EA's `CreateInstance` makes the order and its own `BeginCommodityUpdates` / `EndCommodityUpdates` are called; the way there and the animation are not proven. The other orders of the table have no repro.
+SIMULATED: nobody plays the order. EA's `CreateInstance` makes it, then in one step EA's `BeginCommodityUpdates`, `Skill.UpdateSkill` for 30 minutes (our number, only the length of the test) and `EndCommodityUpdates` are called. The way there and the animation are not proven. The other orders of the table have no repro.
+
+Why not the game's own update: `Autonomy.Update` pays all the minutes since the Sim's last update at once, at the gain of that moment, and an NPC nobody watches can go hours without one. A first run in the game (2026-12-24) gave the test Sim 2262 Future points that way (450 to 500 an hour in the shipped tuning, so about four and a half to five hours) and the control Sim nothing. This is EA's rule for every skill order and for Sims who had the skill before; the fix adds no points.

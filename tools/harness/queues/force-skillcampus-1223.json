@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro skillcampus-force (2026-12-23): skillcampus off then on (runtime switch, default on): solving an equation at a whiteboard placed for the test (the order is played); off = BROKEN (would 117137), on = FIXED (fixed 117138). Built from code, not yet run in game.",
+  "note": "Forced repro skillcampus-force (2026-12-23): skillcampus off then on (runtime switch, default on): solving an equation at a whiteboard; off = BROKEN (would 117137), on = FIXED (fixed 117138). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-skillcampus",
-      "note": "[est 16 min] skillcampus off then on (runtime switch, default on): solving an equation at a whiteboard placed for the test (the order is played); off = BROKEN (would 117137), on = FIXED (fixed 117138).",
+      "note": "[est 16 min] skillcampus off then on (runtime switch, default on): solving an equation at a whiteboard; off = BROKEN (would 117137), on = FIXED (fixed 117138).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

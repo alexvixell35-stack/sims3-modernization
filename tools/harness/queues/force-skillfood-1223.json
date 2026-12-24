@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro skillfood-force (2026-12-23): skillfood off then on (runtime switch, default on): ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run); off = BROKEN (would 117140), on = FIXED (fixed 117141). Built from code, not yet run in game.",
+  "note": "Forced repro skillfood-force (2026-12-23): skillfood off then on (runtime switch, default on): ordering at the futuristic bar, or making ice cream when there is no such bar (SIMULATED, only the skill updates of the order are called); off = BROKEN (would 117140), on = FIXED (fixed 117141). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-skillfood",
-      "note": "[est 8 min] skillfood off then on (runtime switch, default on): ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run); off = BROKEN (would 117140), on = FIXED (fixed 117141).",
+      "note": "[est 8 min] skillfood off then on (runtime switch, default on): ordering at the futuristic bar, or making ice cream when there is no such bar (SIMULATED, only the skill updates of the order are called); off = BROKEN (would 117140), on = FIXED (fixed 117141).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

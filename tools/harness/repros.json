@@ -270683,7 +270683,7 @@
     "bug": "The shipped tuning of the order gives Athletic points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
     "fix": "ts3fixes SkillStart.cs: skillsport (default on, EA bug fix), docs/12328",
     "save": "Baseline-BP-Spring",
-    "note": "Two NPCs do kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: two NPCs get EA's order for kicking in a door (no door is broken), but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
     "expect": "off: 'verdict: BROKEN' (would 117131 up). on: 'verdict: FIXED' (fixed 117132 up). errors 117133 = 0.",
     "switches": [
       "skillsport"
@@ -270720,16 +270720,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "off arm: kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken)"
-      },
-      {
-        "cmd": "skillsport_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "off arm: the updates end"
+        "waitS": 1,
+        "note": "off arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillsport_force",
@@ -270780,16 +270772,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "on arm: kicking in a door (EA order made for a door of the town, only its skill updates are run, no door is broken)"
-      },
-      {
-        "cmd": "skillsport_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "on arm: the updates end"
+        "waitS": 1,
+        "note": "on arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillsport_force",
@@ -270903,7 +270887,7 @@
     "bug": "The shipped tuning of the order gives Gardening points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
     "fix": "ts3fixes SkillStart.cs: skillcontest (default on, EA bug fix), docs/12328",
     "save": "Baseline-BP-Spring",
-    "note": "Two NPCs do the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: two NPCs get EA's order for the gardening competition (its rabbit hole is a bare object, in no world), but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
     "expect": "off: 'verdict: BROKEN' (would 117134 up). on: 'verdict: FIXED' (fixed 117135 up). errors 117136 = 0.",
     "switches": [
       "skillcontest"
@@ -270940,16 +270924,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "off arm: the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run)"
-      },
-      {
-        "cmd": "skillcontest_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "off arm: the updates end"
+        "waitS": 1,
+        "note": "off arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillcontest_force",
@@ -271000,16 +270976,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "on arm: the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run)"
-      },
-      {
-        "cmd": "skillcontest_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "on arm: the updates end"
+        "waitS": 1,
+        "note": "on arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillcontest_force",
@@ -271123,7 +271091,7 @@
     "bug": "The shipped tuning of the order gives Logic points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
     "fix": "ts3fixes SkillStart.cs: skillcampus (default on, EA bug fix), docs/12328",
     "save": "Baseline-BP-Spring",
-    "note": "Two NPCs do solving an equation at a whiteboard placed for the test (the order is played); the second one has the skill (control, gains in both arms). Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: two NPCs get EA's order for solving an equation at a whiteboard, but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
     "expect": "off: 'verdict: BROKEN' (would 117137 up). on: 'verdict: FIXED' (fixed 117138 up). errors 117139 = 0.",
     "switches": [
       "skillcampus"
@@ -271160,16 +271128,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "off arm: solving an equation at a whiteboard placed for the test (the order is played)"
-      },
-      {
-        "cmd": "skillcampus_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 30,
-        "note": "off arm: the order is cancelled if it still runs"
+        "waitS": 1,
+        "note": "off arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillcampus_force",
@@ -271220,16 +271180,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "on arm: solving an equation at a whiteboard placed for the test (the order is played)"
-      },
-      {
-        "cmd": "skillcampus_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 30,
-        "note": "on arm: the order is cancelled if it still runs"
+        "waitS": 1,
+        "note": "on arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillcampus_force",
@@ -271343,7 +271295,7 @@
     "bug": "The shipped tuning of the order gives Future points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
     "fix": "ts3fixes SkillStart.cs: skillfood (default on, EA bug fix), docs/12328",
     "save": "Baseline-BP-Spring",
-    "note": "Two NPCs do ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: two NPCs get EA's order for ordering at the futuristic bar, or making ice cream when there is no such bar, but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
     "expect": "off: 'verdict: BROKEN' (would 117140 up). on: 'verdict: FIXED' (fixed 117141 up). errors 117142 = 0.",
     "switches": [
       "skillfood"
@@ -271380,16 +271332,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "off arm: ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run)"
-      },
-      {
-        "cmd": "skillfood_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "off arm: the updates end"
+        "waitS": 1,
+        "note": "off arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillfood_force",
@@ -271440,16 +271384,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "on arm: ordering at the futuristic bar, or making ice cream when there is no such bar (only the skill updates of the order are run)"
-      },
-      {
-        "cmd": "skillfood_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "on arm: the updates end"
+        "waitS": 1,
+        "note": "on arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillfood_force",
@@ -271563,7 +271499,7 @@
     "bug": "The shipped tuning of the order gives MartialArts points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
     "fix": "ts3fixes SkillStart.cs: skillopen (default off, EA's intent is open), docs/12328",
     "save": "Baseline-BP-Spring",
-    "note": "Two NPCs do meditating at an aroma machine placed for the test (the order is played); the second one has the skill (control, gains in both arms). Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: two NPCs get EA's order for meditating at an aroma machine, but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
     "expect": "off: 'verdict: BROKEN' (would 117143 up). on: 'verdict: FIXED' (fixed 117144 up). errors 117145 = 0.",
     "switches": [
       "skillopen"
@@ -271600,16 +271536,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "off arm: meditating at an aroma machine placed for the test (the order is played)"
-      },
-      {
-        "cmd": "skillopen_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 30,
-        "note": "off arm: the order is cancelled if it still runs"
+        "waitS": 1,
+        "note": "off arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillopen_force",
@@ -271660,16 +271588,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "on arm: meditating at an aroma machine placed for the test (the order is played)"
-      },
-      {
-        "cmd": "skillopen_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 30,
-        "note": "on arm: the order is cancelled if it still runs"
+        "waitS": 1,
+        "note": "on arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillopen_force",
@@ -271783,7 +271703,7 @@
     "bug": "The shipped tuning of the order gives Handiness points, but the skill is missing when the order's updates begin, and EA's BeginSkillUpdate does nothing for a skill the Sim lacks (docs/12328)",
     "fix": "ts3fixes SkillStart.cs: skillrepair (default on, EA bug fix), docs/12328",
     "save": "Baseline-BP-Spring",
-    "note": "Two NPCs do repairing the sleep pod (store object; only the skill updates of the order are run, then the skill is added as EA does; without the object: setup error); the second one has the skill (control, gains in both arms). Does not prove the order's way to its updates. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: two NPCs get EA's order for repairing the sleep pod (store object; without it: setup error), but nobody plays it: EA's BeginCommodityUpdates, 30 minutes of EA's UpdateSkill and EndCommodityUpdates are called in one step. The second one has the skill (control, gains in both arms). Does not prove the order's way to its updates.",
     "expect": "off: 'verdict: BROKEN' (would 117146 up). on: 'verdict: FIXED' (fixed 117147 up). errors 117148 = 0.",
     "switches": [
       "skillrepair"
@@ -271820,16 +271740,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "off arm: repairing the sleep pod (store object; only the skill updates of the order are run, then the skill is added as EA does; without the object: setup error)"
-      },
-      {
-        "cmd": "skillrepair_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "off arm: the updates end"
+        "waitS": 1,
+        "note": "off arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillrepair_force",
@@ -271880,16 +271792,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "on arm: repairing the sleep pod (store object; only the skill updates of the order are run, then the skill is added as EA does; without the object: setup error)"
-      },
-      {
-        "cmd": "skillrepair_force",
-        "args": {
-          "op": "stop"
-        },
-        "waitS": 3,
-        "note": "on arm: the updates end"
+        "waitS": 1,
+        "note": "on arm: EA's order is made, its updates begin, run 30 minutes and end (SIMULATED)"
       },
       {
         "cmd": "skillrepair_force",

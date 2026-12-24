@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro skillcontest-force (2026-12-23): skillcontest off then on (runtime switch, default on): the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run); off = BROKEN (would 117134), on = FIXED (fixed 117135). Built from code, not yet run in game.",
+  "note": "Forced repro skillcontest-force (2026-12-23): skillcontest off then on (runtime switch, default on): the gardening competition, or the trivia competition when there is no arboretum (SIMULATED, only the skill updates of the order are called); off = BROKEN (would 117134), on = FIXED (fixed 117135). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-skillcontest",
-      "note": "[est 8 min] skillcontest off then on (runtime switch, default on): the gardening competition, or the trivia competition when there is no arboretum (only the skill updates of the order are run); off = BROKEN (would 117134), on = FIXED (fixed 117135).",
+      "note": "[est 8 min] skillcontest off then on (runtime switch, default on): the gardening competition, or the trivia competition when there is no arboretum (SIMULATED, only the skill updates of the order are called); off = BROKEN (would 117134), on = FIXED (fixed 117135).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
