@@ -97,14 +97,14 @@ simler90's list of changed methods (`docs/data/mod-method-diff.csv`) has no row 
 
 ## Repro
 
-`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Off must give `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`<switch>-force` for the first three switches (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Off must give `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 - `catstealshare-force` spawns a cat, puts a platter on a counter and stops the cat after 8 sim-minutes at it. The end of a full theft is not tested.
-- `gourmetused-force`: one NPC, two bowls, one portion, two orders. The choice of another portion of the same dish is not tested.
+- `gourmetused-force` is SIMULATED: EA's two orders are made with one portion but not given; EA's `DoFoodCost` is called for each, and after the first one the end of our hook on
+  the fill animation. Nobody walks and no bowl is filled. The choice of another portion of the same dish is not tested.
 - `babybowlagain-force`: the NPC carries the bowl and is stopped before the chair. No toddler is fed.
-- `tipgone-force`: the test sets the state of the table and the mural; nobody really plays or paints. The off arm makes one script error of EA's on purpose, so the queue allows 1.
+- `tipgone` has no repro: read in EA's code, not forced in game. EA pays at the end of a walk to the tip jar, so no single call reaches the case.
 
 First game run (2026-12-23): no verdict, all faults of the test. The pet food was destroyed on its way into the inventory of an NPC; the food
 processor was put on the floor and belongs on a counter; the walk to the pool table's tip jar was cut short. Now the food goes in with
-EA's call that keeps it, the jar is only used where the NPC has a way to it, a cut walk is repeated (three times at most), and an order that is
-refused says why. The reason for the cat's refused order is not known yet: the test now takes a cat at home first and tries the order as autonomy gives it.
+EA's call that keeps it, and an order that is refused says why. The reason for the cat's refused order is not known yet: the test now takes a cat at home first and tries the order as autonomy gives it.

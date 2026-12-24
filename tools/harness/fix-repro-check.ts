@@ -372,6 +372,7 @@ export const EXEMPT: Record<string, string> = {
   mopclaim: 'the forced repro mopclaim-force (docs/686 §43) needs the forced-repro agent tools (add_puddle) of the combo branch (feat/taskserve-1117); exempt here until those land upstream',
   mopclaimhh: 'the forced repro mopclaim-force (docs/686 §43) needs the forced-repro agent tools (add_puddle) of the combo branch (feat/taskserve-1117); exempt here until those land upstream',
   mopclaimlog: 'the forced repro mopclaim-force (docs/686 §43) needs the forced-repro agent tools (add_puddle) of the combo branch (feat/taskserve-1117); exempt here until those land upstream',
+  tipgone: 'docs/12257: read in EA\'s code, not forced in game. EA pays at the end of a walk to the tip jar (Tip.Run, RouteToTipJar, sim.DoRoute), so no single call reaches the case; rule PfdNoTip in the self-check of PetFoodBowlsChecks.cs',
   familybath: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathhh: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',
   familybathlog: 'measured by the household storm A/B of docs/686 §44 (8 Sims, one bathroom); no forced repro: the case needs a bath in progress and a second Sim with a bladder need, which the storm gives',

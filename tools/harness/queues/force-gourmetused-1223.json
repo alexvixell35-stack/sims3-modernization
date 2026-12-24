@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro gourmetused-force (2026-12-23): gourmetused off then on (runtime switch, default on): an NPC gets EA's order to fill each of the two bowls; off = BROKEN (would 115403), on = FIXED (fixed 115404). Built from code, not yet run in game.",
+  "note": "Forced repro gourmetused-force (2026-12-23): gourmetused off then on (runtime switch, default on): SIMULATED: EA's food cost is called for two prepared orders with one portion; off = BROKEN (would 115403), on = FIXED (fixed 115404). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-gourmetused",
-      "note": "[est 8 min] gourmetused off then on (runtime switch, default on): an NPC gets EA's order to fill each of the two bowls; off = BROKEN (would 115403), on = FIXED (fixed 115404).",
+      "note": "[est 4 min] gourmetused off then on (runtime switch, default on): SIMULATED: EA's food cost is called for two prepared orders with one portion; off = BROKEN (would 115403), on = FIXED (fixed 115404).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
