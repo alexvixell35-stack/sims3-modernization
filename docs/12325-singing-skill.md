@@ -95,3 +95,8 @@ One song is three segments of 15 minutes plus its animations.
 `singfast-force` (reads the rate during the song, alone and in a duet;
 control: the rate is 0 after the song, after a cancel, and after the switch went off during the song), `singcheat-check` (cheat steps to level 3, join the career, leave it). Queues `force-karaokeskill-1223`, `force-duetskill-1223`, `force-singfast-1223`,
 `singcheat-check-1223`. The first two run with `singfast` off, at 10 an hour.
+
+Game run of 2026-12-24: `karaokeskill-force` found no room for the machine beside the test Sim, and the queue refused the order "Sing with" in `duetskill-force`. EA offers that order only
+when another Sim is on the machine's lot; the test took its two Sims from anywhere (the likely reason). Both tests now sing no song and walk nobody (SIMULATED): EA's own start of the song
+at a machine placed in the open, then EA's own start and end of the order's gains; the duet part runs in each singer's own task, because the fix asks who is singing there. They read the
+gain rate, not points. The arm with a cancelled duet is gone: EA ends the gains of a cancelled song with the same call. `singfast-force` still sings; its machines and Sims now stand in the open on one lot.

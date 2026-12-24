@@ -270683,7 +270683,7 @@
     "bug": "SingAlone lists a gain of 10 an hour for the singing skill (SkillEntertainer), but Run adds only the Karaoke skill and StartSkillGain does nothing for a skill the Sim lacks (docs/12325)",
     "fix": "ts3fixes SingingSkill.cs: karaokeskill (default on, EA bug fix), docs/12325",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the player lets a Sim without the singer career sing at the karaoke machine again and again and joins the career later: the singing skill is at 0. EA's own orders run at a real machine placed near the NPC. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the player lets a Sim without the singer career sing at the karaoke machine again and again and joins the career later: the singing skill is at 0. SIMULATED: no song is sung and nobody walks. EA's own start of the song at a machine made for the test, then EA's own start and end of the order's gains; the duet part runs in each singer's own task. Built 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 117026 up). on: 'verdict: FIXED' (fixed 117027 up). errors 117028 = 0.",
     "switches": [
       "karaokeskill"
@@ -270721,7 +270721,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: two idle NPCs without a job; the second one gets the singer career (control)"
       },
       {
@@ -270729,7 +270729,20 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
+        "until": {
+          "cmd": "karaokeskill_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
         "note": "off arm: a Sim without a job and a Sim with the singer career sing alone, each at a machine placed for the test"
       },
       {
@@ -270773,7 +270786,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: two idle NPCs without a job; the second one gets the singer career (control)"
       },
       {
@@ -270781,7 +270794,20 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
+        "until": {
+          "cmd": "karaokeskill_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
         "note": "on arm: a Sim without a job and a Sim with the singer career sing alone, each at a machine placed for the test"
       },
       {
@@ -270852,20 +270878,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"karaokeskill force (switch off): singing points before and after: without the career no skill > no skill, with the singer career 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"karaokeskill force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 0.00 (no skill), with the singer career 10.00; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"karaokeskill force (switch on): singing points before and after: without the career no skill > 9.40, with the singer career 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"karaokeskill force (switch off): singing points before and after: without the career no skill > no skill, with the singer career 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"karaokeskill force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 10.00, with the singer career 10.00; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"karaokeskill force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 0.00 (no skill), with the singer career 10.00; gain stopped=True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"karaokeskill force (switch on): singing points before and after: without the career no skill > 9.40, with the singer career 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"karaokeskill force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 10.00, with the singer career 10.00; gain stopped=True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"karaokeskill force (switch off): singing points before and after: without the career no skill > no skill, with the singer career 0.00 > 9.50; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"karaokeskill force (switch on): singing points before and after: without the career no skill > 9.40, with the singer career 0.00 > 9.50; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"karaokeskill force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 0.00 (no skill), with the singer career 10.00; gain stopped=True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"karaokeskill force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 10.00, with the singer career 10.00; gain stopped=True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"karaokeskill\":false": {
@@ -270918,7 +270944,7 @@
     "bug": "SingWith lists a gain of 10 an hour for the singing skill (SkillEntertainer), but its Run only starts the Sing orders and Sing does not list the skill: a duet teaches it to nobody (docs/12325)",
     "fix": "ts3fixes SingingSkill.cs: duetskill (default on, EA bug fix), docs/12325",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the player lets a Sim without the singer career sing at the karaoke machine again and again and joins the career later: the singing skill is at 0. EA's own orders run at a real machine placed near the NPC. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the player lets a Sim without the singer career sing at the karaoke machine again and again and joins the career later: the singing skill is at 0. SIMULATED: no song is sung and nobody walks. EA's own start of the song at a machine made for the test, then EA's own start and end of the order's gains; the duet part runs in each singer's own task. Built 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 117029 up). on: 'verdict: FIXED' (fixed 117030 up). errors 117031 = 0.",
     "switches": [
       "duetskill"
@@ -270956,7 +270982,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: two idle NPCs without a job"
       },
       {
@@ -270964,7 +270990,20 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
+        "until": {
+          "cmd": "duetskill_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
         "note": "off arm: one NPC sings a duet with the other at a machine placed for the test"
       },
       {
@@ -271008,7 +271047,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: two idle NPCs without a job"
       },
       {
@@ -271016,7 +271055,20 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
+        "until": {
+          "cmd": "duetskill_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
         "note": "on arm: one NPC sings a duet with the other at a machine placed for the test"
       },
       {
@@ -271045,56 +271097,6 @@
         },
         "waitS": 1,
         "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "duetskill_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "cancel arm (switch on): two idle NPCs without a job"
-      },
-      {
-        "cmd": "duetskill_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "cancel arm: one NPC sings a duet with the other at a machine placed for the test; as soon as both gain, the first singer drops out",
-        "until": {
-          "cmd": "duetskill_force",
-          "args": {
-            "op": "cancel"
-          },
-          "all": [
-            {
-              "path": "singing",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 240
-        }
-      },
-      {
-        "cmd": "game_state",
-        "waitS": 40,
-        "note": "cancel arm: time to leave the machine"
-      },
-      {
-        "cmd": "duetskill_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "gain stopped=True.*verdict: FIXED",
-        "note": "cancel arm: both gained while they sang and nothing runs on"
-      },
-      {
-        "cmd": "duetskill_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "cancel arm: undo the setup"
       },
       {
         "cmd": "patches",
@@ -271137,20 +271139,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"duetskill force (switch off): singing points before and after: first singer no skill > no skill, second singer no skill > no skill; gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"duetskill force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 0.00 (no skill), second singer 0.00 (no skill); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"duetskill force (switch on): singing points before and after: first singer no skill > 9.40, second singer no skill > 9.40; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"duetskill force (switch off): singing points before and after: first singer no skill > no skill, second singer no skill > no skill; gain stopped=True; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"duetskill force (switch on): SIMULATED, singing points an hour once the song has begun: first singer 10.00, second singer 10.00; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"duetskill force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 0.00 (no skill), second singer 0.00 (no skill); gain stopped=True; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"duetskill force (switch on): singing points before and after: first singer no skill > 9.40, second singer no skill > 9.40; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"duetskill force (switch on): SIMULATED, singing points an hour once the song has begun: first singer 10.00, second singer 10.00; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"duetskill force (switch off): singing points before and after: first singer no skill > no skill, second singer no skill > no skill; gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"duetskill force (switch on): singing points before and after: first singer no skill > 9.40, second singer no skill > 9.40; gain stopped=True; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"duetskill force (switch off): SIMULATED, singing points an hour once the song has begun: first singer 0.00 (no skill), second singer 0.00 (no skill); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"duetskill force (switch on): SIMULATED, singing points an hour once the song has begun: first singer 10.00, second singer 10.00; gain stopped=True; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"duetskill\":false": {
@@ -271186,14 +271188,6 @@
           "duetskill result (switch off): would 117029=1, fixed 117030=0, errors 117031=0",
           "duetskill result (switch on): would 117029=1, fixed 117030=1, errors 117031=2",
           "duetskill result (switch on): would 117029=1, fixed 117030=0, errors 117031=0"
-        ]
-      },
-      "gain stopped=True.*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"duetskill force (switch on): singing points before and after: first singer no skill > 9.40, second singer no skill > 9.40; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"duetskill force (switch on): singing points before and after: first singer no skill > 9.40, second singer no skill > 9.40; gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"singfast\":false": {
@@ -271240,7 +271234,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm, alone: two idle NPCs without a job; the second one gets the singer career"
       },
       {
@@ -271309,7 +271303,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm, duet: two idle NPCs without a job; the second one gets the singer career"
       },
       {
@@ -271398,7 +271392,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm, alone: two idle NPCs without a job; the second one gets the singer career"
       },
       {
@@ -271467,7 +271461,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm, duet: two idle NPCs without a job; the second one gets the singer career"
       },
       {
@@ -271536,7 +271530,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "cancel arm, alone: two idle NPCs without a job; the second one gets the singer career"
       },
       {
@@ -271605,7 +271599,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "cancel arm, duet: two idle NPCs without a job; the second one gets the singer career"
       },
       {
@@ -271685,7 +271679,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "switch arm, alone: two idle NPCs without a job; the second one gets the singer career"
       },
       {
@@ -271772,7 +271766,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "switch arm, duet: two idle NPCs without a job; the second one gets the singer career"
       },
       {
