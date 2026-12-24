@@ -126,6 +126,7 @@ namespace Ts3Agent
         {
             World.FindGoodLocationParams at = new World.FindGoodLocationParams(near);
             if (!GlobalFunctions.PlaceAtGoodLocation(o, at, false)) throw new McpException("setup: no room for the " + o.GetType().Name);
+            o.AddToWorld();  // CreateObjectOutOfWorld took it out, and setting a place does not put it back
         }
 
         static Sim FoldsAnimal(CASAgeGenderFlags species, Household home, Vector3 at)
@@ -412,9 +413,15 @@ namespace Ts3Agent
             sFoldsSim = sFoldsPet = null; sFoldsThing = null; sFoldsOrder = null;
             sFoldsHandy = sFoldsSkill = sFoldsSet = false; sFoldsTaken.Clear(); sFoldsBase = null; sFoldsLine = null;
             KaraokeMachine m = null;
+            string seen = "";
             foreach (KaraokeMachine k in Sims3.Gameplay.Queries.GetObjects<KaraokeMachine>())
-                if (k != null && !k.HasBeenDestroyed && k.InWorld && (k.Position - sFoldsAt).Length() < 0.5f) m = k;
-            if (m == null) return "repairsmoke afterload (switch " + (on ? "on" : "off") + "): the karaoke machine is there False";
+            {
+                if (k == null || k.HasBeenDestroyed) continue;
+                float far = (k.Position - sFoldsAt).Length();
+                if (k.InWorld && far < 0.5f) m = k;
+                seen += " [" + far.ToString("0.0") + " m away, in the world " + k.InWorld + "]";
+            }
+            if (m == null) return "repairsmoke afterload (switch " + (on ? "on" : "off") + "): the karaoke machine is there False; machines found:" + (seen.Length == 0 ? " none" : seen);
             sFoldsMade.Add(m); sFoldsSet = true;
             return "repairsmoke afterload (switch " + (on ? "on" : "off") + "): the karaoke machine is there True, broken " + m.Repairable.Broken + ", in use " + m.InUse + "; smokes " + FoldsSmoke(m);
         }
