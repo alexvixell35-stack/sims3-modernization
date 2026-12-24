@@ -65,6 +65,7 @@ namespace Ts3Agent
         static EventListener sFoldsEar;
         static bool sFoldsYes;
         static Vector3 sFoldsAt;  // where the karaoke machine stood when the save was made
+        static readonly List<TraitNames> sFoldsTaken = new List<TraitNames>();  // his own, given back by undo
         static readonly List<GameObject> sFoldsMade = new List<GameObject>();
         static readonly List<Sim> sFoldsManagers = new List<Sim>();  // Sims whose wish manager was made here
 
@@ -107,19 +108,18 @@ namespace Ts3Agent
             return me;
         }
 
-        static GameObject FoldsReal(Type t, string hint)
+        // By its key in the game's data: the catalogue does not list all of them under a name with the class in it.
+        static GameObject FoldsReal(Type t, ulong instance, uint group)
         {
-            foreach (BuildBuyProduct p in Catalog())
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(instance, 0x319E4F1D, group)) as GameObject;
+            if (o == null || !t.IsInstanceOfType(o))
             {
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(hint) < 0) continue;
-                GameObject o = null;
-                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
-                if (o == null) continue;
-                if (!t.IsInstanceOfType(o)) { o.Destroy(); continue; }
-                sFoldsMade.Add(o);
-                return o;
+                string got = o == null ? "nothing" : o.GetType().Name;
+                if (o != null) o.Destroy();
+                throw new McpException("setup: the game made " + got + " in place of a " + t.Name + " (pack missing?)");
             }
-            throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
+            sFoldsMade.Add(o);
+            return o;
         }
 
         static void FoldsPlace(GameObject o, Vector3 near)
@@ -139,13 +139,29 @@ namespace Ts3Agent
             return s;
         }
 
+        static void FoldsTake(TraitManager m, TraitNames t)
+        {
+            m.RemoveElement(t);
+            if (m.HasElement(t)) throw new McpException("setup: the trait " + t + " does not make room for Handy");
+            sFoldsTaken.Add(t);
+        }
+
         // Handy: no real shock on this repair; Handiness: EA's test of the karaoke machine's repair asks for it.
         static void FoldsHandyman(Sim me)
         {
             if (!me.HasTrait(TraitNames.Handy))
             {
+                // a trait against it, then one of his own while no slot is free: both wait until undo
+                TraitManager m = me.TraitManager;
+                Trait against;
+                while (m.IsConflictingTrait(TraitNames.Handy, out against) && against != null && m.HasElement(against.Guid)) FoldsTake(m, against.Guid);
+                foreach (Trait x in new List<Trait>(m.List))
+                {
+                    if (!m.TraitsMaxed()) break;
+                    if (x.IsVisible && !x.IsReward && x.AddListenerFunction == null && !m.IsAcademicTrait(x.Guid)) FoldsTake(m, x.Guid);
+                }
                 sFoldsHandy = me.TraitManager.AddElement(TraitNames.Handy);
-                if (!me.HasTrait(TraitNames.Handy)) throw new McpException("setup: the active Sim did not get the Handy trait (no free slot, or a trait against it)");
+                if (!me.HasTrait(TraitNames.Handy)) throw new McpException("setup: the active Sim did not get the Handy trait (slots full " + me.TraitManager.TraitsMaxed() + ")");
             }
             if (!me.SkillManager.HasElement(SkillNames.Handiness)) { me.SkillManager.AddElement(SkillNames.Handiness); sFoldsSkill = true; }
         }
@@ -170,7 +186,7 @@ namespace Ts3Agent
                         && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Household != null && !s.Household.IsSpecialHousehold && s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat)) { sFoldsSim = s; break; }
                 if (sFoldsSim == null) throw new McpException("setup: no NPC on a lot whose household has room for a cat");
                 sFoldsPet = FoldsAnimal(CASAgeGenderFlags.Cat, sFoldsSim.Household, sFoldsSim.Position);
-                sFoldsThing = FoldsReal(typeof(CatToy), "toy");
+                sFoldsThing = FoldsReal(typeof(CatToy), 0x98AA2F, 0x48000000);
                 FoldsPlace(sFoldsThing, sFoldsPet.Position);
                 sFoldsOldChance = (int)sFoldsChance.GetValue(null);
                 sFoldsChance.SetValue(null, 100);
@@ -180,7 +196,7 @@ namespace Ts3Agent
             if (part == 1 || part == 2)
             {
                 FoldsHandyman(sFoldsSim);
-                sFoldsThing = part == 1 ? FoldsReal(typeof(KaraokeMachine), "karaoke") : FoldsReal(typeof(NectarMaker), "nectar");
+                sFoldsThing = part == 1 ? FoldsReal(typeof(KaraokeMachine), 0x98D144, 0x58000000) : FoldsReal(typeof(NectarMaker), 0x9896EC, 0x08000000);
                 FoldsPlace(sFoldsThing, sFoldsSim.Position);
                 sFoldsThing.Repairable.BreakObject(null, true);
                 if (!sFoldsThing.Repairable.Broken) throw new McpException("setup: the " + sFoldsThing.GetType().Name + " did not break");
@@ -375,7 +391,7 @@ namespace Ts3Agent
             bool smoke = FoldsSmoke(sFoldsThing);
             sFoldsAt = sFoldsThing.Position;
             // the dance sphere: the call its repair makes at the same place, on a broken one
-            GameObject g = FoldsReal(typeof(ElectroDanceSphere), "dance");
+            GameObject g = FoldsReal(typeof(ElectroDanceSphere), 0x98D190, 0x58000000);
             FoldsPlace(g, sFoldsSim.Position);
             g.Repairable.BreakObject(null, true);
             ElectroDanceSphere ball = (ElectroDanceSphere)g;
@@ -394,7 +410,7 @@ namespace Ts3Agent
         {
             sFoldsMade.Clear(); sFoldsManagers.Clear();
             sFoldsSim = sFoldsPet = null; sFoldsThing = null; sFoldsOrder = null;
-            sFoldsHandy = sFoldsSkill = sFoldsSet = false; sFoldsBase = null; sFoldsLine = null;
+            sFoldsHandy = sFoldsSkill = sFoldsSet = false; sFoldsTaken.Clear(); sFoldsBase = null; sFoldsLine = null;
             KaraokeMachine m = null;
             foreach (KaraokeMachine k in Sims3.Gameplay.Queries.GetObjects<KaraokeMachine>())
                 if (k != null && !k.HasBeenDestroyed && k.InWorld && (k.Position - sFoldsAt).Length() < 0.5f) m = k;
@@ -457,9 +473,11 @@ namespace Ts3Agent
             if (sFoldsSim != null && !sFoldsSim.HasBeenDestroyed)
             {
                 if (sFoldsHandy) sFoldsSim.TraitManager.RemoveElement(TraitNames.Handy);
+                foreach (TraitNames t in sFoldsTaken) sFoldsSim.TraitManager.AddElement(t);
                 if (sFoldsSkill) sFoldsSim.SkillManager.RemoveElement(SkillNames.Handiness);
             }
             sFoldsHandy = sFoldsSkill = false;
+            sFoldsTaken.Clear();
             foreach (GameObject o in sFoldsMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFoldsMade.Clear();
             if (sFoldsPet != null)
