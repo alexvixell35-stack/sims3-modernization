@@ -124,7 +124,6 @@ namespace Ts3Agent
                 }
                 return MgfLine("mealguestcancel started: a guest's order can be called off " + sMgfOrders[0].CancellableByPlayer);
             }
-            if (sMgfOrders.Count != 2) throw new McpException("setup: op start first");
             if (op == "stop")
             {
                 // SIMULATED: two fresh meals, and the first host's end is called in the same command, while his guest's order lies in the queue and nobody
@@ -140,7 +139,7 @@ namespace Ts3Agent
                 if (!sMgfOther) throw new McpException("control failed: the guest whose host still eats was called off too");
                 return MgfLine("mealguestcancel: the first host is called off (SIMULATED)");
             }
-            if (sMgfSeen.Length == 0) throw new McpException("setup: op stop first");
+            if (sMgfSeen.Length == 0 || sMgfOrders.Count != 2) throw new McpException("setup: op stop first");
             // EA's lock at 75 % looks only at orders that run by now
             if (sMgfLock.Length == 0 && sMgfGuests[1].CurrentInteraction == sMgfOrders[1])
             {
