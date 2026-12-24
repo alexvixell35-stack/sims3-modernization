@@ -32,9 +32,9 @@ otherwise.
 
 ## firebravepanic
 
-- Cause: when the order to put out the burning Sim was queued, EA sets the answer to "not helping" (flag = !PushExtinguishSim). The caller then plays the panic, or a Daredevil gets a nearby flame put in front of the burning Sim.
-- When: A Brave Sim or a firefighter sees somebody burn: he waves his arms before he helps.
-- Fix: once the order to help a burning Sim is queued, the reaction counts as help. No panic, and no other flame first. A witch or wizard with a wand still casts the ice blast first, as EA has it. If the order cannot be queued, EA's method runs.
+- Cause: when the order to put out the burning Sim was queued, EA sets the answer to "not helping" (flag = !PushExtinguishSim). The caller then starts the panic. The order to help is more urgent and breaks the panic off at once, so he loses its beginning and end, not more.
+- When: A Brave Sim or a firefighter sees somebody burn: he starts to wave his arms, stops, and only then helps.
+- Fix: once the order to help a burning Sim is queued, the reaction counts as help. No panic. A nearby flame is no longer queued for a moment either; EA drops that order by itself, because helping the Sim is more urgent. A witch or wizard with a wand still casts the ice blast first, as EA has it. If the order cannot be queued, EA's method runs.
 
 ## firesafe
 
@@ -68,6 +68,8 @@ otherwise.
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-In the run of 12-23 `firesafe` gave no usable reading: the log shows the child the test took in EA's panic of a burning Sim twice
-before the test began. A Sim who burns is left to EA by design, which fits `would` 0. That says nothing about EA's reaction of a child
-who does not burn. The test now takes only a child who does not burn, and gives no verdict if the child catches fire on the way.
+`firebravepanic-force` is SIMULATED: both queues are prepared, and EA's `TryToExtinguishFire` is called directly, all in one command.
+
+`firesafe` has no forced repro: read in EA's code, not forced in game. Both EA's reaction and the fix are a walk (to the flames, or out of
+the house), and a child in a burning room may catch fire on the way. In the run of 12-23 the child was outside at the reading and EA's
+reaction had not been asked (`would` 0), so that run says nothing about the fix.

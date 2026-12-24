@@ -17,7 +17,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12150 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test chairs, the second house and the roommates are made for the test and taken back. firesafe burns a test chair in a room at home for some seconds.
+    // Test chairs, the second house and the roommates are made for the test and taken back.
     // Op out puts the test fire out as EA does and says when EA has closed it: a destroyed fire leaves EA's list only when it is disposed of.
     public static partial class Handlers
     {
@@ -26,12 +26,11 @@ namespace Ts3Agent
             Dispatcher.Register("fireinsurecar_force", delegate (Args a) { return FffqRun(a, 0); });
             Dispatcher.Register("fireownedlot_force", delegate (Args a) { return FffqRun(a, 1); });
             Dispatcher.Register("firebravepanic_force", delegate (Args a) { return FffqRun(a, 2); });
-            Dispatcher.Register("firesafe_force", delegate (Args a) { return FffqRun(a, 3); });
-            Dispatcher.Register("orphanroommate_force", delegate (Args a) { return FffqRun(a, 4); });
+            Dispatcher.Register("orphanroommate_force", delegate (Args a) { return FffqRun(a, 3); });
         }
 
-        static readonly string[] kFffqSwitch = { "fireinsurecar", "fireownedlot", "firebravepanic", "firesafe", "orphanroommate" };
-        static readonly int[] kFffqWould = { 109800, 109803, 109806, 109809, 109812 };
+        static readonly string[] kFffqSwitch = { "fireinsurecar", "fireownedlot", "firebravepanic", "orphanroommate" };
+        static readonly int[] kFffqWould = { 109800, 109803, 109806, 109812 };
         const BindingFlags kFffqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFffqBase;
         static bool sFffqSet;
@@ -83,6 +82,21 @@ namespace Ts3Agent
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFffqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.Fire, 0f), false, true);
+        }
+
+        // Puts other values into a Sim's queue and returns the old ones; nothing runs, all in one command.
+        static readonly string[] kFffqQueue = { "mInteractionList", "mIsHeadInteractionActive", "mIsHeadInteractionLocked" };
+        static object[] FffqQueue(Sim s, params object[] now)
+        {
+            if (now.Length == 2) now = new object[] { now[0], now[1], false };
+            object[] old = new object[now.Length];
+            for (int i = 0; i < now.Length; i++)
+            {
+                FieldInfo f = typeof(InteractionQueue).GetField(kFffqQueue[i], kFffqAll);
+                old[i] = f.GetValue(s.InteractionQueue);
+                f.SetValue(s.InteractionQueue, now[i]);
+            }
+            return old;
         }
 
         // An empty outdoor tile of the lot that can burn.
@@ -185,11 +199,10 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFffqSet; FffqUndo(); return r; }
             if (!sFffqSet) throw new McpException(sw + "_force: run op setup first");
             if (op == "out") { int n = FffqPutOut(); r["line"] = "fires left " + n + ", out " + (n == 0); return r; }
-            if (op == "now") { r["line"] = "child outside " + (sFffqSim != null && sFffqSim.IsOutside) + ", fires " + (sFffqLot == null ? 0 : sFffqLot.FireManager.FireCount); return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 109814) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFffqBase = (int[])c.Clone(); FffqTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|out|now|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|out|read|undo");
             if (sFffqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFffqWould[part];
             int would = c[ws] - sFffqBase[ws], fixd = c[ws + 1] - sFffqBase[ws + 1], err = c[ws + 2] - sFffqBase[ws + 2];
@@ -243,38 +256,6 @@ namespace Ts3Agent
                     r["same_lot"] = sFffqOther.LotCurrent == sFffqSim.LotCurrent;
                     break;
                 }
-                case "firesafe":
-                {
-                    sFffqHouse = Household.ActiveHousehold;
-                    Lot home = sFffqHouse == null ? null : sFffqHouse.LotHome;
-                    if (home == null) throw new McpException("no active household with a home");
-                    if (home.FireManager.FireCount != 0) throw new McpException("it burns already");
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.Child && !FffqOnFire(s) && !s.IsBrave && s.Service == null && !s.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Coward) && !s.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Daredevil) && (sFffqSim == null || s.Household == sFffqHouse)) sFffqSim = s;
-                    if (sFffqSim == null) throw new McpException("no child in town who fits and does not burn already");
-                    // A room on the ground floor is found by what stands in it; a test chair worth nothing goes there and burns.
-                    Vector3 at, spot, dir;
-                    int rooms = 0;
-                    List<int> seen = new List<int>();
-                    GameObject chair = FffqCopy(FffqChair(), FffqSpot(home, Vector3.Zero), 0);
-                    foreach (GameObject o in home.GetObjects<GameObject>())
-                    {
-                        if (o == null || o.HasBeenDestroyed || o is Sim || !o.InWorld || o.IsOutside || o.Level != 0 || o.RoomId == 0 || seen.Contains(o.RoomId)) continue;
-                        seen.Add(o.RoomId);
-                        rooms++;
-                        World.FindGoodLocationParams p = new World.FindGoodLocationParams(o.PositionOnFloor);
-                        p.RequiredRoomID = o.RoomId;
-                        if (!GlobalFunctions.FindGoodLocation(chair, p, out spot, out dir) || !GlobalFunctions.FindGoodLocation(sFffqSim, p, out at, out dir)) continue;
-                        chair.SetPosition(spot);
-                        sFffqSim.InteractionQueue.CancelAllInteractions();
-                        FffqMove(sFffqSim, at);
-                        sFffqLot = home; sFffqAt = chair.PositionOnFloor;
-                        break;
-                    }
-                    if (sFffqLot == null) throw new McpException(rooms == 0 ? "the home has no furnished room on the ground floor" : "no room for a chair and a child in the " + rooms + " ground floor rooms at home");
-                    r["child"] = sFffqSim.FullName;
-                    break;
-                }
                 case "orphanroommate":
                 {
                     foreach (Household h in Household.GetHouseholdsLivingInWorld())
@@ -319,35 +300,35 @@ namespace Ts3Agent
                 case "firebravepanic":
                 {
                     if (sFffqOther.LotCurrent != sFffqSim.LotCurrent) throw new McpException("the two are not on one lot");
-                    sFffqSim.BuffManager.AddElement(BuffNames.BoostedCourage, Origin.FromFire);
-                    sFffqOther.BuffManager.AddElement(BuffNames.OnFire, Origin.FromFire);
-                    bool burns = Sims3.Gameplay.Services.FirefighterSituation.IsSimOnFireAndNotBeingHelped(sFffqOther), help, comes;
+                    // Queues of the test: the second Sim counts as in EA's panic of a burning Sim, the first one has nothing to do.
+                    object[] his = FffqQueue(sFffqSim, new List<InteractionInstance>(), false);
+                    object[] burns = FffqQueue(sFffqOther, new List<InteractionInstance>(), false);
+                    bool help, comes;
                     try
                     {
-                        if (!sFffqSim.IsBrave || !burns) throw new McpException("setup did not take: brave " + sFffqSim.IsBrave + ", burning " + burns);
+                        sFffqSim.BuffManager.AddElement(BuffNames.BoostedCourage, Origin.FromFire);
+                        sFffqOther.BuffManager.AddElement(BuffNames.OnFire, Origin.FromFire);
+                        List<InteractionInstance> panic = new List<InteractionInstance>();
+                        panic.Add(FffqMake(typeof(Sim.OnFirePanic), sFffqOther, sFffqOther));
+                        FffqQueue(sFffqOther, panic, true);
+                        if (!sFffqSim.IsBrave) throw new McpException("setup: the first Sim did not become brave");
+                        if (!FffqOnFire(sFffqOther)) throw new McpException("setup: the second Sim did not take the burning buff");
+                        if (!Sims3.Gameplay.Services.FirefighterSituation.IsSimOnFireAndNotBeingHelped(sFffqOther)) throw new McpException("setup: the panic does not count as his present action");
                         InteractionInstance i = FffqMake(typeof(FireSource.ReactToFire), sFffqOther, sFffqSim);
                         help = ((FffqHelp)FffqFn(typeof(FffqHelp), i, typeof(FireSource.ReactToFire), "TryToExtinguishFire"))(false, sFffqOther);
                         comes = sFffqSim.InteractionQueue.HasInteractionOfType(Sim.ExtinguishSim.Singleton);
                     }
                     finally
                     {
-                        sFffqSim.InteractionQueue.CancelAllInteractions();
+                        FffqQueue(sFffqOther, new List<InteractionInstance>(), false);
                         sFffqOther.BuffManager.RemoveElement(BuffNames.OnFire);
-                        sFffqOther.InteractionQueue.CancelAllInteractions();
+                        sFffqSim.InteractionQueue.CancelAllInteractions();
+                        FffqQueue(sFffqOther, burns);
+                        FffqQueue(sFffqSim, his);
                     }
                     if (!comes) throw new McpException("EA did not send the brave Sim to the burning one");
                     sFffqBug = !help;
-                    sFffqWhat = "a brave Sim beside a burning one: sent to put him out True, reaction counts as help " + help + " (False = he panics first)";
-                    break;
-                }
-                case "firesafe":
-                {
-                    if (sFffqSim.IsOutside || sFffqSim.LotCurrent != sFffqLot) throw new McpException("the child is not in the house");
-                    if (FffqOnFire(sFffqSim)) throw new McpException("the child burns already");
-                    if (Sims3.Gameplay.Controllers.FireManager.AddFire(sFffqAt, true) == null) throw new McpException("the test chair did not catch fire");
-                    sFffqSim.InteractionQueue.CancelAllInteractions();
-                    InteractionInstance i = FireSource.ReactToFire.Singleton.CreateInstance(sFffqLot.FireManager.FireSource, sFffqSim, new InteractionPriority(InteractionPriorityLevel.Fire, 0f), false, true);
-                    if (!sFffqSim.InteractionQueue.HasInteractionOfType(FireSource.ReactToFire.Singleton)) sFffqSim.InteractionQueue.Add(i);
+                    sFffqWhat = "a brave Sim beside a burning one (SIMULATED, EA's method called directly): sent to put him out True, reaction counts as help " + help + " (False = he begins the panic first)";
                     break;
                 }
                 case "orphanroommate":
@@ -379,13 +360,6 @@ namespace Ts3Agent
                 if (sFffqLot.FireManager.FireCount != 0) throw new McpException("the fire is not out");
                 bug = part == 0 ? paid > due : paid == 0 && !sFffqSlowed;
                 return (part == 0 ? "one chair burnt, another sold during the fire" : "a chair burnt in the second house, told in time " + sFffqSlowed) + ": insurance due " + due + ", paid " + paid;
-            }
-            if (part == 3)
-            {
-                if (sFffqLot.FireManager.FireCount == 0) throw new McpException("the fire went out too early");
-                if (FffqOnFire(sFffqSim)) throw new McpException("no reading: the child caught fire, so he is not one who should walk out; now " + (sFffqSim.CurrentInteraction == null ? "nothing" : sFffqSim.CurrentInteraction.GetType().Name));
-                bug = !sFffqSim.IsOutside;
-                return "a child in a burning room, some minutes later: outside " + sFffqSim.IsOutside;
             }
             bug = sFffqBug;
             return sFffqWhat;
