@@ -404,8 +404,6 @@ namespace Ts3Agent
             AbstractArtObject art = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x6E7uL, 0x319E4F1Du, 0u)) as AbstractArtObject;
             if (art == null) throw new McpException("setup: the game makes no painting of the catalogue");
             sSfqfBack.Add(delegate { if (!art.HasBeenDestroyed) art.Destroy(); });
-            if (art.SculptureComponent != null || art is IHasCustomPrice || art.GetType().GetMethod("AppreciateDepreciateDailyUpdate", Type.EmptyTypes).DeclaringType != typeof(AbstractArtObject))
-                throw new McpException("setup: EA counts the value of this painting in another way");
             FieldInfo price = typeof(GameObject).GetField("mPurchasedPrice", kSfqfAll), modifier = typeof(GameObject).GetField("mValueModifier", kSfqfAll), least = typeof(GameObject).GetField("mMinValueModifier", kSfqfAll);
             least.SetValue(art, -100000);
             int low = (int)SfqfGet(null, typeof(AbstractArtObject), "kLowValueMaximumDailyChange"), medium = (int)SfqfGet(null, typeof(AbstractArtObject), "kMediumValueMaximumDailyChange"), high = (int)SfqfGet(null, typeof(AbstractArtObject), "kHighValueMaximumDailyChange");
@@ -416,7 +414,7 @@ namespace Ts3Agent
             yield return "art for 20";
             price.SetValue(art, 500);
             int fair = SfqfArtDays(art, modifier);
-            SfqfControl("art for 20 changed by up to " + cheap + ", for 500 by up to " + fair, cheap <= low && fair > low && fair <= medium);
+            SfqfControl(art.GetType().Name + " (sculpture part " + (art.SculptureComponent != null) + ", price of its own " + (art is IHasCustomPrice) + "): art for 20 changed by up to " + cheap + ", for 500 by up to " + fair, cheap <= low && fair > low && fair <= medium);
             yield return "art for 500";
             SfqfMark();
             price.SetValue(art, 5000);
