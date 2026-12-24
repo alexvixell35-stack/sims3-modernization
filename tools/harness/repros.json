@@ -272031,21 +272031,6 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PlaypenClassic",
-          "name": "playpenclassic",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "note": "a playpen on the home lot",
-        "setup": true
-      },
-      {
         "cmd": "patches",
         "args": {
           "reportcount": false
@@ -272087,7 +272072,7 @@
           "keep": true
         },
         "waitS": 2,
-        "note": "the playpen; keep: the investigator stays",
+        "note": "the playpen, made by the command: EA's class on a base game body (Store content, no pack holds it); keep: the investigator stays",
         "timeoutS": 90
       },
       {
