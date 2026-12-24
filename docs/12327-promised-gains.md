@@ -27,8 +27,10 @@ the kind "at once" also need the end call to say that the order succeeded. These
 | `salivacost` | 117119-117121 | OFF | donate saliva (5 min) | hunger -20 an hour | -1.7 |
 | `furnituredirt` | 117122-117124 | OFF | find makeshift furniture (10 min) | hygiene -20 an hour | -3.3 |
 
-The four switches that are OFF only cost the player something. Motives run from -100 to 100; the Sim's normal decay goes on beside
-all of them. 117125-117130 are spare.
+The four switches that are OFF only cost the player something. Motives run from -100 to 100; an hourly number
+takes the PLACE of the motive's normal decay while the order runs (EA's `Motive.UpdateMotiveWithDecay`: decay only when nothing else changes the
+motive), it is not added to it. So five minutes of donating saliva take 1.7 hunger where an idle Sim loses about 0.9 (measured: about 11 an hour).
+117125-117130 are spare.
 
 ## How
 
@@ -90,8 +92,10 @@ from an order in the Sim's own queue: EA applies hourly gains only from the Sim'
 queue shows no gain. Objects come from the catalog or by their shipped key. When an object can't be made the verdict is VOID: no result.
 
 Saliva, furniture and the two watchers are SIMULATED: while the real order is the Sim's current one, EA's own `Motive.Update` is asked for a
-quarter of an hour (our number) and compared with the same call without the order. In the test game the Sim's own updates come many Sim minutes apart,
-and what an order gains after its last update is lost: saliva showed -4.3 of -10.3 that way (EA's update, not the fix). The bio boost counts only
+quarter of an hour (our number); the result has to be EA's own number with the switch on and the idle Sim's number with it off. An earlier version
+took the idle decay off the result and asked for more than half of EA's number: saliva then showed -8.8 of -20 (load r35-big01), although the Sim
+lost the full 20, because EA's number replaces the decay (about -11). The test was wrong, not the fix. The two watchers: EA's `Run` is called
+directly beside the object, inside a stand-in order; the queue is not asked (it refused the skeleton order once, reason not known). The bio boost counts only
 when EA's order came to its end (its buff is on the alien); one that is broken off costs nothing with the fix either.
 
 ## Looked at and dropped

@@ -330,13 +330,16 @@ namespace Ts3Agent
             sPgfUndo.Add(delegate { if (!s.HasBeenDestroyed) s.Motives.SetValue(k, was); });
         }
 
-        // got = change of the motive by the order alone; after = the same ten minutes later (a gain that was left running shows here)
-        static void PgfMotive(int run, CommodityKind k, float got, float want, float idle, float minutes)
+        // raw = change of the motive in all; expected = the same by EA's tuning; without = the same for the idle Sim. EA's hourly output takes the
+        // PLACE of the motive's own decay while it runs (Motive.UpdateMotiveWithDecay: decay only when nothing else changes the motive), it is
+        // not added to it. after = ten minutes later against idle (a gain that was left running shows here).
+        static void PgfMotive(int run, CommodityKind k, float raw, float expected, float without, float idle, float minutes)
         {
-            float after = PgfDrift(run, k) * kPgfIdle - idle * kPgfIdle;
-            sPgfGain = want > 0f ? got > want / 2f : got < want / 2f;
-            sPgfClean = Math.Abs(after) < 1f && (sPgfGain || Math.Abs(got) < Math.Abs(want) / 4f);
-            sPgfWhat = k + " by the order " + PgfN(got) + " in " + PgfN(minutes) + " min (EA's tuning " + PgfN(want) + "), still running afterwards " + PgfN(after);
+            float after = PgfDrift(run, k) * kPgfIdle - idle * kPgfIdle, apart = Math.Abs(expected - without);
+            if (apart < 1f) throw new PgfVoid(k + ": EA's tuning and the idle Sim are too close to tell apart (" + PgfN(expected) + " and " + PgfN(without) + ")");
+            sPgfGain = Math.Abs(raw - expected) < apart / 2f;
+            sPgfClean = Math.Abs(after) < 1f && (sPgfGain || Math.Abs(raw - without) < apart / 4f);
+            sPgfWhat = k + " " + PgfN(raw) + " in " + PgfN(minutes) + " min (by EA's tuning " + PgfN(expected) + ", idle Sim " + PgfN(without) + "), still running afterwards " + PgfN(after);
         }
 
         static void PgfAtOnce(int run, CommodityKind k, float want, PgfGive give)
@@ -348,7 +351,7 @@ namespace Ts3Agent
             InteractionInstance i = give();
             PgfRuns(run, i); PgfEnds(run, i);
             float t = SimClock.ElapsedTime(TimeUnit.Minutes, from);
-            PgfMotive(run, k, sPgfSim.Motives.GetValue(k) - idle * t, want, idle, t);
+            PgfMotive(run, k, sPgfSim.Motives.GetValue(k), want + idle * t, idle * t, idle, t);
         }
 
         static void PgfHole(int run, Type building, string order, CommodityKind k, float perHour, float minutes, params string[] names)
@@ -380,7 +383,7 @@ namespace Ts3Agent
                     begun = true;
                     inside();
                     took = SimClock.ElapsedTime(TimeUnit.Minutes, from);
-                    got = sPgfSim.Motives.GetValue(k) - idle * took;
+                    got = sPgfSim.Motives.GetValue(k);
                     how = sPgfSim.ExitReason.ToString();
                     left = i.HasMotiveDelta;
                     ended = true;
@@ -394,13 +397,13 @@ namespace Ts3Agent
                 // EA's InRabbitHole waits at once in its loop: the first moment this task sees "begun", the order is inside
                 PgfUntil(run, "EA's order is inside", delegate { return begun; });
                 if (ended || sPgfSim.CurrentInteraction != stay) throw new PgfVoid("EA's order was over before its gain could be read");
-                hour = PgfRate(k, 0f) - idleHour;
+                hour = PgfRate(k, 0f);
             }
             PgfEnds(run, stay);
             if (!ended) throw new PgfVoid("EA's order was thrown out before its end");
             if (took < minutes * 0.8f) throw new PgfVoid("EA's order ended after " + PgfN(took) + " of " + PgfN(minutes) + " min (" + how + ")");
-            if (byHour) PgfMotive(run, k, hour, perHour, idle, 60f);
-            else PgfMotive(run, k, got, perHour * took / 60f, idle, took);
+            if (byHour) PgfMotive(run, k, hour, perHour, idleHour, idle, 60f);
+            else PgfMotive(run, k, got, perHour * took / 60f, idle * took, idle, took);
             if (byHour) sPgfWhat = "SIMULATED hour of EA's motive update inside: " + sPgfWhat;
             if (left) { sPgfClean = false; sPgfWhat += ", the gain was not ended with the order"; }
         }
@@ -453,21 +456,42 @@ namespace Ts3Agent
             if (id == null || who == null) throw new PgfVoid("the owner fields are not there: " + o.GetType().Name);
             PgfFree(run);
             float idleHour = PgfRate(CommodityKind.Fun, 0f);
-            // EA's watcher stops when the owner has any reason to leave
-            owner.InteractionQueue.CancelAllInteractions();
-            owner.ClearExitReasons();
-            id.SetValue(o, owner.SimDescription.SimDescriptionId);
-            InteractionInstance i = PgfOrder(order, o);
-            PgfRuns(run, i);
-            // the gain belongs to EA's whole Run, the walk included: a minute later Run has surely begun
-            PgfMinutes(run, 1f);
-            if (sPgfSim.CurrentInteraction != i) throw new PgfVoid("the watcher gave up in the first minute");
-            float hour = PgfRate(CommodityKind.Fun, 0f) - idleHour;
-            who.SetValue(o, null); id.SetValue(o, 0uL);
-            sPgfSim.InteractionQueue.CancelInteraction(i, false);
-            PgfEnds(run, i);
-            PgfMotive(run, CommodityKind.Fun, hour, 10f, idle, 60f);
-            sPgfWhat = "SIMULATED hour of EA's motive update while he watches: " + sPgfWhat;
+            InteractionDefinition d = (InteractionDefinition)order.GetField("Singleton", kPgfAll | BindingFlags.DeclaredOnly).GetValue(null);
+            MethodInfo m = order.GetMethod("Run", kPgfAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+            // EA's Run is called directly, inside a stand-in order beside the object: EA's queue tests (which ask about the place) are not
+            // part of the case. The gain belongs to the whole Run, so it is read at the first moment Run waits.
+            for (int n = 0; n < 4; n++)
+            {
+                // EA's watcher stops when the owner has any reason to leave
+                owner.InteractionQueue.CancelAllInteractions();
+                owner.ClearExitReasons();
+                id.SetValue(o, owner.SimDescription.SimDescriptionId);
+                InteractionInstance i = d.CreateInstance(o, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (i.InteractionObjectPair.Tuning == null) throw new PgfVoid("the game has no tuning for " + order.Name);
+                PgfInside watch = (PgfInside)Delegate.CreateDelegate(typeof(PgfInside), i, m); // bind-ok
+                bool begun = false, ended = false, left = false;
+                PgfStay stay = (PgfStay)PgfStay.Singleton.CreateInstance(sPgfSim, sPgfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                stay.Order = i;
+                stay.Inside = delegate
+                {
+                    begun = true;
+                    try { watch(); left = i.HasMotiveDelta; ended = true; }
+                    finally { i.Cleanup(); }
+                };
+                if (!sPgfSim.InteractionQueue.Add(stay)) throw new PgfVoid("the stand-in order was not taken");
+                PgfUntil(run, "EA's watching begins", delegate { return begun || !sPgfSim.InteractionQueue.HasInteraction(stay); });
+                bool inside = begun && !ended && sPgfSim.CurrentInteraction == stay;
+                float hour = inside ? PgfRate(CommodityKind.Fun, 0f) : 0f;
+                who.SetValue(o, null); id.SetValue(o, 0uL);  // no owner: EA's loop ends by itself
+                PgfEnds(run, stay);
+                if (!inside) { PgfFree(run); continue; }
+                if (!ended) throw new PgfVoid("EA's watching was thrown out before its end");
+                PgfMotive(run, CommodityKind.Fun, hour, 10f, idleHour, idle, 60f);
+                sPgfWhat = "SIMULATED, EA's Run called directly, an hour of EA's motive update while he watches: " + sPgfWhat;
+                if (left) { sPgfClean = false; sPgfWhat += ", the gain was not ended with the order"; }
+                return;
+            }
+            throw new PgfVoid("EA's watching was over before its gain could be read, in 4 tries");
         }
 
         // ---- the others --------------------------------------------------------------------------------------------------------
@@ -621,9 +645,9 @@ namespace Ts3Agent
                 DateAndTime from = SimClock.CurrentTime();
                 InteractionInstance i = PgfOrder(typeof(AlienUtils.BioBoost), other);
                 PgfRuns(run, i); PgfEnds(run, i);
-                float t = SimClock.ElapsedTime(TimeUnit.Minutes, from), got = me.Motives.GetValue(k) - 50f - idle * t;
+                float t = SimClock.ElapsedTime(TimeUnit.Minutes, from), got = me.Motives.GetValue(k) - 50f;
                 if (!me.BuffManager.HasAnyElement(BuffNames.BioBoostAnother, BuffNames.BioDrainAnother)) continue;
-                PgfMotive(run, k, got, -25f, idle, t);
+                PgfMotive(run, k, got, -25f + idle * t, idle * t, idle, t);
                 sPgfWhat += ", try " + (n + 1);
                 return;
             }

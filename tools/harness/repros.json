@@ -271627,7 +271627,7 @@
     "bug": "watching Whack-a-Supernatural gives no fun, although EA's tuning says so (docs/12327)",
     "fix": "ts3fixes PromisedGains.cs: whackwatchfun (default on, EA bug fix), docs/12327",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: watching Whack-a-Supernatural gives no fun. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: watching Whack-a-Supernatural gives no fun. SIMULATED: EA's Run is called directly beside the object, inside a stand-in order, and EA's motive update is asked for the time it runs.",
     "expect": "off: 'verdict: BROKEN' (would 117098 up). on: 'verdict: FIXED' (fixed 117099 up). errors 117100 = 0. 'verdict: VOID' = the test did not start, no result.",
     "switches": [
       "whackwatchfun"
@@ -271863,7 +271863,7 @@
     "bug": "watching somebody at the anatomy skeleton gives no fun, although EA's tuning says so (docs/12327)",
     "fix": "ts3fixes PromisedGains.cs: skeletonwatchfun (default on, EA bug fix), docs/12327",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: watching somebody at the anatomy skeleton gives no fun. The active Sim gets the real order. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: watching somebody at the anatomy skeleton gives no fun. SIMULATED: EA's Run is called directly beside the object, inside a stand-in order, and EA's motive update is asked for the time it runs.",
     "expect": "off: 'verdict: BROKEN' (would 117101 up). on: 'verdict: FIXED' (fixed 117102 up). errors 117103 = 0. 'verdict: VOID' = the test did not start, no result.",
     "switches": [
       "skeletonwatchfun"
