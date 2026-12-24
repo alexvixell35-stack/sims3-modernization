@@ -227,13 +227,14 @@ namespace Ts3Fixes
 
         const float kFskqDryerWait = 30f;  // Sim minutes, our number: the end animation takes seconds
 
+        // The world's alarm without an owner: a reset of the dryer drops every alarm of its own that is not saved (Timer.DeletedOnReset).
         // Never saved: after a load the pass below starts it again.
         static void FskqDryerWatch(Dryer d)
         {
             try
             {
                 object run = sFskqDrySmc.GetValue(d);  // each drying has its own: a later one is not ours to end
-                d.AddAlarm(kFskqDryerWait, TimeUnit.Minutes, delegate { FskqDryerLook(d, run); }, "ts3fixes dryerreset", AlarmType.NeverPersisted);
+                AlarmManager.Global.AddAlarm(kFskqDryerWait, TimeUnit.Minutes, delegate { FskqDryerLook(d, run); }, "ts3fixes dryerreset", AlarmType.NeverPersisted, null);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { FskqError("dryerreset", kFskqDryer, e); }

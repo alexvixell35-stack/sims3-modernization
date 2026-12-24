@@ -30,7 +30,7 @@ Counters are would (switch off) / fixed (switch on) / errors. All hooks are alwa
 
 - **Player sees:** a dryer that runs for good. It takes no clothes and gives none back.
 - **Cause:** when the drying time is up, a short task plays the end and then says "done". A reset of the dryer in that moment kills the task (`OneShotFunctionDisposeFlag.OnReset`), and nothing else sets "done". EA's washer handles a reset, the dryer does not.
-- **Fix:** 30 Sim minutes after the drying alarm the dryer is looked at once. If the same drying still "runs" without an alarm, it is done and the clothes can be taken. **30 minutes is our number;** the end animation takes seconds.
+- **Fix:** 30 Sim minutes after the drying alarm the dryer is looked at once. If the same drying still "runs" without an alarm, it is done and the clothes can be taken. **30 minutes is our number;** the end animation takes seconds. The look runs on the world's alarm list, not the dryer's own: a reset of the dryer drops its own unsaved alarms (`AlarmManager.OnReset`), and the first version lost its look that way (job r37-big01, on arm: stuck after a reset at the end).
 - **Old saves:** after a load the same look is started for each dryer that runs without an alarm.
 - **The hook** is on the dryer's own `DryerFinishedCallback`. The reset itself (`GameObject.DoReset`) is shared by every object and is not touched.
 
