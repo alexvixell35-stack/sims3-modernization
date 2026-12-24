@@ -456,8 +456,11 @@ namespace Ts3Agent
             InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(t, true);
             t.GetField("OccupationEntry", kFgrbAll).SetValue(d, job);
             InteractionInstance i = d.CreateInstance(paper, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!i.Test()) throw new McpException("setup: EA does not let the Sim read this newspaper (old " + paper.IsOld + ", flattened " + paper.IsFlattened + ", job " + job.Occupation + ")" + FrspWhy(i, s));
-            if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
+            // asked twice: in one run the order's own test said no and the very next question to its definition, as the queue asks it, said yes
+            InteractionInstanceParameters ps = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            if (!i.Test() && !IUtil.IsPass(i.InteractionDefinition.Test(ref ps, ref tip))) throw new McpException("setup: EA does not let the Sim read this newspaper (old " + paper.IsOld + ", flattened " + paper.IsFlattened + ", job " + job.Occupation + ")" + FrspWhy(i, s));
+            if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken" + FrspWhy(i, s));
             sFgrbOrder = i;
             bool ea = sFgrbEa;
             // ended while he reads
