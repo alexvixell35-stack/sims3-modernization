@@ -342,7 +342,7 @@ namespace Ts3Fixes
                     Lot l = (Lot)(object)this;
                     if (!l.IsCommunityLot) return r;
                     int staff = 0;
-                    foreach (Sim s in l.GetAllActors()) if (s != null && TscStaff(s)) staff++;
+                    foreach (Sim s in l.GetSims()) if (s != null && TscStaff(s)) staff++;  // people only, as EA counts (deer and raccoons have a role, too)
                     if (staff == 0 || !TscTry("staffguests", kTscStaff)) return r;
                     TscDone(staff <= r, kTscStaff);
                     return Math.Max(0, r - staff);

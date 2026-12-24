@@ -60,7 +60,7 @@ More counters: 102058 lots that `venuenowant` skipped and the shadow scored as w
 
 - Cause: staff counts as guests: a club that wants four has four people at work, so nobody comes before the player does.
 - When: Lot.NumSimsGoingToOrAtThisLot.
-- Fix: Sims with an active role on that lot, or in a service job that is running, are taken out of the count. The wanted numbers and EA's cap for them stay. Off by default: guests and staff together are then more than EA's column says. The player's family still counts.
+- Fix: Sims with an active role on that lot, or in a service job that is running, are taken out of the count (people only: deer and raccoons have a role, too, but EA does not count animals). The wanted numbers and EA's cap for them stay. Off by default: guests and staff together are then more than EA's column says. The player's family still counts.
 
 ## Overlap
 

@@ -271712,7 +271712,7 @@
     "bug": "staff counts as guests: a club that wants four has four people at work, so nobody comes before the player does (docs/11503)",
     "fix": "ts3fixes TownScore.cs: staffguests (default off), docs/11503",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Lot.NumSimsGoingToOrAtThisLot. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Lot.NumSimsGoingToOrAtThisLot. Needs a package with staffguests ON at load (build-fixes.ts --on kStaffguests): the hook goes in only then, the trigger stops with that reason otherwise. The off arm of 2026-12-24 ran without the hook, no result.",
     "expect": "off: 'verdict: BROKEN' (would 102055 up). on: 'verdict: FIXED' (fixed 102056 up). errors 102057 = 0.",
     "switches": [
       "staffguests"

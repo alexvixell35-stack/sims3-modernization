@@ -240,12 +240,13 @@ namespace Ts3Agent
                 }
                 case "staffguests":
                 {
+                    if (!FtsqHooked("TscStaffHook")) throw new McpException("staffguests_force trigger: no result: the hook is not in this game; staffguests is off by default and goes in only when it is on at load (package with --on kStaffguests)");
                     sFtsqText = null;
                     foreach (Lot l in LotManager.AllLots)
                     {
                         if (sFtsqText != null || l == null || !l.IsCommunityLot || l.IsWorldLot) continue;
                         int staff = 0, all = 0;
-                        foreach (Sim s in l.GetAllActors()) { all++; if (s.SimDescription.HasActiveRole) staff++; }
+                        foreach (Sim s in l.GetSims()) { all++; if (s.SimDescription.HasActiveRole) staff++; }
                         if (staff == 0) continue;
                         int n = ((FtsqIntFn)FtsqFn(typeof(FtsqIntFn), l, typeof(Lot), "get_NumSimsGoingToOrAtThisLot"))();
                         sFtsqBug = n >= all;
@@ -255,6 +256,19 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        // Is this hook of ts3fixes in place (its own count of swaps)?
+        static bool FtsqHooked(string hook)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                Type h = t == null ? null : t.GetNestedType(hook, BindingFlags.Public | BindingFlags.NonPublic);
+                MethodInfo m = t == null ? null : t.GetMethod("EpSwapCount", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(Type) }, null);
+                if (h != null && m != null) return (int)m.Invoke(null, new object[] { h }) > 0;
+            }
+            throw new McpException("ts3fixes hook " + hook + " not found (ts3fixes not loaded, or an older package)");
         }
 
         static string FtsqRead(int part, out bool bug)
