@@ -343,8 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-catfishpresent_force,ForcePetLifeHandlers,Live,"none (forced repro, test set-up): a resident, a cat made for the test and a pond; fishing chance set to 100; undo takes it back",stress,,handler,live
+catfishpresent_force,ForcePetLifeHandlers,Live,"none (forced repro, test set-up): one of the family, a cat made for the test and a fish put into its inventory (SIMULATED end of a catch, no pond); undo takes it back",stress,,handler,live
 alphafish_force,ForcePetLifeHandlers,Live,"none (forced repro, test set-up): a resident, a cat made for the test and a pond; fishing chance and reward factor changed; undo takes it back",stress,,handler,live
 loyaldog_force,ForcePetLifeHandlers,Live,"none (forced repro, test set-up): a resident and a dog made for the test; best-friend chance set to 1; undo takes it back",stress,,handler,live
-catfishmeal_force,ForcePetLifeHandlers,Live,"none (forced repro, test set-up): a resident, a cat made for the test and a pond; fishing chance set to 100; undo takes it back",stress,,handler,live
+catfishmeal_force,ForcePetLifeHandlers,Live,"none (forced repro, test set-up): one of the family, a cat made for the test and a fish put into its inventory (SIMULATED end of a catch, no pond); undo takes it back",stress,,handler,live
 petsingmore_force,ForcePetLifeHandlers,Live,"none (forced repro, test set-up): a resident, a dog and a fairy house made for the test; undo takes it back",stress,,handler,live

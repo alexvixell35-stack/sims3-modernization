@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-catfishpresent",
-      "note": "[est 4 min] catfishpresent off then on (runtime switch, default on): the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond; off = BROKEN (would 118301), on = FIXED (118302). Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 4 min] catfishpresent off then on (runtime switch, default on): SIMULATED end of a catch, no pond needed: for itself, for a Sim on another lot (controls), for a Sim on the same lot; off = BROKEN (would 118301), on = FIXED (118302). Built 2026-12-23 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -272,55 +272,100 @@ namespace Ts3Agent
             if (!human.HasTrait(TraitNames.CatPerson) && !human.TraitManager.AddElement(TraitNames.CatPerson)) throw new McpException("setup: the Sim did not take the Cat Person trait");
         }
 
+        // A method of the fix that EA's code never calls itself (no hook).
+        static MethodInfo PtlfFix(string name)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                if (t == null) continue;
+                MethodInfo m = t.GetMethod(name, kPtlfAll);
+                if (m != null) return m;
+            }
+            throw new McpException("setup: ts3fixes has no " + name + " (not loaded, or an older package)");
+        }
+
+        static void PtlfOnLot(Sim s, Lot lot)
+        {
+            for (int i = 0; i < 20; i++)  // our number
+            {
+                PtlfPlace(s, i == 0 ? lot.EntryPoint() : lot.GetRandomPosition(false, true));
+                if (s.LotCurrent == lot) return;
+            }
+            throw new McpException("setup: no free place on the test's lot");
+        }
+
+        // SIMULATED: the end of a catch, without the water. The trip begins as our hook on EA's Run begins it, EA's learning is switched on and
+        // off again, a fish goes into the cat's inventory as EA's Run puts it there, and the fix is asked at the place it has after Run.
+        // Returns what the cat learns per hour; the order "Present to" is in the queue or not when this comes back.
+        static float PtlfCaught(Sim cat, InteractionInstance order, out bool noted, out InteractionInstance bring)
+        {
+            FishType kind = FishType.None;
+            foreach (KeyValuePair<FishType, FishData> d in Fish.sFishData) if (d.Value.PreyData != null) { kind = d.Key; break; }
+            if (kind == FishType.None) throw new McpException("setup: no fish a cat can catch");
+            object trip = PtlfFix("PtlStart").Invoke(null, new object[] { order });
+            float learn;
+            try
+            {
+                noted = (ulong)PtlfField(trip, "For") != 0;
+                order.BeginCommodityUpdates();
+                learn = order.GetCommodityUpdate(CommodityKind.SkillCatHunting);
+                order.EndCommodityUpdates(false);
+            }
+            finally
+            {
+                object trips = PtlfFix("PtlStart").DeclaringType.GetField("sPtlTrips", kPtlfAll).GetValue(null);
+                ((System.Collections.IDictionary)trips).Remove(Simulator.CurrentTask.Value);
+            }
+            List<Fish> before = PtlfFish(cat);
+            Fish fish = Fish.CreateFishOfRandomWeight(kind, cat.SimDescription);
+            sPtlfBack.Add(delegate { if (!fish.HasBeenDestroyed) fish.Destroy(); });
+            if (fish.CatHuntingComponent == null) throw new McpException("setup: the fish is no prey of a cat");
+            fish.CatHuntingComponent.SetCatcher(cat);
+            fish.UpdateVisualState(CatHuntingComponent.CatHuntingModelState.InInventory);
+            if (!cat.Inventory.TryToAdd(fish) || PtlfFish(cat).Count != before.Count + 1) throw new McpException("setup: the fish did not go into the cat's inventory");
+            if (noted) PtlfFix("PtlBring").Invoke(null, new object[] { trip, before });
+            bring = PtlfFind(cat, "PresentTo");
+            return learn;
+        }
+
         static IEnumerable<string> PtlfPresentRun()
         {
             Sim human = PtlfHuman(true), cat = PtlfCat(human, 90f);
             if (cat.IsNPC) throw new McpException("setup: the cat does not count as the family's");
-            Lot lot; Vector3 shore;
-            GameObjectHit hit = PtlfShore(human, cat, out lot, out shore);
-            PtlfFishTuning(100f);
             PtlfCatPerson(human);
+            for (int i = 0; i < 3; i++) yield return "a cat of the family";
+            Lot home = human.LotHome, other = null;
+            foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions) if (l.IsCommunityLot && l != home) { other = l; break; }
+            if (other == null) throw new McpException("setup: no community lot");
+            PtlfClear(cat); PtlfClear(human);
+            PtlfOnLot(cat, home);
+            GameObjectHit hit = InteractionInstance.CreateFakeGameObjectHit(other.EntryPoint());  // the place to fish of the order; nobody goes there
+            bool noted;
+            InteractionInstance bring;
 
-            for (int tries = 0; tries < 3; tries++)  // our number: EA's order also ends when the cat finds no way to the water
-            {
-                PtlfPlace(cat, shore);
-                PtlfFishOrder(cat, hit);
-                foreach (string s in PtlfTrip(cat, "control: the cat fishes for itself")) yield return s;
-                if (sPtlfFished) break;
-            }
-            if (!sPtlfFished) throw new McpException("setup: the cat never reached the water in 3 orders");
-            float alone = sPtlfLearn;
-            PtlfControl("a cat that fishes for itself keeps the fish", PtlfFish(cat).Count == 1);
+            float alone = PtlfCaught(cat, PtlfFishOrder(cat, hit), out noted, out bring);
+            PtlfClear(cat);
+            PtlfControl("a cat that fishes for itself keeps the fish", !noted && bring == null);
 
-            List<Fish> old = PtlfFish(cat);
-            PtlfSend(human, cat, lot, hit);
-            Vector3 away = human.LotHome.EntryPoint();
-            PtlfPlace(human, away);
-            if (human.LotCurrent == lot) throw new McpException("setup: the Sim is still on the pond's lot");
-            foreach (string s in PtlfTrip(cat, "control: the Sim is on another lot")) yield return s;
-            PtlfControl("the Sim is far away: the cat keeps the fish", PtlfFish(cat).Count == old.Count + 1);
+            PtlfOnLot(human, other);
+            PtlfSend(human, cat, other, hit);
+            PtlfCaught(cat, PtlfFind(cat, "CatFishHere"), out noted, out bring);
+            PtlfClear(cat);
+            PtlfControl("the Sim is far away: the cat keeps the fish", noted && bring == null);
 
-            old = PtlfFish(cat);
-            PtlfPlace(human, shore);
-            PtlfClear(human);
-            PtlfSend(human, cat, lot, hit);
-            foreach (string s in PtlfTrip(cat, "a Sim beside the pond sends the cat")) yield return s;
-            int kept = 0;
-            foreach (Fish f in PtlfFish(cat)) if (!old.Contains(f)) kept++;
-            float far = -1f;
-            foreach (Fish f in Sims3.Gameplay.Queries.GetObjects<Fish>())
-            {
-                if (f.InInventory || old.Contains(f) || f.CatHuntingComponent == null || (ulong)PtlfField(f.CatHuntingComponent, "mCatcherId") != cat.SimDescription.SimDescriptionId) continue;
-                if (!(bool)PtlfField(f.CatHuntingComponent, "mHasBeenPresented")) continue;
-                far = (f.Position - human.Position).Length();
-                Fish lying = f;
-                sPtlfBack.Add(delegate { if (!lying.HasBeenDestroyed) lying.Destroy(); });
-            }
-            float factor = alone > 0f ? sPtlfLearn / alone : 0f, ea = TraitTuning.kPreferredPetSkillGainBoost;
-            bool more = factor > 0f && Math.Abs(factor - ea) < 0.01f;
-            sPtlfBug = kept == 1 && far < 0f && !more;
-            sPtlfGood = kept == 0 && far >= 0f && more;
-            sPtlfWhat = "fish kept by the cat " + kept + ", " + (far < 0f ? "none presented" : "presented " + far.ToString("0.0") + " m from the Sim") + ", learning x" + factor.ToString("0.00") + " (EA's Cat Person factor " + ea + ")";
+            PtlfOnLot(human, home);
+            PtlfSend(human, cat, other, hit);
+            float asked = PtlfCaught(cat, PtlfFind(cat, "CatFishHere"), out noted, out bring);
+            bool toHim = bring != null && PtlfField(bring, "mSimToPresent") == human && bring.Target is Fish;
+            PtlfClear(cat);
+            if (!noted) throw new McpException("setup: the fix did not note who sent the cat");
+            if (alone <= 0f) throw new McpException("setup: EA's order teaches the cat nothing");
+            float factor = asked / alone, ea = TraitTuning.kPreferredPetSkillGainBoost;
+            bool more = Math.Abs(factor - ea) < 0.01f;
+            sPtlfBug = bring == null && !more;
+            sPtlfGood = toHim && more;
+            sPtlfWhat = "SIMULATED, the end of a catch for the Sim who sent the cat: order to bring him the fish " + (bring == null ? "none" : toHim ? "there" : "for somebody else") + ", learning x" + factor.ToString("0.00") + " (EA's Cat Person factor " + ea + ")";
         }
 
         static object PtlfField(object o, string name) { return o.GetType().GetField(name, kPtlfAll).GetValue(o); }

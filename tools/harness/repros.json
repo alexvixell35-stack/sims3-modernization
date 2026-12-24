@@ -270683,7 +270683,7 @@
     "bug": "A cat sent to fish by a Sim keeps the fish (docs/12360)",
     "fix": "ts3fixes PetLife.cs: catfishpresent (default on, EA bug fix), docs/12360",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: SIMULATED, needs no pond. EA's step after the talk (PushStalkForPrey) gives a cat of the family the fishing order; the fix's own steps around EA's Run are called with it and with a fish put into the cat's inventory as EA's Run does it. Read at once: the order \"Present to\" in the queue, and the learning per hour of EA's BeginCommodityUpdates. Controls: a cat that fishes for itself, a Sim on another lot. Not measured: the way to the water, the catch, the walk to the Sim. An error that begins with \"setup:\" says nothing about the fix. Not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 118301 up). on: 'verdict: FIXED' (118302 up).",
     "switches": [
       "catfishpresent"
@@ -270745,10 +270745,10 @@
             }
           ],
           "everyS": 1,
-          "maxS": 900,
+          "maxS": 60,
           "failOn": "error"
         },
-        "note": "off arm: the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond"
+        "note": "off arm: SIMULATED end of a catch: for itself, for a Sim on another lot (controls), for a Sim on the same lot"
       },
       {
         "cmd": "catfishpresent_force",
@@ -270806,10 +270806,10 @@
             }
           ],
           "everyS": 1,
-          "maxS": 900,
+          "maxS": 60,
           "failOn": "error"
         },
-        "note": "on arm: the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond"
+        "note": "on arm: SIMULATED end of a catch: for itself, for a Sim on another lot (controls), for a Sim on the same lot"
       },
       {
         "cmd": "catfishpresent_force",
@@ -270875,20 +270875,20 @@
       },
       "catfishpresent force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"catfishpresent force (switch off): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"catfishpresent force (switch off): SIMULATED, the end of a catch for the Sim who sent the cat: order to bring him the fish none, learning x1.00; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"catfishpresent force (switch off): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"catfishpresent force (switch on): fish kept by the cat 0, presented 1.0 m from the Sim, learning x1.25; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"catfishpresent force (switch off): SIMULATED, the end of a catch for the Sim who sent the cat: order to bring him the fish none, learning x1.00; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"catfishpresent force (switch on): SIMULATED, the end of a catch for the Sim who sent the cat: order to bring him the fish there, learning x1.25; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "catfishpresent force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"catfishpresent force (switch on): fish kept by the cat 0, presented 1.0 m from the Sim, learning x1.25; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"catfishpresent force (switch on): SIMULATED, the end of a catch for the Sim who sent the cat: order to bring him the fish there, learning x1.25; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"catfishpresent force (switch on): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"catfishpresent force (switch off): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"catfishpresent force (switch on): SIMULATED, the end of a catch for the Sim who sent the cat: order to bring him the fish none, learning x1.00; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"catfishpresent force (switch off): SIMULATED, the end of a catch for the Sim who sent the cat: order to bring him the fish none, learning x1.00; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "catfishpresent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {

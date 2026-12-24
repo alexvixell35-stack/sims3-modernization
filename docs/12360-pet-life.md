@@ -46,7 +46,7 @@ That switch changes which fish is caught (`GetCaughtFishType`). This branch does
 
 ## Repros
 
-- `catfishpresent-force`: a cat made for the test really fishes at a pond, three times: for itself, for a Sim on another lot (controls) and for a Sim beside the pond. EA's step after the talk is called directly, so the talk and the cat's roll to understand it are not shown.
+- `catfishpresent-force`: SIMULATED, needs no pond. EA's step after the talk is called directly and gives a cat made for the test the fishing order. A fish is put into its inventory, and the steps of the fix around EA's `Run` are called with that order: for itself, for a Sim on another lot (controls) and for a Sim on the same lot. Read at once: the order to bring the fish, and the learning per hour. The talk, the way to the water, the catch and the walk to the Sim are not measured.
 - `alphafish-force`: a real fishing trip with the chance set to 1 in 100 and the reward's factor to 100, so that one trip decides. The control, a cat without the reward, fails by chance once in 100 runs.
 - `loyaldog-force`: EA's check is called directly with the chance set to 1. Controls: neither trait, Friendly, Loyal below and above both limits. It does not show how long it takes in play.
 - `catfishmeal-force`: a real trip with a hungry cat. Control: a cat that is not hungry keeps the fish and gets no moodlet.
