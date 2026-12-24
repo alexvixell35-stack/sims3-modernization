@@ -41,6 +41,8 @@ With `questsimspawn` (docs/12395) the missing Sim is brought in during the wait.
 
 Ids that find an object, other worlds and missing ids are EA's code (or row 7's refresh) as before. In memory only:
 a save inside the wait does not keep the deferred import (at most 30 sim-minutes; a limit, listed for the game run).
+The 30-minute alarm is on the world's list without an owner: as the Sim's own it was dropped by a reset in the street
+(`AlarmManager.OnReset`, docs/352), and the import then waited for good when its Sim never came.
 Counters: [9905] imports deferred, [9906] retried on the Sim's instantiation, [9907] final tries, [9908] ids dropped
 (not-here import), [9909] errors, [25120] would defer (switch off, EA dropped it; block `fixes-25120`).
 

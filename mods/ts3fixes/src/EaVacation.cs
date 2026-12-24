@@ -460,7 +460,7 @@ namespace Ts3Fixes
                 v.At = sVacHeldAt >= 0 ? sVacHeldAt : SimClock.CurrentTime().Ticks;
                 v.TargetDesc = info.TargetSimDescriptionId; v.SourceDesc = info.SourceSimDescriptionId;
                 v.Alarm = AlarmManager.Global.AddAlarm(kVacDeferMin, TimeUnit.Minutes, delegate { VacDeferRun(v, true); },
-                    "ts3fixes vacimportfix defer", AlarmType.NeverPersisted, mgr.Actor);  // our code: never in a save
+                    "ts3fixes vacimportfix defer", AlarmType.NeverPersisted, null);  // our code: never in a save; not the Sim's own: a reset in the street would drop it and the import would wait for good
                 sVacDefer.Add(v);
                 if (sVacDeferListener == null) sVacDeferListener = EventTracker.AddListener(EventTypeId.kSimInstantiated, VacDeferInstantiated);
                 PatchCounters()[9905]++;
