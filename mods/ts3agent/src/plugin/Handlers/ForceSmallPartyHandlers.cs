@@ -154,7 +154,13 @@ namespace Ts3Agent
         // EA's dialog is opened for one kind of party at a time and closed with Okay; then the number is read that the phone call reads next.
         static void FsmqDialogs()
         {
-            if (!UIUtils.IsOkayToStartModalDialog()) throw new McpException("a modal dialog is already open");
+            // EA's IsOkayToStartModalDialog looks at pause, saving, build, buy, CAS and travel, not at open windows. EA's dialog also opens while the
+            // game is paused, and may leave it paused: that is no reason to stop.
+            WindowBase open = UIManager.GetModalWindow();
+            if (open != null) throw new McpException("setup: a modal window is open: " + open.GetType().Name + " id " + open.ID);
+            if (!UIUtils.IsOkayToStartModalDialog(true)) throw new McpException("setup: the game is saving, travelling, closing, or in build, buy or CAS mode");
+            if (Sims3.Gameplay.Gameflow.CurrentGameSpeed == Sims3.Gameplay.Gameflow.GameSpeed.Pause)
+                Sims3.Gameplay.Gameflow.SetGameSpeed(Sims3.Gameplay.Gameflow.GameSpeed.Normal, Sims3.Gameplay.Gameflow.SetGameSpeedContext.User);
             PartyPickerDialog.PartyType[] kinds = { PartyPickerDialog.PartyType.kFuneral, PartyPickerDialog.PartyType.kChildSlumberParty, PartyPickerDialog.PartyType.kTeenParty, PartyPickerDialog.PartyType.kHouseParty };
             Type[] own = { typeof(Funeral), typeof(SlumberParty), typeof(TeenParty), typeof(HouseParty) };
             string[] field = { "kFuneralParams", "kSlumberPartyParams", "kTeenPartyParams", "kHousePartyParams" };
