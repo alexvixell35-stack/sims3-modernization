@@ -271092,7 +271092,7 @@
     "fix": "ts3fixes FamilyBoats.cs: boathomepark (default on, same rule as carhomepark; not for a boat he already carried when he left home), docs/11100",
     "save": "Baseline-IP-Spring",
     "note": "Case trace: After a trip to the beach the boat is in the pocket of the driver. He comes home by taxi: nobody else of the family can use the boat although the post at home is free. Built 2026-12-22 from code. A car lies in the same pocket since 2026-12-23: the first form had only the boat there and missed the InvalidCastException that every homecoming with another vehicle in the pocket threw (free play, 588 times).",
-    "expect": "off: 'verdict: BROKEN' (would 98006 up). on: 'verdict: FIXED' (fixed 98007 up). errors 98008 = 0. Third part, switch on and no free post at home: 'verdict: KEPT', the boat stays in the pocket and no counter moves.",
+    "expect": "switch off gives 'verdict: BROKEN' (would 98006 up). switch on gives 'verdict: FIXED' (fixed 98007 up). errors 98008 = 0. Third part, switch on and no free post at home: 'verdict: KEPT', the boat stays in the pocket and no counter moves.",
     "switches": [
       "boathomepark"
     ],
