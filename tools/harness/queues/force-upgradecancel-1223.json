@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro upgradecancel-force (2026-12-23): upgradecancel off then on (runtime switch, default on): an NPC starts \"better speakers\" at a stereo, the roll is a bad failure due at the end, and the order is cancelled early; off = BROKEN (would 115583), on = FIXED (fixed 115584). Built from code, not yet run in game.",
+  "note": "Forced repro upgradecancel-force (2026-12-23): upgradecancel off then on (runtime switch, default on): a stereo out of the world gets the values EA's order leaves when it is cancelled early, and GetUpgradeResult is asked (SIMULATED, nobody gets an order); off = BROKEN (would 115583), on = FIXED (fixed 115584). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-upgradecancel",
-      "note": "[est 8 min] upgradecancel off then on (runtime switch, default on): an NPC starts \"better speakers\" at a stereo, the roll is a bad failure due at the end, and the order is cancelled early; off = BROKEN (would 115583), on = FIXED (fixed 115584).",
+      "note": "[est 6 min] upgradecancel off then on (runtime switch, default on): a stereo out of the world gets the values EA's order leaves when it is cancelled early, and GetUpgradeResult is asked (SIMULATED, nobody gets an order); off = BROKEN (would 115583), on = FIXED (fixed 115584).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

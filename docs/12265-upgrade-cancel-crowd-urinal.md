@@ -62,9 +62,10 @@ simler90's core mod has no change in `UpgradableComponent`, `Podium` or `Urinal`
 
 `<switch>-force`, queues `force-<switch>-1223`, all with the switch off and then on.
 
-- `upgradecancel-force`: an NPC runs the whole order at a real stereo with a forced bad failure that is due at the end; the order is
-  cancelled. Off: Shocked. On: Cancelled. The waits (40 s, 20 s) are our own estimates.
-  The NPC is at his own home and has Handiness 3, as the shipped tuning asks (AllowOnCommunityLots and AllowOnAllLots are False).
+- `upgradecancel-force`: SIMULATED, one command, nobody gets an order. A stereo's upgrade gets the values EA's order leaves when it is
+  cancelled after a quarter of its time (a bad failure due at the end, Shocked written over it), then `GetUpgradeResult` is asked. Off: Shocked,
+  100 % still to do. On: Cancelled, 75 % still to do. Controls in both arms: a bad failure ended as early is Cancelled, a shock that was
+  due stays. Not shown: the order itself and the animation. The version with the real order never got as far as the upgrade.
 - `rilecrowd-force`: two listeners at a podium, the speaker's order only in his queue, chance set to 1. Off 0, on 2 reactions. It does not
   show the reaction at a real protest.
   The listeners are put on the speaker's lot and greeted there; EA refuses a reaction in a room the Sim may not enter.

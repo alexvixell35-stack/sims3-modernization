@@ -343,6 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-upgradecancel_force,ForceUpgradeCancelHandlers,Live,none: an NPC is given EA's upgrade order at a stereo placed for the test and it is cancelled (docs/12265 repro),stress,,handler,none
+upgradecancel_force,ForceUpgradeCancelHandlers,Live,none: a stereo out of the world gets the values of a cancelled upgrade and EA's GetUpgradeResult is asked (docs/12265 repro),stress,,handler,none
 rilecrowd_force,ForceUpgradeCancelHandlers,Live,none: a podium is placed and its callback called for two NPCs (docs/12265 repro),stress,,handler,none
 urinalprefer_force,ForceUpgradeCancelHandlers,Live,none: reads the urinal's tuning for a male NPC (docs/12265 repro),stress,,handler,none

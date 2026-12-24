@@ -22,9 +22,10 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12265 (one agent step per switch; ops setup|trigger|cancel|read|undo; read prints
+    // Forced repros for docs/12265 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger). Test Sims are NPCs.
-    //   upgradecancel  EA's own order "better speakers" at a stereo; the roll is a bad failure that is due at the end; op cancel ends it early
+    //   upgradecancel  SIMULATED, all in op trigger: a stereo's upgrade is given the values EA's order "better speakers" leaves when it ends, and EA's
+    //                  GetUpgradeResult is asked; nobody gets an order
     //   rilecrowd      EA's own callback of the podium, with a speaker who has the order "Rile the Crowd"
     //   urinalprefer   the factor EA's autonomy takes from the urinal's tuning for a man, above and below the shipped limit
     public static partial class Handlers
@@ -43,23 +44,20 @@ namespace Ts3Agent
         static Lot sFupcLot;
         static bool sFupcTaught;  // the Sim had no Handiness before the test
         static readonly List<KeyValuePair<Sim, Vector3>> sFupcFrom = new List<KeyValuePair<Sim, Vector3>>();  // whom the test moved, and from where
-        static bool sFupcSet, sFupcBad, sFupcCancelled;
+        static bool sFupcSet, sFupcBad;
         static string sFupcLine;
         static readonly List<Sim> sFupcSims = new List<Sim>();
         static readonly List<GameObject> sFupcMade = new List<GameObject>();
         static readonly List<KeyValuePair<FieldInfo, object>> sFupcOld = new List<KeyValuePair<FieldInfo, object>>();
-        static Handiness.UpgradeTuning sFupcTuning;
-        static float sFupcBadChance;
 
-        // An idle adult NPC on a lot; his actions are cancelled. For the upgrade: nobody the shock could kill, and nobody who never fails.
-        // athome: he is on his own home lot (EA's tuning allows an upgrade only there or where the Sim is greeted).
+        // An idle adult NPC on a lot; his actions are cancelled.
+        // athome: he is on his own home lot.
         static Sim FupcPick(bool man, bool athome)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !sFupcSims.Contains(s) && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant
                     && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null
-                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && (!man || !s.IsFemale) && (!athome || s.LotHome != null && s.LotCurrent == s.LotHome && s.LotHome.IsResidentialLot)
-                    && !s.HasTrait(TraitNames.Handy) && !s.HasTrait(TraitNames.Unlucky) && !s.BuffManager.HasElement(BuffNames.SingedElectricity))
+                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && (!man || !s.IsFemale) && (!athome || s.LotHome != null && s.LotCurrent == s.LotHome && s.LotHome.IsResidentialLot))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     sFupcSims.Add(s);
@@ -111,21 +109,19 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFupcSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FupcUndo(); sFupcSet = true; FupcPick(part == 2, part < 2); if (part == 1) FupcCrowd(); return r; }
+            if (op == "setup") { FupcUndo(); sFupcSet = true; if (part > 0) FupcPick(part == 2, part == 1); if (part == 1) FupcCrowd(); return r; }
             if (op == "undo") { r["undone"] = sFupcSet; FupcUndo(); return r; }
             if (!sFupcSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115591) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
-                sFupcBase = (int[])c.Clone(); sFupcLine = null; sFupcBad = sFupcCancelled = false;
+                sFupcBase = (int[])c.Clone(); sFupcLine = null; sFupcBad = false;
                 if (part == 0) FupcUpgrade(); else if (part == 1) FupcRile(); else FupcUrinal();
                 return r;
             }
-            if (op == "cancel" && part == 0) { r["line"] = FupcCancel(); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|cancel|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFupcBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (part == 0) FupcAfter();
             int ws = kFupcWould[part];
             int would = c[ws] - sFupcBase[ws], fixd = c[ws + 1] - sFupcBase[ws + 1], err = c[ws + 2] - sFupcBase[ws + 2];
             bool? on = ModOn(sw);
@@ -136,9 +132,22 @@ namespace Ts3Agent
         }
 
         // ---- upgradecancel ----
+        // Any grown human nobody plays; he is told nothing and moved nowhere. Rather one without Handiness, whose skill undo takes away again.
+        static Sim FupcHandy()
+        {
+            Sim other = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SkillManager == null || s.ProgressMeter != null) continue;
+                if (!s.SkillManager.HasElement(SkillNames.Handiness)) return s;
+                if (other == null) other = s;
+            }
+            if (other == null) throw new McpException("setup: no grown human in town whom nobody plays");
+            return other;
+        }
+
         static void FupcUpgrade()
         {
-            Sim one = sFupcSims[0];
             Stereo o = null;
             foreach (BuildBuyProduct p in Catalog())
             {
@@ -151,47 +160,44 @@ namespace Ts3Agent
                 g.Destroy(); o = null;
             }
             if (o == null) throw new McpException("setup: no stereo with upgrades in the catalogue");
-            FupcPlace(o, one);
-            // the shipped tuning of this order asks for Handiness 3
+            sFupcMade.Add(o);
+            Sim one = FupcHandy();
             sFupcTaught = !one.SkillManager.HasElement(SkillNames.Handiness);
             Skill handy = one.SkillManager.AddElement(SkillNames.Handiness);
             if (handy == null) throw new McpException("setup: the Sim cannot learn Handiness");
-            if (handy.SkillLevel < 3) handy.ForceSkillLevelUp(3);
-            FupcTune(typeof(Handiness), "UpgradeChanceFailMin", 100f);
-            FupcTune(typeof(Handiness), "UpgradeChanceFailMax", 100f);
-            FupcTune(typeof(Handiness), "UpgradePercentFailTimeMin", 100f);  // due only at the end, so that the cancel is always early
-            FupcTune(typeof(Handiness), "UpgradePercentFailTimeMax", 100f);
-            sFupcTuning = o.UpgradeSoupUpSpeakersTuning;
-            sFupcBadChance = sFupcTuning.BadFailureChance;
-            sFupcTuning.BadFailureChance = 100f;
-            Type up = typeof(Stereo).GetNestedType("UpgradeSoupUpSpeakers", kFupcAll);
-            InteractionDefinition d = (InteractionDefinition)up.GetField("Singleton", kFupcAll).GetValue(null);
-            InteractionInstance order = d.CreateInstance(o, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!one.InteractionQueue.Add(order)) throw new McpException("setup: the order was not taken: " + FupcWhy(order));
-        }
-
-        static string FupcCancel()
-        {
-            Sim one = sFupcSims[0];
-            Stereo o = (Stereo)sFupcMade[0];
-            InteractionInstance i = one.CurrentInteraction;
-            if (i == null || i.Target != o || i.ActiveStage == null || o.Upgradable.UpgradeResult != UpgradeResult.BadFailure || !o.ActorsUsingMe.Contains(one))
-                throw new McpException("setup: the upgrade is not running yet (he does " + (i == null ? "nothing" : i.GetType().Name) + ", roll " + o.Upgradable.UpgradeResult + ")");
-            one.AddExitReason(ExitReason.UserCanceled);
-            sFupcCancelled = true;
-            return "cancelled while a bad failure was still to come";
-        }
-
-        static void FupcAfter()
-        {
-            Sim one = sFupcSims[0];
-            Stereo o = (Stereo)sFupcMade[0];
-            if (!sFupcCancelled) throw new McpException("setup: run op cancel before read");
-            if (one.CurrentInteraction != null && one.CurrentInteraction.Target == o) throw new McpException("setup: the order has not ended yet, wait a little longer");
-            bool singed = one.BuffManager.HasElement(BuffNames.SingedElectricity);
-            UpgradeResult r = o.Upgradable.UpgradeResult;
+            sFupcSims.Add(one);
+            float left, no;
+            // The measure: EA's own rule for a bad failure that is asked for too early, and a shock that was due. The switch changes neither.
+            UpgradeResult plain = FupcEnd(o, one, handy, UpgradeResult.BadFailure, 0.25f, out no);
+            UpgradeResult due = FupcEnd(o, one, handy, UpgradeResult.Shocked, 1.5f, out no);
+            if (plain != UpgradeResult.Cancelled || due != UpgradeResult.Shocked) throw new McpException("control: a bad failure ended early gives " + plain + ", a shock that was due gives " + due);
+            UpgradeResult r = FupcEnd(o, one, handy, UpgradeResult.Shocked, 0.25f, out left);
             sFupcBad = r == UpgradeResult.Shocked;
-            sFupcLine = "upgrade of a stereo cancelled early: result " + r + ", singed " + singed + ", done so far " + o.Upgradable.PercentComplete(Upgrade.SoupUpSpeakers) + " %";
+            sFupcLine = "SIMULATED upgrade of a stereo, ended after a quarter of its time: result " + r + ", still to do " + (left * 100f).ToString("0") + " %; controls: a bad failure ended as early " + plain + ", a shock that was due " + due;
+        }
+
+        // The end of an upgrade as StopUpgrade asks for it: the fields hold what StartUpgrade writes for a failure that is due after the
+        // whole time, and the result is what the order has made of the roll (it writes Shocked over every bad failure).
+        static UpgradeResult FupcEnd(Stereo o, Sim one, Skill handy, UpgradeResult roll, float gone, out float left)
+        {
+            UpgradableComponent u = o.Upgradable;
+            Handiness.UpgradeTuning t = o.UpgradeSoupUpSpeakersTuning;
+            FupcPut(u, "mGoalUpgrade", Upgrade.SoupUpSpeakers);
+            FupcPut(u, "mHandySkill", handy);
+            FupcPut(u, "mUpgradeTime", t.UpgradeTime);
+            FupcPut(u, "mUpgradeStartTime", SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Minutes, t.UpgradeTime * gone));
+            u.mUpgradePercentageRemaining = 1f;
+            u.UpgradeResult = roll;
+            UpgradeResult r = u.GetUpgradeResult(t, one);
+            left = u.mUpgradePercentageRemaining;
+            return r;
+        }
+
+        static void FupcPut(UpgradableComponent u, string f, object v)
+        {
+            FieldInfo i = typeof(UpgradableComponent).GetField(f, kFupcAll);
+            if (i == null) throw new McpException("UpgradableComponent." + f + " not found");
+            i.SetValue(u, v);
         }
 
         // ---- rilecrowd ----
@@ -256,12 +262,10 @@ namespace Ts3Agent
         {
             for (int k = sFupcOld.Count - 1; k >= 0; k--) sFupcOld[k].Key.SetValue(null, sFupcOld[k].Value);
             sFupcOld.Clear();
-            if (sFupcTuning != null) { sFupcTuning.BadFailureChance = sFupcBadChance; sFupcTuning = null; }
             foreach (Sim s in sFupcSims)
             {
                 if (s == null || s.HasBeenDestroyed || sFupcMade.Count == 0) continue;
                 s.InteractionQueue.CancelAllInteractions();
-                if (s.BuffManager.HasElement(BuffNames.SingedElectricity)) s.BuffManager.RemoveElement(BuffNames.SingedElectricity);
             }
             foreach (GameObject o in sFupcMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             if (sFupcLot != null)
@@ -273,7 +277,7 @@ namespace Ts3Agent
             sFupcTaught = false;
             sFupcLot = null;
             sFupcMade.Clear(); sFupcSims.Clear();
-            sFupcSet = sFupcCancelled = false; sFupcBase = null; sFupcLine = null;
+            sFupcSet = false; sFupcBase = null; sFupcLine = null;
         }
     }
 }
