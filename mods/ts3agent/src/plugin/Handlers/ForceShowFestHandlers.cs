@@ -148,7 +148,12 @@ namespace Ts3Agent
                         foreach (SimDescription d in Household.AllTownieSimDescriptions())
                         {
                             if (jobs == give) break;
-                            if (!d.IsHuman || !d.YoungAdultOrAbove || d.HasActiveRole || d.Occupation != null || d.CreatedSim == null) continue;
+                            if (!d.IsHuman || !d.YoungAdultOrAbove || d.HasActiveRole || d.Occupation != null) continue;
+                            if (d.CreatedSim == null)  // a townie without a body: EA gives him no job. He gets one on the lot of the stage until undo
+                            {
+                                if (d.Instantiate(sFsfwStage.LotCurrent) == null) continue;
+                                sFsfwBodies.Add(d);
+                            }
                             FsfwHire(d); jobs++; free--;
                         }
                     }
@@ -162,6 +167,8 @@ namespace Ts3Agent
         static FieldInfo FsfwShow(ShowVenue v) { return v.GetType().GetField("mCurShowType", kFsfwAll) ?? v.GetType().GetField("mShowType", kFsfwAll); }
 
         static readonly Dictionary<SimDescription, Occupation> sFsfwHired = new Dictionary<SimDescription, Occupation>();  // jobs given by op setup
+        static readonly List<SimDescription> sFsfwBodies = new List<SimDescription>();  // townies who had no body before the test
+
         static void FsfwHire(SimDescription d)
         {
             foreach (Career c in CareerManager.CareerList)
@@ -267,6 +274,8 @@ namespace Ts3Agent
         {
             foreach (KeyValuePair<SimDescription, Occupation> p in sFsfwHired) if (p.Key.Occupation == p.Value) p.Value.LeaveJob(false, Career.LeaveJobReason.kDebug);
             sFsfwHired.Clear();
+            foreach (SimDescription d in sFsfwBodies) if (d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed) d.CreatedSim.Destroy();
+            sFsfwBodies.Clear();
             foreach (GameObject g in sFsfwMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFsfwMade.Clear();
             sFsfwSims[0] = null; sFsfwSims[1] = null; sFsfwVenue = null; sFsfwStage = null; sFsfwHost = null; sFsfwWhat = null; sFsfwBug = false;
