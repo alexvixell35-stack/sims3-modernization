@@ -8,6 +8,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Beds;
@@ -434,33 +435,84 @@ namespace Ts3Agent
             sWcfWhat = "saved and loaded: first order begun " + (one != 0) + ", second one begun " + (two != 0) + ", first one at work " + current + ", in line before " + before + " and after the cancel " + after + ", fixed " + sWcfFixed;
         }
 
-        // Guard: a place that a computer gave to an order before it began, while an order for another object runs, goes back at once.
+        // SIMULATED: what the two switches below are about lies in EA's Cleanup of an order that never began, the call the queue makes for it. So the
+        // state a running order has made is set, a new order of EA's gets that call, and the state is read. No queue, no way, no waiting.
+        // Control: the same call for an order with the mark of a begun one ends the state as ever.
+        static void WcfDirect(string name, WcfMakeOrder make, WcfBack set, WcfCond kept)
+        {
+            set();
+            if (!kept()) throw new McpException("setup: the state of the running order could not be set");
+            InteractionInstance waiting = make();
+            if (waiting.InteractionStartedAt.Ticks != 0) throw new McpException("setup: a new order counts as begun");
+            WcfMark();
+            waiting.Cleanup();
+            bool stays = kept();
+            WcfTake();
+            if (!stays) set();
+            InteractionInstance begun = make();
+            begun.InteractionStartedAt = SimClock.CurrentTime();  // as EA's StartInteraction does
+            WcfMark();
+            begun.Cleanup();
+            WcfControl("an order that had begun", !kept());
+            sWcfBug = !stays;
+            sWcfGood = stays;
+            sWcfWhat = "SIMULATED, " + name + ": EA's clean-up of an order that never began, kept " + stays + ", cleared by the clean-up of one that had begun True";
+        }
+
+        static InteractionInstance WcfNew(InteractionDefinition def, GameObject target, Sim s)
+        {
+            InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (i == null) throw new McpException("setup: EA made no order " + def.GetType().DeclaringType);
+            return i;
+        }
+
+        // Guard, SIMULATED: a place that a computer gave to an order before it began, while an order for another object runs, goes back at once. The
+        // toilet order is put at the head of the queue as the one at work, for this one command only; then EA's Cleanup of the computer's order.
         static IEnumerable<string> WcfStale()
         {
             Sim holder = WcfPick(), a = WcfPick(), b = WcfPick();
             GameObject toilet = WcfMake("ToiletCheap", 0x35A, 0, typeof(Toilet));
-            Computer pc = null;
-            foreach (Computer c in Sims3.Gameplay.Queries.GetObjects<Computer>())
-                if (c.InWorld && !c.InUse && !c.Line.HasMembers() && c.IsComputerUsable(a, true, false, false)) { pc = c; break; }
-            if (pc == null) throw new McpException("no free computer in this world");
-            WcfStand(holder, toilet, 3f);
-            WcfStand(a, toilet, 6f);
-            WcfHold(toilet.SimLine, holder);
-            WcfTrait(a, TraitNames.Workaholic);
-            InteractionInstance running = WcfOrder(WcfDef(WcfInner(typeof(Toilet), "UseToilet")), toilet, a);
-            foreach (string w in WcfUntil("the Sim gets in line at the toilet", 60f, delegate { return running.InteractionStartedAt.Ticks != 0 && WcfInLine(toilet, a); })) yield return w;
-            WcfMark();
-            InteractionInstance k = WcfOrder(WcfDef(WcfInner(typeof(Computer), "BrowseWeb")), pc, a);
-            if (!pc.PreTransition(k) || !WcfInLine(pc, a)) throw new McpException("the computer gave the order no place");
-            if (!a.InteractionQueue.CancelInteraction(k.Id)) throw new McpException("the waiting order could not be cancelled");
-            bool left = WcfInLine(pc, a), toiletKept = WcfInLine(toilet, a);
-            InteractionInstance next = WcfDef(WcfInner(typeof(Computer), "BrowseWeb")).CreateInstance(pc, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            bool free = !left && pc.PreTransition(next) && pc.Line.FirstSim == b;
-            pc.Line.RemoveFromQueue(a);
-            pc.Line.RemoveFromQueue(b);
+            Computer pc = WcfPc();
+            yield return "the objects are there";
+            if (!a.Posture.AllowsRouting() || !b.Posture.AllowsRouting()) throw new McpException("setup: a test Sim does not stand");
+            Type q = typeof(InteractionQueue);
+            List<InteractionInstance> list = (List<InteractionInstance>)WcfGet(a.InteractionQueue, q, "mInteractionList");
+            FieldInfo active = q.GetField("mIsHeadInteractionActive", kWcfAll);
+            if (active == null) throw new McpException("no field InteractionQueue.mIsHeadInteractionActive");
+            WcfHold(toilet.SimLine, a);
+            WcfHold(toilet.SimLine, holder);  // the first in the line, a behind him
+            InteractionInstance running = WcfNew(WcfDef(WcfInner(typeof(Toilet), "UseToilet")), toilet, a), k = WcfNew(WcfDef(WcfInner(typeof(Computer), "BrowseWeb")), pc, a);
+            running.InteractionStartedAt = SimClock.CurrentTime();
+            bool was = (bool)active.GetValue(a.InteractionQueue), left, toiletKept, free;
+            list.Insert(0, running);
+            active.SetValue(a.InteractionQueue, true);
+            try
+            {
+                if (a.InteractionQueue.GetCurrentInteraction() != running) throw new McpException("setup: the toilet order is not the one at work");
+                WcfMark();
+                if (!pc.PreTransition(k) || !WcfInLine(pc, a)) throw new McpException("setup: the computer gave the order no place");
+                k.Cleanup();
+                left = WcfInLine(pc, a); toiletKept = WcfInLine(toilet, a);
+                InteractionInstance next = WcfNew(WcfDef(WcfInner(typeof(Computer), "BrowseWeb")), pc, b);
+                free = !left && pc.PreTransition(next) && pc.Line.FirstSim == b;
+            }
+            finally
+            {
+                active.SetValue(a.InteractionQueue, was);
+                list.Remove(running);
+                pc.Line.RemoveFromQueue(a);
+                pc.Line.RemoveFromQueue(b);
+            }
             WcfTake();
             sWcfVerdict = !left && free && toiletKept && sWcfWould == 0 && sWcfFixed == 0 ? "OK" : "UNEXPECTED";
-            sWcfWhat = "stale place at a computer: left behind " + left + ", the next Sim gets the computer " + free + ", place at the toilet kept " + toiletKept + ", would " + sWcfWould + ", fixed " + sWcfFixed;
+            sWcfWhat = "SIMULATED, stale place at a computer: left behind " + left + ", the next Sim gets the computer " + free + ", place at the toilet kept " + toiletKept + ", would " + sWcfWould + ", fixed " + sWcfFixed;
+        }
+
+        // A computer nobody uses or waits for. Nobody walks to it: any lot, broken or not.
+        static Computer WcfPc()
+        {
+            foreach (Computer c in Sims3.Gameplay.Queries.GetObjects<Computer>()) if (c.InWorld && !c.InUse && !c.Line.HasMembers() && !(c is VideoPokerMachine)) return c;
+            throw new McpException("setup: no free computer in this world");
         }
 
         // ---- sleepkeep ---------------------------------------------------------------------------------------------------
@@ -475,38 +527,36 @@ namespace Ts3Agent
             foreach (string w in WcfKeep("bed", a, WcfOrder(BedSleep.Singleton, bed, a), asleep, a, delegate { return WcfOrder(BedNap.Singleton, bed, a); }, asleep, delegate { return !a.IsSleeping; }, 180f)) yield return w;
         }
 
-        // Guard: a dream picked before the Sim fell asleep ends when the sleep order is cancelled before it began.
+        // Guard, SIMULATED: a dream picked before the Sim fell asleep ends with EA's Cleanup of a sleep order that never began. The Sim is entered in the
+        // pod's part as EA does it when he lies down (SetContainedSim); he does not walk or lie there.
         static IEnumerable<string> WcfDream()
         {
             Sim a = WcfPick();
             BedDreamPod pod = (BedDreamPod)WcfMake("BedDreamPodPoor", 0x98DE71, 0xA0000000, null);
-            WcfStand(a, pod, 5f);
-            Lot at = pod.LotCurrent;
-            if (!at.IsCommunityLot && a.LotHome != at && !a.IsGreetedOnLot(at))
+            yield return "the pod is there";
+            if (a.IsSleeping) throw new McpException("setup: the Sim is asleep already");
+            BedData part = null;
+            foreach (BedData d in pod.PartComp.PartDataList.Values) { part = d; break; }
+            if (part == null) throw new McpException("setup: the pod has no place to lie");
+            part.SetContainedSim(a, pod.PartComponent);
+            try
             {
-                a.GreetSimOnLot(at);  // a stranger may not lie down in a house
-                sWcfBack.Add(delegate { if (!a.HasBeenDestroyed) a.RemoveSimGreetedOnLot(at); });
+                if (pod.GetPartContaining(a) != part) throw new McpException("setup: the pod does not find the Sim");
+                WcfDreamFn begin = (WcfDreamFn)Delegate.CreateDelegate(typeof(WcfDreamFn), pod, typeof(BedDreamPod).GetMethod("BeginDream", kWcfAll));  // bind-ok: EA's concrete method, gooddreamstart (docs/12331) hooks it
+                MethodInfo data = typeof(BedDreamPod).GetMethod("GetDreamData", kWcfAll);
+                IDictionary dreams = (IDictionary)WcfGet(null, typeof(BedDreamPod), "sNonPersistableDreamDataList");
+                object dream = null;
+                foreach (object k in dreams.Keys) { dream = k; break; }
+                if (dream == null || !begin((Sims3.Gameplay.Interfaces.DreamIdentification)dream, a) || data.Invoke(pod, new object[] { a }) == null) throw new McpException("setup: the pod took no dream");
+                InteractionInstance sleep = WcfNew(BedDreamPod.DreamPodSleep.Singleton, pod, a);
+                WcfMark();
+                sleep.Cleanup();
+                bool left = data.Invoke(pod, new object[] { a }) != null;
+                WcfTake();
+                sWcfVerdict = !left && sWcfWould == 0 && sWcfFixed == 0 ? "OK" : "UNEXPECTED";
+                sWcfWhat = "SIMULATED, dream pod, awake, clean-up of a sleep order that never began: dream left behind " + left + ", would " + sWcfWould + ", fixed " + sWcfFixed;
             }
-            a.Motives.SetValue(CommodityKind.Energy, -60f);
-            InteractionInstance rest = WcfOrder(BedRelax.Singleton, pod, a);
-            foreach (string w in WcfUntil("the Sim lies down in the dream pod", 180f, delegate
-            {
-                if (!WcfQueued(a, rest)) throw new McpException("EA's order to relax ended early");
-                return rest.InteractionStartedAt.Ticks != 0 && a.Posture != null && a.Posture.Container == pod && pod.GetPartContaining(a) != null;
-            })) yield return w;
-            if (a.IsSleeping) throw new McpException("the Sim is asleep already");
-            WcfDreamFn begin = (WcfDreamFn)Delegate.CreateDelegate(typeof(WcfDreamFn), pod, typeof(BedDreamPod).GetMethod("BeginDream", kWcfAll));  // bind-ok: EA's concrete method, gooddreamstart (docs/12331) hooks it
-            MethodInfo data = typeof(BedDreamPod).GetMethod("GetDreamData", kWcfAll);
-            IDictionary dreams = (IDictionary)WcfGet(null, typeof(BedDreamPod), "sNonPersistableDreamDataList");
-            object dream = null;
-            foreach (object k in dreams.Keys) { dream = k; break; }
-            if (dream == null || !begin((Sims3.Gameplay.Interfaces.DreamIdentification)dream, a) || data.Invoke(pod, new object[] { a }) == null) throw new McpException("the pod took no dream");
-            WcfMark();
-            WcfAddCancel(a, delegate { return WcfOrder(BedDreamPod.DreamPodSleep.Singleton, pod, a); });
-            bool left = data.Invoke(pod, new object[] { a }) != null;
-            WcfTake();
-            sWcfVerdict = !left && sWcfWould == 0 && sWcfFixed == 0 ? "OK" : "UNEXPECTED";
-            sWcfWhat = "dream pod, awake, first sleep order cancelled: dream left behind " + left + ", would " + sWcfWould + ", fixed " + sWcfFixed;
+            finally { part.SetContainedSim(null, pod.PartComponent); }
         }
 
         // ---- wfhkeep, rockmoodkeep, swingwatchkeep, dollkeep --------------------------------------------------------------------
@@ -517,20 +567,15 @@ namespace Ts3Agent
             for (int i = 0; i < 40 && a == null; i++)
             {
                 Sim s = WcfPick();  // ends with an error when no resident is left
-                if (s.OccupationAsCareer != null && !s.OccupationAsCareer.IsAllowedToWork() && s.OccupationAsCareer.WorkaholicInteractionLocked) a = s;
+                if (s.OccupationAsCareer != null && !s.OccupationAsCareer.WorkingFromHome) a = s;
             }
-            if (a == null) throw new McpException("no resident with a job who is off work now");
-            WcfTrait(a, TraitNames.Workaholic);  // EA lets a workaholic work at home outside his hours in every career
-            Computer pc = null;
-            Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
-            foreach (Computer c in Sims3.Gameplay.Queries.GetObjects<Computer>())
-                if (c.InWorld && !c.InUse && !c.Line.HasMembers() && c.IsComputerUsable(a, true, false, false) && (pc == null || c.LotCurrent == home)) pc = c;
-            if (pc == null) throw new McpException("no free computer in this world");
-            Vector3 p = pc.Position, fwd = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(a, ref p, ref fwd)) throw new McpException("no room near the computer");
-            a.SetPosition(p);
-            WcfCond marked = delegate { return a.OccupationAsCareer.WorkingFromHome; };
-            foreach (string w in WcfKeep("computer", a, WcfOrder(Computer.WorkFromHome.Singleton, pc, a), marked, a, delegate { return WcfOrder(Computer.WorkFromHome.Singleton, pc, a); }, marked, delegate { return !marked(); }, 90f)) yield return w;
+            if (a == null) throw new McpException("setup: no resident with a job");
+            Computer pc = WcfPc();
+            yield return "the Sim and the computer are found";
+            Career job = a.OccupationAsCareer;
+            WcfSet(job, typeof(Occupation), "mIsWorkingFromHome", false);  // undo puts back what was there
+            FieldInfo mark = typeof(Occupation).GetField("mIsWorkingFromHome", kWcfAll);
+            WcfDirect("computer", delegate { return WcfNew(Computer.WorkFromHome.Singleton, pc, a); }, delegate { mark.SetValue(job, true); }, delegate { return job.WorkingFromHome; });
         }
 
         static IEnumerable<string> WcfRock()
@@ -598,12 +643,17 @@ namespace Ts3Agent
         {
             Sim a = WcfPick(), b = WcfPick(), c = WcfPick();
             DollHouse house = (DollHouse)WcfMake("DollHouse", 0x555, 0, null);
+            yield return "the dollhouse is there";
             InteractionDefinition def = WcfDef(WcfInner(typeof(DollHouse), "Play"));
-            foreach (Sim s in new Sim[] { a, b, c }) { WcfTrait(s, TraitNames.Childish); WcfStand(s, house, 5f); }  // EA lets grown-ups play when childish
-            WcfOrder(def, house, a);
-            InteractionInstance second = WcfOrder(def, house, b);
-            WcfCond social = delegate { return house.IsBeingSociallyPlayed; };
-            foreach (string w in WcfKeep("dollhouse", b, second, delegate { return social() && WcfUses(house, a) && WcfUses(house, b); }, c, delegate { return WcfOrder(def, house, c); }, social, delegate { return !social(); }, 60f)) yield return w;
+            house.AddToUseList(a);
+            house.AddToUseList(b);
+            try { WcfDirect("dollhouse", delegate { return WcfNew(def, house, c); }, house.StartSocialPlay, delegate { return house.IsBeingSociallyPlayed; }); }
+            finally
+            {
+                house.StopSocialPlay();
+                house.RemoveFromUseList(a);
+                house.RemoveFromUseList(b);
+            }
         }
 
         // ---- flirtykeep, queuekeep ------------------------------------------------------------------------------

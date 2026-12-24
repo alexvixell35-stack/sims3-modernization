@@ -271414,7 +271414,7 @@
     "bug": "cancelling a second work-from-home order ends the mark of the Sim who works at the computer (docs/12323)",
     "fix": "ts3fixes WaitCancel.cs: wfhkeep (default on, EA bug fix), docs/12323",
     "save": "Baseline-BP-Spring",
-    "note": "Needs a computer in the world and a resident with a job who is off work. The test: a workaholic resident works from home; a second such order is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs a computer in the world and a resident with a job. The test, SIMULATED: the mark of a Sim who works from home is set, then EA's clean-up is called for a second such order that never began. Nobody walks or waits. A control that goes wrong ends the run with an error. Not yet run in game in this form. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116972 up). on: 'verdict: FIXED' (116973 up). errors 116974 = 0.",
     "switches": [
       "wfhkeep"
@@ -271900,7 +271900,7 @@
     "bug": "cancelling a waiting dollhouse order ends the shared play of two others (docs/12323)",
     "fix": "ts3fixes WaitCancel.cs: dollkeep (default on, EA bug fix), docs/12323",
     "save": "Baseline-BP-Spring",
-    "note": "Needs nothing. The test: two Sims play together; the order of a third one is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs nothing. The test, SIMULATED: two Sims are entered as playing together (EA's StartSocialPlay), then EA's clean-up is called for the order of a third one that never began. Nobody walks or waits. A control that goes wrong ends the run with an error. Not yet run in game in this form. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116981 up). on: 'verdict: FIXED' (116982 up). errors 116983 = 0.",
     "switches": [
       "dollkeep"
@@ -272872,7 +272872,7 @@
     "bug": "a place that a computer gave to an order that never began must go back at once while an order for another object runs (docs/12323)",
     "fix": "ts3fixes WaitCancel.cs: linekeep (default on, EA bug fix), docs/12323",
     "save": "Baseline-BP-Spring",
-    "note": "Needs a computer in the world. The test: a place that a computer gave to an order that never began must go back at once while an order for another object runs; the same with the switch off and on. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs a computer in the world. The test, SIMULATED: a toilet order is set as the one at work, a computer gives a place to an order that never began, then EA's clean-up is called for that one; the place must go back at once, with the switch off and on. Nobody walks or waits. A control that goes wrong ends the run with an error. Not yet run in game in this form. Never save afterwards.",
     "expect": "both arms: verdict: OK, would and fixed 0.",
     "switches": [
       "linekeep"
@@ -273075,7 +273075,7 @@
     "bug": "a dream picked in the dream pod must end when the first sleep order is cancelled before it begins (docs/12323)",
     "fix": "ts3fixes WaitCancel.cs: sleepkeep (default on, EA bug fix), docs/12323",
     "save": "Baseline-BP-Spring",
-    "note": "Needs Into the Future. The test: a dream picked in the dream pod must end when the first sleep order is cancelled before it begins; the same with the switch off and on. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs Into the Future. The test, SIMULATED: a Sim is entered in the dream pod and gets a dream, then EA's clean-up is called for a sleep order that never began; the dream must end, with the switch off and on. Nobody walks or waits. A control that goes wrong ends the run with an error. Not yet run in game in this form. Never save afterwards.",
     "expect": "both arms: verdict: OK, would and fixed 0.",
     "switches": [
       "sleepkeep"

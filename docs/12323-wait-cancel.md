@@ -48,6 +48,7 @@ Fix (all seven): when a running order would lose something, only the Cleanup of 
 ## Limits
 - Nothing has run in game. The forced repros below are built from code.
 - What the car pool does with a Sim at the computer was not checked.
+- `wfhkeep`, `dollkeep`, `linekeep-stale` and `sleepkeep-dream` are SIMULATED (since 2026-12-24): the state a running order makes is set, then EA's Cleanup is called for an order that never began, as the queue does it. No Sim walks, works, plays or dreams.
 - `sleepkeep`: no test reads the "woke up" event, only whether the Sim still counts as asleep.
 - `swingwatchkeep` is the least certain test: it takes EA's class from the Store assembly, and no Store swing was found in the packages of the test machine, so the class is put on a rocking chair model. That may fail. The child's posture, the watching mark and the start mark of the running order are set by hand; nobody really watches.
 - `flirtykeep`: EA's test refuses the second order while the booth is flirty. The repro gets it past that test; in play it would have been clicked before.
@@ -60,5 +61,5 @@ Agent commands `<switch>_force` (`ForceWaitCancelHandlers.cs`), repros `<switch>
 - Set by hand, not by play: the Sim at the head of the toilet and shower line; the computer's place in the guard (EA's `PreTransition` called directly); the second order at the kissing booth; the scene at the baby swing (both under Limits). Grown-ups get a hidden trait (Childish, Workaholic) for the dollhouse and the computer.
 - Numbers of our own, in the tests only: energy -60, a place in line held for 100000 Sim minutes, distances of 3 to 15 m, 5 Sim minutes of watching afterwards.
 - No repro for: pet bed, dream pod while asleep, altar, sofa and other nap places, `ReadWhileRocking`, and in `queuekeep` everything except the oil puddle (the lookout tower slot too).
-- Needs: save Baseline-BP-Spring. A rocking chair of an expansion or stuff pack (`rockmoodkeep`), Seasons and a grown-up played Sim (`flirtykeep`), Into the Future (`queuekeep`, `sleepkeep-dream`), a resident with a job who is off work at 20:00 and a free computer (`wfhkeep`), a free computer (`linekeep-stale`).
+- Needs: save Baseline-BP-Spring. A rocking chair of an expansion or stuff pack (`rockmoodkeep`), Seasons and a grown-up played Sim (`flirtykeep`), Into the Future (`queuekeep`, `sleepkeep-dream`), a resident with a job and a free computer (`wfhkeep`), a free computer (`linekeep-stale`).
 - Queues: `force-waitcancel-line-1223`, `force-waitcancel-rest-1223`, then `force-waitcancel-saveload-1223` last and alone.
