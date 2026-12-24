@@ -271489,7 +271489,7 @@
     "fix": "ts3fixes EmptyPickEnd.cs: emptypickend / emptypickendhh (default on), docs/929 §4",
     "save": "Baseline-SV-Spring",
     "note": "Case trace: the method returns 36863 only when mJigs is null; a present but empty mJigs goes straight to RandomUtil.GetRandomObjectFromList on an empty list, which throws; its caller (the hunt's wander, GhostHunter.cs ~1879) has no catch. emptypickend_force builds a bare GhostHunterJob carrying only what the method and the hook read (an empty mJigs, Specification.mOccupation.OwnerDescription = the picked Sim) and runs EA's method through reflection. Arms: NPC owner off (EA throws, would 7621), NPC owner on (36863, fixed 7620 / 7628), household owner with emptypickendhh off (EA throws, left 7621), household owner with it on (36863). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. household with emptypickendhh off: 'verdict: BROKEN'. errors 0. emptypickend_would (7621) >= 2, emptypickend_fixed (7620) >= 2, emptypickend_fixed_ghost (7628) >= 2, emptypickend_errors (7622) 0",
+    "expect": "switch off gives 'verdict: BROKEN'. switch on gives 'verdict: FIXED'. household with emptypickendhh off gives 'verdict: BROKEN'. errors 0. emptypickend_would (7621) >= 2, emptypickend_fixed (7620) >= 2, emptypickend_fixed_ghost (7628) >= 2, emptypickend_errors (7622) 0",
     "switches": [
       "emptypickend",
       "emptypickendhh"
