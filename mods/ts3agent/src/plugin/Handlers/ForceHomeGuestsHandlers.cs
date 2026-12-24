@@ -122,13 +122,15 @@ namespace Ts3Agent
             return sFhguGuest.Autonomy.ComputeCheckScore(iop.Checks, null, iop.Tradeoff, sFhguGuest, iop.Target);
         }
 
+        // The limit comes from EA's relationship table (VisitorPriveleges): 1 for a stranger in the running game, 2 for a friend. Getting in
+        // the pool is worth 1.5 and the treadmill 2, so a stranger with 1 or less is barred from both.
         static void FhguKnown(LongTermRelationshipTypes t, int limit)
         {
             Relationship.Get(sFhguHost, sFhguGuest, true).LTR.ForceChangeState(t);
             FhguField(typeof(VisitSituation), "mMostFriendlyHost").SetValue(sFhguVisit, sFhguHost);
             FhguOwn<FhguVoidFn>("UpdateInappropriatenessLevels")();
             int now = LTRData.Get(Relationship.GetLongTermRelationship(sFhguHost, sFhguGuest)).VisitorPriveleges;
-            if (now != limit) throw new McpException("setup: the guest's limit is " + now + ", the test needs " + limit + "; asked for " + t + ", EA made it " + Relationship.GetLongTermRelationship(sFhguHost, sFhguGuest));
+            if (t == LongTermRelationshipTypes.Friend ? now != limit : now > limit) throw new McpException("setup: the guest's limit is " + now + ", the test needs " + limit + (t == LongTermRelationshipTypes.Friend ? "" : " or less") + "; asked for " + t + ", EA made it " + Relationship.GetLongTermRelationship(sFhguHost, sFhguGuest));
         }
 
         static InteractionInstance FhguHome()
@@ -191,7 +193,7 @@ namespace Ts3Agent
             Pool pool = null;
             foreach (Pool p in sFhguLot.GetObjects<Pool>()) { pool = p; break; }
             if (pool == null) throw new McpException("setup: no pool at the house");
-            FhguKnown(LongTermRelationshipTypes.Stranger, 0);
+            FhguKnown(LongTermRelationshipTypes.Stranger, 1);
             InteractionInstance swim = GetInPool.Singleton.CreateInstance(pool, sFhguGuest, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             float plain = FhguScore(swim.InteractionObjectPair);
             sFhguParty = new PoolParty(sFhguLot, sFhguHost, new List<SimDescription>(), OutfitCategories.Swimwear, SimClock.CurrentTime());
@@ -222,7 +224,7 @@ namespace Ts3Agent
                 o.Destroy();
             }
             if (train == null) throw new McpException("setup: no treadmill order with EA's value 2");
-            FhguKnown(LongTermRelationshipTypes.Stranger, 0);
+            FhguKnown(LongTermRelationshipTypes.Stranger, 1);
             float stranger = FhguScore(train);
             FhguKnown(LongTermRelationshipTypes.Friend, 2);
             float friend = FhguScore(train);
@@ -237,7 +239,7 @@ namespace Ts3Agent
 
         static void FhguLength()
         {
-            FhguKnown(LongTermRelationshipTypes.Stranger, 0);
+            FhguKnown(LongTermRelationshipTypes.Stranger, 1);
             FhguVoidFn ask = FhguOwn<FhguVoidFn>("CheckIfItsTimeToLeave");
             FhguBoolFn young = FhguOwn<FhguBoolFn>("get_HasBeenInsideForLessThanMinVisitingTime");
             float min = (float)FhguField(typeof(VisitSituation), "kMinVisitingTime").GetValue(null);
