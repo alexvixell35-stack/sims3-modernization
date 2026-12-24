@@ -32,14 +32,13 @@ namespace Ts3Agent
     {
         static void RegisterForceCoffeeStand()
         {
-            Dispatcher.Register("baristapays_force", delegate (Args a) { return FcofRun(a, 0); });
-            Dispatcher.Register("standemptytype_force", delegate (Args a) { return FcofRun(a, 1); });
-            Dispatcher.Register("baristacancel_force", delegate (Args a) { return FcofRun(a, 2); });
-            Dispatcher.Register("coffeenorecipe_force", delegate (Args a) { return FcofRun(a, 3); });
+            Dispatcher.Register("standemptytype_force", delegate (Args a) { return FcofRun(a, 0); });
+            Dispatcher.Register("baristacancel_force", delegate (Args a) { return FcofRun(a, 1); });
+            Dispatcher.Register("coffeenorecipe_force", delegate (Args a) { return FcofRun(a, 2); });
         }
 
-        static readonly string[] kFcofSwitch = { "baristapays", "standemptytype", "baristacancel", "coffeenorecipe" };
-        const int kFcofWould = 115643;
+        static readonly string[] kFcofSwitch = { "standemptytype", "baristacancel", "coffeenorecipe" };
+        const int kFcofWould = 115646;
         const BindingFlags kFcofAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate BaseFoodStand.FoodType FcofKind(Sim s);
         static int[] sFcofBase;
@@ -74,7 +73,7 @@ namespace Ts3Agent
             if (op == "trigger") { sFcofBase = (int[])c.Clone(); FcofTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFcofBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (part != 1) FcofRead(part);
+            if (part != 0) FcofRead(part);
             int ws = kFcofWould + 3 * part;
             int would = c[ws] - sFcofBase[ws], fixd = c[ws + 1] - sFcofBase[ws + 1], err = c[ws + 2] - sFcofBase[ws + 2];
             bool? on = ModOn(sw);
@@ -118,8 +117,8 @@ namespace Ts3Agent
         static void FcofSetup(int part)
         {
             if (Sim.ActiveActor == null || Sim.ActiveActor.LotHome == null) throw new McpException("setup: no active Sim with a home");
-            Sim a = part == 3 ? Sim.ActiveActor : FcofGuest();
-            if (part == 1)
+            Sim a = part == 2 ? Sim.ActiveActor : FcofGuest();
+            if (part == 0)
             {
                 sFcofStand = new ConcessionsStand();
                 if (ConcessionsStand.SeasonalFoodData.sSeasonalFoodData.Count == 0) throw new McpException("setup: no food for the stand (Seasons is not installed)");
@@ -134,7 +133,7 @@ namespace Ts3Agent
                 if (a.Motives.GetMotiveValue(CommodityKind.Hunger) < sFcofStand.HungerToDisallowDrinks) throw new McpException("setup: the Sim counts as very hungry, EA gives him food only");
                 return;
             }
-            if (part == 3)
+            if (part == 2)
             {
                 Type make = typeof(HotBeverageMachine).GetNestedType("MakeHotBeverage", kFcofAll);
                 sFcofPlain = make.GetField("NormalSingleton", kFcofAll).GetValue(null);
@@ -158,7 +157,7 @@ namespace Ts3Agent
                 return;
             }
             // simler90's core has its own order: no cancel test behind the payment, the Sim eats on, and baristacancel stands down.
-            if (part == 2 && typeof(BaristaBar.BuyDrinkFromBar).GetMethod("Cleanup", kFcofAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null) != null)
+            if (part == 1 && typeof(BaristaBar.BuyDrinkFromBar).GetMethod("Cleanup", kFcofAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null) != null)
                 throw new McpException("setup: the order at the coffee bar is simler90's, which has no such fault; this test needs a game without his core mod");
             foreach (BaristaBar b in Sims3.Gameplay.Queries.GetObjects<BaristaBar>())
                 if (sFcofBar == null && b.InteractionTestAvailability() && !b.CurrentRole.SimInRole.IsSelectable) sFcofBar = b;
@@ -201,7 +200,7 @@ namespace Ts3Agent
         static void FcofTrigger(int part, Dictionary<string, object> r)
         {
             sFcofServed = false; sFcofStop = false; sFcofPrice = 0; sFcofCup = null;
-            if (part == 1)
+            if (part == 0)
             {
                 // EA's own draw, private, called through a delegate so that the hook in it runs
                 FcofKind draw = (FcofKind)Delegate.CreateDelegate(typeof(FcofKind), sFcofStand, typeof(BaseFoodStand).GetMethod("GetAutonomousFoodType", kFcofAll, null, new Type[] { typeof(Sim) }, null));  // bind-ok
@@ -211,7 +210,7 @@ namespace Ts3Agent
                 sFcofWhat = "100 own choices at a stand without ice cream: " + none + " end with nothing";
                 return;
             }
-            if (part == 3)
+            if (part == 2)
             {
                 Sim n = sFcofMaker.CreatedSim;
                 InteractionInstance make = ((InteractionDefinition)sFcofPlain).CreateInstance(sFcofMachine, n, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -226,51 +225,18 @@ namespace Ts3Agent
                 return;
             }
             Sim a = sFcofSim;
-            InteractionInstance order;
-            if (part == 0)
+            List<Recipe> snacks = sFcofBar.CreateSnackList();
+            if (snacks.Count == 0) throw new McpException("setup: the bar has no snack");
+            sFcofPrice = (int)typeof(BaristaBar).GetField("kCostOfSnack", kFcofAll).GetValue(null);
+            InteractionInstance order = new BaristaBar.BuySnackFromBar.Definition(snacks[0]).CreateInstance(sFcofBar.CurrentRole.SimInRole, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FcofWatch(delegate
             {
-                InteractionDefinition any = (InteractionDefinition)typeof(BaristaBar).GetNestedType("BuyDrink", kFcofAll).GetField("Singleton", kFcofAll).GetValue(null);
-                List<InteractionObjectPair> rows = new List<InteractionObjectPair>();
-                any.AddInteractions(new InteractionObjectPair(any, sFcofBar), a, rows);
-                InteractionDefinition pick = null;
-                int pass = 0;
-                string shown = null;
-                foreach (InteractionObjectPair row in rows)
-                {
-                    InteractionInstanceParameters q = new InteractionInstanceParameters(row, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    GreyedOutTooltipCallback why = null;
-                    if (pick != null || !IUtil.IsPass(row.InteractionDefinition.Test(ref q, ref why))) continue;
-                    pass++;
-                    int cost = ((BaristaBar.DrinkInfo)row.InteractionDefinition.GetType().GetField("mDrink", kFcofAll).GetValue(row.InteractionDefinition)).mDrinkCost;
-                    if (cost <= 0) continue;
-                    pick = row.InteractionDefinition; sFcofPrice = cost; shown = pick.GetInteractionName(ref q);
-                }
-                if (pick == null) throw new McpException("setup: no drink with a price: " + rows.Count + " rows, " + pass + " pass EA's test");
-                r["row"] = shown;
-                if (shown == null || shown.IndexOf(sFcofPrice.ToString()) < 0) throw new McpException("control: the row does not show the price " + sFcofPrice + ": " + shown);
-                order = pick.CreateInstance(sFcofBar, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                FcofWatch(delegate
-                {
-                    if (!(a.GetObjectInRightHand() is BaristaBarGlass)) return false;
-                    sFcofServed = true;
-                    return true;
-                });
-            }
-            else
-            {
-                List<Recipe> snacks = sFcofBar.CreateSnackList();
-                if (snacks.Count == 0) throw new McpException("setup: the bar has no snack");
-                sFcofPrice = (int)typeof(BaristaBar).GetField("kCostOfSnack", kFcofAll).GetValue(null);
-                order = new BaristaBar.BuySnackFromBar.Definition(snacks[0]).CreateInstance(sFcofBar.CurrentRole.SimInRole, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                FcofWatch(delegate
-                {
-                    BaristaBar.BuySnackFromBar s = a.InteractionQueue.RunningInteraction as BaristaBar.BuySnackFromBar;
-                    if (s == null || !s.IsMaster || !s.StandardEntryCalled) return false;
-                    a.AddExitReason(ExitReason.CancelExternal);  // what a click on the queue's picture does
-                    sFcofServed = true;
-                    return true;
-                });
-            }
+                BaristaBar.BuySnackFromBar s = a.InteractionQueue.RunningInteraction as BaristaBar.BuySnackFromBar;
+                if (s == null || !s.IsMaster || !s.StandardEntryCalled) return false;
+                a.AddExitReason(ExitReason.CancelExternal);  // what a click on the queue's picture does
+                sFcofServed = true;
+                return true;
+            });
             FcofLedger(a, sFcofPrice);
             if (!a.InteractionQueue.Add(order)) throw new McpException("setup: the order was not taken");
         }
@@ -306,7 +272,7 @@ namespace Ts3Agent
         static void FcofRead(int part)
         {
             if (!sFcofServed) throw new McpException("setup: the order was not served yet (barista busy, no way to the bar, or too short a wait)");
-            if (part == 3)
+            if (part == 2)
             {
                 sFcofBug = sFcofCup.Contents == null;
                 sFcofWhat = "a townie makes coffee before any row was named: cup without a recipe " + sFcofBug + ", sips left " + sFcofCup.FoodUnits + ", cup gone " + sFcofCup.HasBeenDestroyed;
@@ -315,11 +281,9 @@ namespace Ts3Agent
             sFcofStop = true;
             int gone = sFcofPaid - sFcofBack;  // paid and given back within one tick: neither is seen
             if (gone != 0 && gone != sFcofPrice) throw new McpException("control: price " + sFcofPrice + ", but paid " + sFcofPaid + " and back " + sFcofBack);
-            sFcofBug = part == 0 ? gone == 0 : gone != 0;
+            sFcofBug = gone != 0;
             GameObject held = sFcofSim.GetObjectInRightHand();
-            sFcofWhat = part == 0 ? "a drink shown for " + sFcofPrice + ", ordered at the bar: money gone " + gone
-                : "a snack for " + sFcofPrice + " cancelled while it is served: money gone " + gone + ", still in the hand " + (held is IRemovableFromFridgeAsInitialRecipeStep);
-            sFcofWhat += ", other money meanwhile " + sFcofOther;
+            sFcofWhat = "a snack for " + sFcofPrice + " cancelled while it is served: money gone " + gone + ", still in the hand " + (held is IRemovableFromFridgeAsInitialRecipeStep) + ", other money meanwhile " + sFcofOther;
         }
 
         static void FcofUndo()

@@ -343,7 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-baristapays_force,ForceCoffeeStandHandlers,Live,none: a coffee bar and a test barista may be placed at home and a drink is ordered (docs/12267 repro),stress,,handler,none
 standemptytype_force,ForceCoffeeStandHandlers,Live,none: ice cream is taken off the menu of a festival stand and EA's own choice is called 100 times (docs/12267 repro),stress,,handler,none
 baristacancel_force,ForceCoffeeStandHandlers,Live,none: a coffee bar and a test barista may be placed at home and a snack order is cancelled (docs/12267 repro),stress,,handler,none
 coffeenorecipe_force,ForceCoffeeStandHandlers,Live,none: a test Sim makes coffee after the recipe of EA's order was emptied (docs/12267 repro),stress,,handler,none

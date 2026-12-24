@@ -5,7 +5,6 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
-        public static object BaristapaysCheck(string what) { return CofsCheck("baristapays", what, kCofsPays); }
         public static object StandemptytypeCheck(string what) { return CofsCheck("standemptytype", what, kCofsStand); }
         public static object BaristacancelCheck(string what) { return CofsCheck("baristacancel", what, kCofsCancel); }
         public static object CoffeenorecipeCheck(string what) { return CofsCheck("coffeenorecipe", what, kCofsRecipe); }

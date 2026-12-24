@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -17,22 +16,19 @@ namespace Ts3Fixes
     // Coffee bars, coffee machines and the festival stand (docs/12267). No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
-    //   baristapays     [115643-115645] ON  a drink ordered by a click on the bar costs the price its menu row shows
     //   standemptytype  [115646-115648] ON  the own choice at a food stand draws only kinds of food that are on the menu now
     //   baristacancel   [115649-115651] ON  an order at the coffee bar cancelled while it is served is not paid
     //   coffeenorecipe  [115652-115654] ON  coffee from the machine always has a recipe, so the cup can get empty
     public static partial class Fixes
     {
-        const int kCofsPays = 115643, kCofsStand = 115646, kCofsCancel = 115649, kCofsRecipe = 115652;
+        const int kCofsStand = 115646, kCofsCancel = 115649, kCofsRecipe = 115652;
         const BindingFlags kCofsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static FieldInfo sCofsRowDrink;     // BuyDrink.Definition.mDrink: the clicked row, with the price it showed
         static FieldInfo sCofsMachineDrink; // MakeHotBeverage.Definition.Drink
         static readonly FieldInfo sCofsCost = typeof(BaristaBar).GetField("kCostOfSnack", kCofsAll);
         static readonly FieldInfo sCofsDevLess = typeof(BaristaBar).GetField("kGameDevDiscount", kCofsAll);
         static readonly FieldInfo sCofsDevLevel = typeof(BaristaBar).GetField("kGameDevCareerLevelForDiscount", kCofsAll);
         static Type sCofsPlain;             // MakeHotBeverage.Definition itself, not the "try something else" rows built on it
-        static readonly Dictionary<Sim, int> sCofsPrice = new Dictionary<Sim, int>();  // customer -> shown price, from the click on the bar until the order starts
 
         // Counts only "would" while the switch is off.
         static bool CofsTry(string sw, int would)
@@ -53,7 +49,6 @@ namespace Ts3Fixes
 
         // simler90's core has its own two order methods: no cancel test behind the payment, so nothing is lost there and nothing may be
         // paid back. He also gives BuyDrinkFromBar a Cleanup of its own, which EA's class does not have: that tells the two apart.
-        // His order charges the price in the definition as EA's does, so baristapays works on both.
         static bool sCofsEaOrder;
         static bool CofsEaOrder()
         {
@@ -62,19 +57,10 @@ namespace Ts3Fixes
 
         static void ApplyCoffeeStand()
         {
-            bool pays = ShortcutOn("baristapays");
-            if (pays)
-            {
-                Type buy = typeof(BaristaBar).GetNestedType("BuyDrink", kCofsAll);
-                Type row = buy == null ? null : buy.GetNestedType("Definition", kCofsAll);
-                sCofsRowDrink = row == null ? null : row.GetField("mDrink", kCofsAll);
-                pays = CofsHave("baristapays", sCofsRowDrink, "BaristaBar.BuyDrink.Definition.mDrink");
-                if (pays) Patch(buy, "Run", Type.EmptyTypes, typeof(CofsClickHook), "ClickHook", "ClickOrig");
-            }
             sCofsEaOrder = CofsEaOrder();
             if (!sCofsEaOrder && ShortcutOn("baristacancel"))
                 AppliedLog().Add("baristacancel: BaristaBar.BuyDrinkFromBar is not EA's (simler90's core drinks and eats on after a cancel): stands down");
-            if (pays || (sCofsEaOrder && ShortcutOn("baristacancel")))
+            if (sCofsEaOrder && ShortcutOn("baristacancel"))
                 Patch(typeof(BaristaBar.BuyDrinkFromBar), "Run", Type.EmptyTypes, typeof(CofsDrinkHook), "DrinkHook", "DrinkOrig");
             if (sCofsEaOrder && ShortcutOn("baristacancel") && CofsHave("baristacancel", sCofsCost, "BaristaBar.kCostOfSnack") && CofsHave("baristacancel", sCofsDevLess, "kGameDevDiscount") && CofsHave("baristacancel", sCofsDevLevel, "kGameDevCareerLevelForDiscount"))
                 Patch(typeof(BaristaBar.BuySnackFromBar), "Run", Type.EmptyTypes, typeof(CofsSnackHook), "SnackHook", "SnackOrig");
@@ -105,44 +91,6 @@ namespace Ts3Fixes
         // Paid and broken off: the only way EA's order ends with "no" after it was served is its cancel test behind the payment.
         internal static bool CofsPaidForNothing(bool done, bool customer, bool served, bool cancelled) { return !done && customer && served && cancelled; }
 
-        // ---- baristapays -------------------------------------------------------------------------------------------------
-
-        public class CofsClickHook
-        {
-            public bool ClickHook()
-            {
-                Sim a = null;
-                try
-                {
-                    InteractionInstance it = (InteractionInstance)(object)this;
-                    // Only what the player ordered: an own choice is drawn after the price was worked out, nobody saw a price for it.
-                    if (!it.Autonomous && !it.AutoSolve && it.InstanceActor != null && it.InstanceActor.IsSelectable)
-                    {
-                        int price = ((BaristaBar.DrinkInfo)sCofsRowDrink.GetValue(it.InteractionDefinition)).mDrinkCost;
-                        if (price > 0 && CofsTry("baristapays", kCofsPays)) { a = it.InstanceActor; sCofsPrice[a] = price; }
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kCofsPays + 2]++; }
-                if (a == null) return ClickOrig();
-                try { return ClickOrig(); }
-                finally { sCofsPrice.Remove(a); }
-            }
-            public bool ClickOrig() { return false; }
-        }
-
-        // The definition was made for this one order, so the price can be written into it.
-        static void CofsSetPrice(BaristaBar.BuyDrinkFromBar it)
-        {
-            int price;
-            if (!it.IsMaster || sCofsPrice.Count == 0 || it.Actor == null || !sCofsPrice.TryGetValue(it.Actor, out price)) return;
-            sCofsPrice.Remove(it.Actor);
-            BaristaBar.BuyDrinkFromBar.Definition d = it.InteractionDefinition as BaristaBar.BuyDrinkFromBar.Definition;
-            if (d == null || d.mDrink.mDrinkCost != 0) return;
-            d.mDrink.mDrinkCost = price;
-            CofsDone(d.DrinkChosen.mDrinkCost == price, kCofsPays);
-        }
-
         // ---- baristacancel -----------------------------------------------------------------------------------------------
 
         static bool CofsCancelled(InteractionInstance it, bool master, bool done)
@@ -164,9 +112,6 @@ namespace Ts3Fixes
             public bool DrinkHook()
             {
                 BaristaBar.BuyDrinkFromBar it = (BaristaBar.BuyDrinkFromBar)(object)this;
-                try { CofsSetPrice(it); }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kCofsPays + 2]++; }
                 bool done = DrinkOrig();
                 try
                 {

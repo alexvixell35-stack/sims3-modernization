@@ -7,21 +7,11 @@ original stub, only when its switch is on at load. No tuning value changes. All 
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
-| `baristapays` | on | 115643 / 115644 / 115645 | a drink ordered by a click on the coffee bar costs the price its menu row shows |
 | `standemptytype` | on | 115646 / 115647 / 115648 | a Sim's own choice at a food stand draws only kinds of food that are on the menu now |
 | `baristacancel` | on | 115649 / 115650 / 115651 | an order at the coffee bar cancelled while it is served is not paid |
 | `coffeenorecipe` | on | 115652 / 115653 / 115654 | coffee from the machine always has a recipe, so the cup can get empty |
 
-115655-115672 are spare.
-
-## baristapays
-
-- Cause: the row on the bar shows a price (`DrinkWithCost`, the same text as at the barista). `BuyDrink.Run` then makes a new order definition, whose constructor sets the cost to 0. The order is run directly, without the test that would work the price out again. A click on the barista takes the money, a click on the bar does not.
-- Case trace: a player clicks the bar, orders tea with a price, and the money stays the same.
-- Fix: the price of the clicked row is written into the new definition, and EA's own code takes the money. The event for game developers goes out as at the barista. With too little money EA greys the row; that test is in place already.
-- Limit: only orders of the player. A Sim's own choice is drawn after the price was worked out, so there nobody saw one; own choices and townspeople stay as EA has them. Plain coffee has no price either way.
-- The player notices it: these drinks were free until now.
-- EA allows the order on community lots only, and not to robots. The repro puts its own coffee bar on an empty community lot.
+115643-115645 and 115655-115672 are spare.
 
 ## standemptytype
 
@@ -50,7 +40,6 @@ original stub, only when its switch is on at load. No tuning value changes. All 
 | Switch | Works? |
 |---|---|
 | `baristacancel` | Stands down. His `BuyDrinkFromBar.Run` and `BuySnackFromBar.Run` have no cancel test after the payment, so the Sim drinks or eats on and nothing is lost. His class is told by the `Cleanup` he adds to `BuyDrinkFromBar`; the hooks for the cancel are then not installed and a line is written to the log. |
-| `baristapays` | Works. He leaves `BuyDrink.Run` as it is, so the fault is there too, and his order takes the price from the same field. |
 | `standemptytype`, `coffeenorecipe` | Work. He changes none of these methods. |
 
 tiny-ui-fix changes `BaseFoodStand.ShowBuyFoodDialog`, which is not hooked.
@@ -62,16 +51,16 @@ tiny-ui-fix changes `BaseFoodStand.ShowBuyFoodDialog`, which is not hooked.
 
 ## Looked at and left out
 
+- A drink ordered by a click on the coffee bar is paid. `BuyDrink.Run` makes an order definition with cost 0, but `BuyDrinkFromBar.Run` gives the barista the linked order with the same definition; `InsertInteraction` tests it, `Definition.Test` writes the price into it, and the customer pays that. In a game run a drink shown for 9 took 9. The switch `baristapays` of this branch was taken out again.
 - A tray of coffee is never cleared by anybody unasked: EA's tuning of that order has `DisallowAutonomous="True"`, so it is EA's choice.
 
 ## Repros
 
 | Repro | What it does |
 |---|---|
-| `baristapays-force` | The active Sim orders a drink with a price at the bar. Money before and after. |
 | `standemptytype-force` | Ice cream is taken off the menu, as in winter, and EA's draw is called 100 times. |
 | `baristacancel-force` | The active Sim orders a snack; the cancel is set as soon as he is served. Needs a game without simler90's core mod: with it the setup stops, because his order has no such fault. The test notes each change of the family's funds by itself, so bills or wages in the same minutes do not count. |
 | `coffeenorecipe-force` | EA's field is emptied as after the start of the game, and a test Sim makes coffee. |
 
-The two bar repros use a staffed coffee bar of the town. Where there is none, one is placed at home and a test Sim gets the role without its working hours; that is a test set-up, not play. The waits of 90 and 150 s are estimates.
+The bar repro uses a staffed coffee bar of the town. Where there is none, one is placed at home and a test Sim gets the role without its working hours; that is a test set-up, not play. The waits of 90 and 150 s are estimates.
 Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line that starts with `setup:` is no verdict. Money, menu and recipe are put back.
