@@ -33,7 +33,9 @@ namespace Ts3Agent
         const BindingFlags kMvjfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const long kMvjfDay = 54000L;
         static readonly List<Household> sMvjfMade = new List<Household>();
-        static readonly Dictionary<string, ulong> sMvjfKept = new Dictionary<string, ulong>();  // the export of the other arm, by switch and arm
+        // The export of the other arm, by switch and arm. Kept here: EA's own store of exports hands each one out once (every reader in EA's code takes it once).
+        class MvjfFile { public byte[] Bytes; public ResKeyTable Keys; public ObjectIdTable Ids; }
+        static readonly Dictionary<string, MvjfFile> sMvjfKept = new Dictionary<string, MvjfFile>();
         static Sim sMvjfPupil; static float sMvjfGrade; static List<AfterschoolActivity> sMvjfClasses;
 
         static FieldInfo MvjfField(Type t, string name)
@@ -155,6 +157,30 @@ namespace Ts3Agent
             return c.Household;
         }
 
+        // The same export and import without EA's store in between.
+        static MvjfFile MvjfKeep(Household h)
+        {
+            MvjfFile f = new MvjfFile(); f.Keys = new ResKeyTable(); f.Ids = new ObjectIdTable();
+            MemoryStream m = new MemoryStream(); PropertyStreamWriter w = new PropertyStreamWriter();
+            w.Open(new BinaryWriter(m));
+            bool ok = new HouseholdContents(h).ExportContent(f.Keys, f.Ids, w);
+            w.Close();
+            if (!ok) throw new McpException("setup: EA's export for the other arm failed");
+            f.Bytes = m.ToArray();
+            return f;
+        }
+
+        static Household MvjfRead(MvjfFile f)
+        {
+            HouseholdContents c = new HouseholdContents();
+            PropertyStreamReader r = new PropertyStreamReader();
+            r.Open(new BinaryReader(new MemoryStream(f.Bytes)));
+            try { if (!c.ImportContent(f.Keys, f.Ids, r) || c.Household == null) throw new McpException("setup: EA's import of the other arm's export failed"); }
+            finally { r.Close(); }
+            sMvjfMade.Add(c.Household);
+            return c.Household;
+        }
+
         static SimDescription MvjfSim(Household h, int i)
         {
             foreach (SimDescription d in h.AllSimDescriptions) if (d.FirstName == "Test" + i) return d;
@@ -235,26 +261,26 @@ namespace Ts3Agent
             if (a.Str("op", "run") == "undo") return undone;
             bool on = ModOn(sw) == true;
             int w = MvjfCount(slot), f = MvjfCount(slot + 1), e = MvjfCount(slot + 2), kept = 0, lost = 0;
-            string got = "", control = "";
+            string got = "", control = ""; MvjfFile mine = null;
             foreach (long ahead in aheads)
             {
                 Household h = MvjfFamily(SimClock.CurrentTicks + ahead);
                 string want = MvjfState(sw, h, ahead);
                 MvjfAhead(ahead);
                 ulong id;
-                try { id = MvjfStore(h); } finally { MvjfAhead(0L); }
+                try { id = MvjfStore(h); if (ahead == aheads[0]) mine = MvjfKeep(h); } finally { MvjfAhead(0L); }
                 Household n = MvjfRead(id);
                 control = MvjfControl(n);
                 string is_ = MvjfState(sw, n, 0L);
                 got += (got == "" ? "" : "; ") + "old clock " + (SimClock.CurrentTicks + ahead) / kMvjfDay + ", new clock " + SimClock.CurrentTicks / kMvjfDay + ": was " + want + ", is " + is_;
                 if (is_ == want) kept++; else if (is_.IndexOf("none") < 0) lost++;  // a job EA dropped is not our case: neither
-                if (ahead == aheads[0]) sMvjfKept[sw + on] = id;
             }
+            sMvjfKept[sw + on] = mine;
             w = MvjfCount(slot) - w; f = MvjfCount(slot + 1) - f; e = MvjfCount(slot + 2) - e;
             // The export of the other arm. Made without our keys, the switch on: EA's values, except a date in the future (movehiredate). Made with our keys,
             // the switch off: as if they were not there.
             string cross = "no export of the other arm yet";
-            ulong other;
+            MvjfFile other;
             if (sMvjfKept.TryGetValue(sw + !on, out other))
             {
                 Household n = MvjfRead(other);
