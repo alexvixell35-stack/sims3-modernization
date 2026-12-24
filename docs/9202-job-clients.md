@@ -41,6 +41,7 @@ otherwise.
 - Cause: the client is called to the place once, when the job is set up; after the end of the shift the client goes home, and a job that is set up is never set up again.
 - When: The makeover was not finished before 18:00. The next day the stylist waits at the salon for a client who never comes, and the job does not run out as long as the stylist waits.
 - Fix: on the way to a makeover that is set up, but whose meeting is over, the client is called again with EA's own code, if she is still a valid client.
+- Test: in `makeoveragain-force` the stylist counts as being on the client's lot already; EA's code for the trip runs, the trip itself does not. The first version (2026-12-24, "EA's trip to the job was refused") made the job without its kind of destination, so EA's code found no place to go to: a fault of the test, not of the fix.
 
 ## clienthold
 
