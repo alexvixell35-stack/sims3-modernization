@@ -24,9 +24,9 @@ namespace Ts3Agent
     // Shared by the three: test Sims made for the run (they join families nobody plays, free will off) on a lot where nobody lives.
     // proclaimaway_force, case = away (one suitable Sim here, one elsewhere) | nobody (only the one elsewhere) | here (both on
     // the lot, one of them inside the house). trigger asks EA's own menu test and lets EA fill its own list; nothing is clicked.
-    // lecturelisten_force, case = left (one of two watchers is reset and walks away) | stay (both keep watching): EA's lecture at a podium, the
+    // lecturelisten_force, case = left (one of two watchers is reset and gets another order, SIMULATED by FplvHold) | stay (both keep watching): EA's lecture at a podium, the
     // chances of the microphone's feedback are 0 until the measured moment and then 1. setup needs time: wait until read says ready.
-    // proclaimwait_force, case = late (the other Sim stands far away) | near | cancel (far away; the player clicks the order away in the wait):
+    // proclaimwait_force, case = late (the other Sim's own order is slow to end, SIMULATED by FplvHold) | near | cancel (as late; the player clicks the order away in the wait):
     // EA's order from the inventory to its end. For late and cancel EA's proclaiming time is shortened for the run (undo restores it).
     // read prints "<switch> force <case> (switch off|on): ...; verdict: BROKEN|FIXED|CONTROL|NOBUG".
     public static partial class Handlers
@@ -152,6 +152,44 @@ namespace Ts3Agent
             }));
         }
 
+        // The order a test Sim is busy with. Deaf: goes on until the watching task lets it go, as an order that is slow to end (out of bed, out
+        // of the shower). Else it lasts Minutes and ends early for the same exit reasons as EA's own loops.
+        sealed class FplvHold : Interaction<Sim, Sim>
+        {
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, FplvHold>
+            {
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "busy"; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            public bool Deaf, Runs, Over, Cut;
+            public float Minutes;
+            protected override bool Run()
+            {
+                int round = sFplvRound;
+                DateAndTime from = SimClock.CurrentTime();
+                Runs = true;
+                while (round == sFplvRound && (Deaf ? !sFplvLet : FplvMinutes(from) < Minutes))
+                {
+                    if (!Deaf && Actor.HasExitReason(ExitReason.Default)) { Cut = FplvCancelled(Actor); return false; }
+                    Simulator.Sleep(0u);
+                }
+                Over = true;
+                return true;
+            }
+        }
+
+        static bool sFplvLet;  // the deaf order may end
+
+        static FplvHold FplvKeepBusy(Sim s, bool deaf, float minutes)
+        {
+            FplvHold h = (FplvHold)FplvHold.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            h.Deaf = deaf; h.Minutes = minutes;
+            if (!s.InteractionQueue.Add(h)) throw new McpException("setup: the test Sim does not take the order that keeps them busy");
+            return h;
+        }
+
         static string FplvYes(bool b) { return b ? "yes" : "no"; }
 
         static void FplvLike(Sim a, Sim b, float liking) { Relationship.Get(a, b, true).LTR.SetLiking(liking); }
@@ -187,10 +225,11 @@ namespace Ts3Agent
             foreach (GameObject g in sFplvObjects) if (!g.HasBeenDestroyed) g.Destroy();
             sFplvObjects.Clear();
             if (any && Household.ActiveHousehold != null && Household.ActiveHousehold.LotHome != null) Camera.FocusOnLot(Household.ActiveHousehold.LotHome.LotId, 0f);
+            sFplvLet = false; sFplvBusy = null;
             sFplvOwner = sFplvCase = sFplvError = null; sFplvBase = null; sFplvDone = false;
             sFplvLot = null; sFplvActor = sFplvOther = sFplvFar = null; sFplvHorn = null;
             sFplvOffered = false; sFplvListed = null;
-            sFplvPodium = null; sFplvLectureOrder = null; sFplvReady = sFplvCutA = sFplvCutB = sFplvArrived = sFplvOnList = false; sFplvWalk = 0f;
+            sFplvPodium = null; sFplvLectureOrder = null; sFplvReady = sFplvCutA = sFplvCutB = sFplvKept = sFplvOnList = false; sFplvWalk = 0f;
             sFplvOrder = sFplvListen = null; sFplvAnswer = -1; sFplvAnswerAt = sFplvClickAt = sFplvEndAt = -1f; sFplvClickTook = sFplvRomantic = sFplvHornBack = sFplvFree = false;
         }
 
@@ -290,8 +329,7 @@ namespace Ts3Agent
         static InteractionInstance sFplvLectureOrder;
         static bool sFplvReady;                      // the lecture runs and both are on EA's watcher list
         static bool sFplvCutA, sFplvCutB;            // EA's feedback gave this watcher a cancel reason
-        static bool sFplvArrived, sFplvOnList;       // the one who left: reached his goal; still on the watcher list at the end
-        static float sFplvWalk;                      // metres to his goal
+        static bool sFplvKept, sFplvOnList;          // the one who left: the new order lasted its whole time; still on the watcher list at the end
         static float[] sFplvMicWas;                  // EA's two chances as shipped, null = not changed
         static float sFplvFailWas;
 
@@ -355,10 +393,10 @@ namespace Ts3Agent
             int would = FplvDiff(116762), fixd = FplvDiff(116763), err = FplvDiff(116764);
             string verdict = err > 0 || !sFplvDone || sFplvError != null || !sFplvCutB ? "NOBUG"
                 : !left ? (sFplvCutA && would == 0 && fixd == 0 ? "CONTROL" : "NOBUG")
-                : !on && would > 0 && fixd == 0 && sFplvCutA && !sFplvArrived ? "BROKEN"
-                : on && would == 0 && fixd > 0 && !sFplvCutA && sFplvArrived && !sFplvOnList ? "FIXED" : "NOBUG";
+                : !on && would > 0 && fixd == 0 && sFplvCutA && !sFplvKept ? "BROKEN"
+                : on && would == 0 && fixd > 0 && !sFplvCutA && sFplvKept && !sFplvOnList ? "FIXED" : "NOBUG";
             r["line"] = "lecturelisten force " + sFplvCase + " (switch " + (on ? "on" : "off") + "): " + (left
-                    ? "watcher who left: new order cancelled by the lecture " + FplvYes(sFplvCutA) + ", reached his goal " + FplvYes(sFplvArrived) + " (" + Math.Round(sFplvWalk) + " m), still on the watcher list " + FplvYes(sFplvOnList)
+                    ? "watcher who left: new order cancelled by the lecture " + FplvYes(sFplvCutA) + ", new order (SIMULATED) lasted its whole time " + FplvYes(sFplvKept) + ", still on the watcher list " + FplvYes(sFplvOnList)
                     : "first watcher cancelled by the lecture " + FplvYes(sFplvCutA))
                 + "; watcher who stayed cancelled by the lecture " + FplvYes(sFplvCutB) + "; error " + (sFplvError ?? "none") + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             return r;
@@ -423,45 +461,36 @@ namespace Ts3Agent
 
         static void FplvLectureWatch(int round)
         {
-            InteractionInstance walk = null;
-            Vector3 goal = Vector3.Zero;
+            FplvHold next = null;
             DateAndTime from = SimClock.CurrentTime();
             if (sFplvCase == "left")
             {
-                goal = FplvPickAt(FplvPoints(sFplvOther, 60), sFplvOther.Position, 30f);  // our number: long enough that the feedback comes on the way
                 sFplvOther.SetObjectToReset();
                 while (FplvWatchOrder(sFplvOther) != null || sFplvOther.InteractionQueue.Count > 0) { if (!FplvTick(round)) return; if (FplvMinutes(from) > 20f) throw new McpException("the reset watcher keeps an order"); }
                 for (int i = 0; i < 5; i++) if (!FplvTick(round)) return;
-                Vector3 start = sFplvOther.Position;
-                sFplvWalk = (goal - start).Length();
-                walk = Terrain.GoHere.GetSingleton(sFplvOther, goal).CreateInstance(Terrain.Singleton, sFplvOther, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                Terrain.GoHere go = walk as Terrain.GoHere;
-                if (go != null) go.SetDestination(goal, false);
-                SetClickHit(walk, goal);
-                if (!sFplvOther.InteractionQueue.Add(walk)) throw new McpException("the walk was not accepted");
-                while ((sFplvOther.Position - start).Length() < 1f) { if (!FplvTick(round)) return; if (FplvMinutes(from) > 30f) throw new McpException("the watcher who left does not walk"); }
-                if (FplvCancelled(sFplvOther)) throw new McpException("the walk had a cancel reason before the feedback");
+                next = FplvKeepBusy(sFplvOther, false, 45f);  // our number: longer than the 30 sim-minutes the feedback gets
+                while (!next.Runs) { if (!FplvTick(round)) return; if (FplvMinutes(from) > 30f) throw new McpException("the new order does not begin"); }
+                if (FplvCancelled(sFplvOther)) throw new McpException("the new order had a cancel reason before the feedback");
             }
             if (!FplvLectures()) throw new McpException("the lecture ended before the feedback");
             FplvChances(1f);
             from = SimClock.CurrentTime();
             // the one who stayed shows that the feedback came: his cancel is EA's normal effect
-            while (!sFplvCutB || (walk == null && !sFplvCutA))
+            while (!sFplvCutB || (next == null && !sFplvCutA))
             {
                 if (!FplvTick(round)) return;
                 if (FplvCancelled(sFplvFar)) sFplvCutB = true;
-                if (FplvCancelled(sFplvOther)) sFplvCutA = true;
+                if (next != null ? next.Cut : FplvCancelled(sFplvOther)) sFplvCutA = true;
                 if (!FplvLectures() || FplvMinutes(from) > 30f) throw new McpException("no feedback reached the watchers");
             }
             FplvChances(0f);
-            while (walk != null && sFplvOther.InteractionQueue.HasInteraction(walk))
+            while (next != null && sFplvOther.InteractionQueue.HasInteraction(next))
             {
                 if (!FplvTick(round)) return;
-                if (FplvCancelled(sFplvOther)) sFplvCutA = true;
-                if (FplvMinutes(from) > 120f) throw new McpException("the walk does not end");
+                if (FplvMinutes(from) > 120f) throw new McpException("the new order does not end");
             }
+            if (next != null) { sFplvCutA = next.Cut; sFplvKept = next.Over; }
             sFplvOnList = sFplvPodium.mWatchers.Contains(sFplvOther);
-            sFplvArrived = walk != null && (sFplvOther.Position - goal).Length() < 2f;
             FplvChancesBack();
             sFplvDone = true;
         }
@@ -469,10 +498,14 @@ namespace Ts3Agent
         // ---- proclaimwait ------------------------------------------------------------------------------------------------
         // sFplvActor = the proclaimer, sFplvOther = the Sim he picked. Times are sim-minutes since the proclaimer took the megaphone; -1 = never
 
-        const float kFplvSlack = 10f;                // our number: cancel clicks this long after EA's proclaiming time, so that the megaphone animation and EA's own loop are over
+        // Our numbers, sim-minutes since the proclaimer took the megaphone. In the first run EA read the answer after minute 14 and the order was over at 24,
+        // with the proclaiming time cut to 2: by minute 25 EA's own code is past the reading, and the other Sim is free only after that.
+        const float kFplvClick = 25f, kFplvFree = 30f;
+        static FplvHold sFplvBusy;                   // cases late and cancel: what the other Sim is busy with
         static InteractionInstance sFplvOrder, sFplvListen;
         static int sFplvAnswer = -1;                 // EA's ProclaimationResponse, 0 and 1 = refused; -1 = the listener got no order
         static float sFplvAnswerAt = -1f, sFplvClickAt = -1f, sFplvEndAt = -1f;
+        static float sFplvWalk;                      // metres between the two
         static bool sFplvClickTook, sFplvRomantic, sFplvHornBack, sFplvFree;
         static float sFplvLoopWas = -1f;             // EA's kLoopTime as shipped, below 0 = not changed
 
@@ -513,6 +546,7 @@ namespace Ts3Agent
                 FplvNeed("proclaimwait_force", false);
                 if (sFplvActor.LotCurrent != sFplvLot || sFplvOther.LotCurrent != sFplvLot) throw new McpException("setup: a test Sim is not on the lot");
                 if (Relationship.Get(sFplvActor, sFplvOther, true).AreRomantic()) throw new McpException("setup: the two are romantic already");
+                if (sFplvBusy != null && !sFplvBusy.Runs) throw new McpException("setup: the other Sim is not busy yet");
                 InteractionInstance order = FplvSingleton(typeof(Megaphone), "ProclaimLove").CreateInstance(sFplvHorn, sFplvActor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 order.SelectedObjects = new List<object> { sFplvOther };  // what the menu's list hands over
                 int[] was = (int[])FplvCounters().Clone();
@@ -530,11 +564,11 @@ namespace Ts3Agent
             bool clean = err == 0 && sFplvDone && sFplvError == null && sFplvFree && sFplvHornBack;
             string verdict = !clean ? "NOBUG"
                 : sFplvCase == "near" ? (yes && sFplvRomantic && would + fixd + none == 0 ? "CONTROL" : "NOBUG")
-                : sFplvCase == "cancel" ? (on && sFplvClickTook && sFplvEndAt - sFplvClickAt < 10f && !sFplvRomantic && would == 0 && fixd == 0 && none == 1 ? "CANCELLED" : "NOBUG")
+                : sFplvCase == "cancel" ? (on && sFplvClickTook && sFplvEndAt - sFplvClickAt < 15f && !sFplvRomantic && would == 0 && fixd == 0 && none == 1 ? "CANCELLED" : "NOBUG")
                 : !on && yes && !sFplvRomantic && would == 1 && fixd + none == 0 ? "BROKEN"
                 : on && yes && sFplvRomantic && fixd == 1 && would + none == 0 ? "FIXED" : "NOBUG";
             r["done"] = sFplvDone; r["error"] = sFplvError ?? "none";
-            r["line"] = "proclaimwait force " + sFplvCase + " (switch " + (on ? "on" : "off") + "): " + Math.Round(sFplvWalk) + " m apart, proclaiming time " + Math.Round((float)FplvLoopTime().GetValue(null), 1)
+            r["line"] = "proclaimwait force " + sFplvCase + " (switch " + (on ? "on" : "off") + "): " + Math.Round(sFplvWalk) + " m apart" + (sFplvCase == "near" ? "" : ", the other Sim busy until minute " + kFplvFree + " (SIMULATED)") + ", proclaiming time " + Math.Round((float)FplvLoopTime().GetValue(null), 1)
                 + "; answer " + (sFplvAnswer < 0 ? "none" : yes ? "yes" : "no") + " at " + Math.Round(sFplvAnswerAt, 1) + ", cancel click at " + Math.Round(sFplvClickAt, 1) + ", order over at " + Math.Round(sFplvEndAt, 1)
                 + "; romantic " + FplvYes(sFplvRomantic) + ", megaphone back " + FplvYes(sFplvHornBack) + ", listener free " + FplvYes(sFplvFree) + "; error " + (sFplvError ?? "none")
                 + "; would " + would + ", fixed " + fixd + ", errors " + err + ", no answer " + none + "; verdict: " + verdict;
@@ -549,17 +583,16 @@ namespace Ts3Agent
             sFplvHorn = FplvGiveHorn(sFplvActor);
             FplvLike(sFplvActor, sFplvOther, 90f);  // above EA's threshold for a yes (75)
             List<Vector3> free = FplvPoints(sFplvActor, 150);
-            // Our numbers: far enough that the walk outlasts the shortened proclaiming time, near enough that it ends within the wait
-            float want = sFplvCase == "near" ? 4f : 38f;
-            Vector3 at = FplvPick(free, sFplvLot.GetCenterPosition(), sFplvCase != "near"), other = FplvPickAt(free, at, want);
+            Vector3 at = FplvPick(free, sFplvLot.GetCenterPosition(), false), other = FplvPickAt(free, at, 4f);
             sFplvWalk = (other - at).Length();
-            if (sFplvCase == "near" ? sFplvWalk > 10f || sFplvWalk < 1f : sFplvWalk < 30f || sFplvWalk > 46f) throw new McpException("setup: no two fitting points on the lot, best " + Math.Round(sFplvWalk) + " m apart");
+            if (sFplvWalk > 10f || sFplvWalk < 1f) throw new McpException("setup: no two fitting points on the lot, best " + Math.Round(sFplvWalk) + " m apart");
             sFplvActor.SetPosition(at); sFplvOther.SetPosition(other);
             Camera.FocusOnLot(sFplvLot.LotId, 0f);
             if (sFplvCase == "near") return;  // EA's own time
             FieldInfo loop = FplvLoopTime();
             sFplvLoopWas = (float)loop.GetValue(null);
             loop.SetValue(null, 2f);
+            sFplvBusy = FplvKeepBusy(sFplvOther, true, 0f);
         }
 
         // The click on the order in the queue on screen. EA's code works on the Sim the player has selected, so the test Sim is that one for this call.
@@ -584,7 +617,6 @@ namespace Ts3Agent
                 if (!sFplvActor.InteractionQueue.HasInteraction(sFplvOrder) || FplvMinutes(from) > 60f) throw new McpException("the proclaimer did not begin");
             }
             from = SimClock.CurrentTime();
-            float clickAt = (float)FplvLoopTime().GetValue(null) + kFplvSlack;
             Type listening = typeof(Megaphone).GetNestedType("ListenToLoveProclaimation", kFplvAll);
             if (listening != null) answer = listening.GetField("mAcceptedProclaimation", kFplvAll);
             if (answer == null) throw new McpException("EA's listening order not found");
@@ -595,7 +627,8 @@ namespace Ts3Agent
                 float now = FplvMinutes(from);
                 bool runs = sFplvActor.InteractionQueue.HasInteraction(sFplvOrder), listens = sFplvListen != null && sFplvOther.InteractionQueue.HasInteraction(sFplvListen);
                 if (sFplvAnswerAt < 0f && listens && sFplvOther.SynchronizationTarget == sFplvActor && sFplvOther.SynchronizationRole == Sim.SyncRole.Receiver && sFplvOther.SynchronizationLevel >= Sim.SyncLevel.Routed) sFplvAnswerAt = now;
-                if (sFplvCase == "cancel" && runs && sFplvClickAt < 0f && sFplvAnswerAt < 0f && now >= clickAt) { sFplvClickAt = now; sFplvClickTook = FplvClickAway(); }
+                if (sFplvCase == "cancel" && runs && sFplvClickAt < 0f && sFplvAnswerAt < 0f && now >= kFplvClick) { sFplvClickAt = now; sFplvClickTook = FplvClickAway(); }
+                if (now >= kFplvFree) sFplvLet = true;
                 if (!runs && sFplvEndAt < 0f) sFplvEndAt = now;
                 if (!runs && !listens) break;
                 if (now > 200f) throw new McpException(runs ? "the order does not end" : "the listener stays bound");

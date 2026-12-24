@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro lecturelisten-force (2026-12-23), docs/12315: lecturelisten off then on (runtime switch, default on). off, left: 'verdict: BROKEN' (would at least 1, the walk of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, he reaches his goal and is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0. Built from code, not yet run in game.",
+  "note": "Forced repro lecturelisten-force (2026-12-23), docs/12315: lecturelisten off then on (runtime switch, default on). off, left: 'verdict: BROKEN' (would at least 1, the new order of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, the new order lasts its whole time and he is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-lecturelisten",
-      "note": "[est 20 min] lecturelisten off then on (runtime switch, default on). off, left: 'verdict: BROKEN' (would at least 1, the walk of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, he reaches his goal and is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0.",
+      "note": "[est 20 min] lecturelisten off then on (runtime switch, default on). off, left: 'verdict: BROKEN' (would at least 1, the new order of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, the new order lasts its whole time and he is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

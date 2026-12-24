@@ -270680,10 +270680,10 @@
   },
   {
     "id": "proclaimwait-force",
-    "bug": "Proclaim Love: when the other Sim needs longer to walk over than the proclaiming lasts, his later yes is taken as a refusal and the two do not become romantic (docs/12315)",
+    "bug": "Proclaim Love: when the other Sim is not there yet as the proclaiming ends (still getting out of an order of his own, or a very long way), his later yes is taken as a refusal and the two do not become romantic (docs/12315)",
     "fix": "ts3fixes ProclaimFix.cs: proclaimwait (default on, EA bug fix), docs/12315",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: two test Sims on the largest empty lot, relationship 90, EA's own order from the inventory runs to its end. Cases late and cancel: about 38 m apart and EA's proclaiming time shortened to 2 sim-minutes for the run (our numbers, so that the walk surely takes longer; undo restores the time). Case near: EA's own time. Case cancel clicks the order away in the queue on screen 10 sim-minutes after the proclaiming time (our number); for that one call the test Sim is the selected Sim. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro: two test Sims on the largest empty lot, relationship 90, EA's own order from the inventory runs to its end. Cases late and cancel: SIMULATED, an order of the test keeps the other Sim busy until sim-minute 30, as one that is slow to end (out of bed, out of the shower), and EA's proclaiming time is shortened to 2 sim-minutes (our numbers; undo restores the time). In r34 a walk of 38 m was over in time, so the walk alone does not show the bug. Case near: EA's own time. Case cancel clicks the order away in the queue on screen in sim-minute 25 (our number); for that one call the test Sim is the selected Sim. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off, late: 'verdict: BROKEN' (would +1, the answer is yes but comes too late, not romantic). on, late: 'verdict: FIXED' (fixed +1, romantic). on, near: CONTROL (romantic, no counter moves). on, cancel: CANCELLED (no answer 116765 +1, not romantic, the order ends soon after the click, the megaphone is back). errors 116758 = 0.",
     "switches": [
       "proclaimwait"
@@ -271577,8 +271577,8 @@
     "bug": "a Sim who was watching a lecture and was reset stays on the watcher list; the microphone feedback then cancels whatever he does next (docs/12315)",
     "fix": "ts3fixes ProclaimFix.cs: lecturelisten (default on, EA bug fix), docs/12315",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a lecturer and two watchers made for the test at a podium on the largest empty lot, EA's own lecture and watching orders. The chances of the feedback are 0 until both watch and 1 at the measured moment (undo restores them). Case left: one watcher is reset and sent about 30 m away (our number). The watcher who stays must be cancelled by EA in both arms. Training posts are not covered. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off, left: 'verdict: BROKEN' (would at least 1, the walk of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, he reaches his goal and is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0.",
+    "note": "Forced repro: a lecturer and two watchers made for the test at a podium on the largest empty lot, EA's own lecture and watching orders. The chances of the feedback are 0 until both watch and 1 at the measured moment (undo restores them). Case left: one watcher is reset and gets another order: SIMULATED, an order of the test that lasts 45 sim-minutes (our number) and ends early for the same exit reasons as EA's loops. The watcher who stays must be cancelled by EA in both arms. Training posts are not covered. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, left: 'verdict: BROKEN' (would at least 1, the new order of the Sim who left is cancelled). on, left: 'verdict: FIXED' (fixed at least 1, the new order lasts its whole time and he is off the list; the one who stayed is cancelled as usual). stay, off and on: CONTROL (both cancelled by EA, no counter moves). errors 116764 = 0.",
     "switches": [
       "lecturelisten"
     ],

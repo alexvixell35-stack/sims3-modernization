@@ -17,7 +17,7 @@ sale of picked items) are not used: open PR #1863 (`sellscienceguard`) already c
 ## proclaimwait
 
 - Cause: EA's "Proclaim Love" lets the Sim proclaim for a fixed time (15 sim-minutes in the loop), then reads the answer of the other Sim. If the other Sim has not walked over and answered by then, the answer is taken as a refusal.
-- What the player sees: the Sim is heartbroken as after a refusal, although the other Sim would have accepted a little later.
+- What the player sees: the Sim is heartbroken as after a refusal, although the other Sim would have accepted a little later. When it happens: the reading comes after the megaphone's start animation and the whole proclaiming time. In r34 (proclaiming time cut to 2 sim-minutes) an answer in minute 14 after a walk of 38 m was still in time, so an ordinary walk across a lot is not enough. It takes a Sim whose running order is slow to end (out of bed, out of the shower), or a very long way.
 - Fix: between the fixed proclaiming time and EA's reading of the answer our hook waits until the answer is there, then gives EA's method the right "rejected" (a refusal stays a refusal). It ends when: the answer is there; the listen order is no longer in the other Sim's queue (cancelled, reset, replaced); the other Sim is destroyed; the proclaimer has an exit reason (the player's cancel is tested every tick); or the limit is up. Once a sim-minute the order's own check (`UpdateLoop`) is called, as EA's loop does, so its own reasons to end (stress, fun) still count. A reset of the proclaimer ends the wait with the order.
 - Limit: EA's own `kMaxSyncTime`, read from the game at run time (30 sim-minutes in the shipped tuning according to the lead, which we did not read ourselves; 40 as the default in the code), after EA's own 15. EA uses that number only on the listener's side. **Using it for the proclaimer is our decision**, not EA's.
 - Counters: 116756 would (switch off: the wait would have been needed), 116757 fixed (switch on: the answer was there after the wait), 116765 no answer came (switch on; also when the answer and the end of the listener's order fall in the same moment).
@@ -37,7 +37,7 @@ sale of picked items) are not used: open PR #1863 (`sellscienceguard`) already c
 ## lecturelisten
 
 - Cause: a Sim who watches a lecture is put on the podium's watcher list and taken off it only at the normal end of watching. A reset (or any jump out) leaves him on the list, and the lecture's loop later cancels whatever he does then. The training posts have the same rule and the same cause: the jump gives the listed Sims EA's exit reason `StageComplete`, which is part of `ExitReason.Default`.
-- What the player sees: a Sim who left a lecture is cancelled in his next, unrelated order, with no reason.
+- What the player sees: a Sim who was reset out of a lecture is cancelled in his next, unrelated order, with no reason. Only when the microphone's feedback comes while that lecture still runs, or in a later lecture at the same podium.
 - Fix: before the list is used (the lecture's loop, the training posts' prod of the watchers) everybody who is not running the watch order at this very object is dropped, double entries too. The running order counts as well as the head of the queue (a watch inside another order is kept). An old stale entry stays until then; old saves heal at the next lecture.
 - Counters: 116762 would (switch off: a Sim who left was still listed), 116763 fixed (switch on: he was taken off).
 - Default: on.
@@ -47,17 +47,17 @@ sale of picked items) are not used: open PR #1863 (`sellscienceguard`) already c
 
 Repros `proclaimwait-force`, `proclaimaway-force`, `lecturelisten-force`; queues `force-proclaimwait-1223`, `force-proclaimaway-1223`, `force-lecturelisten-1223`; agent steps `proclaimwait_force`, `proclaimaway_force`, `lecturelisten_force`. Each runs off and on; result line ends in `verdict: BROKEN|FIXED|CONTROL|CANCELLED|NOBUG`, errors 0.
 
-- proclaimwait: `late` (the other Sim stands far away: off BROKEN, romantic no; on FIXED, romantic yes), `near` (CONTROL, romantic yes, counters 0), `cancel` (on; the click on the queue on screen about 12 sim-minutes in: order over within 10 sim-minutes, romantic no, megaphone back, listener free, "no answer" 1; CANCELLED).
+- proclaimwait: `late` (SIMULATED: an order of the test keeps the other Sim busy until minute 30: off BROKEN, romantic no; on FIXED, romantic yes), `near` (CONTROL, romantic yes, counters 0), `cancel` (on; the click on the queue on screen 25 sim-minutes in: order over within 15 sim-minutes, romantic no, megaphone back, listener free, "no answer" 1; CANCELLED).
 - proclaimaway: `away` and `nobody` (off BROKEN, a Sim elsewhere is listed; on FIXED, left out; with nobody the order is not offered), `here` (CONTROL, both listed).
-- lecturelisten: `left` (a watcher is reset and given another order; off BROKEN, his order is cancelled by the lecture, on FIXED, he reaches his goal; the watcher who stayed is cancelled by EA in both arms, which shows he was not dropped), `stay` (CONTROL).
+- lecturelisten: `left` (a watcher is reset and given another order; SIMULATED, an order of the test that lasts 45 sim-minutes and ends early for the same exit reasons as EA's loops; off BROKEN, it is cancelled by the lecture, on FIXED, it lasts its whole time; the watcher who stayed is cancelled by EA in both arms, which shows he was not dropped), `stay` (CONTROL).
 - A line with "setup:" is no verdict. NOBUG with an "error ..." text means the set-up failed.
 
 ## Limits
 
-- Not tested in game. Nothing of this has run.
+- Run once (r34), without a verdict: the walk was over before EA read the answer, and the watcher who left was cancelled by the lecture but had reached his goal by then. Both cases use an order of the test now and have not run again.
 - Not covered by a repro: the training posts (same rule, needs a horse); a refusal with the switch on (the other Sim has a partner); a listener who dies, leaves or is reset during the wait; a megaphone lying in the world.
-- The late case uses a shortened proclaiming time (2 sim-minutes), not EA's shipped one. Possible weak spots at the first run: walking speed (the cancel click must come before the other Sim arrives, otherwise cancel reads NOBUG); the megaphone's start animation must be over within 10 sim-minutes.
-- Our own numbers (EA gives none): the use of `kMaxSyncTime` as the proclaimer's limit; in the tests about 38 m between the two Sims, EA's proclaiming time cut to 2 sim-minutes in the cases late and cancel (undone afterwards), the click 10 sim-minutes after that time, relationship 90, the lecture's feedback chances set to 0 and then 1 at the measured moment, a walk of about 30 m for the watcher who left.
+- The late case uses a shortened proclaiming time (2 sim-minutes), not EA's shipped one.
+- Our own numbers (EA gives none): the use of `kMaxSyncTime` as the proclaimer's limit; in the tests the other Sim busy until minute 30, EA's proclaiming time cut to 2 sim-minutes in the cases late and cancel (undone afterwards), the click in minute 25, relationship 90, the lecture's feedback chances set to 0 and then 1 at the measured moment, an order of 45 sim-minutes for the watcher who left.
 - Conditions: University installed (megaphone, podium). proclaimwait and lecturelisten need an empty lot where nobody lives (proclaimwait: two free points 30-46 m apart); proclaimaway needs a furnished house where nobody lives.
 - Other mods: nobody else hooks these methods in the branches of the open PRs we hold. Near by: `Podium.ReactLoopingToPodiumInteractions`, `Megaphone.RantAbout`, `TrainingPosts.TrainForRacingBase` are other methods, no chain.
 - Siblings not built (read only by grep, not by code): the watcher lists of ping pong table, graffiti surface, whiteboard, holo computer, smart phone, surf area; `InventoryParent.Owner` without a null test in the high chair and the phones; the hospital's baby order has no lot test either (not read).
