@@ -11,7 +11,6 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Objects.Toys;
-using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
@@ -20,7 +19,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12261 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Objects are made for the test and taken away by undo; need, trouble points and chances are put back.
+    // Objects are made for the test and taken away by undo; need and trouble points are put back. bakesalereturn has no forced repro (docs/12261).
     public static partial class Handlers
     {
         static void RegisterForceYardPlay()
@@ -28,10 +27,9 @@ namespace Ts3Agent
             Dispatcher.Register("catchguests_force", delegate (Args a) { return FyrdRun(a, 0); });
             Dispatcher.Register("timeoutneeds_force", delegate (Args a) { return FyrdRun(a, 1); });
             Dispatcher.Register("toyfootprint_force", delegate (Args a) { return FyrdRun(a, 3); });
-            Dispatcher.Register("bakesalereturn_force", delegate (Args a) { return FyrdRun(a, 4); });
         }
 
-        static readonly string[] kFyrdSwitch = { "catchguests", "timeoutneeds", null, "toyfootprint", "bakesalereturn" };  // part = place in the counter block; 2 is spare
+        static readonly string[] kFyrdSwitch = { "catchguests", "timeoutneeds", null, "toyfootprint" };  // part = place in the counter block; 2 is spare
         const int kFyrdFirst = 115493;
         const BindingFlags kFyrdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate List<Sim> FyrdPartners(Sim a, PlayCatchObject ball, bool auto);
@@ -40,11 +38,7 @@ namespace Ts3Agent
         static readonly Sim[] sFyrdSims = new Sim[2];
         static readonly List<GameObject> sFyrdMade = new List<GameObject>();
         static readonly List<GameObject> sFyrdPegs = new List<GameObject>();
-        static readonly List<KeyValuePair<Sim, Lot>> sFyrdGuests = new List<KeyValuePair<Sim, Lot>>();
-        static readonly Dictionary<string, float> sFyrdChance = new Dictionary<string, float>();
-        static readonly List<KeyValuePair<Sim, Vector3>> sFyrdFrom = new List<KeyValuePair<Sim, Vector3>>();  // bake sales: whom the test moved, and from where
-        static string sFyrdRefused;
-        static float sFyrdHunger, sFyrdPoints, sFyrdLiking;
+        static float sFyrdHunger, sFyrdPoints;
         static int sFyrdBlocked, sFyrdOpened;
 
         static FieldInfo FyrdField(Type t, string name)
@@ -67,22 +61,19 @@ namespace Ts3Agent
             throw new McpException("no awake " + (young ? "child or teen" : "adult") + " of the player's household on a residential lot (setup failure)");
         }
 
-        // The shipped tuning lets only children tend a bake sale or steal from it.
-        static Sim FyrdNpc() { return FyrdNpc(false); }
-
-        static Sim FyrdNpc(bool child)
+        static Sim FyrdNpc()
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || Array.IndexOf(sFyrdSims, s) >= 0 || s.HasBeenDestroyed || !s.InWorld || s.IsSelectable || !s.IsHuman || s.IsSleeping || s.Household == null || s.LotHome == null || s.Parent != null || s.LotCurrent == null || s.LotCurrent.IsWorldLot) continue;
                 Sims3.Gameplay.CAS.SimDescription d = s.SimDescription;
-                if ((child ? !d.Child : !d.YoungAdultOrAbove) || d.Elder || d.IsPregnant || d.IsGhost || d.IsRobot || d.IsMummy || d.IsImaginaryFriend || s.Service != null || d.AssignedRole != null) continue;
+                if (!d.YoungAdultOrAbove || d.Elder || d.IsPregnant || d.IsGhost || d.IsRobot || d.IsMummy || d.IsImaginaryFriend || s.Service != null || d.AssignedRole != null) continue;
                 if (s.TraitManager.HasElement(TraitNames.Coward) || s.TraitManager.HasElement(TraitNames.Loser)) continue;
                 if (sFyrdSims[0] != null && sFyrdSims[0].Household == s.Household) continue;
                 s.InteractionQueue.CancelAllInteractions();
                 return s;
             }
-            throw new McpException("no idle " + (child ? "child" : "adult") + " NPC on a lot (setup failure)");
+            throw new McpException("no idle adult NPC on a lot (setup failure)");
         }
 
         static void FyrdBeside(GameObject o, Sim s)
@@ -122,44 +113,6 @@ namespace Ts3Agent
             if (t == null) throw new McpException("not found: " + outer.Name + "+" + nested);
             InteractionDefinition d = (InteractionDefinition)FyrdField(t, "Singleton").GetValue(null);
             return d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), auto, true);
-        }
-
-        // The Sim may use things on this lot until the undo.
-        static void FyrdGreet(Sim s, Lot lot)
-        {
-            if (lot == null || s.IsGreetedOnLot(lot)) return;
-            s.GreetSimOnLot(lot);
-            sFyrdGuests.Add(new KeyValuePair<Sim, Lot>(s, lot));
-        }
-
-        static void FyrdMove(Sim s, Sim near)
-        {
-            sFyrdFrom.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
-            FyrdBeside(s, near);
-        }
-
-        // EA's own table for townspeople, with its seller on the way to it.
-        static BakeSaleTable FyrdSale(Sim seller, Sim near)
-        {
-            BakeSaleTable t = GlobalFunctions.CreateObjectOutOfWorld("tableBakeSale", ProductVersion.EP2) as BakeSaleTable;
-            if (t == null) throw new McpException("no bake sale table made (World Adventures missing? setup failure)");
-            sFyrdMade.Add(t);
-            FyrdBeside(t, near);
-            FyrdGreet(seller, near.LotCurrent);
-            if (seller != near) FyrdMove(seller, near);
-            t.SetUpForNPC(seller);
-            t.SetOwnerLot(seller.LotHome);
-            t.OnHandToolPlacement();
-            t.VanillaPrice = t.ChocolatePrice = t.OtherPrice = 9999;  // nobody buys
-            FyrdGive(FyrdOrder(typeof(BakeSaleTable), "TendTable", t, seller, false), seller, "tend the table");
-            return t;
-        }
-
-        static void FyrdSetChance(string name, float value)
-        {
-            FieldInfo f = FyrdField(typeof(BakeSaleTable.ArgueWithBully), name);
-            sFyrdChance[name] = (float)f.GetValue(null);
-            f.SetValue(null, value);
         }
 
         static object FyrdRun(Args a, int part)
@@ -206,23 +159,9 @@ namespace Ts3Agent
                 child.Motives.SetValue(CommodityKind.Hunger, -100f);
                 return;
             }
-            Sim s = sFyrdSims[0] = FyrdNpc(part == 4);
-            if (part == 3)
-            {
-                FyrdBuy<ToyPegBox>("pegbox", s);
-                FyrdBuy<Xylophone>("xylophone", s);
-                return;
-            }
-            Sim bully = sFyrdSims[1] = FyrdNpc(true);
-            Relationship rel = Relationship.Get(s, bully, true);
-            sFyrdLiking = rel.LTR.Liking;
-            rel.LTR.SetLiking(-50f);
-            FyrdSetChance("kFightRandomChance", 1f);
-            FyrdSetChance("kFinalOutcomeChance", 1f);
-            FyrdSetChance("kAthleticSkillWeight", 0f);
-            FyrdSale(s, s);
-            FyrdGreet(bully, s.LotCurrent);
-            FyrdMove(bully, s);
+            Sim s = sFyrdSims[0] = FyrdNpc();
+            FyrdBuy<ToyPegBox>("pegbox", s);
+            FyrdBuy<Xylophone>("xylophone", s);
         }
 
         static float FyrdPoints(Sim child) { return (float)FyrdField(typeof(Punishment), "mTroublePoints").GetValue(Punishment.GetPunishmentManagerFromSim(child)); }
@@ -280,55 +219,27 @@ namespace Ts3Agent
                 sFyrdDone = true;
                 return;
             }
-            if (part == 1)
-            {
-                s.BuffManager.AddElement(BuffNames.GotPutInTimeOut, Origin.None);
-                FyrdGive(Punishment.DoTimeOut.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.High), false, true), s, "time out");
-            }
-            Simulator.AddObject(new OneShotFunctionTask(delegate { FyrdWatch(part); }));
+            s.BuffManager.AddElement(BuffNames.GotPutInTimeOut, Origin.None);
+            FyrdGive(Punishment.DoTimeOut.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.High), false, true), s, "time out");
+            Simulator.AddObject(new OneShotFunctionTask(delegate { FyrdWatch(); }));
         }
 
         // Every tick until the moment of the test is over, at most four sim-hours.
-        static void FyrdWatch(int part)
+        static void FyrdWatch()
         {
             Sim s = sFyrdSims[0], o = sFyrdSims[1];
             DateAndTime start = SimClock.CurrentTime();
-            bool ordered = false;
             while (sFyrdSet && sFyrdSims[0] == s && !sFyrdDone && !s.HasBeenDestroyed && !o.HasBeenDestroyed && SimClock.ElapsedTime(TimeUnit.Hours, start) < 4f)
             {
                 InteractionInstance now = s.CurrentInteraction;
-                if (part == 1)
+                bool there = now is Punishment.DoTimeOut && now.mCurrentStateMachine != null;
+                if (there && !sFyrdSeen)
                 {
-                    bool there = now is Punishment.DoTimeOut && now.mCurrentStateMachine != null;
-                    if (there && !sFyrdSeen)
-                    {
-                        FyrdBeside(o, s);  // the adult stands by
-                        sFyrdSeen = true;
-                        sFyrdHit = s.BuffManager.HasElement(BuffNames.Starving);
-                    }
-                    else if (sFyrdSeen && !(now is Punishment.DoTimeOut)) sFyrdDone = true;
+                    FyrdBeside(o, s);  // the adult stands by
+                    sFyrdSeen = true;
+                    sFyrdHit = s.BuffManager.HasElement(BuffNames.Starving);
                 }
-                else
-                {
-                    BakeSaleTable t = (BakeSaleTable)sFyrdMade[0];
-                    if (!ordered && t.HasSeller)
-                    {
-                        ordered = true;
-                        o.InteractionQueue.CancelAllInteractions();
-                        InteractionInstance order = FyrdOrder(typeof(BakeSaleTable), "StealMoney", t, o, false);
-                        if (!o.InteractionQueue.Add(order))
-                        {
-                            InteractionInstanceParameters ps = order.GetInteractionParameters();
-                            GreyedOutTooltipCallback tip = null;
-                            sFyrdRefused = order.InteractionDefinition.Test(ref ps, ref tip).ToString();
-                            return;
-                        }
-                    }
-                    bool runs = false;
-                    foreach (InteractionInstance i in o.InteractionQueue.InteractionList) if (i is SituationSocial && i.Target == s) runs = true;
-                    if (runs) sFyrdSeen = true;
-                    else if (sFyrdSeen) sFyrdDone = true;
-                }
+                else if (sFyrdSeen && !(now is Punishment.DoTimeOut)) sFyrdDone = true;
                 Simulator.Sleep(0u);
             }
         }
@@ -337,7 +248,6 @@ namespace Ts3Agent
         {
             Sim s = sFyrdSims[0];
             string does = s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name;
-            if (sFyrdRefused != null) throw new McpException("the game refuses the order at the table: " + sFyrdRefused + " (no verdict)");
             if (!sFyrdDone) throw new McpException("the moment of the test did not come or is not over (begun " + sFyrdSeen + "; setup failure, no verdict); the Sim does " + does);
             if (part == 0)
             {
@@ -351,27 +261,18 @@ namespace Ts3Agent
                 bug = more > 0f;
                 return "a starving child left the time-out beside an adult: more trouble points " + bug;
             }
-            if (part == 3)
-            {
-                int left = 0;
-                foreach (GameObject g in sFyrdPegs) if (!g.HasBeenDestroyed) left++;
-                if (sFyrdOpened != 0) throw new McpException("a cancelled second order freed the floor of the Sim who plays there: " + sFyrdOpened + " of 2");
-                bug = sFyrdBlocked == 4 && left == 1;
-                if (!bug && (sFyrdBlocked != 0 || left != 0)) throw new McpException("mixed result, no verdict: sides blocked " + sFyrdBlocked + ", pegs left " + left);
-                return "four starts that failed: sides still blocked " + sFyrdBlocked + ", pegs left over " + left;
-            }
-            bool back = ((BakeSaleTable)sFyrdMade[0]).HasSeller;
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetType().Name == "TendTable") back = true;
-            bug = !back;
-            return "a seller won the fight over the bake sale: back at the table " + back;
+            int left = 0;
+            foreach (GameObject g in sFyrdPegs) if (!g.HasBeenDestroyed) left++;
+            if (sFyrdOpened != 0) throw new McpException("a cancelled second order freed the floor of the Sim who plays there: " + sFyrdOpened + " of 2");
+            bug = sFyrdBlocked == 4 && left == 1;
+            if (!bug && (sFyrdBlocked != 0 || left != 0)) throw new McpException("mixed result, no verdict: sides blocked " + sFyrdBlocked + ", pegs left " + left);
+            return "four starts that failed: sides still blocked " + sFyrdBlocked + ", pegs left over " + left;
         }
 
         static void FyrdUndo()
         {
             sFyrdDone = true;  // ends the task
-            Sim s = sFyrdSims[0], o = sFyrdSims[1];
-            foreach (KeyValuePair<string, float> p in sFyrdChance) FyrdField(typeof(BakeSaleTable.ArgueWithBully), p.Key).SetValue(null, p.Value);
-            if (sFyrdChance.Count > 0 && s != null && o != null && !s.HasBeenDestroyed && !o.HasBeenDestroyed) Relationship.Get(s, o, true).LTR.SetLiking(sFyrdLiking);
+            Sim s = sFyrdSims[0];
             foreach (Sim x in sFyrdSims) if (x != null && !x.HasBeenDestroyed) x.InteractionQueue.CancelAllInteractions();
             if (sFyrdHunger != 0f && s != null && !s.HasBeenDestroyed)
             {
@@ -380,26 +281,11 @@ namespace Ts3Agent
                 Punishment m = Punishment.GetPunishmentManagerFromSim(s);
                 if (m != null) FyrdField(typeof(Punishment), "mTroublePoints").SetValue(m, sFyrdPoints);
             }
-            foreach (GameObject g in sFyrdMade)
-            {
-                if (g == null || g.HasBeenDestroyed) continue;
-                BakeSaleTable t = g as BakeSaleTable;
-                if (t != null)
-                {
-                    if (t.HasSeller) t.GetSeller.SetObjectToReset();  // ends his posture without the table
-                    t.SetSeller(null);
-                    t.CleanupTable(null);
-                }
-                g.Destroy();
-            }
+            foreach (GameObject g in sFyrdMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             foreach (GameObject g in sFyrdPegs) if (!g.HasBeenDestroyed) g.Destroy();
-            foreach (KeyValuePair<Sim, Lot> g in sFyrdGuests) if (!g.Key.HasBeenDestroyed) g.Key.RemoveSimGreetedOnLot(g.Value);
-            sFyrdGuests.Clear();
-            foreach (KeyValuePair<Sim, Vector3> p in sFyrdFrom) if (!p.Key.HasBeenDestroyed) p.Key.SetPosition(p.Value);
-            sFyrdFrom.Clear(); sFyrdRefused = null;
-            sFyrdMade.Clear(); sFyrdPegs.Clear(); sFyrdChance.Clear();
+            sFyrdMade.Clear(); sFyrdPegs.Clear();
             Array.Clear(sFyrdSims, 0, 2);
-            sFyrdHunger = sFyrdPoints = sFyrdLiking = 0f; sFyrdBlocked = sFyrdOpened = 0; sFyrdBase = null;
+            sFyrdHunger = sFyrdPoints = 0f; sFyrdBlocked = sFyrdOpened = 0; sFyrdBase = null;
             sFyrdSet = sFyrdDone = sFyrdSeen = sFyrdHit = sFyrdOutside = sFyrdGreeted = false;
         }
     }

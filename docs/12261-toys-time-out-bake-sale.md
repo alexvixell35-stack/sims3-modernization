@@ -45,6 +45,9 @@ All four are on by default (EA bug fixes). No tuning value changes. One number i
   is added: EA lets the winner take the money first, and a seller at the table would start the quarrel again.
 - **Limits.** The end of the fight is looked for once a sim-minute (our number). The wait is not saved: after a load during the fight the
   seller stands around, as in EA's game.
+- **Test.** Read in EA's code, not forced in game. The lines are at the end of `ArgueWithBully.Run`, after the two Sims have met and the
+  animations have played, so they cannot be called with prepared values. Calling only our part would test our own code, not EA's. The old
+  repro failed twice in its set-up and gave no verdict. Whether EA meant the winner to stay away from the table is not known.
 
 ## 5. Others at the same places
 
@@ -55,12 +58,10 @@ Same call without freeing the floor, seen but not read to the end: `Treehouse`, 
 
 ## 6. Repros
 
-`<switch>-force`, queue `force-<switch>-1223`, agent step `<switch>_force`. Expected: off `BROKEN`, on `FIXED`, errors 0.
+`<switch>-force`, queue `force-<switch>-1223`, agent step `<switch>_force`. Expected: off `BROKEN`, on `FIXED`, errors 0. `bakesalereturn` has none (see there).
 
 - `toyfootprint-force` sets the state of the failed start itself (floor blocked, pegs made, order not begun) and runs EA's clean-up. At the
   adult's side it also cleans up a second order of a Sim who plays there; that must leave the floor blocked in both arms.
-- `bakesalereturn-force` sets the chances of fighting and winning to 1 and puts them back.
-- `bakesalereturn-force` uses children at 16 h: the shipped tuning lets only children tend a table or steal from it. A refused order is named.
 - `timeoutneeds-force` puts a child into the player's household first.
 
 ## 7. Dropped
