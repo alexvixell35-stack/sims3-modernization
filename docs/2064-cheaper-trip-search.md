@@ -38,6 +38,11 @@ Icopolis, ultra speed, one 26 minute run on an experimental build, the switches 
   second were 53.0 on and 51.4 off, which is inside the spread between runs, so no gain in speed is claimed.
 - `worldinst`: in play a first question took up to 102 ms. With the fix, one question of up to 68 ms was still seen.
 
+This branch itself then ran for 26 minutes at ultra speed with the first two switches going on and off (2026-12-24, passed). No
+script error and no `FAIL` line. The town's Sims behaved alike in both states: 33.9 % of samples idle in each, and 45 % (on) and
+43 % (off) changed the lot between samples (p 0.55). `outroom` answered about 721,000 questions; 5 of the 11,264 compared ones differed from the game's.
+Another game ran on the PC at the same time, so this run says nothing about speed.
+
 ## Limits
 
 - 22 of 34816 compared outdoor answers of `outroom` differed from the game's. The cause is not known. The answer decides whether one Sim looks at one lot
