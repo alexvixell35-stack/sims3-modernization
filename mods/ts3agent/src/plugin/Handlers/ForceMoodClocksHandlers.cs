@@ -329,9 +329,9 @@ namespace Ts3Agent
                 {
                     FrspStand(s, s.LotHome.EntryPoint());
                     Bed bed = (Bed)MdcfReal(typeof(BedDoubleHover), "bed", s);
-                    if (bed.LotCurrent == s.LotHome) return bed;
-                    MdcfDestroy(bed);
-                    why = "it went to another lot";
+                    try { TstgPlace(bed, s.LotHome); }  // in the open: EA takes no order in a room the played family has never seen (Common_InFoggedRoom)
+                    catch (McpException) { MdcfDestroy(bed); throw; }
+                    return bed;
                 }
                 catch (McpException e) { why = e.Message; }
             }
@@ -344,8 +344,10 @@ namespace Ts3Agent
             Sim s;
             Bed bed = MdcfBedAtHome(out s);
             sMdcfBack.Insert(sMdcfBack.Count - 1, delegate { if (!s.HasBeenDestroyed) s.BuffManager.RemoveElement(BuffNames.GentlyFloating); });
-            FrspStand(s, bed.Position);
             sMdcfBack.Add(delegate { FrspBack(); });
+            sMdcfBack.Add(TstgBack);
+            TstgHold(s, false);
+            TstgBeside(s, bed, 4f);
             sMdcfBack.Add(delegate { if (!s.HasBeenDestroyed && s.Posture is BedPostureBase) s.SetObjectToReset(); });
             foreach (string w in MdcfRest("a hover bed", 3)) yield return w;
 
