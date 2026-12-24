@@ -1,5 +1,5 @@
 {
-  "note": "The five forced repros of docs/12329 in one game session (2026-12-23), each off then on (runtime switches, all default on). picnictable is the last: it moves a Sim and puts baskets out. Built from code, not yet run in game.",
+  "note": "The five forced repros of docs/12329 in one game session (2026-12-23), each off then on (runtime switches, all default on). picnictable is the last: it moves a Sim and puts a table and a basket out. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -277,7 +277,7 @@
     },
     {
       "id": "force-picnictable",
-      "note": "[est 10 min] picnictable off then on (runtime switch, default on): a cancelled meal at the table and a meal on the blanket (controls), then a meal at the table; off = BROKEN (would 117193), on = FIXED (117194).",
+      "note": "[est 10 min] picnictable off then on (runtime switch, default on): a plate whose meal is called off and the first bite of a plate from no picnic (controls), then the first bite of a plate from the table; off = BROKEN (would 117193), on = FIXED (117194).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

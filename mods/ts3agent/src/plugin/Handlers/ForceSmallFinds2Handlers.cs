@@ -40,7 +40,7 @@ namespace Ts3Agent
         const BindingFlags kSfifAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate bool SfifCond();
         delegate bool SfifWant(Sim s);
-        delegate void SfifBack();
+        public delegate void SfifBack();
         delegate void SfifSimCall(Sim s);
 
         static IEnumerator<string> sSfifRun;
@@ -188,13 +188,6 @@ namespace Ts3Agent
             }
         }
 
-        static InteractionInstance SfifOrder(InteractionDefinition def, GameObject target, Sim s)
-        {
-            InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order");
-            return i;
-        }
-
         // An idle grown-up resident nobody plays, from another family than those picked before. Undo puts him back.
         static Sim SfifPick(SfifWant want)
         {
@@ -220,23 +213,6 @@ namespace Ts3Agent
                 return me;
             }
             throw new McpException("no idle grown-up resident left");
-        }
-
-        // Puts a Sim about this far from a thing, on the same lot and out of doors.
-        static void SfifStand(Sim s, GameObject by, float dist)
-        {
-            for (int i = 0; i < 16; i++)
-            {
-                double w = Math.PI * i / 8;
-                Vector3 p = by.Position + new Vector3((float)(dist * Math.Cos(w)), 0f, (float)(dist * Math.Sin(w))), fwd = Vector3.UnitZ;
-                p.y = World.GetTerrainHeight(p.x, p.z);
-                if (!GlobalFunctions.FindGoodLocationNearby(s, ref p, ref fwd)) continue;
-                float d = (p - by.Position).Length();
-                if (d < dist * 0.6f || d > dist * 1.5f || LotManager.GetLotAtPoint(p) != by.LotCurrent) continue;
-                s.SetPosition(p);
-                if (s.GetRoomId(eRoomDefinition.LightBlocking) == 0) return;
-            }
-            throw new McpException("no free place " + dist + " m from the " + by.GetType().Name);
         }
 
         static void SfifDestroy(GameObject o) { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
@@ -270,30 +246,66 @@ namespace Ts3Agent
             throw new McpException("setup: no mailbox at the selected Sim's home");
         }
 
-        // ---- climbskill ----------------------------------------------------------------------------------------------------
+        // ---- EA's lines on the Sim's own task ------------------------------------------------------------------------------
 
-        // EA's climb without its walk and its animation (the Store wall's animation is only there with the Store object): the lines of EA's
-        // order that set the skill gain and tell the wall, then a wait, then EA's end.
-        class SfifClimb : RockClimbingWall.ClimbOrTrain
+        // The order a test gives instead of EA's: nobody walks and EA's menu test (a tired Sim, a closed room) is not asked. EA's order takes
+        // its place at the head of the queue while the lines run, because our hooks and EA's code look there for the order that runs.
+        public sealed class SfifNow : Interaction<Sim, Sim>
         {
-            public bool Up, Stop;
+            [DoesntRequireTuning]
+            sealed class Definition : InteractionDefinition<Sim, Sim, SfifNow>
+            {
+                protected override string GetInteractionName(Sim a, Sim t, InteractionObjectPair iop) { return "Ts3Agent: small finds 2"; }
+                protected override bool Test(Sim a, Sim t, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return a == t; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            public InteractionInstance Ea;
+            public SfifBack Lines;  // nothing in them may pause
+            public string Said = "the test order has not begun";
 
             protected override bool Run()
             {
-                int wall = ((Definition)InteractionDefinition).mDifficultyLevel;
-                StandardEntry(false);
-                if (Actor.SkillManager.GetElement(SkillNames.Athletic) == null) Actor.SkillManager.AddElement(SkillNames.Athletic);
-                BeginCommodityUpdates();
-                ModifyCommodityUpdate(CommodityKind.SkillAthletic, ((float[])SfifGet(null, typeof(RockClimbingWall), "kTrainingAthleticSkillMultiplier"))[wall]);
-                SfifWall(Target, "StartFitness")(Actor);
-                Up = true;
-                while (!Stop && !Actor.HasExitReason(ExitReason.Default)) Simulator.Sleep(5u);
-                SfifWall(Target, "StopFitness")(Actor);
-                EndCommodityUpdates(true);
-                StandardExit(false, false);
+                List<InteractionInstance> queue = (List<InteractionInstance>)SfifGet(Actor.InteractionQueue, typeof(InteractionQueue), "mInteractionList");
+                if (queue.IndexOf(this) != 0) { Said = "the test order is not the first in the queue"; return false; }
+                queue[0] = Ea;
+                try
+                {
+                    if (Actor.CurrentInteraction != Ea) Said = "EA's order does not count as the one that runs";
+                    else { Lines(); Said = null; }
+                }
+                catch (ResetException) { throw; }
+                catch (McpException e) { Said = e.Message; }
+                catch (Exception e) { Said = "ended with " + e.GetType().Name; }
+                finally
+                {
+                    int at = queue.IndexOf(Ea);
+                    if (at >= 0) queue[at] = this;
+                }
                 return true;
             }
         }
+
+        static IEnumerable<string> SfifRunLines(string what, Sim s, InteractionInstance ea, SfifBack lines)
+        {
+            SfifNow now = (SfifNow)SfifNow.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            now.Ea = ea; now.Lines = lines;
+            if (!s.InteractionQueue.Add(now)) throw new McpException("setup: the queue refused the test order");
+            foreach (string w in SfifUntil(what, 60f, delegate { return now.Said == null || !s.InteractionQueue.HasInteraction(now); })) yield return w;
+            if (now.Said != null) throw new McpException("setup: " + now.Said);
+            foreach (string w in SfifUntil(what, 60f, delegate { return !s.InteractionQueue.HasInteraction(now); })) yield return w;
+        }
+
+        // The Sim stands in the open at home, needs filled, with nothing to do.
+        static IEnumerable<string> SfifStage(Sim s)
+        {
+            sSfifBack.Add(TstgBack);
+            TstgHold(s, true);
+            foreach (string w in SfifRest("the Sim's own orders end", 3)) yield return w;
+            TstgPlace(s, s.LotHome);
+            foreach (string w in SfifUntil("the Sim's own orders end", 60f, delegate { return s.InteractionQueue.Count == 0; })) yield return w;
+        }
+
+        // ---- climbskill ----------------------------------------------------------------------------------------------------
 
         static SfifSimCall SfifWall(RockClimbingWall wall, string method)
         {
@@ -307,20 +319,36 @@ namespace Ts3Agent
             return f != null && f.TryGetValue(SkillNames.Athletic, out v) ? v : 0f;
         }
 
-        static SfifClimb SfifClimbOn(RockClimbingWall wall, Sim s, int level)
+        // The lines of EA's climb that set the skill gain, tell the wall and end both, without the walk, the animation and the wait between.
+        // got: the factor, the gain per minute with it, the gain after the end.
+        static IEnumerable<string> SfifClimbOn(string what, RockClimbingWall wall, Sim s, int level, float[] training, float[] got)
         {
-            SfifClimb climb = new SfifClimb();
+            RockClimbingWall.ClimbOrTrain climb = new RockClimbingWall.ClimbOrTrain();
             InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(new RockClimbingWall.ClimbOrTrain.Definition(false, level), wall), s,
                 new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected, new GameObjectHit(GameObjectHitType.Object), null, false);
             climb.Init(ref p);  // sets Actor and InstanceActor, as for EA's own orders
             if (climb.InstanceActor != s) throw new McpException("setup: the order has no InstanceActor");
-            if (!s.InteractionQueue.Add(climb)) throw new McpException("setup: the queue refused the climb");
-            return climb;
+            return SfifRunLines(what, s, climb, delegate
+            {
+                if (s.SkillManager.GetElement(SkillNames.Athletic) == null) s.SkillManager.AddElement(SkillNames.Athletic);
+                Skill skill = s.SkillManager.GetElement(SkillNames.Athletic);
+                climb.BeginCommodityUpdates();
+                try
+                {
+                    climb.ModifyCommodityUpdate(CommodityKind.SkillAthletic, training[level]);
+                    SfifWall(wall, "StartFitness")(s);
+                    got[0] = SfifFactor(climb); got[1] = skill.SkillGainRate;
+                    SfifWall(wall, "StopFitness")(s);
+                }
+                finally { climb.EndCommodityUpdates(true); }
+                got[2] = skill.SkillGainRate;
+            });
         }
 
         static IEnumerable<string> SfifClimbRun()
         {
             Sim s = SfifPick(delegate (Sim x) { return !x.SkillManager.HasElement(SkillNames.Athletic); });
+            foreach (string w in SfifStage(s)) yield return w;
             RockClimbingWall wall = null;
             foreach (RockClimbingWall w in Sims3.Gameplay.Queries.GetObjects<RockClimbingWall>()) wall = w;
             string body = "a Store wall of this world";
@@ -331,38 +359,25 @@ namespace Ts3Agent
                 if (wall == null) throw new McpException("setup: the game makes no object with the class RockClimbingWall");
                 RockClimbingWall made = wall;
                 sSfifBack.Add(delegate { SfifDestroy(made); });
-                Vector3 p = s.Position, fwd = Vector3.UnitZ;
-                GlobalFunctions.FindGoodLocationNearby(wall, ref p, ref fwd);
-                wall.SetPosition(p);
-                wall.AddToWorld();
             }
             sSfifBack.Add(delegate { if (!s.HasBeenDestroyed) s.SkillManager.RemoveElement(SkillNames.Athletic); });
             float[] climbing = (float[])SfifGet(null, typeof(RockClimbingWall), "kClimbingAthleticSkillMultiplier"), training = (float[])SfifGet(null, typeof(RockClimbingWall), "kTrainingAthleticSkillMultiplier");
 
             SfifMark();
-            SfifClimb climb = SfifClimbOn(wall, s, 0);
-            foreach (string w in SfifUntil("beginner on the easy wall", 60f, delegate { return climb.Up; })) yield return w;
-            Skill skill = s.SkillManager.GetElement(SkillNames.Athletic);
-            float factor = SfifFactor(climb), rate = skill.SkillGainRate;
+            float[] easy = new float[3], hard = new float[3];
+            foreach (string w in SfifClimbOn("beginner on the easy wall", wall, s, 0, training, easy)) yield return w;
             SfifTake();
-            climb.Stop = true;
-            foreach (string w in SfifUntil("the climb ends", 60f, delegate { return s.CurrentInteraction != climb; })) yield return w;
-            float left = skill.SkillGainRate;
-            if (rate <= 0f) throw new McpException("setup: the climb has no skill gain in the game's tuning");
+            if (easy[1] <= 0f) throw new McpException("setup: the climb has no skill gain in the game's tuning");
 
             s.SkillManager.GetElement(SkillNames.Athletic).ForceSkillLevelUp(10);
             SfifMark();
-            SfifClimb hard = SfifClimbOn(wall, s, 2);
-            foreach (string w in SfifUntil("expert on the hard wall", 60f, delegate { return hard.Up; })) yield return w;
-            float expert = SfifFactor(hard);
-            hard.Stop = true;
-            SfifControl("an expert on the hard wall keeps EA's " + training[2] + ", got " + expert, Math.Abs(expert - training[2]) < 0.01f);
-            foreach (string w in SfifUntil("the second climb ends", 60f, delegate { return s.CurrentInteraction != hard; })) yield return w;
+            foreach (string w in SfifClimbOn("expert on the hard wall", wall, s, 2, training, hard)) yield return w;
+            SfifControl("an expert on the hard wall keeps EA's " + training[2] + ", got " + hard[0], Math.Abs(hard[0] - training[2]) < 0.01f);
 
-            bool ended = Math.Abs(left) < 0.01f;
-            sSfifBug = Math.Abs(factor - training[0]) < 0.01f && ended;
-            sSfifGood = Math.Abs(factor - climbing[2]) < 0.01f && ended;
-            sSfifWhat = body + ": beginner on the easy wall x" + factor + " (today's table " + training[0] + ", climbing table " + climbing[2] + "), gain per minute " + rate + ", after the climb " + left + "; expert on the hard wall x" + expert;
+            bool ended = Math.Abs(easy[2]) < 0.01f;
+            sSfifBug = Math.Abs(easy[0] - training[0]) < 0.01f && ended;
+            sSfifGood = Math.Abs(easy[0] - climbing[2]) < 0.01f && ended;
+            sSfifWhat = "SIMULATED, " + body + ": beginner on the easy wall x" + easy[0] + " (today's table " + training[0] + ", climbing table " + climbing[2] + "), gain per minute " + easy[1] + ", after the climb " + easy[2] + "; expert on the hard wall x" + hard[0];
         }
 
         // ---- cheatfriends --------------------------------------------------------------------------------------------------
@@ -511,56 +526,76 @@ namespace Ts3Agent
             return b;
         }
 
-        static bool SfifPlateTaken(Sim s)
+        // EA's own order puts a plate on the table and queues the meal; the meal is taken out of the queue again, so nobody walks or sits.
+        static IEnumerable<string> SfifPlate(string what, PicnicBasket basket, Sim s, GameObject[] plate)
         {
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is Eat) return true;
-            return false;
+            PicnicBasket.GrabPlate_PicnicTable order = (PicnicBasket.GrabPlate_PicnicTable)PicnicBasket.GrabPlate_PicnicTable.Singleton.CreateInstance(basket, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            SfifCond run = (SfifCond)Delegate.CreateDelegate(typeof(SfifCond), order, typeof(PicnicBasket.GrabPlate_PicnicTable).GetMethod("Run", kSfifAll, null, Type.EmptyTypes, null));  // bind-ok: concrete method of a concrete class
+            return SfifRunLines(what, s, order, delegate
+            {
+                List<InteractionInstance> before = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
+                bool ok = run(), meal = false;
+                plate[0] = SfifGet(order, typeof(PicnicBasket.GrabPlate_PicnicTable), "FoodItem") as GameObject;
+                GameObject made = plate[0];
+                sSfifBack.Add(delegate { SfifDestroy(made); });
+                foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList))
+                {
+                    if (before.Contains(i)) continue;
+                    if (made != null && i.Target == made) meal = true;
+                    s.InteractionQueue.RemoveInteractionByRef(i);
+                }
+                if (!ok || made == null || !meal || made.HasBeenDestroyed) throw new McpException("EA's order put no plate with a meal on the table");
+            });
+        }
+
+        // What EA's meal calls at the first bite, and at its end.
+        static void SfifBite(Sim s, GameObject plate)
+        {
+            bool full = false, fat = false;
+            Food.PreEat(s, plate, ref full, ref fat);
+            Food.PostEat(s, plate, full, false, fat);
         }
 
         static IEnumerable<string> SfifPicnicRun()
         {
-            PicnicTable table = null;
-            foreach (PicnicTablePublic t in Sims3.Gameplay.Queries.GetObjects<PicnicTablePublic>())
-                if (t.InWorld && t.GetContainedObject(Slot.ContainmentSlot_4) == null && t.ActorsUsingMe.Count == 0) { table = t; break; }
-            if (table == null) throw new McpException("setup: no free picnic table in this world");
             Sim s = SfifPick(null);
-            SfifStand(s, table, 8f);
+            foreach (string w in SfifStage(s)) yield return w;
+            // the base game's table for public places, by its key in the game's packages
+            PicnicTable table = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0xEF1uL, 0x319E4F1Du, 0u)) as PicnicTable;
+            if (table == null) throw new McpException("setup: the game makes no picnic table");
+            sSfifBack.Add(delegate { SfifDestroy(table); });
+            table.AddToWorld();
+            TstgPlace(table, s.LotHome);
             int events = 0;
             EventListener ear = EventTracker.AddListener(EventTypeId.kHadAPicnic, delegate (Event e) { events++; return ListenerAction.Keep; }, s);
             sSfifBack.Add(delegate { EventTracker.RemoveListener(ear); });
             PicnicBasket basket = SfifBasket(table, table.Position, table);
+            if (basket.Table != table) throw new McpException("setup: the basket does not stand on the table");
+            yield return "the table is laid";
 
-            // control: the plate is on the table, the order is cancelled on the way: no picnic
+            // control: the plate is on the table, the order is called off before the first bite: no picnic
+            GameObject[] plate = new GameObject[1];
             SfifMark();
-            SfifOrder(PicnicBasket.GrabPlate_PicnicTable.Singleton, basket, s);
-            foreach (string w in SfifUntil("the first plate is put on the table", 120f, delegate { return SfifPlateTaken(s); })) yield return w;
-            if (s.CurrentInteraction is EatHeldFood) throw new McpException("setup: the Sim sat down before the cancel");
-            s.InteractionQueue.CancelAllInteractions();
-            foreach (string w in SfifUntil("the cancelled meal ends", 60f, delegate { return s.InteractionQueue.Count == 0; })) yield return w;
-            SfifControl("a cancelled meal: " + events + " picnics", events == 0);
+            foreach (string w in SfifPlate("the first plate is put on the table", basket, s, plate)) yield return w;
+            SfifControl("a meal called off: " + events + " picnics", events == 0);
 
-            // control: the blanket, EA's own event
-            Vector3 p = table.Position + new Vector3(6f, 0f, 6f), fwd = Vector3.UnitZ;
-            GlobalFunctions.FindGoodLocationNearby(basket, ref p, ref fwd);
-            PicnicBasket ground = SfifBasket(table, p, null);
+            // control: the first bite of a plate that is from no picnic
+            GameObject other = GlobalFunctions.CreateObjectOutOfWorld("PlatePaper") as GameObject;
+            if (other == null) throw new McpException("setup: the game makes no paper plate");
+            sSfifBack.Add(delegate { SfifDestroy(other); });
             SfifMark();
-            InteractionInstance meal = SfifOrder(PicnicBasket.GrabPlate.Singleton, ground, s);
-            foreach (string w in SfifUntil("the meal on the blanket", 240f, delegate { return events > 0 || !new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(meal); })) yield return w;
-            foreach (string w in SfifRest("the meal on the blanket", 3)) yield return w;
-            int blanket = events;
-            SfifControl("the meal on the blanket: " + blanket + " picnics", blanket == 1);
-            s.InteractionQueue.CancelAllInteractions();
-            foreach (string w in SfifUntil("the Sim leaves the blanket", 120f, delegate { return s.InteractionQueue.Count == 0; })) yield return w;
+            SfifBite(s, other);
+            foreach (string w in SfifRest("another plate", 2)) yield return w;
+            SfifControl("a plate from no picnic: " + events + " picnics", events == 0);
 
-            events = 0;
             SfifMark();
-            SfifOrder(PicnicBasket.GrabPlate_PicnicTable.Singleton, basket, s);
-            foreach (string w in SfifUntil("the meal at the table", 240f, delegate { return s.CurrentInteraction is EatHeldFood; })) yield return w;
-            foreach (string w in SfifUntil("the meal at the table ends", 240f, delegate { return !(s.CurrentInteraction is EatHeldFood); })) yield return w;
+            foreach (string w in SfifPlate("the second plate is put on the table", basket, s, plate)) yield return w;
+            SfifBite(s, plate[0]);
+            foreach (string w in SfifRest("the first bite", 2)) yield return w;
             SfifTake();
             sSfifBug = events == 0;
             sSfifGood = events == 1;
-            sSfifWhat = "one plate each: picnics on the blanket " + blanket + ", at the table " + events + ", cancelled before the first bite 0";
+            sSfifWhat = "SIMULATED first bite: picnics at the table " + events + ", called off before the first bite 0, from another plate 0";
         }
     }
 }
