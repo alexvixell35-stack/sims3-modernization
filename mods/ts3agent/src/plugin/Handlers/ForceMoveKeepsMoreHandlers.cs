@@ -81,6 +81,9 @@ namespace Ts3Agent
             return null;
         }
 
+        // the machine of World Adventures by the key of its product (EP1's FullBuildep1.package): the shop's list does not give it
+        static readonly ResourceKey kMkmfCookieMaker = new ResourceKey(0x98975AUL, 0x319E4F1D, 0x08000000);
+
         // null: this game has no such thing
         static GameObject MkmfNew(string kind)
         {
@@ -88,9 +91,9 @@ namespace Ts3Agent
                 : kind == "plaque" ? GlobalFunctions.CreateObjectOutOfWorld("AnniversaryPlaque", ProductVersion.EP8)
                 : kind == "trophy" ? GlobalFunctions.CreateObjectOutOfWorld("sculptureRewardTrophySimFest", ProductVersion.EP6)
                 : kind == "never" ? MkmfCatalog("toilet", typeof(Sims3.Gameplay.Objects.Plumbing.Toilet))
-                : kind == "fortune" ? MkmfCatalog("fortune", typeof(FortuneCookieMaker)) ?? MkmfCatalog("cookie", typeof(FortuneCookieMaker))
+                : kind == "fortune" ? GlobalFunctions.CreateObjectOutOfWorld(kMkmfCookieMaker)
                 : kind == "tee" ? MkmfCatalog("driving", typeof(DrivingRangeGolfTee)) : MkmfCatalog("archery", typeof(ArcheryRange));
-            Type t = kind == "phone" ? typeof(PhoneSmart) : kind == "plaque" ? typeof(AnniversarySculpture) : kind == "trophy" ? typeof(SimFestTrophy) : typeof(GameObject);
+            Type t = kind == "fortune" ? typeof(FortuneCookieMaker) : kind == "phone" ? typeof(PhoneSmart) : kind == "plaque" ? typeof(AnniversarySculpture) : kind == "trophy" ? typeof(SimFestTrophy) : typeof(GameObject);
             if (o != null && !t.IsInstanceOfType(o)) { o.Destroy(); o = null; }
             if (o != null) sMkmfMade.Add(o);
             return (GameObject)o;
