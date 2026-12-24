@@ -316,6 +316,14 @@ namespace Ts3Agent
         // The alarm's own call. The plant's animation may be missing on the toy body: EA throws then, after the point that is looked at.
         static void MsofAlarm(CowPlant p) { try { p.OnLureAlarm(); } catch (ResetException) { throw; } catch (Exception) { } }
 
+        // EA's reset ends with a new state machine for the plant, which the toy body cannot carry. Everything before that has run then:
+        // what the reset forgets about the lure is proof that EA's code got that far. Any other exception ends the run.
+        static void MsofCowReset(CowPlant p)
+        {
+            try { p.SetObjectToReset(); }
+            catch (SacsErrorException) { if (p.mLureTargetSimDesc != null) throw new McpException("setup: EA's reset did not get past the lure"); }
+        }
+
         static IEnumerable<string> MsofCowRun()
         {
             sMsofBack.Add(FrspBack);
@@ -325,7 +333,7 @@ namespace Ts3Agent
 
             MsofMark();
             p.StopLureBroadcaster();
-            p.SetObjectToReset();
+            MsofCowReset(p);
             foreach (string w in MsofRest("a plant that does not lure is reset", 3)) yield return w;
             MsofAlarm(p);
             p.StopLureBroadcaster();
@@ -334,7 +342,7 @@ namespace Ts3Agent
             MsofMark();
             ReactionBroadcaster b = MsofLure(p);
             p.mLureTargetSimDesc = s.SimDescription;  // he is being lured: nobody else is until the reset
-            p.SetObjectToReset();
+            MsofCowReset(p);
             foreach (string w in MsofRest("after the reset", 3)) yield return w;
             foreach (string w in MsofLook(b, p, other)) yield return w;
             bool seen = sMsofSeen, ended = MsofEnded(b);
