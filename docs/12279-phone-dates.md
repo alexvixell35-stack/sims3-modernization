@@ -111,6 +111,9 @@ one with another name could be missed). Result:
 `<switch>-force`, queues `force-<switch>-1223`. They use the selected Sim and an idle NPC; notices are counted by their text in the game's list.
 
 - `datenoword-force` covers the refusal at the beginning of the date (tired partner). The other rows of the table have no forced repro.
+- `hostoutsidestuck-force` is SIMULATED: guest and host are set down in the open, EA's visit is put into its state "chat with a host outside"
+  without the chat, and EA's `FailedToInteractWithHost` is called without a failed way. Nobody walks or talks. In the first run EA made no visit
+  for the guests tried there; why is not known.
 - `datetripcancel-force` waits until the trip runs, lets EA cancel it once with `CancelAllInteractions` (it must start again), then clicks it away.
   The chat and a click on a picture have no forced repro.
 - `jamcancelstay-force` gives an order that carries the jam's own failure step and clicks it away. A way to another lot stands in for the way to

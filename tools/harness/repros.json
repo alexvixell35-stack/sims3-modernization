@@ -271311,7 +271311,7 @@
     "bug": "a guest whose chat outside is broken off is never asked in and does not leave (docs/12279)",
     "fix": "ts3fixes PhoneDates.cs: hostoutsidestuck (default on, EA bug fix), docs/12279",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a guest comes while your Sim is in the garden, their chat is cancelled or refused, and he stands about for hours. The repro starts EA's visit with a host outside and breaks off the guest's chat. The line also counts how such chats end. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a guest comes while your Sim is in the garden, their chat is cancelled or refused, and he stands about for hours. SIMULATED: the guest is set down beside your Sim, EA's visit is put into its state 'chat with a host outside' without the chat, and EA's step for a failed chat is called. The line also counts how such chats end. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116012 up). on: 'verdict: FIXED' (fixed 116013 up). errors 116014 = 0.",
     "switches": [
       "hostoutsidestuck"

@@ -45,8 +45,8 @@ namespace Ts3Agent
         static ulong sFdtbJamOrder;
         static int sFdtbJamEnd;  // 1 it ended, 2 the next try was set
         static int sFdtbWaits;  // how often the order was not running yet
-        static readonly List<Sim> sFdtbNot = new List<Sim>();  // guests EA made no visit for
         delegate void FdtbVoid();
+        delegate void FdtbSimStep(Sim s, float x);
 
         // The selected Sim's order is not running: says what he does instead. Tests before this one may have left him stuck, so at the fifth
         // time he is reset, and at the sixth the setup is made again.
@@ -93,7 +93,7 @@ namespace Ts3Agent
         static Sim FdtbPick(Sim me, Lot strangeTo)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != me && !sFdtbNot.Contains(s) && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.Household != null && s.Household != me.Household && s.SimDescription.YoungAdultOrAbove
+                if (s != null && s != me && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.Household != null && s.Household != me.Household && s.SimDescription.YoungAdultOrAbove
                     && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Parent == null
                     && (s.Occupation == null || s.Occupation.HoursUntilWork > 6f) && !s.Motives.InMotiveDistress && s.GetSituationOfType<GroupingSituation>() == null
                     && VisitSituation.FindVisitSituationInvolvingGuest(s) == null && !GroupingSituation.ShouldHardReject(me, s) && (strangeTo == null || !s.IsGreetedOnLot(strangeTo)))
@@ -148,7 +148,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFdtbSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FdtbUndo(); FdtbSetup(part); sFdtbSet = true; r["sim"] = sFdtbMe.FullName; r["npc"] = sFdtbNpc.FullName; r["left"] = sFdtbLeft; return r; }
+            if (op == "setup") { FdtbUndo(); FdtbSetup(part); sFdtbSet = true; r["sim"] = sFdtbMe.ObjectId.ToString(); r["npc"] = sFdtbNpc.ObjectId.ToString(); r["left"] = sFdtbLeft; return r; }
             if (op == "undo") { r["undone"] = sFdtbSet; FdtbUndo(); r["left"] = sFdtbLeft; return r; }
             if (!sFdtbSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -177,6 +177,7 @@ namespace Ts3Agent
             if (me.Motives.InMotiveDistress) throw new McpException("setup: the selected Sim is in distress");
             sFdtbNpc = part == 3 ? FdtbGuest(me) : FdtbPick(me);
             me.InteractionQueue.CancelAllInteractions();
+            if (part == 3) TstgHold(sFdtbNpc, true);  // what he was doing ends before the trigger: an order for another lot counts as leaving
             sFdtbEaOrder = 0;
             if (part == 1) sFdtbTrip = new InviteToLotSituation(me, sFdtbNpc, FdtbLot(), true);  // as the phone call does; both set out
             if (part == 4)  // an order that carries the jam's own failure step; a way to another lot stands in for the way to the instrument
@@ -291,33 +292,33 @@ namespace Ts3Agent
                 }
                 case 3:  // a guest meets the selected Sim outside; their chat is broken off
                 {
-                    if (me.LotCurrent != me.LotHome) throw new McpException("setup: the selected Sim is not at home");
-                    // both in the open: EA breaks the visit off at once when the chat is refused, as it is in a room that is closed to the guest
+                    // SIMULATED: EA's own visit, put into EA's own state "chat with a host outside" without the chat, then EA's step for a chat that failed.
+                    // Nobody walks or talks.
                     TstgHold(me, false);
                     TstgPlace(me, me.LotHome);
-                    for (int k = 0; ; k++)  // EA makes no visit for some guests (a schoolmate's visit, a job on this lot): then another one, five in all
+                    TstgHold(npc, false);
+                    TstgBeside(npc, me, 4f);
+                    npc.RemoveSimGreetedOnLot(me.LotHome);  // the stage makes him welcome; the undo asks him in again if he was before
+                    VisitSituation old = VisitSituation.FindVisitSituationInvolvingGuest(npc);  // EA may have made one when he was set down
+                    if (old != null) old.Exit();
+                    npc.InteractionQueue.CancelAllInteractions();
+                    ConstructorInfo make = typeof(VisitSituation).GetConstructor(kFdtbAll, null, new Type[] { typeof(Sim), typeof(Lot), typeof(Sim) }, null);
+                    FieldInfo child = typeof(Situation).GetField("mChild", kFdtbAll);
+                    MethodInfo fails = typeof(VisitSituation.HostOutside).GetMethod("FailedToInteractWithHost", kFdtbAll);
+                    if (make == null || child == null || fails == null) throw new McpException("setup: EA's visit does not look as expected (" + (make != null) + ", " + (child != null) + ", " + (fails != null) + ")");
+                    sFdtbVisit = (VisitSituation)make.Invoke(new object[] { npc, me.LotHome, me });
+                    VisitSituation.HostOutside chat = new VisitSituation.HostOutside(sFdtbVisit, me, null, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    child.SetValue(sFdtbVisit, chat);
+                    npc.ClearExitReasons();
+                    string elsewhere = "";
+                    foreach (InteractionInstance i in npc.InteractionQueue.InteractionList)
                     {
-                        sFrspFrom.Add(new KeyValuePair<Sim, Vector3>(npc, npc.Position));  // FrspBack takes him home
-                        bool placed = false;
-                        for (int d = 0; d < 8 && !placed; d++)
-                            placed = TstgTry(npc, me.Position + new Vector3(1.5f * (float)Math.Cos(d * Math.PI / 4), 0f, 1.5f * (float)Math.Sin(d * Math.PI / 4)), me.LotHome, 4f);
-                        if (!placed) throw new McpException("setup: no place for the guest");
-                        // Setting him down on the lot can count him as asked in at once, with a visit in that state: taken back, EA's call goes on from there.
-                        bool asked = npc.IsGreetedOnLot(me.LotHome);
-                        if (asked) npc.RemoveSimGreetedOnLot(me.LotHome);
-                        bool made = npc.LotCurrent == me.LotHome && VisitSituation.Create(npc, me.LotHome) != null;  // SetVisitToHostOutside takes up this visit, or makes it the same way
-                        if (npc.LotCurrent == me.LotHome) VisitSituation.SetVisitToHostOutside(npc, null, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                        sFdtbVisit = VisitSituation.FindVisitSituationInvolvingGuest(npc);
-                        if (sFdtbVisit != null && sFdtbVisit.Child is VisitSituation.HostOutside) break;
-                        string why = npc.FullName + " on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in by being set down " + asked + ", asked in now " + npc.IsGreetedOnLot(me.LotHome) + ", visit made by EA " + made + ", visit " + (sFdtbVisit == null ? made ? "ended at once: the chat was refused" : "none" : sFdtbVisit.Child == null ? "without a state" : sFdtbVisit.Child.GetType().Name);
-                        if (sFdtbVisit != null) { sFdtbVisit.Exit(); sFdtbVisit = null; }
-                        if (k == 4) throw new McpException("setup: no visit with a chat outside (" + why + ")");
-                        sFdtbNot.Add(npc);
-                        npc = sFdtbNpc = FdtbGuest(me);
+                        Lot to = i == null ? null : i.GetTargetLot();
+                        if (to != null && to != me.LotHome) elsewhere += (elsewhere == "" ? "" : ", ") + i.GetType().Name;
                     }
-                    ulong chat = 0;
-                    foreach (InteractionInstance i in sFdtbVisit.Child.Interactions) if (i.InstanceActor == npc) chat = i.Id;
-                    if (chat == 0 || !npc.InteractionQueue.CancelInteraction(chat)) throw new McpException("setup: the chat is not in the guest's queue");
+                    if (elsewhere != "" || !npc.IsNPC || npc.LotCurrent != me.LotHome || npc.IsGreetedOnLot(me.LotHome))
+                        throw new McpException("setup: the guest is not one who waits outside (not played " + npc.IsNPC + ", on the lot " + (npc.LotCurrent == me.LotHome) + ", asked in " + npc.IsGreetedOnLot(me.LotHome) + ", orders for another lot: " + (elsewhere == "" ? "none" : elsewhere) + ")");
+                    ((FdtbSimStep)Delegate.CreateDelegate(typeof(FdtbSimStep), chat, fails))(npc, 0f);  // bind-ok: EA's concrete method
                     break;
                 }
                 case 4:  // a jam the selected Sim was called to has been cancelled by the player
@@ -404,7 +405,7 @@ namespace Ts3Agent
             TstgBack();
             if (sFdtbAsked != null && !sFdtbAsked.HasBeenDestroyed && sFdtbMe != null) sFdtbAsked.GreetSimOnLot(sFdtbMe.LotHome);
             sFdtbAsked = null;
-            sFdtbNot.Clear(); sFdtbWaits = 0;
+            sFdtbWaits = 0;
             sFdtbLog = ""; sFdtbAgain = sFdtbClicked = sFdtbThird = false;
             sFdtbEnergy = null; sFdtbMe = sFdtbNpc = null;
             sFdtbSet = false; sFdtbBase = null;
