@@ -272243,7 +272243,7 @@
     "bug": "several adults go to one toddler in a high chair, because feeding there is an action on the chair (docs/9600)",
     "fix": "ts3fixes BabyNights.cs: babyoneclaim (default on), docs/9600",
     "save": "Baseline-BP-Spring",
-    "note": "One Sim has the order to give baby food at the chair; what may the other one do? SIMULATED: the toddler is set into the chair, and the answer is read in the moment the order is given; nobody walks. Built 2026-12-24 from code, not yet run in game.",
+    "note": "One Sim has the order to give baby food at the chair; what may the other one do? SIMULATED: the toddler is set into the chair, the order is put straight into the first Sim's queue and the answer is read in the same command; nobody walks. Built 2026-12-24 from code, not yet run in game.",
     "expect": "off: may go there True, stops True. on: both False.",
     "switches": [
       "babyoneclaim"
@@ -272290,7 +272290,7 @@
         },
         "waitS": 1,
         "timeoutS": 30,
-        "note": "a hungry toddler, put into the high chair by the first Sim"
+        "note": "SIMULATED: a hungry toddler set into the high chair, two free Sims beside it"
       },
       {
         "cmd": "babyclaim",
@@ -272326,7 +272326,7 @@
         },
         "waitS": 1,
         "timeoutS": 30,
-        "note": "a hungry toddler, put into the high chair by the first Sim"
+        "note": "SIMULATED: a hungry toddler set into the high chair, two free Sims beside it"
       },
       {
         "cmd": "babyclaim",
@@ -272412,7 +272412,7 @@
     "bug": "a claim must end with the action, or the child is left alone (docs/9600)",
     "fix": "ts3fixes BabyNights.cs: babyoneclaim (default on), docs/9600",
     "save": "Baseline-BP-Spring",
-    "note": "The claim is taken and then ended four ways: interrupted, reset, off the lot, no way there. After each the other Sim must be free to go and called by EA's rule again. What the other Sim may do is read in the moment the order is given, and the order is ended in the same moment. Built 2026-12-24 from code, not yet run in game.",
+    "note": "SIMULATED, all in one command, nobody walks: the claim is put into the first Sim's queue and ended by EA's own queue code for an interruption, a reset and an action that failed (no way there), then by counting him as off the lot; last a claim that hangs longer than the limit of the fix. Before each end the other Sim must be held off, after it he must be free to go and called by EA's rule again. Built 2026-12-24 from code, not yet run in game.",
     "expect": "held each time first, free each time after; on arm only, the off arm has no claim.",
     "switches": [
       "babyoneclaim"
@@ -272459,119 +272459,16 @@
         },
         "waitS": 2,
         "timeoutS": 30,
-        "note": "a hungry baby on the floor, the first Sim at the edge of the lot"
+        "note": "a hungry baby on the floor, two free Sims beside it"
       },
       {
         "cmd": "babyclaim",
         "args": {
-          "op": "claim",
-          "how": "cancel"
+          "op": "ends"
         },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 3,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
+        "mustMatch": "babyclaim \\(switch on\\): cancel held True then free True, reset held True then free True, noroute held True then free True, leave held True then free True, stuck held True then free True",
         "waitS": 1,
-        "note": "the claim is free at once: the other Sim may go and is called again"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
-          "how": "back"
-        },
-        "waitS": 3,
-        "note": "everybody back to the start"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "claim",
-          "how": "reset"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 5,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
-        "waitS": 1,
-        "note": "the claim is free at once: the other Sim may go and is called again"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
-          "how": "back"
-        },
-        "waitS": 3,
-        "note": "everybody back to the start"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "claim",
-          "how": "leave"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 1,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
-        "waitS": 1,
-        "note": "the claim is free at once: the other Sim may go and is called again"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
-          "how": "back"
-        },
-        "waitS": 3,
-        "note": "everybody back to the start"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "claim",
-          "how": "noroute"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 45,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True",
-        "waitS": 1,
-        "note": "the claim is free at once: the other Sim may go and is called again"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
-          "how": "back"
-        },
-        "waitS": 3,
-        "note": "everybody back to the start"
+        "note": "each claim holds first, then the other Sim may go and is called again"
       },
       {
         "cmd": "babyclaim",
@@ -272614,23 +272511,14 @@
           "{\"babyoneclaim\":false}"
         ]
       },
-      "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False": {
+      "babyclaim \\(switch on\\): cancel held True then free True, reset held True then free True, noroute held True then free True, leave held True then free True, stuck held True then free True": {
         "match": [
-          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there False, stops his own activity for it False\"}"
+          "{\"line\": \"babyclaim (switch on): cancel held True then free True, reset held True then free True, noroute held True then free True, leave held True then free True, stuck held True then free True\"}"
         ],
         "noMatch": [
-          "{\"line\": \"babyclaim (switch off): first Sim busy with the child True; the other one may go there True, stops his own activity for it True\"}",
-          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there True, stops his own activity for it False\"}",
-          "{\"line\": \"babyclaim (switch on): first Sim busy with the child False; the other one may go there True, stops his own activity for it True\"}"
-        ]
-      },
-      "babyclaim \\(switch on\\): first Sim busy with the child False; the other one may go there True, stops his own activity for it True": {
-        "match": [
-          "{\"line\": \"babyclaim (switch on): first Sim busy with the child False; the other one may go there True, stops his own activity for it True\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"babyclaim (switch on): first Sim busy with the child True; the other one may go there False, stops his own activity for it False\"}",
-          "{\"line\": \"babyclaim (switch on): first Sim busy with the child False; the other one may go there False, stops his own activity for it True\"}"
+          "{\"line\": \"babyclaim (switch off): cancel held False then free True, reset held False then free True, noroute held False then free True, leave held False then free True, stuck held False then free True\"}",
+          "{\"line\": \"babyclaim (switch on): cancel held True then free True, reset held True then free True, noroute held True then free True, leave held True then free False, stuck held True then free True\"}",
+          "{\"line\": \"babyclaim (switch on): cancel held True then free True, reset held False then free True, noroute held True then free True, leave held True then free True, stuck held True then free True\"}"
         ]
       }
     }
