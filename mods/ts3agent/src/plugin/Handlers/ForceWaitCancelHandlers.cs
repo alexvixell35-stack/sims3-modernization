@@ -228,14 +228,17 @@ namespace Ts3Agent
         static readonly List<Sim> sWcfPicked = new List<Sim>();
 
         // An idle grown-up resident nobody plays, from another family than those picked before. Undo puts him back.
-        static Sim WcfPick()
+        static Sim WcfPick() { return WcfPick(false); }
+
+        // stands: only a Sim whose posture lets him walk; EA's lines pass everybody else by.
+        static Sim WcfPick(bool stands)
         {
             if (sWcfPicked.Count == 0) sWcfBack.Add(delegate { sWcfPicked.Clear(); });
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || s.Household == null || s.Household.IsSpecialHousehold || s.LotHome == null || s.Parent != null || s.IsSleeping
                     || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.Elder || s.SimDescription.IsPregnant || s.SimDescription.IsGhost || s.SimDescription.IsRobot || s.SimDescription.IsMummy
-                    || s.Service != null || s.SimDescription.AssignedRole != null) continue;
+                    || s.Service != null || s.SimDescription.AssignedRole != null || stands && (s.Posture == null || !s.Posture.AllowsRouting())) continue;
                 if (sWcfPicked.Exists(delegate (Sim x) { return x.Household == s.Household; })) continue;
                 Sim me = s;
                 Vector3 was = me.Position;
@@ -470,10 +473,10 @@ namespace Ts3Agent
         // toilet order is put at the head of the queue as the one at work, for this one command only; then EA's Cleanup of the computer's order.
         static IEnumerable<string> WcfStale()
         {
-            Sim holder = WcfPick(), a = WcfPick(), b = WcfPick();
             GameObject toilet = WcfMake("ToiletCheap", 0x35A, 0, typeof(Toilet));
             Computer pc = WcfPc();
             yield return "the objects are there";
+            Sim holder = WcfPick(), a = WcfPick(true), b = WcfPick(true);  // picked and used in one command, so they still stand
             if (!a.Posture.AllowsRouting() || !b.Posture.AllowsRouting()) throw new McpException("setup: a test Sim does not stand");
             Type q = typeof(InteractionQueue);
             List<InteractionInstance> list = (List<InteractionInstance>)WcfGet(a.InteractionQueue, q, "mInteractionList");
