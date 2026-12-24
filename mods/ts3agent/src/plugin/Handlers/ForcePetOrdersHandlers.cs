@@ -26,7 +26,8 @@ namespace Ts3Agent
     //   EA's sleep orders set, for the length of that one call.
     // borrowhorse {case: pregnant|control}: the selected Sim's order "Ask Permission to Ride" on the test family's mare. The pregnancy
     //   is EA's own, for the length of that one call. The part about swimmers has no repro.
-    // lureempty {case: nobody|someone}: the cat goes into the kitty bag by EA's order; nobody: the adult is then put on another lot.
+    // lureempty {case: nobody|someone}: nobody: the adult is put on another lot. SIMULATED: the cat stands near the bag and has EA's posture
+    //   "in the bag" only for the length of the call that asks for the lure orders; it does not walk or hide.
     // guardhouseroute {case: broken|free|cancel}: a dog gets the order far from the door. broken, cancel: the test ends EA's walk
     //   as a failed route, on the way. cancel: then the click on the queue on screen, for which the dog counts as the selected Sim.
     public static partial class Handlers
@@ -53,6 +54,7 @@ namespace Ts3Agent
         delegate bool FporTest();
         delegate List<Sim> FporGuards(Sim actor, GameObject target);
         delegate bool FporAsk(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback why);
+        delegate bool FporAskBag(Sim a, KittyBag target, bool isAutonomous, ref GreyedOutTooltipCallback why);
         delegate void FporLure(InteractionObjectPair iop, Sim actor, KittyBag target, List<InteractionObjectPair> results);
 
         static int sFporPart = -1, sFporGen;
@@ -115,13 +117,13 @@ namespace Ts3Agent
                 {
                     Sim mare = FporPet(CASAgeGenderFlags.Horse, "Mare");
                     mare.TraitManager.RemoveElement(TraitNames.UntrainedHorse);  // a random trait; EA greys the order out for it
-                    SimDescription sire = FporPetDesc(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Male, "Sire");  // no body needed
-                    if (sire.CreatedSim != null) sire.CreatedSim.Destroy();
+                    SimDescription sire = FporPetDesc(CASAgeGenderFlags.Horse, CASAgeGenderFlags.Male, "Sire");
+                    FporBody(sire);  // EA's start of a pregnancy asks the father's moodlets: in the game he always has a body
                     return FporWaitHome;
                 }
                 case 2:
                     FporPet(CASAgeGenderFlags.Cat, "One"); FporBuyBag();
-                    return FporCatInBag;
+                    return FporAwayFromCat;
                 case 3:
                 {
                     Sim dog = FporPet(CASAgeGenderFlags.Dog, "One");
@@ -324,13 +326,9 @@ namespace Ts3Agent
         }
 
         // ---- lureempty
-        static void FporCatInBag()
+        static void FporAwayFromCat()
         {
             FporWaitHome();
-            Sim cat = sFporPets[0];
-            InteractionDefinition hide = (InteractionDefinition)typeof(KittyBag).GetNestedType("HideInKittyBag", kFporAll).GetField("Singleton", kFporAll).GetValue(null);
-            if (!cat.InteractionQueue.Add(hide.CreateInstance(sFporBag, cat, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("the order to hide in the bag was refused");
-            FporUntil(delegate { return cat.Posture is CatInBagPosture; }, 60f, "the cat did not get into the bag");
             if (sFporCase != "nobody") return;
             Lot away = null;
             foreach (Lot l in LotManager.AllLots) if (l != sFporLot && !l.IsWorldLot && l.IsCommunityLot && !l.IsHouseboatLot() && !l.IsDivingLot) { away = l; break; }
@@ -342,20 +340,30 @@ namespace Ts3Agent
         static void FporTrigLure()
         {
             Sim cat = sFporPets[0];
-            if (!(cat.Posture is CatInBagPosture)) throw new McpException("the cat is out of the bag already");
-            int people = 0, offered = 0;
+            int people = 0, offered = 0, allowed = 0;
             foreach (Sim s in sFporLot.GetSims()) if (s.SimDescription.ChildOrAbove && sFporBag.SimIsInOwnerHousehold(s) && s.IsHuman) people++;
             if (people != (sFporCase == "nobody" ? 0 : 1)) throw new McpException("people of the family at home: " + people);
-            foreach (InteractionDefinition d in new InteractionDefinition[] { KittyBag.LureMultiSimsToBag.FriendlySingleton, KittyBag.LureMultiSimsToBag.MeanSingleton })
+            FieldInfo posture = typeof(Sim).GetField("mPosture", kFporAll);
+            object stands = posture.GetValue(cat);
+            try
             {
-                FporLure add = (FporLure)Delegate.CreateDelegate(typeof(FporLure), d, d.GetType().GetMethod("AddInteractions", kFporAll, null, new Type[] { typeof(InteractionObjectPair), typeof(Sim), typeof(KittyBag), typeof(List<InteractionObjectPair>) }, null));  // bind-ok: harness only
-                List<InteractionObjectPair> got = new List<InteractionObjectPair>();
-                add(new InteractionObjectPair(d, sFporBag), cat, sFporBag, got);
-                offered += got.Count;
+                posture.SetValue(cat, new CatInBagPosture(cat, sFporBag, null));
+                foreach (InteractionDefinition d in new InteractionDefinition[] { KittyBag.LureMultiSimsToBag.FriendlySingleton, KittyBag.LureMultiSimsToBag.MeanSingleton })
+                {
+                    FporAskBag test = (FporAskBag)Delegate.CreateDelegate(typeof(FporAskBag), d, d.GetType().GetMethod("Test", kFporAll, null, new Type[] { typeof(Sim), typeof(KittyBag), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null));  // bind-ok: harness only
+                    GreyedOutTooltipCallback why = null;
+                    if (test(cat, sFporBag, false, ref why)) allowed++;
+                    FporLure add = (FporLure)Delegate.CreateDelegate(typeof(FporLure), d, d.GetType().GetMethod("AddInteractions", kFporAll, null, new Type[] { typeof(InteractionObjectPair), typeof(Sim), typeof(KittyBag), typeof(List<InteractionObjectPair>) }, null));  // bind-ok: harness only
+                    List<InteractionObjectPair> got = new List<InteractionObjectPair>();
+                    add(new InteractionObjectPair(d, sFporBag), cat, sFporBag, got);
+                    offered += got.Count;
+                }
             }
+            finally { posture.SetValue(cat, stands); }
+            if (allowed != 2) throw new McpException("control: EA's own test refuses the lure orders to a cat in the bag (" + allowed + " of 2 allowed)");
             sFporBad = people == 0 && offered == 2;
             sFporGood = offered == (people == 0 ? 0 : 2);
-            sFporLine = "cat in the bag, people of the family at home " + people + ", lure orders offered " + offered + " of 2";
+            sFporLine = "cat in the bag (SIMULATED), people of the family at home " + people + ", lure orders offered " + offered + " of 2";
         }
 
         // ---- guardhouseroute

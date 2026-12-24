@@ -271083,7 +271083,7 @@
     "bug": "\"Ask Permission to Ride\" is offered on a pregnant horse of another family, which nobody may mount (docs/12316)",
     "fix": "ts3fixes PetOrders.cs: borrowhorse (default on, EA bug fix), docs/12316",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a family made for the test (one adult, a mare, no autonomy) gets a free furnished house. EA's own test of the order is asked for the selected Sim, who must be human and have no borrowed horse. The pregnancy is EA's own, for the length of that one call. With the switch on the start of a borrow is tried too, as for an order given before the pregnancy. The menu itself is not clicked. The part of the switch about family members who swim (116786-116788) has NO repro. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro: a family made for the test (one adult, a mare, a stallion, no autonomy) gets a free furnished house. EA's own test of the order is asked for the selected Sim, who must be human and have no borrowed horse. The pregnancy is EA's own, for the length of that one call. With the switch on the start of a borrow is tried too, as for an order given before the pregnancy. The menu itself is not clicked. The part of the switch about family members who swim (116786-116788) has NO repro. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off, pregnant: BROKEN (order offered, would 116783 +1). on, pregnant: FIXED (order hidden as EA's Mount is, fixed 116784 +1; no borrow begins, 116789 +1). on, control: CONTROL (offered on a horse that is not pregnant, nothing counted). errors 116785 = 0.",
     "switches": [
       "borrowhorse"
@@ -271484,7 +271484,7 @@
     "bug": "a cat in the kitty bag is offered \"Lure...\" with nobody else of the family on the lot: the only one to lure is the cat itself (docs/12316)",
     "fix": "ts3fixes PetOrders.cs: lureempty (default on, EA bug fix), docs/12316",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a family made for the test (one adult, one cat, no autonomy) gets a free furnished house and a kitty bag. The cat goes into the bag by EA's own order. Case nobody: the adult is then put on another lot. EA's own list of the two lure orders (friendly, mean) is read; the menu itself is not clicked. The bag is bought from the catalogue, else made by its key. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro: a family made for the test (one adult, one cat, no autonomy) gets a free furnished house and a kitty bag. SIMULATED: the cat has EA's posture in the bag only for the length of the call that asks for the lure orders, it does not walk or hide. Case nobody: the adult is then put on another lot. EA's own list of the two lure orders (friendly, mean) is read; the menu itself is not clicked. The bag is bought from the catalogue, else made by its key. Built 2026-12-23 from code; the off arm was BROKEN in game on 2026-12-24 (with the cat in the bag by EA's order), the on arms have not run.",
     "expect": "off, nobody: BROKEN (2 of 2 offered, would 116800 +2). on, nobody: FIXED (0 of 2, fixed 116801 +2). on, someone: CONTROL (2 of 2, nothing counted). errors 116802 = 0.",
     "switches": [
       "lureempty"

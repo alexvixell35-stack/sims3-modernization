@@ -72,3 +72,7 @@ Repros `guardasleep-force`, `borrowhorse-force`, `lureempty-force`, `guardhouser
 - Our own numbers (EA gives none): guarding is looked at after 5 sim-minutes (EA guards 60 or more); the test dog starts at the corner farthest from the door. The tests need a free furnished house with a door, a community lot (lureempty) and Pets installed.
 - Other mods: nobody else hooks these methods in the open branches we hold (grep, branch copies not fetched again first); no simler90 row for them. The only hit near by is `GuardObject.IsBeingGuarded`, another method.
 - Siblings read, no same fault found as far as read: bathe pet, feed pet (both handle an empty list), hitching post, pet bowl, pet bed (its snuggle picker uses the same sleep test, not changed), the youth potion. Not read: horseshoe court, phone, pet food. Not judged one by one, none added: many other orders drop the result of a route before their loop; for most, stopping when the walk fails may be intended.
+
+Game run of 2026-12-24. `borrowhorse-force` stopped with an error in EA's start of a pregnancy (`ApplyInitialMutationFactors`): the test had taken the father's body away, and EA asks
+his moodlets. A fault of the test; the father keeps his body now. `lureempty-force`: the arm without the fix was BROKEN as expected, then the second cat did not get into the bag within 60
+sim minutes (why is not known). The test now gives the cat EA's posture in the bag only for the call that asks for the two orders (SIMULATED), and first asks EA's own test that it allows them.
