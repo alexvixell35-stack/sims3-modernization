@@ -171,6 +171,28 @@ namespace Ts3Agent
 
         static bool FfkLinked(SimDescription child, SimDescription parent) { return child.Genealogy.Parents.Contains(parent.Genealogy) && parent.Genealogy.Children.Contains(child.Genealogy); }
 
+        delegate void FfkStep(Genealogy genealogy, int depth, SortedDictionary<int, List<Genealogy>> open, Dictionary<Genealogy, bool> visited, List<Genealogy> purge);
+
+        // Does the installed Genealogy.Expand take up a Sim from another town, as EA's does? Asked with lists of our own, nothing is cut.
+        static bool FfkEaWalk(Genealogy foreign)
+        {
+            FfkStep step = (FfkStep)Delegate.CreateDelegate(typeof(FfkStep), typeof(Genealogy).GetMethod("Expand", kFfkAll));  // bind-ok: a static method, a delegate
+            Dictionary<Genealogy, bool> seen = new Dictionary<Genealogy, bool>();
+            step(foreign, 1, new SortedDictionary<int, List<Genealogy>>(), seen, new List<Genealogy>());
+            return seen.Count > 0;
+        }
+
+        // The grave's home world, then each link as "0>1 up/down": the child names the parent / the parent names the child; last, who belongs to a household (a starting point of EA's clean-up).
+        static string FfkLinks(SimDescription[] g, Urnstone u)
+        {
+            string t = "grave from " + g[5].HomeWorld + ", here is " + GameUtils.GetCurrentWorld() + ", its tree is the test Sim's " + (u.DeadSimsDescription.Genealogy == g[5].Genealogy) + ";";
+            for (int i = 1; i < g.Length; i++)
+                t += " " + (i - 1) + ">" + i + " " + (g[i - 1].Genealogy.Parents.Contains(g[i].Genealogy) ? "yes" : "no") + "/" + (g[i].Genealogy.Children.Contains(g[i - 1].Genealogy) ? "yes" : "no");
+            t += "; in a household:";
+            for (int i = 0; i < g.Length; i++) if (g[i].Household != null) t += " " + i;
+            return t;
+        }
+
         static SimDescription[] sFfkLine;  // the generations of the running test, dropped by the undo
 
         static void FfkGraveSetup()
@@ -203,11 +225,28 @@ namespace Ts3Agent
             foreach (Urnstone x in Sims3.Gameplay.Queries.GetObjects<Urnstone>()) if (x == u) seen = true;
             if (!seen) throw new McpException("setup: the game does not find the test grave (in the world " + u.InWorld + ", destroyed " + u.HasBeenDestroyed + ", graves found " + Sims3.Gameplay.Queries.GetObjects<Urnstone>().Length + ")");
             if (u.DeadSimsDescription != g[5]) throw new McpException("setup: the grave does not hold the test Sim");
+            string was = FfkLinks(g, u);
+            // what the test needs just before the clean-up: every link in both directions, and the dead one from another town. What was missing is made again, and the line tells it.
+            WorldName here = GameUtils.GetCurrentWorld();
+            if (g[5].HomeWorld == here) g[5].HomeWorld = here == WorldName.China ? WorldName.Egypt : WorldName.China;
+            for (int i = 1; i < g.Length; i++)
+            {
+                if (FfkLinked(g[i - 1], g[i])) continue;
+                g[i - 1].Genealogy.Parents.Remove(g[i].Genealogy);
+                g[i].Genealogy.Children.Remove(g[i - 1].Genealogy);
+                g[i].Genealogy.AddChild(g[i - 1].Genealogy);
+            }
+            string start = FfkLinks(g, u);
+            bool ea = FfkEaWalk(g[5].Genealogy);
+            for (int i = 1; i < g.Length; i++) if (!FfkLinked(g[i - 1], g[i])) throw new McpException("setup: the family tree is not whole before the clean-up: " + start);
             SimDescription.PurgeDistantGenealogyRelations();
             bool down = FfkLinked(g[4], g[5]), up = FfkLinked(g[5], g[6]), far = FfkLinked(g[6], g[7]), near = FfkLinked(g[0], g[1]) && FfkLinked(g[1], g[2]) && FfkLinked(g[2], g[3]);
-            sFfkBug = !down && !up;
-            sFfkCtl = near && !far && down == up;
-            sFfkWhat = "grave linked to child " + down + ", to parent " + up + "; two behind the grave still linked " + far + "; near ones linked " + near;
+            // EA cuts the grave off on both sides, and everything behind it. simler90's core walks past nobody from another town: the grave and what is behind it
+            // are never reached, only the grave's child is cut out, and with it the grave's link to its living family.
+            sFfkBug = ea ? !down && !up : !down;
+            sFfkCtl = ea ? near && !far && down == up : near && up && far;
+            sFfkWhat = "grave linked to child " + down + ", to parent " + up + "; two behind the grave still linked " + far + "; near ones linked " + near + "; the walk is " + (ea ? "EA's" : "another mod's, it leaves out Sims of other towns")
+                + " | as the setup left it: " + was + " | just before: " + (start == was ? "the same" : start) + " | after: " + FfkLinks(g, u);
         }
     }
 }
