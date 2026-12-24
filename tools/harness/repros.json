@@ -271849,20 +271849,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"gigoldalarm force (switch off): 7.5 hours before the show the old alarm uses up the one of this evening's gig True, the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"gigoldalarm force (switch on): 7.5 hours before the show the old alarm uses up the one of this evening's gig True, the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gigoldalarm force (switch off): 7.5 hours before the show the old alarm uses up the one of this evening's gig True, the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"gigoldalarm force (switch on): 7.5 hours before the show the old alarm uses up the one of this evening's gig True, the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"gigoldalarm force (switch off): 7.5 hours before the show the old alarm uses up the one of this evening's gig True, the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gigoldalarm force (switch on): 7.5 hours before the show the old alarm uses up the one of this evening's gig True, the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"gigoldalarm\":false": {
