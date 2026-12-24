@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
@@ -27,6 +28,7 @@ namespace Ts3Agent
     {
         static void RegisterForceWeddingRules()
         {
+            World.OnWorldLoadFinishedEventHandler += delegate { sFwdOwn.Clear(); };  // of the old world
             Dispatcher.Register("ringsretry_force", delegate (Args a) { return FwdRun(a, 0); });
             Dispatcher.Register("weddinggather_force", delegate (Args a) { return FwdRun(a, 1); });
             Dispatcher.Register("marryrefused_force", delegate (Args a) { return FwdRun(a, 2); });
@@ -38,6 +40,7 @@ namespace Ts3Agent
         static readonly int[] kFwdWould = { 82000, 82003, 82006, 82012, 82015 };
         const BindingFlags kFwdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFwdBase;
+        static readonly List<SimDescription> sFwdOwn = new List<SimDescription>();  // made for the test
         static bool sFwdSet;
         static bool FwdFree(Sim s)
         {
@@ -56,6 +59,34 @@ namespace Ts3Agent
                     return s;
                 }
             throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // Two single grown-ups made for the test, each with a family small enough for the wedding.
+        static void FwdOwnPair()
+        {
+            sFwdSims[0] = sFwdSims[1] = null;
+            List<Household> small = new List<Household>();
+            foreach (Household h in Household.sHouseholdList)
+                if (h != null && h != Household.ActiveHousehold && !h.IsSpecialHousehold && h.LotHome != null && h.LotHome.IsResidentialLot && h.AllSimDescriptions.Count > 0) small.Add(h);
+            small.Sort(delegate (Household x, Household y) { return x.AllSimDescriptions.Count.CompareTo(y.AllSimDescriptions.Count); });
+            if (small.Count < 2) throw new McpException("setup: no two families in town for the test Sims");
+            for (int i = 0; i < 2; i++)
+            {
+                SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, i == 0 ? CASAgeGenderFlags.Female : CASAgeGenderFlags.Male, GameUtils.GetCurrentWorld(), uint.MaxValue);
+                if (d == null) throw new McpException("setup: the game made no Sim");
+                d.FirstName = i == 0 ? "One" : "Other"; d.LastName = "Weddingtest";
+                small[i].Add(d);
+                SpawnedSims().Add(d.SimDescriptionId);  // remove_sims gets them even when undo is not reached
+                sFwdOwn.Add(d);
+                sFwdSims[i] = d.Instantiate(small[0].LotHome.EntryPoint());
+                if (sFwdSims[i] == null) throw new McpException("setup: a test Sim got no body");
+                sFwdSims[i].Autonomy.IncrementAutonomyDisabled();
+            }
+            LongTermRelationship r = Relationship.Get(sFwdSims[0], sFwdSims[1], true).LTR;
+            r.SetLiking(100f);
+            r.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
+            GreyedOutTooltipCallback tip = null;
+            if (!SocialTest.CanGetMarriedNow(sFwdSims[0], sFwdSims[1], false, ref tip)) throw new McpException("setup: EA does not let the two test Sims marry (" + (tip == null ? "no reason given" : tip()) + "; families of " + small[0].AllSimDescriptions.Count + " and " + small[1].AllSimDescriptions.Count + ")");
         }
 
         static bool FwdMayMarry(Sim a, Sim b)
@@ -163,7 +194,9 @@ namespace Ts3Agent
                     List<Sim> first = new List<Sim>();
                     while (sFwdSims[1] == null)
                     {
-                        sFwdSims[0] = FwdPick(first.ToArray());  // ends with FwdPick's own error when nobody is left
+                        // nobody in town whom EA lets marry now: two test Sims of our own, in two families
+                        if (!Array.Exists(Sims3.Gameplay.Queries.GetObjects<Sim>(), delegate (Sim x) { return FwdFree(x) && !first.Contains(x); })) { FwdOwnPair(); break; }
+                        sFwdSims[0] = FwdPick(first.ToArray());
                         first.Add(sFwdSims[0]);
                         foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                             if (FwdFree(s) && s != sFwdSims[0] && s.Household != sFwdSims[0].Household && s.Partner != sFwdSims[0].SimDescription && FwdMayMarry(sFwdSims[0], s)) { sFwdSims[1] = s; break; }
@@ -339,6 +372,13 @@ namespace Ts3Agent
                 if (sFwdSims[i] != null && !sFwdSims[i].HasBeenDestroyed && !sFwdSims[i].IsSelectable) sFwdSims[i].InteractionQueue.CancelAllInteractions();
                 sFwdSims[i] = null;
             }
+            foreach (SimDescription d in sFwdOwn)
+            {
+                SpawnedSims().Remove(d.SimDescriptionId);
+                if (d.Household != null) d.Household.Remove(d);
+                d.Dispose(true, false, true);
+            }
+            sFwdOwn.Clear();
             foreach (GameObject g in sFwdMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFwdMade.Clear();
             sFwdWhat = null; sFwdBug = false;
