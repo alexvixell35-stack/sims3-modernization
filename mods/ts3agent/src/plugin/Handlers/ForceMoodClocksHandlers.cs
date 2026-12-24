@@ -174,7 +174,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || s.Household == null || s.Household.IsSpecialHousehold || s.LotHome == null || s.Parent != null || s.IsSleeping
-                    || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.Elder || s.SimDescription.IsPregnant || s.SimDescription.IsGhost || s.SimDescription.IsRobot || s.SimDescription.IsMummy
+                    || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.Elder || s.SimDescription.IsPregnant || s.Autonomy.BabyIsComing || s.BuffManager.HasElement(BuffNames.BabyIsComing) || s.SimDescription.IsGhost || s.SimDescription.IsRobot || s.SimDescription.IsMummy
                     || s.SimDescription.IsVampire || s.Service != null || s.SimDescription.AssignedRole != null || want != null && !want(s)) continue;
                 if (sMdcfPicked.Exists(delegate (Sim x) { return x.Household == s.Household; })) continue;
                 Sim me = s;
