@@ -66,7 +66,9 @@ and listener, and never queued. One command calls EA's method with it and takes 
 - `mindcontrolfx-force`: the social gets its animation, then `SocialInteractionA.SetupAnimationParameters` is called. Off: 0 of 2 light effects in the
   animation; on: 2 of 2. The animation is not started.
 - `theoryballoon-force`: the social gets a speech balloon, then `InstanceData.OnFriendlyPostulation` and `OnInsultingPostulation` are called. Off: 0 of 2
-  answers with the speaker's topic; on: 2 of 2. For the call the listener has a balloon manager of the test's own that only keeps what it is given.
+  answers with the speaker's topic; on: 2 of 2 (the like and the dislike balloon). For each call the listener has a balloon manager of the test's own that only keeps what it is
+  given. Run r41-big01 (2026-12-24) had one manager for both: off BROKEN (0 of 2), on 1 of 2 with fixed 2, because EA's `AddToQueue` drops a
+  second balloon with the same picture until the manager's next update. A fault of the test: in the game a theory gets one answer.
 
 The earlier form played the real social. It got a full off arm once (theory: BROKEN, with the balloon missing); the on arm showed the fix at work (fixed 1),
 but the balloon was not seen, because EA shows none over a Sim far from the played household. Later runs failed because an NPC left or was gone.

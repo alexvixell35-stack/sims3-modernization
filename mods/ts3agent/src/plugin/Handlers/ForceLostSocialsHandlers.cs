@@ -102,13 +102,15 @@ namespace Ts3Agent
             }
         }
 
-        // EA's two handlers for the answer. For the call the listener has a balloon manager of the test's own: it belongs to nobody and is blocked,
+        // EA's two handlers for the answer. For each call the listener has a balloon manager of the test's own: it belongs to nobody and is blocked,
         // so it keeps what it is given, wherever he is; a real one drops balloons over a Sim who sleeps or is far from the played household.
+        // One manager for each answer: EA's AddToQueue drops a second balloon with the same picture until the next update of the manager.
         static int FlsoBalloons(SocialInteractionA i, Sim one, Sim two)
         {
             FieldInfo speech = FlsoField(typeof(SocialInteractionA), "mSpeechBalloon"), manager = FlsoField(typeof(Sim), "mThoughtBalloonManager"), pending = FlsoField(typeof(ThoughtBalloonManager), "mPendingBalloons");
-            ThoughtBalloonManager own = two.ThoughtBalloonManager, test = new ThoughtBalloonManager();
-            test.AddBlocker(two);
+            ThoughtBalloonManager own = two.ThoughtBalloonManager, friendly = new ThoughtBalloonManager(), insulting = new ThoughtBalloonManager();
+            friendly.AddBlocker(two);
+            insulting.AddBlocker(two);
             bool science = one.SkillManager.HasElement(SkillNames.Science), nerd = one.SkillManager.HasElement(SkillNames.InfluenceNerd);
             // as SocialCallback.AddPostulationoneShots
             InstanceData data = new InstanceData();
@@ -116,8 +118,9 @@ namespace Ts3Agent
             try
             {
                 speech.SetValue(i, new ThoughtBalloonManager.BalloonData(kFlsoTopic));
-                manager.SetValue(two, test);
+                manager.SetValue(two, friendly);
                 data.OnFriendlyPostulation(null, null);
+                manager.SetValue(two, insulting);
                 data.OnInsultingPostulation(null, null);
             }
             finally
@@ -128,9 +131,14 @@ namespace Ts3Agent
                 if (!science) one.SkillManager.RemoveElement(SkillNames.Science);
                 if (!nerd) one.SkillManager.RemoveElement(SkillNames.InfluenceNerd);
             }
-            int n = 0;
-            foreach (ThoughtBalloonManager.BalloonData b in (List<ThoughtBalloonManager.BalloonData>)pending.GetValue(test)) if (b.Icon == kFlsoTopic) n++;
-            return n;
+            return FlsoAnswer(pending.GetValue(friendly), ThoughtBalloonAxis.kLike) + FlsoAnswer(pending.GetValue(insulting), ThoughtBalloonAxis.kDislike);
+        }
+
+        // 1 when the listener was given the speaker's topic with this mark (like or dislike).
+        static int FlsoAnswer(object balloons, ThoughtBalloonAxis mark)
+        {
+            foreach (ThoughtBalloonManager.BalloonData b in (List<ThoughtBalloonManager.BalloonData>)balloons) if (b.Icon == kFlsoTopic && b.LowAxis == mark) return 1;
+            return 0;
         }
     }
 }
