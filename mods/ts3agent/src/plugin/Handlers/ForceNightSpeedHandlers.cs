@@ -37,7 +37,9 @@ namespace Ts3Agent
         static Sim sFngOwner, sFngSleeper;       // alarmpartner
         static AlarmClock sFngClock;
         static bool sFngMoved;
-        static Vector3 sFngFrom;
+        static Vector3 sFngFrom, sFngBed;
+        static bool sFngLaid;  // the sleeper was put beside the clock; sFngBed is where he stood
+        static readonly FieldInfo sFngRoom = typeof(GameObject).GetField("mRoomId", kFngAll);
         static List<IAlarmClock> sFngClocks;
         static AlarmHandle sFngAlarm;
 
@@ -85,12 +87,13 @@ namespace Ts3Agent
                 }
                 if (sFngMoved) sFngOwner.SetPosition(sFngFrom);
             }
+            if (sFngLaid && sFngSleeper != null && !sFngSleeper.HasBeenDestroyed) sFngSleeper.SetPosition(sFngBed);
             if (sFngClock != null && !sFngClock.HasBeenDestroyed)
             {
                 ((List<Sim>)typeof(AlarmClock).GetField("SimsWithAlarms", kFngAll).GetValue(sFngClock)).Clear();
                 sFngClock.Destroy();
             }
-            sFngClock = null; sFngOwner = null; sFngSleeper = null; sFngClocks = null; sFngMoved = false;
+            sFngClock = null; sFngOwner = null; sFngSleeper = null; sFngClocks = null; sFngMoved = sFngLaid = false;
         }
 
         // ---- autospeedswitch ---------------------------------------------------------------------------------------------
@@ -267,11 +270,27 @@ namespace Ts3Agent
         {
             if (sFngClock == null || sFngOwner == null || sFngOwner.HasBeenDestroyed || sFngSleeper.HasBeenDestroyed) throw FngNo("run op setup first");
             if (sFngOwner.LotHome != sFngClock.LotCurrent || sFngOwner.LotCurrent != sFngClock.LotCurrent || sFngSleeper.LotCurrent != sFngClock.LotCurrent) throw FngNo("the clock, its owner and the sleeper are not on the home lot");
-            if (sFngSleeper.RoomId != sFngClock.RoomId || sFngOwner.RoomId == sFngClock.RoomId) throw FngNo("the sleeper is not in the clock's room, or the owner is");
+            if (sFngClock.RoomId <= 0) throw FngNo("the clock stands in no room (" + sFngClock.RoomId + ")");
+            if (sFngRoom == null) throw FngNo("GameObject.mRoomId not found");
             if (sFngOwner.IsSleeping || sFngSleeper.InteractionQueue.HasInteractionOfType(ReactToDisturbance.Singleton) || sFngSleeper.BuffManager.HasElement(BuffNames.RudeAwakening)) throw FngNo("the owner sleeps, or the sleeper is disturbed already");
-            int up, asleep;
+            // Both may have walked since setup: they are put in place here, in the same frame in which the clock rings.
+            int up, asleep, wasS = sFngSleeper.RoomId, wasO = sFngOwner.RoomId, room = sFngClock.RoomId;
+            bool toldS = false, toldO = false;
+            if (wasS != room)
+            {
+                if (!sFngLaid) { sFngBed = sFngSleeper.Position; sFngLaid = true; }
+                sFngSleeper.SetPosition(sFngClock.Position);
+            }
+            if (wasO == room)
+            {
+                if (!sFngMoved) { sFngFrom = sFngOwner.Position; sFngMoved = true; }
+                sFngOwner.SetPosition(sFngOwner.LotHome.EntryPoint());
+            }
             try
             {
+                // the engine may tell a Sim his new room only later: until then he is told here (0 is outside)
+                if (sFngSleeper.RoomId != room) { sFngRoom.SetValue(sFngSleeper, room); toldS = true; }
+                if (sFngOwner.RoomId == room) { sFngRoom.SetValue(sFngOwner, 0); toldO = true; }
                 sFngSleeper.SetIsSleeping(true, false);
                 up = FngRing();
                 sFngOwner.SetIsSleeping(true, false);  // the control: asleep in another room, as EA has it
@@ -281,10 +300,12 @@ namespace Ts3Agent
             {
                 sFngOwner.SetIsSleeping(false, false);
                 sFngSleeper.SetIsSleeping(false, false);
+                if (toldS) sFngRoom.SetValue(sFngSleeper, wasS);
+                if (toldO) sFngRoom.SetValue(sFngOwner, wasO);
             }
             broken = up != 0 && asleep != 0;
             right = up == 0 && asleep != 0;
-            return "owner up in another room: the sleeper is disturbed " + FngSigns(up) + "; owner asleep in another room: disturbed " + FngSigns(asleep);
+            return "SIMULATED: owner up in another room: the sleeper is disturbed " + FngSigns(up) + "; owner asleep in another room: disturbed " + FngSigns(asleep);
         }
     }
 }

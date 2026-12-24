@@ -270683,7 +270683,7 @@
     "bug": "a Sim who is up before the alarm and in another room has his clock wake the sleepers in the bedroom (EA wrote it so; an option, docs/12305)",
     "fix": "ts3fixes NightSpeed.cs: alarmpartner (default OFF, an option for the player), docs/12305",
     "save": "Baseline-BP-Spring",
-    "note": "Option, not a bug fix: EA wrote that a clock nobody turns off wakes the room. Forced in one go; Sims are only marked asleep. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Option, not a bug fix: EA wrote that a clock nobody turns off wakes the room. SIMULATED: the sleeper is put beside the clock and the owner out of its room, both are only marked asleep, and EA's own alarm callback is called, all in one frame. Built 2026-12-23 from code; the run of 12-24 ended in the setup.",
     "expect": "off: 'verdict: BROKEN' (would 116556 up). on: 'verdict: FIXED' (fixed 116557 up). errors 116558 = 0.",
     "switches": [
       "alarmpartner"
@@ -270836,20 +270836,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"alarmpartner force (switch off): owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"alarmpartner force (switch off): SIMULATED: owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"alarmpartner force (switch on): owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"alarmpartner force (switch off): owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+          "{\"line\": \"alarmpartner force (switch on): SIMULATED: owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"alarmpartner force (switch off): SIMULATED: owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"alarmpartner force (switch on): owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"alarmpartner force (switch on): SIMULATED: owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"alarmpartner force (switch off): owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"alarmpartner force (switch on): owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+          "{\"line\": \"alarmpartner force (switch off): SIMULATED: owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"alarmpartner force (switch on): SIMULATED: owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\"alarmpartner\":false": {
