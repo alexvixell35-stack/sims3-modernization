@@ -224,6 +224,20 @@ namespace Ts3Agent
         static bool sFcnBug;
         static string sFcnWhat;
 
+        // SIMULATED: EA's own session on the lot the doctor is on already, so nobody walks (EA's Init cancels the second entry in the
+        // queue of a doctor who is somewhere else, and an idle test Sim has none). No visitors are called, and nobody is noticed.
+        static VaccinationSessionSituation FcnClinic(Sim doctor)
+        {
+            Type t = typeof(VaccinationSessionSituation);
+            object bring = FcnGet(null, t, "kNumSimsToInitiallyBring");
+            VaccinationSessionSituation v;
+            FcnSet(null, t, "kNumSimsToInitiallyBring", 0);
+            try { v = VaccinationSessionSituation.Create(doctor, doctor.LotCurrent); }
+            finally { FcnSet(null, t, "kNumSimsToInitiallyBring", bring); }
+            if (v.VaccinationSessionBroadcaster != null) { v.VaccinationSessionBroadcaster.Dispose(); v.VaccinationSessionBroadcaster = null; }
+            return v;
+        }
+
         // The lot of a family with a grown Sim whom EA takes as a patient.
         static Lot FcnFamily(Lot not)
         {
@@ -281,32 +295,31 @@ namespace Ts3Agent
                 case "clinicclosing":
                 {
                     Sim s = FcnHire(OccupationNames.Medical, 1);
-                    Lot l = FcnLot(false, s.LotCurrent);
-                    sFcnSession = VaccinationSessionSituation.Create(s, l);
+                    sFcnSession = FcnClinic(s);
                     sFcnSims[0] = FcnPick(s);
+                    sFcnSims[1] = s;
+                    sFcnLiking = Relationship.Get(sFcnSims[0], s, true).LTR.Liking;
                     break;
                 }
                 case "clinicagain":
                 {
                     Sim s = FcnHire(OccupationNames.Medical, 1);
-                    Lot l = FcnLot(false, s.LotCurrent);
+                    Lot l = s.LotCurrent;
                     sFcnJob = FcnPut(new MedicalJob(FcnSpec(s.Occupation, OccupationNames.Medical, JobId.Innoculation, l)), l, true, TaskId.Vaccination);
                     FcnSet(s.Occupation, typeof(Occupation), "mCurrentJobLocation", l);
-                    sFcnSession = VaccinationSessionSituation.Create(s, l);
+                    sFcnSession = FcnClinic(s);
                     break;
                 }
                 case "clinicend":
                 {
                     Sim s = FcnHire(OccupationNames.Medical, 1);
-                    Lot l = FcnLot(false, s.LotCurrent);
-                    sFcnSession = VaccinationSessionSituation.Create(s, l);
+                    sFcnSession = FcnClinic(s);
                     break;
                 }
                 case "clinicquit":
                 {
                     Sim s = FcnHire(OccupationNames.Medical, 1);
-                    Lot l = FcnLot(false, s.LotCurrent);
-                    sFcnSession = VaccinationSessionSituation.Create(s, l);
+                    sFcnSession = FcnClinic(s);
                     break;
                 }
                 case "housecallstale":
@@ -399,7 +412,7 @@ namespace Ts3Agent
                     sFcnSession.SetVaccinatorArrived();
                     sFcnSession.NumVaccinationsMissed = 1;
                     FcnSet(sFcnHired.CareerManager, typeof(CareerManager), "mJob", null);  // the doctor has just quit
-                    try { sFcnSession.Exit(); } catch (NullReferenceException) { sFcnBug = true; }
+                    try { sFcnSession.Exit(); } catch (NullReferenceException) { sFcnBug = true; sFcnSession.Dispose(); }
                     finally { FcnSet(sFcnHired.CareerManager, typeof(CareerManager), "mJob", was); }
                     sFcnWhat = "quitting during the clinic ended with a script error " + sFcnBug;
                     break;

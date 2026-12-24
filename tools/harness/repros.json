@@ -270683,7 +270683,7 @@
     "bug": "at closing time the clinic tells the waiting patients to go in the same way in which a patient gives up, and each one takes performance and friendship from the doctor (docs/9201)",
     "fix": "ts3fixes Clinics.cs: clinicclosing (default on, EA bug fix), docs/9201",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The clinic fills its own queue up to eight patients, so at closing time there is always one. The message says \"fantastic job\" and gives 14 points; a minute later the queue takes 25 to 40 points for vaccinations and 75 to 120 for a free clinic. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The clinic fills its own queue up to eight patients, so at closing time there is always one. The message says \"fantastic job\" and gives 14 points; a minute later the queue takes 25 to 40 points for vaccinations and 75 to 120 for a free clinic. Built 2026-12-22 from code, not yet run in game. SIMULATED: the clinic is held on the lot the NPC doctor is on already, nobody walks and no visitors are called.",
     "expect": "off: 'verdict: BROKEN' (would 79060 up). on: 'verdict: FIXED' (fixed 79061 up). errors 79062 = 0.",
     "switches": [
       "clinicclosing"
@@ -270887,7 +270887,7 @@
     "bug": "the clinic is opened when the doctor sets off, and closed for good when the trip fails for any reason; the job stays open and counts as begun, so nothing opens the clinic again (docs/9201)",
     "fix": "ts3fixes Clinics.cs: clinicagain (default on, EA bug fix), docs/9201",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The doctor is hungry and the player cancels the trip. The next trip to the job leads to an empty lot: no patients, no way to finish, and while the doctor waits there the job never runs out. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The doctor is hungry and the player cancels the trip. The next trip to the job leads to an empty lot: no patients, no way to finish, and while the doctor waits there the job never runs out. Built 2026-12-22 from code, not yet run in game. SIMULATED: the clinic is held on the lot the NPC doctor is on already, nobody walks and no visitors are called.",
     "expect": "off: 'verdict: BROKEN' (would 79063 up). on: 'verdict: FIXED' (fixed 79064 up). errors 79065 = 0.",
     "switches": [
       "clinicagain"
@@ -271091,7 +271091,7 @@
     "bug": "the timer of the clinic belongs to the doctor and is deleted when the doctor is reset (docs/9201)",
     "fix": "ts3fixes Clinics.cs: clinicend (default on, EA bug fix), docs/9201",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The doctor gets stuck and is reset: the clinic goes on day and night, because a job does not run out while its Sim is there. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The doctor gets stuck and is reset: the clinic goes on day and night, because a job does not run out while its Sim is there. Built 2026-12-22 from code, not yet run in game. SIMULATED: the clinic is held on the lot the NPC doctor is on already, nobody walks and no visitors are called.",
     "expect": "off: 'verdict: BROKEN' (would 79066 up). on: 'verdict: FIXED' (fixed 79067 up). errors 79068 = 0.",
     "switches": [
       "clinicend"
@@ -271295,7 +271295,7 @@
     "bug": "the end of a clinic gives points to the career of the doctor without a look whether there is still one (docs/9201)",
     "fix": "ts3fixes Clinics.cs: clinicquit (default on, crash guard), docs/9201",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A doctor quits, retires or changes the career while a clinic is open: a script error, and the rest of leaving is left out: other jobs stay, the beeper stays, the old career goes on listening. After a change, the points would go to the new career. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A doctor quits, retires or changes the career while a clinic is open: a script error, and the rest of leaving is left out: other jobs stay, the beeper stays, the old career goes on listening. After a change, the points would go to the new career. Built 2026-12-22 from code, not yet run in game. SIMULATED: the clinic is held on the lot the NPC doctor is on already, nobody walks and no visitors are called.",
     "expect": "off: 'verdict: BROKEN' (would 79069 up). on: 'verdict: FIXED' (fixed 79070 up). errors 79071 = 0.",
     "switches": [
       "clinicquit"
