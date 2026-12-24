@@ -207,9 +207,11 @@ namespace Ts3Agent
 
         // ---- trancesleepplaces: EA's two orders, not run: only the call with which their bodies start the needs (IL checked), and its end
 
-        // Energy per hour that the order gives now, and what the Sim's Energy really gained in 10 Sim minutes, or up to 60 (both our numbers) until it moves.
+        // Energy per hour that the order gives now, and what EA's update of the need makes of it in 10 Sim minutes (our number).
         static float sSrzfRate, sSrzfGain, sSrzfOther;
         static DateAndTime sSrzfFrom;
+
+        delegate float SrzfSum(float hours, float hours24, Sim s);
 
         static IEnumerable<string> SrzfNight(Sim s, GameObject at, Type order, float place)
         {
@@ -223,9 +225,19 @@ namespace Ts3Agent
                     if (c.Commodity == CommodityKind.Energy) sSrzfRate = c.mActualValue * c.mMultiplier;
                     else sSrzfOther += c.mMultiplier;
                 float was = s.Motives.GetValue(CommodityKind.Energy);
-                DateAndTime from = sSrzfFrom = SimClock.CurrentTime();
-                while (SimClock.ElapsedTime(TimeUnit.Minutes, from) < 10f || s.Motives.GetValue(CommodityKind.Energy) == was && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 60f) yield return order.Name + " gives Energy";
-                sSrzfGain = (s.Motives.GetValue(CommodityKind.Energy) - was) / SimClock.ElapsedTime(TimeUnit.Minutes, from);
+                sSrzfFrom = SimClock.CurrentTime();
+                // SIMULATED: EA's own sum of this need for 10 minutes, with the order at the head of the queue for this one call. EA counts the gain of a
+                // Sim's current order only, and this one is never run.
+                IList<InteractionInstance> list = (IList<InteractionInstance>)SrzfGet(s.InteractionQueue, typeof(InteractionQueue), "mInteractionList");
+                FieldInfo active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kSrzfAll);
+                object before = active.GetValue(s.InteractionQueue);
+                Motive need = s.Motives.GetMotive(CommodityKind.Energy);
+                SrzfSum sum = (SrzfSum)Delegate.CreateDelegate(typeof(SrzfSum), need, typeof(Motive).GetMethod("UpdateMotiveWithDecay", kSrzfAll));  // bind-ok: private, not virtual, runs with every hook on it
+                list.Insert(0, i);
+                active.SetValue(s.InteractionQueue, true);
+                try { sSrzfGain = (sum(10f / 60f, SimClock.HoursPassedOfDay, s) - was) / 10f; }
+                finally { active.SetValue(s.InteractionQueue, before); list.Remove(i); }
+                yield return order.Name + " gives Energy";
             }
             finally { i.EndCommodityUpdates(false); }
             if (sSrzfRate <= 0f || sSrzfGain <= 0f) throw new McpException("setup: " + order.Name + " gives no Energy here (rate " + sSrzfRate + ", gained " + sSrzfGain + ", Energy " + s.Motives.GetValue(CommodityKind.Energy) + " after " + SimClock.ElapsedTime(TimeUnit.Minutes, sSrzfFrom) + " min, EA's data " + (i.InteractionObjectPair.Tuning != null) + ")");
