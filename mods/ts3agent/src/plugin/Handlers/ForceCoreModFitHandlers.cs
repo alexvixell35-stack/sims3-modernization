@@ -38,6 +38,18 @@ namespace Ts3Agent
             return c;
         }
 
+        // whose kiss callbacks this game runs, in the fix's own words
+        static string CmfBodies()
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod("KissMakeupKeepCheck", BindingFlags.Static | BindingFlags.Public);
+                if (m != null) return Convert.ToString(m.Invoke(null, new object[] { "run" }));
+            }
+            throw new McpException("KissMakeupKeepCheck not found (ts3fixes not loaded, or an older package)");
+        }
+
         static object ForceKissKeep(Args a)
         {
             RequireLive();
@@ -47,6 +59,8 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FkkUndo();
+                string body = CmfBodies();
+                if (body.IndexOf("bodies EA/EA") < 0) throw new McpException("kissmakeupkeep_force setup: no result in this load: " + body + "; the kiss is not EA's (a gameplay core mod leaves couples alone), run it without the mod");
                 SimDescription first = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
@@ -105,7 +119,8 @@ namespace Ts3Agent
 
         static readonly OutfitCategories[] kFceCats = { OutfitCategories.MartialArts, OutfitCategories.AuxCareer };
         static SimDescription sFceSim1872;
-        static readonly ResourceKey[] sFceKey = new ResourceKey[2];
+        // The rebuilt outfit is cached under EA's fixed name, so from the second rebuild on it has the same key: the object tells it, the key does not.
+        static readonly SimOutfit[] sFceOld = new SimOutfit[2];
         static readonly List<ResourceKey>[] sFceParts = new List<ResourceKey>[2];
         static int sFceBuilt, sFceErr;
 
@@ -133,7 +148,7 @@ namespace Ts3Agent
             {
                 RequireLive();
                 if (sFceSim1872 != null) foreach (OutfitCategories cat in kFceCats) sFceSim1872.RemoveOutfits(cat, true);
-                sFceSim1872 = null;
+                sFceSim1872 = null; sFceOld[0] = sFceOld[1] = null;
                 r["undone"] = true;
                 return r;
             }
@@ -147,7 +162,7 @@ namespace Ts3Agent
                 {
                     SimOutfit o = core.GetOutfit(kFceCats[i], 0);
                     if (o == null) throw new McpException("casextra_force mark: no " + kFceCats[i] + " outfit in CAS");
-                    sFceKey[i] = o.Key; sFceParts[i] = FceClothes(o);
+                    sFceOld[i] = o; sFceParts[i] = FceClothes(o);
                 }
                 sFceBuilt = c[4204]; sFceErr = c[4206];
                 r["martial_parts"] = sFceParts[0].Count; r["aux_parts"] = sFceParts[1].Count;
@@ -161,7 +176,7 @@ namespace Ts3Agent
             {
                 SimOutfit o = core.GetOutfit(kFceCats[i], 0);
                 List<ResourceKey> now = o == null ? new List<ResourceKey>() : FceClothes(o);
-                bool made = o != null && o.Key != sFceKey[i];
+                bool made = o != null && !ReferenceEquals(o, sFceOld[i]);
                 int gone = 0;
                 foreach (ResourceKey k in sFceParts[i]) if (!now.Contains(k)) gone++;
                 if (made) anew++;

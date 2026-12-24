@@ -270683,7 +270683,7 @@
     "bug": "SocialCallback.OnKissMakeup / OnReboundKiss force Romantic Interest on every pair, partners, engaged and married pairs too; that state sets no partner, so the make-up kiss ends the marriage (docs/11901)",
     "fix": "ts3fixes SocialRel.cs: kissmakeupkeep (default on), docs/11901",
     "save": "Baseline-BP-Spring",
-    "note": "Needs EA's own script core: beside the gameplay core mod the installed callback leaves such pairs alone, the bodies read 'core mod/core mod' and both arms read NOBUG. Case trace: the step marries two single NPC adults with EA's ForceChangeState(Spouse) and calls EA's OnKissMakeup on them, the callback the accepted social runs; nothing stands between the callback and ForceChangeState(RomanticInterest) -> ChangeState -> BreakUpDescriptionsShared.",
+    "note": "Needs EA's own script core: beside the gameplay core mod the installed callback leaves such pairs alone, the bodies read 'core mod/core mod' and the setup stops with that reason (no result). Case trace: the step marries two single NPC adults with EA's ForceChangeState(Spouse) and calls EA's OnKissMakeup on them, the callback the accepted social runs; nothing stands between the callback and ForceChangeState(RomanticInterest) -> ChangeState -> BreakUpDescriptionsShared.",
     "expect": "off: 'verdict: BROKEN' (the two are no longer married, would 106001 up). on: 'verdict: FIXED' (still married, fixed 106000 up). errors 106002 = 0.",
     "switches": [
       "kissmakeupkeep"
@@ -270858,7 +270858,7 @@
     "bug": "CASLogic.PropagatePhysicalProperties never visits the martial arts and the second career outfit, so they keep the old body after a CAS edit; the first version of caspropagateextra gave them the body but could exchange their clothes for random ones (docs/658 section 6.2, docs/11901)",
     "fix": "ts3fixes CasPropagate.cs: caspropagateextra (default on), docs/11901",
     "save": "Baseline-BP-Spring",
-    "note": "One CAS session, off arm then on arm. The step gives the active Sim a martial arts and a second career outfit made from the formal clothes, whose parts have no mark for those categories. EA's core, off: neither is made anew (BROKEN); on: both are, no part exchanged, rebuilt by the fix +2. Beside the gameplay core mod: its own body makes both anew in both arms (FIXED twice) and the fix adds 0 of these two, which is what the second load has to show.",
+    "note": "One CAS session, off arm then on arm. The step gives the active Sim a martial arts and a second career outfit made from the formal clothes, whose parts have no mark for those categories. EA's core, off: neither is made anew (BROKEN); on: both are, no part exchanged, rebuilt by the fix +2. Made anew = another outfit object; the key stays the same from the second rebuild on, EA caches it under a fixed name. Beside the gameplay core mod: its own body makes both anew in both arms (FIXED twice) and the fix adds 0 of these two, which is what the second load has to show.",
     "expect": "on: 'verdict: FIXED', parts exchanged 0 for both, errors +0, with and without the core mod. off: BROKEN on EA's core, FIXED beside the core mod.",
     "switches": [
       "caspropagateextra"
@@ -270997,6 +270997,11 @@
       }
     ],
     "cleanup": [
+      {
+        "cmd": "cas_close",
+        "waitS": 45,
+        "note": "after a failed step CAS is still open; error when it is closed already"
+      },
       {
         "cmd": "casextra_force",
         "args": {

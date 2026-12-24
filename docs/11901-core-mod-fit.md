@@ -33,7 +33,11 @@ Queue `tools/harness/queues/force-coremodfit-1222.json`:
 
 | Repro | Without the core mod | Beside it |
 |---|---|---|
-| `kissmakeupkeep-force` | off BROKEN (divorced), on FIXED | both arms NOBUG |
+| `kissmakeupkeep-force` | off BROKEN (divorced), on FIXED | no result: the setup stops and names the mod's body |
 | `casextra-force` | off BROKEN (neither outfit made anew), on FIXED (both, no part exchanged, rebuilt +2) | both arms FIXED, rebuilt by the fix +0 |
+
+First game run (2026-12-24, beside the core mod): the kiss left the pair married with the switch off, as section 2 says for the mod's body.
+`casextra-force` read BROKEN with the switch on: a fault of the test. It compared outfit keys, and a rebuilt outfit gets the same key every time (fixed
+cache name), so the second arm never saw the rebuild. It compares the outfit objects now. Neither result says anything about EA's own body.
 
 It needs one load without the core mod. `casextra-force` is worth a second one with it.
