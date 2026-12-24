@@ -271410,7 +271410,7 @@
     "bug": "a Sim who digs a rainbow trout out of a rainbow mound does not celebrate, as he does for every other find (docs/12320)",
     "fix": "ts3fixes SmallFinds.cs: moundtrout (default on, EA bug fix), docs/12320",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim digs at a rainbow mound and finds the trout. Needs Into the Future. The test: the played Sim digs up a gem (control: EA celebrates it) and then a rainbow trout; the animations after both finds are compared. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a Sim digs at a rainbow mound and finds the trout. Needs Into the Future. SIMULATED: nobody digs. EA's own step that makes the find is called directly, for a pot of gold (control: celebrated) and for a rainbow trout; its answer decides whether the Sim celebrates. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116883 up). on: 'verdict: FIXED' (116884 up).",
     "switches": [
       "moundtrout"
@@ -271475,7 +271475,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "off arm: the played Sim digs up a gem (control: EA celebrates it) and then a rainbow trout; the animations after both finds are compared"
+        "note": "off arm: SIMULATED: nobody digs; EA's step that makes the find is called for a pot of gold (control: celebrated) and for a rainbow trout"
       },
       {
         "cmd": "moundtrout_force",
@@ -271536,7 +271536,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "on arm: the played Sim digs up a gem (control: EA celebrates it) and then a rainbow trout; the animations after both finds are compared"
+        "note": "on arm: SIMULATED: nobody digs; EA's step that makes the find is called for a pot of gold (control: celebrated) and for a rainbow trout"
       },
       {
         "cmd": "moundtrout_force",
@@ -271651,7 +271651,7 @@
     "bug": "two Sims can dig at the same rainbow mound at the same time and both dig it out: nothing asks again after the walk (docs/12320)",
     "fix": "ts3fixes SmallFinds.cs: moundtwo (default on, EA bug fix), docs/12320",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: two Sims are sent to one rainbow mound shortly after each other. Needs Into the Future. The test: one Sim digs a mound out alone (control); at a second mound another Sim is sent there while the first one digs. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: two Sims are sent to one rainbow mound shortly after each other. Needs Into the Future. SIMULATED: the first digger is only entered at the mound as its user. A Sim who stands at the mound gets EA's digging order, once alone (control) and once with the first digger entered. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116886 up). on: 'verdict: FIXED' (116887 up).",
     "switches": [
       "moundtwo"
@@ -271716,7 +271716,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "off arm: one Sim digs a mound out alone (control); at a second mound another Sim is sent there while the first one digs"
+        "note": "off arm: SIMULATED: a Sim at the mound gets EA's digging order, alone (control) and with a first digger entered at the mound"
       },
       {
         "cmd": "moundtwo_force",
@@ -271777,7 +271777,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "on arm: one Sim digs a mound out alone (control); at a second mound another Sim is sent there while the first one digs"
+        "note": "on arm: SIMULATED: a Sim at the mound gets EA's digging order, alone (control) and with a first digger entered at the mound"
       },
       {
         "cmd": "moundtwo_force",
@@ -271892,7 +271892,7 @@
     "bug": "the money for a PlumBot on a pedestal is checked before the walk only: a family that has spent it on the way is still asked to buy (docs/12320)",
     "fix": "ts3fixes SmallFinds.cs: pedestalwalk (default on, EA bug fix), docs/12320",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and the family money is spent on the way. Needs Into the Future. The test: one buyer with room and money buys a bot (control); then the family money goes below the price during the walk. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and the family money is spent on the way. Needs Into the Future. SIMULATED: a buyer 4 m from the pedestal gets EA's buy order. One with room and money is asked and says no (control); then the family money goes when EA's order starts. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116889 up). on: 'verdict: FIXED' (116892 up). errors 116891 = 0.",
     "switches": [
       "pedestalwalk"
@@ -271958,7 +271958,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "off arm: one buyer with room and money buys a bot (control); then the family money goes below the price during the walk. The buyer answers No if he is asked"
+        "note": "off arm: SIMULATED: a buyer 4 m from the pedestal with room and money is asked and says no (control); then the family money goes when EA's order starts. The buyer answers No if he is asked"
       },
       {
         "cmd": "pedestalwalk_force",
@@ -272020,7 +272020,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "on arm: one buyer with room and money buys a bot (control); then the family money goes below the price during the walk. The buyer answers No if he is asked"
+        "note": "on arm: SIMULATED: a buyer 4 m from the pedestal with room and money is asked and says no (control); then the family money goes when EA's order starts. The buyer answers No if he is asked"
       },
       {
         "cmd": "pedestalwalk_force",
@@ -272137,7 +272137,7 @@
     "bug": "the room in the family for a PlumBot is checked before the walk only: a family that got full on the way is still asked to buy (docs/12320)",
     "fix": "ts3fixes SmallFinds.cs: pedestalwalk (default on, EA bug fix), docs/12320",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and the family gets full on the way. Needs Into the Future. The test: one buyer with room and money buys a bot (control); then the family is filled up during the walk. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and the family gets full on the way. Needs Into the Future. SIMULATED: a buyer 4 m from the pedestal gets EA's buy order. One with room and money is asked and says no (control); then the family is filled up when EA's order starts. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116889 up). on: 'verdict: FIXED' (116892 up). errors 116891 = 0.",
     "switches": [
       "pedestalwalk"
@@ -272203,7 +272203,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "off arm: one buyer with room and money buys a bot (control); then the family is filled up during the walk. The buyer answers No if he is asked"
+        "note": "off arm: SIMULATED: a buyer 4 m from the pedestal with room and money is asked and says no (control); then the family is filled up when EA's order starts. The buyer answers No if he is asked"
       },
       {
         "cmd": "pedestalwalk_force",
@@ -272265,7 +272265,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "on arm: one buyer with room and money buys a bot (control); then the family is filled up during the walk. The buyer answers No if he is asked"
+        "note": "on arm: SIMULATED: a buyer 4 m from the pedestal with room and money is asked and says no (control); then the family is filled up when EA's order starts. The buyer answers No if he is asked"
       },
       {
         "cmd": "pedestalwalk_force",
@@ -272382,7 +272382,7 @@
     "bug": "a PlumBot pedestal that another Sim is looking at is not refused after the walk: the buyer is asked all the same (docs/12320)",
     "fix": "ts3fixes SmallFinds.cs: pedestalwalk (default on, EA bug fix), docs/12320",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and another Sim is there already. Needs Into the Future. The test: one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a resident walks to a PlumBot pedestal to buy the bot, and another Sim is there already. Needs Into the Future. SIMULATED: a buyer 4 m from the pedestal gets EA's buy order. One with room and money is asked and says no (control); then another Sim is entered at the pedestal as its user. The buyer answers No if he is asked. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116889 up). on: 'verdict: FIXED' (116890 up). errors 116891 = 0.",
     "switches": [
       "pedestalwalk"
@@ -272448,7 +272448,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "off arm: one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked"
+        "note": "off arm: SIMULATED: a buyer 4 m from the pedestal with room and money is asked and says no (control); then another Sim is entered at the pedestal as its user. The buyer answers No if he is asked"
       },
       {
         "cmd": "pedestalwalk_force",
@@ -272510,7 +272510,7 @@
           "maxS": 600,
           "failOn": "error"
         },
-        "note": "on arm: one buyer with room and money buys a bot (control); then another Sim is at the pedestal when the buyer comes. The buyer answers No if he is asked"
+        "note": "on arm: SIMULATED: a buyer 4 m from the pedestal with room and money is asked and says no (control); then another Sim is entered at the pedestal as its user. The buyer answers No if he is asked"
       },
       {
         "cmd": "pedestalwalk_force",

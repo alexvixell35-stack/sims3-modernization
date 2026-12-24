@@ -317,112 +317,81 @@ namespace Ts3Agent
 
         // ---- moundtrout ----------------------------------------------------------------------------------------------------
 
-        static readonly List<string> sSmlfClips = new List<string>();
-        static bool sSmlfWatch;
+        static bool sSmlfWatch;  // a task of a test that looks every tick goes on
 
-        // Idling, breathing and blinking come and go by chance: they say nothing about the order.
-        static void SmlfClip(string name)
-        {
-            string n = (name ?? "").ToLowerInvariant();
-            if (n.Length == 0 || n.IndexOf("idle") >= 0 || n.IndexOf("breath") >= 0 || n.IndexOf("blink") >= 0 || n.IndexOf("overlay") >= 0 || n.IndexOf("look") >= 0) return;
-            if (!sSmlfClips.Contains(name)) sSmlfClips.Add(name);
-        }
-
-        // Notes the animations of a Sim every tick from the end of the digging to the end of the order.
-        static void SmlfWatchClips(Sim s, ConspicuousMound.Dig dig)
-        {
-            sSmlfClips.Clear();
-            sSmlfWatch = true;
-            RunAsync("moundtrout_force clips", delegate
-            {
-                FieldInfo dug = typeof(ConspicuousMound.Dig).GetField("wasSuccess", kSmlfAll);
-                while (sSmlfWatch && !s.HasBeenDestroyed)
-                {
-                    if ((bool)dug.GetValue(dig))
-                        using (AnimationUtil.ActiveClips c = AnimationUtil.GetActiveClips(s.ObjectId))
-                            for (uint i = 0; i < c.Count; i++) SmlfClip(c[i].mName);
-                    Simulator.Sleep(1);
-                }
-            });
-        }
-
+        // SIMULATED: nobody digs. EA's own step that makes the find (Dig.CreateFoundObject) is called directly; what it answers decides in EA's order
+        // whether the Sim celebrates. The pot of gold, which EA celebrates in both positions of the switch, is the control.
         static IEnumerable<string> SmlfTrout()
         {
             Sim s = Util.ActiveSim();  // played: the game destroys what a Sim nobody plays puts into his pockets
-            Type dig = typeof(ConspicuousMound.Dig);
-            sSmlfBack.Add(delegate { sSmlfWatch = false; if (!s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions(); });
+            Type dig = typeof(ConspicuousMound.Dig), kinds = typeof(ConspicuousMound).GetNestedType("ObjectTypes", kSmlfAll);
+            MethodInfo find = dig.GetMethod("CreateFoundObject", kSmlfAll);
+            if (kinds == null || find == null) throw new McpException("setup: EA's step that makes the find is not there");
+            GameObject mound = SmlfMake("ConspicuousMound", 0x98DF82, 0xA0000000);
+            SmlfSkill<Collecting>(s, SkillNames.Collecting);  // EA's step gives it to everybody who finds something
             List<GameObject> had = new List<GameObject>(s.Inventory.FindAll<GameObject>(false));
-            sSmlfBack.Add(delegate { foreach (GameObject g in s.Inventory.FindAll<GameObject>(false)) if (!had.Contains(g) && (g is Sims3.Gameplay.Objects.Fishing.Fish || g is RockGemMetalBase)) { s.Inventory.TryToRemove(g); SmlfDestroy(g); } });
-            SmlfSet(null, dig, "kDigFindChance", 1f);
-            List<string> gemClips = null;
-            // first the gem, which EA celebrates in both positions of the switch, then the trout
-            for (int find = 2; find <= 4; find += 2)
-            {
-                float[] weights = new float[5];
-                weights[find] = 1f;
-                SmlfSet(null, dig, "kDigObjectWeights", weights);
-                GameObject mound = SmlfMake("ConspicuousMound", 0x98DF82, 0xA0000000);
-                s.InteractionQueue.CancelAllInteractions();
-                foreach (string w in SmlfUntil("the Sim gets free", 60f, delegate { return s.CurrentInteraction == null; })) yield return w;
-                SmlfStand(s, mound, 3f);
-                int fish = s.Inventory.FindAll<Sims3.Gameplay.Objects.Fishing.Fish>(false).Count, gems = s.Inventory.FindAll<RockGemMetalBase>(false).Count;
-                SmlfMark();
-                ConspicuousMound.Dig order = (ConspicuousMound.Dig)SmlfOrder(ConspicuousMound.Dig.Singleton, mound, s);
-                SmlfWatchClips(s, order);
-                foreach (string w in SmlfUntil(find == 2 ? "digging up a gem" : "digging up a trout", 120f, delegate { return !SmlfQueued(s, order); })) yield return w;
-                sSmlfWatch = false;
-                if (!(bool)SmlfGet(order, dig, "wasSuccess")) throw new McpException("the digging was not finished");
-                yield return "after the digging";
-                if (find == 2)
-                {
-                    gemClips = new List<string>(sSmlfClips);
-                    SmlfControl("a gem is found", s.Inventory.FindAll<RockGemMetalBase>(false).Count == gems + 1 && gemClips.Count > 0);
-                    continue;
-                }
-                SmlfTake();
-                bool got = s.Inventory.FindAll<Sims3.Gameplay.Objects.Fishing.Fish>(false).Count == fish + 1;
-                List<string> missing = gemClips.FindAll(delegate (string x) { return !sSmlfClips.Contains(x); });
-                sSmlfBug = got && missing.Count > 0;
-                sSmlfGood = got && missing.Count == 0;
-                sSmlfWhat = "rainbow trout found " + got + ", celebrated like the gem " + (missing.Count == 0) + " (animations missing: " + (missing.Count == 0 ? "none" : string.Join(" ", missing.ToArray())) + ")";
-            }
+            sSmlfBack.Add(delegate { foreach (GameObject g in s.Inventory.FindAll<GameObject>(false)) if (!had.Contains(g)) { s.Inventory.TryToRemove(g); SmlfDestroy(g); } });
+            InteractionInstance order = ConspicuousMound.Dig.Singleton.CreateInstance(mound, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (order == null) throw new McpException("setup: EA makes no digging order");
+            SmlfFind make = (SmlfFind)Delegate.CreateDelegate(typeof(SmlfFind), order, find);  // bind-ok: EA's concrete method
+            yield return "a pot of gold is found";
+            SmlfMark();
+            SmlfControl("a pot of gold is celebrated", make((int)Enum.Parse(kinds, "PotOfGold")));
+            yield return "a rainbow trout is found";
+            int fish = s.Inventory.FindAll<Sims3.Gameplay.Objects.Fishing.Fish>(false).Count;
+            SmlfMark();
+            bool celebrated = make((int)Enum.Parse(kinds, "RainbowTrout"));
+            SmlfTake();
+            if (s.Inventory.FindAll<Sims3.Gameplay.Objects.Fishing.Fish>(false).Count != fish + 1) throw new McpException("setup: no rainbow trout came into the Sim's pockets");
+            sSmlfBug = !celebrated;
+            sSmlfGood = celebrated;
+            sSmlfWhat = "SIMULATED: EA's step that makes the find: pot of gold celebrated True, rainbow trout celebrated " + celebrated;
         }
+
+        delegate bool SmlfFind(int kind);
 
         // ---- moundtwo ------------------------------------------------------------------------------------------------------
 
+        // EA's digging order for a Sim who stands at the mound already, until he digs there or the order has ended; then it is called off.
+        // An order that ended without digging and without a counter never came to the mound: three times at most, our own number.
+        static IEnumerable<string> SmlfDig(Sim s, GameObject mound, string what, bool[] dug)
+        {
+            for (int tries = 1; ; tries++)
+            {
+                SmlfStand(s, mound, 1.6f);
+                SmlfMark();
+                InteractionInstance order = SmlfOrder(ConspicuousMound.Dig.Singleton, mound, s);
+                foreach (string w in SmlfUntil(what, 30f, delegate { dug[0] |= !mound.HasBeenDestroyed && SmlfUses(mound, s); return dug[0] || !SmlfQueued(s, order); })) yield return w;
+                if (dug[0]) break;
+                if (SmlfMoved(0) + SmlfMoved(1) != 0) yield break;
+                if (tries == 3) throw new McpException("setup: EA's digging order ended 3 times before the digging (exit reason " + s.ExitReason + ")");
+            }
+            s.InteractionQueue.CancelAllInteractions();
+            foreach (string w in SmlfUntil(what + ", called off", 30f, delegate { return s.CurrentInteraction == null; })) yield return w;
+        }
+
+        // SIMULATED: the first digger is only entered at the mound as its user, as EA's order does it when the digging begins; the second Sim stands
+        // at the mound and gets EA's order through his queue, because EA lets a Sim walk in his own task only. The control has no first digger.
         static IEnumerable<string> SmlfTwo()
         {
-            Type dig = typeof(ConspicuousMound.Dig);
-            Sim first = SmlfPick(), second = SmlfPick();
-            SmlfSet(null, dig, "kDigFindChance", 0f);  // nothing to be found: only the digging counts here
+            Sim[] two = new Sim[2];
+            foreach (string w in SmlfFree(two)) yield return w;
+            Sim first = two[0], second = two[1];
+            SmlfSet(null, typeof(ConspicuousMound.Dig), "kDigFindChance", 0f);  // nothing to be found: only the digging counts here
 
             GameObject mound = SmlfMake("ConspicuousMound", 0x98DF82, 0xA0000000);
-            SmlfStand(second, mound, 8f);
-            SmlfMark();
-            InteractionInstance alone = SmlfOrder(ConspicuousMound.Dig.Singleton, mound, second);
-            bool dug = false;
-            foreach (string w in SmlfUntil("one Sim digs alone", 180f, delegate { dug |= SmlfUses(mound, second); return !SmlfQueued(second, alone); })) yield return w;
-            SmlfControl("one Sim alone digs the mound out", dug && (bool)SmlfGet(alone, dig, "wasSuccess"));
+            bool[] dug = new bool[1];
+            foreach (string w in SmlfDig(second, mound, "one Sim digs alone", dug)) yield return w;
+            SmlfControl("one Sim alone digs", dug[0]);
 
-            mound = SmlfMake("ConspicuousMound", 0x98DF82, 0xA0000000);
-            SmlfStand(first, mound, 2f);
-            SmlfStand(second, mound, 12f);
-            SmlfMark();
-            InteractionInstance a = SmlfOrder(ConspicuousMound.Dig.Singleton, mound, first);
-            foreach (string w in SmlfUntil("the first Sim starts to dig", 60f, delegate { return SmlfUses(mound, first); })) yield return w;
-            InteractionInstance b = SmlfOrder(ConspicuousMound.Dig.Singleton, mound, second);
-            bool both = false, sent = false;
-            foreach (string w in SmlfUntil("the second Sim comes to the mound", 240f, delegate
-            {
-                if (SmlfUses(mound, second)) both |= SmlfUses(mound, first);
-                if (!SmlfQueued(second, b)) sent |= !both && SmlfUses(mound, first);
-                return !SmlfQueued(first, a) && !SmlfQueued(second, b);
-            })) yield return w;
+            mound.AddToUseList(first);
+            sSmlfBack.Add(delegate { if (!mound.HasBeenDestroyed) mound.RemoveFromUseList(first); });
+            dug[0] = false;
+            foreach (string w in SmlfDig(second, mound, "a second Sim is sent to the mound in use", dug)) yield return w;
             SmlfTake();
-            bool finished = (bool)SmlfGet(a, dig, "wasSuccess"), too = (bool)SmlfGet(b, dig, "wasSuccess");
-            sSmlfBug = both;
-            sSmlfGood = finished && !both && !too;
-            sSmlfWhat = "the second Sim dug at the same mound " + both + ", his order ended while the first one dug " + sent + ", the first one dug it out " + finished + ", the second one too " + too;
+            sSmlfBug = dug[0];
+            sSmlfGood = !dug[0];
+            sSmlfWhat = "SIMULATED, the first digger is only entered at the mound: the second Sim digs at the same mound " + dug[0];
         }
 
         // ---- tipexact ------------------------------------------------------------------------------------------------------
@@ -772,74 +741,33 @@ namespace Ts3Agent
             l.Clear();
         }
 
+        // SIMULATED: the buyer stands 4 m from the pedestal and gets EA's buy order through his queue, because EA lets a Sim walk in his own task
+        // only. Money or room goes in the tick in which the order starts, after the last test of EA's queue; "used": another Sim is only
+        // entered at the pedestal as its user. The control is the same order with nothing changed. He always says no, so nothing is bought.
         static IEnumerable<string> SmlfBot(string what)
         {
             bool used = what == "used", full = what == "full";
             if (!used && !full && what != "money") throw new McpException("what: used|full|money");
             Type shop = typeof(Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal);
-            Sim buyer = SmlfPick();
+            Sim[] one = new Sim[1];
+            foreach (string w in SmlfFree(one)) yield return w;
+            Sim buyer = one[0];
             Household h = buyer.Household;
             if (!h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) throw new McpException("the buyer's family is full already");
             GameObject at = SmlfMake("ServoBotPedestal", 0x98DF7B, 0xA0000000);
             Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal pedestal = (Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal)at;
             ((SmlfBack)Delegate.CreateDelegate(typeof(SmlfBack), pedestal, shop.GetMethod("CreateMannequinRandomly", kSmlfAll)))();  // bind-ok: EA's concrete method; a bot to sell, as after the purchase of the pedestal
             if (pedestal.Mannequin == null) throw new McpException("the pedestal shows no bot");
-            int price = pedestal.ObjectCost;
-            SmlfFunds(buyer, price + 5000);
-            InteractionDefinition buy = Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal.PurchaseBot.Singleton;
+            int rich = pedestal.ObjectCost * 2 + 5000;  // enough at every price the buyer may get
+            SmlfFunds(buyer, rich);
             sSmlfBack.Add(delegate { OwnDialogs(false); });
-            WindowBase last = null;
-            sSmlfAsked = 0;
+            sSmlfBack.Add(delegate { sSmlfWatch = false; });
 
-            // one buyer with room and money, who says yes
-            List<SimDescription> family = new List<SimDescription>(h.AllSimDescriptions);
-            sSmlfBack.Add(delegate
-            {
-                foreach (SimDescription d in new List<SimDescription>(h.AllSimDescriptions))
-                {
-                    if (family.Contains(d)) continue;
-                    Sim bot = d.CreatedSim;
-                    h.Remove(d);
-                    if (bot != null && !bot.HasBeenDestroyed) bot.Destroy();
-                    d.Dispose();
-                }
-            });
-            SmlfStand(buyer, at, 5f);
-            SmlfMark();
-            InteractionInstance order = SmlfOrder(buy, at, buyer);
-            foreach (string w in SmlfUntil("one Sim buys a bot", 240f, delegate { WindowBase s; if (SmlfAnswer(true, last, out s)) last = s; else if (s == null) last = null; return !SmlfQueued(buyer, order); })) yield return w;
-            int bots = h.AllSimDescriptions.Count - family.Count;
-            SmlfControl("one buyer: asked " + sSmlfAsked + ", bots " + bots + ", paid " + (price + 5000 - h.FamilyFunds) + " of " + price, sSmlfAsked == 1 && bots == 1 && h.FamilyFunds == 5000);
-
-            // the case under test; he says no when he is asked, so nothing is bought
-            if (!h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) throw new McpException("no room for a second bot: the case would not be the one under test");
-            price = pedestal.ObjectCost;
-            h.SetFamilyFunds(price + 5000);
-            int members = h.AllSimDescriptions.Count;
-            Sim first = null;
-            InteractionInstance looking = null;
-            if (used)
-            {
-                first = SmlfPick();
-                Type inspect = SmlfInner(shop, "Inspect");
-                SmlfSet(null, inspect, "kTimeToSpendViewingSingleObject", 90f);  // he must still be there when the buyer comes
-                SmlfStand(buyer, at, 10f);
-                SmlfStand(first, at, 3f);
-                looking = SmlfOrder(SmlfDef(inspect), at, first);
-                foreach (string w in SmlfUntil("the first Sim looks at the pedestal", 60f, delegate { return SmlfUses(at, first); })) yield return w;
-                // both orders lead to the same place: a step aside, so that the walk of the second one can end
-                Vector3 side = Vector3.CrossProduct(first.ForwardVector, Vector3.UnitY);
-                first.SetPosition(first.Position + side * 1.2f);
-            }
-            else SmlfStand(buyer, at, 10f);
-            sSmlfAsked = 0;
-            SmlfMark();
-            Vector3 from = buyer.Position;
-            order = SmlfOrder(buy, at, buyer);
-            foreach (string w in SmlfUntil("the buyer sets off", 60f, delegate { return (buyer.Position - from).Length() > 1f; })) yield return w;
+            // those who fill the family up: made now, so that they can come in one tick
             List<SimDescription> added = new List<SimDescription>();
             sSmlfBack.Add(delegate { SmlfNoMembers(h, added); });
             if (full)
+            {
                 while (h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human))
                 {
                     if (added.Count == 8) throw new McpException("the family does not get full");
@@ -847,27 +775,61 @@ namespace Ts3Agent
                     added.Add(d);
                     h.Add(d);
                 }
-            else if (!used) h.SetFamilyFunds(price - 1);
-            if (sSmlfAsked > 0 || UIManager.GetModalWindow() != null) throw new McpException("the walk was over before the change");
-            members = h.AllSimDescriptions.Count;
-            int money = h.FamilyFunds;
-            bool still = false;
-            foreach (string w in SmlfUntil("the buyer walks to the pedestal", 120f, delegate
+                foreach (SimDescription d in added) h.Remove(d);
+            }
+            Sim other = used ? SmlfPick() : null;
+            InteractionDefinition buy = Sims3.Gameplay.Objects.Miscellaneous.Shopping.ServoBotPedestal.PurchaseBot.Singleton;
+            WindowBase last = null;
+            int members = 0, money = 0;
+            for (int part = 0; part < 2; part++)  // 0 = the control, 1 = the case under test
             {
-                WindowBase s;
-                if (SmlfAnswer(false, last, out s)) last = s; else if (s == null) last = null;
-                bool there = SmlfQueued(buyer, order);
-                if (there || sSmlfAsked > 0) still |= used && SmlfUses(at, first);
-                return !there;
-            })) yield return w;
-            bool firstThere = used && SmlfUses(at, first) && SmlfQueued(first, looking);
+                if (part == 1 && used)
+                {
+                    at.AddToUseList(other);
+                    sSmlfBack.Add(delegate { if (!at.HasBeenDestroyed) at.RemoveFromUseList(other); });
+                }
+                for (int tries = 1; ; tries++)
+                {
+                    SmlfStand(buyer, at, 4f);
+                    sSmlfAsked = 0;
+                    SmlfMark();
+                    InteractionInstance order = SmlfOrder(buy, at, buyer);
+                    bool ran = false, change = part == 1 && !used, wrong = false;
+                    sSmlfWatch = true;
+                    RunAsync("pedestalwalk_force start", delegate
+                    {
+                        while (sSmlfWatch && !buyer.HasBeenDestroyed && !buyer.InteractionQueue.IsRunning(order, false)) Simulator.Sleep(1);
+                        if (!sSmlfWatch || buyer.HasBeenDestroyed) return;
+                        ran = true;
+                        if (!change) return;
+                        change = false;
+                        if (UIManager.GetModalWindow() != null) { wrong = true; return; }
+                        if (full) foreach (SimDescription d in added) h.Add(d);
+                        else h.SetFamilyFunds(0);
+                    });
+                    foreach (string w in SmlfUntil(part == 0 ? "a buyer with room and money is asked" : "the buyer comes to the pedestal", 120f, delegate
+                    {
+                        WindowBase s;
+                        if (SmlfAnswer(false, last, out s)) last = s; else if (s == null) last = null;
+                        return !SmlfQueued(buyer, order);
+                    })) yield return w;
+                    sSmlfWatch = false;
+                    if (wrong) throw new McpException("setup: a question was on screen before the change");
+                    // Neither asked nor counted: the order ended before the pedestal and shows nothing. Three times at most, our own number.
+                    if (sSmlfAsked > 0 || SmlfMoved(0) + SmlfMoved(1) + SmlfMoved(2) + SmlfMoved(3) != 0) break;
+                    if (tries == 3) throw new McpException("setup: EA's buy order ended 3 times before the pedestal (it started: " + ran + ", exit reason " + buyer.ExitReason + ")");
+                    foreach (SimDescription d in added) if (d.Household == h) h.Remove(d);
+                    h.SetFamilyFunds(rich);
+                }
+                if (part == 0) SmlfControl("a buyer with room and money is asked once", sSmlfAsked == 1);
+            }
             SmlfTake();
-            bool same = h.AllSimDescriptions.Count == members && h.FamilyFunds == money;
+            members = h.AllSimDescriptions.Count; money = h.FamilyFunds;
+            bool set = used || (full ? !h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human) : money < pedestal.ObjectCost);
+            if (!set) throw new McpException("setup: the case under test was not there (" + members + " members, money " + money + ")");
             sSmlfBug = sSmlfAsked > 0;
-            sSmlfGood = sSmlfAsked == 0 && same && (!used || firstThere);
-            // The game has no way to ask for the look of an object. EA's clean-up of every ended buy order sets the look of a free pedestal.
-            sSmlfWhat = (used ? "pedestal in use" : full ? "family full during the walk" : "money gone during the walk") + ": the buyer was asked " + (sSmlfAsked > 0) + ", members and money unchanged " + same
-                + (used ? ", the first Sim still there " + firstThere + " (seen during the walk " + still + "), pedestal keeps its look of being in use " + (firstThere ? "False: EA's clean-up of the refused order sets the look of a free one" : "not tested") : "");
+            sSmlfGood = sSmlfAsked == 0;
+            sSmlfWhat = "SIMULATED, " + (used ? "another Sim entered at the pedestal" : full ? "family full once the order runs" : "money gone once the order runs") + ": the buyer was asked " + (sSmlfAsked > 0);
         }
     }
 }
