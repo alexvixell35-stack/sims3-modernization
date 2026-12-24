@@ -215,10 +215,14 @@ namespace Ts3Agent
                     int per = (int)FecqGet(null, typeof(Firefighter), "kNumTilesPerFirefighter");
                     object fires = FecqGet(sFecqLot.FireManager, typeof(FireManager), "mFires");
                     List<Fire> many = new List<Fire>();
+                    // An earlier try that sent nobody leaves its request: EA's own turn then sends one man for it, before the fire below is there.
+                    Firefighter.Instance.ClearServiceForLot(sFecqLot);
+                    if (Firefighter.sFirefighterDictionary != null) Firefighter.sFirefighterDictionary.Remove(sFecqLot.LotId);
                     // a turn may go to another lot that asked before: up to 5 turns (our number), the one that serves the test lot counts
                     int turns = 0, others = 0;
                     List<Sim> before = new List<Sim>();
                     foreach (Lot l in LotManager.AllLots) foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(l)) before.Add(s);
+                    int free = FecqFree(3, before);
                     for (int i = 0; i <= 2 * per; i++) many.Add(null);  // enough burning tiles for three firefighters
                     try
                     {
@@ -237,7 +241,7 @@ namespace Ts3Agent
                         if (l != sFecqLot) foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(l)) if (!before.Contains(s)) { others++; sFecqSent.Add(s); sFecqFrom.Add(Firefighter.Instance); }  // undone too
                     if (crew == 0)
                         throw new McpException("setup: nobody was sent to the test lot in " + turns + " turns (sent to other lots " + others + ", asked for " + Firefighter.Instance.IsServiceRequested(sFecqLot) + ", firefighters known " + Firefighter.Instance.PoolStrength
-                            + ", on duty before " + before.Count + ", special fire " + sFecqLot.FireManager.EmergencyFireSituation + ")");
+                            + ", free " + free + ", on duty before " + before.Count + ", special fire " + sFecqLot.FireManager.EmergencyFireSituation + ")");
                     int riders = 0;
                     foreach (Sim s in sFecqSent.GetRange(0, crew))
                     {
@@ -274,6 +278,24 @@ namespace Ts3Agent
         {
             bug = sFecqBug;
             return sFecqWhat;
+        }
+
+        // EA sends only firefighters who are not in town (FindSimForAssignment). One who strolls about off duty is taken out of the world, as
+        // EA does with every service worker after his work, until enough are free.
+        static int FecqFree(int want, List<Sim> onDuty)
+        {
+            List<SimDescription> pool = FecqGet(Firefighter.Instance, typeof(Service), "mPool") as List<SimDescription>;
+            if (pool == null) return -1;
+            int free = 0;
+            foreach (SimDescription d in pool) if (d.CreatedSim == null) free++;
+            foreach (SimDescription d in new List<SimDescription>(pool))
+            {
+                if (free >= want) break;
+                if (d.CreatedSim == null || onDuty.Contains(d.CreatedSim) || d.Household == null || !d.Household.IsServiceNpcHousehold || d.CreatedSim == PlumbBob.SelectedActor) continue;
+                d.CreatedSim.Destroy();
+                if (d.CreatedSim == null) free++;
+            }
+            return free;
         }
 
         static void FecqUndo()
