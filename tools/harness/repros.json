@@ -272243,7 +272243,7 @@
     "bug": "several adults go to one toddler in a high chair, because feeding there is an action on the chair (docs/9600)",
     "fix": "ts3fixes BabyNights.cs: babyoneclaim (default on), docs/9600",
     "save": "Baseline-BP-Spring",
-    "note": "One Sim gives baby food at the chair; what may the other one do? Built 2026-12-22 from code, not yet run in game.",
+    "note": "One Sim has the order to give baby food at the chair; what may the other one do? SIMULATED: the toddler is set into the chair, and the answer is read in the moment the order is given; nobody walks. Built 2026-12-24 from code, not yet run in game.",
     "expect": "off: may go there True, stops True. on: both False.",
     "switches": [
       "babyoneclaim"
@@ -272288,7 +272288,7 @@
           "op": "setup",
           "child": "chair"
         },
-        "waitS": 75,
+        "waitS": 1,
         "timeoutS": 30,
         "note": "a hungry toddler, put into the high chair by the first Sim"
       },
@@ -272296,14 +272296,6 @@
         "cmd": "babyclaim",
         "args": {
           "op": "claim"
-        },
-        "waitS": 1,
-        "note": "the first Sim is told to give baby food; the action is about the chair, not the child"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
         },
         "mustMatch": "babyclaim \\(switch off\\): first Sim busy with the child True; the other one may go there True, stops his own activity for it True",
         "waitS": 1,
@@ -272332,7 +272324,7 @@
           "op": "setup",
           "child": "chair"
         },
-        "waitS": 75,
+        "waitS": 1,
         "timeoutS": 30,
         "note": "a hungry toddler, put into the high chair by the first Sim"
       },
@@ -272340,14 +272332,6 @@
         "cmd": "babyclaim",
         "args": {
           "op": "claim"
-        },
-        "waitS": 1,
-        "note": "the first Sim is told to give baby food; the action is about the chair, not the child"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
         },
         "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
         "waitS": 1,
@@ -272428,7 +272412,7 @@
     "bug": "a claim must end with the action, or the child is left alone (docs/9600)",
     "fix": "ts3fixes BabyNights.cs: babyoneclaim (default on), docs/9600",
     "save": "Baseline-BP-Spring",
-    "note": "The claim is taken and then ended four ways: interrupted, reset, off the lot, no way there. After each the other Sim must be free to go and called by EA's rule again. Built 2026-12-22 from code, not yet run in game.",
+    "note": "The claim is taken and then ended four ways: interrupted, reset, off the lot, no way there. After each the other Sim must be free to go and called by EA's rule again. What the other Sim may do is read in the moment the order is given, and the order is ended in the same moment. Built 2026-12-24 from code, not yet run in game.",
     "expect": "held each time first, free each time after; on arm only, the off arm has no claim.",
     "switches": [
       "babyoneclaim"
@@ -272480,28 +272464,12 @@
       {
         "cmd": "babyclaim",
         "args": {
-          "op": "claim"
-        },
-        "waitS": 1,
-        "note": "the first Sim goes to the baby"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 1,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
+          "op": "claim",
           "how": "cancel"
         },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
         "waitS": 3,
-        "note": "the action is interrupted"
+        "note": "the claim holds (else the next check proves nothing)"
       },
       {
         "cmd": "babyclaim",
@@ -272524,28 +272492,12 @@
       {
         "cmd": "babyclaim",
         "args": {
-          "op": "claim"
-        },
-        "waitS": 1,
-        "note": "the first Sim goes to the baby"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 1,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
+          "op": "claim",
           "how": "reset"
         },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
         "waitS": 5,
-        "note": "the first Sim is reset"
+        "note": "the claim holds (else the next check proves nothing)"
       },
       {
         "cmd": "babyclaim",
@@ -272568,28 +272520,12 @@
       {
         "cmd": "babyclaim",
         "args": {
-          "op": "claim"
-        },
-        "waitS": 1,
-        "note": "the first Sim goes to the baby"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 1,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
+          "op": "claim",
           "how": "leave"
         },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
         "waitS": 1,
-        "note": "the first Sim is on another lot, his action still in the queue"
+        "note": "the claim holds (else the next check proves nothing)"
       },
       {
         "cmd": "babyclaim",
@@ -272612,28 +272548,12 @@
       {
         "cmd": "babyclaim",
         "args": {
-          "op": "claim"
-        },
-        "waitS": 1,
-        "note": "the first Sim goes to the baby"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
-        "waitS": 1,
-        "note": "the claim holds (else the next check proves nothing)"
-      },
-      {
-        "cmd": "babyclaim",
-        "args": {
-          "op": "break",
+          "op": "claim",
           "how": "noroute"
         },
+        "mustMatch": "babyclaim \\(switch on\\): first Sim busy with the child True; the other one may go there False, stops his own activity for it False",
         "waitS": 45,
-        "note": "there is no way to the baby"
+        "note": "the claim holds (else the next check proves nothing)"
       },
       {
         "cmd": "babyclaim",

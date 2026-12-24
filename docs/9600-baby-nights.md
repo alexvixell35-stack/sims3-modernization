@@ -59,6 +59,8 @@ How a night goes in EA's game: every quarter of an hour the crying reaches all S
 
 Two more repros for `babyoneclaim`, each with its queue: `babyoneclaim-chair-force` (off and on: a toddler in the high chair, one Sim gives baby food, what may the other one do) and `babyoneclaim-free-force` (on only: the claim is taken and then ended by an interruption, a reset, leaving the lot, and no way to the child; each time the other Sim must be free to go and called by EA's rule again). The time limit for a stuck Sim is covered by the pure check only.
 
+Game run of 2026-12-24: `babyoneclaim-force` passed. In `babyoneclaim-chair-force` the toddler never got into the chair, in `babyoneclaim-free-force` the first Sim's order was over before the next step looked, and in `babywalkone-force` the second Sim did not move, so none of them showed the case. Now the toddler is set into the chair (SIMULATED), the answer is read in the moment the order is given, and the second Sim starts where EA's own way to the baby can be planned.
+
 Soak queue `tools/harness/queues/babynight-soak-1222.json`: a family of six (two adults, two teens, a child, a baby made by EA's own birth code), one night from 21:00 to 7:00, first with the four switches off, then on, from the same start. The agent step `babynight` writes one line per night: trips to the crib, grown Sims who got up and how often, hours slept per Sim, minutes the baby cried and was hungry. One night each is a sample; repeat both jobs when the difference is small.
 
 ## Looked at and left alone
