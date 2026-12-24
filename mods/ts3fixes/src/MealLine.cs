@@ -21,17 +21,21 @@ namespace Ts3Fixes
         const BindingFlags kMlqAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         static readonly FieldInfo sMlqMax = typeof(SimQueue).GetField("mMaxLength", kMlqAll);
-        static readonly MethodInfo sMlqServings = typeof(ServingContainerGroup).GetMethod("get_NumInitialServings", kMlqAll);
+        static readonly FieldInfo sMlqCake = typeof(Cake).GetField("kNumSlices", kMlqAll | BindingFlags.Static), sMlqWedding = typeof(WeddingCake).GetField("kNumSlices", kMlqAll | BindingFlags.Static);
         static readonly FieldInfo sMlqList = typeof(InteractionQueue).GetField("mInteractionList", kMlqAll);
 
-        delegate int MlqCount();
-        // Bound to the platter for each question: the game's Delegate.CreateDelegate throws for an instance method without a target.
-        // BodyOn: a cake answers with its own slices, a delegate made from the base method would not.
-        static int MlqServings(ServingContainerGroup g) { return ((MlqCount)Bind(typeof(MlqCount), g, BodyOn(g.GetType(), sMlqServings)))(); }
+        static bool sMlqTold;
+
+        // What EA's protected NumInitialServings answers, read where EA reads it. A delegate bound to that getter threw at every question (docs/12268).
+        static int MlqServings(ServingContainerGroup g)
+        {
+            FieldInfo own = g is Cake ? sMlqCake : g is WeddingCake ? sMlqWedding : null;
+            return own != null ? (int)own.GetValue(null) : Food.NumServingsForGroupMeal;
+        }
 
         static void ApplyMealEighth()
         {
-            if (sMlqMax == null || sMlqServings == null) AppliedLog().Add("mealeighth: not found: SimQueue.mMaxLength / ServingContainerGroup.NumInitialServings");
+            if (sMlqMax == null || sMlqCake == null || sMlqWedding == null) AppliedLog().Add("mealeighth: not found: SimQueue.mMaxLength / kNumSlices of a cake");
         }
 
         static void ApplyBuyOrder()
@@ -59,7 +63,7 @@ namespace Ts3Fixes
         internal static void MlqLine(InteractionInstance ii, SimQueue line)
         {
             ServingContainerGroup g = ii == null ? null : ii.Target as ServingContainerGroup;
-            if (g == null || sMlqMax == null || sMlqServings == null) return;
+            if (g == null || sMlqMax == null) return;
             try
             {
                 if (!object.ReferenceEquals(g.SimLine, line)) return;
@@ -70,7 +74,11 @@ namespace Ts3Fixes
                 PatchCounters()[kMlqMeal + 1]++;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kMlqMeal + 2]++; }
+            catch (Exception e)
+            {
+                PatchCounters()[kMlqMeal + 2]++;
+                if (!sMlqTold) { sMlqTold = true; DiagLine("mealeighth error: " + e); }  // once per load
+            }
         }
 
         // ---- buyorder -----------------------------------------------------------------------------------------------------------

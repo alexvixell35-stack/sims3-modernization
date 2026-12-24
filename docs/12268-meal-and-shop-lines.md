@@ -18,6 +18,8 @@ repros `ForceMealLineHandlers.cs`. No tuning value changes, no numbers of our ow
 - When: eight Sims reach the platter before the first has left it. A full household, a feast, a party. Not every time: somebody who
   arrives after the first has left finds a place.
 - Fix: when a Sim asks for a platter's line and it is full at EA's length, the length is set to the number of servings the platter had.
+  The number comes from the tuning EA's `NumInitialServings` returns (a cake's own slices). Until 2026-12-24 it was asked through a delegate bound to that
+  getter; in game (r41-big01) our step threw at every question and changed nothing, probably there: Sims were then refused as in EA's game.
 - **Where the number comes from:** EA's own serving count (`NumInitialServings`), without the "minus one". Shipped: 8 for a group meal,
   8 for a birthday cake, 12 for a wedding cake. A pizza box counts as a group meal.
 - Only platters, pizzas and cakes. Other objects have a tuned line length (mostly 3); a full line there is EA's rule and stays.
