@@ -321,6 +321,12 @@ namespace Ts3Agent
 
         static string FscqRead(int part, out bool bug)
         {
+            if (kFscqSwitch[part] == "melderphone" && sFscqWhat != null)
+            {
+                // asked here and not in the trigger: the game marks a destroyed object as gone only in a later step
+                sFscqBug = !sFscqMade[sFscqMade.Count - 1].HasBeenDestroyed;
+                sFscqWhat = "after a reset the phone of the worker is left in the world " + sFscqBug;
+            }
             bug = sFscqBug;
             return sFscqWhat;
         }
