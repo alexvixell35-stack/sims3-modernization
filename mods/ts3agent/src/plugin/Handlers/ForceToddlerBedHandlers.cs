@@ -248,6 +248,42 @@ namespace Ts3Agent
             }
         }
 
+        // EA's answer to "may this Sim choose by himself to put the toddler into a crib": Pass, or the reason (tuning, moodlet, trait, lot, the order's own test).
+        static string FtbSays(Sim s, Sim kid)
+        {
+            InteractionDefinition d = FtbPut();
+            InteractionInstanceParameters q = new InteractionInstanceParameters(new InteractionObjectPair(d, kid), s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            GreyedOutTooltipCallback why = null;
+            return d.Test(ref q, ref why).ToString();
+        }
+
+        // The Sim of the setup if EA lets him, else another grown one of the household who is at home. The answer names EA's reason for each one refused.
+        static Sim FtbWilling(Sim first, Sim kid, Dictionary<string, object> r)
+        {
+            List<Sim> all = new List<Sim>();
+            all.Add(first);
+            foreach (Sim s in Household.ActiveHousehold.Sims)
+                if (s != first && s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsRobot && s.LotCurrent == Household.ActiveHousehold.LotHome && !s.IsSleeping && s.Parent == null) all.Add(s);
+            string said = "";
+            foreach (Sim s in all)
+            {
+                string t = FtbSays(s, kid);
+                said += (said == "" ? "" : ", ") + (s.Household == Household.ActiveHousehold ? "household " : "NPC ") + t;
+                if (t != "Pass") continue;
+                if (s != first)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    FtbTo(s, Household.ActiveHousehold.LotHome.EntryPoint());
+                    s.Autonomy.IncrementAutonomyDisabled(); sFtbHeld.Add(s);
+                }
+                r["asked"] = said;
+                return s;
+            }
+            int free = 0, cribs = 0;
+            foreach (ICrib c in Sims3.Gameplay.Queries.GetObjects<ICrib>(kid.LotCurrent)) { cribs++; if (c.IsEmpty()) free++; }
+            throw new McpException("setup: EA lets no grown Sim put the toddler into a crib (" + said + "); cribs on the toddler's lot " + cribs + ", empty " + free + ", toddler at home " + (kid.LotCurrent == Household.ActiveHousehold.LotHome));
+        }
+
         static void FtbTrigger(int part, Dictionary<string, object> r)
         {
             string sw = kFtbSwitch[part];
@@ -258,8 +294,9 @@ namespace Ts3Agent
                     Sim s = sFtbSims[0], kid = sFtbKids[0];
                     FtbReady(kid);
                     kid.Motives.SetValue(CommodityKind.Energy, 30f);  // slept for a while: EA would not put it to sleep again in the crib
+                    s = sFtbSims[0] = FtbWilling(s, kid, r);
                     r["score"] = Autonomy.GetScoringFunction("PutBabyOrToddlerInCrib")(s, new InteractionObjectPair(FtbPut(), kid));
-                    if (!s.InteractionQueue.Add(FtbPut().CreateInstance(kid, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true))) throw new McpException("floortocrib_force: the Sim did not take the action");
+                    if (!s.InteractionQueue.Add(FtbPut().CreateInstance(kid, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true))) throw new McpException("floortocrib_force: the Sim did not take the action (EA's test now: " + FtbSays(s, kid) + ")");
                     sFtbWhat = "not carried yet";
                     break;
                 }
