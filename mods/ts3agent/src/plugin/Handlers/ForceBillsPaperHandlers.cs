@@ -278,10 +278,20 @@ namespace Ts3Agent
         static void FbpqFetch(Sim s)
         {
             InteractionInstance get = FbpqDef(typeof(Sims3.Gameplay.Core.Mailbox), "GetMail").CreateInstance(sFbpqBox, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            // The short way to the box first, up to three times: EA's Run gives up after one failed walk, and that says nothing about the mail.
+            MailboxDoor door = sFbpqBox.GetDoorOfSim(s);
+            bool there = false;
+            for (int i = 0; i < 3 && !there; i++) { s.ClearExitReasons(); there = door != null && s.RouteToSlotAndCheckInUse(sFbpqBox, door.Slot); }
+            sFbpqTell = "walk failed three times, exit reason " + s.ExitReason + ", " + s.GetDistanceToObject(sFbpqBox).ToString("0.0") + " m away, in use " + sFbpqBox.InUse;
+            if (!there) { get.Cleanup(); sFbpqNote = "setup: " + sFbpqTell; return; }
+            // A trap in the mailbox makes EA's Run answer "failed" too: disarmed for the call
+            Sims3.Gameplay.ObjectComponents.BoobyTrapComponent trap = sFbpqBox.BoobyTrapComponent;
+            ulong setter = trap == null ? 0uL : trap.TrapSetter;
             bool done;
+            if (setter != 0) trap.TrapSetter = 0uL;
             try { done = ((FbpqBool)Delegate.CreateDelegate(typeof(FbpqBool), get, get.GetType().GetMethod("Run", kFbpqAll)))(); }  // bind-ok: EA's concrete method
-            finally { get.Cleanup(); }
-            sFbpqTell = "exit reason " + s.ExitReason + ", " + s.GetDistanceToObject(sFbpqBox).ToString("0.0") + " m away, in use " + sFbpqBox.InUse;
+            finally { if (setter != 0) trap.TrapSetter = setter; get.Cleanup(); }
+            sFbpqTell = "he was there, trap " + (setter != 0) + ", then exit reason " + s.ExitReason + ", " + s.GetDistanceToObject(sFbpqBox).ToString("0.0") + " m away, in use " + sFbpqBox.InUse;
             sFbpqNote = sFbpqBox.FlagUp ? "setup: new mail came meanwhile" : done ? "bad" : "good";
         }
 
