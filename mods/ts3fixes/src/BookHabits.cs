@@ -232,6 +232,8 @@ namespace Ts3Fixes
 
         public class BkhInterestHook
         {
+            // a hooked method shows its hook's attributes: without this EA does not find the score (Autonomy.FindAllScoringFunctions)
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float InterestHook(Sim s, InteractionObjectPair iop)
             {
                 float n = InterestOrig(s, iop);
