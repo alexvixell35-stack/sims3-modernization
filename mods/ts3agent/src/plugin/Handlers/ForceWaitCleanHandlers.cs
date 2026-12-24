@@ -113,8 +113,17 @@ namespace Ts3Agent
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFwlcAll | BindingFlags.DeclaredOnly).GetValue(null);
             InteractionInstance i = d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!actor.InteractionQueue.Add(i)) throw new FwlcVoid("the order was not taken: " + t.Name);
+            if (!actor.InteractionQueue.Add(i)) throw new FwlcVoid("the order was not taken: " + t.Name + FwlcWhy(i, actor));
             return i;
+        }
+
+        static string FwlcWhy(InteractionInstance i, Sim actor)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            string stations = "";
+            foreach (GameObject g in sFwlcMade) if (g is ScienceResearchStation) stations += (g.LotCurrent == actor.LotCurrent ? " on his lot" : " on another lot") + (g.Repairable != null && g.Repairable.Broken ? ", broken" : "");
+            return " (EA's test: " + i.InteractionDefinition.Test(ref p, ref tip) + (tip == null ? "" : ", " + tip()) + "; Science " + actor.SkillManager.GetSkillLevel(SkillNames.Science) + ", station" + (stations == "" ? " none" : stations) + ")";
         }
 
         static void FwlcPocket(GameObject o)
@@ -151,6 +160,7 @@ namespace Ts3Agent
                 Sim other = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
+                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription.SimDescriptionId == sFwlcOtherId) { other = s; break; }  // the one of the other arm, whatever he does now: the hold ends it
                     if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.Elder || s.SimDescription.IsPregnant || s.SimDescription.IsGhost
                         || s.SimDescription.IsRobot || s.SimDescription.IsMummy || s.SimDescription.IsImaginaryFriend || s.Service != null || s.SimDescription.AssignedRole != null || s.IsSleeping || s.Household == null || s.Parent != null
                         || s.RabbitHoleCurrent != null || !(s.Posture is Sim.StandingPosture)) continue;
@@ -161,15 +171,18 @@ namespace Ts3Agent
                 sFwlcOtherId = other.SimDescription.SimDescriptionId;
                 sFwlcOther = other;
                 sFwlcOtherPos = other.Position;
-                other.InteractionQueue.CancelAllInteractions();
+                TstgHold(other, true);
                 FwlcPlace(other, a.Position);
                 return;
             }
             GameObject st = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DB1F, 0x319E4F1D, 0x88000000)) as ScienceResearchStation;
             if (st == null) throw new McpException("no research station (University Life missing?)");
             sFwlcMade.Add(st);
-            FwlcPlace(st, a.Position);
+            // EA's order asks for a whole station on the lot the Sim stands on
+            TstgHold(a, false);
+            TstgPlace(st, a.LotCurrent);
             st.AddToWorld();
+            TstgBeside(a, st, 6f);
             if (a.SkillManager.GetElement(SkillNames.Science) == null)
             {
                 sFwlcGaveSkill = true;
@@ -242,6 +255,7 @@ namespace Ts3Agent
                 sFwlcOther.InteractionQueue.CancelAllInteractions();
                 sFwlcOther.SetPosition(sFwlcOtherPos);
             }
+            TstgBack();
             foreach (GameObject g in sFwlcMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFwlcMade.Clear();
             sFwlcSim = null; sFwlcOther = null; sFwlcWhat = null; sFwlcVoid = null; sFwlcBase = null;
