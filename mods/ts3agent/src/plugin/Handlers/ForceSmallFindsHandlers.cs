@@ -511,14 +511,23 @@ namespace Ts3Agent
                 at = SmlfMake("PoolTable", 0x98D15E, 0x58000000);
                 tipDef = (InteractionDefinition)SmlfInner(tipType, "Definition").GetConstructor(new Type[] { typeof(string), typeof(float) }).Invoke(new object[] { "Gameplay/Objects/HobbiesSkills/PoolTable/Tip:TipAmount", (float)tip });
             }
+            // what they did before is called off, not over yet: an order given now would end with it
+            foreach (string w in SmlfUntil("the two Sims get free", 60f, delegate { return taker.CurrentInteraction == null && giver.CurrentInteraction == null; })) yield return w;
             SmlfStand(taker, at, 3f);
             SmlfStand(giver, at, 6f);
             SmlfFunds(taker, 5000);
             SmlfFunds(giver, 5000);
             InteractionInstance show = SmlfOrder(SmlfDef(work), at, taker);
+            int tries = 1;  // three at most: our own number
             foreach (string w in SmlfUntil(mural ? "the painter starts" : "the player starts his show", 90f, delegate
             {
-                if (!SmlfQueued(taker, show)) throw new McpException("EA's order to earn tips ended early");
+                if (!SmlfQueued(taker, show))
+                {
+                    if (++tries > 3) throw new McpException("EA's order to earn tips ended early, 3 times (exit reason " + taker.ExitReason + ", posture " + taker.Posture + ", " + (taker.Position - at.Position).Length().ToString("0.0") + " m away)");
+                    SmlfStand(taker, at, 3f);
+                    show = SmlfOrder(SmlfDef(work), at, taker);
+                    return false;
+                }
                 return SmlfGet(at, place, "mTipJar") != null && SmlfUses(at, taker) && SmlfGet(at, place, mural ? "mPainter" : "mCurrentShooter") == taker;
             })) yield return w;
             if (save)
