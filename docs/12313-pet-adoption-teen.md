@@ -42,3 +42,8 @@ Repro `petadoptteen-force` (queue `force-petadoptteen-1223`), a family made for 
 - case `nobody` (the teen has no body), switch on: `verdict: FIXED` and "nobody named" +1;
 - case `grownup` (a young adult in the family), control: `verdict: CONTROL`, would and fixed stay 0.
 Undo removes the kitten, worker, car, visit and the test family. Setup clears the notices of the test game.
+
+`petadoptteen-force`, game run of 2026-12-24: the off arm showed EA's fault (would +1, "The list is empty" out of the draw in the hand-over step, no payment, no notice, the kitten
+already in the family, the next adoption blocked), but the repro then waited 300 s for the worker to leave, which the fault itself prevents, so the arms with the fix never ran.
+The off arm no longer waits for that. Only this one error out of the hand-over step counts as the fault. The arms with the fix leave out the drive away (SIMULATED): when EA's visit
+has reached its last step, EA's own answer to a finished drive is called, and the next adoption must be possible.

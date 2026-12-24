@@ -270683,8 +270683,8 @@
     "bug": "a pet adoption visit where the family has no grown-up and every teen is away throws an error in EA's step, the visit never ends and the next adoption is blocked (docs/12313)",
     "fix": "ts3fixes PetAdoptTeen.cs: petadoptteen (default on, EA bug fix), docs/12313",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a family made for the test (a teen and a child; case grownup also a young adult) gets a free furnished house, everybody is on another lot, the child is made the selected Sim for the one call because EA charges only the played family. EA's service makes the worker and the visit, the worker is put on the lot, the drive there is left out. Our own numbers: 10,000 starting funds, 300 s wait. The fee is the service's cost at run time. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off, teen: 'verdict: BROKEN' (an ArgumentException in EA's step, no payment, the next adoption stays blocked). on, teen: 'verdict: FIXED' (no error, fixed +1, the fee paid once, one notice, the kitten in the family, the worker gone). on, nobody (teen without a body): FIXED with 'nobody named' +1. on, grownup: CONTROL (would and fixed stay 0). errors 116715 = 0.",
+    "note": "Forced repro: a family made for the test (a teen and a child; case grownup also a young adult) gets a free furnished house, everybody is on another lot, the child is made the selected Sim for the one call because EA charges only the played family. EA's service makes the worker and the visit, the worker is put on the lot, both drives of the worker are left out (SIMULATED: EA's answer to a finished drive away is called). Our own numbers: 10,000 starting funds, 10 s before the off arm is read (the visit must still be open then), 60 s wait. The fee is the service's cost at run time. Built 2026-12-23 from code; the off arm showed EA's fault in game on 2026-12-24, the on arms have not run.",
+    "expect": "off, teen: 'verdict: BROKEN' (an ArgumentException in EA's step, no payment, the next adoption stays blocked). on, teen: 'verdict: FIXED' (no error, fixed +1, the fee paid once, one notice, the kitten in the family, EA's last step reached, the next adoption possible). on, nobody (teen without a body): FIXED with 'nobody named' +1. on, grownup: CONTROL (would and fixed stay 0). errors 116715 = 0.",
     "switches": [
       "petadoptteen"
     ],
@@ -270734,22 +270734,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
+        "waitS": 10,
         "timeoutS": 120,
-        "until": {
-          "cmd": "petadoptteen_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "left",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
         "note": "off, teen: EA's next step for a worker who is there"
       },
       {
@@ -270818,7 +270804,7 @@
             }
           ],
           "everyS": 2,
-          "maxS": 300
+          "maxS": 60
         },
         "note": "on, teen: EA's next step for a worker who is there"
       },
@@ -270878,7 +270864,7 @@
             }
           ],
           "everyS": 2,
-          "maxS": 300
+          "maxS": 60
         },
         "note": "on, teen without a body: EA's next step for a worker who is there"
       },
@@ -270938,7 +270924,7 @@
             }
           ],
           "everyS": 2,
-          "maxS": 300
+          "maxS": 60
         },
         "note": "on, control with a grown-up: EA's next step for a worker who is there"
       },

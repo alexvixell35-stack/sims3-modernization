@@ -22,17 +22,20 @@ namespace Ts3Agent
     // another lot (case nobody: the teen has no body). EA's service makes the social worker, the car and the visit; the worker is put on
     // the lot, and trigger starts EA's own next step for a worker who is there, so the kitten is handed over without the drive there.
     // EA charges only the family that is played: for the length of that one step the child counts as the selected Sim.
+    // The drive away is left out too (SIMULATED): once EA's visit is in its last step, EA's own answer to a finished drive is called, which ends the visit.
+    // The error of the off arm is the fault itself: only EA's "list is empty" out of the hand-over step counts, any other error is NOBUG.
     // read prints "petadoptteen force <case> (switch off|on): ...; verdict: BROKEN|FIXED|CONTROL|NOBUG".
     public static partial class Handlers
     {
         static void RegisterForcePetAdoptTeen() { Dispatcher.Register("petadoptteen_force", FpdtRun); }
 
         delegate ServiceSituation FpdtMakeVisit(Lot lot, Sim worker, int cost, ObjectGuid asker);
+        delegate void FpdtDriven(Sim worker, float x);
         delegate void FpdtBook(Sim worker, Lot lot, ServiceSituation visit);
         const BindingFlags kFpdtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const int kFpdtFunds = 10000;  // our number: enough for the fee
         static int[] sFpdtBase;
-        static bool sFpdtSet, sFpdtDone, sFpdtNewWorker, sFpdtFamilyHasPet;
+        static bool sFpdtSet, sFpdtDone, sFpdtNewWorker, sFpdtFamilyHasPet, sFpdtLastStep, sFpdtEmptyDraw;
         static string sFpdtCase, sFpdtError;
         static Household sFpdtFamily;
         static Lot sFpdtLot;
@@ -61,16 +64,16 @@ namespace Ts3Agent
             bool gone = sFpdtWorker == null || sFpdtWorker.HasBeenDestroyed || !sFpdtWorker.InWorld || sFpdtWorker.LotCurrent != sFpdtLot;
             bool free = !sFpdtService.IsServiceRequested(sFpdtLot) && !sFpdtService.IsAnySimAssignedToLot(sFpdtLot) && FpdtOrdered() == null;
             int paid = sFpdtFundsWas - sFpdtFamily.FamilyFunds;
-            bool good = sFpdtError == null && sFpdtCost > 0 && sFpdtPaid == sFpdtCost && paid == sFpdtCost && sFpdtNotices == 1 && sFpdtFamilyHasPet && gone && free;
-            bool bad = sFpdtError != null && sFpdtPaid == 0 && paid == 0 && sFpdtNotices == 0 && !free;
+            bool good = sFpdtError == null && sFpdtCost > 0 && sFpdtPaid == sFpdtCost && paid == sFpdtCost && sFpdtNotices == 1 && sFpdtFamilyHasPet && sFpdtLastStep && free;
+            bool bad = sFpdtEmptyDraw && !sFpdtLastStep && sFpdtPaid == 0 && paid == 0 && sFpdtNotices == 0 && !free;
             string verdict = err > 0 ? "NOBUG"
                 : sFpdtCase == "grownup" ? (good && would == 0 && fixd == 0 ? "CONTROL" : "NOBUG")
                 : !on && bad && would == 1 && fixd == 0 ? "BROKEN"
                 : on && good && would == 0 && fixd == 1 && nobody == (sFpdtCase == "nobody" ? 1 : 0) ? "FIXED" : "NOBUG";
             r["line"] = "petadoptteen force " + sFpdtCase + " (switch " + (on ? "on" : "off") + "): error " + (sFpdtError ?? "none") + ", fee " + sFpdtCost + ", paid at the hand-over " + sFpdtPaid
-                + ", paid by now " + paid + ", notices " + sFpdtNotices + ", kitten in the family " + (sFpdtFamilyHasPet ? "yes" : "no") + ", worker gone " + (gone ? "yes" : "no") + ", next adoption possible " + (free ? "yes" : "no")
+                + ", paid by now " + paid + ", notices " + sFpdtNotices + ", kitten in the family " + (sFpdtFamilyHasPet ? "yes" : "no") + ", EA's last step reached " + (sFpdtLastStep ? "yes" : "no") + ", worker gone " + (gone ? "yes" : "no") + ", next adoption possible " + (free ? "yes" : "no")
                 + "; would " + would + ", fixed " + fixd + ", errors " + err + ", nobody named " + nobody + "; verdict: " + verdict;
-            r["left"] = gone && free;  // the repro waits for this before it reads the verdict
+            r["left"] = free;  // the repro waits for this before it reads the verdict of an arm with the fix
             return r;
         }
 
@@ -168,13 +171,17 @@ namespace Ts3Agent
             object bob = one.GetValue(null), was = sel.GetValue(bob);
             int notices = FpdtCountNotices();
             sFpdtFundsWas = sFpdtFamily.FamilyFunds;
-            sFpdtError = null; sFpdtDone = true;
+            sFpdtError = null; sFpdtDone = true; sFpdtLastStep = sFpdtEmptyDraw = false;
             try
             {
                 sel.SetValue(bob, sFpdtChild.CreatedSim);
                 sFpdtVisit.SetState(new SocialWorkerPetAdoptionSituation.RouteToLot(sFpdtVisit));  // what EA's waiting alarm does
             }
-            catch (ArgumentException e) { sFpdtError = e.GetType().Name + " " + e.Message.Replace('\r', ' ').Replace('\n', ' '); }
+            catch (ArgumentException e)
+            {
+                sFpdtEmptyDraw = e.Message.Contains("The list is empty") && sFpdtVisit.Child is SocialWorkerPetAdoptionSituation.AdoptPet;
+                sFpdtError = e.GetType().Name + " " + e.Message.Replace('\r', ' ').Replace('\n', ' ');
+            }
             finally
             {
                 if (sFpdtKitten.CreatedSim != null) sFpdtKitten.CreatedSim.OnBecameUnselectable();
@@ -184,6 +191,9 @@ namespace Ts3Agent
             sFpdtNotices = FpdtCountNotices() - notices;
             sFpdtFamilyHasPet = sFpdtKitten.Household == sFpdtFamily;
             if (sFpdtError != null && !(sFpdtVisit.Child is SocialWorkerPetAdoptionSituation.AdoptPet)) sFpdtError += " (not in the hand-over step)";
+            SocialWorkerPetAdoptionSituation.Leave last = sFpdtVisit.Child as SocialWorkerPetAdoptionSituation.Leave;
+            sFpdtLastStep = last != null;
+            if (last != null) ((FpdtDriven)Delegate.CreateDelegate(typeof(FpdtDriven), last, typeof(SocialWorkerPetAdoptionSituation.Leave).GetMethod("OnRouteOrFail", kFpdtAll)))(sFpdtWorker, 0f);  // bind-ok: private, not virtual; what EA calls when the drive away is over
         }
 
         static void FpdtUndo()
@@ -211,7 +221,7 @@ namespace Ts3Agent
             }
             sFpdtVisit = null; sFpdtWorker = null; sFpdtService = null; sFpdtFamily = null; sFpdtLot = null; sFpdtBase = null;
             sFpdtTeen = sFpdtChild = sFpdtGrown = sFpdtKitten = sFpdtWorkerDesc = null;
-            sFpdtSet = sFpdtDone = sFpdtNewWorker = sFpdtFamilyHasPet = false; sFpdtError = null; sFpdtCase = null;
+            sFpdtSet = sFpdtDone = sFpdtNewWorker = sFpdtFamilyHasPet = sFpdtLastStep = sFpdtEmptyDraw = false; sFpdtError = null; sFpdtCase = null;
         }
     }
 }
