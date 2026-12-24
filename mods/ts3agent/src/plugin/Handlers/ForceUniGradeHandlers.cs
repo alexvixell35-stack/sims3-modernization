@@ -332,16 +332,8 @@ namespace Ts3Agent
             sUgfState = "setup";
             UgfTestSim();
             yield return "the test Sim is there";
-            AnatomySkeleton o = null;
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                if (p.ObjectInstanceName == null || p.ObjectInstanceName.IndexOf("skeleton", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
-                o = g as AnatomySkeleton;
-                if (o != null) break;
-                if (g != null) g.Destroy();
-            }
-            if (o == null) throw new McpException("setup: no anatomy skeleton in the catalogue");
+            AnatomySkeleton o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DC81, 0x319E4F1D, 0x88000000)) as AnatomySkeleton;  // by its key: the catalogue does not list it
+            if (o == null) throw new McpException("setup: no anatomy skeleton by its key (University Life missing?)");
             sUgfBack.Add(delegate { if (!o.HasBeenDestroyed) o.Destroy(); });
             FrspPlace(o, sUgfSim.Position, true);
             o.AddToWorld();
