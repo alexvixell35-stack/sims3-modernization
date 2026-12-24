@@ -85,7 +85,7 @@ namespace Ts3Agent
 
         static DraftingTable.Canvas SbfSheet(DraftingTable t, Sim painter, float progress)
         {
-            if (t.Draft != null) { t.Draft.UnParent(); t.Draft.Destroy(); }
+            SbfOffTable(t);
             MethodInfo m = typeof(DraftingTable).GetMethod("EnsureDraft", kSbfAll);
             m.Invoke(t, new object[] { painter, SkillNames.Painting, Sims3.Gameplay.Careers.OccupationNames.Undefined });
             DraftingTable.Canvas c = t.Draft;
@@ -95,6 +95,15 @@ namespace Ts3Agent
             c.PaintingStage = (uint)MathUtils.Clamp((int)(progress * 5f), 1, 5);  // as EA does while he draws
             sSbfMade.Add(c);
             return c;
+        }
+
+        // The table finds its sheet by the slot: once it is off the slot, Draft is null.
+        static void SbfOffTable(DraftingTable t)
+        {
+            DraftingTable.Canvas c = t.Draft;
+            if (c == null) return;
+            c.UnParent();
+            c.Destroy();
         }
 
         // Three older sheets of his own in his inventory: with the new one he has four.
@@ -184,8 +193,7 @@ namespace Ts3Agent
             t.Draft.PainterSimId = 1uL;  // nobody has this id
             bool lost = test(n2, t, true, ref cb);
             SbfSheet(t, n1, 0f);
-            t.Draft.Progress = 0f;
-            t.Draft.UnParent(); t.Draft.Destroy();
+            SbfOffTable(t);
             if (!test(n2, t, true, ref cb)) throw new McpException("control failed: he may not draw at an empty table");
             if (own != on || lost != on || dormOwn != on) sSbfAsk = "UNEXPECTED: "; else sSbfAsk = "";
             sSbfAsk += "controls ok; with a finished sheet on the table its painter may draw " + own + ", with one of a Sim who is gone another may " + lost + ", in the family's dorm its painter may " + dormOwn;
