@@ -271124,20 +271124,20 @@
       },
       "wormholejig force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"wormholejig force (switch off): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"wormholejig force (switch off): helper object of the jump left after it: yes, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"wormholejig force (switch off): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"wormholejig force (switch on): helper objects seen during the jump 1, left after it 0, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"wormholejig force (switch off): helper object of the jump left after it: yes, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wormholejig force (switch on): helper object of the jump left after it: no, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "wormholejig force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"wormholejig force (switch on): helper objects seen during the jump 1, left after it 0, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"wormholejig force (switch on): helper object of the jump left after it: no, others' in use kept 3; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"wormholejig force (switch on): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"wormholejig force (switch off): helper objects seen during the jump 1, left after it 1, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"wormholejig force (switch on): helper object of the jump left after it: yes, others' in use kept 3; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wormholejig force (switch off): helper object of the jump left after it: yes, others' in use kept 3; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "wormholejig result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {

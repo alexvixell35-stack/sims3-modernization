@@ -367,12 +367,16 @@ namespace Ts3Agent
                 Sim s = ((InteractionInstance)(object)this).InstanceActor as Sim;
                 if (s == null || !object.ReferenceEquals(s, sHdnfJumper)) return Orig(out pos, out forward);
                 pos = s.Position; forward = s.ForwardVector;
+                sHdnfJumpFrom = pos;
+                sHdnfHad = HdnfAll();  // EA makes the jump's helper right after this call
                 return true;
             }
             public bool Orig(out Vector3 pos, out Vector3 forward) { pos = forward = Vector3.Zero; return false; }
         }
 
         static bool sHdnfChooseIn;
+        static Vector3 sHdnfJumpFrom;
+        static List<SocialJigOnePerson> sHdnfHad;  // null until EA's jump has asked where to
 
         // SIMULATED: the chamber's moodlet is in the data of the Store set only; without them EA's AddElement gives nothing. EA's jump asks only whether
         // he has one of this number, so a plain moodlet lies under that number for the test. Taken out by hand: it was never given by EA's step.
@@ -421,23 +425,30 @@ namespace Ts3Agent
             // Two helpers of the jumping Sim that other users made: one as EA's PlaceJig leaves it, one the second place of a social.
             SocialJigOnePerson hidden = HdnfForeign(s, true), owner = HdnfForeign(s, true), second = HdnfForeign(s, false);
             typeof(SocialJigOnePerson).GetField("mSimBJig", kHdnfAll).SetValue(owner, second);
-            List<SocialJigOnePerson> had = HdnfAll(), seen = new List<SocialJigOnePerson>();
-            Vector3 from = s.Position;
-            // EA's helper names nobody (switch off) or him (on) and stands where he stands.
-            HdnfFits own = delegate (SocialJigOnePerson j)
+            // EA's helper names nobody (switch off) or him (on) and is put beside him in the same step as ChooseLocation returns. Other Sims' orders make
+            // such helpers too, so only the nearest new one of the first look counts.
+            HdnfFits fits = delegate (SocialJigOnePerson j)
             {
                 object a = HdnfGet(j, typeof(SocialJig), "SimA");
-                return (a == null || object.ReferenceEquals(a, s)) && !seen.Contains(j) && (j.Position - from).Length() < 8f;
+                return a == null || object.ReferenceEquals(a, s);
             };
+            SocialJigOnePerson own = null;
+            sHdnfHad = null;
             InteractionInstance jump = HdnfOrder((InteractionDefinition)StasisChamber.WormholeSelf.Singleton, s, s);
-            foreach (string w in HdnfUntil("the jump", 90f, delegate { seen.AddRange(HdnfNew(had, own)); return !HdnfQueued(s, jump); })) yield return w;
+            foreach (string w in HdnfUntil("the jump", 90f, delegate
+            {
+                if (own == null && sHdnfHad != null)
+                    foreach (SocialJigOnePerson j in HdnfNew(sHdnfHad, fits))
+                        if (own == null || (j.Position - sHdnfJumpFrom).Length() < (own.Position - sHdnfJumpFrom).Length()) own = j;
+                return !HdnfQueued(s, jump);
+            })) yield return w;
             foreach (string w in HdnfRest("the end of the order", 2)) yield return w;
             HdnfTake();
             if (hidden.HasBeenDestroyed || owner.HasBeenDestroyed || second.HasBeenDestroyed) throw new McpException("control failed: a helper of somebody else went with the order");
-            int left = 0;
-            foreach (SocialJigOnePerson j in seen) if (!j.HasBeenDestroyed) left++;
-            sHdnfBug = left == 1; sHdnfGood = left == 0;
-            sHdnfWhat = "helper objects seen during the jump " + seen.Count + ", left after it " + left + ", others' in use kept 3";
+            if (own == null) throw new McpException("setup: the jump's helper was not seen (EA's jump asked where to: " + (sHdnfHad != null) + ")");
+            bool left = !own.HasBeenDestroyed;
+            sHdnfBug = left; sHdnfGood = !left;
+            sHdnfWhat = "helper object of the jump left after it: " + (left ? "yes" : "no") + ", others' in use kept 3";
         }
 
         // ---- a real save and load: an old leftover of an idle Sim and a watcher in the middle of a presentation
