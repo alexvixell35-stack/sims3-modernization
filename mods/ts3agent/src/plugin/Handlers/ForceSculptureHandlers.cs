@@ -211,7 +211,11 @@ namespace Ts3Agent
                     op.Actor = sFscSim;
                     Inventory inv = sFscSim.Household.SharedFamilyInventory.Inventory;
                     FscSet(op, typeof(Opportunity), "mDestinationInventory", inv);
-                    int need = op.SharedData.mRequiredItems[0].mTargetInteractionNumberItemsRequired;
+                    // EA fills in the number when the opportunity is given to a Sim (the least number of the table); in the table itself it is 0
+                    Opportunity.OpportunitySharedData.RequiredItem want = op.SharedData.mRequiredItems[0];
+                    int was = want.mTargetInteractionNumberItemsRequired;
+                    int need = was > 0 ? was : want.mTargetInteractionNumberItemsRequiredMin;
+                    if (need <= 0) throw new McpException("setup: the opportunity asks for no sculpture");
                     if (inv.FindAll<GameObject>(false).Exists(delegate (GameObject g) { return g.SculptureComponent != null; })) throw new McpException("sculptopppay_force: the family inventory holds sculptures; they would be handed in");
                     string kind = null;
                     for (int i = 0; i < need; i++)
@@ -223,7 +227,11 @@ namespace Ts3Agent
                         if (!inv.TryToAdd(g)) throw new McpException("sculptopppay_force: the family inventory refused the piece");
                         kind = g.GetType().Name;
                     }
-                    List<IGameObject> handed = op.RemoveTurnInObjectsFromInventory();
+                    want.mTargetInteractionNumberItemsRequired = need;
+                    List<IGameObject> handed;
+                    try { handed = op.RemoveTurnInObjectsFromInventory(); }
+                    finally { want.mTargetInteractionNumberItemsRequired = was; }
+                    if (handed.Count != need) throw new McpException("setup: EA took " + handed.Count + " of " + need + " test pieces (" + kind + ")");
                     foreach (IGameObject g in handed) g.Destroy();  // as Opportunity.OnCompletion does before it gives the rewards
                     int paid = OpportunitiesVariableRewardFunctions.CalculateSculptureReward(handed);
                     sFscBug = handed.Count == need && paid < 1250 * need;
