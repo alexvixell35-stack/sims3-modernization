@@ -55,5 +55,8 @@ winter with deep snow through EA's own season manager (`test_env`) and goes back
 snow: it calls the last step of the building directly. If the order is still refused, the error names EA's reason; that is no verdict.
 Which of the reasons stopped the first run was not logged [inferred from the code].
 
+Run r34-big01 (2026-12-24), switch off: the invited Sim gave up while the other one was on the way (the bug), but the snowman was still found in the same moment in
+which EA's cleanup had removed it. The leaving is a step of its own now and is read a second later (likely cause: the game takes a destroyed object away at the end of the turn).
+
 They do not cover a whole walk with snow on the ground, the wrecking of a
 snowman, or a save and load.

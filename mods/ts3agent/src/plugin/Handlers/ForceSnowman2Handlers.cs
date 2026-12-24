@@ -14,7 +14,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12237 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repros for docs/12237 (one agent step per switch; ops setup|trigger|read|undo, snowtogether also leave between trigger and read; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The snowman is put beside one of two idle residents and removed by undo; snowtogether gets snow on the ground for EA's check of the order
     // (the repro's test_env step makes it), snowhelper does not.
@@ -32,8 +32,8 @@ namespace Ts3Agent
         static readonly int[] kFsnWould = { 114830, 114833, 114836 };
         const BindingFlags kFsnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFsnBase;
-        static bool sFsnSet, sFsnBug;
-        static string sFsnWhat;
+        static bool sFsnSet, sFsnBug, sFsnLeft;
+        static string sFsnWhat, sFsnLeave;
         static Sim sFsnMaker, sFsnHelper;
         static Snowman sFsnSnow;
         static Snowman.MakeSnowman sFsnMake, sFsnHelp;
@@ -91,14 +91,16 @@ namespace Ts3Agent
             if (!sFsnSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 114838) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFsnBase = (int[])c.Clone(); sFsnWhat = null; if (part == 0) FsnTogether(); else if (part == 1) FsnHelper(); else FsnChairs(); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "trigger") { sFsnBase = (int[])c.Clone(); sFsnWhat = sFsnLeave = null; sFsnLeft = false; if (part == 0) FsnTogether(); else if (part == 1) FsnHelper(); else FsnChairs(); return r; }
+            if (op == "leave" && part == 0 && sFsnWhat != null) { FsnLeave(); r["left"] = sFsnLeft; return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|leave|read|undo");
             if (sFsnBase == null || sFsnWhat == null) throw new McpException(sw + "_force: run op trigger before read");
-            string second = part == 0 ? FsnLeave() : "";
+            bool fits = true;
+            string second = part == 0 ? FsnLeft(ref fits) : "";
             int ws = kFsnWould[part];
             int would = c[ws] - sFsnBase[ws], fixd = c[ws + 1] - sFsnBase[ws + 1], err = c[ws + 2] - sFsnBase[ws + 2];
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFsnBug ? "BROKEN" : fixd > 0 && would == 0 && !sFsnBug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || !fits ? "NOBUG" : would > 0 && fixd == 0 && sFsnBug ? "BROKEN" : fixd > 0 && would == 0 && !sFsnBug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFsnWhat + second + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -187,14 +189,24 @@ namespace Ts3Agent
         }
 
         // Second part, some seconds later: the invited Sim leaves while the one who asked is walking.
-        static string FsnLeave()
+        static void FsnLeave()
         {
-            if (sFsnSnow == null || sFsnSnow.HasBeenDestroyed || FsnGet(sFsnHelp, typeof(Snowman.MakeSnowman), "mSnowman") == null) return "; leaving: not checked, the snowman is gone";
-            if (!sFsnMaker.InteractionQueue.IsRunning(sFsnMake, true) || sFsnMaker.HasExitReason(ExitReason.Default) || sFsnSnow.ActorsUsingMe.Contains(sFsnMaker)) return "; leaving: not checked, the other one is not walking";
+            if (sFsnSnow == null || sFsnSnow.HasBeenDestroyed || FsnGet(sFsnHelp, typeof(Snowman.MakeSnowman), "mSnowman") == null) { sFsnLeave = "not checked, the snowman is gone"; return; }
+            if (!FsnWalks()) { sFsnLeave = "not checked, the other one is not walking"; return; }
             sFsnHelp.Cleanup();
+            sFsnLeft = true;
+        }
+
+        static bool FsnWalks() { return sFsnMaker.InteractionQueue.IsRunning(sFsnMake, true) && !sFsnMaker.HasExitReason(ExitReason.Default) && !sFsnSnow.ActorsUsingMe.Contains(sFsnMaker); }
+
+        // Read in a later step: an object that EA destroys can still be found in the same moment.
+        static string FsnLeft(ref bool fits)
+        {
+            if (!sFsnLeft) return "; leaving: " + (sFsnLeave ?? "not checked, op leave did not run");
             bool gone = sFsnSnow.HasBeenDestroyed;
-            if (gone != sFsnBug) throw new McpException("only one of the two: gives up " + sFsnBug + ", snowman removed under the walking Sim " + gone);
-            return "; leaving: snowman removed under the walking Sim " + gone;
+            if (gone && !sFsnBug && !FsnWalks()) return "; leaving: not checked, the other one gave up himself";
+            fits = gone == sFsnBug;
+            return "; leaving: snowman removed under the walking Sim " + gone + (fits ? "" : " (Sims at the snowman " + sFsnSnow.ActorsUsingMe.Count + ", state " + FsnState() + ")");
         }
 
         static void FsnHelper()
@@ -250,7 +262,7 @@ namespace Ts3Agent
             }
             sFsnGreeted.Clear();
             sFsnMaker = sFsnHelper = null; sFsnSnow = null; sFsnMake = sFsnHelp = null; sFsnLot = null;
-            sFsnBase = null; sFsnWhat = null; sFsnBug = false; sFsnSet = false;
+            sFsnBase = null; sFsnWhat = sFsnLeave = null; sFsnBug = sFsnLeft = false; sFsnSet = false;
         }
     }
 }

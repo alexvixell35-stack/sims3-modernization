@@ -270742,6 +270742,14 @@
       {
         "cmd": "snowtogether_force",
         "args": {
+          "op": "leave"
+        },
+        "waitS": 1,
+        "note": "off arm: the invited Sim leaves while the other one walks (EA's Cleanup called)"
+      },
+      {
+        "cmd": "snowtogether_force",
+        "args": {
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
@@ -270790,6 +270798,14 @@
         },
         "waitS": 3,
         "note": "on arm: the invited Sim is alone at the snowman: one round of EA's callback with nobody on the way, one with the other one's order in the queue"
+      },
+      {
+        "cmd": "snowtogether_force",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 1,
+        "note": "on arm: the invited Sim leaves while the other one walks (EA's Cleanup called)"
       },
       {
         "cmd": "snowtogether_force",
