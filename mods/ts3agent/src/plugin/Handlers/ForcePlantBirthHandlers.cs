@@ -40,7 +40,7 @@ namespace Ts3Agent
         static Sim sFpbqSim, sFpbqBaby;
         static OutfitCategories sFpbqWore;
         static bool sFpbqBug;
-        static string sFpbqWhat;
+        static string sFpbqWhat, sFpbqFirst;
         delegate void FpbqVoid();
         delegate bool FpbqBool();
         static object FpbqGet(object o, Type t, string f) { return t.GetField(f, kFpbqAll).GetValue(o); }
@@ -77,7 +77,17 @@ namespace Ts3Agent
             if (!pie()) throw new McpException("this Sim gets no pie on the face");
             SimOutfit o = sFpbqSim.SimDescription.GetSpecialOutfit(ResourceUtils.HashString32("PieFace"));
             if (o == null) throw new McpException("no pie outfit was made (Seasons is not installed?)");
-            return o.Key.ToString();
+            return FpbqLook(o);
+        }
+
+        // Clothes and hair, part by part. Not the outfit's key: EA builds it from a name that is the same for every pie outfit of this Sim.
+        static string FpbqLook(SimOutfit o)
+        {
+            List<string> all = new List<string>();
+            foreach (CASPart p in o.Parts) all.Add(p.Key.ToString());
+            if (all.Count == 0) throw new McpException("setup: an outfit without parts");
+            all.Sort(string.CompareOrdinal);
+            return string.Join(",", all.ToArray());
         }
 
         // A plant in new soil on the active household's lot, from this seed; null = the first mushroom.
@@ -196,7 +206,12 @@ namespace Ts3Agent
                     sFpbqSim = FpbqPick(false);
                     if (sFpbqSim.SimDescription.GetSpecialOutfitIndexFromKey(ResourceUtils.HashString32("PieFace")) >= 0) throw new McpException("the test Sim has been in a pie contest before");
                     sFpbqWore = sFpbqSim.CurrentOutfitCategory;
+                    SimOutfit day = sFpbqSim.SimDescription.GetOutfit(OutfitCategories.Everyday, 0), formal = sFpbqSim.SimDescription.GetOutfit(OutfitCategories.Formalwear, 0);
+                    if (day == null || formal == null || FpbqLook(day) == FpbqLook(formal)) throw new McpException("setup: this Sim's formal wear is his everyday look");
                     sFpbqSim.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday, 0);
+                    sFpbqFirst = FpbqPie();
+                    // The second contest is a step later: EA takes the clothes from the Sim's body, which must have changed by then.
+                    sFpbqSim.SwitchToOutfitWithoutSpin(OutfitCategories.Formalwear, 0);
                     break;
                 }
                 case "mushroomrevive":
@@ -249,10 +264,9 @@ namespace Ts3Agent
                 }
                 case "piefacefresh":
                 {
-                    string first = FpbqPie();
-                    sFpbqSim.SwitchToOutfitWithoutSpin(OutfitCategories.Formalwear, 0);
-                    string second = FpbqPie();
-                    sFpbqBug = first == second;
+                    string worn = FpbqLook(sFpbqSim.CurrentOutfit), formal = FpbqLook(sFpbqSim.SimDescription.GetOutfit(OutfitCategories.Formalwear, 0));
+                    if (worn != formal) throw new McpException("setup: the Sim does not wear the formal clothes yet");
+                    sFpbqBug = sFpbqFirst == FpbqPie();
                     sFpbqWhat = "first pie contest in everyday clothes, the second in formal wear: the second one shows the look of the first " + sFpbqBug;
                     break;
                 }
@@ -292,7 +306,7 @@ namespace Ts3Agent
                 sFpbqSim.SwitchToOutfitWithoutSpin(sFpbqWore == OutfitCategories.Special ? OutfitCategories.Everyday : sFpbqWore, 0);
                 sFpbqSim.SimDescription.RemoveSpecialOutfit("PieFace");
             }
-            sFpbqSim = null; sFpbqBaby = null; sFpbqPlants = null; sFpbqWhat = null; sFpbqBug = false;
+            sFpbqSim = null; sFpbqBaby = null; sFpbqPlants = null; sFpbqWhat = null; sFpbqFirst = null; sFpbqBug = false;
             sFpbqSet = false; sFpbqBase = null;
         }
     }

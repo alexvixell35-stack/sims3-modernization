@@ -271121,7 +271121,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC in everyday clothes who was never in a pie contest"
+        "note": "off arm: an NPC who was never in a pie contest gets pie on the face in everyday clothes, then puts formal wear on"
       },
       {
         "cmd": "piefacefresh_force",
@@ -271129,7 +271129,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: the NPC gets pie on the face in everyday clothes and then again in formal wear, with EA's own CreatePieFace"
+        "note": "off arm: the NPC gets pie on the face again, now in formal wear, with EA's own CreatePieFace"
       },
       {
         "cmd": "piefacefresh_force",
@@ -271173,7 +271173,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC in everyday clothes who was never in a pie contest"
+        "note": "on arm: an NPC who was never in a pie contest gets pie on the face in everyday clothes, then puts formal wear on"
       },
       {
         "cmd": "piefacefresh_force",
@@ -271181,7 +271181,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: the NPC gets pie on the face in everyday clothes and then again in formal wear, with EA's own CreatePieFace"
+        "note": "on arm: the NPC gets pie on the face again, now in formal wear, with EA's own CreatePieFace"
       },
       {
         "cmd": "piefacefresh_force",
