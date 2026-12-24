@@ -144,14 +144,9 @@ namespace Ts3Agent
             sFwlcSpot = a.Position;
             if (part == 0)
             {
-                foreach (BuildBuyProduct p in Catalog())
-                {
-                    if (p.ObjectInstanceName == null || p.ObjectInstanceName.IndexOf("skeleton", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
-                    if (g is AnatomySkeleton) { sFwlcMade.Add(g); break; }
-                    if (g != null) g.Destroy();
-                }
-                if (sFwlcMade.Count == 0) throw new McpException("no anatomy skeleton in the catalog (University Life missing?)");
+                AnatomySkeleton g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DC81, 0x319E4F1D, 0x88000000)) as AnatomySkeleton;  // by its key: the catalogue does not list it
+                if (g == null) throw new McpException("no anatomy skeleton by its key (University Life missing?)");
+                sFwlcMade.Add(g);
                 FwlcPocket(sFwlcMade[0]);
                 Sim other = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
