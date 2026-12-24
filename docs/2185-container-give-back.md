@@ -71,7 +71,8 @@ range is full (`tools/registry.ts reserve --contributor fixes` has no free block
 
 Forced repro `containergiveback-force`, queue `tools/harness/queues/force-containergiveback-1222.json` (the default
 package: the switch is on at load, so the hook is in). The agent step `containergiveback_force`
-creates a catalogue treasure chest owned by the home lot, stores two toy boats in it and destroys it with the buy-mode flag
+creates a treasure chest owned by the home lot (SIMULATED: EA's chest class on the scrap model, buy mode's catalogue has no
+treasure chest), stores two toy boats in it and destroys it with the buy-mode flag
 set for that one call. Off must show `would` 28824 and both toys destroyed; on must show `fixed` 28825, both toys in the
 family inventory and errors 0. Built from code, not yet run in game.
 

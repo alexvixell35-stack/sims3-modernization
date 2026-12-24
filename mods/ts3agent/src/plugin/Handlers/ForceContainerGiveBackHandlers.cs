@@ -14,8 +14,8 @@ namespace Ts3Agent
 {
     // containergiveback_force (repro containergiveback-force, docs/2185): a buy-mode sell or delete of a bought treasure chest
     // destroys what is stored in it (InventoryComponent.Dispose > Inventory.Dispose > DestroyItems).
-    //   {op: "setup"}   creates a catalogue treasure chest (the first product that makes a TreasureChest, no treasure key) owned
-    //                   by the active household's home lot, kept out of the world, and stores two toy boats in it.
+    //   {op: "setup"}   creates a treasure chest without a treasure key (EA's class on the scrap model: buy mode's catalogue has no chest)
+    //                   owned by the active household's home lot, kept out of the world, and stores two toy boats in it.
     //                   With {of: "sandbox"} a catalogue sandbox takes the chest's place (repro containergiveback-sandbox-force):
     //                   the toys go in with the call EA's "Bury" ends with, a child's digging is not played.
     //   {op: "trigger"} the buy-mode delete: EA's Destroy on the chest with LotManager.sIsBuildBuyModeOn set
@@ -73,6 +73,20 @@ namespace Ts3Agent
             throw new McpException("containergiveback_force: no catalogue product makes a " + typeof(T).Name + " (its pack not installed?)");
         }
 
+        // The model does not matter: the test only sells the chest, nobody opens it.
+        static GameObject CgfwChestMake()
+        {
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld("scrapPile", ProductVersion.EP2, typeof(TreasureChestEgypt).FullName, null) as GameObject;
+            if (g is TreasureChest)
+            {
+                if (g.Inventory == null) g.AddComponent<Sims3.Gameplay.ObjectComponents.InventoryComponent>(new object[] { false });
+                return g;
+            }
+            string got = g == null ? "nothing" : g.GetType().Name;
+            if (g != null) g.Destroy();
+            throw new McpException("containergiveback_force: the game made " + got + " for the treasure chest's class");
+        }
+
         static bool? sCgfwMode;  // EA's flag as it was before the trigger
         static void CgfwModeBack() { if (sCgfwMode.HasValue) LotManager.sIsBuildBuyModeOn = sCgfwMode.Value; sCgfwMode = null; }
 
@@ -87,7 +101,7 @@ namespace Ts3Agent
                 CgfwFamily();
                 try
                 {
-                    sCgfwChest = a.Str("of", "chest") == "sandbox" ? CgfwMake<Sandbox>("sandbox") : CgfwMake<TreasureChest>("chest");
+                    sCgfwChest = a.Str("of", "chest") == "sandbox" ? CgfwMake<Sandbox>("sandbox") : CgfwChestMake();
                     if (sCgfwChest.Inventory == null) throw new McpException("containergiveback_force: the " + sCgfwChest.GetType().Name + " has no inventory");
                     sCgfwChest.SetOwnerLot(Household.ActiveHousehold.LotHome);
                     for (int i = 0; i < kCgfwToys; i++)
@@ -133,7 +147,7 @@ namespace Ts3Agent
                 : would > 0 && fix == 0 && inFamily == 0 && destroyed == kCgfwToys ? "BROKEN"
                 : fix > 0 && would == 0 && inFamily == kCgfwToys && items == kCgfwToys ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "containergiveback force (switch " + (on == true ? "on" : "off") + "): buy-mode delete of a " + sCgfwChest.GetType().Name + " holding " + kCgfwToys
+            res["line"] = "containergiveback force (switch " + (on == true ? "on" : "off") + "): SIMULATED buy-mode delete of a " + sCgfwChest.GetType().Name + " holding " + kCgfwToys
                 + " toys; toys destroyed " + destroyed + ", in the family inventory " + inFamily + " (family inventory " + sCgfwFamBefore + " -> " + (sCgfwFamBefore + arrived)
                 + "); would " + would + ", given back " + fix + ", items " + items + ", errors " + err + "; verdict: " + verdict;
             res["would_28824"] = would; res["fixed_28825"] = fix; res["items_28826"] = items; res["errors_28827"] = err;
