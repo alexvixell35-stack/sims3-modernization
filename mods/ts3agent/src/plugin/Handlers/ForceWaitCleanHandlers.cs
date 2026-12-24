@@ -208,7 +208,8 @@ namespace Ts3Agent
             FwlcAlone("turnqueued", waits.Cleanup);
             bool lost = before && !(bool)mark.GetValue(o);
             if (sFwlcSim.CurrentInteraction != work || work.StandardExitCalled) throw new FwlcVoid("the first Sim was done before the second one gave up");
-            FwlcUntil(run, "the first Sim ends", delegate { return !sFwlcSim.InteractionQueue.HasInteraction(work); });
+            // studyitemback (docs/8502) puts everything back that a Sim took out of his pocket for this work, with the mark or without it
+            FwlcAlone("studyitemback", delegate { FwlcUntil(run, "the first Sim ends", delegate { return !sFwlcSim.InteractionQueue.HasInteraction(work); }); });
             sFwlcBug = !sFwlcSim.Inventory.Contains(o);
             sFwlcWhat = (sFwlcBug ? "the skeleton is left on the lot" : "the skeleton is back in the pocket") + " (mark lost " + lost + ")";
         }
