@@ -87,30 +87,30 @@ namespace Ts3Agent
         delegate float FscFloatFn();
         delegate string FscAddFn(Sim actor, Sim target, SculptingSkill.SkillSculptureData sculpture, SculptureComponent.SculptureMaterial material, SculptingSkill skill);
 
-        // A sculptable object that is not of class Sculpture (a chair, a table...), new and out of the world.
-        static GameObject FscNotASculpture()
+        // A new sculptable object out of the world. ice: no gnome, EA makes a gnome of ice into one of stone (SetSculptureInfo).
+        // handIn: not of class Sculpture and fit for an inventory (a gnome is).
+        static GameObject FscNewPiece(bool ice, bool handIn)
         {
+            int tried = 0;
             foreach (SculptingSkill.SkillSculptureData d in SculptingSkill.AllSculptureData)
             {
-                if (d.RewardOnly || d.TraitOnly || (d.MaterialsAllowed & SculptureComponent.SculptureMaterial.Stone) == 0) continue;
+                if (d.TraitOnly || (handIn && (d.RewardOnly || (d.MaterialsAllowed & SculptureComponent.SculptureMaterial.Stone) == 0))) continue;
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(d.MedatorInstanceName, d.ProductVersion, null, null) as GameObject;
                 if (g == null) continue;
-                // no gnomes: EA makes a gnome of ice into one of stone (SculptureComponent.SetSculptureInfo)
-                if (!(g is Sims3.Gameplay.Objects.Decorations.Sculpture) && !(g is IMagicGnome) && g.ItemComp != null) { sFscMade.Add(g); return g; }
+                tried++;
+                if (!(g is FailureObject) && !(ice && g is IMagicGnome) && !(handIn && (g is Sims3.Gameplay.Objects.Decorations.Sculpture || g.ItemComp == null))) { sFscMade.Add(g); return g; }
                 g.Destroy();
             }
-            throw new McpException("no sculptable object of another class");
+            throw new McpException("setup: none of " + tried + " sculptable objects fits (ice " + ice + ", hand in " + handIn + ")");
         }
 
         // Piece A, finished, exported and imported into piece B as a trip does.
         static void FscPair(bool ice)
         {
-            sFscA = GlobalFunctions.CreateObjectOutOfWorld("sculptureVaseCeramic") as GameObject;
-            if (sFscA == null || sFscA.GetType() == typeof(FailureObject)) { if (sFscA != null) sFscA.Destroy(); sFscA = FscNotASculpture(); }
-            sFscMade.Add(sFscA);
-            sFscB = FscNotASculpture();
+            sFscA = FscNewPiece(ice, false);
+            sFscB = FscNewPiece(ice, false);
             foreach (GameObject g in new GameObject[] { sFscA, sFscB }) g.AddComponent<SculptureComponent>(new object[0]);
-            sFscA.SculptureComponent.SetSculptureInfo(sFscSim, ice ? SculptureComponent.SculptureMaterial.Ice : SculptureComponent.SculptureMaterial.Stone, 100f, SculptingSkill.SculptureQuality.Normal, null);
+            sFscA.SculptureComponent.SetSculptureInfo(null, ice ? SculptureComponent.SculptureMaterial.Ice : SculptureComponent.SculptureMaterial.Stone, 100f, SculptingSkill.SculptureQuality.Normal, null);
             sFscA.SculptureComponent.IsFinished = true;
             if (ice)
             {
@@ -176,7 +176,7 @@ namespace Ts3Agent
         static void FscSetup(int part, Dictionary<string, object> r)
         {
             string sw = kFscSwitch[part];
-            if (sw != "sculptopppay") sFscSim = FscPick();
+            if (part > 2) sFscSim = FscPick();  // the pieces of the first three need no sculptor
             switch (sw)
             {
                 case "sculptopppay":
@@ -225,7 +225,7 @@ namespace Ts3Agent
                     string kind = null;
                     for (int i = 0; i < need; i++)
                     {
-                        GameObject g = FscNotASculpture();
+                        GameObject g = FscNewPiece(false, true);
                         g.AddComponent<SculptureComponent>(new object[0]);
                         g.SculptureComponent.SetSculptureInfo(null, SculptureComponent.SculptureMaterial.Stone, 1000f, SculptingSkill.SculptureQuality.Normal, null);
                         g.SculptureComponent.IsFinished = true;
