@@ -21,7 +21,7 @@ each call. No tuning value changes. All code claims are [verified, decompiled] u
 
 ## protestcancelstart
 
-- Cause: the protest has its child situation when the organiser sets off. If the walk fails or is cancelled, EA cleans and disposes the root only; the child keeps its handler on every lot change of every Sim and stays in the list of situations.
+- Cause: the protest has its child situation when the organiser sets off. If the walk fails or is cancelled, EA cleans and disposes the root only; the child keeps its handler on every lot change of every Sim. (EA's list of situations holds only roots, so it says nothing about a child; the child still naming its protest does.)
 - When: the player cancels the own protest on the way. Nothing is seen; it is hidden work until the game is left.
 - Fix: the child gets EA's `CleanUp` and `Dispose`, as `Situation.Exit` gives every leaf. Same fault as `protestexit` (docs/590 B2), which covers a cancelled protest of an NPC. A cancel before the walk begins already ends correctly in EA's code.
 

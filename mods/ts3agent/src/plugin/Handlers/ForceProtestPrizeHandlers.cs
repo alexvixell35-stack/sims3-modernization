@@ -50,6 +50,8 @@ namespace Ts3Agent
             {
                 bool left = FprzListens(sFprzChild);
                 sFprzBug = left; sFprzWhat = "the listener is left " + left;
+                Sims3.Gameplay.Interactions.InteractionInstance now = sFprzSim.InteractionQueue.GetHeadInteraction();
+                sFprzWhat += ", the child still names its protest " + (sFprzChild.GenericParent != null) + ", the order still runs " + (now is ImprovedProtestSituation.StartImprovedProtest);
                 if (ImprovedProtestSituation.FindProtestByOrganizer(sFprzSim) != null) { sFprzCtl = false; sFprzWhat += " (the protest is still there)"; }
             }
             int would = c[w] - sFprzBase[w], fix = c[w + 1] - sFprzBase[w + 1], err = c[w + 2] - sFprzBase[w + 2];
@@ -137,9 +139,9 @@ namespace Ts3Agent
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null || s.SimDescription.AssignedRole != null
                     || s.IsSleeping || s.LotHome == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Household == null || s.Household.IsServiceNpcHousehold) continue;
                 Lot far = null;
-                float best = 100f;  // metres: still walking when the trigger comes
+                float best = float.MaxValue;  // the nearest one: he goes on foot, a car trip would end long after the cancel; 40 m or more, so he still walks when the trigger comes
                 foreach (Lot l in LotManager.AllLots)
-                    if (l != null && l.IsCommunityLot && l != s.LotCurrent && ImprovedProtestSituation.FindProtest(l) == null && (l.Position - s.Position).Length() > best) { far = l; best = (l.Position - s.Position).Length(); }
+                    if (l != null && l.IsCommunityLot && l != s.LotCurrent && ImprovedProtestSituation.FindProtest(l) == null && (l.Position - s.Position).Length() > 40f && (l.Position - s.Position).Length() < best) { far = l; best = (l.Position - s.Position).Length(); }
                 if (far == null) continue;
                 sFprzSim = s;
                 sFprzProtest = ImprovedProtestSituation.Create(s, far, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f), 0, ImprovedProtestSituationType.StandardProtest, ImprovedProtestCauses.WorldResourcesTooLow);

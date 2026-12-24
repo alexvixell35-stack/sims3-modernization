@@ -146,10 +146,12 @@ namespace Ts3Fixes
                 if (ok || !(child is ImprovedProtestSituation.BaseProtest) || p.Child == child) return ok;
                 try
                 {
-                    if (!Situation.sAllSituations.Contains(child) || !PzpTry("protestcancelstart", kPzpCancel)) return ok;
+                    // EA's list holds only root situations, so it can't tell about a child. EA's CleanUp of the child takes its parent off:
+                    // the root is off the list and the child still names it, so nobody ended the child.
+                    if (Situation.sAllSituations.Contains(p) || child.GenericParent != p || !PzpTry("protestcancelstart", kPzpCancel)) return ok;
                     ((PzpAct)Bind(typeof(PzpAct), child, sPzpClean))();
                     child.Dispose();
-                    PatchCounters()[kPzpCancel + (Situation.sAllSituations.Contains(child) ? 2 : 1)]++;
+                    PatchCounters()[kPzpCancel + (child.GenericParent != null ? 2 : 1)]++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPzpCancel + 2]++; }
