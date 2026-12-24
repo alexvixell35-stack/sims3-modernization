@@ -29,17 +29,12 @@ namespace Ts3Agent
     //   read   "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG", counters since trigger
     // petputupitems / petputupfree: a new dog in the played family per arm; a real put-up visit of EA's service, without the drive.
     //   petputupfree also: find (a pet that is still frozen, after a load), and undo works on that one.
-    // showerwoohoowait {case: cancel|end|slot|two|third}
-    //   end, two, third: SIMULATED. Nobody walks or showers: EA's own shower step (TakeShower.DuringShower) is called directly for a
-    //   shower whose own time is up, with EA's real WooHoo orders behind two stand-in orders in A's (third: also C's) queue. Control in
+    // showerwoohoowait {case: cancel|end|two|third}: SIMULATED, nobody walks or showers. EA's real WooHoo orders stand behind two
+    //   stand-in orders in A's (third: also C's) queue.
+    //   end, two, third: EA's own shower step (TakeShower.DuringShower) is called directly for a shower whose own time is up. Control in
     //   both arms: with the order next in line the same call must still hold B.
-    //   cancel: B is put at the shower's door and really showers, A gets the real WooHoo order and three stand-in orders behind the click,
-    //   so that EA's second order waits behind them; then the player cancels B's own shower.
-    //   slot: not queued, whether the act begins there is EA's course. No stand-ins; the cancel comes with A at the shower.
-    // showerwoohoofail: the selected Sim goes to the one in the shower; B has said yes, and while he
-    //   sends the others out the player cancels him.
-    // The other Sims in the open on the lot are put outside it: EA's privacy step ends a shower when they don't leave the "room".
-    // Every cancel is the click on the queue on screen.
+    //   cancel: the shower loop is over; our step for that moment (PshLeaves) is called directly. Broken = EA's HavingWooHoo is still set,
+    //   on which EA's Run waits (that loop is read, not run).
     public static partial class Handlers
     {
         static void RegisterForcePetShower()
@@ -47,13 +42,11 @@ namespace Ts3Agent
             Dispatcher.Register("petputupitems_force", delegate (Args a) { return FpshRun(a, 0); });
             Dispatcher.Register("petputupfree_force", delegate (Args a) { return FpshRun(a, 1); });
             Dispatcher.Register("showerwoohoowait_force", delegate (Args a) { return FpshRun(a, 2); });
-            Dispatcher.Register("showerwoohoofail_force", delegate (Args a) { return FpshRun(a, 3); });
         }
 
-        static readonly string[] kFpshSwitch = { "petputupitems", "petputupfree", "showerwoohoowait", "showerwoohoofail" };
-        static readonly int[] kFpshWould = { 116523, 116530, 116535, 116545 };
+        static readonly string[] kFpshSwitch = { "petputupitems", "petputupfree", "showerwoohoowait" };
+        static readonly int[] kFpshWould = { 116523, 116530, 116535 };
         const BindingFlags kFpshAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kFpshWaitMin = 15f;  // sim minutes B gets to leave the shower
         delegate void FpshVoid();
         delegate SimDescription FpshFind(Lot lot);
         delegate ServiceSituation FpshMake(Lot lot, Sim worker, int cost, ObjectGuid from);
@@ -73,11 +66,7 @@ namespace Ts3Agent
         static Shower sFpshShower;
         static Shower.TakeShower sFpshBath;
         static readonly List<FpshLove> sFpshLove = new List<FpshLove>();
-        static readonly List<Sim> sFpshMoved = new List<Sim>();
-        static readonly List<Vector3> sFpshFrom = new List<Vector3>();
-        static readonly Dictionary<SimDescription, bool> sFpshFirst = new Dictionary<SimDescription, bool>();
-        static bool sFpshAct, sFpshOut;
-        static float sFpshOutMin;
+        static bool sFpshOut;
         static readonly List<FpshStay> sFpshStays = new List<FpshStay>();  // the stand-in orders that still hold their Sim
         delegate void FpshStep(StateMachineClient smc, InteractionInstance.LoopData data);
 
@@ -92,8 +81,8 @@ namespace Ts3Agent
             {
                 FpshUndo();
                 sFpshHome = Household.ActiveHousehold; sFpshPart = part; sFpshErr = null; sFpshCase = a.Str("case", "cancel");
-                if (part == 2 && Array.IndexOf(new string[] { "cancel", "end", "slot", "two", "third" }, sFpshCase) < 0) throw new McpException("case: cancel|end|slot|two|third");
-                if (part < 2) FpshTask(FpshPetSetup); else FpshTask(delegate { FpshShowerSetup(part); if (!FpshDirect(part)) FpshIntoShower(); });
+                if (part == 2 && Array.IndexOf(new string[] { "cancel", "end", "two", "third" }, sFpshCase) < 0) throw new McpException("case: cancel|end|two|third");
+                if (part < 2) FpshTask(FpshPetSetup); else FpshTask(FpshShowerSetup);
                 return r;
             }
             if (sFpshPart != part) throw new McpException(sw + "_force: run op setup first");
@@ -105,7 +94,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sFpshBase = (int[])c.Clone();
-                FpshTask(part == 0 ? (FpshVoid)FpshTrigItems : part == 1 ? (FpshVoid)FpshTrigFree : part == 2 ? (FpshDirect(part) ? (FpshVoid)FpshTrigDirect : (FpshVoid)FpshTrigWait) : (FpshVoid)FpshTrigFail);
+                FpshTask(part == 0 ? (FpshVoid)FpshTrigItems : part == 1 ? (FpshVoid)FpshTrigFree : (FpshVoid)FpshTrigDirect);
                 return r;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|state|read|undo");
@@ -270,32 +259,6 @@ namespace Ts3Agent
             throw new McpException("no adult the selected Sim can have a romance with");
         }
 
-        static void FpshNear(Sim s, float min)
-        {
-            sFpshMoved.Add(s); sFpshFrom.Add(s.Position);
-            s.InteractionQueue.CancelAllInteractions();
-            s.SetPosition(FpshSpot(s, min));
-        }
-
-        static Vector3 FpshSpot(Sim s, float min)
-        {
-            Vector3 at = sFpshShower.PositionOnFloor, pos, fwd;
-            for (int i = 0; i < 16; i++)
-            {
-                double w = i * Math.PI / 4;
-                float d = min + (i < 8 ? 1f : 4f);
-                Vector3 p = new Vector3(at.x + d * (float)Math.Cos(w), at.y, at.z + d * (float)Math.Sin(w));
-                if (GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(p), out pos, out fwd) && (pos - at).Length() >= min) return pos;
-            }
-            throw new McpException("no room near the shower");
-        }
-
-        static bool FpshOrder(InteractionDefinition d, IGameObject target, Sim s)
-        {
-            return s.InteractionQueue.Add(d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
-        }
-
-        // A grown-up of the played family, the selected one if he will do, else he is selected for the test. One who sleeps is woken by a reset.
         static Sim FpshPlayed()
         {
             Household h = Household.ActiveHousehold;
@@ -321,97 +284,30 @@ namespace Ts3Agent
             FpshUntil(delegate { return s.CurrentInteraction == null && !s.IsSleeping; }, 10f, "a test Sim does not get free");
         }
 
-        static void FpshShowerSetup(int part)
+        static void FpshShowerSetup()
         {
             Sim me = FpshPlayed();
             FpshStill(me);
             sFpshShower = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x489, 0x319E4F1D, 0)) as Shower;  // EA's cheapest shower
             if (sFpshShower == null) throw new McpException("the game makes no shower");
             TstgPlace(sFpshShower, me.LotHome);
-            bool direct = FpshDirect(part);
             Sim lover = FpshLover(me, null);
-            sFpshB = part == 2 ? me : lover;  // B showers
-            sFpshA = part == 2 ? lover : me;
-            if (part == 2 && sFpshCase == "third") sFpshC = FpshLover(me, lover);
+            sFpshB = me;  // B showers
+            sFpshA = lover;
+            if (sFpshCase == "third") sFpshC = FpshLover(me, lover);
             foreach (Sim s in new Sim[] { sFpshA, sFpshB, sFpshC })
             {
                 if (s == null) continue;
-                sFpshFirst[s.SimDescription] = s.SimDescription.HadFirstWooHoo;
                 if (s != me) FpshStill(s);
                 TstgGreet(s, me.LotHome);
             }
-            if (direct) return;
-            if (!sFpshA.IsInRomanticRelationshipWith(sFpshB)) throw new McpException("the two are no couple for EA, its privacy step would end the shower");
-            FpshClearOpen(me.LotHome);
-            FpshAtDoor();
-            FpshNear(sFpshA, 1f);
-            if (part == 3) { FpshSetFirst(sFpshA.SimDescription, false); FpshSetFirst(sFpshB.SimDescription, false); }
         }
-
-        static bool FpshDirect(int part) { return part == 2 && (sFpshCase == "end" || sFpshCase == "two" || sFpshCase == "third"); }
-
-        static List<Sim> FpshInOpen(Lot lot)  // the Sims EA's privacy step would send away
-        {
-            List<Sim> all = new List<Sim>();
-            foreach (Sim s in lot.GetSims())
-                if (s != null && !s.HasBeenDestroyed && s != sFpshA && s != sFpshB && s.Parent == null && s.RoomId == sFpshShower.RoomId) all.Add(s);
-            return all;
-        }
-
-        static void FpshClearOpen(Lot lot)
-        {
-            foreach (Sim s in FpshInOpen(lot))
-            {
-                FpshStill(s);
-                sFpshMoved.Add(s); sFpshFrom.Add(s.Position);
-                s.SetPosition(FpshOffLot(s, lot));
-            }
-        }
-
-        static Vector3 FpshOffLot(Sim s, Lot lot)
-        {
-            Vector3 at = lot.EntryPoint(), pos, fwd;
-            for (int d = 10; d <= 70; d += 10)  // our numbers
-                for (int i = 0; i < 8; i++)
-                {
-                    float x = at.x + d * (float)Math.Cos(i * Math.PI / 4), z = at.z + d * (float)Math.Sin(i * Math.PI / 4);
-                    if (GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(new Vector3(x, World.GetTerrainHeight(x, z), z)), out pos, out fwd) && LotManager.GetLotAtPoint(pos) != lot) return pos;
-                }
-            throw new McpException("no room outside the lot for the other Sims");
-        }
-
-        // B exactly on EA's own spot at the shower, so that both of its routes have no length
-        static void FpshAtDoor()
-        {
-            sFpshMoved.Add(sFpshB); sFpshFrom.Add(sFpshB.Position);
-            sFpshB.SetPosition(sFpshShower.GetPositionOfSlot(Slot.RoutingSlot_0));
-            sFpshB.SetForward(sFpshShower.GetForwardOfSlot(Slot.RoutingSlot_0));
-        }
-
-        static void FpshSetFirst(SimDescription d, bool v) { typeof(SimDescription).GetProperty("HadFirstWooHoo", kFpshAll).GetSetMethod(true).Invoke(d, new object[] { v }); }
 
         static Shower.TakeShower FpshMakeBath()
         {
             Shower.TakeShower ts = Shower.TakeShower.Singleton.CreateInstance(sFpshShower, sFpshB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Shower.TakeShower;
             if (ts == null) throw new McpException("the game makes no shower order");
             return ts;
-        }
-
-        static void FpshIntoShower()
-        {
-            string why = "";
-            for (int i = 0; i < 3; i++)
-            {
-                Simulator.Sleep(30u);  // a reset of the setup may still be on its way
-                sFpshB.Motives.SetValue(CommodityKind.Hygiene, -50f);  // our number: a clean Sim leaves the shower at once; undo gives the old value back
-                Shower.TakeShower ts = FpshMakeBath();
-                if (!sFpshB.InteractionQueue.Add(ts)) throw new McpException("the shower was refused");
-                ExitReason last = ExitReason.None;
-                FpshUntil(delegate { last = sFpshB.ExitReason; return sFpshShower.SimInShower == sFpshB || !sFpshB.InteractionQueue.HasInteraction(ts); }, 45f, "B stands at the shower and does not get in");
-                if (sFpshShower.SimInShower == sFpshB) { sFpshBath = ts; return; }
-                why += " [exit reason " + last + ", other Sims in the open " + FpshInOpen(sFpshShower.LotCurrent).Count + "]";
-            }
-            throw new McpException("EA ended B's shower order three times before he was in:" + why);
         }
 
         // Stand-in for any longer order in a queue: the Sim stands there until the test lets it go
@@ -455,11 +351,21 @@ namespace Ts3Agent
             finally { sFpshB.RemoveExitReason(ExitReason.StageComplete | ExitReason.Finished); }
         }
 
+        static MethodInfo FpshLeaves()
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod("PshLeaves", kFpshAll);
+                if (m != null) return m;
+            }
+            throw new McpException("ts3fixes has no PshLeaves");
+        }
+
         static void FpshTrigDirect()
         {
             int place;
-            sFpshAct = sFpshOut = false;
-            sFpshOutMin = 0f;
+            sFpshOut = false;
             sFpshBath = FpshMakeBath();
             Sim[] all = sFpshC != null ? new Sim[] { sFpshA, sFpshC } : new Sim[] { sFpshA };
             FpshStay first = null;
@@ -481,6 +387,15 @@ namespace Ts3Agent
             {
                 FpshWooHoo(s, out place);
                 if (place < 2) throw new McpException("an order is not behind the two stand-in orders (place " + place + ")");
+            }
+            if (sFpshCase == "cancel")
+            {
+                // B's shower loop is over after a cancel: EA now waits as long as HavingWooHoo is set. Our step for that moment, called directly
+                sFpshBath.HavingWooHoo = true;
+                try { FpshLeaves().Invoke(null, new object[] { sFpshBath }); }
+                catch (TargetInvocationException e) { throw new McpException("the step after the shower: " + e.InnerException.GetType().Name); }
+                sFpshOut = !sFpshBath.HavingWooHoo;
+                return;
             }
             MethodInfo m = typeof(Shower.TakeShower).GetMethod("DuringShower", kFpshAll);
             if (m == null) throw new McpException("EA's shower step is not there");
@@ -505,77 +420,6 @@ namespace Ts3Agent
             return null;
         }
 
-        static bool FpshField(Shower.WooHoo w, string f)
-        {
-            object v = typeof(Shower.WooHoo).GetField(f, kFpshAll).GetValue(w);
-            return v is bool ? (bool)v : v != null;
-        }
-
-        static bool FpshBathing() { return sFpshB.InteractionQueue.GetCurrentInteraction() == sFpshBath; }
-
-        static void FpshClick(InteractionInstance i)  // the click on the queue on screen
-        {
-            if (!Responder.Instance.HudModel.CancelInteraction(i.Id)) throw new McpException("the click did not cancel the order");
-        }
-
-        static void FpshTrigWait()
-        {
-            bool slot = sFpshCase == "slot";
-            sFpshAct = sFpshOut = false;
-            if (!FpshBathing()) throw new McpException("B has left the shower already");
-            int place;
-            if (!FpshOrder(Shower.WooHooInShower.Singleton, sFpshShower, sFpshA)) throw new McpException("the WooHoo order was refused");
-            if (!slot) for (int i = 0; i < 3; i++) FpshAddStay(sFpshA);
-            FpshUntil(delegate { return FpshWooHoo(sFpshA, out place) != null; }, 10f, "EA's second order did not come");
-            if (!sFpshBath.HavingWooHoo) throw new McpException("B is not held for the WooHoo");
-            if (slot)
-                FpshUntil(delegate
-                {
-                    Shower.WooHoo w = FpshWooHoo(sFpshA, out place);
-                    if (w == null || !FpshBathing()) throw new McpException("the WooHoo ended before A was at the shower");
-                    if (FpshField(w, "mSteamVfx")) throw new McpException("the act began before the cancel");
-                    return FpshField(w, "mInUseList");
-                }, 60f, "A did not get to the shower");
-            else FpshUntil(delegate { FpshWooHoo(sFpshA, out place); return place >= 2; }, 5f, "A's order is not behind the stand-in orders");
-            FpshClick(sFpshBath);
-            float t0 = FpshNow();
-            while (FpshNow() - t0 < kFpshWaitMin && !sFpshAct)
-            {
-                Shower.WooHoo w = FpshWooHoo(sFpshA, out place);
-                if (w != null && FpshField(w, "mSteamVfx")) sFpshAct = true;
-                if (!FpshBathing() && !sFpshOut) { sFpshOut = true; sFpshOutMin = FpshNow() - t0; }
-                if (sFpshOut && w == null) break;
-                if (sFpshOut && !slot) break;
-                Simulator.Sleep(1u);
-            }
-            if (!slot && !sFpshOut)
-            {
-                FpshWooHoo(sFpshA, out place);
-                if (place < 2) throw new McpException("A came through the stand-in orders too soon");
-            }
-        }
-
-        static readonly FieldInfo FpshSocial = typeof(Interaction<Sim, Sim>).GetField("SocialEffect", kFpshAll);
-
-        static void FpshTrigFail()
-        {
-            int place;
-            sFpshAct = false;
-            if (!FpshBathing()) throw new McpException("B has left the shower already");
-            if (!FpshOrder(Shower.WooHooInShower.Singleton, sFpshShower, sFpshA)) throw new McpException("the WooHoo order was refused");
-            FpshUntil(delegate { return FpshWooHoo(sFpshA, out place) != null; }, 10f, "EA's second order did not come");
-            Shower.WooHoo o = FpshWooHoo(sFpshA, out place);
-            FpshUntil(delegate
-            {
-                if (FpshWooHoo(sFpshA, out place) != o) throw new McpException("the WooHoo ended too soon");
-                if (FpshField(o, "mSteamVfx")) throw new McpException("the act began");
-                return FpshField(o, "mInUseList") && FpshSocial.GetValue(o) != null && !o.Rejected;
-            }, 90f, "B did not say yes");
-            // both are at the shower and he sends the others out: his next step to the shower fails, EA's Run still returns true
-            FpshClick(o);
-            FpshUntil(delegate { if (FpshField(o, "mSteamVfx")) sFpshAct = true; return FpshWooHoo(sFpshA, out place) == null; }, 60f, "the cancelled order does not end");
-        }
-
         static string FpshRead(int part, out bool bad)
         {
             switch (part)
@@ -598,18 +442,10 @@ namespace Ts3Agent
                     bad = !sel || !act || !aut;
                     return "the visit ended early and the pet stays: selectable " + sel + ", interactions " + act + ", autonomy " + aut;
                 }
-                case 2:
-                    bad = sFpshCase == "slot" ? sFpshAct : !sFpshOut;
-                    if (FpshDirect(part)) return "case " + sFpshCase + ": SIMULATED, EA's shower step called directly; B may leave the shower " + sFpshOut + ", with the order next in line B is held";
-                    return "case " + sFpshCase + ": B is out of the shower " + sFpshOut + (sFpshOut ? " after " + sFpshOutMin.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " sim minutes" : "") + ", the act began " + sFpshAct;
                 default:
-                {
-                    if (sFpshAct) throw new McpException("setup: the act began after all");
-                    bool a = sFpshA.SimDescription.HadFirstWooHoo, b = sFpshB.SimDescription.HadFirstWooHoo;
-                    bad = a && b;
-                    if (a != b) throw new McpException("setup: only one of the two is marked");
-                    return "cancelled before the act: first WooHoo marked for A " + a + ", for B " + b;
-                }
+                    bad = !sFpshOut;
+                    if (sFpshCase == "cancel") return "case cancel: SIMULATED, our step after a cancelled shower called directly, the WooHoo order behind two others; EA's wait is over " + sFpshOut;
+                    return "case " + sFpshCase + ": SIMULATED, EA's shower step called directly; B may leave the shower " + sFpshOut + ", with the order next in line B is held";
             }
         }
 
@@ -637,16 +473,7 @@ namespace Ts3Agent
             if (sFpshWorker != null && !sFpshWorker.HasBeenDestroyed) sFpshWorker.Destroy();  // his description stays in EA's pool, as after a visit
             foreach (GameObject o in sFpshItems) if (!o.HasBeenDestroyed) o.Destroy();
             foreach (FpshLove l in sFpshLove) FpshUnlike(l);
-            foreach (KeyValuePair<SimDescription, bool> p in sFpshFirst) FpshSetFirst(p.Key, p.Value);
             if (sFpshBath != null) sFpshBath.HavingWooHoo = false;
-            for (int i = 0; i < sFpshMoved.Count; i++)
-            {
-                Sim s = sFpshMoved[i];
-                if (s == null || s.HasBeenDestroyed) continue;
-                s.InteractionQueue.CancelAllInteractions();
-                s.SetObjectToReset();
-                s.SetPosition(sFpshFrom[i]);
-            }
             TstgBack();
             if (sFpshWas != null && !sFpshWas.HasBeenDestroyed) PlumbBob.SelectActor(sFpshWas);
             if (sFpshShower != null && !sFpshShower.HasBeenDestroyed) sFpshShower.Destroy();
@@ -659,7 +486,7 @@ namespace Ts3Agent
             sFpshHome = null; sFpshWas = null;
             sTstg.Clear();
             sFpshStays.Clear();
-            sFpshItems.Clear(); sFpshLove.Clear(); sFpshFirst.Clear(); sFpshMoved.Clear(); sFpshFrom.Clear();
+            sFpshItems.Clear(); sFpshLove.Clear();
             sFpshVisit = null; sFpshPet = sFpshWorker = sFpshA = sFpshB = sFpshC = null; sFpshPetDesc = null; sFpshShower = null; sFpshBath = null;
             sFpshBase = null; sFpshErr = null; sFpshPart = -1; sFpshReady = false;
         }

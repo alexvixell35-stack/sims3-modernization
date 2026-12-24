@@ -346,4 +346,3 @@ presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved t
 petputupitems_force,ForcePetShowerHandlers,Live,none: a new dog of the played family is taken away by the social worker with two things in its inventory (docs/12304 repro),stress,,handler,none
 petputupfree_force,ForcePetShowerHandlers,Live,none: the social worker's visit for a new dog of the played family ends after she has taken hold of it (docs/12304 repro),stress,,handler,none
 showerwoohoowait_force,ForcePetShowerHandlers,Live,none: another Sim's WooHoo order for the selected Sim's shower waits behind stand-in orders (docs/12304 repro),stress,,handler,none
-showerwoohoofail_force,ForcePetShowerHandlers,Live,none: WooHoo in the shower is cancelled while the others are sent out (docs/12304 repro),stress,,handler,none

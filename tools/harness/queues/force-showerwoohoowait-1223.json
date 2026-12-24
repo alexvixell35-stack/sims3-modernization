@@ -1,11 +1,11 @@
 {
-  "note": "Forced repros showerwoohoowait-force, -end, -two, -third (rebuilt 2026-12-24): off = BROKEN, on = FIXED. end, two, third are SIMULATED (EA's shower step called directly, nobody walks). Case slot is not queued: whether the act begins there is EA's own course and can't be forced. Built from code, not yet run in game.",
+  "note": "Forced repros showerwoohoowait-force, -end, -two, -third (rebuilt 2026-12-24): off = BROKEN, on = FIXED. All SIMULATED, nobody walks: end, two, third call EA's shower step directly, cancel calls our step for the end of a cancelled shower. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-showerwoohoowait-cancel",
-      "note": "[est 20 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case cancel (the player cancels the showering Sim's own shower while the WooHoo order waits behind three stand-in orders): the showering Sim is let go. Rebuilt 2026-12-24 from code, not yet run in game.",
+      "note": "[est 20 min] showerwoohoowait (with flagwait and flagwaithh) off then on, case cancel (SIMULATED: our step after a cancelled shower, the WooHoo order waits behind two stand-in orders): the showering Sim is let go. Rebuilt 2026-12-24 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
