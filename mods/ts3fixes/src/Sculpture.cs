@@ -129,6 +129,9 @@ namespace Ts3Fixes
             return p is ISculptingStation;
         }
 
+        // One second later. The stopwatch counts real time: TickStyles.Minutes would be a real minute, in which the player can press Continue.
+        static void HscSoon(Sims3.Gameplay.Function f) { Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(f, StopWatch.TickStyles.Seconds, 1f)); }
+
         static int HscState(SculptingStation st) { return Convert.ToInt32(sHscState.GetValue(st)); }
 
         // ---- sculptopppay ------------------------------------------------------------------------------------------------
@@ -211,8 +214,7 @@ namespace Ts3Fixes
                 {
                     bool melts;
                     if (sHscMelting == null || !reader.ReadBool(sHscKeyMelts, out melts, false) || !melts || !HscTry("icemeltkeep", kHscMelt)) return r;
-                    // a minute later: the sculptor may be imported after his things
-                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { HscMeltOn(c); }, StopWatch.TickStyles.Minutes, 1f));
+                    HscSoon(delegate { HscMeltOn(c); });  // not inside EA's import
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kHscMelt + 2]++; }
@@ -315,7 +317,7 @@ namespace Ts3Fixes
             try
             {
                 if (sHscState == null || HscState(st) != kHscGone) return;
-                Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { HscFinishNow(st); }, StopWatch.TickStyles.Minutes, 1f));
+                HscSoon(delegate { HscFinishNow(st); });  // after EA has reset the Sims as well
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kHscStuck + 2]++; }

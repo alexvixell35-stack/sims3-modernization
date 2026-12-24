@@ -31,13 +31,13 @@ otherwise.
 
 - Cause: the melting alarm of an ice sculpture is not exported and nothing starts it again.
 - When: An ice sculpture taken on a trip, or from the library, never melts. The sculptor with the Ice Personality challenge still makes ice that lasts.
-- Fix: "was melting" is exported with the piece. A sim-minute after the import EA's melting alarm starts with EA's full time. Ice from before the fix is left as it is, because nothing tells whether it should melt.
+- Fix: "was melting" is exported with the piece. A second after the import EA's melting alarm starts with EA's full time. Ice from before the fix is left as it is, because nothing tells whether it should melt.
 
 ## sculptstuckdone
 
 - Cause: the station leaves its last stage only in FinishSculpture, which runs after the last animations; the loop of Continue does nothing in that stage.
 - When: A reset in between leaves the station in EntirelyGone. Continue then sculpts forever, and no new piece can be started until the player scraps it.
-- Fix: after a reset of the station, and once after a load, a station that is not in use and stands in that stage gets EA's `FinishSculpture`. The sculptor gets the credit; no notice.
+- Fix: after a reset of the station, and once after a load, a station that is not in use and stands in that stage gets EA's `FinishSculpture` one second later (real time). The sculptor gets the credit; no notice.
 
 ## sculptclockreset
 

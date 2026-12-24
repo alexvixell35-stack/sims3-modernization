@@ -113,8 +113,12 @@ namespace Ts3Agent
             sFscA.SculptureComponent.IsFinished = true;
             if (ice)
             {
-                sFscA.SculptureComponent.StartMelting();
-                if ((AlarmHandle)FscGet(sFscA.SculptureComponent, typeof(SculptureComponent), "mMeltingAlarm") == AlarmHandle.kInvalidHandle) throw new McpException("icemeltkeep_force: this sculptor's ice does not melt (Ice Personality)");
+                // SIMULATED: the alarm of EA's StartMelting set by hand; whether EA sets it depends on the sculptor (Ice Personality)
+                SculptureComponent sc = sFscA.SculptureComponent;
+                if (sc.Material != SculptureComponent.SculptureMaterial.Ice) throw new McpException("setup: the test piece did not become ice");
+                AlarmHandle h = sFscA.AddAlarm(5f, TimeUnit.Hours, (AlarmTimerCallback)FscFn(typeof(AlarmTimerCallback), sc, typeof(SculptureComponent), "AdvanceMeltStage"), "Ice Sculpture Melt Stage", AlarmType.NeverPersisted);
+                if (h == AlarmHandle.kInvalidHandle) throw new McpException("setup: EA gave no alarm to the test piece");
+                FscSet(sc, typeof(SculptureComponent), "mMeltingAlarm", h);
             }
             System.IO.MemoryStream m = new System.IO.MemoryStream();
             PropertyStreamWriter pw = new PropertyStreamWriter();
