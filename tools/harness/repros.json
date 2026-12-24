@@ -271406,7 +271406,7 @@
     "bug": "the private eye's bribe is missing when the family has exactly its amount (docs/12332)",
     "fix": "ts3fixes PriceCheck.cs: bribeexact (default ON: EA bug fix), docs/12332",
     "save": "Baseline-BP-Spring",
-    "note": "Needs Ambitions; the selected Sim must be a grown-up human. He gets the hidden private eye trait for the test. The test: the row with one more than the amount (control), with exactly the amount, with one less; then the same for every size of the menu, usual and frugal. No bribe is paid. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs Ambitions; the selected Sim must be a grown-up human. He gets the hidden private eye trait for the test. SIMULATED: EA's own test of the row is called in one step with an opportunity made for the test; nobody walks or talks. The test: the row with one more than the amount (control), with exactly the amount, with one less; then the same for every size of the menu, usual and frugal. No bribe is paid. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117316 up). on: 'verdict: FIXED' (117317 up).",
     "switches": [
       "bribeexact"

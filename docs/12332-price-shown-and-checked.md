@@ -65,7 +65,7 @@ Slots 117304-117340 are reserved for this doc (`kCounterSlots` 117341). 117322-1
 | `venuerentprice-force` | `force-venuerentprice-1223` | plain price shown, exclusive taken: BROKEN | shown = taken, confirm off: FIXED | without the tick: shown = taken |
 | `roundfunds-force` | `force-roundfunds-1223` | one less than the bill: offered: BROKEN | refused with EA's text: FIXED | exactly the bill, counted from EA's own list of customers: offered |
 | `toyovenfunds-force` | `force-toyovenfunds-1223` | one less than the price: baked, money 0: BROKEN | refused with EA's text: FIXED | exactly the price: baked and paid in full |
-| `bribeexact-force` | `force-bribeexact-1223` | exactly the amount: missing: BROKEN | offered: FIXED | one more: offered; one less: missing; every size of the menu, usual and frugal |
+| `bribeexact-force` | `force-bribeexact-1223` | exactly the amount: missing: BROKEN | offered: FIXED | one more: offered; one less: missing; every size of the menu, usual and frugal. SIMULATED: EA's own test of the row is called with an opportunity made for the test |
 | `boardingfunds-force` | `force-boardingfunds-1223` | yes without the money: no text: BROKEN | EA's text once, same loss: FIXED | yes with the money: paid; no: loss without a text |
 
 Not covered: a round that is served and paid, a bribe that is paid (the fix does not touch the payments), a real phone call for the venue, a boarding school call that rings by itself, a played child at the toy oven, NPCs who buy a round on their own.

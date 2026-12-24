@@ -452,16 +452,11 @@ namespace Ts3Agent
             sPrcfWhat = "a plate for " + cost + " with " + (cost - 1) + ": row offered " + offered + ", EA's text " + text + ", left " + left;
         }
 
-        // ---- bribeexact: EA's row, with an opportunity of the game that can be delivered to a neighbour
+        // ---- bribeexact: EA's row, asked in one step with an opportunity made for the test; nobody walks, talks or waits
         static IEnumerable<string> PrcfBribes()
         {
             Sim me = PrcfMe();
-            PrcfHold(me);
             Sim other = PrcfPick(false);
-            Vector3 at = me.Position, fwd = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(other, ref at, ref fwd)) throw new McpException("no free place beside the selected Sim");
-            other.SetPosition(at);
-            foreach (string w in PrcfUntil("both are idle", 60f, delegate { return me.CurrentInteraction == null && other.CurrentInteraction == null; })) yield return w;
             if (!me.TraitManager.HasElement(TraitNames.PrivateEye))
             {
                 me.TraitManager.AddHiddenElement(TraitNames.PrivateEye);
@@ -472,24 +467,16 @@ namespace Ts3Agent
             string why = "";
             PrcfFunds(me, (int)amount + 1);
             PrcfMark();
-            InteractionDefinition def = null;
-            foreach (FieldInfo f in typeof(OpportunityManager).GetFields(kPrcfAll))
-            {
-                if (def != null || !f.IsStatic || f.FieldType != typeof(Dictionary<OpportunityNames, Opportunity>)) continue;
-                Dictionary<OpportunityNames, Opportunity> all = f.GetValue(null) as Dictionary<OpportunityNames, Opportunity>;
-                if (all == null) continue;
-                foreach (Opportunity o in all.Values)
-                {
-                    if (o == null || o.TargetInteractionIgnoreTarget || o.TargetInteractionLikingToAccept <= -100f || string.IsNullOrEmpty(o.TargetInteractionName)) continue;
-                    InteractionDefinition one = (InteractionDefinition)Activator.CreateInstance(t.GetNestedType("Definition", kPrcfAll), new object[] { o.Clone(), false, amount });
-                    bool pass;
-                    try { pass = PrcfRow(one, other, me, out why); }
-                    catch (ResetException) { throw; }
-                    catch (Exception) { continue; }  // an opportunity that needs more than a copy has
-                    if (pass) { def = one; break; }
-                }
-            }
-            PrcfControl("the bribe with one more than its amount is offered: " + (def != null) + " " + why, def != null);
+            // SIMULATED: an opportunity of the test, with a name and open to a bribe; a copy of one of the game's has no Sim, and EA reads its name through him
+            Opportunity.OpportunitySharedData data = new Opportunity.OpportunitySharedData();
+            data.mTargetInteractionName = "Gameplay/Opportunities:NeedItems";  // any text of the game
+            data.mTargetInteractionLikingToAccept = 0f;
+            Opportunity deal = new Opportunity(data);
+            deal.Actor = me;
+            // EA's shorter test (its own switch): the same money line, without asking whether the two could talk right now
+            InteractionDefinition def = (InteractionDefinition)Activator.CreateInstance(t.GetNestedType("Definition", kPrcfAll), new object[] { deal, true, amount });
+            bool more = PrcfRow(def, other, me, out why);
+            PrcfControl("the bribe with one more than its amount is offered: " + more + " " + why, more);
             me.Household.SetFamilyFunds((int)amount);
             bool offered = PrcfRow(def, other, me, out why);
             FieldInfo sum = def.GetType().GetField("mBribeAmount", kPrcfAll);
@@ -499,11 +486,10 @@ namespace Ts3Agent
             // every size of the menu, usual and frugal: with exactly the whole number that is shown and taken, and with one less
             int sizes = 0, exact = 0, less = 0;
             float frugal = (float)t.GetField("kFrugalBribeAmountMultiplier", kPrcfAll).GetValue(null);
-            object op = def.GetType().GetField("Opportunity", kPrcfAll).GetValue(def);
             foreach (float full in (float[])t.GetField("kBribeAmounts", kPrcfAll).GetValue(null))
                 foreach (float size in new float[] { full, full * frugal })
                 {
-                    InteractionDefinition one = (InteractionDefinition)Activator.CreateInstance(def.GetType(), new object[] { op, false, size });
+                    InteractionDefinition one = (InteractionDefinition)Activator.CreateInstance(def.GetType(), new object[] { deal, true, size });
                     sizes++;
                     me.Household.SetFamilyFunds((int)size);
                     if (PrcfRow(one, other, me, out why)) exact++;
@@ -511,9 +497,10 @@ namespace Ts3Agent
                     if (PrcfRow(one, other, me, out why)) less++;
                 }
             PrcfTake();
+            yield return "asked";
             sPrcfBug = !offered && !poor && kept && exact == 0 && less == 0;
             sPrcfGood = offered && !poor && kept && exact == sizes && less == 0;
-            sPrcfWhat = sizes + " sizes: offered with exactly the money " + exact + ", with one less " + less + "; a bribe of " + (int)amount + ": offered with " + (int)amount + " " + offered + ", with " + ((int)amount - 1) + " " + poor + ", amount unchanged " + kept;
+            sPrcfWhat = "SIMULATED, EA's own test called: " + sizes + " sizes: offered with exactly the money " + exact + ", with one less " + less + "; a bribe of " + (int)amount + ": offered with " + (int)amount + " " + offered + ", with " + ((int)amount - 1) + " " + poor + ", amount unchanged " + kept;
         }
 
         // ---- boardingfunds: the call itself, picked up and answered; the runner's autopilot is kept off the question
