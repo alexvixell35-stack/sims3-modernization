@@ -19,6 +19,7 @@ using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Opportunities;
 using Sims3.Gameplay.Situations;
+using Sims3.SimIFace.BuildBuy;
 using Sims3.SimIFace.Enums;
 
 namespace Ts3Agent
@@ -213,6 +214,26 @@ namespace Ts3Agent
             return o;
         }
 
+        // Dressers of the test's own beside the Sim, until there are this many objects to dust. The game's list of products names them.
+        static void FccwDusty(int want)
+        {
+            foreach (object x in UserToolUtils.GetObjectProductListFiltered(3221225471u, 4026531839u, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
+            {
+                if (sFccwAll.Count >= want) return;
+                BuildBuyProduct p = x as BuildBuyProduct;
+                if (p == null || (p.ObjectInstanceName ?? "").IndexOf("dresser", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                while (sFccwAll.Count < want)
+                {
+                    GameObject o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
+                    if (o == null) break;
+                    sFccwMade.Add(o);
+                    if (!(o is ICanBeDusted) || !GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(sFccwHired.Position), false)) break;
+                    o.AddToWorld();
+                    sFccwAll.Add(o);
+                }
+            }
+        }
+
         static Job FccwFireJob(JobId id, params TaskId[] tasks)
         {
             JobCreationSpec spec = new JobCreationSpec(sFccwHired.Occupation, id);
@@ -322,7 +343,8 @@ namespace Ts3Agent
                 {
                     FccwBegin(OccupationNames.PrivateEye, 4);
                     foreach (ICanBeDusted o in sFccwLot.GetObjects<ICanBeDusted>()) if (o.InWorld && sFccwAll.Count < 3) sFccwAll.Add(o);
-                    if (sFccwAll.Count < 2) throw new McpException("fewer than two objects to dust on this lot");
+                    FccwDusty(3);
+                    if (sFccwAll.Count < 2) throw new McpException("setup: fewer than two objects to dust on this lot, and no dresser could be made (objects tried " + sFccwMade.Count + ")");
                     FccwTool<IDustingKit>(0x989CF0);
                     FccwCase(PrivateEyeInteractions.DustForPrints.Singleton, sFccwAll, 3);
                     break;

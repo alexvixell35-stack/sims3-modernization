@@ -271703,7 +271703,7 @@
     "bug": "each object is an action of its own; and when the way to an object is blocked EA marks a new one, but the Sim does nothing with it (docs/9103)",
     "fix": "ts3fixes CareerCarryOn.cs: carrydust (default on, player decision 12-22: less clicking), docs/9103",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A case with up to three objects to dust for prints, or one whose object is behind something. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A case with up to three objects to dust for prints, or one whose object is behind something. Built 2026-12-22 from code, not yet run in game. Where the lot has fewer than three objects to dust, the test sets up dressers of its own.",
     "expect": "off: 'verdict: BROKEN' (would 78129 up). on: 'verdict: FIXED' (fixed 78130 up). errors 78131 = 0.",
     "switches": [
       "carrydust"
