@@ -271389,8 +271389,8 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 2,
-        "note": "speed again after the load"
+        "waitS": 6,
+        "note": "speed again after the load; the load pass runs in the first Sim minute"
       },
       {
         "cmd": "patches",
@@ -271462,8 +271462,8 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 2,
-        "note": "speed again after the load"
+        "waitS": 6,
+        "note": "speed again after the load; the load pass runs in the first Sim minute"
       },
       {
         "cmd": "patches",
@@ -271480,7 +271480,7 @@
         },
         "waitS": 1,
         "mustMatch": "egghuntlate afterload \\(switch on\\): .*verdict: FIXED",
-        "note": "on: the load pass has given the lot its hunt and one refill alarm (NOBUG here = no pass: the season marker did not survive the save)"
+        "note": "on: the load pass has given the lot its hunt and one refill alarm (NOBUG here = no pass)"
       },
       {
         "cmd": "egghuntlate_force",
@@ -271579,8 +271579,8 @@
         "args": {
           "speed": "normal"
         },
-        "waitS": 2,
-        "note": "speed again after the load"
+        "waitS": 6,
+        "note": "speed again after the load; the load pass runs in the first Sim minute"
       },
       {
         "cmd": "egghuntlate_force",

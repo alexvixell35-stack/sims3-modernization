@@ -22,7 +22,7 @@ namespace Ts3Fixes
     //   that branch, and not on Run: ilpatch b72 changes Run's own body and finds it by name, a hook on Run would take it out.
     // egghuntlate: Lot.ChangeSeason is the only place that makes an EggHuntController, and it runs only when the lot's season marker is
     //   behind. Edit Town and leaving build mode set the marker themselves: the lot is a spring festival without eggs until next spring.
-    //   Now the missing controller is made after a world load and after the daily cleanup; EA's alarm in it places the eggs.
+    //   Now the missing controller is made in the first Sim minute after a world load and after the daily cleanup; EA's alarm in it places the eggs.
     // Counters: would / fixed / errors, 116663-116665 eggcancelkeep, 116666-116668 egghuntlate.
     public static partial class Fixes
     {
@@ -94,7 +94,13 @@ namespace Ts3Fixes
             public static void CleanOrig() { throw new InvalidOperationException("stub"); }  // receives LotManager.CleanUpLotsAndInventories' original body
         }
 
-        static void EghWorldLoaded(object sender, EventArgs e) { EghLatePass(); }
+        // Not in the load event itself: a lot's kind of venue is not saved, EA works it out later (LotManager.PostWorldLoad). Until then no lot
+        // is a festival. The alarm runs in the first Sim minute.
+        static void EghWorldLoaded(object sender, EventArgs x)
+        {
+            try { AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, EghLatePass, "Ts3Fixes.EggHuntLate", AlarmType.NeverPersisted, null); }
+            catch (Exception e) { EghError(kEghLate + 2, e); }
+        }
 
         internal static void EghLatePass()
         {

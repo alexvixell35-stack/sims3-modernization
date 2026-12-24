@@ -22,7 +22,7 @@ The hooks are always installed and read the switch per call.
 
 - Cause: only the lot change at the start of spring makes the hunt, and only when the lot's season marker is behind. Edit Town and leaving build mode set the marker themselves, so a lot made a spring festival in spring has no hunt until next spring.
 - What the player sees: a spring festival lot without eggs for the whole season.
-- Fix: after a world load and after EA's daily clean-up, in spring only, a lot that is a spring festival, has no hunt, and has a marker showing spring with spring objects gets EA's own hunt object; EA's alarm in it lays the eggs at its refill hour. While the marker is behind, EA's change is still due and the lot is left to it. A lot without spring objects gets no hunt; the missing festival notice is not added.
+- Fix: in the first Sim minute after a world load (in the load event itself no lot has its kind of venue yet: that is not saved, EA works it out a moment later) and after EA's daily clean-up, in spring only, a lot that is a spring festival, has no hunt, and has a marker showing spring with spring objects gets EA's own hunt object; EA's alarm in it lays the eggs at its refill hour. While the marker is behind, EA's change is still due and the lot is left to it. A lot without spring objects gets no hunt; the missing festival notice is not added.
 - EA's refill places nothing in the last half day of the season or outside spring; a lot with spring objects gets EA's own season change at the first clean-up after spring, which ends the hunt and its alarm.
 
 ## Saves
