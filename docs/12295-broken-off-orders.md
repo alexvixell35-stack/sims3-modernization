@@ -39,11 +39,13 @@ Known limits:
 ## Overlap
 
 - `turnqueued` (docs/8303) skips EA's `Cleanup` of the skeleton orders while another Sim is at work. It does not cover giving up in
-  line. Both stack.
+  line, which is what is left for `skeletonkeep` when both are on. Both stack.
 - `studyitemback` (docs/8502) swaps `RunFromInventory` and `Cleanup` of the skeleton orders for an owner who gives up himself.
 
 ## Test
 
-`skeletonkeep-force` and `samplekept-force` (queues `force-<switch>-1223`, University Life needed): real orders, waited for by state,
-off and on with the same Sims on the same spot. "Finished" is brought about with the sign EA's loop sets when the four hours are up.
+`skeletonkeep-force` and `samplekept-force` (queues `force-<switch>-1223`, University Life needed): SIMULATED in part, off and on with the
+same Sims. Skeleton: the owner's order is real; EA's `Cleanup` of a second Sim's order is called directly, with `turnqueued` off for that moment,
+because it skips this `Cleanup` (that is why the first run in a build with both fixes showed no bug). Samples: three prepared orders get EA's own
+end directly, with the exit reason of a call-off or of a finished analysis; nobody works at a station and the message is not measured.
 A line with `setup:` is no verdict.

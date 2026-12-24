@@ -270683,7 +270683,7 @@
     "bug": "EA's code for a Sim who gives up in line for an anatomy skeleton (and its Cleanup) clears the mark 'came out of the pocket' of the skeleton another Sim is working with (docs/12295)",
     "fix": "ts3fixes WaitClean.cs: skeletonkeep (default on, EA bug fix), docs/12295",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: A Sim takes his anatomy skeleton out of the pocket and studies it, a second Sim gives up: the owner leaves the skeleton on the lot. SIMULATED: the second Sim does not stand in line, EA's Cleanup of his order (which clears the mark) is called directly while the first Sim works. The first Sim's order is a real one; same Sims and spot in both arms. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A Sim takes his anatomy skeleton out of the pocket and studies it, a second Sim gives up: the owner leaves the skeleton on the lot. SIMULATED: the second Sim does not stand in line, EA's Cleanup of his order (which clears the mark) is called directly while the first Sim works. The first Sim's order is a real one; same Sims and spot in both arms. While that Cleanup runs the test switches turnqueued (docs/8303) off, which would skip it. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116383 up). on: 'verdict: FIXED' (fixed 116384 up). errors 116385 = 0. 'setup:' in the line = no verdict.",
     "switches": [
       "skeletonkeep"
@@ -270734,14 +270734,14 @@
           "everyS": 3,
           "maxS": 600
         },
-        "note": "off arm: the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off"
+        "note": "off arm: the active Sim studies a skeleton from his pocket; EA's Cleanup of a townie's order for it is called (SIMULATED)"
       },
       {
         "cmd": "skeletonkeep_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch off\\): the skeleton is left on the lot;.*verdict: BROKEN",
+        "mustMatch": "\\(switch off\\): the skeleton is left on the lot \\(mark lost True\\);.*verdict: BROKEN",
         "note": "off arm: verdict"
       },
       {
@@ -270800,14 +270800,14 @@
           "everyS": 3,
           "maxS": 600
         },
-        "note": "on arm: the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off"
+        "note": "on arm: the active Sim studies a skeleton from his pocket; EA's Cleanup of a townie's order for it is called (SIMULATED)"
       },
       {
         "cmd": "skeletonkeep_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): the skeleton is back in the pocket;.*verdict: FIXED",
+        "mustMatch": "\\(switch on\\): the skeleton is back in the pocket \\(mark lost False\\);.*verdict: FIXED",
         "note": "on arm: verdict"
       },
       {
@@ -270847,25 +270847,25 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\): the skeleton is left on the lot;.*verdict: BROKEN": {
+      "\\(switch off\\): the skeleton is left on the lot \\(mark lost True\\);.*verdict: BROKEN": {
         "match": [
-          "skeletonkeep force (switch off): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN"
+          "skeletonkeep force (switch off): the skeleton is left on the lot (mark lost True); would 1, fixed 0, errors 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 0; verdict: FIXED",
-          "skeletonkeep force (switch on): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN",
-          "skeletonkeep force (switch off): the skeleton is left on the lot; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonkeep force (switch on): the skeleton is back in the pocket (mark lost False); would 0, fixed 1, errors 0; verdict: FIXED",
+          "skeletonkeep force (switch on): the skeleton is left on the lot (mark lost True); would 1, fixed 0, errors 0; verdict: BROKEN",
+          "skeletonkeep force (switch off): the skeleton is left on the lot (mark lost True); would 0, fixed 0, errors 0; verdict: NOBUG",
           "skeletonkeep force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\): the skeleton is back in the pocket;.*verdict: FIXED": {
+      "\\(switch on\\): the skeleton is back in the pocket \\(mark lost False\\);.*verdict: FIXED": {
         "match": [
-          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 0; verdict: FIXED"
+          "skeletonkeep force (switch on): the skeleton is back in the pocket (mark lost False); would 0, fixed 1, errors 0; verdict: FIXED"
         ],
         "noMatch": [
-          "skeletonkeep force (switch off): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN",
-          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 0, errors 0; verdict: NOBUG",
-          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "skeletonkeep force (switch off): the skeleton is left on the lot (mark lost True); would 1, fixed 0, errors 0; verdict: BROKEN",
+          "skeletonkeep force (switch on): the skeleton is back in the pocket (mark lost False); would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonkeep force (switch on): the skeleton is back in the pocket (mark lost False); would 0, fixed 1, errors 1; verdict: NOBUG",
           "skeletonkeep force (switch on): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
@@ -270919,7 +270919,7 @@
     "bug": "EA destroys the sample at the end of every analysis, also of one that was broken off (docs/12295)",
     "fix": "ts3fixes WaitClean.cs: samplekept (default on, EA bug fix), docs/12295",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: The player calls off the analysis of a scientific sample after a minute: the sample is gone, and the game may say that the analysis went well. Real orders, waited for by state; same Sims and spot in both arms. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: The player calls off the analysis of a scientific sample: the sample is gone. SIMULATED: nobody works at a station; three prepared orders get EA's own end (DestroyObject, Cleanup) with the exit reason of a call-off or of a finished analysis. Not measured: the message. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116386 up). on: 'verdict: FIXED' (fixed 116387 up). errors 116388 = 0. 'setup:' in the line = no verdict.",
     "switches": [
       "samplekept"
@@ -270949,7 +270949,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "off arm: a research station near the active Sim, three samples in his pocket"
+        "note": "off arm: three samples in the pocket of the active Sim"
       },
       {
         "cmd": "samplekept_force",
@@ -270970,7 +270970,7 @@
           "everyS": 3,
           "maxS": 600
         },
-        "note": "off arm: three analyses: one called off after a minute, one finished, one finished and then reset"
+        "note": "off arm: EA's end of three prepared analyses (SIMULATED): one called off, one finished, one finished and then reset"
       },
       {
         "cmd": "samplekept_force",
@@ -271014,7 +271014,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "on arm: a research station near the active Sim, three samples in his pocket",
+        "note": "on arm: three samples in the pocket of the active Sim",
         "mustMatch": "\"sameSims\":true"
       },
       {
@@ -271036,7 +271036,7 @@
           "everyS": 3,
           "maxS": 600
         },
-        "note": "on arm: three analyses: one called off after a minute, one finished, one finished and then reset"
+        "note": "on arm: EA's end of three prepared analyses (SIMULATED): one called off, one finished, one finished and then reset"
       },
       {
         "cmd": "samplekept_force",

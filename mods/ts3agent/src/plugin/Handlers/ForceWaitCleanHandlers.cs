@@ -121,9 +121,7 @@ namespace Ts3Agent
         {
             InteractionInstanceParameters p = i.GetInteractionParameters();
             GreyedOutTooltipCallback tip = null;
-            string stations = "";
-            foreach (GameObject g in sFwlcMade) if (g is ScienceResearchStation) stations += (g.LotCurrent == actor.LotCurrent ? " on his lot" : " on another lot") + (g.Repairable != null && g.Repairable.Broken ? ", broken" : "");
-            return " (EA's test: " + i.InteractionDefinition.Test(ref p, ref tip) + (tip == null ? "" : ", " + tip()) + "; Science " + actor.SkillManager.GetSkillLevel(SkillNames.Science) + ", station" + (stations == "" ? " none" : stations) + ")";
+            return " (EA's test: " + i.InteractionDefinition.Test(ref p, ref tip) + (tip == null ? "" : ", " + tip()) + "; Science " + actor.SkillManager.GetSkillLevel(SkillNames.Science) + ")";
         }
 
         static void FwlcPocket(GameObject o)
@@ -166,22 +164,32 @@ namespace Ts3Agent
                 sFwlcOther = other;
                 return;
             }
-            GameObject st = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DB1F, 0x319E4F1D, 0x88000000)) as ScienceResearchStation;
-            if (st == null) throw new McpException("no research station (University Life missing?)");
-            sFwlcMade.Add(st);
-            // EA's order asks for a whole station on the lot the Sim stands on
             TstgHold(a, false);
-            TstgPlace(st, a.LotCurrent);
-            st.AddToWorld();
-            TstgBeside(a, st, 6f);
-            if (science == null) science = a.SkillManager.AddElement(SkillNames.Science);
-            if (science.SkillLevel < 1 && !science.ForceSkillLevelUp(1)) throw new McpException("setup: the active Sim does not reach Science level 1");
             for (int n = 0; n < 3; n++)
             {
                 ScientificSample s = GlobalFunctions.CreateObjectOutOfWorld("accessoryScienceSample", ProductVersion.EP9, null, new ScientificSample.ScientificSampleInitParameters(new ScientificSample.FishSampleSubject(FishType.Goldfish))) as ScientificSample;
                 if (s == null) throw new McpException("no sample (University Life missing?)");
                 sFwlcMade.Add(s);
                 FwlcPocket(s);
+            }
+        }
+
+        delegate void FwlcCall();
+
+        // Runs EA's code with another fix of ours switched off for that moment: turnqueued (docs/8303) skips the Cleanup of an order that never began, so
+        // in a build that has both, this case never reaches skeletonkeep.
+        static void FwlcAlone(string other, FwlcCall call)
+        {
+            Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            if (sw == null) throw new FwlcVoid("no switch table (the patches step makes it)");
+            bool was, had = sw.TryGetValue(other, out was);
+            sw[other] = false;
+            Util.SwitchesChanged();
+            try { call(); }
+            finally
+            {
+                if (had) sw[other] = was; else sw.Remove(other);
+                Util.SwitchesChanged();
             }
         }
 
@@ -196,30 +204,35 @@ namespace Ts3Agent
             FwlcUntil(run, "the Sim takes the skeleton out and is in line for it", delegate { return !o.InInventory && o.InWorld && (bool)mark.GetValue(o) && o.SimLine.MemberCount() == 1; });
             FwlcUntil(run, "the first Sim works with it", delegate { return work.StandardEntryCalled; });
             InteractionInstance waits = ((InteractionDefinition)t.GetField("Singleton", kFwlcAll | BindingFlags.DeclaredOnly).GetValue(null)).CreateInstance(o, sFwlcOther, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            waits.Cleanup();
+            bool before = (bool)mark.GetValue(o);
+            FwlcAlone("turnqueued", waits.Cleanup);
+            bool lost = before && !(bool)mark.GetValue(o);
             if (sFwlcSim.CurrentInteraction != work || work.StandardExitCalled) throw new FwlcVoid("the first Sim was done before the second one gave up");
             FwlcUntil(run, "the first Sim ends", delegate { return !sFwlcSim.InteractionQueue.HasInteraction(work); });
             sFwlcBug = !sFwlcSim.Inventory.Contains(o);
-            sFwlcWhat = sFwlcBug ? "the skeleton is left on the lot" : "the skeleton is back in the pocket";
+            sFwlcWhat = (sFwlcBug ? "the skeleton is left on the lot" : "the skeleton is back in the pocket") + " (mark lost " + lost + ")";
         }
 
-        // Three real orders: one called off, one that ends by itself, one that has ended and is reset before the Sim has put things away.
+        // SIMULATED: nobody walks to a station or works there. Three prepared orders, each with its sample out of the pocket and begun, get EA's own end:
+        // one called off and one finished through EA's DestroyObject (what Run calls last), one finished and reset through EA's Cleanup.
         static void FwlcSamples(int run)
         {
             string[] left = new string[3];
+            FieldInfo state = typeof(InteractionInstance).GetField("mInteractionState", kFwlcAll);
+            InteractionDefinition d = (InteractionDefinition)typeof(ScientificSample.ResearchSample).GetField("Singleton", kFwlcAll | BindingFlags.DeclaredOnly).GetValue(null);
             for (int n = 0; n < 3; n++)
             {
-                ScientificSample s = (ScientificSample)sFwlcMade[n + 1];
+                ScientificSample s = (ScientificSample)sFwlcMade[n];
                 ObjectGuid id = s.ObjectId;
-                InteractionInstance work = FwlcOrder(typeof(ScientificSample.ResearchSample), s, sFwlcSim);
-                FwlcUntil(run, "the analysis begins", delegate { return work.StandardEntryCalled && !s.InInventory && work.ActiveStage != null; });
-                DateAndTime from = SimClock.CurrentTime();
-                FwlcUntil(run, "a minute of work", delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, from) >= 1f; });
-                if (sFwlcSim.CurrentInteraction != work || work.StandardExitCalled || sFwlcSim.HasExitReason(ExitReason.Default)) throw new FwlcVoid("the analysis ended by itself");
-                if (n == 0) sFwlcSim.InteractionQueue.CancelInteraction(work, false);
-                else sFwlcSim.AddExitReason(ExitReason.StageComplete);  // what EA's loop sets when the time is up; saves four hours
-                if (n == 2) sFwlcSim.SetObjectToReset();
-                FwlcUntil(run, "the order ends", delegate { return !sFwlcSim.InteractionQueue.HasInteraction(work); });
+                InteractionInstance work = d.CreateInstance(s, sFwlcSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                if (!sFwlcSim.Inventory.TryToRemove(s)) throw new FwlcVoid("the sample does not come out of the pocket");
+                state.SetValue(work, Enum.Parse(state.FieldType, n == 2 ? "StandardEntry" : "StandardExit"));
+                sFwlcSim.ClearExitReasons();
+                sFwlcSim.AddExitReason(n == 0 ? ExitReason.UserCanceled : ExitReason.StageComplete);
+                try { if (n == 2) work.Cleanup(); else work.DestroyObject(s); }
+                finally { sFwlcSim.ClearExitReasons(); }
+                Simulator.Sleep(0u);
+                if (run != sFwlcRunNo) throw new FwlcVoid("a newer run took over");
                 GameObject now = GameObject.GetObject(id);
                 left[n] = now == null || now.HasBeenDestroyed ? "gone" : sFwlcSim.Inventory.Contains(now) ? "in the pocket" : "lost on the lot";
             }
