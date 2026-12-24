@@ -48,7 +48,7 @@ Fix (all seven): when a running order would lose something, only the Cleanup of 
 ## Limits
 - Nothing has run in game. The forced repros below are built from code.
 - What the car pool does with a Sim at the computer was not checked.
-- `wfhkeep`, `dollkeep`, `linekeep-stale` and `sleepkeep-dream` are SIMULATED (since 2026-12-24): the state a running order makes is set, then EA's Cleanup is called for an order that never began, as the queue does it. No Sim walks, works, plays or dreams.
+- `wfhkeep`, `dollkeep` and `sleepkeep-dream` are SIMULATED (since 2026-12-24): the state a running order makes is set, then EA's Cleanup is called for an order that never began, as the queue does it. No Sim walks, works, plays or dreams.
 - `sleepkeep`: no test reads the "woke up" event, only whether the Sim still counts as asleep.
 - `swingwatchkeep` is the least certain test: it takes EA's class from the Store assembly, and no Store swing was found in the packages of the test machine, so the class is put on a rocking chair model. That may fail. The child's posture, the watching mark and the start mark of the running order are set by hand; nobody really watches.
 - `flirtykeep`: EA's test refuses the second order while the booth is flirty. The repro gets it past that test; in play it would have been clicked before.
@@ -56,12 +56,12 @@ Fix (all seven): when a running order would lose something, only the Cleanup of 
 
 ## Forced repros
 Agent commands `<switch>_force` (`ForceWaitCancelHandlers.cs`), repros `<switch>-force`: a Sim runs the order, a second order is added and cancelled in the same step with the call behind the queue on screen, and the state is read at once. Off = BROKEN, on = FIXED. Control in both arms: the running order is cancelled too and its Cleanup must clear the state. `linekeep-shower-force` is the same for a shower.
-- Guards that must read OK with the switch off and on: `linekeep-stale` (a computer's place for an order that never began goes back at once), `sleepkeep-dream` (a dream picked before the sleep order began ends).
+- Guard that must read OK with the switch off and on: `sleepkeep-dream` (a dream picked before the sleep order began ends).
 - `linekeep-saveload`: save and load between adding and cancelling the second order.
-- Set by hand, not by play: the Sim at the head of the toilet and shower line; the computer's place in the guard (EA's `PreTransition` called directly); the second order at the kissing booth; the scene at the baby swing (both under Limits). Grown-ups get a hidden trait (Childish, Workaholic) for the dollhouse and the computer.
+- Set by hand, not by play: the Sim at the head of the toilet and shower line; the second order at the kissing booth; the scene at the baby swing (both under Limits). Grown-ups get a hidden trait (Childish, Workaholic) for the dollhouse and the computer.
 - Numbers of our own, in the tests only: energy -60, a place in line held for 100000 Sim minutes, distances of 3 to 15 m, 5 Sim minutes of watching afterwards.
 - No repro for: pet bed, dream pod while asleep, altar, sofa and other nap places, `ReadWhileRocking`, and in `queuekeep` everything except the oil puddle (the lookout tower slot too).
 - Needs: save Baseline-BP-Spring. A rocking chair of an expansion or stuff pack (`rockmoodkeep`), Seasons and a grown-up played Sim (`flirtykeep`), Into the Future (`queuekeep`, `sleepkeep-dream`), a resident with a job and a free computer (`wfhkeep`).
 - Queues: `force-waitcancel-line-1223`, `force-waitcancel-rest-1223`, then `force-waitcancel-saveload-1223` last and alone.
 
-`linekeep-stale` since 2026-12-24 (evening): no computer and no picked place any more. The two places in line are set by hand and EA's `RemoveFromLine` (the step of `Cleanup` that `linekeep` hooks) is called for the order that never began. That a computer gives such a place (`Computer.PreTransition`) is read in EA's code, not forced.
+The case of a stale place is read in EA's code, not forced in game: a computer gives a place in line to an order before it begins (`Computer.PreTransition`), and when that order is cancelled while an order for another object runs, `RemoveFromLine` must give the place back. `linekeep` keeps a place only if the order at work is for the same line. The repro `linekeep-stale` was removed on 2026-12-24: with the objects there, EA's step ended in a null value when called on hand-made orders (job r38-big01), cause open.

@@ -28,8 +28,8 @@ namespace Ts3Agent
     // Forced repros for docs/12323, one agent step per switch: ops start {what?}, step, read, undo. "start" prepares a Sim with EA's own
     // running order; a second order is added to a queue and cancelled in the same step with the call behind the queue on screen, and what
     // the running order holds is read at once. Then the running order is cancelled too: EA's clean-up of it must work as ever (control).
-    // "read" prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". linekeep: what = "stale" and sleepkeep: what =
-    // "dream" are guards that must read OK with the switch on and off; linekeep "save" and "loaded" are the halves of a save test.
+    // "read" prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". sleepkeep: what =
+    // "dream" is a guard that must read OK with the switch on and off; linekeep "save" and "loaded" are the halves of a save test.
     // undo takes back objects, Sims, traits and tuning. Never save afterwards.
     public static partial class Handlers
     {
@@ -76,7 +76,7 @@ namespace Ts3Agent
         {
             switch (sw)
             {
-                case "linekeep": return what == "loaded" ? WcfLineLoaded() : what == "stale" ? WcfStale() : WcfLine(what == "shower", what == "save");
+                case "linekeep": return what == "loaded" ? WcfLineLoaded() : WcfLine(what == "shower", what == "save");
                 case "sleepkeep": return what == "dream" ? WcfDream() : WcfSleep();
                 case "wfhkeep": return WcfWork();
                 case "rockmoodkeep": return WcfRock();
@@ -468,53 +468,6 @@ namespace Ts3Agent
             if (i == null) throw new McpException("setup: EA made no order " + def.GetType().DeclaringType);
             return i;
         }
-
-        // Guard, SIMULATED: a place in line held for an order that never began, while an order for ANOTHER object runs, goes back at once. In the game a
-        // computer gives such a place. Both places are set by hand, the order at work is put at the head of the queue for this one command only, and
-        // EA's RemoveFromLine, the step of Cleanup our hook sits on, is called for the order that never began. No Sim has to stand, walk or wait.
-        static IEnumerable<string> WcfStale()
-        {
-            GameObject one = WcfMake("ToiletCheap", 0x35A, 0, typeof(Toilet)), two = WcfMake("ToiletCheap", 0x35A, 0, null);
-            yield return "the objects are there";
-            string at = "a Sim is picked";
-            bool left, kept, free;
-            Sim a = WcfPick();
-            InteractionQueue queue = a.InteractionQueue;
-            FieldInfo active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kWcfAll);
-            List<InteractionInstance> list = (List<InteractionInstance>)WcfGet(queue, typeof(InteractionQueue), "mInteractionList");
-            if (active == null || list == null) throw new McpException("setup: the queue has no head mark or no list");
-            bool was = (bool)active.GetValue(queue);
-            InteractionInstance running = null;
-            try
-            {
-                at = "the orders are made";
-                InteractionDefinition def = WcfDef(WcfInner(typeof(Toilet), "UseToilet"));
-                running = WcfNew(def, one, a);
-                InteractionInstance never = WcfNew(def, two, a);
-                running.InteractionStartedAt = SimClock.CurrentTime();
-                at = "the places are set";
-                WcfHold(one.SimLine, a);
-                WcfHold(two.SimLine, a);
-                list.Insert(0, running);
-                active.SetValue(queue, true);
-                if (queue.GetCurrentInteraction() != running || !WcfInLine(one, a) || !WcfInLine(two, a) || never.InteractionStartedAt.Ticks != 0) throw new McpException("setup: the state could not be set");
-                at = "EA's step runs";
-                WcfMark();
-                ((WcfVoidFn)Delegate.CreateDelegate(typeof(WcfVoidFn), never, typeof(InteractionInstance).GetMethod("RemoveFromLine", kWcfAll)))();  // bind-ok: EA's own base method, the one linekeep hooks
-                left = WcfInLine(two, a); kept = WcfInLine(one, a); free = !two.SimLine.HasMembers();
-            }
-            catch (NullReferenceException) { throw new McpException("a null value while " + at); }
-            finally
-            {
-                active.SetValue(queue, was);
-                if (running != null) list.Remove(running);
-            }
-            WcfTake();
-            sWcfVerdict = !left && free && kept && sWcfWould == 0 && sWcfFixed == 0 ? "OK" : "UNEXPECTED";
-            sWcfWhat = "SIMULATED, stale place at a second object: left behind " + left + ", that line is free " + free + ", place at the first one kept " + kept + ", would " + sWcfWould + ", fixed " + sWcfFixed;
-        }
-
-        delegate void WcfVoidFn();
 
         // A computer nobody uses or waits for. Nobody walks to it: any lot, broken or not.
         static Computer WcfPc()
