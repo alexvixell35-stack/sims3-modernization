@@ -344,5 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 robotclapend_force,ForceSmallFinds5Handlers,Live,"none (forced repro, test set-up): a test Plumbot dances at a resident's home; undo removes it",stress,,handler,live
-devicedoorstep_force,ForceSmallFinds5Handlers,Live,"none (forced repro, test set-up): a mysterious device and its key at a resident's home; undo removes them",stress,,handler,live
 sciencefairprize_force,ForceSmallFinds5Handlers,Live,"none (forced repro, test set-up): a copy of the Science Fair task ends three times for a resident with a job; undo puts the chance and the money back",stress,,handler,live

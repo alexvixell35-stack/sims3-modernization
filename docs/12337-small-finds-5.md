@@ -34,5 +34,6 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call.
 
 ## Repros
 
-Queue `smallfinds5-1223`: `sciencefairprize-force`, `robotclapend-force`, `devicedoorstep-force`, each off (BROKEN) then on (FIXED) with controls.
-The last two need Into the Future. Not covered: the story steps themselves (the repros read whether EA's order ends as done, which is what the steps listen for), a blocked way into the device, save and load.
+Queue `smallfinds5-1223`: `sciencefairprize-force`, `robotclapend-force` (needs Into the Future), each off (BROKEN) then on (FIXED) with controls.
+`devicedoorstep` has no repro: read in EA's code, not forced in game. EA's order first walks to the device and sets its "door opened" mark only after the key animation, so no single call reaches the case.
+Not covered: the story steps themselves (the repros read whether EA's order ends as done, which is what the steps listen for), a blocked way into the device, save and load.

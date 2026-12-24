@@ -9,7 +9,6 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.Decorations;
-using Sims3.Gameplay.Objects.Door;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Miscellaneous;
@@ -39,7 +38,6 @@ namespace Ts3Agent
         static void RegisterForceSmallFinds5()
         {
             Dispatcher.Register("robotclapend_force", SfvfClap);
-            Dispatcher.Register("devicedoorstep_force", SfvfDoor);
             Dispatcher.Register("sciencefairprize_force", SfvfPrize);
         }
 
@@ -60,12 +58,6 @@ namespace Ts3Agent
         {
             RequireLive();
             return SfvfOp(a, "robotclapend");
-        }
-
-        static object SfvfDoor(Args a)
-        {
-            RequireLive();
-            return SfvfOp(a, "devicedoorstep");
         }
 
         static object SfvfPrize(Args a)
@@ -114,7 +106,6 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "robotclapend": return SfvfClapRun();
-                case "devicedoorstep": return SfvfDoorRun();
                 default: return SfvfPrizeRun();
             }
         }
@@ -145,7 +136,7 @@ namespace Ts3Agent
         static int SfvfMoved(int which)
         {
             string sw = sSfvfSwitch;
-            int slot = (sw == "robotclapend" ? 117501 : sw == "devicedoorstep" ? 117504 : 117507) + which;
+            int slot = (sw == "robotclapend" ? 117501 : 117507) + which;
             return SfvfCounters()[slot] - sSfvfBase[slot];
         }
 
@@ -166,7 +157,6 @@ namespace Ts3Agent
 
         static IEnumerable<string> SfvfRest(string what, int steps) { for (int i = 0; i < steps; i++) yield return what; }
 
-        static object SfvfGet(object o, Type t, string f) { return t.GetField(f, kSfvfAll).GetValue(o); }
 
         static IEnumerable<string> SfvfUntil(string what, float minutes, SfvfCond ready)
         {
@@ -228,8 +218,6 @@ namespace Ts3Agent
             }
             throw new McpException("setup: no free place " + dist + " m from the " + by.GetType().Name);
         }
-
-        static void SfvfDestroy(GameObject o) { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
 
         // An order of EA's that tells how it ended: true = done, false = not done, null = still going.
         sealed class SfvfEnd { public InteractionInstance Order; public bool? Done; }
@@ -296,71 +284,6 @@ namespace Ts3Agent
             sSfvfBug = lateDone == null;
             sSfvfGood = lateDone == false;
             sSfvfWhat = "10 minutes after the Sim came too late for the dance: " + SfvfSay(lateDone);
-        }
-
-        // ---- devicedoorstep ------------------------------------------------------------------------------------------------
-
-        static GameObject SfvfMake(ulong instance, Type wanted)
-        {
-            // EA's objects of Into the Future, by the keys in its package
-            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(instance, 0x319E4F1Du, 0xA0000000u)) as GameObject;
-            if (o == null || !wanted.IsInstanceOfType(o))
-            {
-                SfvfDestroy(o);
-                throw new McpException("setup: the game makes no " + wanted.Name + " (Into the Future not installed?)");
-            }
-            sSfvfBack.Add(delegate { SfvfDestroy(o); });
-            return o;
-        }
-
-        static GameObject SfvfKey(Sim s)
-        {
-            GameObject key = SfvfMake(0x98DF98ul, typeof(MysteriousKey));
-            if (!s.Inventory.TryToAddTemporary(key) || !s.Inventory.Contains(key)) throw new McpException("setup: the resident does not get the key");
-            return key;
-        }
-
-        static IEnumerable<string> SfvfDoorRun()
-        {
-            Type order = typeof(MysteriousDeviceDoor).GetNestedType("InsertMysteriousKey", kSfvfAll);
-            InteractionDefinition def = (InteractionDefinition)SfvfGet(null, order, "Singleton");
-            Sim s = SfvfPick(delegate (Sim x) { return x.LotHome.FindMailbox() != null; });
-            GameObject box = SfvfMailbox(s);
-            MysteriousDeviceDoor door = (MysteriousDeviceDoor)SfvfMake(0x98DF97ul, typeof(MysteriousDeviceDoor));
-            Vector3 p = box.Position, fwd = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(door, ref p, ref fwd)) throw new McpException("setup: no free place for the device");
-            door.SetPosition(p);
-            door.SetForward(fwd);
-            door.AddToWorld();
-            foreach (string w in SfvfRest("the device stands", 2)) yield return w;
-            SfvfStand(s, door, 5f);
-            GameObject key = SfvfKey(s);
-
-            // control: cancelled on the way, before the key is used
-            SfvfMark();
-            SfvfEnd early = SfvfTold(def, door, s);
-            foreach (string w in SfvfUntil("the Sim sets out for the device", 30f, delegate { return early.Done != null || s.CurrentInteraction == early.Order; })) yield return w;
-            s.InteractionQueue.CancelAllInteractions();
-            foreach (string w in SfvfUntil("the cancelled order ends", 60f, delegate { return early.Done != null; })) yield return w;
-            if (!s.Inventory.Contains(key)) throw new McpException("setup: the first order was cancelled too late, the key is used");
-            SfvfControl("cancelled before the key is used: " + SfvfSay(early.Done), early.Done == false && door.IsLocked);
-
-            // the case: cancelled while the device opens
-            SfvfMark();
-            SfvfEnd late = SfvfTold(def, door, s);
-            foreach (string w in SfvfUntil("the Sim uses the key", 60f, delegate { return late.Done != null || !s.Inventory.Contains(key); })) yield return w;
-            if (late.Done != null) throw new McpException("setup: the Sim did not get to the device");
-            while (late.Done == null)
-            {
-                if (s.CurrentInteraction == late.Order) s.AddExitReason(ExitReason.UserCanceled);  // the player's cancel, again and again until the order ends
-                yield return "cancelled while the device opens";
-            }
-            SfvfTake();
-            bool opened = (bool)SfvfGet(late.Order, order, "mOpenedDoor");
-            if (!opened || !key.HasBeenDestroyed) throw new McpException("setup: the device did not open");
-            sSfvfBug = late.Done == false;
-            sSfvfGood = late.Done == true;
-            sSfvfWhat = "the key is gone and the device was opened, the player cancelled meanwhile: the order counts as " + SfvfSay(late.Done);
         }
 
         // ---- sciencefairprize ----------------------------------------------------------------------------------------------
