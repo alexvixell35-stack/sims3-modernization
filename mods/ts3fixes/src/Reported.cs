@@ -208,27 +208,46 @@ namespace Ts3Fixes
             public bool OnlineHook()
             {
                 bool r = OnlineOrig();
-                if (r) RptOrder((InteractionInstance)(object)this);
+                if (r) { InteractionInstance me = (InteractionInstance)(object)this; RptOrder(me, RptTv(me)); }
                 return r;
             }
             public bool OnlineOrig() { return false; }
         }
 
-        // After EA's Run: the order it has queued gets the kind of play that was asked for. Also called by the repro.
-        public static void RptOrder(InteractionInstance me)
+        // The TV that EA's Run has just used: the closest one in the room, asked for as there.
+        static TV RptTv(InteractionInstance me)
+        {
+            try
+            {
+                VideoGameSystemBase box = me.Target as VideoGameSystemBase;
+                return box == null ? null : Sims3.Gameplay.GlobalFunctions.GetClosestObject<TV>(box, false, false, box.RoomId, null, null);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kRptGame + 2]++; return null; }
+        }
+
+        // After EA's Run: the queue has refused EA's order (for offline play, on a TV set to online play), so the right one is queued,
+        // as the TV's own "Play online" does. Also called by the repro.
+        public static void RptOrder(InteractionInstance me, TV tv)
         {
             try
             {
                 VideoGameSystemBase.PlayVideoGameSystemOnline.Definition d = me.InteractionDefinition as VideoGameSystemBase.PlayVideoGameSystemOnline.Definition;
-                if (d == null || me.InstanceActor == null) return;
-                TV.PlayVideoGameSystemOnTV play = null;  // EA adds its order at the end of the queue
-                foreach (InteractionInstance i in me.InstanceActor.InteractionQueue.InteractionList) if (i is TV.PlayVideoGameSystemOnTV) play = (TV.PlayVideoGameSystemOnTV)i;
-                TV.PlayVideoGameSystemOnTV.Definition had = play == null ? null : play.InteractionDefinition as TV.PlayVideoGameSystemOnTV.Definition;
-                // simler90's core queues the right definition itself: then there is nothing to do here
-                if (had == null || (TV.MultiplayerGameType)sRptWanted.GetValue(had) == d.mGameType || ((TV)play.Target).MultiplayerGame != d.mGameType || !RptTry("consoleonline", kRptGame)) return;
-                // as the TV's own "Play online" does
-                play.InteractionObjectPair = new InteractionObjectPair(new TV.PlayVideoGameSystemOnTV.Definition(TV.ConsoleGames.None, d.mGameType), play.Target);
-                RptDone((TV.MultiplayerGameType)sRptWanted.GetValue(play.InteractionDefinition) == d.mGameType, kRptGame);
+                Sim s = me.InstanceActor;
+                if (d == null || s == null || tv == null || tv.MultiplayerGame != d.mGameType) return;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+                {
+                    TV.PlayVideoGameSystemOnTV.Definition had = i is TV.PlayVideoGameSystemOnTV && (object)i.Target == (object)tv ? i.InteractionDefinition as TV.PlayVideoGameSystemOnTV.Definition : null;
+                    if (had != null && (TV.MultiplayerGameType)sRptWanted.GetValue(had) == d.mGameType) return;  // simler90's core queues the right order itself
+                }
+                Sim other = null;
+                if (d.mGameType == TV.MultiplayerGameType.OnlineWith && (other = me.GetSelectedObject() as Sim) == null) return;
+                if (!RptTry("consoleonline", kRptGame)) return;
+                TV.PlayVideoGameSystemOnTV play = (TV.PlayVideoGameSystemOnTV)new TV.PlayVideoGameSystemOnTV.Definition(TV.ConsoleGames.None, d.mGameType).CreateInstance(tv, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                play.VideoGameSystemBeingPlayed = me.Target as VideoGameSystemBase;
+                if (other != null) play.mSimPartnerActorID = other.SimDescription.SimDescriptionId;
+                if (s.InteractionQueue.Add(play)) RptDone(true, kRptGame);
+                else if (tv.CountOfSimsPlayingVideoGames == 0) tv.MultiplayerGame = TV.MultiplayerGameType.None;  // refused for another reason: do not leave the TV on online play
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kRptGame + 2]++; }

@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Reported.cs`
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-**Whose code runs.** simler90's core queues the right order for online play itself: `consoleonline` compares the order with what was chosen and does nothing there. It changes neither the vampire's callbacks nor the import of the gem. So `consoleonline-force` does not run EA's `Run`: it repeats that method's own last lines (the TV's plain order, the TV set to online, the order queued) and then calls the hook's part after `Run` (`RptOrder`), SIMULATED. It runs with and without his core.
+**Whose code runs.** simler90's core queues the right order for online play itself: `consoleonline` compares the order with what was chosen and does nothing there. It changes neither the vampire's callbacks nor the import of the gem. So `consoleonline-force` does not run EA's `Run`: it repeats that method's own last lines (the TV's plain order, the TV set to online, the order queued) and then calls the hook's part after `Run` (`RptOrder`), SIMULATED. For the call the console stands at the TV with a wide reach. It runs with and without his core.
 
 **What the repros do not cover.** `gemcutempty-force` proves the repair that a load runs. The hook on the import itself is built but no repro sends a gem through a real export and import. The repair of a TV that was left on online play has no repro either.
 
@@ -32,7 +32,7 @@ otherwise.
 
 - Cause: the console sets its TV to online play and then queues the plain order, which is for offline play. The TV refuses offline play while it is set to online, so the order is dropped without a word. The TV stays set to online, and offline play on it is refused from then on.
 - When: Every "Play online" that is chosen on the console and not on the TV (University Life, Social Networking skill as a nerd). The TV's own "Play online" is right.
-- Fix: after EA's order is queued it gets the definition for online play, the same one that the TV's own "Play online" uses. After a load a TV that is set to online play, with nobody playing and no order for it, is set free.
+- Fix: EA's queue refuses the plain order the moment it is added, so after EA's method the right order is queued, the same one that the TV's own "Play online" uses, with the partner that was chosen. If the queue refuses that one too, the TV is set free. Until 2026-12-24 the fix looked for EA's order in the queue to change it; it was never there, so the fix did nothing on EA's own code (found by job r40-big01). After a load a TV that is set to online play, with nobody playing and no order for it, is set free.
 
 ## Overlap
 

@@ -134,15 +134,15 @@ namespace Ts3Agent
         }
 
         static bool sRprPlays;
-        delegate void RprOrderFn(InteractionInstance me);
-        static void RprOrder(InteractionInstance me)
+        delegate void RprOrderFn(InteractionInstance me, TV tv);
+        static void RprOrder(InteractionInstance me, TV tv)
         {
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = asm.GetType("Ts3Fixes.Fixes", false);
                 MethodInfo m = t == null ? null : t.GetMethod("RptOrder");
                 if (m == null) continue;
-                ((RprOrderFn)Delegate.CreateDelegate(typeof(RprOrderFn), m))(me);  // bind-ok: our own static method
+                ((RprOrderFn)Delegate.CreateDelegate(typeof(RprOrderFn), m))(me, tv);  // bind-ok: our own static method
                 return;
             }
             throw new McpException("Fixes.RptOrder not found (older ts3fixes package)");
@@ -251,13 +251,24 @@ namespace Ts3Agent
                     VideoGameSystemBase.PlayVideoGameSystemOnline o = new VideoGameSystemBase.PlayVideoGameSystemOnline.Definition(TV.MultiplayerGameType.Online).CreateInstance(sRprBox, sRprSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as VideoGameSystemBase.PlayVideoGameSystemOnline;
                     if (o == null) throw new McpException("no instance of Play online");
                     // simler90's core queues the right order itself (docs/12210), so EA's own lines at the end of Run are repeated here: the TV's
-                    // plain order, the TV set to online, the order queued. Then our hook's part after Run is called.
-                    InteractionInstance plain = TV.PlayVideoGameSystemOnTV.Singleton.CreateInstance(sRprTv, sRprSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    ((TV.PlayVideoGameSystemOnTV)plain).VideoGameSystemBeingPlayed = sRprBox;
-                    sRprTv.MultiplayerGame = TV.MultiplayerGameType.Online;
-                    if (!sRprSim.InteractionQueue.Add(plain)) throw new McpException("the queue refused EA's order");
-                    RprOrder(o);
-                    // read here: the queue tests the order as soon as it gets time, and drops the wrong one
+                    // plain order, the TV set to online, the order queued (EA's queue tests it at once and refuses it). Then our hook's part after Run.
+                    // The console stands at the TV and its reach (2 m) is wide for the call, so only the kind of play decides.
+                    sRprBox.SetPosition(sRprTv.Position);
+                    object tune = typeof(VideoGameSystemBase).GetProperty("Tuning", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).GetValue(sRprBox, null);
+                    FieldInfo reach = tune.GetType().GetField("kUsableRadiusAroundVGS");  // public, in a class only EA may name
+                    object reachWas = reach.GetValue(tune);
+                    try
+                    {
+                        reach.SetValue(tune, 1000f);
+                        InteractionInstance plain = TV.PlayVideoGameSystemOnTV.Singleton.CreateInstance(sRprTv, sRprSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                        ((TV.PlayVideoGameSystemOnTV)plain).VideoGameSystemBeingPlayed = sRprBox;
+                        if (!plain.Test()) throw new McpException("setup: EA refuses play on this TV even while it is free (TV room " + sRprTv.RoomId + ", console room " + sRprBox.RoomId + ", console found " + (GlobalFunctions.GetClosestObject<VideoGameSystemBase>(sRprTv, false, false, sRprTv.RoomId, null, null) != null) + ")");
+                        sRprTv.MultiplayerGame = TV.MultiplayerGameType.Online;
+                        if (sRprSim.InteractionQueue.Add(plain)) throw new McpException("not this case: the queue took EA's order for offline play");
+                        RprOrder(o, sRprTv);
+                    }
+                    finally { reach.SetValue(tune, reachWas); }
+                    // read here, before the queue gets to it
                     foreach (InteractionInstance i in sRprSim.InteractionQueue.InteractionList)
                         if (i is TV.PlayVideoGameSystemOnTV && (object)i.Target == (object)sRprTv)
                             sRprGot = RprGet(i.InteractionDefinition, typeof(TV.PlayVideoGameSystemOnTV.Definition), "mDesiredMultiplayerType").ToString();
@@ -268,8 +279,7 @@ namespace Ts3Agent
                         sRprPlays = sRprTv.CanSimPlayVideoGames(sRprSim, (TV.MultiplayerGameType)Enum.Parse(typeof(TV.MultiplayerGameType), sRprGot), ref why);
                     }
                     sRprSim.InteractionQueue.CancelAllInteractions();
-                    if (sRprGot == null) throw new McpException("the order is not in the queue");
-                    r["order_for"] = sRprGot;
+                    r["order_for"] = sRprGot ?? "none";
                     break;
                 }
             }
@@ -288,7 +298,7 @@ namespace Ts3Agent
                 return "an uncut gem as the import leaves it; after the pass the game takes it for " + (bug ? "cut" : "uncut");
             }
             bug = sRprGot != "Online" && !sRprPlays;
-            return "SIMULATED, the end of EA's Play online on the console: the TV is set to " + sRprTvIs + ", the order is for " + sRprGot + ", the TV accepts it " + sRprPlays;
+            return "SIMULATED, the end of EA's Play online on the console: the TV is set to " + sRprTvIs + ", the order in the queue is for " + (sRprGot ?? "nothing, it was refused") + ", the TV accepts it " + sRprPlays;
         }
 
         static void RprUndo()
