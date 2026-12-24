@@ -271161,7 +271161,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: a pupil NPC at home with a grown NPC"
       },
       {
@@ -271221,7 +271221,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: a pupil NPC at home with a grown NPC"
       },
       {

@@ -126,8 +126,9 @@ namespace Ts3Agent
                     if (h != s && FrmgFree(h) && h.SimDescription.YoungAdultOrAbove)
                     {
                         sFrmgOne = s; sFrmgTwo = h;  // wherever they are: both are brought home
-                        FrspStand(s, s.LotHome.EntryPoint());
-                        FrspStand(h, s.LotHome.EntryPoint());
+                        TstgHold(s, true); TstgHold(h, true);  // in the open and some steps apart: EA needs a free way and room for two
+                        TstgPlace(s, s.LotHome);
+                        TstgBeside(h, s, 6f);
                         return;
                     }
             }
@@ -270,6 +271,8 @@ namespace Ts3Agent
                 ((Homework.GetHelpWithHomework)sFrmgWait).SetHelper(sFrmgTwo);
                 FrmgAdd(one, sFrmgOrder);
                 FrmgAdd(one, sFrmgWait);
+                sFrmgSeen = null;
+                Simulator.AddObject(new OneShotFunctionTask(FrmgHelpWatch));
             }
             else if (part == 3)
             {
@@ -300,9 +303,40 @@ namespace Ts3Agent
             }
         }
 
+        // The waiting order is taken away in the first moment in which EA's running order has its meeting place and the homework in use, as a
+        // click then does it, and looked at once: how long the help lasts plays no part.
+        static string sFrmgSeen;
+        static bool sFrmgSpoilt;
+        static void FrmgHelpWatch()
+        {
+            InteractionInstance order = sFrmgOrder, wait = sFrmgWait;
+            Sim one = sFrmgOne;
+            Homework work = sFrmgWork;
+            DateAndTime start = SimClock.CurrentTime();
+            while (sFrmgOrder == order && !one.HasBeenDestroyed && SimClock.ElapsedTime(TimeUnit.Hours, start) < 2f)  // our number
+            {
+                if (one.InteractionQueue.RunningInteraction == order && work.HomeworkTwoPersonJig != null && work.IsActorUsingMe(one) && one.InteractionQueue.HasInteraction(wait))
+                {
+                    one.InteractionQueue.CancelInteraction(wait.Id);
+                    if (one.InteractionQueue.HasInteraction(wait)) return;
+                    bool jig = work.HomeworkTwoPersonJig != null, use = work.IsActorUsingMe(one);
+                    sFrmgSpoilt = !jig || !use;
+                    sFrmgSeen = "waiting order taken away: running help disturbed " + sFrmgSpoilt + " (meeting place there " + jig + ", homework in use by him " + use + ")";
+                    return;
+                }
+                Simulator.Sleep(0u);
+            }
+        }
+
         static void FrmgAct(int part)
         {
             Sim one = sFrmgOne;
+            if (part == 2)
+            {
+                if (sFrmgSeen == null)
+                    throw new McpException("setup: the help has not begun, he does " + FrmgDoes(one) + ", exit reason " + one.ExitReason + ", homework gone " + sFrmgWork.HasBeenDestroyed + ", helper does " + FrmgDoes(sFrmgTwo) + " " + (one.Position - sFrmgTwo.Position).Length() + " m away");
+                return;
+            }
             if (part == 0)
             {
                 // the clock goes to 0:00, then the alarm runs by itself
@@ -310,21 +344,13 @@ namespace Ts3Agent
                 return;
             }
             if (part == 4) return;
-            if (part == 2 && one.InteractionQueue.HasInteraction(sFrmgOrder) && (one.InteractionQueue.RunningInteraction != sFrmgOrder || sFrmgWork.HomeworkTwoPersonJig == null || !sFrmgWork.IsActorUsingMe(one)))
-                throw new McpException("setup: the help has not begun yet, he does " + FrmgDoes(one));
             if (one.InteractionQueue.RunningInteraction != sFrmgOrder) throw new McpException("setup: his order does not run, he does " + FrmgDoes(one));
             if (part == 1)
             {
                 if (!sFrmgOrder.StandardEntryCalled) throw new McpException("setup: he is still on the walk");
                 one.InteractionQueue.CancelInteraction(sFrmgOrder.Id);
             }
-            else if (part == 2)
-            {
-                if (sFrmgWork.HomeworkTwoPersonJig == null || !sFrmgWork.IsActorUsingMe(one)) throw new McpException("setup: the help has not begun");
-                if (!one.InteractionQueue.HasInteraction(sFrmgWait)) throw new McpException("setup: the second order does not wait");
-                one.InteractionQueue.CancelInteraction(sFrmgWait.Id);
-                if (one.InteractionQueue.HasInteraction(sFrmgWait)) throw new McpException("setup: the second order is still on the list");
-            }
+
             else
             {
                 if (FrmgPlaying(sFrmgOrder) || !sFrmgThing.IsActorUsingMe(one)) throw new McpException("setup: he is not on the walk");
@@ -343,10 +369,9 @@ namespace Ts3Agent
             }
             if (part == 2)
             {
-                bool jig = sFrmgWork.HomeworkTwoPersonJig != null, use = sFrmgWork.IsActorUsingMe(one);
-                if (one.InteractionQueue.RunningInteraction != sFrmgOrder) throw new McpException("setup: the help is over, he does " + FrmgDoes(one));
-                bad = !jig || !use;
-                return "waiting order taken away: running help disturbed " + bad + " (meeting place there " + jig + ", homework in use by him " + use + ")";
+                if (sFrmgSeen == null) throw new McpException("setup: op act has not run");
+                bad = sFrmgSpoilt;
+                return sFrmgSeen;
             }
             if (one.InteractionQueue.HasInteraction(sFrmgOrder)) throw new McpException("setup: the order is still on the list, he does " + FrmgDoes(one));
             if (part == 1)
