@@ -215,24 +215,38 @@ namespace Ts3Agent
                     int per = (int)FecqGet(null, typeof(Firefighter), "kNumTilesPerFirefighter");
                     object fires = FecqGet(sFecqLot.FireManager, typeof(FireManager), "mFires");
                     List<Fire> many = new List<Fire>();
+                    // a turn may go to another lot that asked before: up to 5 turns (our number), the one that serves the test lot counts
+                    int turns = 0, others = 0;
+                    List<Sim> before = new List<Sim>();
+                    foreach (Lot l in LotManager.AllLots) foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(l)) before.Add(s);
                     for (int i = 0; i <= 2 * per; i++) many.Add(null);  // enough burning tiles for three firefighters
                     try
                     {
                         FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", many);
                         Firefighter.Instance.MakeServiceRequest(sFecqLot, true, ObjectGuid.InvalidObjectGuid);
-                        ((FecqVoidFn)FecqFn(typeof(FecqVoidFn), Firefighter.Instance, typeof(Service), "CheckForAssignment"))();  // one turn of the fire department
+                        while (turns < 5 && Firefighter.Instance.NumSimsAssignedToLot(sFecqLot) == 0)
+                        {
+                            turns++;
+                            ((FecqVoidFn)FecqFn(typeof(FecqVoidFn), Firefighter.Instance, typeof(Service), "CheckForAssignment"))();  // one turn of the fire department
+                        }
                     }
                     finally { FecqSet(sFecqLot.FireManager, typeof(FireManager), "mFires", fires); }
                     foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(sFecqLot)) { sFecqSent.Add(s); sFecqFrom.Add(Firefighter.Instance); }
+                    int crew = sFecqSent.Count;
+                    foreach (Lot l in LotManager.AllLots)
+                        if (l != sFecqLot) foreach (Sim s in Firefighter.Instance.GetSimsAssignedToLot(l)) if (!before.Contains(s)) { others++; sFecqSent.Add(s); sFecqFrom.Add(Firefighter.Instance); }  // undone too
+                    if (crew == 0)
+                        throw new McpException("setup: nobody was sent to the test lot in " + turns + " turns (sent to other lots " + others + ", asked for " + Firefighter.Instance.IsServiceRequested(sFecqLot) + ", firefighters known " + Firefighter.Instance.PoolStrength
+                            + ", on duty before " + before.Count + ", special fire " + sFecqLot.FireManager.EmergencyFireSituation + ")");
                     int riders = 0;
-                    foreach (Sim s in sFecqSent)
+                    foreach (Sim s in sFecqSent.GetRange(0, crew))
                     {
                         InteractionInstance i = s.InteractionQueue.GetHeadInteraction();
                         DriveToLotInServiceCar.Definition d = i == null ? null : i.InteractionDefinition as DriveToLotInServiceCar.Definition;
                         if (d != null && d.Workers != null) riders += d.Workers.Count;
                     }
-                    sFecqBug = sFecqSent.Count < 3;
-                    sFecqWhat = "a fire that needs 3 firefighters: " + sFecqSent.Count + " sent in one turn, " + riders + " in one engine, too few " + sFecqBug;
+                    sFecqBug = crew < 3;
+                    sFecqWhat = "a fire that needs 3 firefighters: " + crew + " sent in one turn, " + riders + " in one engine, too few " + sFecqBug;
                     break;
                 }
                 case "burglarwaitcop":
