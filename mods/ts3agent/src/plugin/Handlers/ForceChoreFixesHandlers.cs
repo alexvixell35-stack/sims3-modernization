@@ -417,7 +417,10 @@ namespace Ts3Agent
                 if (s.IsHoldingAnything()) throw new McpException("setup: the Sim holds something");
                 if (s.CurrentInteraction != i) throw new McpException("setup: EA's order is not the one at work");
                 float complete = sFhxEnd ? 1f : 0f;
-                i.ActiveStage = new SimpleStage("test", 10f, delegate { return complete; }, false, true, false);
+                Stage left = new SimpleStage("test", 10f, delegate { return complete; }, false, true, false);
+                i.Stages = new List<Stage>(new Stage[] { left });  // EA's ActiveStage takes only a stage of this list and says nothing about any other
+                i.ActiveStage = left;
+                if (i.ActiveStage != left || left.IsComplete(i) != sFhxEnd) throw new McpException("setup: EA's order did not take the test's stage");
                 s.AddExitReason(ExitReason.RouteFailed);
                 if (!s.HasExitReason(ExitReason.RouteFailed)) throw new McpException("setup: the Sim did not take the reason of a failed walk");
                 ours.Invoke(null, new object[] { s, false });

@@ -81,3 +81,7 @@ the answer, which now says what was found). Hampers are emptied until undo, all 
 Load r37-big01 (2026-12-24): both laundryskip tests failed again, and both on the test. It set the reason before EA's `PickUp`, but in the end case the reason was gone after it, with
 nothing counted by the switch, so the fix had not touched it (probably EA's new route clears it, not proven). In the other case EA's search found no second pile
 although two lay on the lot (cause not known). The tests no longer use either: see the note above.
+
+Load r38-big01 (2026-12-24): `laundryskip-force` passed (off BROKEN, on FIXED). `laundryskip-end-force` said RUNSON, once more a fault of the test, not of the fix: EA's
+`ActiveStage` ignores a stage that is not in the order's `Stages`, so EA's own stage stayed, and there the test's pile was still to be fetched. In play EA's `GetNext` takes the pile
+off that list before the walk, so the stage is complete after the last one and the reason stays. The test now puts its stage into `Stages` and checks that it was taken. Not yet run in this form.
