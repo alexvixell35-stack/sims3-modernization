@@ -195,6 +195,18 @@ namespace Ts3Agent
 
         static bool FnsHas(InteractionInstance i) { return sFnsSim.InteractionQueue != null && sFnsSim.InteractionQueue.HasInteraction(i); }
 
+        // EA's own answer to the order, with its tooltip, and what else decides it.
+        static string FnsWhy(InteractionInstance i, GameObject chair)
+        {
+            if (i == null) return " (no order was made)";
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            string why = i.InteractionDefinition.Test(ref p, ref tip).ToString();
+            Sim s = sFnsSim;
+            return " (EA's test: " + why + (tip == null ? "" : ", " + tip()) + "; same lot " + (chair.LotCurrent == s.LotCurrent) + ", chair in use " + chair.InUse + ", chair's room " + chair.RoomId + ", Sim's room " + s.RoomId
+                + ", child in his arms " + (s.CarryingChildPosture != null) + ", orders " + s.InteractionQueue.Count + ")";
+        }
+
         // The real order; the Sim sits down by himself. null and why, or the nap whose two hours have begun.
         static InteractionInstance FnsBegin(GameObject chair, out string why)
         {
@@ -210,7 +222,7 @@ namespace Ts3Agent
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFnsAll).GetValue(null);
             InteractionInstance i = d.CreateInstance(chair, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             sFnsOrder = i;
-            if (i == null || !s.InteractionQueue.Add(i)) { why = "the game refused the nap"; return null; }
+            if (i == null || !s.InteractionQueue.Add(i)) { why = "the game refused the nap" + FnsWhy(i, chair); return null; }
             if (!FnsWait(delegate { return !FnsHas(i) || FnsTimed(i); }, 120f) || !FnsHas(i)) { why = "the nap never began"; return null; }
             return i;
         }
