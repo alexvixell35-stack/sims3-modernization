@@ -71,6 +71,9 @@ meeting place; the first still catches the others (homework finished before the 
 
 ## 4. `playlistkeep`
 
+Shown by code only: no forced repro. Two Sims have to be at one piano, one playing and one on the walk, and no test run got them there; the agent command
+`playlistkeep_force` stays for a run by hand.
+
 **EA's code.** When the walk to a piano, a drum kit or another fixed instrument fails, EA clears the whole list of users. Two
 Sims can be on it when both set out at nearly the same time: each order asks whether the instrument is free, then may take a
 few seconds (standing up) before the Sim gets on the list. If the walk of one fails or is cancelled, the other loses his
@@ -108,5 +111,4 @@ Each has a queue `force-<name>-1223`, runs off and then on, and ends with its ow
 | `recyclerummagereset-force` | A bin is placed and marked, the clock goes to 0:00, our alarm runs by itself. |
 | `futurerummagecancel-force` | The active Sim rummages in a pile and is cancelled. Build with the switch on; needs Into the Future. |
 | `homeworkhelpwait-force` | A pupil gets the help order twice; the waiting one is cancelled. Counters of the second part of `homeworkhelp`. |
-| `playlistkeep-force` | One NPC plays a piano, the walk of a second one is broken off; does the piano count as free? |
 | `nanitejarleak-force` | An NPC cleans a pile with nanites; is the empty terrarium still there? Needs Into the Future. |
