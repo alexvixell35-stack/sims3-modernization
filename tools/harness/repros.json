@@ -271199,7 +271199,7 @@
           "op": "run"
         },
         "timeoutS": 60,
-        "waitS": 8,
+        "waitS": 30,
         "note": "off arm: the move by EA's own code"
       },
       {
@@ -271247,7 +271247,7 @@
           "op": "run"
         },
         "timeoutS": 60,
-        "waitS": 8,
+        "waitS": 30,
         "note": "on arm: the move by EA's own code"
       },
       {

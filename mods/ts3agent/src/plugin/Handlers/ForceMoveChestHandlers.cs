@@ -39,6 +39,7 @@ namespace Ts3Agent
         static readonly List<ulong> sMcfSims = new List<ulong>();
         static GameObject sMcfCase, sMcfOld, sMcfNew, sMcfGem, sMcfBook;
         static ulong sMcfHost;
+        static string sMcfWhy;
         static int sMcfHad, sMcfSplit, sMcfW, sMcfF, sMcfE;
         static bool sMcfOn, sMcfWorld;
         static string sMcfTwice;
@@ -223,7 +224,7 @@ namespace Ts3Agent
             Household host = null;
             if (op == "run")
             {
-                McfUndo(); McfStart("mergecoins", 118504);
+                McfUndo(); McfStart("mergecoins", 118504); sMcfWhy = null;
                 foreach (Household h in Household.sHouseholdList)
                     if (h != null && !h.IsSpecialHousehold && !h.IsActive && h.LotHome != null && h.AllSimDescriptions.Count > 0 && h.AllSimDescriptions.Count <= 4) { host = h; break; }
                 if (host == null) throw new McpException("setup: no fitting household in town");
@@ -242,14 +243,14 @@ namespace Ts3Agent
                         sMcfSplit = one.Household == host && host.AncientCoinCount == sMcfHad && fam.AncientCoinCount == 500 ? 1 : 0;
                         McfMove(two, host);
                     }
-                    catch (Exception e) { sAsyncLog.Add("mergecoins repro: " + e); }
+                    catch (Exception e) { sMcfWhy = e.GetType().Name + ": " + e.Message; sAsyncLog.Add("mergecoins repro: " + e); }
                 }));
                 Dictionary<string, object> r = Util.Obj(); r["line"] = "moving"; return r;
             }
             host = Household.Find(sMcfHost);
             if (host == null || sMcfSims.Count < 2) throw new McpException("setup: run first");
             SimDescription last = SimDescription.Find(sMcfSims[1]);
-            if (sMcfSplit < 0 || last == null || last.Household != host) throw new McpException("setup: the family has not moved in");
+            if (sMcfSplit < 0 || last == null || last.Household != host) throw new McpException("setup: the family has not moved in: the first Sim " + (sMcfSplit < 0 ? "is still on the way" : "came") + ", the second belongs to " + (last == null || last.Household == null ? "nobody" : last.Household == host ? "the new household" : "the old household") + (sMcfWhy == null ? "" : "; " + sMcfWhy));
             bool key = false, opp = McfOpps(host).ContainsKey(kMcfOpp);
             foreach (WorldName w in host.mKeystonePanelsUsed.Keys) if (host.mKeystonePanelsUsed[w].Contains(kMcfKey)) key = true;
             int got = host.AncientCoinCount - sMcfHad;
