@@ -273752,7 +273752,7 @@
     "fix": "ts3fixes PromisedGains.cs: cheergains (default on, EA bug fix), docs/12327",
     "save": "Baseline-BP-Spring",
     "note": "A real save while the school cheer runs with our frame on the Sim's stack, then a load in the same session. Kept or dropped by the game: both are fine, the line says which. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "'verdict: CONTROL': points 0 or 38, never twice, no fun left running, no script errors. UNEXPECTED is a real finding.",
+    "expect": "'verdict: CONTROL': points 0 or once (38 times the Sim's learning rate), never twice, no fun left running, no script errors. UNEXPECTED is a real finding.",
     "switches": [
       "cheergains"
     ],
@@ -273776,6 +273776,14 @@
         "mustMatch": "\"cheergains\":true",
         "waitS": 1,
         "note": "switch on"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the game runs at normal speed; the driver pauses it when the gains run"
       },
       {
         "cmd": "promisedgains_force",
@@ -274010,11 +274018,11 @@
       },
       "cheergains force \\(switch on\\): after the load: .*verdict: CONTROL": {
         "match": [
-          "cheergains force (switch on): after the load: order still there True, points 38.0 (0 or 38), fun still running 0.0; would 0, fixed 0, errors 0; verdict: CONTROL",
-          "cheergains force (switch on): after the load: order still there True, points 0.0 (0 or 38), fun still running 0.0; would 0, fixed 0, errors 0; verdict: CONTROL"
+          "cheergains force (switch on): after the load: order still there True, points at once 0.0, at the end 38.0 (0 or 38.0), fun still running 0.0; would 0, fixed 0, errors 0; verdict: CONTROL",
+          "cheergains force (switch on): after the load: order still there True, points at once 0.0, at the end 0.0 (0 or 38.0), fun still running 0.0; would 0, fixed 0, errors 0; verdict: CONTROL"
         ],
         "noMatch": [
-          "cheergains force (switch on): after the load: order still there True, points 76.0 (0 or 38), fun still running 0.0; would 0, fixed 0, errors 0; verdict: UNEXPECTED"
+          "cheergains force (switch on): after the load: order still there True, points at once 0.0, at the end 76.0 (0 or 38.0), fun still running 0.0; would 0, fixed 0, errors 0; verdict: UNEXPECTED"
         ]
       }
     }

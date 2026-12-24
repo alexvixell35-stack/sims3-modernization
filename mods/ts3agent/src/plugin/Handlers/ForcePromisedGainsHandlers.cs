@@ -20,6 +20,7 @@ using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
+using GF = Sims3.Gameplay.Gameflow;
 
 namespace Ts3Agent
 {
@@ -515,6 +516,9 @@ namespace Ts3Agent
             FieldInfo f = typeof(InteractionInstance).GetField("mActiveCommodityUpdates", kPgfAll);
             PgfUntil(run, "the gains run", delegate { return ((List<CommodityKind>)f.GetValue(i)).Count > 0 || !sPgfSim.InteractionQueue.HasInteraction(i); });
             if (!sPgfSim.InteractionQueue.HasInteraction(i)) throw new PgfVoid("the order was over before the save");
+            // the clock stops in this tick: the harness would come seconds later, when the cheer may be over and paid
+            ApCfg()["speed"] = "none";
+            GF.SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed.Pause, GF.SetGameSpeedContext.User);
             sPgfWhat = "the gains run"; sPgfClean = true;
         }
 
@@ -522,11 +526,13 @@ namespace Ts3Agent
         static void PgfAfterLoad(int run)
         {
             bool kept = PgfCheers();
+            float before = PgfOf(SkillNames.InfluenceSocialite) - sPgfPointsSaved;  // 0: nothing was paid before the save or by the load itself
+            float once = 38f * PgfSkill(sPgfSim, SkillNames.InfluenceSocialite).ComputeSkillGainMod();  // EA's tuning with this Sim's own learning rate
             PgfUntil(run, "the cheer ends", delegate { return !PgfCheers(); });
             float got = PgfOf(SkillNames.InfluenceSocialite) - sPgfPointsSaved;
             float after = (PgfDrift(run, CommodityKind.Fun) - sPgfIdleSaved) * kPgfIdle;
-            sPgfClean = (Math.Abs(got) < 0.5f || Math.Abs(got - 38f) < 4f) && Math.Abs(after) < 1f;
-            sPgfWhat = "after the load: order still there " + kept + ", points " + PgfN(got) + " (0 or 38), fun still running " + PgfN(after);
+            sPgfClean = (Math.Abs(got) < 0.5f || Math.Abs(got - once) < 4f) && Math.Abs(before) < 0.5f && Math.Abs(after) < 1f;
+            sPgfWhat = "after the load: order still there " + kept + ", points at once " + PgfN(before) + ", at the end " + PgfN(got) + " (0 or " + PgfN(once) + "), fun still running " + PgfN(after);
         }
 
         static void PgfPutBack()
