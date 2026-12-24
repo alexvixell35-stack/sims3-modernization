@@ -15,7 +15,7 @@ namespace Ts3Agent
 {
     // Forced repro for docs/12253 (ops setup|trigger|read|undo; read prints "spacesimpay force (switch off|on): ...; verdict:
     // BROKEN|FIXED|NOBUG" with the counter deltas since trigger). SIMULATED: no installed pack has the simulator, so EA's class is put on a
-    // base game body on a community lot, and trigger itself does the payment step of EA's Ride.Run for a townsperson there. Nobody rides.
+    // base game body on a community lot, and trigger itself, in one command, makes the object and does the payment step of EA's Ride.Run for a townsperson there. Nobody rides.
     public static partial class Handlers
     {
         static void RegisterForceSpaceRidePay()
@@ -36,12 +36,12 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FsprdUndo(); sFsprdSet = true; FsprdSetup(r); return r; }
+            if (op == "setup") { FsprdUndo(); sFsprdSet = true; return r; }
             if (op == "undo") { r["undone"] = sFsprdSet; FsprdUndo(); return r; }
             if (!sFsprdSet) throw new McpException("spacesimpay_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115282) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFsprdBase = (int[])c.Clone(); FsprdGo(); return r; }
+            if (op == "trigger") { sFsprdBase = (int[])c.Clone(); FsprdSetup(r); FsprdGo(); return r; }
             if (op != "read") throw new McpException("spacesimpay_force: op setup|trigger|read|undo");
             if (sFsprdBase == null) throw new McpException("spacesimpay_force: run op trigger before read");
             int would = c[115280] - sFsprdBase[115280], fixd = c[115281] - sFsprdBase[115281], err = c[115282] - sFsprdBase[115282];
@@ -74,7 +74,8 @@ namespace Ts3Agent
             if (!GlobalFunctions.PlaceAtGoodLocation(sFsprdRide, new World.FindGoodLocationParams(sFsprdSim.Position), false)) throw new McpException("no room for the space simulator near the test Sim");
             sFsprdRide.AddToWorld();
             Lot owner = sFsprdRide.GetOwnerLot();
-            if (owner == null || owner.Household != null || !owner.IsCommunityLot) throw new McpException("the space simulator does not belong to the community lot");
+            if (owner == null || owner.Household != null || !owner.IsCommunityLot) throw new McpException("setup: the space simulator does not belong to the community lot");
+            if (mine != null && mine.RealEstateManager.FindProperty(owner) != null) throw new McpException("setup: the space simulator stands on a venue of the player");
             r["placed"] = true;
         }
 
@@ -84,7 +85,6 @@ namespace Ts3Agent
             sFsprdCost = (int)typeof(SpaceSimulator).GetField("kCostOfRide", kFsprdAll).GetValue(null);
             FsprdOwned owned = (FsprdOwned)Delegate.CreateDelegate(typeof(FsprdOwned), sFsprdRide, typeof(SpaceSimulator).GetMethod("IsOwnedBy", kFsprdAll));  // bind-ok: private, not virtual
             Sim sim = sFsprdSim;
-            if (sim.HasBeenDestroyed || sim.LotCurrent != sFsprdRide.LotCurrent) throw new McpException("setup: the test Sim has left the lot");
             int before = sim.FamilyFunds;
             sFsprdFails = false;
             if (!owned(sim))

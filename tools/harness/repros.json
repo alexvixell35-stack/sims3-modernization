@@ -270683,7 +270683,7 @@
     "bug": "Ride.Run and RideWith.Run of the space simulator take the fee and then pay the household of the lot; a community lot has none, so the order breaks off with an error before the ride (docs/12253)",
     "fix": "ts3fixes SpaceRidePay.cs: spacesimpay (default on, EA bug fix), docs/12253",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim walks up to a space simulator on a community lot, pays 10 simoleons and walks away without a ride. SIMULATED: no installed pack has the object, so EA's class is put on a base game body and the test command does the payment step of EA's Ride.Run itself (EA's IsOwnedBy with our hook, the fee, the household of the lot). Nobody rides. Not yet run in game.",
+    "note": "Case trace: a Sim walks up to a space simulator on a community lot, pays 10 simoleons and walks away without a ride. SIMULATED: no installed pack has the object, so EA's class is put on a base game body and the test command does the payment step of EA's Ride.Run itself (EA's IsOwnedBy with our hook, the fee, the household of the lot). Nobody rides. Off arm seen in game on 2026-12-24 (BROKEN); the on arm stopped in the test's set-up and has not run yet.",
     "expect": "off: 'verdict: BROKEN' (would 115280 up). on: 'verdict: FIXED' (fixed 115281 up). errors 115282 = 0.",
     "switches": [
       "spacesimpay"
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an object with EA's space simulator class beside a townsperson on a community lot"
+        "note": "off arm: start clean"
       },
       {
         "cmd": "spacesimpay_force",
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: the payment step of EA's ride order, in one command"
+        "note": "off arm: in one command an object with EA's space simulator class beside a townsperson on a community lot, and the payment step of EA's ride order"
       },
       {
         "cmd": "spacesimpay_force",
@@ -270765,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an object with EA's space simulator class beside a townsperson on a community lot"
+        "note": "on arm: start clean"
       },
       {
         "cmd": "spacesimpay_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: the payment step of EA's ride order, in one command"
+        "note": "on arm: in one command an object with EA's space simulator class beside a townsperson on a community lot, and the payment step of EA's ride order"
       },
       {
         "cmd": "spacesimpay_force",
