@@ -77,10 +77,30 @@ namespace Ts3Agent
         static Sim sFbhSim;
         static Bookshelf sFbhShelf;
         static Book sFbhBook;
-        static bool sFbhBug, sFbhLive;
+        static bool sFbhBug;
         static string sFbhWhat;
 
-        // An idle NPC; atHome: one with a bookshelf at home that holds a novel.
+        static bool FbhBegun(Sim s, Book b) { return b != null && b.Data != null && ReadBookData.HasSimStartedBook(s, b.Data.ID, false); }
+        static bool FbhBegunOn(Sim s, Bookshelf shelf)
+        {
+            foreach (IGameObject o in shelf.Inventory.GetTopStackItems()) if (FbhBegun(s, o as Book)) return true;
+            return false;
+        }
+
+        // The fix's own decision (BookHabits.cs), what its hook on "Read Something" asks first.
+        delegate bool FbhGoOnFn(Sim s, InteractionPriority priority, bool autonomous);
+        static FbhGoOnFn FbhGoOn()
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod("BkhGoOn", kFbhAll);
+                if (m != null) return (FbhGoOnFn)Delegate.CreateDelegate(typeof(FbhGoOnFn), m);  // bind-ok: our own static method
+            }
+            throw new McpException("readstarted_force: BkhGoOn not found (ts3fixes not loaded, or an older package)");
+        }
+
+        // An idle NPC; atHome: one with a bookshelf at home that holds a novel and no book he has begun.
         static void FbhReader(bool atHome)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -90,7 +110,7 @@ namespace Ts3Agent
                 sFbhShelf = null;
                 if (atHome)
                 {
-                    foreach (Bookshelf b in s.LotHome.GetObjects<Bookshelf>()) if (b.InWorld && !b.InUse && b.Inventory.Find<BookGeneral>() != null) { sFbhShelf = b; break; }
+                    foreach (Bookshelf b in s.LotHome.GetObjects<Bookshelf>()) if (b.InWorld && !b.InUse && b.Inventory.Find<BookGeneral>() != null && !FbhBegunOn(s, b)) { sFbhShelf = b; break; }
                     if (sFbhShelf == null) continue;
                 }
                 s.InteractionQueue.CancelAllInteractions();
@@ -166,7 +186,7 @@ namespace Ts3Agent
                     FbhReader(true);
                     sFbhBook = FbhNovel();
                     FbhPages(0, 5f);
-                    if (!sFbhSim.Inventory.TryToAdd(sFbhBook)) throw new McpException("readstarted_force: no room for the book");
+                    if (!sFbhSim.Inventory.TryToAddTemporary(sFbhBook) || !sFbhSim.Inventory.Contains(sFbhBook)) throw new McpException("readstarted_force: no room for the book");
                     break;
                 }
                 case "readwritten":
@@ -210,9 +230,21 @@ namespace Ts3Agent
                 }
                 case "readstarted":
                 {
-                    sFbhSim.InteractionQueue.CancelAllInteractions();
-                    if (!sFbhSim.InteractionQueue.Add(Bookshelf_ReadSomething.Singleton.CreateInstance(sFbhShelf, sFbhSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("readstarted_force: the shelf has nothing to read");
-                    sFbhLive = true;
+                    // SIMULATED: nobody walks or reads. The fix's decision, then, when it leaves the choice to EA, EA's own next
+                    // lines (Bookshelf_ReadSomething.Run: the top books of the shelf, ChooseBook); the order is taken back at once.
+                    Book book = null;
+                    InteractionInstance order = null;
+                    if (FbhGoOn()(sFbhSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false))
+                    {
+                        foreach (InteractionInstance i in sFbhSim.InteractionQueue.InteractionList)
+                            if (i.Target is Book && i.GetType().Name == "ReadBookChooser") { order = i; book = (Book)i.Target; break; }
+                        if (order == null) throw new McpException("readstarted_force: the fix gave an order, but it is not in the queue");
+                        sFbhSim.InteractionQueue.CancelInteraction(order, false);
+                    }
+                    else book = sFbhShelf.ChooseBook(sFbhSim, sFbhShelf.Inventory.GetTopStackItems()) as Book;
+                    if (book == null) throw new McpException("readstarted_force: no book was chosen at all, no verdict");
+                    sFbhBug = !FbhBegun(sFbhSim, book);
+                    sFbhWhat = "the Sim takes a new book from the shelf " + sFbhBug + (order != null ? " (order for a book in his pocket)" : " (EA's choice at the shelf)");
                     break;
                 }
                 case "readwritten":
@@ -228,23 +260,16 @@ namespace Ts3Agent
 
         static string FbhRead(int part, out bool bug)
         {
-            if (sFbhLive)
-            {
-                ReadBook i = sFbhSim.CurrentInteraction as ReadBook;
-                sFbhBug = i == null || i.Target != sFbhBook;
-                sFbhWhat = "the Sim takes a new book from the shelf " + sFbhBug;
-            }
             bug = sFbhBug;
             return sFbhWhat;
         }
 
         static void FbhUndo()
         {
-            if (sFbhLive && sFbhSim != null && sFbhSim.InteractionQueue != null) sFbhSim.InteractionQueue.CancelAllInteractions();
             if (sFbhSim != null && sFbhBook != null && sFbhBook.Data != null) sFbhSim.ReadBookDataList.Remove(sFbhBook.Data.ID);
-            if (!sFbhLive) foreach (GameObject g in sFbhMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();  // a book in the hand stays with the NPC
+            foreach (GameObject g in sFbhMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFbhMade.Clear();
-            sFbhSim = null; sFbhShelf = null; sFbhBook = null; sFbhWhat = null; sFbhBug = false; sFbhLive = false;
+            sFbhSim = null; sFbhShelf = null; sFbhBook = null; sFbhWhat = null; sFbhBug = false;
             sFbhSet = false; sFbhBase = null;
         }
     }

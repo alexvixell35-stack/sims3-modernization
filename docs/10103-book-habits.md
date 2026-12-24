@@ -56,6 +56,14 @@ To check in game: the name of the order comes from the text "Put All Books Away"
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
+readstarted is SIMULATED: nobody walks or reads. An NPC gets a begun novel into the pocket; one command asks the decision our hook asks
+(`BkhGoOn`) and, when it leaves the choice to EA, EA's own `Bookshelf.ChooseBook` with the top books of the shelf, and compares the book.
+
+## Two hooks on Bookshelf_ReadSomething.Run
+
+bookskipunseen (UnseenSkip.cs) and readstarted both hook it. They stack [verified, code]: readstarted goes in second and is asked first;
+without a begun book its RunOrig is bookskipunseen's hook, and that one's RunOrig is EA's body.
+
 ## Install order of the score hook (2026-12-23)
 
 `Book.GetInterestInBook` is a `[ScoringFunction]`. EA's `Autonomy.FindAllScoringFunctions` binds every such method to a delegate during the

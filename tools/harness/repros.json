@@ -271091,7 +271091,7 @@
     "bug": "a begun book counts more to EA than any other, but \"Read Something\" looks at the shelf only, and a begun book is in the pocket (docs/10103)",
     "fix": "ts3fixes BookHabits.cs: readstarted (default on, EA bug fix), docs/10103",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A reader who is called away has several novels begun and none finished; the wishes and counts for finished books wait. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A reader who is called away has several novels begun and none finished; the wishes and counts for finished books wait. SIMULATED: an NPC gets a begun novel into the pocket; the test asks the decision our hook asks and EA's Bookshelf.ChooseBook in one command, and compares the book. The 60 s of real reading were dropped 2026-12-24: in r36-big01 the off arm's book stayed in the pocket and counted as a new one.",
     "expect": "off: 'verdict: BROKEN' (would 88066 up). on: 'verdict: FIXED' (fixed 88067 up). errors 88068 = 0.",
     "switches": [
       "readstarted"
@@ -271128,8 +271128,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "off arm: gives the order \"Read Something\""
+        "waitS": 1,
+        "note": "off arm: SIMULATED: asks the fix's decision of \"Read Something\", then EA's own choice at the shelf when the fix leaves it to EA; nobody walks or reads"
       },
       {
         "cmd": "readstarted_force",
@@ -271180,8 +271180,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "on arm: gives the order \"Read Something\""
+        "waitS": 1,
+        "note": "on arm: SIMULATED: asks the fix's decision of \"Read Something\", then EA's own choice at the shelf when the fix leaves it to EA; nobody walks or reads"
       },
       {
         "cmd": "readstarted_force",

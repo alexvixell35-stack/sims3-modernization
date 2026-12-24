@@ -187,6 +187,21 @@ namespace Ts3Fixes
             return null;
         }
 
+        // The order to go on with the begun book in the pocket; false = nothing begun, the order is refused, or the switch is off
+        // (readstarted_force calls this too).
+        static bool BkhGoOn(Sim s, InteractionPriority priority, bool autonomous)
+        {
+            Book b = s == null ? null : BkhCarried(s);  // a begun book is worth more to EA than any other
+            if (b == null) return false;
+            InteractionInstance on = ((InteractionDefinition)sBkhRead.GetValue(null)).CreateInstance(b, s, priority, autonomous, true);
+            if (on == null || !on.Test() || !BkhTry("readstarted", kBkhGoOn)) return false;
+            bool ok = s.InteractionQueue.PushAsContinuation(on, false);
+            BkhDone(ok, kBkhGoOn);
+            return ok;
+        }
+
+        // Second hook on this method: RunOrig holds bookskipunseen's body (UnseenSkip.cs, applied first), and that one's RunOrig EA's.
+        // A Sim who goes on with his own book needs no place in the shelf's line, so this one is asked first.
         public class BkhSomeHook
         {
             public bool RunHook()
@@ -194,18 +209,7 @@ namespace Ts3Fixes
                 try
                 {
                     Bookshelf_ReadSomething i = (Bookshelf_ReadSomething)(object)this;
-                    Sim s = i.Actor;
-                    Book b = s == null ? null : BkhCarried(s);  // a begun book is worth more to EA than any other
-                    if (b != null)
-                    {
-                        InteractionInstance on = ((InteractionDefinition)sBkhRead.GetValue(null)).CreateInstance(b, s, i.GetPriority(), i.Autonomous, true);
-                        if (on != null && on.Test() && BkhTry("readstarted", kBkhGoOn))
-                        {
-                            bool ok = s.InteractionQueue.PushAsContinuation(on, false);
-                            BkhDone(ok, kBkhGoOn);
-                            if (ok) return true;
-                        }
-                    }
+                    if (BkhGoOn(i.Actor, i.GetPriority(), i.Autonomous)) return true;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kBkhGoOn + 2]++; }
