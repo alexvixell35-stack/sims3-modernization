@@ -128,6 +128,19 @@ namespace Ts3Agent
 
         static float FhguChange() { return ((FhguFloatFn)FhguOurs("HguChange", typeof(FhguFloatFn)))(sFhguVisit); }
 
+        // Our record of the visit is there since the friendly talk.
+        static void FhguBalance(float hours)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                FieldInfo f = t == null ? null : t.GetField("sHguVisits", kFhguAll);
+                object x = f == null ? null : ((System.Collections.IDictionary)f.GetValue(null))[sFhguVisit];
+                if (x != null) FhguField(x.GetType(), "Change").SetValue(x, hours);
+            }
+            if (FhguChange() != hours) throw new McpException("setup: the balance of the visit cannot be set");
+        }
+
         static void FhguAge(float hours)
         {
             FhguField(typeof(VisitSituation), "WhenInvitedIn").SetValue(sFhguVisit, new DateAndTime(SimClock.CurrentTicks - SimClock.ConvertToTicks(hours, TimeUnit.Hours)));
@@ -279,10 +292,9 @@ namespace Ts3Agent
             if (good <= 0f) throw new McpException("setup: a friendly talk gave no balance");
             FhguAge(min + good / 2f);
             bool longer = young();
-            // the host is rude to him
-            for (int i = 0; i < 20 && FhguChange() > -1f; i++) rel.UpdateSTCFromOutsideConversation(sFhguHost, sFhguGuest, CommodityTypes.Insulting, 100f);
-            float bad = FhguChange();
-            if (bad > -1f) throw new McpException("setup: rude talks gave a balance of " + bad);
+            // SIMULATED: the balance rude talks leave. Real ones were counted too, but EA books each as bad manners of the guest, and the third throws him out.
+            const float bad = -1f;
+            FhguBalance(bad);
             FhguAge(5.5f);
             string held = ((FhguTextFn)FhguOurs("HguHeld", typeof(FhguTextFn)))(sFhguVisit);
             if (held != null) throw new McpException("setup: the guest is held: " + held + " (greeted " + sFhguGuest.IsGreetedOnLot(sFhguLot) + ", at the house " + (sFhguGuest.LotCurrent == sFhguLot) + ")");
