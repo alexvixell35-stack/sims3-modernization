@@ -573,11 +573,11 @@ namespace Ts3Agent
             if (basket.Table != table) throw new McpException("setup: the basket does not stand on the table");
             yield return "the table is laid";
 
-            // control: the plate is on the table, the order is called off before the first bite: no picnic
+            // control: the plate is on the table, its meal is out of the queue, nobody has taken a bite: no picnic
             GameObject[] plate = new GameObject[1];
             SfifMark();
-            foreach (string w in SfifPlate("the first plate is put on the table", basket, s, plate)) yield return w;
-            SfifControl("a meal called off: " + events + " picnics", events == 0);
+            foreach (string w in SfifPlate("the plate is put on the table", basket, s, plate)) yield return w;
+            SfifControl("no bite yet: " + events + " picnics", events == 0);
 
             // control: the first bite of a plate that is from no picnic
             GameObject other = GlobalFunctions.CreateObjectOutOfWorld("PlatePaper") as GameObject;
@@ -589,13 +589,13 @@ namespace Ts3Agent
             SfifControl("a plate from no picnic: " + events + " picnics", events == 0);
 
             SfifMark();
-            foreach (string w in SfifPlate("the second plate is put on the table", basket, s, plate)) yield return w;
+            if (plate[0].HasBeenDestroyed) throw new McpException("setup: the plate is gone");
             SfifBite(s, plate[0]);
             foreach (string w in SfifRest("the first bite", 2)) yield return w;
             SfifTake();
             sSfifBug = events == 0;
             sSfifGood = events == 1;
-            sSfifWhat = "SIMULATED first bite: picnics at the table " + events + ", called off before the first bite 0, from another plate 0";
+            sSfifWhat = "SIMULATED first bite: picnics at the table " + events + ", before the first bite 0, from another plate 0";
         }
     }
 }
