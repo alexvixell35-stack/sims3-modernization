@@ -11,9 +11,8 @@ unless marked otherwise.
 | `floornumbers` | `kFloorNumbers` | on | 66066 / 66067 / 66068 |
 | `butlerkeep` | `kButlerKeep` | on | 66069 / 66070 / 66071 |
 | `highrisemail` | `kHighriseMail` | on | 66072 / 66073 / 66074 |
-| `residentdoor` | `kResidentDoor` | on | 66075 / 66076 / 66077 |
 
-66078-66099 are spare.
+66075-66099 are spare.
 
 ## elevatorslots
 
@@ -55,14 +54,10 @@ is now skipped while a household lives on the lot and has a butler. Firing him, 
 version for one household says neighbours. On a full mailbox wall a real household takes a slot from somebody else. The list version now
 calls the single one for each household.
 
-## residentdoor
-
-`SimDescription.Instantiate(lot)` lets a high-rise resident come out of the own door when the hall outside is public. It asks `lot` for that,
-the lot the Sim is called to, not the building. For a call to any other lot the answer is no, and the resident appears at an elevator or a
-lot corner instead. The building is now asked. `lot` is not used for anything else in that case.
-
 ## Not built
 
+- `residentdoor` (a resident called to another lot does not come out of the own door, because EA asks the other lot whether the hall is
+  public): taken out, `residentspawnslot` (docs/582, in main, on) does the same at the same method.
 - "Go to floor with" in a group takes along members on other floors, whom the picker for single Sims does not offer. A group order means the
   whole group: EA's design. Members who cannot ride (children in arms, horses) cannot be in a group.
 - `Service.CreateSim` looks for a ground floor elevator on level 0 only; with a foundation the ground floor is level 1. The worker then starts
@@ -74,6 +69,5 @@ simler90's core mod changes none of the hooked methods (docs/data/mod-method-dif
 
 ## Repros
 
-`<switch>-force` for all six (steps `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`, save Baseline-BP. Expected:
-off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `residentdoor` needs a resident without a Sim behind a door that the selected Sim can
-reach; without one the setup step says so.
+`<switch>-force` for all five (steps `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`, save Baseline-BP. Expected:
+off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.

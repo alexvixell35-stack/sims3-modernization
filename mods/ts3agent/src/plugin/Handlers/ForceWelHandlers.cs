@@ -29,8 +29,7 @@ namespace Ts3Agent
     //   butlerkeep_force:     a butler at the active household's home and EA's "somebody moved out" call for the lot; BROKEN = he leaves.
     //   highrisemail_force:   a neighbour household of a high-rise moves out and in again the way Edit Town does it; BROKEN = its mail slot
     //                         counts as one of a real household.
-    //   residentdoor_force:   a resident at home is called to another lot; BROKEN = he does not come out of his own door.
-    // Bridgeport has the elevators and high-rises. undo takes riders out, sends the butler away and removes the dog and the resident.
+    // Bridgeport has the elevators and high-rises. undo takes riders out, sends the butler away and removes the dog.
     public static partial class Handlers
     {
         static void RegisterForceWel()
@@ -40,11 +39,10 @@ namespace Ts3Agent
             Dispatcher.Register("floornumbers_force", delegate (Args a) { return WelRun(a, 2); });
             Dispatcher.Register("butlerkeep_force", delegate (Args a) { return WelRun(a, 3); });
             Dispatcher.Register("highrisemail_force", delegate (Args a) { return WelRun(a, 4); });
-            Dispatcher.Register("residentdoor_force", delegate (Args a) { return WelRun(a, 5); });
         }
 
-        static readonly string[] kWelSwitch = { "elevatorslots", "elevatordelete", "floornumbers", "butlerkeep", "highrisemail", "residentdoor" };
-        static readonly int[] kWelWould = { 66060, 66063, 66066, 66069, 66072, 66075 };
+        static readonly string[] kWelSwitch = { "elevatorslots", "elevatordelete", "floornumbers", "butlerkeep", "highrisemail" };
+        static readonly int[] kWelWould = { 66060, 66063, 66066, 66069, 66072 };
         const BindingFlags kWelAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sWelBase;
         static bool sWelSet;
@@ -93,8 +91,6 @@ namespace Ts3Agent
         static Sim sWelNew;
         static Lot sWelLot;
         static Household sWelHh;
-        static SimDescription sWelDesc;
-        static Vector3 sWelDoorAt;
         static bool sWelBug;
         static string sWelWhat;
 
@@ -118,25 +114,6 @@ namespace Ts3Agent
 
         static string WelState(Situation s) { object c = s == null ? null : WelGet(s, typeof(Situation), "mChild"); return c == null ? "none" : c.GetType().Name; }
 
-        // A resident without a Sim whose door EA would use, were it asked about the right lot.
-        static bool WelResident(Lot home, SimDescription d)
-        {
-            Sims3.Gameplay.Abstracts.Door door = d == null || d.CreatedSim != null ? null : home.GetAssociatedNPCDoor(d);
-            if (door == null) return false;
-            for (uint n = 0; n < door.PortalComponent.GetNumLanes(); n++)
-                foreach (Slot s in door.PortalComponent.GetSlotsForLaneIndex(n))
-                {
-                    Vector3 at = door.GetPositionOfSlot(s);
-                    LotLocation loc = LotLocation.Invalid;
-                    if (home.IsRoomHidden(door.GetRoomIdOfSlot(s)) || !PlumbBob.SelectedActor.IsPointInLotSafelyRoutable(home, at)) continue;
-                    World.GetLotLocation(at, ref loc);
-                    if (!home.LotLocationIsPublicResidential(loc)) continue;
-                    sWelLot = home; sWelDesc = d; sWelDoorAt = at;
-                    return true;
-                }
-            return false;
-        }
-
         static object WelRun(Args a, int part)
         {
             RequireLive();
@@ -146,7 +123,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sWelSet; WelUndo(); return r; }
             if (!sWelSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 66077) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 66074) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sWelBase = (int[])c.Clone(); WelTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sWelBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -192,19 +169,6 @@ namespace Ts3Agent
                 sWelHh = sWelLot.VirtualSlotHouseholds[0];
                 r["lot"] = sWelLot.Name;
             }
-            else if (part == 5)
-            {
-                bool found = false;
-                foreach (Lot l in LotManager.AllLots)
-                {
-                    if (l == null || !l.HasVirtualResidentialSlots) continue;
-                    if (l.VirtualSlotSims != null) foreach (SimDescription d in l.VirtualSlotSims) if (WelResident(l, d)) { found = true; break; }
-                    if (!found && l.VirtualSlotHouseholds != null) foreach (Household h in l.VirtualSlotHouseholds) { if (h != null) foreach (SimDescription d in h.SimDescriptions) if (WelResident(l, d)) { found = true; break; } if (found) break; }
-                    if (found) break;
-                }
-                if (!found) throw new McpException("no resident at home behind a door that the selected Sim can reach");
-                r["sim"] = sWelDesc.FullName;
-            }
         }
 
         static void WelTrigger(int part, Dictionary<string, object> r)
@@ -248,7 +212,7 @@ namespace Ts3Agent
                 sWelBug = after != before;
                 sWelWhat = "a neighbour moves out, butler " + before + " then " + after;
             }
-            else if (part == 4)
+            else
             {
                 List<Household> l = new List<Household>();
                 l.Add(sWelHh);
@@ -260,15 +224,6 @@ namespace Ts3Agent
                 if (slot == null) throw new McpException("highrisemail_force: the household got no mail slot");
                 sWelBug = !(bool)WelGet(slot, typeof(MailboxDoor), "mIsVirtual");
                 sWelWhat = "mail slot of a neighbour counts as a real household's " + sWelBug;
-            }
-            else
-            {
-                Lot other = PlumbBob.SelectedActor.LotHome;
-                foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsCommunityLot) { other = l; break; }
-                sWelNew = sWelDesc.Instantiate(other);
-                float d = sWelNew == null ? -1f : (sWelNew.Position - sWelDoorAt).Length();
-                sWelBug = d < 0f || d > 2f;
-                sWelWhat = "resident called to another lot appears " + d.ToString("0.0") + " m from the own door";
             }
         }
 
@@ -286,7 +241,7 @@ namespace Ts3Agent
                 sWelCar.SetObjectToReset();
             }
             if (sWelDoors != null) ElevatorInterior.ElevatorPortalComponent.UpdateAllElevatorPortalsOnLot(sWelDoors.LotCurrent);
-            if (sWelLot != null && sWelHh == null && sWelDesc == null && Butler.Instance != null)
+            if (sWelLot != null && sWelHh == null && Butler.Instance != null)
             {
                 Butler.Instance.MakeServiceRequest(sWelLot, false, ObjectGuid.InvalidObjectGuid);
                 ServiceSituation b = WelButler();
@@ -296,10 +251,10 @@ namespace Ts3Agent
             {
                 SimDescription d = sWelNew.SimDescription;
                 sWelNew.Destroy();
-                if (sWelDesc == null && d != null && d.Household != null) d.Household.Remove(d);
+                if (d != null && d.Household != null) d.Household.Remove(d);
             }
             sWelSims.Clear();
-            sWelCar = null; sWelDoors = null; sWelNew = null; sWelLot = null; sWelHh = null; sWelDesc = null; sWelBug = false; sWelWhat = null;
+            sWelCar = null; sWelDoors = null; sWelNew = null; sWelLot = null; sWelHh = null; sWelBug = false; sWelWhat = null;
             sWelSet = false; sWelBase = null;
         }
     }

@@ -15,7 +15,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kFloorNumbers = true;  // ON by default (EA bug fix); floornumbers (docs/7702): the elevator menus and the mailboxes name the same floor
         [Tunable] public static bool kButlerKeep = true;  // ON by default (EA bug fix); butlerkeep (docs/7702): a neighbour who moves out of the player's high-rise does not send the player's butler away
         [Tunable] public static bool kHighriseMail = true;  // ON by default (EA bug fix); highrisemail (docs/7702): neighbours of a high-rise placed in Edit Town get the mail slots of neighbours
-        [Tunable] public static bool kResidentDoor = true;  // ON by default (EA bug fix); residentdoor (docs/7702): a high-rise resident who is called to another lot comes out of the own front door
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

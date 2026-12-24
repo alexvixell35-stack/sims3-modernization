@@ -10,7 +10,6 @@ namespace Ts3Fixes
         public static object FloorNumbersCheck(string what) { return HrsCheck("floornumbers", what, 66066); }
         public static object ButlerKeepCheck(string what) { return HrsCheck("butlerkeep", what, 66069); }
         public static object HighriseMailCheck(string what) { return HrsCheck("highrisemail", what, 66072); }
-        public static object ResidentDoorCheck(string what) { return HrsCheck("residentdoor", what, 66075); }
 
         // would / fixed / errors are three slots in a row
         static object HrsCheck(string sw, string what, int would)

@@ -27,11 +27,10 @@ namespace Ts3Fixes
     //     the floor above.
     //   butlerkeep      [66069-66071] a neighbour who moves out of the player's high-rise sends the player's butler away.
     //   highrisemail    [66072-66074] neighbours in a high-rise placed by Edit Town get mail slots of real households.
-    //   residentdoor    [66075-66077] a resident invited to another lot is never let out of the own front door.
     // 66078-66099 spare. Counters: would / fixed / errors.
     public static partial class Fixes
     {
-        const int kHrsSlots = 66060, kHrsGone = 66063, kHrsFloor = 66066, kHrsButler = 66069, kHrsMail = 66072, kHrsDoor = 66075;
+        const int kHrsSlots = 66060, kHrsGone = 66063, kHrsFloor = 66066, kHrsButler = 66069, kHrsMail = 66072;
         const BindingFlags kHrsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type sHrsCar = typeof(ElevatorInterior.ElevatorPortalComponent), sHrsRider = sHrsCar.GetNestedType("ActiveUserEntry", kHrsAll);
         static readonly FieldInfo sHrsRiders = sHrsCar.GetField("mAssignedSims", kHrsAll), sHrsFree = sHrsCar.GetField("mAvailableSlots", kHrsAll), sHrsOrder = sHrsCar.GetField("kSortSlots", kHrsAll),
@@ -99,7 +98,6 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("butlerkeep")) Patch(typeof(Service), "OnMoveOut", new Type[] { typeof(Lot) }, typeof(HrsButlerHook), "OutHook", "OutOrig");
             if (ShortcutOn("highrisemail")) Patch(typeof(Lot), "VirtualMoveIn", new Type[] { typeof(List<Household>) }, typeof(HrsMailHook), "InHook", "InOrig");
-            if (ShortcutOn("residentdoor")) Patch(typeof(SimDescription), "Instantiate", new Type[] { typeof(Lot), typeof(ResourceKey) }, typeof(HrsDoorHook), "MakeHook", "MakeOrig");
         }
 
         // ---- elevatorslots ---- nothing changes while the list and the riders agree
@@ -291,17 +289,6 @@ namespace Ts3Fixes
                 foreach (Household h in households) lot.VirtualMoveIn(h);
             }
             public void InOrig(List<Household> households) { }
-        }
-
-        // ---- residentdoor ---- for a high-rise resident EA uses the lot argument only to ask whether the hall outside the door is public
-        public class HrsDoorHook
-        {
-            public Sim MakeHook(Lot lot, ResourceKey outfitKey)
-            {
-                Lot home = ((SimDescription)(object)this).VirtualLotHome;
-                return MakeOrig(home != null && home != lot && HrsAct("residentdoor", kHrsDoor) ? home : lot, outfitKey);
-            }
-            public Sim MakeOrig(Lot lot, ResourceKey outfitKey) { return null; }
         }
     }
 }
