@@ -17,6 +17,7 @@ using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.RealEstate;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
 using System.Collections.Generic;
 using System.Reflection;
 using System;
@@ -43,9 +44,9 @@ namespace Ts3Agent
         static int sSnhfScandals;
 
         static object SnhfPrivateCmd(Args a) { RequireLive(); return SnhfRun("basecampprivate", 118611, SnhfPrivate); }
-        static object SnhfKitchenCmd(Args a) { RequireLive(); return SnhfRun("secondkitchen", 118614, SnhfKitchen); }
+        static object SnhfKitchenCmd(Args a) { RequireLive(); string op = a.Str("op", "run"); if (op == "home") return SnhfHome(true); if (op == "back") return SnhfBack(); return SnhfRun("secondkitchen", 118614, SnhfKitchen); }
         static object SnhfBoatCmd(Args a) { RequireLive(); return SnhfRun("villaboat", 118617, SnhfBoat); }
-        static object SnhfOwnerCmd(Args a) { RequireLive(); return SnhfRun("secondhomeowner", 118620, SnhfOwner); }
+        static object SnhfOwnerCmd(Args a) { RequireLive(); string op = a.Str("op", "run"); if (op == "home") return SnhfHome(false); if (op == "back") return SnhfBack(); return SnhfRun("secondhomeowner", 118620, SnhfOwner); }
 
         static object SnhfCheckCmd(Args a)
         {
@@ -60,6 +61,71 @@ namespace Ts3Agent
             if (missing == null) throw new McpException("setup: Ts3Fixes has no SnhHooks");
             Dictionary<string, object> r = Util.Obj();
             r["line"] = "secondhome check: hooks missing: " + (missing == "" ? "none" : missing) + "; verdict: " + (missing == "" ? "OK" : "UNEXPECTED");
+            return r;
+        }
+
+        // ---- one step before every run, op home: a teen or older of the played household stands in the open on the home lot, with nothing to do. In a load with
+        // many tests he can have gone out since the test before. Op back: the place and the played Sim as before.
+        static Sim sSnhfWho, sSnhfPlayed; static Vector3 sSnhfFrom;
+        static GameObject sSnhfMicro;
+        static GameObject SnhfMicrowave()
+        {
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                if ((p.CatalogName ?? "").ToLowerInvariant().IndexOf("microwave") < 0) continue;
+                GameObject o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
+                if (o is Microwave) return o;
+                if (o != null) o.Destroy();
+            }
+            throw new McpException("setup: the catalogue has no microwave");
+        }
+
+        static object SnhfHome(bool kitchen)
+        {
+            SnhfBack();
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null || h.LotHome.LotType != LotType.Residential) throw new McpException("setup: the played household needs a home, a house");
+            Sim s = Sim.ActiveActor;
+            if (s == null || !s.IsHuman || !s.SimDescription.TeenOrAbove)
+            {
+                s = null;
+                foreach (Sim x in h.Sims) if (x.IsHuman && x.SimDescription.TeenOrAbove) { s = x; break; }
+                if (s == null) throw new McpException("setup: no teen or older of the played household is in this town");
+                sSnhfPlayed = Sim.ActiveActor;
+                PlumbBob.SelectActor(s);
+            }
+            sSnhfWho = s; sSnhfFrom = s.Position;
+            bool was = s.LotCurrent == h.LotHome;
+            if (!was)
+            {
+                s.InteractionQueue.CancelAllInteractions();
+                TstgPlace(s, h.LotHome);
+                s.SetObjectToReset();
+            }
+            // buy_object leaves a microwave in the family inventory; EA offers cooking only on one that stands on a lot
+            string made = "";
+            if (kitchen && h.LotHome.GetObjects<Microwave>().Length == 0)
+            {
+                GameObject m = SnhfMicrowave();
+                sSnhfMicro = m;
+                TstgPlace(m, h.LotHome);
+                m.AddToWorld();
+                made = ", a microwave with him";
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "the played Sim " + (was ? "was at home" : "was put on the home lot") + made;
+            return r;
+        }
+
+        static object SnhfBack()
+        {
+            Dictionary<string, object> r = Util.Obj();
+            r["undone"] = sSnhfWho == null ? 0 : 1;
+            if (sSnhfWho != null && !sSnhfWho.HasBeenDestroyed && (sSnhfWho.Position - sSnhfFrom).Length() > 5f) sSnhfWho.SetPosition(sSnhfFrom);
+            if (sSnhfPlayed != null && !sSnhfPlayed.HasBeenDestroyed) PlumbBob.SelectActor(sSnhfPlayed);
+            sSnhfWho = null; sSnhfPlayed = null;
+            if (sSnhfMicro != null && !sSnhfMicro.HasBeenDestroyed) sSnhfMicro.Destroy();
+            sSnhfMicro = null;
             return r;
         }
 
@@ -137,7 +203,7 @@ namespace Ts3Agent
             GameObject micro = null, proc = null;
             foreach (Microwave m in home.GetObjects<Microwave>()) if (SnhfOffers(s, m, "Microwave_Have") > 0) micro = m;
             foreach (FoodProcessor m in home.GetObjects<FoodProcessor>()) if (SnhfOffers(s, m, "FoodProcessor_Have") > 0) proc = m;
-            if (micro == null && proc == null) throw new McpException("setup: no microwave or food processor at home that offers cooking now");
+            if (micro == null && proc == null) throw new McpException("setup: no microwave or food processor at home that offers cooking now; at home " + home.GetObjects<Microwave>().Length + " microwaves, " + home.GetObjects<FoodProcessor>().Length + " food processors, " + home.GetObjects<Fridge>().Length + " fridges");
             string t = ""; int bad = 0, good = 0;
             foreach (GameObject o in new GameObject[] { micro, proc })
             {

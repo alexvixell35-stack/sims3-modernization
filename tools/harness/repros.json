@@ -270817,17 +270817,6 @@
     ],
     "steps": [
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Microwave",
-          "name": "microwave",
-          "free": true
-        },
-        "waitS": 3,
-        "optional": true,
-        "note": "in case the home has none"
-      },
-      {
         "cmd": "clock_hour",
         "args": {
           "hour": 10
@@ -270863,6 +270852,15 @@
       {
         "cmd": "secondkitchen_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondkitchen_force",
+        "args": {
           "op": "run"
         },
         "mustMatch": "secondkitchen force \\(switch off\\): .*verdict: BROKEN",
@@ -270882,6 +270880,15 @@
       {
         "cmd": "secondkitchen_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondkitchen_force",
+        "args": {
           "op": "run"
         },
         "mustMatch": "secondkitchen force \\(switch on\\): .*verdict: FIXED",
@@ -270896,6 +270903,13 @@
           "secondkitchen": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondkitchen_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {
@@ -271117,6 +271131,15 @@
       {
         "cmd": "secondhomeowner_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeowner_force",
+        "args": {
           "op": "run"
         },
         "mustMatch": "secondhomeowner force \\(switch off\\): .*verdict: BROKEN",
@@ -271136,6 +271159,15 @@
       {
         "cmd": "secondhomeowner_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeowner_force",
+        "args": {
           "op": "run"
         },
         "mustMatch": "secondhomeowner force \\(switch on\\): .*verdict: FIXED",
@@ -271150,6 +271182,13 @@
           "secondhomeowner": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondhomeowner_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {
