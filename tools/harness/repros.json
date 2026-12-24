@@ -270684,7 +270684,7 @@
     "fix": "ts3fixes MoveLove.cs: movewedding (default on, EA bug fix), docs/12365",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: a married household is copied with EA's own export, import and PostImport, the copy gets a known state, is exported once and placed twice; both copies are compared field by field. Then the export of the other arm is read (controls). \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
-    "expect": "off: 'verdict: BROKEN' (would 118471 up). on: 'verdict: FIXED' (118472 up).",
+    "expect": "op run: BROKEN with the switch off (would 118471 up), FIXED with it on (118472 up). op cross: LOADS in both arms. Each step's mustMatch holds its verdict.",
     "switches": [
       "movewedding"
     ],
@@ -270936,7 +270936,7 @@
     "fix": "ts3fixes MoveLove.cs: movefirsts (default on, EA bug fix), docs/12365",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: a married household is copied with EA's own export, import and PostImport, the copy gets a known state, is exported once and placed twice; both copies are compared field by field. Then the export of the other arm is read (controls). \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
-    "expect": "off: 'verdict: BROKEN' (would 118474 up). on: 'verdict: FIXED' (118475 up).",
+    "expect": "op run: BROKEN with the switch off (would 118474 up), FIXED with it on (118475 up). op cross: LOADS in both arms. Each step's mustMatch holds its verdict.",
     "switches": [
       "movefirsts"
     ],
@@ -271188,7 +271188,7 @@
     "fix": "ts3fixes MoveLove.cs: movefamilytraits (default on, EA bug fix), docs/12365",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: a married household is copied with EA's own export, import and PostImport, the copy gets a known state, is exported once and placed twice; both copies are compared field by field. Then the export of the other arm is read (controls). \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
-    "expect": "off: 'verdict: BROKEN' (would 118478 up). on: 'verdict: FIXED' (118479 up).",
+    "expect": "op run: BROKEN with the switch off (would 118478 up), FIXED with it on (118479 up). op cross: LOADS in both arms. Each step's mustMatch holds its verdict.",
     "switches": [
       "movefamilytraits"
     ],
