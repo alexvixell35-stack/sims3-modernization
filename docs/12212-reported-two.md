@@ -15,7 +15,7 @@ otherwise.
 
 - Cause: a roommate who leaves is put into the household whose id was noted the last time. The id is not saved and not reset when another game is loaded, where the same number is some other family, and the household found is not looked at, except for room. It can be a family with a home, also the played one.
 - When: A roommate leaves in one game, then another save is loaded without closing the game, and a roommate leaves there. Or the household made for such roommates gets a home later. Story progression removes roommates from dorms and apartments on its own.
-- Fix: the id is forgotten when the world is left, and before a roommate is put away the household found must have no home and be neither the played one, the travelling one nor one of EA's special ones. Otherwise the id is dropped and EA's own code makes a new household, as it does for the first roommate. A roommate who has joined a family in a save stays there; nothing is undone. The switch stands down when simler90's core mod is installed, which has its own test in this method.
+- Fix: the id is forgotten when the world is left, and before a roommate is put away the household found must have no home and be neither the played one, the travelling one nor one of EA's special ones. Otherwise the id is dropped and EA's own code makes a new household, as it does for the first roommate. A roommate who has joined a family in a save stays there; nothing is undone. The fix wraps the installed method, so it also works beside simler90's core mod.
 
 ## ambrosiabowl
 
@@ -26,7 +26,7 @@ otherwise.
 ## Overlap
 
 - Pager call-outs that never end are handled by `careerbeeper` (#852), not here.
-- simler90's core mod replaces `PutRoommateInTowniePool` with a body that refuses the played, the travelling and the special households. A family with a home that is not played can still be hit there; the fix leaves the method to the mod. It does not touch the replicator.
+- simler90's core mod replaces `PutRoommateInTowniePool` with a body that refuses the played, the travelling and the special households. A family with a home that is not played can still be hit there [verified in game, 2026-12-24, switch off: the roommate joined it]; the fix runs before his body and drops the id in that case too. It does not touch the replicator.
 
 ## Looked at and left alone
 

@@ -40,22 +40,14 @@ namespace Ts3Fixes
         {
             if (ShortcutOn("towniepoolid") && Rp2Have("towniepoolid", sRp2PoolId, "RoommateManager.mLastHouseholdId"))
             {
-                if (Rp2Simler()) AppliedLog().Add("towniepoolid: simler90's core mod has its own PutRoommateInTowniePool; left as the mod has it");
-                else
-                {
-                    Patch(typeof(RoommateManager), "PutRoommateInTowniePool", new Type[] { typeof(SimDescription) }, typeof(Rp2PoolHook), "PoolHook", "PoolOrig");
-                    World.OnWorldQuitEventHandler -= Rp2Quit;
-                    World.OnWorldQuitEventHandler += Rp2Quit;
-                }
+                // A wrapper: it runs the installed body, EA's or simler90's. His refuses the played, travelling and special households, not
+                // another family with a home.
+                Patch(typeof(RoommateManager), "PutRoommateInTowniePool", new Type[] { typeof(SimDescription) }, typeof(Rp2PoolHook), "PoolHook", "PoolOrig");
+                World.OnWorldQuitEventHandler -= Rp2Quit;
+                World.OnWorldQuitEventHandler += Rp2Quit;
             }
             if (ShortcutOn("ambrosiabowl"))
                 Patch(typeof(ServingContainer), "get_Replicatable", Type.EmptyTypes, typeof(Rp2FoodHook), "CopyHook", "CopyOrig");
-        }
-
-        static bool Rp2Simler()
-        {
-            foreach (AssemblyName an in typeof(RoommateManager).Assembly.GetReferencedAssemblies()) if (an.Name == "simler90Extras") return true;
-            return false;
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -86,7 +78,7 @@ namespace Ts3Fixes
                     if (h != null && h.CanAddSimDescriptionToHousehold(simDescription)
                         && !Rp2PoolOk(h.LotHome != null || h.VirtualLotHome != null, h.IsActive || h.IsTravelHousehold, h.IsSpecialHousehold) && Rp2Try("towniepoolid", kRp2Pool))
                     {
-                        sRp2PoolId.SetValue(null, 0UL);  // no household has the id 0: EA's body makes a new one and keeps its id
+                        sRp2PoolId.SetValue(null, 0UL);  // no household has the id 0: the installed body makes a new one and keeps its id
                         wrong = h;
                     }
                 }
