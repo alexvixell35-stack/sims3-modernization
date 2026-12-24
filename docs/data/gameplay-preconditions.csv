@@ -349,5 +349,4 @@ boathomepark_force,ForceFamilyBoatsHandlers,Live,"none: stages a homecoming with
 boatreboard_force,ForceFamilyBoatsHandlers,Live,"none: stages Go Home while swimming beside the own boat (test set-up, docs/11100)",cheat,,handler,none
 diveboatwait_force,ForceFamilyBoatsHandlers,Live,"none: stages a dive from an occupied boat (test set-up, docs/11100)",cheat,,handler,none
 boatkidshome_force,ForceFamilyBoatsHandlers,Live,"none: stages a child alone in a boat at sea (test set-up, docs/11100)",cheat,,handler,none
-shorehouseboat_force,ForceFamilyBoatsHandlers,Live,"none: stages Return to Shore in a boat of a houseboat (test set-up, docs/11100)",cheat,,handler,none
 npcboatowner_force,ForceFamilyBoatsHandlers,Live,"none: stages the first boat of an NPC (test set-up, docs/11100)",cheat,,handler,none

@@ -53,7 +53,8 @@ Each kind of error is written to ts3native.log once, with its text.
 
 ## boatkidshome
 
-- Cause: nothing in EA's code looks after passengers whose driver died, travelled, was reset or stays away; nobody under teen can take the helm.
+- Cause: nothing in EA's code that was read brings passengers home when their driver travelled, was reset or stays away; nobody under teen can take the helm.
+- With simler90's core the boat of a Sim who is removed from the game is moored or sold by that mod (`BoatSimDisposeFix`; who calls it was not read). It does not ask whether somebody sits in the boat.
 - When: With diveboatwait the passengers keep their seats. If the diver is gone, or stays away longer than EA's longest dive (shipped kDiveTimePerLevel, 420 minutes at level 10), children would sit at sea for good.
 - Fix: a boat that waits for its driver is looked at every ten sim-minutes (also after a load). The wait is over when the driver is not in the water any more in two looks, or when children have waited longer than the longest dive. Then EA's own means: a teen or adult of the home takes the helm (`BecomeDriver`), children get EA's Go Home (they leave the boat into the water and EA calls the water taxi), an empty boat is parked at home. A Sim with an order of the player is left alone until it is done. A driver who swims near his boat starts the time anew. After the children were sent home the boat is watched until it is home too, also when EA has forgotten its driver (it does when he goes ashore while somebody still sits in it); while a passenger swims in the sea it waits. "Fixed" for the empty boat means it lies at a post or in a pocket (corrected 2026-12-23, read in the code, not tried in the game; repro `boatkidshome-empty-force`).
 
@@ -88,8 +89,8 @@ Each kind of error is written to ts3native.log once, with its text.
 
 ## Repros
 
-`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `boathomepark-force` has a third part: switch on, a home without a free post,
+`<switch>-force` for every switch but `shorehouseboat` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `boatkidshome-empty-force` has only the on part. `boathomepark-force` has a third part: switch on, a home without a free post,
 expected `verdict: KEPT` (the boat stays in the pocket, no counter moves). A car lies beside the boat in every part, the read line says what
 EA's two-class `FindAll` gives for that pocket, and in the on arm he leaves home again with the car in the pocket (`leave`, `left`:
 `verdict: KEPT` when EA's lot change ran to its last line).
@@ -101,3 +102,16 @@ EA's two-class `FindAll` gives for that pocket, and in the on arm he leaves home
 - Run of 2026-12-24 (first form, switch off, Isla Paradiso): both homecoming cases counted would 1 and the boat was neither moored nor
   brought home, but the Sim had left home again before the reading, so no verdict. `npcboatowner`: the owner was set already.
   `gohomeboat`: the passenger was taken along; why EA took the boat and not the car then is not known.
+- `boatreboard`, `diveboatwait` and `boatkidshome` are SIMULATED in one command too since 2026-12-24: nobody walks, swims or sits in a boat, the
+  passenger is only listed in it, and everything is put back. These forms have not run in game.
+  - `boatreboard`: the driver counts as swimming beside his boat, then EA's `Sim.GetOwnedAndUsableBoat` is asked. FIXED = the answer is his
+    own boat and the claim stays; 98010 counts real boardings only and stays 0. The way back into the boat before a trip is read in the
+    code, not forced.
+  - `diveboatwait`: a dive counts as the driver's action, then EA's `SwimmingInPool.OnExitPosture` runs with EA's wait for the passengers
+    set to 0. Judged: does the boat still wait for its driver. EA's order that sends the passengers into the sea is read in the code, not
+    shown: its test wants a passenger who really sits there. The on part needs `boatkidshome` on (default).
+  - `boatkidshome`: a child counts as alone in a boat away from home, the driver on land, and the fix's own look (`FmbLook`) runs twice.
+    `boatkidshome-empty-force`: EA has forgotten the driver; three more looks, then the empty boat must lie at a post or in a pocket.
+    An earlier run (r24-ip01b) showed the off part BROKEN; no run has shown the on part FIXED yet.
+- `shorehouseboat` has no repro: read in EA's code. The off part was seen in game on 2026-12-24 (the Sim did not end on the houseboat). The
+  fixed way is not forced, because it needs a real boat trip and people getting out.

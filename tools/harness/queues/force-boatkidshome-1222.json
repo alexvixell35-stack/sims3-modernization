@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro boatkidshome-force (2026-12-22): boatkidshome off then on (runtime switch, default on): lets the boat wait for that adult and takes two looks; off = BROKEN (would 98015), on = FIXED (fixed 98016). Built from code, not yet run in game.",
+  "note": "Forced repro boatkidshome-force (2026-12-22): boatkidshome off then on (runtime switch, default on): SIMULATED in one command: the child counts as alone in a boat away from home, its driver on land, then the fix's own look at waiting boats runs twice; off = BROKEN (would 98015), on = FIXED (fixed 98016). This simulated form has not run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-boatkidshome",
-      "note": "[est 8 min] boatkidshome off then on (runtime switch, default on): lets the boat wait for that adult and takes two looks; off = BROKEN (would 98015), on = FIXED (fixed 98016).",
+      "note": "[est 8 min] boatkidshome off then on (runtime switch, default on): SIMULATED in one command: the child counts as alone in a boat away from home, its driver on land, then the fix's own look at waiting boats runs twice; off = BROKEN (would 98015), on = FIXED (fixed 98016).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

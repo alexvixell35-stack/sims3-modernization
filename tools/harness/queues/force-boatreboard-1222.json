@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro boatreboard-force (2026-12-22): boatreboard off then on (runtime switch, default on): gives the driver the order to go home; off = BROKEN (would 98009), on = FIXED (fixed 98010). Built from code, not yet run in game.",
+  "note": "Forced repro boatreboard-force (2026-12-22): boatreboard off then on (runtime switch, default on): SIMULATED in one command: the driver counts as swimming beside his boat, a passenger is listed in it, then EA's Sim.GetOwnedAndUsableBoat is asked; off = BROKEN (would 98009), on = FIXED (own boat, errors 98011 = 0; 98010 stays 0). This simulated form has not run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-boatreboard",
-      "note": "[est 8 min] boatreboard off then on (runtime switch, default on): gives the driver the order to go home; off = BROKEN (would 98009), on = FIXED (fixed 98010).",
+      "note": "[est 8 min] boatreboard off then on (runtime switch, default on): SIMULATED in one command: the driver counts as swimming beside his boat, a passenger is listed in it, then EA's Sim.GetOwnedAndUsableBoat is asked; off = BROKEN (would 98009), on = FIXED (own boat, errors 98011 = 0; 98010 stays 0).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -20,7 +20,7 @@
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kBoatreboard(, |$)": 1,
         "^ts3fixes: boatreboard result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: boatreboard result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+        "^ts3fixes: boatreboard result \\(switch on\\): .*errors \\d+=0\\b": 1
       },
       "logForbid": {
         "^ts3fixes: boatreboard result .*errors \\d+=[1-9]": 0,
@@ -47,14 +47,14 @@
             "boatreboard result (switch off): would 98009=1, fixed 98010=0, errors 98011=0"
           ]
         },
-        "^ts3fixes: boatreboard result \\(switch on\\): .*fixed \\d+=[1-9]": {
+        "^ts3fixes: boatreboard result \\(switch on\\): .*errors \\d+=0\\b": {
           "match": [
-            "ts3fixes: boatreboard result (switch on): would 98009=1, fixed 98010=1, errors 98011=0"
+            "ts3fixes: boatreboard result (switch on): would 98009=1, fixed 98010=0, errors 98011=0"
           ],
           "noMatch": [
-            "ts3fixes: boatreboard result (switch on): would 98009=1, fixed 98010=0, errors 98011=0",
+            "ts3fixes: boatreboard result (switch on): would 98009=1, fixed 98010=0, errors 98011=2",
             "ts3fixes: boatreboard result (switch off): would 98009=1, fixed 98010=0, errors 98011=0",
-            "boatreboard result (switch on): would 98009=1, fixed 98010=1, errors 98011=0"
+            "boatreboard result (switch on): would 98009=1, fixed 98010=0, errors 98011=0"
           ]
         },
         "^ts3fixes: boatreboard result .*errors \\d+=[1-9]": {

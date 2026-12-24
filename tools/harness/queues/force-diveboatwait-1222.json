@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro diveboatwait-force (2026-12-22): diveboatwait off then on (runtime switch, default on): lets the driver dive; off = BROKEN (would 98012), on = FIXED (fixed 98013). Built from code, not yet run in game.",
+  "note": "Forced repro diveboatwait-force (2026-12-22): diveboatwait off then on (runtime switch, default on): SIMULATED in one command: the driver counts as swimming beside his boat with a dive as his action, a passenger is listed in it, EA's wait for the passengers is 0, then EA's SwimmingInPool.OnExitPosture runs; off = BROKEN (would 98012), on = FIXED (fixed 98013). This simulated form has not run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-diveboatwait",
-      "note": "[est 8 min] diveboatwait off then on (runtime switch, default on): lets the driver dive; off = BROKEN (would 98012), on = FIXED (fixed 98013).",
+      "note": "[est 8 min] diveboatwait off then on (runtime switch, default on): SIMULATED in one command: the driver counts as swimming beside his boat with a dive as his action, a passenger is listed in it, EA's wait for the passengers is 0, then EA's SwimmingInPool.OnExitPosture runs; off = BROKEN (would 98012), on = FIXED (fixed 98013).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
