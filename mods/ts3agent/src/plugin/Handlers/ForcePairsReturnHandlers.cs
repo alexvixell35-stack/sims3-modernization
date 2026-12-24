@@ -423,6 +423,9 @@ namespace Ts3Agent
             Type order = typeof(MagicGnomeBase).GetNestedType("GrabAngryGnome", kPrsfAll), fixes = PrsfFixes();
             MagicGnomeBase g = PrsfPut(GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x593UL, 0x319E4F1Du, 0u), typeof(MagicGnome).FullName, null), s) as MagicGnomeBase;
             if (g == null) throw new McpException("setup: the game makes no gnome");
+            // by its parameters: another file of the fixes may have a method of this name too
+            MethodInfo begin = fixes.GetMethod("OsBegin", kPrsfAll, null, new Type[] { typeof(InteractionInstance), typeof(Sim.WalkStyle[]), typeof(int) }, null);
+            if (begin == null) throw new McpException("setup: the fix has no first step for this order");
             g.IsAngry = true;
             sPrsfBack.Add(delegate { if (!g.HasBeenDestroyed) g.IsAngry = false; });
             foreach (string x in PrsfRest("the gnome is angry", 2)) yield return x;
@@ -431,7 +434,7 @@ namespace Ts3Agent
             {
                 PrsfMark();
                 InteractionInstance i = ((InteractionDefinition)order.GetField("Singleton", kPrsfAll).GetValue(null)).CreateInstance(g, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                fixes.GetMethod("OsBegin", kPrsfAll).Invoke(null, new object[] { i, fixes.GetField("kOsGrabStyles", kPrsfAll).GetValue(null), 7442 });
+                begin.Invoke(null, new object[] { i, fixes.GetField("kOsGrabStyles", kPrsfAll).GetValue(null), 7442 });
                 order.GetMethod("StartSneaking", kPrsfAll).Invoke(i, new object[] { null, null });
                 if (PrsfAsks(s, Sim.WalkStyle.Sneak) != was + 1) throw new McpException("setup: EA's step asked for no sneaking");
                 if (turn == 0) s.UnrequestWalkStyle(Sim.WalkStyle.Sneak);
