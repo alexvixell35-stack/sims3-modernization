@@ -76,6 +76,7 @@ active household, the same pair in the off and the on arm; undo resets them betw
 
 REAL: EA's own orders (PushWooHoo / the cave's order), EA's code for the act, the player's cancel is `HudModel.CancelInteraction`, the call the queue on
 screen makes (PlayerClick.cs is not in this branch: none of the five switches asks it); the reset in `caravanfxreset`.
+SIMULATED in `caravancancel` and `caravanfxreset`: the test itself gives the two orders that EA's social would give, the partner's first.
 SIMULATED: in the caravan the social before the order is skipped (EA's `PushWooHoo` is called directly); in the cave the test Sims are put in the sea
 beside the cave and the dive itself is EA's order. `trailersting`: two of the seven places (trailer, sarcophagus), EA's chance is set to 100 for the
 order and put back. **The proof there is only our own counter, the sound is not heard**: BROKEN/FIXED shows that the hook ran and a conception
