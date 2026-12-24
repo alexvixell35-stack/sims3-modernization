@@ -339,14 +339,16 @@ namespace Ts3Agent
                     if (sFwtqSim == null || sFwtqSim.LotHome == null || !sFwtqSim.SimDescription.TeenOrAbove) throw new McpException("no active teen or adult with a home");
                     sFwtqLot = sFwtqSim.LotHome;
                     List<Stove> all = new List<Stove>(sFwtqLot.GetObjects<Stove>());
-                    if (all.Count == 0) throw new McpException("no stove at home");
+                    int own = all.Count;
+                    if (own == 0) all.AddRange(Sims3.Gameplay.Queries.GetObjects<Stove>());  // only the pattern for the two test stoves: any stove in town will do
+                    if (all.Count == 0) throw new McpException("setup: no stove in town to copy for the test");
                     // SIMULATED: both stoves stand in the open, the busy one is only marked as in use. The cook stands beside them.
                     sFwtqObj = FwtqStove(all[0]);
                     sFwtqFree = FwtqStove(all[0]);
                     sFwtqHolder = FwtqPick(sFwtqSim);
                     TstgHold(sFwtqHolder, true);
                     TstgHold(sFwtqSim, true);  // also out of a building where he works; the reset comes a moment later, so the rest is done in the trigger
-                    r["stoves"] = all.Count + 2;
+                    r["stoves"] = own + 2;
                     break;
                 }
             }

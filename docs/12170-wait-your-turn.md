@@ -56,3 +56,6 @@ otherwise.
 
 - `cookotherstove-force` is SIMULATED: two test stoves stand in the open on the home lot, the busy one is only marked as in use by an NPC, and the
   cook stands beside them with a pan that is ready for the stove. In the first version the cook was taken off to work and the stove was let go.
+
+`cookotherstove-force`, game run of 2026-12-24: the setup stopped because the home lot had no stove, although the test brings its own two. The home stove was
+only the pattern for them; without one a stove elsewhere in town is the pattern now.
