@@ -68,7 +68,10 @@ otherwise.
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-`firebravepanic-force` is SIMULATED: both queues are prepared, and EA's `TryToExtinguishFire` is called directly, all in one command.
+`firebravepanic` has no forced repro: read in EA's code, not forced in game. The order to help passes all of EA's tests for an action, with
+two Sims of the town, and the old repro failed in its set-up in four runs. In the last one (`r41-big01`, 12-24) the arm with the switch off
+showed the fault (order given, answer "not helping"); with the switch on EA did not give the order, and the log does not say which test
+refused it. So the fix itself has never given a result in the game.
 
 `firesafe` has no forced repro: read in EA's code, not forced in game. Both EA's reaction and the fix are a walk (to the flames, or out of
 the house), and a child in a burning room may catch fire on the way. In the run of 12-23 the child was outside at the reading and EA's

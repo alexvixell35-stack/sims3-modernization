@@ -25,52 +25,25 @@ namespace Ts3Agent
         {
             Dispatcher.Register("fireinsurecar_force", delegate (Args a) { return FffqRun(a, 0); });
             Dispatcher.Register("fireownedlot_force", delegate (Args a) { return FffqRun(a, 1); });
-            Dispatcher.Register("firebravepanic_force", delegate (Args a) { return FffqRun(a, 2); });
-            Dispatcher.Register("orphanroommate_force", delegate (Args a) { return FffqRun(a, 3); });
+            Dispatcher.Register("orphanroommate_force", delegate (Args a) { return FffqRun(a, 2); });
         }
 
-        static readonly string[] kFffqSwitch = { "fireinsurecar", "fireownedlot", "firebravepanic", "orphanroommate" };
-        static readonly int[] kFffqWould = { 109800, 109803, 109806, 109812 };
+        static readonly string[] kFffqSwitch = { "fireinsurecar", "fireownedlot", "orphanroommate" };
+        static readonly int[] kFffqWould = { 109800, 109803, 109812 };
         const BindingFlags kFffqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFffqBase;
         static bool sFffqSet;
-        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FffqPick(params Sim[] not)
-        {
-            Sim first = null;
-            foreach (Sim s in FffqFit(not)) { if (first == null) first = s; if (s.SimDescription.SimDescriptionId == sFffqSame[not.Length]) { first = s; break; } }
-            if (first == null) throw new McpException("no idle adult NPC on a lot");
-            sFffqSame[not.Length] = first.SimDescription.SimDescriptionId;
-            first.InteractionQueue.CancelAllInteractions();
-            return first;
-        }
-
-        static List<Sim> FffqFit(Sim[] not)
-        {
-            List<Sim> fit = new List<Sim>();
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
-                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null && !FffqOnFire(s))
-                    fit.Add(s);
-            return fit;
-        }
-
-        delegate bool FffqHelp(bool fighter, GameObject fire);
         delegate void FffqInfo(Household h, out bool grown, out bool child, out bool grownHome, out bool childHome, out bool pet);
         delegate List<GameObject> FffqTile(ulong lot, LotLocation at);
         delegate void FffqVoid();
         static readonly List<GameObject> sFffqMade = new List<GameObject>();
         static Household sFffqHouse;
-        static Sim sFffqSim, sFffqOther;
         static Lot sFffqLot;
         static Vector3 sFffqAt;
         static GameObject sFffqBurns, sFffqSold;
         static Sims3.Gameplay.RealEstate.PropertyData sFffqOwned;
         static int sFffqWorth, sFffqFunds;
         static bool sFffqBug, sFffqSlowed;
-        static readonly Dictionary<Sim, Vector3> sFffqFrom = new Dictionary<Sim, Vector3>();
-        static readonly ulong[] sFffqSame = new ulong[2];  // the Sims of the first arm, taken again in the second
         static string sFffqWhat;
         static readonly List<Sim> sFffqBurning = new List<Sim>();  // Sims who burnt before the test: they are not its business
 
@@ -78,27 +51,6 @@ namespace Ts3Agent
 
         static Delegate FffqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFffqAll)); }  // bind-ok: EA's concrete methods
         static object FffqGet(object o, Type t, string f) { return t.GetField(f, kFffqAll).GetValue(o); }
-        static InteractionInstance FffqMake(Type t, IGameObject target, Sim actor)
-        {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFffqAll | BindingFlags.DeclaredOnly).GetValue(null);
-            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.Fire, 0f), false, true);
-        }
-
-        // Puts other values into a Sim's queue and returns the old ones; nothing runs, all in one command.
-        static readonly string[] kFffqQueue = { "mInteractionList", "mIsHeadInteractionActive", "mIsHeadInteractionLocked" };
-        static object[] FffqQueue(Sim s, params object[] now)
-        {
-            if (now.Length == 2) now = new object[] { now[0], now[1], false };
-            object[] old = new object[now.Length];
-            for (int i = 0; i < now.Length; i++)
-            {
-                FieldInfo f = typeof(InteractionQueue).GetField(kFffqQueue[i], kFffqAll);
-                old[i] = f.GetValue(s.InteractionQueue);
-                f.SetValue(s.InteractionQueue, now[i]);
-            }
-            return old;
-        }
-
         // An empty outdoor tile of the lot that can burn.
         static Vector3 FffqSpot(Lot lot, Vector3 awayFrom)
         {
@@ -169,13 +121,6 @@ namespace Ts3Agent
             return sFffqLot.FireManager.FireCount;
         }
 
-        // Moves a Sim from the agent's task: without EA's idle, which only the Sim's own task may start.
-        static void FffqMove(Sim s, Vector3 to)
-        {
-            if (!sFffqFrom.ContainsKey(s)) sFffqFrom[s] = s.Position;
-            Terrain.Teleport(s, to, Vector3.Invalid, null, false, false, false, false, false);
-        }
-
         static void FffqNoteBurning()
         {
             sFffqBurning.Clear();
@@ -187,7 +132,7 @@ namespace Ts3Agent
         {
             if (sFffqLot == null) return;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && (s == sFffqSim || s.LotCurrent == sFffqLot) && FffqOnFire(s) && !sFffqBurning.Contains(s)) Sims3.Gameplay.Services.FirefighterSituation.PutFireOnSimOut(s);
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.LotCurrent == sFffqLot && FffqOnFire(s) && !sFffqBurning.Contains(s)) Sims3.Gameplay.Services.FirefighterSituation.PutFireOnSimOut(s);
         }
 
         static object FffqRun(Args a, int part)
@@ -243,19 +188,6 @@ namespace Ts3Agent
                     r["lot"] = Util.LotName(house); r["burns"] = sFffqWorth;
                     break;
                 }
-                case "firebravepanic":
-                {
-                    sFffqSim = FffqPick();
-                    sFffqOther = FffqPick(sFffqSim);
-                    if (sFffqOther.LotCurrent != sFffqSim.LotCurrent)
-                    {
-                        Vector3 pos, fwd;
-                        if (!GlobalFunctions.FindGoodLocation(sFffqOther, new World.FindGoodLocationParams(sFffqSim.Position), out pos, out fwd)) throw new McpException("no place beside the first Sim");
-                        FffqMove(sFffqOther, pos);
-                    }
-                    r["same_lot"] = sFffqOther.LotCurrent == sFffqSim.LotCurrent;
-                    break;
-                }
                 case "orphanroommate":
                 {
                     foreach (Household h in Household.GetHouseholdsLivingInWorld())
@@ -297,40 +229,6 @@ namespace Ts3Agent
                     FffqBurn(f);
                     break;
                 }
-                case "firebravepanic":
-                {
-                    if (sFffqOther.LotCurrent != sFffqSim.LotCurrent) throw new McpException("the two are not on one lot");
-                    // Queues of the test: the second Sim counts as in EA's panic of a burning Sim, the first one has nothing to do.
-                    object[] his = FffqQueue(sFffqSim, new List<InteractionInstance>(), false);
-                    object[] burns = FffqQueue(sFffqOther, new List<InteractionInstance>(), false);
-                    bool help, comes;
-                    try
-                    {
-                        sFffqSim.BuffManager.AddElement(BuffNames.BoostedCourage, Origin.FromFire);
-                        sFffqOther.BuffManager.AddElement(BuffNames.OnFire, Origin.FromFire);
-                        List<InteractionInstance> panic = new List<InteractionInstance>();
-                        panic.Add(FffqMake(typeof(Sim.OnFirePanic), sFffqOther, sFffqOther));
-                        FffqQueue(sFffqOther, panic, true);
-                        if (!sFffqSim.IsBrave) throw new McpException("setup: the first Sim did not become brave");
-                        if (!FffqOnFire(sFffqOther)) throw new McpException("setup: the second Sim did not take the burning buff");
-                        if (!Sims3.Gameplay.Services.FirefighterSituation.IsSimOnFireAndNotBeingHelped(sFffqOther)) throw new McpException("setup: the panic does not count as his present action");
-                        InteractionInstance i = FffqMake(typeof(FireSource.ReactToFire), sFffqOther, sFffqSim);
-                        help = ((FffqHelp)FffqFn(typeof(FffqHelp), i, typeof(FireSource.ReactToFire), "TryToExtinguishFire"))(false, sFffqOther);
-                        comes = sFffqSim.InteractionQueue.HasInteractionOfType(Sim.ExtinguishSim.Singleton);
-                    }
-                    finally
-                    {
-                        FffqQueue(sFffqOther, new List<InteractionInstance>(), false);
-                        sFffqOther.BuffManager.RemoveElement(BuffNames.OnFire);
-                        sFffqSim.InteractionQueue.CancelAllInteractions();
-                        FffqQueue(sFffqOther, burns);
-                        FffqQueue(sFffqSim, his);
-                    }
-                    if (!comes) throw new McpException("EA did not send the brave Sim to the burning one");
-                    sFffqBug = !help;
-                    sFffqWhat = "a brave Sim beside a burning one (SIMULATED, EA's method called directly): sent to put him out True, reaction counts as help " + help + " (False = he begins the panic first)";
-                    break;
-                }
                 case "orphanroommate":
                 {
                     List<ulong> list = (List<ulong>)FffqGet(Household.RoommateManager, typeof(Sims3.Gameplay.ActorSystems.RoommateManager), "mRoommates");
@@ -369,15 +267,11 @@ namespace Ts3Agent
         {
             FffqPutOut();
             FffqSaveBurning();
-            foreach (KeyValuePair<Sim, Vector3> k in sFffqFrom)
-                if (k.Key != null && !k.Key.HasBeenDestroyed && k.Key.InWorld) { k.Key.InteractionQueue.CancelAllInteractions(); Terrain.Teleport(k.Key, k.Value, Vector3.Invalid, null, false, false, false, false, false); }
-            sFffqFrom.Clear();
             foreach (GameObject g in sFffqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFffqMade.Clear();
             if (sFffqOwned != null && sFffqHouse != null) sFffqHouse.RealEstateManager.RemoveFromProperties(sFffqOwned);
             if (sFffqLot != null && sFffqFunds > 0) sFffqHouse.ModifyFamilyFunds(sFffqFunds - sFffqHouse.FamilyFunds);
-            if (sFffqSim != null && !sFffqSim.HasBeenDestroyed) sFffqSim.BuffManager.RemoveElement(BuffNames.BoostedCourage);
-            sFffqHouse = null; sFffqSim = null; sFffqOther = null; sFffqLot = null; sFffqBurns = null; sFffqSold = null; sFffqOwned = null;
+            sFffqHouse = null; sFffqLot = null; sFffqBurns = null; sFffqSold = null; sFffqOwned = null;
             sFffqWorth = 0; sFffqFunds = 0; sFffqBug = false; sFffqSlowed = false; sFffqWhat = null;
             sFffqSet = false; sFffqBase = null; sFffqBurning.Clear();
         }

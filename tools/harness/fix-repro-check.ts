@@ -25,6 +25,7 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  firebravepanic: 'no forced repro (docs/12150): the order to help a burning Sim passes the whole menu test of EA with two Sims of the town, and the set-up failed in four runs; one off arm showed the answer of EA, the fix never gave a result; read in the code of EA, not forced in game',
   firesafe: 'no forced repro (docs/12150): the reaction of EA and the fix are both a walk (to the flames, or out of the house), and a child in a burning room may catch fire on the way; read in the code of EA, not forced in game',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',

@@ -345,5 +345,4 @@ save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 fireinsurecar_force,ForceFamilyFireHandlers,Live,none: a copied chair burns at home in a fire made for the test and another is sold (docs/12150 repro),stress,,handler,none
 fireownedlot_force,ForceFamilyFireHandlers,Live,none: an empty house is lent to the family and a copied chair burns there (docs/12150 repro),stress,,handler,none
-firebravepanic_force,ForceFamilyFireHandlers,Live,none: EA's own choice of a Sim who helps is called beside a burning test Sim (docs/12150 repro),stress,,handler,none
 orphanroommate_force,ForceFamilyFireHandlers,Live,none: EA's count of adults and children of a household with a roommate is read (docs/12150 repro),stress,,handler,none
