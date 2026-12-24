@@ -13,6 +13,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.CookingObjects;
+using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.RabbitHoles;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -23,7 +24,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12259 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test Sims are NPCs. eatoutsidenotable plays EA's own order at a real bistro; the others call EA's method with the state of the case.
+    // Test Sims are NPCs. EA's method is called with the state of the case, nobody walks.
     public static partial class Handlers
     {
         static void RegisterForceEatoutMeals()
@@ -45,8 +46,8 @@ namespace Ts3Agent
         static readonly List<KeyValuePair<PartComponent, PartData>> sFdnrTaken = new List<KeyValuePair<PartComponent, PartData>>();
         static int sFdnrFunds;
         static bool sFdnrPaid, sFdnrTrait;
-        static float sFdnrHunger;
         delegate bool FdnrBoolFn();
+        delegate bool FdnrSeatFn(List<Sim> party);
         delegate IndustrialOven.Menu FdnrMenuFn(Sim s);
 
         // An idle adult human NPC on a lot, not in the list, without a restaurant discount; his actions are cancelled.
@@ -55,7 +56,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsVampire && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.FamilyFunds > 1000 && s.Parent == null && !s.HasTrait(TraitNames.DiscountDiner) && !(s.Occupation is Sims3.Gameplay.Careers.Culinary) && s.SimDescription.CelebrityLevel == 0 && !s.IsInGroupingSituation()
+                    && !s.IsSleeping && s.Household != null && s.FamilyFunds > 1000 && s.Parent == null && s.GetObjectInRightHand() == null && !s.HasTrait(TraitNames.DiscountDiner) && !(s.Occupation is Sims3.Gameplay.Careers.Culinary) && s.SimDescription.CelebrityLevel == 0 && !s.IsInGroupingSituation()
                     && (not.Length == 0 || not[0] == null || s.Household != not[0].Household))
                 {
                     s.InteractionQueue.CancelAllInteractions();
@@ -80,7 +81,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFdnrSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FdnrUndo(); sFdnrSet = true; sFdnrSims[0] = FdnrPick(); if (part == 1 || part == 2) sFdnrSims[1] = FdnrPick(sFdnrSims);
+            if (op == "setup") { FdnrUndo(); sFdnrSet = true; if (part != 1) sFdnrSims[0] = FdnrPick(); if (part == 2) sFdnrSims[1] = FdnrPick(sFdnrSims);
                 if (part == 0) { FdnrMake(typeof(IndustrialOven)); FdnrMake(typeof(IndustrialOven.Menu)); }  // a step before the trigger: the engine's list of a lot's objects does not know them in the same tick
                 return r; }
             if (op == "undo") { r["undone"] = sFdnrSet; FdnrUndo(); return r; }
@@ -95,7 +96,6 @@ namespace Ts3Agent
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFdnrBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (part == 1) FdnrAte();
             int ws = kFdnrWould[part];
             int would = c[ws] - sFdnrBase[ws], fixd = c[ws + 1] - sFdnrBase[ws + 1], err = c[ws + 2] - sFdnrBase[ws + 2];
             bool? on = ModOn(sw);
@@ -122,15 +122,65 @@ namespace Ts3Agent
             sFdnrLine = "guest without an order: chef brings an empty tray " + served + ", chef can ask him again " + askable;
         }
 
-        // EA's own order at a real bistro. Every chair at its tables counts as taken by the second NPC, who stays where he is.
+        // SIMULATED, one command: a Sim with a plate, every table of a real bistro taken (one chair per table counts as the second NPC's).
+        // EA's SitAndEatAtTables is called for him, then the fix's own step after EA's Run. Nobody walks or eats, all is taken back at once.
         static void FdnrTables()
         {
-            Sim one = sFdnrSims[0], two = sFdnrSims[1];
+            sFdnrSims[0] = FdnrPick(); sFdnrSims[1] = FdnrPick(sFdnrSims[0]);
+            Sim one = sFdnrSims[0];
             Bistro hole = null;
             foreach (Bistro b in Sims3.Gameplay.Queries.GetObjects<Bistro>())
-                if (b.IsOpen && b.RabbitHoleProxy.LotCurrent != null && b.RabbitHoleProxy.LotCurrent.CountObjects<TableDining>() > 0) { hole = b; break; }
-            if (hole == null) throw new McpException("no open bistro with dining tables in this town");
-            foreach (TableDining t in hole.RabbitHoleProxy.LotCurrent.GetObjects<TableDining>())
+                if (b.RabbitHoleProxy.LotCurrent != null && b.RabbitHoleProxy.LotCurrent.CountObjects<TableDining>() > 0) { hole = b; break; }
+            if (hole == null) throw new McpException("no bistro with dining tables in this town");
+            MethodInfo stand = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type fx = asm.GetType("Ts3Fixes.Fixes", false);
+                if (fx != null) stand = fx.GetMethod("EatoutStand");
+                if (stand != null) break;
+            }
+            if (stand == null) throw new McpException("ts3fixes with EatoutStand is not loaded");
+            Type meal = typeof(Bistro).Assembly.GetType("Sims3.Gameplay.Objects.RabbitHoles.EatOutside");
+            InteractionDefinition alone = (InteractionDefinition)Activator.CreateInstance(meal.GetNestedType("EatOutsideAloneDefinition", kFdnrAll), true);
+            InteractionInstance order = alone.CreateInstance(hole, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            List<Sim> party = (List<Sim>)meal.GetField("Followers", kFdnrAll).GetValue(order);
+            Recipe dish = null;
+            foreach (Recipe x in Recipe.Recipes) if (x.Learnable && !x.IsPetFood && x.Key != "Ambrosia") { dish = x; break; }
+            if (dish == null) throw new McpException("no recipe for a plate");
+            GameObject plate = dish.CreateFinishedFood(Recipe.MealQuantity.Single, Quality.Nice) as GameObject;
+            if (plate == null) throw new McpException("recipe " + dish.Key + " made no single serving");
+            sFdnrMade.Add(plate);
+            sFdnrFunds = one.FamilyFunds;
+            sFdnrPaid = true;
+            try
+            {
+                one.ParentToRightHand(plate);
+                if (one.GetObjectInRightHand() != plate || !(plate is IFoodContainer)) throw new McpException("the Sim does not hold the plate");
+                FdnrTakeTables(hole.RabbitHoleProxy.LotCurrent);
+                party.Clear();
+                party.Add(one);
+                bool seated = ((FdnrSeatFn)Delegate.CreateDelegate(typeof(FdnrSeatFn), order, meal.GetMethod("SitAndEatAtTables", kFdnrAll)))(party);  // bind-ok: EA's concrete method, made after any swap
+                if (seated || FdnrOrders(one, plate) > 0) throw new McpException("EA found him a table although all count as taken");
+                int eaPaid = sFdnrFunds - one.FamilyFunds;
+                stand.Invoke(null, new object[] { order, seated });
+                int orders = FdnrOrders(one, plate), paid = sFdnrFunds - one.FamilyFunds;
+                sFdnrBad = orders == 0 && paid == 0;
+                if (!sFdnrBad && (orders != 2 || paid <= 0)) throw new McpException("half a meal: orders for the plate " + orders + ", paid " + paid);
+                sFdnrLine = "all tables taken, EA's seating paid " + eaPaid + "; afterwards orders for his plate " + orders + ", paid " + paid;
+            }
+            finally { FdnrTablesBack(one, plate); }
+        }
+
+        static int FdnrOrders(Sim s, IGameObject food)
+        {
+            int n = 0;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && i.Target == food) n++;
+            return n;
+        }
+
+        static void FdnrTakeTables(Lot lot)
+        {
+            foreach (TableDining t in lot.GetObjects<TableDining>())
             {
                 if (t.NumOtherSimsAtSurface(null) > 0) continue;
                 foreach (SlotPair p in t.FoodSlotPairs)
@@ -140,7 +190,7 @@ namespace Ts3Agent
                     foreach (PartData d in seat.PartComponent.PartDataList.Values)
                     {
                         if (d.ContainedSim != null) continue;
-                        d.SetContainedSim(two, seat.PartComponent);
+                        d.SetContainedSim(sFdnrSims[1], seat.PartComponent);
                         sFdnrTaken.Add(new KeyValuePair<PartComponent, PartData>(seat.PartComponent, d));
                         break;
                     }
@@ -148,24 +198,23 @@ namespace Ts3Agent
                 }
                 if (t.NumOtherSimsAtSurface(null) == 0) throw new McpException("a table of the bistro has no chair, so it cannot be taken");
             }
-            Type meal = typeof(Bistro).Assembly.GetType("Sims3.Gameplay.Objects.RabbitHoles.EatOutside");
-            InteractionDefinition alone = (InteractionDefinition)Activator.CreateInstance(meal.GetNestedType("EatOutsideAloneDefinition", kFdnrAll), true);
-            one.Motives.SetValue(CommodityKind.Hunger, -50f);
-            sFdnrHunger = one.Motives.GetValue(CommodityKind.Hunger);
-            sFdnrFunds = one.FamilyFunds;
-            sFdnrPaid = true;
-            if (!one.InteractionQueue.Add(alone.CreateInstance(hole, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("the order was not taken");
         }
 
-        static void FdnrAte()
+        // Before anybody can act on it: chairs free, orders for the plate gone, plate gone, money back.
+        static void FdnrTablesBack(Sim one, GameObject plate)
         {
-            Sim one = sFdnrSims[0];
-            int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
-            if (c[115463] == sFdnrBase[115463] && c[115464] == sFdnrBase[115464] && c[115465] == sFdnrBase[115465])
-                throw new McpException("the meal has not come to the seats yet (setup failure, no verdict): he does " + (one.CurrentInteraction == null ? "nothing" : one.CurrentInteraction.GetType().Name));
-            bool paid = one.FamilyFunds < sFdnrFunds, ate = one.Motives.GetValue(CommodityKind.Hunger) > sFdnrHunger + 10f;
-            sFdnrBad = !paid;  // the bill tells: without a seat he may still eat his plate later on his own, and other food too
-            sFdnrLine = "all tables taken: ate " + ate + ", paid " + paid;
+            FdnrFreeTables();
+            foreach (InteractionInstance i in new List<InteractionInstance>(one.InteractionQueue.InteractionList)) if (i != null && i.Target == plate) one.InteractionQueue.RemoveInteractionByRef(i);
+            plate.UnParent();
+            plate.Destroy();
+            one.ModifyFunds(sFdnrFunds - one.FamilyFunds);
+            sFdnrPaid = false;
+        }
+
+        static void FdnrFreeTables()
+        {
+            foreach (KeyValuePair<PartComponent, PartData> p in sFdnrTaken) if (p.Value.ContainedSim == sFdnrSims[1]) p.Value.SetContainedSim(null, p.Key);
+            sFdnrTaken.Clear();
         }
 
         // The state EA's way in leaves for a journalist on a date: type "review" on an order "with others", and the date as follower. The
@@ -217,8 +266,7 @@ namespace Ts3Agent
 
         static void FdnrUndo()
         {
-            foreach (KeyValuePair<PartComponent, PartData> p in sFdnrTaken) if (p.Value.ContainedSim == sFdnrSims[1]) p.Value.SetContainedSim(null, p.Key);
-            sFdnrTaken.Clear();
+            FdnrFreeTables();
             Sim one = sFdnrSims[0];
             if (one != null && !one.HasBeenDestroyed)
             {

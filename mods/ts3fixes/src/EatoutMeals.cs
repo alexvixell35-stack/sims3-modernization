@@ -132,49 +132,50 @@ namespace Ts3Fixes
             return false;
         }
 
+        // After EA's Run (r: its answer). Public: the forced repro calls it with an order whose party is prepared.
+        public static bool EatoutStand(InteractionInstance me, bool r)
+        {
+            try
+            {
+                Sim lead = me.InstanceActor;
+                Bistro bistro = me.Target as Bistro;
+                List<Sim> party = sDnrParty.GetValue(me) as List<Sim>;
+                if (lead == null || bistro == null || party == null || !party.Contains(lead)) return r;  // it ended before the meal
+                List<Sim> left = new List<Sim>();
+                foreach (Sim s in party)
+                {
+                    IFoodContainer f = s == null || s.HasBeenDestroyed ? null : s.GetObjectInRightHand() as IFoodContainer;
+                    if (f != null && !DnrServed(s, f)) left.Add(s);
+                }
+                if (left.Count == 0 || !DnrTry("eatoutsidenotable", kDnrStand)) return r;
+                DnrChargeFn charge = (DnrChargeFn)Bind(typeof(DnrChargeFn), null, sDnrCharge);
+                bool leadEats = false, all = true;
+                List<Sim> eating = new List<Sim>();
+                foreach (Sim s in left)
+                {
+                    IGameObject f = s.GetObjectInRightHand();
+                    if (s.InteractionQueue.PushAsContinuation(EatHeldFood.Singleton, f, true) == null) { all = false; continue; }
+                    s.InteractionQueue.PushAsContinuation(FinishEatingOutside.Singleton, f, true);
+                    charge(bistro, s);
+                    EventTracker.SendEvent(EventTypeId.kAteAtRestaurant, s, bistro);
+                    if (s == lead) leadEats = true; else eating.Add(s);
+                }
+                if (leadEats && eating.Count > 0)
+                {
+                    EventTracker.SendEvent(EventTypeId.kAteAtRestaurantWithOthers, lead, bistro);
+                    foreach (Sim s in eating) EventTracker.SendEvent(EventTypeId.kAteAtRestaurantWithSim, lead, s);
+                }
+                DnrDone(all, kDnrStand);
+                return r || leadEats;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kDnrStand + 2]++; }
+            return r;
+        }
+
         public class DnrStandHook
         {
-            public bool RunHook()
-            {
-                bool r = RunOrig();
-                try
-                {
-                    InteractionInstance me = (InteractionInstance)(object)this;
-                    Sim lead = me.InstanceActor;
-                    Bistro bistro = me.Target as Bistro;
-                    List<Sim> party = sDnrParty.GetValue(this) as List<Sim>;
-                    if (lead == null || bistro == null || party == null || !party.Contains(lead)) return r;  // it ended before the meal
-                    List<Sim> left = new List<Sim>();
-                    foreach (Sim s in party)
-                    {
-                        IFoodContainer f = s == null || s.HasBeenDestroyed ? null : s.GetObjectInRightHand() as IFoodContainer;
-                        if (f != null && !DnrServed(s, f)) left.Add(s);
-                    }
-                    if (left.Count == 0 || !DnrTry("eatoutsidenotable", kDnrStand)) return r;
-                    DnrChargeFn charge = (DnrChargeFn)Bind(typeof(DnrChargeFn), null, sDnrCharge);
-                    bool leadEats = false, all = true;
-                    List<Sim> eating = new List<Sim>();
-                    foreach (Sim s in left)
-                    {
-                        IGameObject f = s.GetObjectInRightHand();
-                        if (s.InteractionQueue.PushAsContinuation(EatHeldFood.Singleton, f, true) == null) { all = false; continue; }
-                        s.InteractionQueue.PushAsContinuation(FinishEatingOutside.Singleton, f, true);
-                        charge(bistro, s);
-                        EventTracker.SendEvent(EventTypeId.kAteAtRestaurant, s, bistro);
-                        if (s == lead) leadEats = true; else eating.Add(s);
-                    }
-                    if (leadEats && eating.Count > 0)
-                    {
-                        EventTracker.SendEvent(EventTypeId.kAteAtRestaurantWithOthers, lead, bistro);
-                        foreach (Sim s in eating) EventTracker.SendEvent(EventTypeId.kAteAtRestaurantWithSim, lead, s);
-                    }
-                    DnrDone(all, kDnrStand);
-                    return r || leadEats;
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kDnrStand + 2]++; }
-                return r;
-            }
+            public bool RunHook() { return EatoutStand((InteractionInstance)(object)this, RunOrig()); }
             public bool RunOrig() { return false; }
         }
 

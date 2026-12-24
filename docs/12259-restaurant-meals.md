@@ -79,7 +79,8 @@ part of the game's own code) but no store content, so a restaurant with chef and
 `<switch>-force`, queues `force-<switch>-1223`.
 
 - `bistrochefloop-force`: a menu in the state of the case; EA's method is asked. Objects of EA's classes with another model.
-- `eatoutsidenotable-force`: EA's whole order for an NPC at a real bistro; one chair per table counts as taken.
+- `eatoutsidenotable-force`: simulated in one command. An NPC holds a plate, one chair per table of a real bistro counts as taken. EA's
+  `SitAndEatAtTables` is called, then `EatoutStand`, the step the fix does after EA's `Run`. Orders and bill are read, then all is taken back.
 - `reviewgroupmeal-force`: the state EA's way in leaves, then EA's `InRabbitHole` with a cancelled order. Bill, moodlet and friendship of a
   full dinner are not covered.
 - `dinerfreefunds-force`: an NPC with Discount Diner and no money; EA's test is called and everything put back.
@@ -87,4 +88,9 @@ part of the game's own code) but no store content, so a restaurant with chef and
 First game run (2026-12-23): `dinerfreefunds` proven. No verdict for the others, all faults of the test: the stand-in menu was asked for in
 the tick it was made; a left-over exit reason let the cancelled review count as eaten, and EA then asked a Sim without that job for his reviews;
 and `eatoutsidenotable` wanted "did not eat". The Sim had no seat and paid nothing, but his hunger rose during the four minutes of the test.
-So the lasting loss is the bill, not always the meal, and the test now decides by the bill.
+So the lasting loss is the bill, not always the meal.
+
+Third look (2026-12-24): with the switch off the case was reached in both runs through EA's whole order (would 1 in r22-new5m and r41-big01).
+r22-new5m showed no bill; r41-big01 showed less money four minutes later. EA's code has no bill on this way (`return false` before
+`SitAndEatAtTable`, the only caller of `ChargeForMeal`), and household money can change for other reasons in that time. The test now reads the bill
+in the same command. This form has not run in game yet.

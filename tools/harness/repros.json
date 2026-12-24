@@ -270887,7 +270887,7 @@
     "bug": "EatOutside.SitAndEatAtTables ends when no table is free: the Sim keeps his plate, gets no seat and does not pay (docs/12259)",
     "fix": "ts3fixes EatoutMeals.cs: eatoutsidenotable (default on, EA bug fix), docs/12259",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Eat Outside at a bistro whose tables all have a guest. EA's own order runs for an NPC; one chair per table counts as taken by a second NPC. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: nobody walks or eats. Case trace: Eat Outside at a bistro whose tables all have a guest. One command calls EA's SitAndEatAtTables for an NPC with a plate, one chair per table counts as taken, then the fix's step after EA's Run. The switch-off half reached this state in r22-new5m and r41-big01 through EA's whole order (would 1), but was judged by money and hunger minutes later. This form has not run in game yet.",
     "expect": "off: 'verdict: BROKEN' (would 115463 up). on: 'verdict: FIXED' (fixed 115464 up). errors 115465 = 0.",
     "switches": [
       "eatoutsidenotable"
@@ -270917,15 +270917,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: two idle NPCs of two households"
+        "note": "off arm: clean start"
       },
       {
         "cmd": "eatoutsidenotable_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
-        "note": "off arm: one of them gets the order to eat outside alone at a bistro where all tables are taken"
+        "waitS": 1,
+        "note": "off arm: simulated in one command: an NPC holds a plate, all tables of a bistro count as taken; EA's SitAndEatAtTables, then the fix's step after EA's Run; all taken back at once"
       },
       {
         "cmd": "eatoutsidenotable_force",
@@ -270969,15 +270969,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: two idle NPCs of two households"
+        "note": "on arm: clean start"
       },
       {
         "cmd": "eatoutsidenotable_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
-        "note": "on arm: one of them gets the order to eat outside alone at a bistro where all tables are taken"
+        "waitS": 1,
+        "note": "on arm: simulated in one command: an NPC holds a plate, all tables of a bistro count as taken; EA's SitAndEatAtTables, then the fix's step after EA's Run; all taken back at once"
       },
       {
         "cmd": "eatoutsidenotable_force",
@@ -271033,20 +271033,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken: ate False, paid False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken, EA's seating paid 0; afterwards orders for his plate 0, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken: ate True, paid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken: ate False, paid False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken, EA's seating paid 0; afterwards orders for his plate 2, paid 25; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken, EA's seating paid 0; afterwards orders for his plate 0, paid 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken: ate True, paid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken, EA's seating paid 0; afterwards orders for his plate 2, paid 25; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken: ate False, paid False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken: ate True, paid True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken, EA's seating paid 0; afterwards orders for his plate 0, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken, EA's seating paid 0; afterwards orders for his plate 2, paid 25; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"eatoutsidenotable\":false": {

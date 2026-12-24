@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro eatoutsidenotable-force (2026-12-23): eatoutsidenotable off then on (runtime switch, default on): one of them gets the order to eat outside alone at a bistro where all tables are taken; off = BROKEN (would 115463), on = FIXED (fixed 115464). Built from code, not yet run in game.",
+  "note": "Forced repro eatoutsidenotable-force (2026-12-23): eatoutsidenotable off then on (runtime switch, default on): simulated in one command: EA's SitAndEatAtTables for an NPC with a plate while all tables count as taken, then the fix's step; off = BROKEN (would 115463), on = FIXED (fixed 115464). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-eatoutsidenotable",
-      "note": "[est 16 min] eatoutsidenotable off then on (runtime switch, default on): one of them gets the order to eat outside alone at a bistro where all tables are taken; off = BROKEN (would 115463), on = FIXED (fixed 115464).",
+      "note": "[est 8 min] eatoutsidenotable off then on (runtime switch, default on): simulated in one command: EA's SitAndEatAtTables for an NPC with a plate while all tables count as taken, then the fix's step; off = BROKEN (would 115463), on = FIXED (fixed 115464).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -251,7 +251,7 @@ namespace Ts3Fixes
                 case "easpreadlotsverify": return EpLive(typeof(LotCleanupHook), 0);
                 case "easpreadpets": return EpLive(typeof(PetPoolHook), 0);
                 case "eatoutsidecount": return EpLive(typeof(EocHook), 2, "sEocFollowers", sEocFollowers, null, "sEocLeft", sEocLeft, null, "sEocLeft", sEocLeft, typeof(int));
-                case "eatoutsidenotable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0)), EpLive(typeof(DnrStandHook), 0, "sDnrParty", sDnrParty, null));
+                case "eatoutsidenotable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0)), EpLive(typeof(DnrStandHook), 0));
                 case "eatpostonce": return EpLive(typeof(BEpHook), 3);
                 case "eatpreycancel": return EpLive(typeof(B12EpHook), 2, "sEpDestroy", sEpDestroy, typeof(bool), "sEpDestroy", sEpDestroy, null);
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
