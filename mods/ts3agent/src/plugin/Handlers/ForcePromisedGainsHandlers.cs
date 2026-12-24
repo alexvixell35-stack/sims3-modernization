@@ -323,10 +323,17 @@ namespace Ts3Agent
             throw new PgfVoid("the active Sim does not get free of " + (sPgfSim.CurrentInteraction == null ? "a building" : sPgfSim.CurrentInteraction.GetType().Name));
         }
 
+        // SIMULATED: a Sim without this motive at all (some occults, r38-big01: hunger read 0.0 whatever happened) gets it for the test.
         static void PgfMotiveBack(CommodityKind k)
         {
-            float was = sPgfSim.Motives.GetValue(k);
             Sim s = sPgfSim;
+            if (!s.Motives.HasMotive(k))
+            {
+                s.Motives.CreateMotive(k);
+                if (!s.Motives.HasMotive(k)) throw new PgfVoid("the active Sim has no motive " + k + " and EA has no tuning of it for him");
+                sPgfUndo.Add(delegate { if (!s.HasBeenDestroyed) s.Motives.RemoveMotive(k); });
+            }
+            float was = s.Motives.GetValue(k);
             sPgfUndo.Add(delegate { if (!s.HasBeenDestroyed) s.Motives.SetValue(k, was); });
         }
 
