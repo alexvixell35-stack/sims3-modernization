@@ -200,7 +200,7 @@ namespace Ts3Agent
 
         static bool FpshFrozen(Sim p)
         {
-            return p.SimDescription.IsNeverSelectable && p.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) && p.Autonomy.AutonomyDisabled;
+            return p.SimDescription.IsNeverSelectable && (p.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) || p.Autonomy.AutonomyDisabled);  // a reset takes the first of the two off
         }
 
         // after a load: the family's pet that nobody can use; the statics of before the load are gone
@@ -209,14 +209,16 @@ namespace Ts3Agent
             Household h = Household.ActiveHousehold;
             if (h == null) throw new McpException("no played family");
             int n = 0, frozen = 0;
+            string each = "";
             foreach (Sim p in h.Pets)
             {
                 n++;
+                each += " [never selectable " + p.SimDescription.IsNeverSelectable + ", closed to others " + p.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) + ", no free will " + p.Autonomy.AutonomyDisabled + "]";
                 if (!FpshFrozen(p)) continue;
                 frozen++;
                 sFpshHome = h; sFpshPet = p; sFpshPetDesc = p.SimDescription; sFpshPart = 1; sFpshReady = true;
             }
-            r["line"] = "petputupfree after the load (switch " + (ModOn("petputupfree") == true ? "on" : "off") + "): pets " + n + ", frozen " + frozen + "; verdict: " + (n == 0 ? "NOCASE" : frozen > 0 ? "FROZEN" : "FREE");
+            r["line"] = "petputupfree after the load (switch " + (ModOn("petputupfree") == true ? "on" : "off") + "): pets " + n + ", frozen " + frozen + each + "; verdict: " + (n == 0 ? "NOCASE" : frozen > 0 ? "FROZEN" : "FREE");
         }
 
         // ---- the shower

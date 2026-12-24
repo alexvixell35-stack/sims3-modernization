@@ -24,8 +24,8 @@ The hooks are always installed and read the switch per call. They wrap the body 
 
 - Cause: the start of the visit switches the pet's interactions, autonomy and selection off; only the last step ends that. When the visit ends another way (worker deleted, trip) and the pet is still in the family, it stays that way.
 - What the player sees: a dog that can not be selected, does nothing and takes no orders.
-- Fix: when the visit ends and the pet is still in the family, the four are given back. Once after each load, pets of the played family with the signs of that state (in `PshFrozen`: never selectable, no free will, closed to the orders of others) are freed (116533, 116534). The pet's `Sim` flags are saved, so an old save keeps the state. The player's own clicks on the pet are not one of the signs: `GrabPet.Init` resets the pet after it has switched all interactions off, and the reset gives them back.
-- If no family is played yet at the moment of the load pass, it does nothing and 116534 stays 0 (the save repro shows it).
+- Fix: when the visit ends and the pet is still in the family, the four are given back. Once, in the first Sim minute after each load, pets of the played family with the signs of that state (in `PshFrozen`: never selectable, and no free will or closed to the orders of others) are freed (116533, 116534). One of the last two is enough, because every reset of the pet, also one at a load, opens its interactions again but leaves the other two. The pet's `Sim` flags are saved, so an old save keeps the state. The player's own clicks on the pet are not one of the signs: `GrabPet.Init` resets the pet after it has switched all interactions off, and the reset gives them back.
+- If no family is played at the moment of the load pass, it does nothing and 116534 stays 0 (the save repro shows it).
 
 ## showerwoohoowait
 

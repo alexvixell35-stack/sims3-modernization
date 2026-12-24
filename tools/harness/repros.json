@@ -273144,7 +273144,7 @@
     "bug": "a pet that an older save kept frozen after an early end of the adoption visit stays frozen after the load: not selectable, no interactions, no autonomy (docs/12304)",
     "fix": "ts3fixes PetShower.cs: petputupfree load pass (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "One real save and two loads: a dog is left frozen with the switch off, saved, loaded with the switch off (as without the mod), then with it on. If no family is played yet at the world load the pass does nothing and 116534 stays 0: the on load then fails here, which is a finding. Whether the runtime switch survives a load is read before and after each load. Built 2026-12-23 from code, not yet run in game.",
+    "note": "One real save and two loads: a dog is left frozen with the switch off, saved, loaded with the switch off (as without the mod), then with it on. If no family is played at the load pass (first Sim minute) it does nothing and 116534 stays 0: the on load then fails here, which is a finding. Whether the runtime switch survives a load is read before and after each load. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off load: verdict FROZEN, would 116530 >= 1. on load: verdict FREE, fixed 116531 >= 1, frozen after a load 116533 >= 1, passes 116534 >= 1, errors 116532 = 0.",
     "switches": [
       "petputupfree"
@@ -273323,6 +273323,14 @@
         "note": "popups cleared"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "the load pass runs in the first Sim minute"
+      },
+      {
         "cmd": "patches",
         "args": {},
         "waitS": 1,
@@ -273397,6 +273405,14 @@
         },
         "waitS": 3,
         "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "the load pass runs in the first Sim minute"
       },
       {
         "cmd": "patches",

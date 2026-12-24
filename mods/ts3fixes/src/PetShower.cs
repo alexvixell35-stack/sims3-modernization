@@ -26,7 +26,7 @@ namespace Ts3Fixes
     //   the last way out onto the ground beside the pet. CleanUpPet runs twice per visit; the second time the pet is gone.
     // petputupfree: GrabPet.Init switches the pet's interactions, autonomy and selection off; only CleanUpPet ends that. When the
     //   situation ends another way (worker deleted, trip) and the pet is still in the family, the four are given back. Once after a
-    //   load the same is done for pets of the played family that an older save kept that way (all of the signs in PshFrozen).
+    //   load the same is done for pets of the played family that an older save kept that way (the signs in PshFrozen).
     // showerwoohoowait: A clicks WooHoo with B, who is showering. EA puts A's real order at the end of his queue and B showers on
     //   until it has run, deaf to a cancel. Now B's extra shower time goes on only while A's order runs or is next in line; and
     //   when B's shower loop ends (cancel or any other reason; seen by a small task) and A is not there yet, B leaves. A's order stays
@@ -162,34 +162,31 @@ namespace Ts3Fixes
             return true;
         }
 
-        // A pet an adoption visit left frozen: every trace of GrabPet.Init is there and no visit has it any more. Others set the flag
+        // A pet an adoption visit left frozen: the flag and one more trace of GrabPet.Init are there and no visit has it any more. Others set the flag
         // too: a death (its DeathStyle), a birth (no saving meanwhile), a unicorn that goes back to the wild (left out)
         internal static bool PshFrozen(Sim pet)
         {
             SimDescription d = pet == null || pet.HasBeenDestroyed ? null : pet.SimDescription;
             if (d == null || !d.IsPet || !d.IsNeverSelectable || d.DeathStyle != SimDescription.DeathType.None || d.IsUnicorn) return false;
-            // not All: the reset in GrabPet.Init gives the player's clicks back before the pet is saved
-            if (!pet.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) || pet.Autonomy == null || !pet.Autonomy.AutonomyDisabled) return false;
+            // one of the two is enough: every reset, also one at a load, opens the pet's interactions again (InteractionsDisabledComponent.OnReset)
+            // and leaves the flag and the missing free will
+            if (!pet.InteractionsAreDisabled(InteractionsDisabledType.Autonomous) && (pet.Autonomy == null || !pet.Autonomy.AutonomyDisabled)) return false;
             foreach (Situation s in Situation.sAllSituations)
                 if (s is SocialWorkerPetPutUpSituation && !s.SituationExited && sPshPetDesc.GetValue(s) == d) return false;
             return true;
         }
 
-        static int sPshLoadGen; // a pass still waiting when the world goes is dropped
-
-        // its own task: this handler may come before the player's tuning is read (Fixes.ApplyTuned, same event)
+        // in the first Sim minute: in the load event itself neither the player's tuning (Fixes.ApplyTuned, same event) nor EA's own set-up is done
         static void PshWorldLoaded(object sender, EventArgs e)
         {
-            int gen = ++sPshLoadGen;
-            Simulator.AddObject(new LoopTask(delegate { PshLoadPass(gen); }));
+            try { AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, PshLoadPass, "Ts3Fixes.PetPutUpFree", AlarmType.NeverPersisted, null); }
+            catch (Exception) { PatchCounters()[kPshFreeErr]++; }
         }
 
-        static void PshLoadPass(int gen)
+        static void PshLoadPass()
         {
             try
             {
-                Simulator.Sleep(1u);
-                if (gen != sPshLoadGen) return;
                 Household h = Household.ActiveHousehold;
                 if (h == null) return;
                 int[] c = PatchCounters();
@@ -301,7 +298,7 @@ namespace Ts3Fixes
         class PshEntry { public Shower.TakeShower Ts; public Sim B; public bool Seen; }
         static readonly List<PshEntry> sPshList = new List<PshEntry>();
         static readonly FlagWaitCore.Watcher sPshWatcher = new FlagWaitCore.Watcher();
-        internal static void PshQuit() { sPshLoadGen++; sPshList.Clear(); sPshWatcher.Quit(); } // world quit
+        internal static void PshQuit() { sPshList.Clear(); sPshWatcher.Quit(); } // world quit
 
         static void PshSee(Shower.TakeShower ts)
         {
