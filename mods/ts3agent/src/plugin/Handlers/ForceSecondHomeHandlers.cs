@@ -298,6 +298,25 @@ namespace Ts3Agent
             return sSnhfScandals;
         }
 
+        // In a bed without its animation: EA's sitting posture needs a running state machine. The Sim has it only within one call.
+        sealed class SnhfInBed : Posture
+        {
+            readonly IGameObject mBed;
+            public SnhfInBed(IGameObject bed) { mBed = bed; }
+            public override IGameObject Container { get { return mBed; } }
+            public override string Name { get { return "SnhfInBed"; } }
+            public override bool PerformIdleLogic { get { return false; } }
+            protected override void PopulateInteractions() { }
+            public override float Satisfaction(CommodityKind condition, IGameObject target) { return 0f; }
+            public override InteractionInstance GetStandingTransition() { return null; }
+            public override Sims3.SimIFace.Enums.ScriptPosture GetSacsPostureParameter() { return Sims3.SimIFace.Enums.ScriptPosture.Standing; }
+            public override void Shoo(bool yield, List<Sim> shooedSims) { }
+            public override Posture OnReset(IGameObject objectBeingReset) { return null; }
+            public override bool AllowsReactionOverlay() { return false; }
+            public override bool AllowsNormalSocials() { return false; }
+            public override bool AllowsRouting() { return false; }
+        }
+
         static int SnhfPrivate(Sim s, Lot home, out string text)
         {
             // a bed in a room that one door shuts off from the outside
@@ -312,7 +331,7 @@ namespace Ts3Agent
             FieldInfo fp = SnhfField(typeof(Sim), "mPosture"), ft = SnhfField(typeof(Lot), "mLotType"), fs = SnhfField(typeof(Lot), "mCommercialSubType");
             object wp = fp.GetValue(s), wt = ft.GetValue(home), ws = fs.GetValue(home);
             ResortManager wr = home.ResortManager;
-            SittingPosture inBed = new SittingPosture(bed, s, null, null);
+            Posture inBed = new SnhfInBed(bed);
             EventListener ear = EventTracker.AddListener(EventTypeId.kSimCommittedDisgracefulAction, SnhfHeard);
             int camp, gym, floor, rented = -1, free = -1;
             try
