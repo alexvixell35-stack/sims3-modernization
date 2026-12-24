@@ -46,6 +46,30 @@ namespace Ts3Agent
             return l != null && l.IsCommunityLot && !l.IsWorldLot && l.GetHoursOfOperation(ref a, ref b) && b < a && l.IsOpenVenue() == open;
         }
 
+        // SIMULATED: runs f while this place counts as closed: EA's opening hours (the bar's own, else the table for its kind of place) lie
+        // one hour ahead for the call, then they are as before. Opening hours are shared by all places of that kind.
+        static void FntShut(Lot l, FntVoidFn f)
+        {
+            object hours = MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType());
+            Type t = typeof(MetaAutonomyTuning);
+            string opens = "HourOpen", closes = "HourClose";
+            Bartending.BarData bar;
+            if (Bartending.TryGetBarData(l.GetMetaAutonomyType, out bar) && bar.HasHours()) { hours = bar; t = typeof(Bartending.BarData); opens = "mHourOpen"; closes = "mHourClose"; }
+            object a = FntGet(hours, t, opens), b = FntGet(hours, t, closes);
+            try
+            {
+                FntSet(hours, t, opens, (SimClock.HoursPassedOfDay + 1f) % 24f);
+                FntSet(hours, t, closes, (SimClock.HoursPassedOfDay + 2f) % 24f);
+                if (l.IsOpenVenue()) throw new McpException("setup: the place still counts as open (a bachelor party there?)");
+                f();
+            }
+            finally
+            {
+                FntSet(hours, t, opens, a);
+                FntSet(hours, t, closes, b);
+            }
+        }
+
         static void FntPut(Sim s, Lot l)
         {
             if (s == sFntB) sFntAtB = s.Position; else sFntAtA = s.Position;
@@ -187,7 +211,8 @@ namespace Ts3Agent
                 {
                     Lot shut = null;
                     foreach (Lot l in LotManager.AllLots) if (shut == null && FntNight(l, false)) shut = l;
-                    if (shut == null) throw new McpException("no bar or club that is closed now");
+                    foreach (Lot l in LotManager.AllLots) if (shut == null && FntNight(l, true)) shut = l;  // all are open now: FntShut closes it for the call
+                    if (shut == null) throw new McpException("this town has no bar or club with opening hours at night");
                     FntPut(sFntA, shut);
                     FntPut(sFntB, shut);
                     GroupingSituation.RemoveSimFromGroupSituation(sFntA);
@@ -195,14 +220,17 @@ namespace Ts3Agent
                     sFntGroup = new GroupingSituation(sFntA, sFntB, false);
                     string own = FntLeaves(sFntA) ?? FntLeaves(sFntB);
                     if (own != null) throw new McpException("npcgrouphome_force trigger: EA's own check would end this group (" + own + "), no result");
-                    sFntText = "two townies in a group at the closed " + shut.GetMetaAutonomyVenueType();
+                    sFntText = "SIMULATED: two townies in a group at the closed " + shut.GetMetaAutonomyVenueType();
                     // An action that is still ending has its target on the lot he came from: he counts as on his way, and the group goes on until its next check.
-                    FntFree(sFntA, delegate
+                    FntShut(shut, delegate
                     {
-                        FntFree(sFntB, delegate
+                        FntFree(sFntA, delegate
                         {
-                            ((FntVoidFn)FntFn(typeof(FntVoidFn), sFntGroup, typeof(GroupingSituation), "ValidateGroupCallback"))();
-                            sFntBug = sFntGroup.Participants != null && sFntA.IsSimInSituationWhichRulesOutMetaAutonomy;
+                            FntFree(sFntB, delegate
+                            {
+                                ((FntVoidFn)FntFn(typeof(FntVoidFn), sFntGroup, typeof(GroupingSituation), "ValidateGroupCallback"))();
+                                sFntBug = sFntGroup.Participants != null && sFntA.IsSimInSituationWhichRulesOutMetaAutonomy;
+                            });
                         });
                     });
                     sFntText += ", may choose a place again " + !sFntBug + ", group ended " + (sFntGroup.Participants == null);
