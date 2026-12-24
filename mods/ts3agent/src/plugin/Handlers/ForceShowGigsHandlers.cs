@@ -147,7 +147,7 @@ namespace Ts3Agent
             foreach (Sims3.Gameplay.Objects.PerformanceObjects.ShowStage t in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.PerformanceObjects.ShowStage>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse && !t.ShowInProgress) { sFsgxStage = t; break; }
             if (sFsgxStage == null) sFsgxStage = ForceShowStageMake(sFsgxMade, false, r);
             sFsgxStageWas = sFsgxStage.Position;
-            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFsgxVenue = l; break; }
+            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && (sFsgxJob == null || sFsgxJob.OwnerSim.LotCurrent != l) && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFsgxVenue = l; break; }
             if (sFsgxVenue == null) throw new McpException("no community lot without a stage");
             sFsgxHostWas = sFsgxVenue.mProprietor;
             sFsgxStage.SetPosition(sFsgxVenue.GetCenterPosition());
@@ -330,6 +330,11 @@ namespace Ts3Agent
                 case "gigoldalarm":
                 {
                     FsgxGig(8f);  // this evening
+                    // EA sends nobody who is at the venue already, and drops an order it refuses without a word: neither says anything about the alarm.
+                    if (sFsgxJob.OwnerSim.LotCurrent == sFsgxVenue) throw new McpException("setup: the performer is at the venue already");
+                    if (sFsgxJob.GetTodaysGig() != sFsgxGig) throw new McpException("setup: EA takes another gig for today's");
+                    InteractionInstance go = sFsgxJob.CreateGoToActiveCareerJobInteraction();
+                    if (go == null || !go.Test()) throw new McpException("setup: EA refuses the performer's way to the venue: order made " + (go != null) + ", lot " + (sFsgxJob.OwnerSim.LotCurrent == null ? "none" : "another one"));
                     sFsgxCount = sFsgxJob.OwnerSim.InteractionQueue.Count;
                     // the performer is an NPC, and for an NPC's show EA's method also marks the show's lot on the map; the town's show manager knows that lot, for the test it is ours
                     Lot shows = NPCShowManager.TargetLot;
