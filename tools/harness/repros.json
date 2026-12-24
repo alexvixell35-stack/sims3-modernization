@@ -270799,8 +270799,22 @@
           "op": "stop"
         },
         "timeoutS": 60,
-        "waitS": 3,
-        "note": "on arm: stop"
+        "waitS": 1,
+        "until": {
+          "cmd": "mealguest_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: stop, then asked until the called-off order is over"
       },
       {
         "cmd": "mealguest_force",

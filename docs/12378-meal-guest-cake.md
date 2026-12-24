@@ -7,6 +7,8 @@
 - **Player sees:** the family eats out. The host can be called off for the first part of the meal, everybody else never. If the host is called off, somebody still outside walks in, turns round and comes out.
 - **Cause:** `RestaurantInteraction.BeforeEnteringRabbitHole` pushes the guests' orders as not cancellable. EA's own alarm at 75 % of the meal (`DisallowCancel`) would lock them only then; cinema and stadium push the same kind of order open.
 - **Fix:** the guest's order starts open (`EatInRestaurantWith.Init`); EA's alarm locks it as before. When a meal or a round of drinks is over, guests who are not inside yet are called off.
+- **At the door:** EA looks at a call-off while the guest is on his way and again once he is inside, not in between. A guest called off in his last steps at the door still goes in and comes out again, as with any call-off there.
+- **Test:** two loads on 2026-12-24 gave no FIXED: the order was called off, but the guest was seen inside 3 s later. The likely reason is a trip out of sight that was already done. `mealguestcancel-force` now calls the host off only while the guest is more than 30 m away (our number), waits up to 60 s for the end of his order, and prints where both guests are and what they do. Not run in game yet.
 - **Not covered:** for drinks, EA's alarm uses the length of a meal, which is longer than the drinks, so the lock never comes (true for the host too). A host reset during drinks does not send back guests outside.
 - **Beside #1977:** that one hooks `Cleanup` of the guest's order. No method is hooked twice.
 
