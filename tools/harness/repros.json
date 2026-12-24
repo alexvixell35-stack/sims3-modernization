@@ -270912,6 +270912,15 @@
     ],
     "steps": [
       {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 17
+        },
+        "waitS": 3,
+        "setup": true,
+        "note": "school is out: in the morning EA's school order takes the test Sim away between the washes"
+      },
+      {
         "cmd": "buy_object",
         "args": {
           "type": "Dishwasher",
