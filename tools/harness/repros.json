@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC away from home with a cat, the bathtub at his home"
+        "note": "off arm: clears the test, everything is made in trigger"
       },
       {
         "cmd": "petbathaway_force",
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's test of the order Bathe is read"
+        "note": "off arm: SIMULATED in one command: an NPC, a cat of his family and a bathtub at his home are made ready, both count as on a home without a bathtub, and EA's test of the order Bathe is read"
       },
       {
         "cmd": "petbathaway_force",
@@ -270765,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC away from home with a cat, the bathtub at his home"
+        "note": "on arm: clears the test, everything is made in trigger"
       },
       {
         "cmd": "petbathaway_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's test of the order Bathe is read"
+        "note": "on arm: SIMULATED in one command: an NPC, a cat of his family and a bathtub at his home are made ready, both count as on a home without a bathtub, and EA's test of the order Bathe is read"
       },
       {
         "cmd": "petbathaway_force",
