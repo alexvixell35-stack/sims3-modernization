@@ -223,6 +223,7 @@ namespace Ts3Agent
                     FieldInfo planned = typeof(NpcParty).GetField("sNpcParty", kFptAll);
                     sFptPlanned = planned.GetValue(null);
                     NpcParty p = (NpcParty)FptParty(typeof(NpcParty));
+                    FptSet(p, typeof(NpcParty), "mEndTime", SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f));  // a party without an end counts as over, and is then not visible
                     Situation soon = (Situation)Activator.CreateInstance(typeof(NpcParty.PartyStartingSoon), true);
                     FptSet(p, typeof(Situation), "mChild", soon);
                     FptSet(soon, typeof(Situation), "mParent", p);
