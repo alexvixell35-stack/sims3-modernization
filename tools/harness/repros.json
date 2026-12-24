@@ -271948,36 +271948,6 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ActorTrailer",
-          "name": "trailer",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a ActorTrailer on the home lot (class match, docs/267)"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Sarcophagus",
-          "name": "sarcoph",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a Sarcophagus on the home lot (class match, docs/267)"
-      },
-      {
         "cmd": "patches",
         "args": {
           "trailersting": false

@@ -30,6 +30,7 @@ namespace Ts3Agent
     {
         static void RegisterForceWoohooEnd()
         {
+            World.OnWorldLoadFinishedEventHandler += delegate { sWefMade.Clear(); sWefOther = null; sWefA = sWefB = sWefWas = null; };  // of the old world
             Dispatcher.Register("caravancancel_force", delegate (Args a) { return WefRun(a, 0); });
             Dispatcher.Register("cavecancel_force", delegate (Args a) { return WefRun(a, 1); });
             Dispatcher.Register("cavebusy_force", delegate (Args a) { return WefRun(a, 2); });
@@ -46,6 +47,8 @@ namespace Ts3Agent
         static int[] sWefBase;
         static Sim sWefA, sWefB, sWefWas;  // A asks, B is the partner
         static Vector3 sWefSpot;
+        static Household sWefOther;  // where the asking Sim lives
+        static readonly List<GameObject> sWefMade = new List<GameObject>();
         static bool sWefRuns, sWefStop;
         static string sWefWhy, sWefWhat;
         static int sWefCases, sWefBad;
@@ -76,14 +79,38 @@ namespace Ts3Agent
             throw new McpException("setup: no free " + typeof(T).Name + " in this world");
         }
 
+        static T WefMine<T>() where T : GameObject
+        {
+            foreach (GameObject o in sWefMade) if (o is T && !o.HasBeenDestroyed) return (T)o;
+            throw new McpException("setup: the " + typeof(T).Name + " of the test is gone");
+        }
+
+        // By its key in the game's data; EA's list has it from the next step on.
+        static void WefBuy(ulong instance, uint group, Type t, Lot lot)
+        {
+            foreach (GameObject x in sWefMade) if (t.IsInstanceOfType(x) && !x.HasBeenDestroyed) return;
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(instance, 0x319E4F1D, group)) as GameObject;
+            if (o == null || !t.IsInstanceOfType(o)) { if (o != null) o.Destroy(); throw new McpException("setup: the game made no " + t.Name + " (pack missing?)"); }
+            sWefMade.Add(o);
+            TstgPlace(o, lot);
+        }
+
         static SimDescription WefFind(string first)
         {
-            Household h = Household.ActiveHousehold;
-            if (h != null) foreach (SimDescription d in h.AllSimDescriptions) if (d.FirstName == first && d.LastName == kWefLast) return d;
+            foreach (Household h in Household.sHouseholdList)
+                if (h != null && (h == Household.ActiveHousehold || h == sWefOther)) foreach (SimDescription d in h.AllSimDescriptions) if (d.FirstName == first && d.LastName == kWefLast) return d;
             return null;
         }
 
-        static Sim WefMake(string first, CASAgeGenderFlags gender)
+        // The asking Sim lives with neighbours: the played household needs one free place only, and the baby is theirs.
+        static Household WefNeighbours()
+        {
+            foreach (Household h in Household.sHouseholdList)
+                if (h != null && h != Household.ActiveHousehold && !h.IsSpecialHousehold && h.LotHome != null && h.LotHome.IsResidentialLot && h.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 2, true)) return h;
+            throw new McpException("setup: no neighbours with room for a test Sim and a baby");
+        }
+
+        static Sim WefMake(string first, CASAgeGenderFlags gender, Household home)
         {
             SimDescription d = WefFind(first);
             if (d != null && d.CreatedSim != null) return d.CreatedSim;
@@ -91,7 +118,8 @@ namespace Ts3Agent
             if (d == null) throw new McpException("setup: no test Sim");
             d.FirstName = first;
             d.LastName = kWefLast;
-            Household.ActiveHousehold.Add(d);
+            home.Add(d);
+            SpawnedSims().Add(d.SimDescriptionId);  // remove_sims gets them even when undo is not reached
             Sim s = d.Instantiate(sWefSpot);
             if (s == null) throw new McpException("setup: the test Sim got no body");
             WefPut(s, sWefSpot, false);
@@ -115,13 +143,16 @@ namespace Ts3Agent
             {
                 int humans = 0;
                 foreach (SimDescription d in h.AllSimDescriptions) if (d.IsHuman) humans++;
-                if (humans > 5) throw new McpException("setup: the household has no room for two test Sims and a baby");
+                if (humans > 7) throw new McpException("setup: the household has no room for a test Sim (" + humans + " people)");
+                sWefOther = WefNeighbours();
                 sWefWas = Sim.ActiveActor;
                 sWefSpot = sWefWas.Position;
             }
             if (part == 1 || part == 2) WefCavePlace();
-            sWefA = WefMake("Asker", CASAgeGenderFlags.Female);
-            sWefB = WefMake("Partner", CASAgeGenderFlags.Male);
+            sWefA = WefMake("Asker", CASAgeGenderFlags.Female, sWefOther);
+            sWefB = WefMake("Partner", CASAgeGenderFlags.Male, h);
+            TstgHold(sWefA, false);  // nobody plays her: no orders of her own
+            if (part == 3) { WefBuy(0x98A156, 0x28000000, typeof(ActorTrailer), h.LotHome); WefBuy(0x989761, 0x08000000, typeof(Sarcophagus), h.LotHome); }
             Relationship r = Relationship.Get(sWefA, sWefB, true);
             r.LTR.SetLiking(100f);
             r.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
@@ -150,13 +181,17 @@ namespace Ts3Agent
             sWefBase = null;
             if (!all) return;
             if (sWefWas != null && !sWefWas.HasBeenDestroyed) { Util.SelectGuard(sWefWas, new Args(Util.Obj())); PlumbBob.SelectActor(sWefWas); }
+            TstgBack();
             foreach (string first in new string[] { "Asker", "Partner" })
             {
                 SimDescription d = WefFind(first);
                 if (d == null) continue;
+                SpawnedSims().Remove(d.SimDescriptionId);
                 d.Household.Remove(d);
                 d.Dispose();
             }
+            foreach (GameObject o in sWefMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sWefMade.Clear(); sWefOther = null;
             sWefA = null; sWefB = null; sWefWas = null;
         }
 
@@ -207,10 +242,10 @@ namespace Ts3Agent
                     case 1: WefDive(); WefCaveAct(false); break;
                     case 2: WefDive(); WefCaveAct(true); break;
                     case 3:
-                        WefBaby(WefPlace<ActorTrailer>(), "WooHoo", true);
+                        WefBaby(WefMine<ActorTrailer>(), "WooHoo", true);
                         WefClean();
                         Simulator.Sleep(60u);
-                        WefBaby(WefPlace<Sarcophagus>(), "TryForBaby", false);
+                        WefBaby(WefMine<Sarcophagus>(), "TryForBaby", false);
                         break;
                     default: WefCaravan(2); break;
                 }
