@@ -146,11 +146,20 @@ namespace Ts3Agent
             }
         }
 
+        // The orders on the object's own list; a door's are on one list for all doors (CommonDoor.sInteractionDefinitions).
+        static List<InteractionObjectPair> SorfPairs(GameObject o)
+        {
+            List<InteractionObjectPair> l = new List<InteractionObjectPair>(o.Interactions);
+            if (o is CommonDoor)
+                foreach (InteractionDefinition d in (InteractionDefinition[])SorfField(typeof(CommonDoor), "sInteractionDefinitions").GetValue(null)) l.Add(new InteractionObjectPair(d, o));
+            return l;
+        }
+
         // The orders of this kind the object offers this Sim now, through EA's own menu step and its whole test.
         static List<InteractionObjectPair> SorfOffers(Sim s, GameObject o, string kind)
         {
             List<InteractionObjectPair> pass = new List<InteractionObjectPair>();
-            foreach (InteractionObjectPair iop in new List<InteractionObjectPair>(o.Interactions))
+            foreach (InteractionObjectPair iop in SorfPairs(o))
             {
                 if (iop.InteractionDefinition.GetType().FullName.IndexOf(kind) < 0) continue;
                 List<InteractionObjectPair> all = new List<InteractionObjectPair>();
@@ -201,7 +210,7 @@ namespace Ts3Agent
                 {
                     if (x.LotCurrent == null || x.LotCurrent.IsWorldLot || x.InUse || x.Interactions == null) continue;
                     bool has = false;
-                    foreach (InteractionObjectPair iop in x.Interactions) if (iop.InteractionDefinition.GetType().FullName.IndexOf(k) >= 0) { has = true; break; }
+                    foreach (InteractionObjectPair iop in SorfPairs(x)) if (iop.InteractionDefinition.GetType().FullName.IndexOf(k) >= 0) { has = true; break; }
                     if (!has) continue;
                     // some orders of a machine ask for no home at all: only those count that a house of others refuses
                     if (SorfCount(s, x, k, x.LotCurrent, SorfAs.Home) > SorfCount(s, x, k, x.LotCurrent, SorfAs.Stranger)) { o = x; break; }
@@ -339,11 +348,12 @@ namespace Ts3Agent
             return kept && armed ? 1 : !kept && !armed ? -1 : 0;
         }
 
-        static CommonDoor[] SorfDoors(Lot home)
+        // EA refuses to lock some doors of the own home too (public rooms, doors for NPCs): only those that offer the order at home.
+        static CommonDoor[] SorfDoors(Sim s, Lot home)
         {
             List<CommonDoor> l = new List<CommonDoor>();
-            foreach (CommonDoor d in home.GetObjects<CommonDoor>()) if (d is Door && d.LockType == CommonDoor.tLock.Anybody) l.Add(d);
-            if (l.Count < 2) throw new McpException("setup: fewer than two unlocked doors at home");
+            foreach (CommonDoor d in home.GetObjects<CommonDoor>()) if (d is Door && d.LockType == CommonDoor.tLock.Anybody && SorfCount(s, d, "CommonDoor+LockDoor", home, SorfAs.Home) > 0) l.Add(d);
+            if (l.Count < 2) throw new McpException("setup: fewer than two unlocked doors at home that offer the lock order");
             return l.ToArray();
         }
 
@@ -358,15 +368,17 @@ namespace Ts3Agent
 
         static int SorfLock(Sim s, Lot home, out string text)
         {
-            CommonDoor door = SorfDoors(home)[0];
+            CommonDoor door = SorfDoors(s, home)[0];
             Household h = s.Household;
             bool ran = false, left = false;
-            int ears = 0;
+            int ears = 0, offers = 0;
             try
             {
                 SorfWhile<int>(h, home, SorfAs.Second, delegate
                 {
-                    foreach (InteractionObjectPair p in SorfOffers(s, door, "CommonDoor+LockDoor"))
+                    List<InteractionObjectPair> now = SorfOffers(s, door, "CommonDoor+LockDoor");
+                    offers = now.Count;
+                    foreach (InteractionObjectPair p in now)
                         if ((CommonDoor.tLock)SorfField(p.InteractionDefinition.GetType(), "mLockType").GetValue(p.InteractionDefinition) == CommonDoor.tLock.SelectedActor) { SorfDo(s, p, null); break; }
                     ran = door.LockType == CommonDoor.tLock.SelectedActor && door.LockOwner == s.SimDescription;
                     List<SimDescription> names = new List<SimDescription>();
@@ -382,13 +394,13 @@ namespace Ts3Agent
             }
             finally { if (door.LockType != CommonDoor.tLock.Anybody) door.SetLockType(CommonDoor.tLock.Anybody); }
             SorfControl(SorfEars(h, door).Count == 0, "the door still listens after its lock is gone");
-            text = "order locked the door for him alone " + ran + "; a list lock hears who leaves the family " + (ears > 0) + ", takes the name off " + left;
+            text = "lock orders offered " + offers + ", order locked the door for him alone " + ran + "; a list lock hears who leaves the family " + (ears > 0) + ", takes the name off " + left;
             return ran && ears == 1 && left ? 1 : !ran && ears == 0 && !left ? -1 : 0;
         }
 
         static int SorfSale(Sim s, Lot home, out string text)
         {
-            CommonDoor[] doors = SorfDoors(home);
+            CommonDoor[] doors = SorfDoors(s, home);
             CommonDoor ours = doors[0], theirs = doors[1];
             Household h = s.Household;
             SimDescription stranger = SorfGuest(h).SimDescription;
