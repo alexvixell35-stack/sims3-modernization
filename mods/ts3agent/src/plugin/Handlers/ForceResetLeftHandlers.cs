@@ -219,7 +219,12 @@ namespace Ts3Agent
             if (begun)
             {
                 FieldInfo f = typeof(Sink.SpongeBath).GetField("mSituation", kRsnfAll);
-                f.SetValue(i, f.FieldType.GetConstructors(kRsnfAll)[0].Invoke(new object[] { i }));
+                // by its parameter: the class also has a constructor without any, and the game may list that one first
+                ConstructorInfo made = null;
+                foreach (ConstructorInfo c in f.FieldType.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                    if (c.GetParameters().Length == 1 && c.GetParameters()[0].ParameterType.IsInstanceOfType(i)) made = c;
+                if (made == null) throw new McpException("setup: EA's bath situation has no constructor for the order");
+                f.SetValue(i, made.Invoke(new object[] { i }));
                 typeof(Sink).GetField("mSimUsingSink", kRsnfAll).SetValue(k, s);
                 RsnfDisgustOp(k, "StartDisgustEffect");
                 if (!RsnfLive(RsnfDisgust(k))) throw new McpException("setup: the sink does not disgust");
