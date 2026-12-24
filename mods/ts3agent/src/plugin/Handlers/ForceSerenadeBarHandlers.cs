@@ -53,9 +53,8 @@ namespace Ts3Agent
         static readonly List<GameObject> sSbgMade = new List<GameObject>();
         static BandInstrument sSbgTool;
         static BarProfessional sSbgBar;
-        static CounterIsland sSbgCounter;
         static Sim sSbgSim, sSbgOther;
-        static InteractionInstance sSbgOrder;
+        static bool sSbgChose, sSbgAtCounter;
         static Vector3 sSbgWas;
         delegate void SbgStartFn(Sim actor, int level);
         delegate void SbgVoidFn();
@@ -79,27 +78,73 @@ namespace Ts3Agent
             public SbgOrderDefinition() { }
             public SbgOrderDefinition(Bartending.DrinkDescription d) : base(d, false, false, false, 1) { }
             protected override bool Test(Sim a, BarAdvanced target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
-            protected override InteractionInstance CreateInstance(ref InteractionInstanceParameters parameters)
-            {
-                InteractionInstance i = new SbgOrder();
-                i.Init(ref parameters);
-                return i;
-            }
         }
 
         delegate bool SbgRouteFn(Sim actor, bool useExtendedBar, out BarAdvanced.BarDestination destination, bool preferToStand, Vector3 hitLocation, bool autonomous, InteractionPriority priority);
 
-        // Only the call that chooses the place, with "without the counters" as in EA's own Run: simler90's core asks with the counters there.
-        class SbgOrder : BarAdvanced.OrderDrink
+        delegate List<IGameObject> SbgListFn();
+        delegate IEnumerable<IGameObject> SbgStoolsFn();
+
+        // What EA's code would choose among counters, stools and the bar for this Sim where he stands now.
+        static IGameObject SbgNearest(BarProfessional b, Sim s)
         {
-            protected override bool Run()
+            Type t = typeof(BarProfessional), h = t.GetNestedType("GetValidDestinationHelper", kSbgAll);
+            List<IGameObject> all = new List<IGameObject>();
+            List<IGameObject> ext = ((SbgListFn)SbgFn(typeof(SbgListFn), b, t, "GetExtendedDestinations"))();
+            if (ext != null) all.AddRange(ext);
+            all.AddRange(((SbgStoolsFn)SbgFn(typeof(SbgStoolsFn), b, t, "GetStools"))());
+            all.Add(b);
+            object help = h.GetConstructor(new Type[] { typeof(Sim), typeof(BarAdvanced), typeof(bool) }).Invoke(new object[] { s, b, false });
+            GlobalFunctions.FindObjectValidityTest test = (GlobalFunctions.FindObjectValidityTest)SbgFn(typeof(GlobalFunctions.FindObjectValidityTest), help, h, "GetValidDestination");
+            return GlobalFunctions.GetClosestObject<IGameObject>(all, s, false, true, false, 0, null, test);
+        }
+
+        // Puts the Sim at a counter without a stool that EA's code finds nearest; false when this bar has none.
+        static bool SbgStand(BarProfessional b, Sim s)
+        {
+            foreach (CounterIsland c in SbgCounters(b).ToArray())
             {
-                MethodInfo m = typeof(BarProfessional).GetMethod("RouteToBar", kSbgAll, null, new Type[] { typeof(Sim), typeof(bool), typeof(BarAdvanced.BarDestination).MakeByRefType(), typeof(bool), typeof(Vector3), typeof(bool), typeof(InteractionPriority) }, null);
-                BarAdvanced.BarDestination d;
-                bool r = ((SbgRouteFn)Delegate.CreateDelegate(typeof(SbgRouteFn), Target, m))(Actor, false, out d, false, Vector3.Invalid, false, GetPriority());  // bind-ok: a delegate sees the swapped body
-                SbgSet(this, typeof(BarAdvanced.BarInteraction), "mDestination", d);
-                return r;
+                if (c == null || c.HasBeenDestroyed || !c.InWorld || c.GetContainedObject(Cabinetry.kStoolCommon) != null) continue;
+                s.SetPosition(c.GetPositionOfSlot(Cabinetry.kPlacementSlotSouth));
+                CounterIsland n = SbgNearest(b, s) as CounterIsland;
+                if (n != null && n.GetContainedObject(Cabinetry.kStoolCommon) == null && s.GetDistanceToObject(n) <= 3f) { sSbgBar = b; return true; }
             }
+            return false;
+        }
+
+        static object SbgRoute(bool counters)
+        {
+            MethodInfo m = typeof(BarProfessional).GetMethod("RouteToBar", kSbgAll, null, new Type[] { typeof(Sim), typeof(bool), typeof(BarAdvanced.BarDestination).MakeByRefType(), typeof(bool), typeof(Vector3), typeof(bool), typeof(InteractionPriority) }, null);
+            BarAdvanced.BarDestination d;
+            ((SbgRouteFn)Delegate.CreateDelegate(typeof(SbgRouteFn), sSbgBar, m))(sSbgSim, counters, out d, false, Vector3.Invalid, false, new InteractionPriority(InteractionPriorityLevel.UserDirected));  // bind-ok: a delegate sees the swapped body
+            return d.Object;
+        }
+
+        // SIMULATED, all in one command: the Sim is put at a counter, EA's order is put at the head of his queue as the one he is doing, and EA's
+        // method that chooses the place is called as the order calls it. Nobody walks: EA's DoRoute refuses a call from outside the Sim's own task.
+        // Without a walk EA's code names no place at all when it chose the bar. The same call "with the counters" is the control.
+        static void SbgChoose(Dictionary<string, object> r)
+        {
+            bool found = false;
+            foreach (BarProfessional b in Sims3.Gameplay.Queries.GetObjects<BarProfessional>())
+                if (b != null && b.InWorld && !b.HasBeenDestroyed && SbgStand(b, sSbgSim)) { found = true; break; }
+            if (!found) { SbgMakeBar(); if (!SbgStand(sSbgBar, sSbgSim)) throw new McpException("setup: EA's code finds no counter nearest, not even at a new bar"); }
+            r["bar"] = sSbgBar.GetType().Name; r["made"] = sSbgMade.Count > 0; r["counters"] = SbgCounters(sSbgBar).Count;
+            InteractionInstance order = new SbgOrderDefinition(SbgDrink()).CreateInstance(sSbgBar, sSbgSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FieldInfo active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kSbgAll);
+            System.Collections.IList list = (System.Collections.IList)typeof(InteractionQueue).GetField("mInteractionList", kSbgAll).GetValue(sSbgSim.InteractionQueue);
+            object was = active.GetValue(sSbgSim.InteractionQueue);
+            list.Insert(0, order);
+            try
+            {
+                active.SetValue(sSbgSim.InteractionQueue, true);
+                if (!(SbgRoute(true) is CounterIsland)) throw new McpException("setup: asked with the counters, EA's code names no counter either: this proves nothing");
+                object got = SbgRoute(false);
+                if (got != null && !(got is CounterIsland) && got != (object)sSbgBar) throw new McpException("setup: ordered at something else: " + got.GetType().Name);
+                sSbgAtCounter = got is CounterIsland;
+                sSbgChose = true;
+            }
+            finally { list.Remove(order); active.SetValue(sSbgSim.InteractionQueue, was); }
         }
 
         static bool SbgNoise(MusicalInstrument m)
@@ -155,11 +200,9 @@ namespace Ts3Agent
             SbgPlace(g, pos, fwd, Sim.ActiveActor.LotHome);
         }
 
-        // A bar in town with a counter beside it; without one, a new bar and counter on the active household's lot.
-        static void SbgFindBar()
+        // For a town without a usable bar: a new bar and counter on the active household's lot.
+        static void SbgMakeBar()
         {
-            foreach (BarProfessional b in Sims3.Gameplay.Queries.GetObjects<BarProfessional>())
-                if (b != null && b.InWorld && !b.HasBeenDestroyed && SbgFar(b)) return;
             BarProfessional bar = SbgNew<BarProfessional>("bar");
             CounterIsland c = SbgNew<CounterIsland>("counter");
             Lot lot = Sim.ActiveActor.LotHome;
@@ -167,19 +210,8 @@ namespace Ts3Agent
             SbgPlace(bar, pos, fwd, lot);
             SbgPlace(c, bar.GetSlotPosition(BarProfessional.kPlacementSlotEast), bar.ForwardVector, lot);
             ((SbgVoidFn)SbgFn(typeof(SbgVoidFn), bar, typeof(BarProfessional), "BuildContiguousCabinetryList"))();
-            if (!SbgFar(bar)) throw new McpException("the new counter does not count as part of the new bar");
-        }
-
-        static bool SbgFar(BarProfessional b)
-        {
-            float best = -1f;
-            foreach (CounterIsland c in SbgCounters(b))
-            {
-                if (c == null || c.HasBeenDestroyed || c.NumOtherSimsAtSurface(null) > 0) continue;
-                float d = (c.Position - b.Position).LengthSqr();
-                if (d > best) { best = d; sSbgCounter = c; sSbgBar = b; }
-            }
-            return best >= 0f;
+            if (SbgCounters(bar).Count == 0) throw new McpException("setup: the new counter does not count as part of the new bar");
+            sSbgBar = bar;
         }
 
         // serenadenoise_saveload: census = instruments that make noise while nobody uses them (after a load the old references are
@@ -239,7 +271,6 @@ namespace Ts3Agent
         {
             string sw = kSbgSwitch[part];
             sSbgSim = SbgPick();
-            sSbgWas = sSbgSim.Position;
             if (part == 0) sSbgOther = SbgPick(sSbgSim);
             switch (sw)
             {
@@ -247,14 +278,6 @@ namespace Ts3Agent
                 {
                     SbgGuitar();
                     r["instrument"] = sSbgTool.GetType().Name;
-                    break;
-                }
-                case "barcounters":
-                {
-                    SbgFindBar();
-                    sSbgSim.SetPosition(sSbgCounter.GetPositionOfSlot(Cabinetry.kPlacementSlotSouth));
-                    r["bar"] = sSbgBar.GetType().Name; r["made"] = sSbgMade.Count > 0; r["counters"] = SbgCounters(sSbgBar).Count;
-                    r["to_counter"] = sSbgSim.GetDistanceToObject(sSbgCounter); r["to_bar"] = sSbgSim.GetDistanceToObject(sSbgBar);
                     break;
                 }
             }
@@ -287,9 +310,8 @@ namespace Ts3Agent
                 }
                 case "barcounters":
                 {
-                    // in the Sim's own task, because EA's method walks the last step; no bartender is needed
-                    sSbgOrder = new SbgOrderDefinition(SbgDrink()).CreateInstance(sSbgBar, sSbgSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    if (!sSbgSim.InteractionQueue.Add(sSbgOrder)) throw new McpException("the order was refused");
+                    sSbgWas = sSbgSim.Position;
+                    try { SbgChoose(r); } finally { sSbgSim.SetPosition(sSbgWas); }
                     break;
                 }
             }
@@ -302,22 +324,18 @@ namespace Ts3Agent
                 bug = SbgNoise(sSbgTool);
                 return "two waiting serenades cancelled, the player still heard; then his serenade cut off with nobody at the guitar; the guitar " + (bug ? "still makes noise" : "is quiet");
             }
-            BarAdvanced.BarDestination d = (BarAdvanced.BarDestination)typeof(BarAdvanced.BarInteraction).GetField("mDestination", kSbgAll).GetValue(sSbgOrder);
-            if (d.Object == null) throw new McpException("the Sim has no place to order at yet (still walking, or the walk failed): this proves nothing");
-            bug = (object)d.Object == (object)sSbgBar;
-            if (!bug && !(d.Object is CounterIsland)) throw new McpException("ordered at something else: " + d.Object.GetType().Name);
-            return "SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at " + (bug ? "the bar itself" : "a counter");
+            if (!sSbgChose) throw new McpException("setup: EA's code was not asked");
+            bug = !sSbgAtCounter;
+            return "SIMULATED, EA's choice of the place as its own order asks for it, a Sim right at a free counter: a counter is chosen " + sSbgAtCounter + " (asked with the counters: True)";
         }
 
         static void SbgUndo()
         {
-            if (sSbgOrder != null && sSbgSim != null && !sSbgSim.HasBeenDestroyed) sSbgSim.InteractionQueue.CancelAllInteractions();
             if (sSbgTool != null && !sSbgTool.HasBeenDestroyed && SbgNoise(sSbgTool) && sSbgSim != null && !sSbgSim.HasBeenDestroyed)
                 ((SbgStopFn)SbgFn(typeof(SbgStopFn), sSbgTool, typeof(MusicalInstrument), "StopBroadcast"))(sSbgSim);
-            if (sSbgBar != null && sSbgSim != null && !sSbgSim.HasBeenDestroyed) sSbgSim.SetPosition(sSbgWas);
             foreach (GameObject g in sSbgMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sSbgMade.Clear();
-            sSbgTool = null; sSbgBar = null; sSbgCounter = null; sSbgSim = null; sSbgOther = null; sSbgOrder = null;
+            sSbgTool = null; sSbgBar = null; sSbgSim = null; sSbgOther = null; sSbgChose = false; sSbgAtCounter = false;
             sSbgSet = false; sSbgBase = null;
         }
     }

@@ -28,7 +28,7 @@ otherwise.
 
 ## Overlap
 
-- simler90's core mod makes the same change for `barcounters` (it passes "with the counters" itself). Our swap then changes nothing. Seen in game on 2026-12-24 with that mod: switch off, the Sim ordered at a counter. `barcounters-force` therefore repeats only EA's own call that chooses the place, with "without the counters" (SIMULATED), and runs with and without that mod.
+- simler90's core mod makes the same change for `barcounters` (it passes "with the counters" itself). Our swap then changes nothing. Seen in game on 2026-12-24 with that mod: switch off, the Sim ordered at a counter. `barcounters-force` therefore calls EA's method that chooses the place directly, as EA's order calls it ("without the counters", SIMULATED), and runs with and without that mod. Everything happens in one command and nobody walks: EA's code refuses a walk that is not started by the Sim himself. A Sim is put right at a free counter; asked with the counters EA names a counter (control), asked as the order asks it names none. The first form of this test needed a walk and gave no result (2026-12-24). The new form has not run in game yet.
 - simler90's core mod changes the sound event of the serenade, not its clean-up. `serenadenoise` does not touch that event; the two have not been run together.
 
 ## Looked at and left alone
