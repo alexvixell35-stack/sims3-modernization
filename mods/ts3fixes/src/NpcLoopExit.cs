@@ -40,7 +40,7 @@ namespace Ts3Fixes
 
         static void ApplyNpcLoopExit()
         {
-            if (!Instantiator.kNpcLoopExit) return;  // UpdateLoop runs on every loop pass of every Sim: swapped only when on
+            if (!Instantiator.kNpcLoopExit && !Instantiator.kLoopPace) return;  // UpdateLoop runs on every loop pass of every Sim: swapped only when on
             bool ok = Patch(typeof(InteractionInstance), "UpdateLoop", Type.EmptyTypes, typeof(NleLoopHook), "LoopHook", "LoopOrig");
             TunedLog("kNpcLoopExit", ok, "npcloopexit InteractionInstance.UpdateLoop hook");
         }
@@ -91,6 +91,18 @@ namespace Ts3Fixes
         public abstract class NleLoopHook : InteractionInstance
         {
             public void LoopHook()
+            {
+                Autonomy a = null;
+                bool was = false, set = false;
+                try { set = NleBefore(this, out a, out was); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kNle + 3]++; }
+                if (!set) LoopOrig();
+                else try { LoopOrig(); }
+                finally { a.IsRunningLocalAutonomy = was; }
+                LoopPace(InstanceActor);  // SimPace.cs
+            }
+            public void LoopHook_v036()  // the released body, for a Sim asleep in it (docs/1021)
             {
                 Autonomy a = null;
                 bool was = false, set = false;

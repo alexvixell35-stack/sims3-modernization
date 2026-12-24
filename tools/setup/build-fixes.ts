@@ -1168,6 +1168,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcStallEndHours value="3" />
     <kNpcStallEndLog value="False" />
     <kNpcLoopExit value="True" />
+    <kSimUpdateWait value="True" />
+    <kSimUpdatePace value="True" />
+    <kLoopPace value="True" />
     <kPostureCastGuard value="False" />
     <kPostureCastGuardHousehold value="False" />
     <kStreetParkingListen value="True" />

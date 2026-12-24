@@ -717,6 +717,7 @@ namespace Ts3Fixes
             ApplyRhExitShare();        // docs/686 §50 (RhExitShare.cs): rhexitshare / rhexitsharehh, off by default (counts either way): Sims leaving a rabbit hole share a held exit slot
             ApplyHudSelectKeep();      // HudSelectKeep.cs: hudselectkeep, off by default; swaps HudModel.OnSelectedSimChanged only when the switch is on at load
             ApplyNpcLoopExit();        // docs/719 (NpcLoopExit.cs): npcloopexit, off by default; swaps InteractionInstance.UpdateLoop only when on
+            ApplySimPace();           // docs/2063 (SimPace.cs)
             ApplyPostureCastGuard();   // docs/719 (PostureCastGuard.cs): posturecastguard / posturecastguardhh, off by default; swaps EatHeldFood.Run, Newspaper.StartUsingNewspaper, RestoreBrainPower.Run, HotTubBase.ChangeSeat.Run / Relax.DoFunExit only when on
             ApplyCelebrityFans();   // docs/701 (CelebrityFans.cs): celebwaitreact(hh), autographfan(hh), off by default (swapped only when on; moved from Apply)
             ApplyCelebrityImpress();   // docs/701 §2.3 (CelebrityImpress.cs): celebimpress(hh), off by default (swapped only when on; moved from Apply)
@@ -2318,6 +2319,9 @@ namespace Ts3Fixes
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
                 case "npcstallendlog": return Instantiator.kNpcStallEndLog;  // NpcStallEndLog.cs (docs/719 �9): npcstallend's cancel step log, off
                 case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off
+                case "simupdatewait": return Instantiator.kSimUpdateWait;  // Sims with no update due ask every 5th pass (SimPace.cs)
+                case "simupdatepace": return Instantiator.kSimUpdatePace;  // fast speeds: a Sim near the camera is updated twice a second, not seven times (SimPace.cs)
+                case "looppace": return Instantiator.kLoopPace;  // fast speeds: an NPC's interaction loop looks at its Sim every 0.4 s (SimPace.cs)
                 case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, off
                 case "posturecastguardhh": return Instantiator.kPostureCastGuardHousehold;  // PostureCastGuard.cs: the same for household and selected Sims, off
                 case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 §49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
