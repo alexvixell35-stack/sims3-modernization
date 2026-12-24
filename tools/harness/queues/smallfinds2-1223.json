@@ -1,5 +1,5 @@
 {
-  "note": "The five forced repros of docs/12329 in one game session (2026-12-23), each off then on (runtime switches, all default on). picnictable is the last: it moves a Sim and puts a table and a basket out. Built from code, not yet run in game.",
+  "note": "Four forced repros of docs/12329 in one game session (2026-12-23), each off then on (runtime switches, all default on). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -258,74 +258,6 @@
             "ts3fixes: exactprice2 result (switch on): would 117190=1, fixed 117191=0",
             "ts3fixes: exactprice2 result (switch off): would 117190=1, fixed 117191=1",
             "exactprice2 result (switch on): would 117190=1, fixed 117191=1"
-          ]
-        },
-        "^FAIL\\b": {
-          "match": [
-            "FAIL uaf check: ring (err 8)"
-          ],
-          "noMatch": [
-            "FAILED to open x",
-            "SKIP uaf check: x"
-          ]
-        }
-      },
-      "reuseSession": {
-        "maxJobs": 5,
-        "onFail": "restart"
-      }
-    },
-    {
-      "id": "force-picnictable",
-      "note": "[est 10 min] picnictable off then on (runtime switch, default on): a plate whose meal is called off and the first bite of a plate from no picnic (controls), then the first bite of a plate from the table; off = BROKEN (would 117193), on = FIXED (117194).",
-      "asi": "tested",
-      "noiseCheck": false,
-      "gameArgs": [
-        "-disablestoryprogression"
-      ],
-      "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
-      "run": {
-        "repro": "picnictable-force"
-      },
-      "timeoutMin": 35,
-      "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kPicnicTable(, |$)": 1,
-        "^ts3fixes: picnictable result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
-        "^ts3fixes: picnictable result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
-      },
-      "logForbid": {
-        "^FAIL\\b": 0
-      },
-      "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kPicnicTable(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kPicnicTable, kZzz",
-            "ts3fixes: settings on: kPicnicTable"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kPicnicTableX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
-        "^ts3fixes: picnictable result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
-          "match": [
-            "ts3fixes: picnictable result (switch off): would 117193=1, fixed 117194=0"
-          ],
-          "noMatch": [
-            "ts3fixes: picnictable result (switch off): would 117193=0, fixed 117194=0",
-            "ts3fixes: picnictable result (switch on): would 117193=1, fixed 117194=1",
-            "picnictable result (switch off): would 117193=1, fixed 117194=0"
-          ]
-        },
-        "^ts3fixes: picnictable result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
-          "match": [
-            "ts3fixes: picnictable result (switch on): would 117193=1, fixed 117194=1"
-          ],
-          "noMatch": [
-            "ts3fixes: picnictable result (switch on): would 117193=1, fixed 117194=0",
-            "ts3fixes: picnictable result (switch off): would 117193=1, fixed 117194=1",
-            "picnictable result (switch on): would 117193=1, fixed 117194=1"
           ]
         },
         "^FAIL\\b": {

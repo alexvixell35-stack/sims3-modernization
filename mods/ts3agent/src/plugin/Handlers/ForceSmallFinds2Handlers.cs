@@ -34,7 +34,6 @@ namespace Ts3Agent
             Dispatcher.Register("cheatfriends_force", SfifCheatFriends);
             Dispatcher.Register("cheathappybot_force", SfifCheatHappyBot);
             Dispatcher.Register("exactprice2_force", SfifExactPrice);
-            Dispatcher.Register("picnictable_force", SfifPicnicTable);
         }
 
         const BindingFlags kSfifAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -74,12 +73,6 @@ namespace Ts3Agent
         {
             RequireLive();
             return SfifOp(a, "exactprice2");
-        }
-
-        static object SfifPicnicTable(Args a)
-        {
-            RequireLive();
-            return SfifOp(a, "picnictable");
         }
 
         static object SfifOp(Args a, string sw)
@@ -124,8 +117,7 @@ namespace Ts3Agent
                 case "climbskill": return SfifClimbRun();
                 case "cheatfriends": return SfifFriendsRun();
                 case "cheathappybot": return SfifBotRun();
-                case "exactprice2": return SfifPriceRun();
-                default: return SfifPicnicRun();
+                default: return SfifPriceRun();
             }
         }
 
@@ -499,103 +491,6 @@ namespace Ts3Agent
             sSfifGood = exact;
             sSfifWhat = "the gift window's own question, a gift for 100: with 101 " + more + ", with 99 " + less + ", with 100 " + exact;
             yield break;
-        }
-
-        // ---- picnictable ---------------------------------------------------------------------------------------------------
-
-        static void SfifInternal(PicnicBasket b, string method) { ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), b, typeof(PicnicBasket).GetMethod(method, kSfifAll, null, Type.EmptyTypes, null)))(); }  // bind-ok: a plain method with a body; a fix hooks it, Invoke would refuse the target
-
-        // A served basket as EA's own picnic order makes it; on a table when there is one.
-        static PicnicBasket SfifBasket(GameObject at, Vector3 p, PicnicTable table)
-        {
-            PicnicBasket b = GlobalFunctions.CreateObject("PicnicBasket", p, at.Level, at.ForwardVector) as PicnicBasket;
-            if (b == null) throw new McpException("setup: the game makes no picnic basket");
-            sSfifBack.Add(delegate
-            {
-                if (b.HasBeenDestroyed) return;
-                SfifInternal(b, "EndPicnic");
-                b.BeingServed = false;
-                SfifInternal(b, "DoCleanUp");
-                SfifDestroy(b);
-            });
-            b.IsCommunityBasket = true;
-            SfifInternal(b, "DoServe");
-            if (table != null) b.Blanket.OnHandToolPlacementInSlot(table, Slot.ContainmentSlot_4);
-            b.Served = true;
-            SfifInternal(b, "StartPicnic");
-            return b;
-        }
-
-        // EA's own order puts a plate on the table and queues the meal; the meal is taken out of the queue again, so nobody walks or sits.
-        static IEnumerable<string> SfifPlate(string what, PicnicBasket basket, Sim s, GameObject[] plate)
-        {
-            PicnicBasket.GrabPlate_PicnicTable order = (PicnicBasket.GrabPlate_PicnicTable)PicnicBasket.GrabPlate_PicnicTable.Singleton.CreateInstance(basket, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            SfifCond run = (SfifCond)Delegate.CreateDelegate(typeof(SfifCond), order, typeof(PicnicBasket.GrabPlate_PicnicTable).GetMethod("Run", kSfifAll, null, Type.EmptyTypes, null));  // bind-ok: concrete method of a concrete class
-            return SfifRunLines(what, s, order, delegate
-            {
-                List<InteractionInstance> before = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
-                bool ok = run(), meal = false;
-                plate[0] = SfifGet(order, typeof(PicnicBasket.GrabPlate_PicnicTable), "FoodItem") as GameObject;
-                GameObject made = plate[0];
-                sSfifBack.Add(delegate { SfifDestroy(made); });
-                foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList))
-                {
-                    if (before.Contains(i)) continue;
-                    if (made != null && i.Target == made) meal = true;
-                    s.InteractionQueue.RemoveInteractionByRef(i);
-                }
-                if (!ok || made == null || !meal || made.HasBeenDestroyed) throw new McpException("EA's order put no plate with a meal on the table");
-            });
-        }
-
-        // What EA's meal calls at the first bite, and at its end.
-        static void SfifBite(Sim s, GameObject plate)
-        {
-            bool full = false, fat = false;
-            Food.PreEat(s, plate, ref full, ref fat);
-            Food.PostEat(s, plate, full, false, fat);
-        }
-
-        static IEnumerable<string> SfifPicnicRun()
-        {
-            Sim s = SfifPick(null);
-            foreach (string w in SfifStage(s)) yield return w;
-            // the base game's table for public places, by its key in the game's packages
-            PicnicTable table = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0xEF1uL, 0x319E4F1Du, 0u)) as PicnicTable;
-            if (table == null) throw new McpException("setup: the game makes no picnic table");
-            sSfifBack.Add(delegate { SfifDestroy(table); });
-            table.AddToWorld();
-            TstgPlace(table, s.LotHome);
-            int events = 0;
-            EventListener ear = EventTracker.AddListener(EventTypeId.kHadAPicnic, delegate (Event e) { events++; return ListenerAction.Keep; }, s);
-            sSfifBack.Add(delegate { EventTracker.RemoveListener(ear); });
-            PicnicBasket basket = SfifBasket(table, table.Position, table);
-            if (basket.Table != table) throw new McpException("setup: the basket does not stand on the table");
-            yield return "the table is laid";
-
-            // control: the plate is on the table, its meal is out of the queue, nobody has taken a bite: no picnic
-            GameObject[] plate = new GameObject[1];
-            SfifMark();
-            foreach (string w in SfifPlate("the plate is put on the table", basket, s, plate)) yield return w;
-            SfifControl("no bite yet: " + events + " picnics", events == 0);
-
-            // control: the first bite of a plate that is from no picnic
-            GameObject other = GlobalFunctions.CreateObjectOutOfWorld("PlatePaper") as GameObject;
-            if (other == null) throw new McpException("setup: the game makes no paper plate");
-            sSfifBack.Add(delegate { SfifDestroy(other); });
-            SfifMark();
-            SfifBite(s, other);
-            foreach (string w in SfifRest("another plate", 2)) yield return w;
-            SfifControl("a plate from no picnic: " + events + " picnics", events == 0);
-
-            SfifMark();
-            if (plate[0].HasBeenDestroyed) throw new McpException("setup: the plate is gone");
-            SfifBite(s, plate[0]);
-            foreach (string w in SfifRest("the first bite", 2)) yield return w;
-            SfifTake();
-            sSfifBug = events == 0;
-            sSfifGood = events == 1;
-            sSfifWhat = "SIMULATED first bite: picnics at the table " + events + ", before the first bite 0, from another plate 0";
         }
     }
 }

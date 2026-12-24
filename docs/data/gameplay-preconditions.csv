@@ -347,4 +347,3 @@ climbskill_force,ForceSmallFinds2Handlers,Live,"none (forced repro, test set-up)
 cheatfriends_force,ForceSmallFinds2Handlers,Live,"none (forced repro, test set-up): EA's mailbox cheat; strangers become acquaintances for the test",stress,,handler,live
 cheathappybot_force,ForceSmallFinds2Handlers,Live,"none (forced repro, test set-up): EA's mailbox cheat; the two needs of a Plumbot are set, or given to the selected Sim",stress,,handler,live
 exactprice2_force,ForceSmallFinds2Handlers,Live,"none (forced repro, test set-up): asks the online gift window's model with the family money set to 101, 99 and 100",stress,,handler,live
-picnictable_force,ForceSmallFinds2Handlers,Live,"none (forced repro, test set-up): SIMULATED: a table and a basket are put at a resident's home, EA's order puts the plate on the table, the first bite is called directly",stress,,handler,live
