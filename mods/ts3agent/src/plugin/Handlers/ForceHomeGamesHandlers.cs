@@ -27,7 +27,7 @@ namespace Ts3Agent
     {
         static void RegisterForceHomeGames()
         {
-            Dispatcher.Register("consoletogether_force", delegate (Args a) { return FhgmRun(a, 0); });
+            Dispatcher.Register("consoletogether_force", delegate (Args a) { return FhgmRun(a, 0); });  // no op setup
             Dispatcher.Register("dartsaccuse_force", delegate (Args a) { return FhgmRun(a, 1); });
             Dispatcher.Register("dartswalk_force", delegate (Args a) { return FhgmRun(a, 2); });
             Dispatcher.Register("dartstie_force", delegate (Args a) { return FhgmRun(a, 3); });
@@ -117,15 +117,15 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFhgmSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FhgmUndo(); sFhgmSet = true; FhgmPick(part == 1 ? 3 : part == 0 || part == 2 ? 2 : 1); return r; }
+            if (op == "setup") { FhgmUndo(); sFhgmSet = true; FhgmPick(part == 1 ? 3 : part == 2 ? 2 : 1); return r; }
             if (op == "undo") { r["undone"] = sFhgmSet; FhgmUndo(); return r; }
+            if (op == "trigger" && part == 0) { FhgmUndo(); sFhgmSet = true; FhgmPick(2); }  // everything in this one command
             if (!sFhgmSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115927) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFhgmBase = (int[])c.Clone(); sFhgmLine = null; sFhgmBad = false; FhgmTrigger(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFhgmBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (part == 0) FhgmPress();
             if (part == 2 || part == 4) FhgmWalked(part);
             int ws = kFhgmWould[part];
             int would = c[ws] - sFhgmBase[ws], fixd = c[ws + 1] - sFhgmBase[ws + 1], err = c[ws + 2] - sFhgmBase[ws + 2];
@@ -141,18 +141,7 @@ namespace Ts3Agent
             Sim one = sFhgmSims[0], two = sFhgmSims[1];
             switch (part)
             {
-                case 0:
-                {
-                    GameObject tv = FhgmReal(typeof(TV), "tv", one.Position);
-                    // EA wants the console in the TV's room and within 2 m: it is put down by hand, a metre beside it
-                    GameObject box = FhgmReal(typeof(VideoGameSystemBase), "videogamesystem", tv.Position);
-                    Vector3 f = tv.ForwardVector;
-                    box.SetPosition(tv.Position + new Vector3(f.z, 0f, -f.x));
-                    FrspStand(one, tv.Position + f * 2.5f);
-                    InteractionInstance play = FhgmOrder(TV.PlayVideoGameSystemOnTV.Singleton, tv, one);
-                    if (!one.InteractionQueue.Add(play)) throw new McpException("setup: the order for the console was not taken" + FrspWhy(play, one) + ", console " + (box.Position - tv.Position).Length().ToString("0.0") + " m off in room " + box.RoomId);
-                    break;
-                }
+                case 0: FhgmPress(one, two); break;
                 case 1: FhgmAccuse(one, two, sFhgmSims[2]); break;
                 case 2:
                 {
@@ -178,18 +167,26 @@ namespace Ts3Agent
             }
         }
 
-        // The second press of the remote: EA's own step, for a Sim who found the TV off while the first one was starting.
-        static void FhgmPress()
+        // SIMULATED: the first Sim plays at the TV (on EA's list of players, his order counts as running), the second one found it off as well
+        // and presses the remote: EA's own step, called for him. No console and no order in the queue are needed for that, nobody walks.
+        static void FhgmPress(Sim one, Sim two)
         {
-            Sim one = sFhgmSims[0], two = sFhgmSims[1];
-            TV tv = (TV)sFhgmMade[0];
+            TV tv = (TV)FhgmReal(typeof(TV), "tv", one.Position);
+            InteractionInstance play = FhgmOrder(TV.PlayVideoGameSystemOnTV.Singleton, tv, one);
+            FhgmPressFn press = (FhgmPressFn)Delegate.CreateDelegate(typeof(FhgmPressFn), FhgmOrder(TV.PlayVideoGameSystemOnTV.Singleton, tv, two), typeof(TV.PlayVideoGameSystemOnTV).GetMethod("SwitchToVideoGameChannel", kFhgmAll));  // bind-ok: EA's concrete method
             List<Sim> list = (List<Sim>)typeof(TV).GetField("mSimsPlayingVideoGameSystem", kFhgmAll).GetValue(tv);
-            if (!list.Contains(one) || !(one.CurrentInteraction is TV.PlayVideoGameSystemOnTV))
-                throw new McpException("setup: the first Sim is not playing yet (no verdict), he does " + (one.CurrentInteraction == null ? "nothing" : one.CurrentInteraction.GetType().Name));
-            ((FhgmPressFn)Delegate.CreateDelegate(typeof(FhgmPressFn), FhgmOrder(TV.PlayVideoGameSystemOnTV.Singleton, tv, two), typeof(TV.PlayVideoGameSystemOnTV).GetMethod("SwitchToVideoGameChannel", kFhgmAll)))(null, null);  // bind-ok: EA's concrete method
-            sFhgmBad = !list.Contains(one);
-            sFhgmLine = "a second Sim presses the remote for the console: the first one is still on the list of players " + !sFhgmBad;
-            list.Remove(two);  // he does not really play
+            FhgmPlays(one, two, play, delegate
+            {
+                try
+                {
+                    list.Clear();
+                    list.Add(one);
+                    press(null, null);
+                    sFhgmBad = !list.Contains(one);
+                }
+                finally { list.Clear(); }  // nobody really plays
+            });
+            sFhgmLine = "SIMULATED, a second Sim presses the remote for the console: the first one is still on the list of players " + !sFhgmBad;
         }
 
         // Two teams with equal points at a rigged board, the rigger is somewhere else. Control: he plays and has thrown.
@@ -266,9 +263,20 @@ namespace Ts3Agent
             }));
         }
 
-        // EA's call after a failed walk, while the order to throw counts as the one he is doing. The queues and exit reasons of both are laid
-        // aside for the call (no pause in it) and put back, so the next thrower's order is not carried out either.
+        // EA's call after a failed walk, while the order to throw counts as the one he is doing. The next thrower's order is not carried out.
         static void FhgmEnd(Dartboard d, Sim one, Sim two)
+        {
+            FhgmPlays(one, two, FhgmOrder(Dartboard.TakeTurnThrowingDarts.Singleton, d, one), delegate
+            {
+                d.DoFinishGame(false);
+                sFhgmGoesOn = d.GetTeam(two) != null && d.GetTeam(one) == null && d.CurrentPlayer == two;
+                sFhgmNext = two.InteractionQueue.Count > 0;
+            });
+        }
+
+        // Runs a call (without a pause in it) while this order counts as the one the first Sim is doing. The queues and exit reasons of both
+        // are laid aside for it and put back.
+        static void FhgmPlays(Sim one, Sim two, InteractionInstance order, FhgmAfterFn call)
         {
             Sim[] both = { one, two };
             FieldInfo why = typeof(Sim).GetField("mExitReason", kFhgmAll);
@@ -288,19 +296,16 @@ namespace Ts3Agent
             }
             try
             {
-                InteractionInstance turn = FhgmOrder(Dartboard.TakeTurnThrowingDarts.Singleton, d, one);
                 for (int k = 0; k < 2; k++)
                 {
                     InteractionQueue q = both[k].InteractionQueue;
                     List<InteractionInstance> list = new List<InteractionInstance>();
-                    if (k == 0) list.Add(turn);
+                    if (k == 0) list.Add(order);
                     f[0].SetValue(q, list); f[1].SetValue(q, new Stack<InteractionInstance>()); f[2].SetValue(q, null); f[3].SetValue(q, null);
                     f[4].SetValue(q, k == 0); f[5].SetValue(q, k == 0);
                 }
-                if (one.CurrentInteraction != turn) throw new McpException("setup: the order to throw does not count as the one he is doing");
-                d.DoFinishGame(false);
-                sFhgmGoesOn = d.GetTeam(two) != null && d.GetTeam(one) == null && d.CurrentPlayer == two;
-                sFhgmNext = ((List<InteractionInstance>)f[0].GetValue(two.InteractionQueue)).Count > 0;
+                if (one.CurrentInteraction != order) throw new McpException("setup: the prepared order does not count as the one he is doing");
+                call();
             }
             finally
             {

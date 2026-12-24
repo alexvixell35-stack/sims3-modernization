@@ -270683,7 +270683,7 @@
     "bug": "PlayVideoGameSystemOnTV.SwitchToVideoGameChannel empties the TV's list of players and adds only the Sim who pressed the remote (docs/12276)",
     "fix": "ts3fixes HomeGames.cs: consoletogether (default on, EA bug fix), docs/12276",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: two Sims on the sofa are ordered to play on the console together, the TV is off, both press the remote. The first one drops off the list; when the second one stops, the TV goes off and ends the first one's game. The first Sim really plays at a TV placed near him, the second press is EA's own step. Built 2026-12-23 from code, changed after a run without a full verdict, not run since.",
+    "note": "Case trace: two Sims on the sofa are ordered to play on the console together, the TV is off, both press the remote. The first one drops off the list; when the second one stops, the TV goes off and ends the first one's game. SIMULATED: in one command the first NPC is put on the list of players of a TV of the test with his order counted as running, and EA's press of the remote is called for the second one. Changed 2026-12-24, not run in this form.",
     "expect": "off: 'verdict: BROKEN' (would 115913 up). on: 'verdict: FIXED' (fixed 115914 up). errors 115915 = 0.",
     "switches": [
       "consoletogether"
@@ -270710,18 +270710,10 @@
       {
         "cmd": "consoletogether_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two idle NPCs"
-      },
-      {
-        "cmd": "consoletogether_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 75,
-        "note": "off arm: an NPC plays on a console placed near him; then a second one presses the remote (in the read step)"
+        "waitS": 1,
+        "note": "off arm: SIMULATED: an NPC counts as playing at a TV of the test, EA's press of the remote is called for a second one, nobody walks"
       },
       {
         "cmd": "consoletogether_force",
@@ -270762,18 +270754,10 @@
       {
         "cmd": "consoletogether_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two idle NPCs"
-      },
-      {
-        "cmd": "consoletogether_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 75,
-        "note": "on arm: an NPC plays on a console placed near him; then a second one presses the remote (in the read step)"
+        "waitS": 1,
+        "note": "on arm: SIMULATED: an NPC counts as playing at a TV of the test, EA's press of the remote is called for a second one, nobody walks"
       },
       {
         "cmd": "consoletogether_force",
@@ -270829,20 +270813,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"consoletogether force (switch off): a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"consoletogether force (switch off): SIMULATED, a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"consoletogether force (switch on): a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"consoletogether force (switch off): a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"consoletogether force (switch on): SIMULATED, a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"consoletogether force (switch off): SIMULATED, a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"consoletogether force (switch on): a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"consoletogether force (switch on): SIMULATED, a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"consoletogether force (switch off): a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"consoletogether force (switch on): a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"consoletogether force (switch off): SIMULATED, a second Sim presses the remote for the console: the first one is still on the list of players False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"consoletogether force (switch on): SIMULATED, a second Sim presses the remote for the console: the first one is still on the list of players True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"consoletogether\":false": {

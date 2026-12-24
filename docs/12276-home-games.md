@@ -87,7 +87,8 @@ Seen on the way, not built:
 
 `<switch>-force`, queues `force-<switch>-1223`.
 
-- `consoletogether-force`: an NPC plays at a TV with a console placed near him; the second press is EA's own step, called for another NPC.
+- `consoletogether-force` (simulated, one command): an NPC is put on the list of players of a TV of the test, with his order counted as running; the
+  second press is EA's own `SwitchToVideoGameChannel`, called for another NPC. No console, no order in the queue, nobody walks.
 - `dartsaccuse-force`: two teams end a game at a rigged board out of the world. Control: with the rigger in the game they still feel cheated.
 - `dartswalk-force`, `horseshoewalk-force` (simulated): EA's `RouteToThrow` / `RouteToStart` is called for an NPC who is cancelled, from a task
   of ours. There EA's `DoRoute` gives up at once, so nobody walks and only the tries and pauses are left. The time until the call comes back is
@@ -99,5 +100,5 @@ Seen on the way, not built:
   later and had ended by then. That was the test: the second Sim got his turn, and once he is alone a failed walk of his own ends the game
   rightly (likely, not logged). Reading the code gave no fault in the switch. Run r40-big01: neither order was taken (horseshoes: EA refuses
   in deep snow). Since 2026-12-24 both repros need no order; not run since.
-- `consoletogether` had no order: the console now stands one metre beside the TV (EA wants it within 2 m, in the same room). Not run since.
+- `consoletogether` had no order in its earlier runs. Since 2026-12-24 it needs none; not run since.
 - Room for big objects and test Sims: agent file `FreeSpot.cs` (up to 40 places per lot, our number); moved Sims go back with op undo.

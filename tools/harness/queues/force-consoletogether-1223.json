@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro consoletogether-force (2026-12-23): consoletogether off then on (runtime switch, default on): an NPC plays on a console placed near him; then a second one presses the remote (in the read step); off = BROKEN (would 115913), on = FIXED (fixed 115914). Built from code, not yet run in game.",
+  "note": "Forced repro consoletogether-force (2026-12-23): consoletogether off then on (runtime switch, default on): SIMULATED: an NPC counts as playing at a TV of the test, EA's press of the remote is called for a second one, nobody walks; off = BROKEN (would 115913), on = FIXED (fixed 115914). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-consoletogether",
-      "note": "[est 8 min] consoletogether off then on (runtime switch, default on): an NPC plays on a console placed near him; then a second one presses the remote (in the read step); off = BROKEN (would 115913), on = FIXED (fixed 115914).",
+      "note": "[est 8 min] consoletogether off then on (runtime switch, default on): SIMULATED: an NPC counts as playing at a TV of the test, EA's press of the remote is called for a second one, nobody walks; off = BROKEN (would 115913), on = FIXED (fixed 115914).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
