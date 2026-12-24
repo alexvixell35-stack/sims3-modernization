@@ -46,10 +46,10 @@ Counters are would (switch off) / fixed (switch on) / errors. All hooks are alwa
 
 ## Repros
 
-`sleepflagreset-force`, `massagetowel-force`, `stylist7-force`; the queue `smallfinds4-1223` runs all three in one session. Off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
+`sleepflagreset-force`, `stylist7-force`; the queue `smallfinds4-1223` runs both in one session. Off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
 
 - `sleepflagreset` needs World Adventures (sleeping bag). Controls: a reset while awake; a sleeper who stays asleep through the pass after a load and is woken in EA's way.
-- `massagetowel`: the table is Store content, no installed pack holds it, and the test machine has no Store content. Without a table in the world EA's class stands on the body of the base game's toy xylophone, which has the two routing slots both orders use. The clothes and the end are SIMULATED: EA's own order runs on the guest, the test puts the towel of EA's skinny dippers on him (Late Night), then ends the order as when the masseur does not come, or resets him at the sync level he has at the table. A whole massage needs the Store's animations and is tried only with a real table. Controls: a reset in a towel without a massage; a massage cancelled on the way.
+- `massagetowel` has no forced repro: read in EA's code, not forced in game. The table is Store content, no installed pack holds it, and the test machine has no Store content. A test would have to fake the table, the towel and the end of the massage, and would show nothing of EA's.
 - `stylist7` asks EA's own roll 400 times and changes nobody. Controls: skill 6; the played Sim as customer at skill 7.
 
-Not covered: a real save and load, a real massage table, a big town, the wish to sleep five hours.
+Not covered: a real save and load, anything at a massage table, a big town, the wish to sleep five hours.

@@ -28,7 +28,6 @@ namespace Ts3Agent
         static void RegisterForceSmallFinds4()
         {
             Dispatcher.Register("sleepflagreset_force", SfkfSleepFlag);
-            Dispatcher.Register("massagetowel_force", SfkfMassageTowel);
             Dispatcher.Register("stylist7_force", SfkfStylist);
         }
 
@@ -50,12 +49,6 @@ namespace Ts3Agent
         {
             RequireLive();
             return SfkfOp(a, "sleepflagreset");
-        }
-
-        static object SfkfMassageTowel(Args a)
-        {
-            RequireLive();
-            return SfkfOp(a, "massagetowel");
         }
 
         static object SfkfStylist(Args a)
@@ -104,7 +97,6 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "sleepflagreset": return SfkfSleepRun();
-                case "massagetowel": return SfkfTowelRun();
                 default: return SfkfStyleRun();
             }
         }
@@ -135,7 +127,7 @@ namespace Ts3Agent
         static int SfkfMoved(int which)
         {
             string sw = sSfkfSwitch;
-            int slot = (sw == "sleepflagreset" ? 117471 : sw == "massagetowel" ? 117474 : 117477) + which;
+            int slot = (sw == "sleepflagreset" ? 117471 : 117477) + which;
             return SfkfCounters()[slot] - sSfkfBase[slot];
         }
 
@@ -155,8 +147,6 @@ namespace Ts3Agent
         // ---- waiting, orders, Sims, objects --------------------------------------------------------------------------------
 
         static IEnumerable<string> SfkfRest(string what, int steps) { for (int i = 0; i < steps; i++) yield return what; }
-
-        static object SfkfGet(object o, Type t, string f) { return t.GetField(f, kSfkfAll).GetValue(o); }
 
         static IEnumerable<string> SfkfUntil(string what, float minutes, SfkfCond ready)
         {
@@ -202,32 +192,7 @@ namespace Ts3Agent
             throw new McpException("no idle grown-up resident left");
         }
 
-        // Puts a Sim about this far from a thing, on the same lot and out of doors.
-        static void SfkfStand(Sim s, GameObject by, float dist)
-        {
-            for (int i = 0; i < 16; i++)
-            {
-                double w = Math.PI * i / 8;
-                Vector3 p = by.Position + new Vector3((float)(dist * Math.Cos(w)), 0f, (float)(dist * Math.Sin(w))), fwd = Vector3.UnitZ;
-                p.y = World.GetTerrainHeight(p.x, p.z);
-                if (!GlobalFunctions.FindGoodLocationNearby(s, ref p, ref fwd)) continue;
-                float d = (p - by.Position).Length();
-                if (d < dist * 0.6f || d > dist * 1.5f || LotManager.GetLotAtPoint(p) != by.LotCurrent) continue;
-                s.SetPosition(p);
-                if (s.GetRoomId(eRoomDefinition.LightBlocking) == 0) return;
-            }
-            throw new McpException("no free place " + dist + " m from the " + by.GetType().Name);
-        }
-
         static void SfkfDestroy(GameObject o) { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
-
-        static void SfkfFunds(Sim s, int money)
-        {
-            Household h = s.Household;
-            int was = h.FamilyFunds;
-            h.SetFamilyFunds(money);
-            sSfkfBack.Add(delegate { h.SetFamilyFunds(was); });
-        }
 
         static bool SfkfQueued(Sim s, InteractionInstance i) { return new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); }
 
@@ -304,162 +269,6 @@ namespace Ts3Agent
             sSfkfBug = afterReset && afterLoad;
             sSfkfGood = !afterReset && !afterLoad;
             sSfkfWhat = "counts as asleep: after a reset in a sleeping bag " + afterReset + ", standing idle with the old flag after the look at load " + afterLoad;
-        }
-
-        // ---- massagetowel
-
-        static InteractionInstance SfkfMassage(MassageTable table, Sim masseur, Sim guest)
-        {
-            if (MassageTable.MassageInfos.Count == 0) throw new McpException("setup: EA's list of massages is empty");
-            Type t = typeof(MassageTable).GetNestedType("GiveMassage", kSfkfAll);
-            InteractionInstance give = ((InteractionDefinition)SfkfGet(null, t, "Singleton")).CreateInstance(table, masseur, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            t.GetField("mMassInfo", kSfkfAll).SetValue(give, MassageTable.MassageInfos[0]);  // deep tissue: never goes wrong
-            t.GetField("mMassagee", kSfkfAll).SetValue(give, guest);
-            if (!masseur.InteractionQueue.Add(give)) throw new McpException("setup: the queue refused the massage");
-            return give;
-        }
-
-        // The guest's half of it, given to him directly: the masseur has nothing to do in it, so no walk of his can keep it from coming about.
-        static InteractionInstance SfkfGuestOrder(MassageTable table, Sim masseur, Sim guest)
-        {
-            Type t = typeof(MassageTable).GetNestedType("GetMassage", kSfkfAll);
-            InteractionInstance get = SfkfOrder((InteractionDefinition)SfkfGet(null, t, "Singleton"), table, guest);
-            t.GetField("mMassInfo", kSfkfAll).SetValue(get, MassageTable.MassageInfos[0]);
-            t.GetField("mMasseuse", kSfkfAll).SetValue(get, masseur);
-            return get;
-        }
-
-        static OutfitCategories SfkfWears(Sim s) { return s.GetCurrentOutfitCategoryFromOutfitInGameObject(); }
-
-        // What EA's order puts on: the towel of the Store content, or sleepwear where that outfit is missing.
-        static bool SfkfUndressed(Sim s) { return SfkfWears(s) == OutfitCategories.SkinnyDippingTowel || SfkfWears(s) == OutfitCategories.Sleepwear; }
-
-        static IEnumerable<string> SfkfDress(Sim s)
-        {
-            if (SfkfWears(s) != OutfitCategories.Everyday) s.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday);
-            foreach (string w in SfkfUntil("the guest is in everyday clothes", 30f, delegate { return SfkfWears(s) == OutfitCategories.Everyday; })) yield return w;
-        }
-
-        // The towel of EA's skinny dippers (Late Night brings it), for a machine without the Store's.
-        static void SfkfTowel(Sim s)
-        {
-            if (SfkfWears(s) == OutfitCategories.SkinnyDippingTowel) return;
-            SimDescription d = s.SimDescription;
-            if (d.GetOutfitCount(OutfitCategories.SkinnyDippingTowel) == 0)
-            {
-                string name = OutfitUtils.GetGenderPrefix(d.Gender) + OutfitUtils.GetAgePrefix(d.Age, true) + "_towel";
-                if (OutfitUtils.CreateOutfitForSim(d, ResourceKey.CreateOutfitKeyFromProductVersion(name, ProductVersion.EP3), OutfitCategories.SkinnyDippingTowel, OutfitCategories.Swimwear, true) == null)
-                    throw new McpException("setup: no towel outfit " + name);
-                sSfkfBack.Add(delegate
-                {
-                    if (!s.HasBeenDestroyed && SfkfWears(s) != OutfitCategories.Everyday) s.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday);
-                    d.RemoveOutfits(OutfitCategories.SkinnyDippingTowel, true);
-                });
-            }
-            s.SwitchToOutfitWithoutSpin(OutfitCategories.SkinnyDippingTowel);
-        }
-
-        static int sSfkfWatch;         // the number of the watch that may still act; undo and the next watch end the older ones
-        static string sSfkfWatched;    // null: still watching; "done", or what went wrong
-
-        // SIMULATED: puts the towel on the guest as soon as EA's order runs on him, wherever he is, and then ends the order the way a masseur who
-        // does not come ends it (an exit reason, EA's Run returns false), or resets the guest at the sync level he has at the table.
-        static void SfkfWatch(Sim guest, InteractionInstance order, bool reset)
-        {
-            int me = ++sSfkfWatch;
-            sSfkfWatched = null;
-            Simulator.AddObject(new OneShotFunctionTask(delegate
-            {
-                try
-                {
-                    DateAndTime from = SimClock.CurrentTime();
-                    while (me == sSfkfWatch && sSfkfWatched == null)
-                    {
-                        if (guest.CurrentInteraction == order)
-                        {
-                            SfkfTowel(guest);
-                            if (guest.CurrentInteraction == order && SfkfWears(guest) == OutfitCategories.SkinnyDippingTowel)
-                            {
-                                if (reset) { guest.SynchronizationLevel = Sim.SyncLevel.Started; guest.SetObjectToReset(); }
-                                else guest.AddExitReason(ExitReason.CanceledByScript);
-                                sSfkfWatched = "done";
-                                return;
-                            }
-                        }
-                        else if (!SfkfQueued(guest, order)) { sSfkfWatched = "EA's order was over before the guest had the towel on"; return; }
-                        if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > 60f) { sSfkfWatched = "EA's order never ran on the guest"; return; }
-                        Simulator.Sleep(0u);
-                    }
-                }
-                catch (Exception e) { sSfkfWatched = e.Message; }
-            }));
-        }
-
-        static IEnumerable<string> SfkfTowelRun()
-        {
-            Sim masseur = SfkfPick(null), guest = SfkfPick(null);
-            SfkfFunds(guest, 5000);
-            if (MassageTable.MassageInfos.Count == 0) throw new McpException("setup: EA's list of massages is empty");
-            MassageTable table = null;
-            foreach (MassageTable t in Sims3.Gameplay.Queries.GetObjects<MassageTable>()) if (!t.InUse && !t.InInventory) table = t;
-            bool real = table != null;
-            // The table is Store content, and no pack holds it. EA's class then stands on the body of the base game's xylophone (its key in the
-            // pack), which has the two routing slots both orders go to. The massage itself needs the Store's animations.
-            if (!real) table = SfkfPut(GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x593UL, 0x319E4F1Du, 0u), typeof(MassageTable).FullName, null), masseur) as MassageTable;
-            if (table == null) throw new McpException("setup: the game makes no object with the class MassageTable");
-            sSfkfBack.Add(delegate { sSfkfWatch++; });
-            sSfkfBack.Add(delegate { if (!guest.HasBeenDestroyed && SfkfUndressed(guest)) guest.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday); });
-
-            // control: he wears the towel for another reason and is reset without a massage
-            SfkfTowel(guest);
-            foreach (string w in SfkfUntil("the guest is in a towel", 30f, delegate { return SfkfWears(guest) == OutfitCategories.SkinnyDippingTowel; })) yield return w;
-            SfkfMark();
-            guest.SetObjectToReset();
-            foreach (string w in SfkfRest("a reset in a towel without a massage", 4)) yield return w;
-            SfkfControl("after a reset without a massage he wears " + SfkfWears(guest), SfkfWears(guest) == OutfitCategories.SkinnyDippingTowel);
-            foreach (string w in SfkfDress(guest)) yield return w;
-
-            // control: the massage is cancelled while the guest is still on his way
-            SfkfStand(guest, table, 8f);
-            SfkfMark();
-            InteractionInstance get = SfkfGuestOrder(table, masseur, guest);
-            foreach (string w in SfkfUntil("the guest sets out", 60f, delegate { return guest.CurrentInteraction == get || !SfkfQueued(guest, get); })) yield return w;
-            guest.InteractionQueue.CancelAllInteractions();
-            foreach (string w in SfkfUntil("the early end", 60f, delegate { return guest.InteractionQueue.Count == 0; })) yield return w;
-            if (SfkfWears(guest) != OutfitCategories.Everyday) throw new McpException("setup: he was at the table before the cancel");
-            SfkfControl("cancelled on the way", true);
-
-            if (real)  // control: a massage to its end, EA dresses the guest
-            {
-                SfkfStand(masseur, table, 3f); SfkfStand(guest, table, 8f);
-                SfkfMark();
-                InteractionInstance give = SfkfMassage(table, masseur, guest);
-                foreach (string w in SfkfUntil("the whole massage", 400f, delegate { return !SfkfQueued(masseur, give) && guest.InteractionQueue.Count == 0; })) yield return w;
-                SfkfControl("after a whole massage the guest wears " + SfkfWears(guest), SfkfWears(guest) == OutfitCategories.Everyday);
-            }
-
-            string[] after = new string[2];
-            int undressed = 0;
-            SfkfMark();
-            for (int round = 0; round < 2; round++)
-            {
-                string name = round == 0 ? "the masseur gives up" : "the guest is reset";
-                foreach (string w in SfkfDress(guest)) yield return w;
-                SfkfStand(guest, table, 8f);
-                SfkfWatch(guest, SfkfGuestOrder(table, masseur, guest), round == 1);
-                foreach (string w in SfkfUntil(name, 100f, delegate { return sSfkfWatched != null; })) yield return w;
-                if (sSfkfWatched != "done") throw new McpException("setup: " + name + ": " + sSfkfWatched);
-                foreach (string w in SfkfRest(name, 2)) yield return w;
-                foreach (string w in SfkfUntil(name + ", the order ends", 120f, delegate { return guest.InteractionQueue.Count == 0; })) yield return w;
-                foreach (string w in SfkfRest(name, 4)) yield return w;  // clothes are loaded in the background
-                after[round] = SfkfWears(guest).ToString();
-                if (SfkfUndressed(guest)) undressed++;
-                else if (SfkfWears(guest) != OutfitCategories.Everyday) throw new McpException("after " + name + " the guest wears " + after[round]);
-            }
-            SfkfTake();
-            sSfkfBug = undressed == 2;
-            sSfkfGood = undressed == 0;
-            sSfkfWhat = "SIMULATED (towel put on by the test); the guest wears: when the masseur gives up " + after[0] + ", after a reset " + after[1] + "; " + (real ? "a real table, after a whole massage Everyday" : "EA's class on another object's body, no whole massage tried");
         }
 
         // ---- stylist7
