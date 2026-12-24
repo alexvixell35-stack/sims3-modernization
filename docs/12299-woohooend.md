@@ -28,6 +28,10 @@ Slots 116463-116492 (`kCounterSlots` 116493); each switch: would / fixed / error
 - Limits (EA's waits, not faults of ours): a cancel of the partner BEFORE the act takes effect only when the asking Sim has got in (EA's waits look at
   the other Sim only); the asking Sim's own cancel before the act works at once, as in EA's game. A cancel in the very last moment, when the
   asking Sim is already climbing out, hides him until he comes out of the door (EA shows him, we hide him again).
+- Case 2 of the repro (cancel before the act) writes a trace: the partner's exit reason after the click, when it was gone, when the asking Sim got in, and
+  who was in when the act began. SIMULATED there: a reason that is gone before the asking Sim is in is given back, so EA's one look at it always finds one;
+  "given back 0 times" means the player's click alone was enough. If both play the act all the same the line says "not reached: ... both played it": no verdict.
+  Job r35-big01 (2026-12-24): the act took place after the cancel in both arms and the asking Sim was out at the end; the old test called that "alone" without looking at the asking Sim.
 - "A Sim still counts as inside" is printed in both cases of the repro but decides the verdict only in the case before the act.
 
 ## cavecancel

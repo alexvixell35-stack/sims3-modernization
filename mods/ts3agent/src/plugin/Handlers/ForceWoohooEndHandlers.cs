@@ -314,18 +314,43 @@ namespace Ts3Agent
                 return;
             }
             WefClick(b);
-            bool early = false, alone = false, ended = false, inside = false;
+            if (!act) { WefBefore(g, fx, a, b); return; }
+            bool early = false;
+            if (!WefUntil(delegate { early |= fx.GetValue(g) != null && !WefHas(a) && WefNow(b); return over(); }, kWefLong)) throw new McpException("the orders did not end");
+            Simulator.Sleep(10u);
+            WefNote("cancel in the act: the asking Sim's order ended before the act did " + early + ", a Sim still counts as inside " + WefInside(), early);
+        }
+
+        static bool WefInside() { return sWefA.Posture is InRabbitHolePosture || sWefB.Posture is InRabbitHolePosture; }
+
+        // The partner's order has just been clicked away while the asking Sim is on his way in. EA looks for that at one spot only: the asking Sim's order, in the
+        // tick he gets in. SIMULATED: when the reason is gone from the partner before that, it is noted and given back, so that EA's look always finds one.
+        static void WefBefore(GypsyCaravan g, FieldInfo fx, InteractionInstance a, InteractionInstance b)
+        {
+            DateAndTime from = SimClock.CurrentTime();
+            string trace = "partner's exit reason after the click " + sWefB.ExitReason, began = "the act did not begin";
+            int lost = 0;
+            bool on = false, alone = false, wasIn = false;
             if (!WefUntil(delegate
             {
-                bool on = fx.GetValue(g) != null;
-                if (!ended && !WefHas(a)) { ended = true; inside = sWefA.Posture is InRabbitHolePosture; }
-                if (act) early |= on && !WefHas(a) && WefNow(b); else alone |= on;
-                return over();
-            }, kWefLong)) throw new McpException("the orders did not end");
+                bool aIn = (bool)WefField(a, "mIsInCaravan"), bIn = (bool)WefField(b, "mIsInCaravan"), aNow = WefNow(a), bNow = WefNow(b), seen = sWefB.HasExitReason(ExitReason.Canceled);
+                string at = " after " + SimClock.ElapsedTime(TimeUnit.Minutes, from).ToString("0.0") + " min";
+                if (!aIn && aNow && bNow && bIn && !seen)
+                {
+                    if (lost++ == 0) trace += ", gone" + at + " (now " + sWefB.ExitReason + ")";
+                    sWefB.AddExitReason(ExitReason.UserCanceled);
+                }
+                if (aIn && !wasIn) { wasIn = true; trace += ", asking Sim got in" + at + " (his order runs " + aNow + ", partner's reason " + sWefB.ExitReason + ")"; }
+                bool lit = fx.GetValue(g) != null && bNow && bIn;
+                if (lit && !on) { on = true; began = "the act began" + at + " (asking Sim: in " + aIn + ", his order runs " + aNow + "; partner: in " + bIn + ", reason " + sWefB.ExitReason + ")"; }
+                alone |= lit && !aNow;
+                return !WefHas(a) && !WefHas(b);
+            }, kWefLong)) throw new McpException("the orders did not end: " + trace + ", " + began);
             Simulator.Sleep(10u);
-            bool kept = sWefA.Posture is InRabbitHolePosture || sWefB.Posture is InRabbitHolePosture;
-            WefNote(act ? "cancel in the act: the asking Sim's order ended before the act did " + early + ", a Sim still counts as inside " + kept
-                : "cancel before the act: the partner played it alone " + alone + ", a Sim still counts as inside " + kept + ", the asking Sim was inside when her order ended " + inside, act ? early : alone || kept);
+            trace += ", reason given back by the test " + lost + " times, " + began;
+            if (on && !alone) throw new McpException("cancel before the act: both played it, EA did not see the cancel: " + trace);
+            bool kept = WefInside();
+            WefNote("cancel before the act: " + trace + "; the partner played it alone " + alone + ", a Sim still counts as inside " + kept, alone || kept);
         }
 
         // ---- cave ------------------------------------------------------------------------------------------------------------
