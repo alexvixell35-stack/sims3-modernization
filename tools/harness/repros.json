@@ -270683,12 +270683,19 @@
     "bug": "One Sim whose family tree has a parent entry that is nobody stops EA's loop over the town at a departure; the travelling family is then never exported (docs/12309)",
     "fix": "ts3fixes DepartGuard.cs: departguard (default on, crash guard), docs/12309",
     "save": "Baseline-BP-Spring",
-    "note": "EA's own loop, run without a departure on a mini Sim list of its own; list, family trees and speed are put back after each pass. EA writes the outfits for travel into the travel cache, as in every departure. Built 2026-12-23 from code, not yet run in game.",
+    "note": "EA's own loop, run without a departure on a mini Sim list of its own; list, family trees and speed are put back after each pass. EA writes the outfits for travel into the travel cache, as in every departure. uncleguard, an older switch of ours, is off in both arms: it passes over an empty parent in the same two methods of EA's, so with it on the off arm showed no error there (run of 2026-12-24). Changed 2026-12-24, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (both bad entries stop the loop, would 116643 up). on: 'verdict: FIXED' (every Sim seen, 116644 up). errors 116645 = 0.",
     "switches": [
       "departguard"
     ],
     "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "uncleguard": true
+        },
+        "note": "uncleguard back to its default"
+      },
       {
         "cmd": "patches",
         "args": {
@@ -270784,6 +270791,16 @@
       {
         "cmd": "patches",
         "args": {
+          "uncleguard": false
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "setup": true,
+        "note": "our older guard for an empty parent is off in both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
           "departguard": false
         },
         "mustMatch": "\"departguard\":false",
@@ -270797,13 +270814,7 @@
           "op": "trigger"
         },
         "waitS": 2,
-        "note": "off arm: EA's loop three times, each put back"
-      },
-      {
-        "cmd": "departguard_force",
-        "args": {
-          "op": "read"
-        },
+        "note": "off arm: EA's loop three times, each put back",
         "until": {
           "cmd": "departguard_force",
           "args": {
@@ -270818,6 +270829,13 @@
           "everyS": 3,
           "maxS": 300,
           "hollow": "the three passes were not over in 300 s"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "read"
         },
         "mustMatch": "departguard force \\(switch off\\): town as it is.*verdict: BROKEN",
         "note": "off arm verdict"
@@ -270857,13 +270875,7 @@
           "op": "trigger"
         },
         "waitS": 2,
-        "note": "on arm: EA's loop three times, each put back"
-      },
-      {
-        "cmd": "departguard_force",
-        "args": {
-          "op": "read"
-        },
+        "note": "on arm: EA's loop three times, each put back",
         "until": {
           "cmd": "departguard_force",
           "args": {
@@ -270878,6 +270890,13 @@
           "everyS": 3,
           "maxS": 300,
           "hollow": "the three passes were not over in 300 s"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "departguard_force",
+        "args": {
+          "op": "read"
         },
         "mustMatch": "departguard force \\(switch on\\): town as it is.*verdict: FIXED",
         "note": "on arm verdict"
@@ -270900,6 +270919,15 @@
         },
         "mustMatch": "\"left_over\":false",
         "note": "on arm: nothing left to put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uncleguard": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "uncleguard back to its default"
       }
     ]
   },
