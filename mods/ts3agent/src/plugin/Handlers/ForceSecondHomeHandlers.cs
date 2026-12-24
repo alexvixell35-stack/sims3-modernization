@@ -108,7 +108,14 @@ namespace Ts3Agent
             {
                 GameObject m = SnhfMicrowave();
                 sSnhfMicro = m;
-                TstgPlace(m, h.LotHome);
+                // the test only reads its menu: a full garden is no reason to stop, so it stands in the fridge's place then
+                try { TstgPlace(m, h.LotHome); }
+                catch (McpException)
+                {
+                    Fridge[] cold = h.LotHome.GetObjects<Fridge>();
+                    if (cold.Length == 0) throw;
+                    m.SetPosition(cold[0].Position);
+                }
                 m.AddToWorld();
                 made = ", a microwave with him";
             }
@@ -338,6 +345,7 @@ namespace Ts3Agent
             {
                 ft.SetValue(home, LotType.Commercial);
                 fs.SetValue(home, CommercialLotSubType.kEP1_BaseCamp);
+                fp.SetValue(s, new SnhfInBed(null));  // he may lie in his bed when the test comes
                 floor = SnhfScandal(s);
                 fp.SetValue(s, inBed);
                 camp = SnhfScandal(s);
