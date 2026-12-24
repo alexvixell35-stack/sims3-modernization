@@ -445,10 +445,13 @@ namespace Ts3Agent
             return skill;
         }
 
-        // Stops the game in the tick in which this Sim plays EA's tip animation.
-        static void SmlfStopInTip(Sim s)
+        static string sSmlfTipSeen;  // the last thing seen of the watched tip, for the error text
+
+        // Stops the game in the tick in which this Sim plays EA's tip animation, or stands at the jar with the order running (3.5 m: our own
+        // number; he starts 6 m away). What the order does there is the animation, then the money.
+        static void SmlfStopInTip(Sim s, GameObject at, InteractionInstance held)
         {
-            sSmlfWatch = true;
+            sSmlfWatch = true; sSmlfTipSeen = "never ran";
             sSmlfBack.Add(delegate { sSmlfWatch = false; });
             RunAsync("tipexact_force stop", delegate
             {
@@ -457,6 +460,12 @@ namespace Ts3Agent
                     using (AnimationUtil.ActiveClips c = AnimationUtil.GetActiveClips(s.ObjectId))
                         for (uint i = 0; i < c.Count; i++)
                             if (c[i].mName == "a2o_guitar_tip_x") sSmlfWatch = false;
+                    if (sSmlfWatch && s.InteractionQueue.IsRunning(held, true))
+                    {
+                        float far = (s.Position - at.Position).Length();
+                        sSmlfTipSeen = "ran, " + far.ToString("0.0") + " m away, walking " + s.IsRouting;
+                        if (!s.IsRouting && far < 3.5f) sSmlfWatch = false;
+                    }
                     if (sSmlfWatch) { Simulator.Sleep(1); continue; }
                     ApCfg()["speed"] = "none";  // the autopilot would let the clock run again
                     GF.SetGameSpeed(GameSpeed.Pause, GF.SetGameSpeedContext.User);
@@ -537,11 +546,11 @@ namespace Ts3Agent
                 sSmlfTakerHad = taker.FamilyFunds;
                 sSmlfGiver = giver.SimDescription.SimDescriptionId;
                 sSmlfGiverWas = giver.SimDescription;
-                SmlfStopInTip(giver);
                 InteractionInstance held = SmlfOrder(tipDef, at, giver);
+                SmlfStopInTip(giver, at, held);
                 foreach (string w in SmlfUntil("the giver walks to the tip jar", 90f, delegate
                 {
-                    if (!SmlfQueued(giver, held)) throw new McpException("the tip was over before the game stopped");
+                    if (!SmlfQueued(giver, held)) throw new McpException("the tip was over before the game stopped (last seen: " + sSmlfTipSeen + "; exit reason " + giver.ExitReason + ", posture " + giver.Posture + ")");
                     return !sSmlfWatch;
                 })) yield return w;
                 if (giver.FamilyFunds != tip) throw new McpException("the tip was paid before the game stopped");
