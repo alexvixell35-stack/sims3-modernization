@@ -266,7 +266,7 @@
     },
     {
       "id": "force-altarelixir",
-      "note": "[est 12 min] altarelixir off then on (runtime switch, default on): a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled; off = BROKEN (would 117344), on = FIXED (117345).",
+      "note": "[est 5 min] altarelixir off then on (runtime switch, default on): EA's start of the energy gain and of the sleep in the altar bed, called for a resident without the elixir (control), then with it; off = BROKEN (would 117344), on = FIXED (117345).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

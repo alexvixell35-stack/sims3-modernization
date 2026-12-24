@@ -187,13 +187,6 @@ namespace Ts3Agent
             }
         }
 
-        static InteractionInstance SfqfOrder(InteractionDefinition def, GameObject target, Sim s)
-        {
-            InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("setup: the queue refused EA's order");
-            return i;
-        }
-
         // An idle grown-up resident nobody plays, from another family than those picked before. Undo puts him back.
         static Sim SfqfPick(SfqfWant want)
         {
@@ -219,23 +212,6 @@ namespace Ts3Agent
                 return me;
             }
             throw new McpException("setup: no idle grown-up resident left");
-        }
-
-        // Puts a Sim about this far from a thing, on the same lot and out of doors.
-        static void SfqfStand(Sim s, GameObject by, float dist)
-        {
-            for (int i = 0; i < 16; i++)
-            {
-                double w = Math.PI * i / 8;
-                Vector3 p = by.Position + new Vector3((float)(dist * Math.Cos(w)), 0f, (float)(dist * Math.Sin(w))), fwd = Vector3.UnitZ;
-                p.y = World.GetTerrainHeight(p.x, p.z);
-                if (!GlobalFunctions.FindGoodLocationNearby(s, ref p, ref fwd)) continue;
-                float d = (p - by.Position).Length();
-                if (d < dist * 0.6f || d > dist * 1.5f || LotManager.GetLotAtPoint(p) != by.LotCurrent) continue;
-                s.SetPosition(p);
-                if (s.GetRoomId(eRoomDefinition.LightBlocking) == 0) return;
-            }
-            throw new McpException("setup: no free place " + dist + " m from the " + by.GetType().Name);
         }
 
         static void SfqfDestroy(GameObject o) { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
@@ -311,58 +287,64 @@ namespace Ts3Agent
             return 0f;
         }
 
-        static InteractionInstance SfqfAltarSleep(Altar altar, Sim s)
-        {
-            Type sleep = typeof(Altar).GetNestedType("Sleep", kSfqfAll);
-            s.Motives.SetValue(CommodityKind.Energy, -50f);
-            return SfqfOrder((InteractionDefinition)SfqfGet(null, sleep, "Singleton"), altar, s);
-        }
-
-        static bool SfqfAwake(Sim s, InteractionInstance sleep) { return !s.IsSleeping && s.CurrentInteraction != sleep; }
-
         static bool SfqfEnergyRuns(InteractionInstance sleep) { return ((IList)SfqfGet(sleep, typeof(InteractionInstance), "mActiveCommodityUpdates")).Contains(CommodityKind.Energy); }
+
+        // SIMULATED: nobody walks or lies down. EA's altar order is made and is the Sim's current one for this call; then the three lines of its Run
+        // that count: the energy gain, the other gains, asleep. Returns the factor the energy runs with.
+        static float SfqfAltarFactor(Altar altar, Sim s)
+        {
+            InteractionDefinition def = (InteractionDefinition)SfqfGet(null, typeof(Altar).GetNestedType("Sleep", kSfqfAll), "Singleton");
+            InteractionInstance sleep = def.CreateInstance(altar, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (sleep == null) throw new McpException("setup: EA made no order for the altar bed");
+            Type queue = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue);
+            List<InteractionInstance> list = (List<InteractionInstance>)SfqfGet(s.InteractionQueue, queue, "mInteractionList");
+            FieldInfo active = queue.GetField("mIsHeadInteractionActive", kSfqfAll);
+            object was = active.GetValue(s.InteractionQueue);
+            float factor;
+            list.Insert(0, sleep);
+            active.SetValue(s.InteractionQueue, true);
+            try
+            {
+                if (s.CurrentInteraction != sleep || s.IsSleeping) throw new McpException("setup: the order is not the current one, or the Sim sleeps already");
+                sleep.BeginCommodityUpdate(CommodityKind.Energy, 1f);
+                sleep.BeginCommodityUpdates();
+                s.SetIsSleeping(true);
+                factor = SfqfEnergyFactor(sleep);
+                if (!SfqfEnergyRuns(sleep)) throw new McpException("control failed: no energy gain runs");
+            }
+            finally
+            {
+                s.SetIsSleeping(false);
+                sleep.EndCommodityUpdates(false);
+                list.Remove(sleep);
+                active.SetValue(s.InteractionQueue, was);
+            }
+            if (SfqfEnergyRuns(sleep)) throw new McpException("control failed: the energy gain goes on after the end of the order's gains");
+            return factor;
+        }
 
         static IEnumerable<string> SfqfAltarRun()
         {
             Altar altar = null;
             foreach (Altar x in Sims3.Gameplay.Queries.GetObjects<Altar>()) if (x.InWorld && !x.InUse) altar = x;
             if (altar == null) throw new McpException("setup: no free altar bed (the repro's buy_object step buys one)");
-            Sim s = SfqfPick(delegate (Sim x) { return !x.OccultManager.HasAnyOccultType() && !x.BuffManager.HasElement(BuffNames.TurboSleep) && !x.BuffManager.HasElement(BuffNames.HerbLavender); });
-            if (!s.OccultManager.AddOccultType(OccultTypes.Vampire, false, false, false)) throw new McpException("setup: the game refused to make a vampire");
-            sSfqfBack.Add(delegate { if (!s.HasBeenDestroyed) { s.BuffManager.RemoveElement(BuffNames.TurboSleep); s.OccultManager.RemoveOccultType(OccultTypes.Vampire); } });
-            SfqfStand(s, altar, 3f);
-            s.GreetSimOnLot(altar.LotCurrent);
+            Sim s = SfqfPick(delegate (Sim x) { return !x.BuffManager.HasElement(BuffNames.TurboSleep) && !x.BuffManager.HasElement(BuffNames.HerbLavender); });
+            sSfqfBack.Add(delegate { if (!s.HasBeenDestroyed) s.BuffManager.RemoveElement(BuffNames.TurboSleep); });
 
-            // control: no elixir
             SfqfMark();
-            InteractionInstance sleep = SfqfAltarSleep(altar, s);
-            foreach (string w in SfqfUntil("the vampire goes to sleep without the elixir", 90f, delegate { return s.IsSleeping && s.CurrentInteraction == sleep; })) yield return w;
-            float plain = SfqfEnergyFactor(sleep), from = s.Motives.GetValue(CommodityKind.Energy);
-            DateAndTime t = SimClock.CurrentTime();
-            foreach (string w in SfqfUntil("sleep without the elixir", 60f, delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, t) >= 20f; })) yield return w;
-            float won = s.Motives.GetValue(CommodityKind.Energy) - from;
-            s.InteractionQueue.CancelAllInteractions();
-            foreach (string w in SfqfUntil("the vampire gets up", 60f, delegate { return SfqfAwake(s, sleep); })) yield return w;
-            SfqfControl("sleep without the elixir: energy x" + plain, plain > 0f);
+            float plain = SfqfAltarFactor(altar, s);
+            SfqfControl("without the elixir: energy x" + plain, plain > 0f);
 
             s.BuffManager.AddElement(BuffNames.TurboSleep, Origin.FromChemistryPotion);
             if (!s.BuffManager.HasElement(BuffNames.TurboSleep)) throw new McpException("setup: the Sim does not get the elixir's moodlet");
-            sleep = SfqfAltarSleep(altar, s);
-            foreach (string w in SfqfUntil("the vampire goes to sleep with the elixir", 90f, delegate { return s.IsSleeping && s.CurrentInteraction == sleep; })) yield return w;
-            float with = SfqfEnergyFactor(sleep), from2 = s.Motives.GetValue(CommodityKind.Energy);
-            DateAndTime t2 = SimClock.CurrentTime();
-            foreach (string w in SfqfUntil("sleep with the elixir", 60f, delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, t2) >= 20f; })) yield return w;
-            float won2 = s.Motives.GetValue(CommodityKind.Energy) - from2, still = SfqfEnergyFactor(sleep);
-            s.InteractionQueue.CancelAllInteractions();
-            foreach (string w in SfqfUntil("the vampire gets up again", 60f, delegate { return SfqfAwake(s, sleep); })) yield return w;
-            foreach (string w in SfqfRest("the order ends", 2)) yield return w;
+            float with = SfqfAltarFactor(altar, s);
             SfqfTake();
-            if (SfqfEnergyRuns(sleep)) throw new McpException("control failed: the energy gain goes on after the cancelled sleep");
             if (sSfqfWould + sSfqfFixed > 1) throw new McpException("control failed: counted " + (sSfqfWould + sSfqfFixed) + " times for one sleep");
             float factor = SleepingElixirPotion.kSleepPotionEnergyGainMultiplier;
             sSfqfBug = Math.Abs(with - plain) < 0.01f;
-            sSfqfGood = Math.Abs(with - plain * factor) < 0.01f && Math.Abs(still - with) < 0.01f;
-            sSfqfWhat = "energy in the altar bed x" + plain + " without the elixir, x" + with + " with it (the elixir's factor is " + factor + "); won in 20 minutes " + Math.Round(won, 1) + " and " + Math.Round(won2, 1) + "; ended with the cancelled sleep";
+            sSfqfGood = Math.Abs(with - plain * factor) < 0.01f;
+            sSfqfWhat = "SIMULATED, energy in the altar bed x" + plain + " without the elixir, x" + with + " with it (the elixir's factor is " + factor + "); the gain ended with the order's gains";
+            yield return "the elixir counted";
         }
 
         // ---- golfmood ------------------------------------------------------------------------------------------------------

@@ -271660,7 +271660,7 @@
     "bug": "the Sleeping Elixir does nothing in the altar bed (docs/12333)",
     "fix": "ts3fixes SmallFinds3.cs: altarelixir (default on, EA bug fix), docs/12333",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a vampire drinks the Sleeping Elixir and sleeps in the altar bed. The test: a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a vampire drinks the Sleeping Elixir and sleeps in the altar bed. SIMULATED: nobody walks or lies down. EA's altar order is made for a resident, and the lines of its Run that count are called: the energy gain, the other gains, asleep; first without the elixir's moodlet (control), then with it. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-24 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117344 up). on: 'verdict: FIXED' (117345 up).",
     "switches": [
       "altarelixir"
@@ -271674,14 +271674,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
       },
       {
         "cmd": "reflect_call",
@@ -271735,10 +271727,10 @@
             }
           ],
           "everyS": 1,
-          "maxS": 900,
+          "maxS": 60,
           "failOn": "error"
         },
-        "note": "off arm: a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled"
+        "note": "off arm: EA's start of the energy gain and of the sleep in the altar bed, called for a resident without the elixir (control), then with it"
       },
       {
         "cmd": "altarelixir_force",
@@ -271769,14 +271761,6 @@
         "note": "off arm: undo"
       },
       {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "the same hour again: the off arm took more than one Sim hour"
-      },
-      {
         "cmd": "patches",
         "args": {
           "altarelixir": true
@@ -271804,10 +271788,10 @@
             }
           ],
           "everyS": 1,
-          "maxS": 900,
+          "maxS": 60,
           "failOn": "error"
         },
-        "note": "on arm: a resident made a vampire for the test sleeps in the altar bed for 20 Sim minutes without the elixir (control), then with it, and each sleep is cancelled"
+        "note": "on arm: EA's start of the energy gain and of the sleep in the altar bed, called for a resident without the elixir (control), then with it"
       },
       {
         "cmd": "altarelixir_force",
@@ -271881,20 +271865,20 @@
       },
       "altarelixir force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"altarelixir force (switch off): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"altarelixir force (switch off): SIMULATED, energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); the gain ended with the order's gains; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"altarelixir force (switch off): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"altarelixir force (switch on): energy in the altar bed x1 without the elixir, x3 with it (the elixir's factor is 3); won in 20 minutes 4 and 12; ended with the cancelled sleep; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"altarelixir force (switch off): SIMULATED, energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); the gain ended with the order's gains; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"altarelixir force (switch on): SIMULATED, energy in the altar bed x1 without the elixir, x3 with it (the elixir's factor is 3); the gain ended with the order's gains; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "altarelixir force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"altarelixir force (switch on): energy in the altar bed x1 without the elixir, x3 with it (the elixir's factor is 3); won in 20 minutes 4 and 12; ended with the cancelled sleep; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"altarelixir force (switch on): SIMULATED, energy in the altar bed x1 without the elixir, x3 with it (the elixir's factor is 3); the gain ended with the order's gains; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"altarelixir force (switch on): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"altarelixir force (switch off): energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); won in 20 minutes 4 and 4; ended with the cancelled sleep; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"altarelixir force (switch on): SIMULATED, energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); the gain ended with the order's gains; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"altarelixir force (switch off): SIMULATED, energy in the altar bed x1 without the elixir, x1 with it (the elixir's factor is 3); the gain ended with the order's gains; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "altarelixir result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {

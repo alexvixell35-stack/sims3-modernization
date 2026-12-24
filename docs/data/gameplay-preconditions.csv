@@ -344,7 +344,7 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 nectarracksale_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): sets a nectar rack of the selected Sim for sale by EA's own orders; three test bottles",stress,,handler,live
-altarelixir_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): a resident made a vampire sleeps in an altar bed; undo makes him human again",stress,,handler,live
+altarelixir_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): EA's start of the energy gain and of the sleep in an altar bed is called for a resident; undo takes the elixir's moodlet away",stress,,handler,live
 golfmood_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): asks EA's golf table for shots; no Sim plays",stress,,handler,live
 artvalue_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): SIMULATED: a painting made for the test, out of the world, gets three prices and EA's daily method runs on it; undo destroys it",stress,,handler,live
 harvestbest_force,ForceSmallFinds3Handlers,Live,"none (forced repro, test set-up): a resident gets the collecting skill and three test apples; undo takes the skill away",stress,,handler,live
