@@ -151,13 +151,14 @@ namespace Ts3Agent
         }
 
         // A second stove like the first one, for the test only.
+        // In the open at the lot's entry: beside the first stove it blocked the kitchen, and the cook had no way to either (r30-big01).
         static Stove FwtqSecond(Stove like)
         {
             Stove o = GlobalFunctions.CreateObjectOutOfWorld(like.GetResourceKey()) as Stove;
             if (o == null) throw new McpException("no second stove");
             sFwtqFree = o;  // removed by undo, also when the next line fails
             Vector3 pos, fwd;
-            if (!GlobalFunctions.FindGoodLocation(o, new World.FindGoodLocationParams(like.PositionOnFloor), out pos, out fwd)) throw new McpException("no room for a second stove");
+            if (!GlobalFunctions.FindGoodLocation(o, new World.FindGoodLocationParams(like.LotCurrent.EntryPoint()), out pos, out fwd)) throw new McpException("setup: no room for a second stove");
             o.SetPosition(pos);
             o.SetForward(fwd);
             o.AddToWorld();
@@ -220,6 +221,9 @@ namespace Ts3Agent
                 return r;
             }
             bool cook = sFwtqPan != null, there;
+            // The clicked stove has to stay busy to the end, or the case is not there.
+            if (cook && sFwtqFree != null && !sFwtqDone && !sFwtqReleased)
+                foreach (GameObject o in sFwtqHeld) if (!o.ActorsUsingMe.Contains(sFwtqHolder)) throw new McpException("setup: the busy stove was let go, holder destroyed " + sFwtqHolder.HasBeenDestroyed);
             long minute = SimClock.ConvertToTicks(1f, TimeUnit.Minutes);
             if (cook) there = !sFwtqPan.HasBeenDestroyed && sFwtqPan.Parent is Stove;
             else there = object.ReferenceEquals(sFwtqObj.SimLine.FirstSim, sFwtqSim);
