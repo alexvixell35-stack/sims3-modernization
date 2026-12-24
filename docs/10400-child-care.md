@@ -54,13 +54,16 @@ otherwise.
 
 ## floortocrib
 
-- Cause: EA lets adults carry a sleeping baby to a free crib, but its score for a sleeping toddler is 0, and the code that picks a toddler up refuses to touch a sleeping one unless the player orders it.
+- Cause: EA lets adults carry a sleeping baby to a free crib, but its score for a sleeping toddler is 0 (a little more only when the adult himself is tired), and the code that picks a toddler up refuses to touch a sleeping one unless the player orders it.
 - When: A toddler that is completely exhausted lies down where it stands and sleeps there all night, next to an empty crib.
 - Fix: such a toddler gets the score EA gives a baby (1), so adults and teens of the household who are free may choose to put it to bed. "Free" means: awake, no order of the player in the queue, no need that EA calls urgent, no child in the arms. It counts only at home, not on a trip, for a toddler that went to sleep on the floor by itself and is not very hungry.
 
   The Sim first looks for a free crib with a way to it and then walks to the toddler. Only when he stands there is it picked up, and it is awake while he carries it, as in EA's game with a baby. If no crib is free or there is no way to one, nobody touches it. There is one try per sleep.
 
   In the crib EA puts a child to sleep only when it is still tired, and one that has slept a while on the floor is not. It gets the same sleep there from this fix (EA's action, EA's priority), so it always sleeps on. If somebody takes the crib in the meantime, `cribchoice` leads to the next one; without one the toddler stays awake in the Sim's arms, as in EA's game.
+
+  `floortocrib-force` is SIMULATED: it asks EA's score and EA's refusal of the pick-up directly, with a real toddler asleep on the floor and a rested
+  adult beside it. The walk, the carrying and the sleep in the crib are not measured by it.
 
 ## Overlap
 

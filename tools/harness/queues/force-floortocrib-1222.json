@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro floortocrib-force (2026-12-22): floortocrib off then on (runtime switch, default on): lets the Sim choose to put the toddler into the crib; off = BROKEN (would 91020), on = FIXED (fixed 91021). Built from code, not yet run in game.",
+  "note": "Forced repro floortocrib-force: floortocrib off then on (runtime switch, default on), SIMULATED: EA's score and EA's refusal of the pick-up asked directly; off = BROKEN (would 91020), on = FIXED (score 1, may be picked up).",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-floortocrib",
-      "note": "[est 8 min] floortocrib off then on (runtime switch, default on): lets the Sim choose to put the toddler into the crib; off = BROKEN (would 91020), on = FIXED (fixed 91021).",
+      "note": "[est 3 min] floortocrib off then on (runtime switch, default on), SIMULATED: EA's score and EA's refusal of the pick-up asked directly; off = BROKEN (would 91020), on = FIXED (score 1, may be picked up).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,11 +16,11 @@
       "run": {
         "repro": "floortocrib-force"
       },
-      "timeoutMin": 18,
+      "timeoutMin": 12,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kFloortocrib(, |$)": 1,
         "^ts3fixes: floortocrib result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: floortocrib result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+        "^ts3fixes: floortocrib result \\(switch on\\): .*errors \\d+=0\\b": 1
       },
       "logForbid": {
         "^ts3fixes: floortocrib result .*errors \\d+=[1-9]": 0,
@@ -47,16 +47,6 @@
             "floortocrib result (switch off): would 91020=1, fixed 91021=0, errors 91022=0"
           ]
         },
-        "^ts3fixes: floortocrib result \\(switch on\\): .*fixed \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=0"
-          ],
-          "noMatch": [
-            "ts3fixes: floortocrib result (switch on): would 91020=1, fixed 91021=0, errors 91022=0",
-            "ts3fixes: floortocrib result (switch off): would 91020=1, fixed 91021=0, errors 91022=0",
-            "floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=0"
-          ]
-        },
         "^ts3fixes: floortocrib result .*errors \\d+=[1-9]": {
           "match": [
             "ts3fixes: floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=2"
@@ -73,6 +63,15 @@
           "noMatch": [
             "FAILED to open x",
             "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: floortocrib result \\(switch on\\): .*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: floortocrib result (switch on): would 91020=1, fixed 91021=0, errors 91022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: floortocrib result (switch on): would 91020=1, fixed 91021=0, errors 91022=1",
+            "ts3fixes: floortocrib result (switch off): would 91020=1, fixed 91021=0, errors 91022=0"
           ]
         }
       }

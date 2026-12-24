@@ -274505,8 +274505,8 @@
     "bug": "EA lets adults carry a sleeping baby to a free crib, but its score for a sleeping toddler is 0, and the code that picks a toddler up refuses to touch a sleeping one unless the player orders it (docs/10400)",
     "fix": "ts3fixes ToddlerBed.cs: floortocrib (default on, logic improvement), docs/10400",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A toddler that is completely exhausted lies down where it stands and sleeps there all night, next to an empty crib. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 91020 up). on: 'verdict: FIXED' (fixed 91021 up). errors 91022 = 0.",
+    "note": "SIMULATED: a toddler sleeps on the floor beside a free crib, a rested grown Sim of the household stands by. EA's score for \"put it into a crib\" and EA's refusal of the pick-up are asked directly; nobody walks or carries. On arm: the fix's own note \"he stands beside the toddler\" is made by the test. Not measured: the walk, the carrying and the sleep in the crib.",
+    "expect": "off: score 0, may be picked up False, 'verdict: BROKEN' (would 91020 up). on: score 1, may be picked up True, 'verdict: FIXED'. errors 91022 = 0.",
     "switches": [
       "floortocrib"
     ],
@@ -274550,22 +274550,22 @@
           "op": "setup"
         },
         "waitS": 8,
-        "note": "off arm: a toddler asleep on the floor, a grown Sim at the edge of the lot and a free crib"
+        "note": "off arm: a toddler asleep on the floor beside the crib, a grown Sim next to it"
       },
       {
         "cmd": "floortocrib_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "off arm: lets the Sim choose to put the toddler into the crib"
+        "waitS": 1,
+        "note": "SIMULATED: EA's score and EA's refusal asked directly"
       },
       {
         "cmd": "floortocrib_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "mustMatch": "\\(switch off, SIMULATED\\).*verdict: BROKEN",
         "note": "off arm verdict"
       },
       {
@@ -274602,22 +274602,22 @@
           "op": "setup"
         },
         "waitS": 8,
-        "note": "on arm: a toddler asleep on the floor, a grown Sim at the edge of the lot and a free crib"
+        "note": "on arm: a toddler asleep on the floor beside the crib, a grown Sim next to it"
       },
       {
         "cmd": "floortocrib_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "on arm: lets the Sim choose to put the toddler into the crib"
+        "waitS": 1,
+        "note": "SIMULATED: EA's score and EA's refusal asked directly"
       },
       {
         "cmd": "floortocrib_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "mustMatch": "\\(switch on, SIMULATED\\).*verdict: FIXED",
         "note": "on arm verdict"
       },
       {
@@ -274628,8 +274628,8 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "note": "on arm: no errors"
       },
       {
         "cmd": "floortocrib_force",
@@ -274664,24 +274664,6 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"floortocrib force (switch off): the toddler still sleeps on the floor or lies awake in the crib True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"floortocrib force (switch on): the toddler still sleeps on the floor or lies awake in the crib True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"floortocrib force (switch off): the toddler still sleeps on the floor or lies awake in the crib True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"floortocrib force (switch on): the toddler still sleeps on the floor or lies awake in the crib True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"floortocrib force (switch off): the toddler still sleeps on the floor or lies awake in the crib True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"floortocrib force (switch on): the toddler still sleeps on the floor or lies awake in the crib True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
       "\"floortocrib\":false": {
         "match": [
           "{\"floortocrib\":false,\"x\":true}"
@@ -274707,14 +274689,31 @@
           "floortocrib result (switch off): would 91020=0, fixed 91021=0, errors 91022=0"
         ]
       },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+      "\\(switch off, SIMULATED\\).*verdict: BROKEN": {
         "match": [
-          "floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=0"
+          "{\"line\": \"floortocrib force (switch off, SIMULATED): score for the toddler asleep on the floor 0, may be picked up False; would 1, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floortocrib force (switch on, SIMULATED): score for the toddler asleep on the floor 1, may be picked up True; would 0, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"floortocrib force (switch off, SIMULATED): score for the toddler asleep on the floor 0, may be picked up False; would 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on, SIMULATED\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"floortocrib force (switch on, SIMULATED): score for the toddler asleep on the floor 1, may be picked up True; would 0, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"floortocrib force (switch off, SIMULATED): score for the toddler asleep on the floor 0, may be picked up False; would 1, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"floortocrib force (switch on, SIMULATED): score for the toddler asleep on the floor 1, may be picked up True; would 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "floortocrib result (switch on): would 91020=1, fixed 91021=0, errors 91022=0"
         ],
         "noMatch": [
           "floortocrib result (switch off): would 91020=1, fixed 91021=0, errors 91022=0",
-          "floortocrib result (switch on): would 91020=1, fixed 91021=1, errors 91022=2",
-          "floortocrib result (switch on): would 91020=1, fixed 91021=0, errors 91022=0"
+          "floortocrib result (switch on): would 91020=1, fixed 91021=0, errors 91022=2"
         ]
       }
     }

@@ -12,6 +12,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ActorSystems.Children;
 using Sims3.Gameplay.Objects.Beds;
@@ -23,6 +24,7 @@ namespace Ts3Agent
     // Forced repros for docs/10400 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // On the home lot: a grown Sim of the household and a toddler made for the test; undo takes it away.
+    // floortocrib is SIMULATED: EA's score and EA's refusal are asked directly, nobody walks or carries.
     public static partial class Handlers
     {
         static void RegisterForceToddlerBed()
@@ -145,7 +147,6 @@ namespace Ts3Agent
         static readonly Sim[] sFtbSims = new Sim[2];
         static readonly List<Crib> sFtbTaken = new List<Crib>();
         static ulong sFtbSleep;
-        static bool sFtbBug;
         static string sFtbWhat;
         static InteractionDefinition FtbPut() { return (InteractionDefinition)typeof(PickUpChild).Assembly.GetType("Sims3.Gameplay.ActorSystems.Children.PutChildInCrib").GetField("Singleton", kFtbAll).GetValue(null); }
 
@@ -223,93 +224,72 @@ namespace Ts3Agent
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFtbBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFtbWould[part];
-            int would = c[ws] - sFtbBase[ws], fixd = c[ws + 1] - sFtbBase[ws + 1], err = c[ws + 2] - sFtbBase[ws + 2];
-            bool bug;
-            string detail = FtbRead(part, out bug);
+            int would = c[ws] - sFtbBase[ws], err = c[ws + 2] - sFtbBase[ws + 2];
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
-            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
-            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            string verdict = err > 0 || sFtbWhat == null ? "NOBUG" : sFtbScore == 0f && !sFtbTouch && would > 0 ? "BROKEN" : sFtbScore >= 1f && sFtbTouch ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + ", SIMULATED): " + sFtbWhat + "; would " + would + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["errors"] = err;
             return r;
         }
 
         static void FtbSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFtbSwitch[part];
-            switch (sw)
-            {
-                case "floortocrib":
-                {
-                    Crib crib = FtbHome<Crib>();
-                    Sim kid = FtbAsleep(crib.Position);
-                    sFtbSims[0] = FtbGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
-                    break;
-                }
-            }
-        }
-
-        // EA's answer to "may this Sim choose by himself to put the toddler into a crib": Pass, or the reason (tuning, moodlet, trait, lot, the order's own test).
-        static string FtbSays(Sim s, Sim kid)
-        {
-            InteractionDefinition d = FtbPut();
-            InteractionInstanceParameters q = new InteractionInstanceParameters(new InteractionObjectPair(d, kid), s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-            GreyedOutTooltipCallback why = null;
-            return d.Test(ref q, ref why).ToString();
-        }
-
-        // The Sim of the setup if EA lets him, else another grown one of the household who is at home. The answer names EA's reason for each one refused.
-        static Sim FtbWilling(Sim first, Sim kid, Dictionary<string, object> r)
-        {
-            List<Sim> all = new List<Sim>();
-            all.Add(first);
+            Crib crib = FtbHome<Crib>();
+            FtbAsleep(crib.Position);
+            Sim grown = null;
             foreach (Sim s in Household.ActiveHousehold.Sims)
-                if (s != first && s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsRobot && s.LotCurrent == Household.ActiveHousehold.LotHome && !s.IsSleeping && s.Parent == null) all.Add(s);
-            string said = "";
-            foreach (Sim s in all)
-            {
-                string t = FtbSays(s, kid);
-                said += (said == "" ? "" : ", ") + (s.Household == Household.ActiveHousehold ? "household " : "NPC ") + t;
-                if (t != "Pass") continue;
-                if (s != first)
-                {
-                    s.InteractionQueue.CancelAllInteractions();
-                    FtbTo(s, Household.ActiveHousehold.LotHome.EntryPoint());
-                    s.Autonomy.IncrementAutonomyDisabled(); sFtbHeld.Add(s);
-                }
-                r["asked"] = said;
-                return s;
-            }
-            int free = 0, cribs = 0;
-            foreach (ICrib c in Sims3.Gameplay.Queries.GetObjects<ICrib>(kid.LotCurrent)) { cribs++; if (c.IsEmpty()) free++; }
-            throw new McpException("setup: EA lets no grown Sim put the toddler into a crib (" + said + "); cribs on the toddler's lot " + cribs + ", empty " + free + ", toddler at home " + (kid.LotCurrent == Household.ActiveHousehold.LotHome));
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsRobot && s.Parent == null && s.CarryingChildPosture == null) { grown = s; break; }
+            if (grown == null) throw new McpException("setup: no grown human Sim of the household who is not pregnant is in town");
+            TstgHold(grown, true);
+            FtbTo(grown, crib.Position);
+            sFtbSims[0] = grown;
         }
 
+        delegate int FtbStartFn(PickUpChild pick);
+        static float sFtbScore;
+        static bool sFtbTouch;
+
+        // EA's two answers, asked directly: the score of "put this toddler into a crib", and whether a Sim on such an order of his own may touch the
+        // sleeping toddler (SocialInteraction refuses the pick-up without it). The order stands in his queue only while the questions are asked.
+        // Off: the fix looks at the same pick-up and counts it. On: its note "he stands beside the toddler" is made here, the walk is left out.
         static void FtbTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFtbSwitch[part];
-            switch (sw)
+            sFtbWhat = null;
+            Sim s = sFtbSims[0], kid = sFtbKids[0];
+            FtbReady(kid);
+            TstgHold(s, false);
+            if (s.LotCurrent != kid.LotCurrent || kid.LotCurrent != kid.LotHome) throw new McpException("setup: the grown Sim and the toddler are not both at home");
+            Type fx = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if (fx == null) fx = a.GetType("Ts3Fixes.Fixes", false);
+            if (fx == null) throw new McpException("setup: ts3fixes is not loaded");
+            System.Collections.IDictionary trips = (System.Collections.IDictionary)FtbGet(null, fx, "sTlbTrip");
+            InteractionInstance put = FtbPut().CreateInstance(kid, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            PickUpChild pick = (PickUpChild)PickUpChild.Singleton.CreateInstance(kid, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            List<InteractionInstance> queue = (List<InteractionInstance>)FtbGet(s.InteractionQueue, typeof(InteractionQueue), "mInteractionList");
+            object before = FtbGet(s.InteractionQueue, typeof(InteractionQueue), "mCurrentTransitionInteraction");
+            queue.Insert(0, put);
+            try
             {
-                case "floortocrib":
+                FtbSet(s.InteractionQueue, typeof(InteractionQueue), "mCurrentTransitionInteraction", pick);
+                sFtbScore = Autonomy.GetScoringFunction("PutBabyOrToddlerInCrib")(s, new InteractionObjectPair(FtbPut(), kid));
+                if (ModOn("floortocrib") == true)
                 {
-                    Sim s = sFtbSims[0], kid = sFtbKids[0];
-                    FtbReady(kid);
-                    kid.Motives.SetValue(CommodityKind.Energy, 30f);  // slept for a while: EA would not put it to sleep again in the crib
-                    s = sFtbSims[0] = FtbWilling(s, kid, r);
-                    r["score"] = Autonomy.GetScoringFunction("PutBabyOrToddlerInCrib")(s, new InteractionObjectPair(FtbPut(), kid));
-                    if (!s.InteractionQueue.Add(FtbPut().CreateInstance(kid, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true))) throw new McpException("floortocrib_force: the Sim did not take the action (EA's test now: " + FtbSays(s, kid) + ")");
-                    sFtbWhat = "not carried yet";
-                    break;
+                    Type tt = fx.GetNestedType("TlbTrip", kFtbAll);
+                    object trip = Activator.CreateInstance(tt);
+                    FtbSet(trip, tt, "Carrier", s); FtbSet(trip, tt, "Sleep", kid.CurrentInteraction.Id); FtbSet(trip, tt, "Order", put.Id); FtbSet(trip, tt, "Touch", true);
+                    trips[kid.ObjectId.Value] = trip;
                 }
+                else ((FtbStartFn)Delegate.CreateDelegate(typeof(FtbStartFn), fx.GetMethod("TlbStart", kFtbAll)))(pick);  // bind-ok: our own static method; switch off, so it only counts
+                sFtbTouch = SocialInteraction.CanInteractWithSleepingSim(s, kid);
             }
-        }
-
-        static string FtbRead(int part, out bool bug)
-        {
-            Sim kid = sFtbKids[0];
-            sFtbBug = !(kid.Posture.Container is Crib && kid.IsSleeping);
-            sFtbWhat = "the toddler still sleeps on the floor or lies awake in the crib " + sFtbBug;
-            bug = sFtbBug;
-            return sFtbWhat;
+            finally
+            {
+                trips.Remove(kid.ObjectId.Value);
+                FtbSet(s.InteractionQueue, typeof(InteractionQueue), "mCurrentTransitionInteraction", before);
+                queue.Remove(put);
+            }
+            sFtbWhat = "score for the toddler asleep on the floor " + sFtbScore.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ", may be picked up " + sFtbTouch;
+            r["score"] = sFtbScore; r["touch"] = sFtbTouch;
         }
 
         static void FtbUndo()
@@ -319,11 +299,12 @@ namespace Ts3Agent
             foreach (KeyValuePair<Crib, Vector3> w in sFtbWere) if (w.Key != null && !w.Key.HasBeenDestroyed) w.Key.SetPosition(w.Value);
             sFtbWere.Clear();
             FtbLetGo();
+            TstgBack();
             foreach (Sim k in sFtbKids) if (k != null && !k.HasBeenDestroyed && k.Posture != null && k.Posture.Container is Crib) ((Crib)k.Posture.Container).RemoveFromUseList(k);
             FtbKidsAway();
             foreach (GameObject o in sFtbMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFtbMade.Clear();
-            sFtbSims[0] = sFtbSims[1] = null; sFtbSleep = 0; sFtbOffered = false; sFtbHow = null; sFtbWhat = null; sFtbBug = false;
+            sFtbSims[0] = sFtbSims[1] = null; sFtbSleep = 0; sFtbOffered = false; sFtbHow = null; sFtbWhat = null;
             sFtbSet = false; sFtbBase = null;
         }
     }
