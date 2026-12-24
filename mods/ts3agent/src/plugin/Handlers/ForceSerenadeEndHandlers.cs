@@ -36,7 +36,7 @@ namespace Ts3Agent
         static readonly int[] kFsrnWould = { 116063, 116066, 116069 };
         const BindingFlags kFsrnAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFsrnBase;
-        static bool sFsrnSet, sFsrnActed, sFsrnJarBefore;
+        static bool sFsrnSet, sFsrnActed, sFsrnJarGone, sFsrnMarkGone;
         static readonly Sim[] sFsrnSims = new Sim[2];
         static BandInstrument sFsrnTool;
         static InteractionInstance sFsrnOrder;
@@ -97,7 +97,7 @@ namespace Ts3Agent
             {
                 FsrnUndo();
                 sFsrnSet = true;
-                sFsrnSims[0] = FsrnPick(part == 1 ? 1 : part == 2 ? 3 : 0, null);
+                sFsrnSims[0] = FsrnPick(part == 1 ? 1 : 0, null);
                 sFsrnSims[1] = FsrnPick(part == 1 ? 2 : 0, sFsrnSims[0]);
                 return r;
             }
@@ -111,7 +111,7 @@ namespace Ts3Agent
             {
                 Sim s = sFsrnSims[0];
                 if (!s.InteractionQueue.HasInteraction(sFsrnOrder)) throw new McpException("setup: his order ended before the test could cancel anything, he does " + FsrnDoes(s) + ", the other one " + FsrnDoes(sFsrnSims[1]));
-                r["ready"] = s.CurrentInteraction == sFsrnOrder && (part == 1 ? s.GetObjectInRightHand() == (object)sFsrnTool : FsrnJar() != null);
+                r["ready"] = s.CurrentInteraction == sFsrnOrder && s.GetObjectInRightHand() == (object)sFsrnTool;
                 return r;
             }
             if (op == "act") { FsrnAct(part); sFsrnActed = true; return r; }
@@ -133,20 +133,16 @@ namespace Ts3Agent
             Sim one = sFsrnSims[0], two = sFsrnSims[1];
             sFsrnTool = FsrnReal(part == 0 ? typeof(Piano) : typeof(Guitar), one.Position);
             sFsrnPlace = sFsrnTool.Position;
+            if (part == 2) { FsrnQueued(one, two); sFsrnActed = true; return; }
             if (part == 0) sFsrnTool.SetPosition(new Vector3(sFsrnPlace.x, sFsrnPlace.y + 40f, sFsrnPlace.z));  // out of reach: the walk fails every time
             else
             {
                 if (part == 1 && sFsrnTool.LotCurrent != one.LotHome) throw new McpException("setup: no room for the guitar at his home");
                 FrspStand(one, sFsrnPlace);
-                if (part == 2) FrspStand(two, sFsrnPlace);
             }
-            if (part < 2)
-            {
-                sFsrnOrder = FsrnMake(FsrnDef(typeof(BandInstrument), "Serenade"), two, one);
-                sFsrnOrder.GetType().GetField("InstrumentToUse", kFsrnAll).SetValue(sFsrnOrder, sFsrnTool);
-                one.SkillManager.AddElement(sFsrnTool.SkillName);  // EA's menu asks for the skill
-            }
-            else sFsrnOrder = FsrnMake(FsrnDef(typeof(Guitar), "PlayForTips"), sFsrnTool, one);
+            sFsrnOrder = FsrnMake(FsrnDef(typeof(BandInstrument), "Serenade"), two, one);
+            sFsrnOrder.GetType().GetField("InstrumentToUse", kFsrnAll).SetValue(sFsrnOrder, sFsrnTool);
+            one.SkillManager.AddElement(sFsrnTool.SkillName);  // EA's menu asks for the skill
             if (!one.InteractionQueue.Add(sFsrnOrder)) throw new McpException("setup: the order was not taken" + FrspWhy(sFsrnOrder, one));
         }
 
@@ -158,25 +154,52 @@ namespace Ts3Agent
         {
             Sim one = sFsrnSims[0], two = sFsrnSims[1];
             if (part == 0) return;  // the walk has failed by itself
-            if (part == 1)
+            if (one.CurrentInteraction != sFsrnOrder || one.GetObjectInRightHand() != (object)sFsrnTool)
+                throw new McpException("setup: he does not wait with the guitar in his hand, he does " + FsrnDoes(one) + ", hand " + (one.GetObjectInRightHand() == null ? "empty" : "full"));
+            one.InteractionQueue.CancelInteraction(sFsrnOrder.Id);
+        }
+
+        // SIMULATED, for this one command only: the first Sim's order to play for tips is put at the head of his queue as the one at work, with EA's
+        // guitar case and marks. The second Sim's order at the same guitar waits on his list and is cancelled by EA's own queue. Nobody plays.
+        static void FsrnQueued(Sim one, Sim two)
+        {
+            Type q = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue);
+            FieldInfo lf = q.GetField("mInteractionList", kFsrnAll), active = q.GetField("mIsHeadInteractionActive", kFsrnAll), jarField = typeof(BandInstrument).GetField("mTipJar", kFsrnAll);
+            if (lf == null || active == null || jarField == null) throw new McpException("setup: a field of the queue or of the instrument was not found");
+            List<InteractionInstance> list = (List<InteractionInstance>)lf.GetValue(one.InteractionQueue), other = (List<InteractionInstance>)lf.GetValue(two.InteractionQueue);
+            InteractionInstance plays = FsrnMake(FsrnDef(typeof(Guitar), "PlayForTips"), sFsrnTool, one), wait = FsrnMake(FsrnDef(typeof(Guitar), "Play"), sFsrnTool, two);
+            if (plays == null || wait == null) throw new McpException("setup: EA made no order at the guitar");
+            IGameObject jar = GlobalFunctions.CreateObject("GuitarCase", sFsrnPlace, 1, sFsrnTool.ForwardVector);  // as Guitar.PlaceTipsContainer
+            if (jar == null) throw new McpException("setup: the game made no guitar case");
+            plays.InteractionStartedAt = SimClock.CurrentTime();
+            bool was = (bool)active.GetValue(one.InteractionQueue);
+            list.Insert(0, plays);
+            active.SetValue(one.InteractionQueue, true);
+            sFsrnTool.AddToUseList(one);
+            try
             {
-                if (one.CurrentInteraction != sFsrnOrder || one.GetObjectInRightHand() != (object)sFsrnTool)
-                    throw new McpException("setup: he does not wait with the guitar in his hand, he does " + FsrnDoes(one) + ", hand " + (one.GetObjectInRightHand() == null ? "empty" : "full"));
-                one.InteractionQueue.CancelInteraction(sFsrnOrder.Id);
-                return;
+                jarField.SetValue(sFsrnTool, jar);
+                sFsrnTool.PlayingForTips = true;
+                sFsrnTool.IsInBeingPlayedInteraction = true;
+                if (one.CurrentInteraction != plays || !sFsrnTool.IsActorUsingMe(one)) throw new McpException("setup: the first Sim does not count as the player");
+                // EA refuses an order at an instrument in use, so a player gives it before the first Sim begins: it goes on the list without the test
+                other.Add(wait);
+                if (two.CurrentInteraction == wait) { other.Remove(wait); throw new McpException("setup: the second order runs already"); }
+                two.InteractionQueue.CancelInteraction(wait.Id);
+                if (two.InteractionQueue.HasInteraction(wait)) { other.Remove(wait); throw new McpException("setup: the second order is still on the list"); }
+                sFsrnJarGone = FsrnJar() == null || jar.HasBeenDestroyed;
+                sFsrnMarkGone = !sFsrnTool.PlayingForTips;
             }
-            sFsrnJarBefore = FsrnJar() != null;
-            if (!sFsrnJarBefore || one.CurrentInteraction != sFsrnOrder) throw new McpException("setup: no performance for tips, he does " + FsrnDoes(one) + ", jar " + sFsrnJarBefore);
-            // the order of a second Sim waits behind another one and is cancelled before it starts
-            InteractionInstance wait = FsrnMake(FsrnDef(typeof(Guitar), "Play"), sFsrnTool, two);
-            // EA refuses an order at an instrument in use, so a player gives it before the first Sim begins. That state is made here: the order is
-            // put on the list behind what the second Sim does, without the test.
-            FieldInfo lf = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", kFsrnAll);
-            if (lf == null) throw new McpException("setup: InteractionQueue.mInteractionList not found");
-            ((List<InteractionInstance>)lf.GetValue(two.InteractionQueue)).Add(wait);
-            if (two.CurrentInteraction == wait) throw new McpException("setup: the second order runs already");
-            two.InteractionQueue.CancelInteraction(wait.Id);
-            if (two.InteractionQueue.HasInteraction(wait)) throw new McpException("setup: the second order is still on the list");
+            finally
+            {
+                active.SetValue(one.InteractionQueue, was);
+                list.Remove(plays);
+                sFsrnTool.RemoveFromUseList(one);
+                jarField.SetValue(sFsrnTool, null);
+                if (!jar.HasBeenDestroyed) jar.Destroy();
+                sFsrnTool.PlayingForTips = false;
+                sFsrnTool.IsInBeingPlayedInteraction = false;
+            }
         }
 
         static string FsrnRead(int part, out bool bad)
@@ -195,8 +218,8 @@ namespace Ts3Agent
                 bad = pocket || hand || d > 0.5f;
                 return "serenade cancelled before the song: guitar back in its place " + !bad + " (pocket " + pocket + ", hand " + hand + ", metres off " + d.ToString("0.0") + ")";
             }
-            bad = FsrnJar() == null;
-            return "waiting order cancelled: tip jar of the player gone " + bad;
+            bad = sFsrnJarGone;
+            return "SIMULATED, waiting order cancelled: tip jar of the player gone " + bad + ", mark for tips gone " + sFsrnMarkGone;
         }
 
         // The save test: the list entry as a failed serenade leaves it, then counted over all instruments that nobody plays.

@@ -57,10 +57,10 @@ otherwise.
 |---|---|
 | `serenadeinuse-force` | an NPC gets EA's serenade order at a real piano that hangs 40 m up, so the walk fails every time |
 | `serenadeputback-force` | an NPC takes a guitar from its place outside his home and waits for a listener on another lot; the order is cancelled |
-| `tipjarqueued-force` | an NPC plays a guitar for tips; the waiting order of a second NPC is cancelled. EA refuses an order at an instrument in use, so a player gives it before the first one plays; the repro puts it on the list by hand |
+| `tipjarqueued-force` | SIMULATED, in one command: a first NPC counts as the player at a guitar (his order at the head of his queue, EA's guitar case and marks set by hand), the order of a second NPC at the same guitar is put on his list and EA's own queue cancels it. Nobody plays, and that people tip again is not shown |
 | `serenadeinuse-saveload` | a failed serenade with the fix off, a real save, a load with the switch off (still in use), a load with it on (free) |
 
-The waits between the steps (at most 60 and 120 seconds until he holds the guitar or the tip jar stands, then 25), the 40 metres and the half metre that counts as "back in its place" are our own numbers, guessed and not measured. That the
+The waits between the steps (at most 60 and 120 seconds until he holds the guitar, then 25), the 40 metres and the half metre that counts as "back in its place" are our own numbers, guessed and not measured. That the
 piano up there survives the save is a guess too. Not covered by a repro: the pocket part of `serenadeputback`, the bass, and the clearing of the mark after a load.
 
 Room for big objects and test Sims: agent file `FreeSpot.cs` (up to 40 places per lot, our number); moved Sims go back with op undo.

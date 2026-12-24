@@ -271164,21 +271164,12 @@
     "bug": "the clean-up of an order at an instrument destroys the instrument's tip jar and its marks, also when the order never ran and another Sim is playing (docs/12281)",
     "fix": "ts3fixes SerenadeEnd.cs: tipjarqueued (default on, EA bug fix), docs/12281",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim plays for tips, another one has an order at the same guitar waiting and it is cancelled: the tip jar of the player disappears. EA's own orders run in the NPCs' own tasks at a guitar placed for the test. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
+    "note": "SIMULATED: the first NPC counts as the player at a guitar for one command, and EA's own queue cancels the waiting order of a second NPC at the same guitar. Nobody plays or walks. What it does not show: docs/12281, Repros.",
     "expect": "off: 'verdict: BROKEN' (would 116069 up). on: 'verdict: FIXED' (fixed 116070 up). errors 116071 = 0.",
     "switches": [
       "tipjarqueued"
     ],
     "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
       {
         "cmd": "patches",
         "args": {
@@ -271194,7 +271185,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: two idle NPCs, one of them outside"
+        "note": "off arm: two idle NPCs"
       },
       {
         "cmd": "tipjarqueued_force",
@@ -271202,29 +271193,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: one of them plays for tips and the waiting order of the other is cancelled; waits until the tip jar stands",
-        "until": {
-          "cmd": "tipjarqueued_force",
-          "args": {
-            "op": "ready"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "tipjarqueued_force",
-        "args": {
-          "op": "act"
-        },
-        "waitS": 1,
-        "note": "off arm: an order of the second NPC waits and is cancelled"
+        "note": "off arm: EA's queue cancels the waiting order of the second NPC, all in this command"
       },
       {
         "cmd": "tipjarqueued_force",
@@ -271268,7 +271237,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: two idle NPCs, one of them outside"
+        "note": "on arm: two idle NPCs"
       },
       {
         "cmd": "tipjarqueued_force",
@@ -271276,29 +271245,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: one of them plays for tips and the waiting order of the other is cancelled; waits until the tip jar stands",
-        "until": {
-          "cmd": "tipjarqueued_force",
-          "args": {
-            "op": "ready"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "tipjarqueued_force",
-        "args": {
-          "op": "act"
-        },
-        "waitS": 1,
-        "note": "on arm: an order of the second NPC waits and is cancelled"
+        "note": "on arm: EA's queue cancels the waiting order of the second NPC, all in this command"
       },
       {
         "cmd": "tipjarqueued_force",
