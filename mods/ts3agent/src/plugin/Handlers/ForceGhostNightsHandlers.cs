@@ -275,8 +275,12 @@ namespace Ts3Agent
                     if (Sim.ActiveActor == null) throw new McpException("no active Sim");
                     sFgnqSim = FgnqPick();
                     sFgnqKeeper = FgnqPick(sFgnqSim);
+                    // both stand still in the open until the undo: left alone, one of them walked off the lot before the trigger
+                    Lot lot = sFgnqSim.LotCurrent;
+                    TstgHold(sFgnqSim, true); TstgHold(sFgnqKeeper, true);
+                    TstgPlace(sFgnqSim, lot);
+                    TstgBeside(sFgnqKeeper, sFgnqSim, 6f);
                     FgnqGhost(sFgnqSim.Position);
-                    if (!GlobalFunctions.PlaceAtGoodLocation(sFgnqKeeper, new World.FindGoodLocationParams(sFgnqSim.Position), false)) throw new McpException("no place for the protector");
                     sFgnqTrait = !sFgnqSim.HasTrait(TraitNames.Coward);
                     if (sFgnqTrait)
                     {
@@ -323,7 +327,8 @@ namespace Ts3Agent
                 }
                 case "protectedcoward":
                 {
-                    if (sFgnqSim.LotCurrent != sFgnqKeeper.LotCurrent) throw new McpException("the protector is on another lot");
+                    if (sFgnqSim.LotCurrent != sFgnqKeeper.LotCurrent) TstgBeside(sFgnqKeeper, sFgnqSim, 6f);
+                    if (sFgnqSim.LotCurrent != sFgnqKeeper.LotCurrent) throw new McpException("setup: the protector is on another lot, he does " + (sFgnqKeeper.CurrentInteraction == null ? "nothing" : sFgnqKeeper.CurrentInteraction.GetType().Name));
                     sFgnqSim.InteractionQueue.CancelAllInteractions();
                     System.Collections.IDictionary calm = FgnqGet(null, typeof(GhostHunter.ReactToAngryGhost), "sReactionsToAngryGhosts") as System.Collections.IDictionary;
                     if (calm != null) calm.Remove(sFgnqSim.SimDescription.SimDescriptionId);
@@ -379,6 +384,7 @@ namespace Ts3Agent
 
         static void FgnqUndo()
         {
+            TstgBack();
             if (sFgnqEar != null) sFgnqEar.Dispose();
             sFgnqEar = null; sFgnqAsleep = 0; sFgnqAwake = 0; sFgnqSleeper = null;
             if (sFgnqSim != null && !sFgnqSim.HasBeenDestroyed)
