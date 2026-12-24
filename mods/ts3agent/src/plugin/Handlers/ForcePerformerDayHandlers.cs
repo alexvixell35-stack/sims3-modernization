@@ -31,11 +31,10 @@ namespace Ts3Agent
             Dispatcher.Register("giglatestart_force", delegate (Args a) { return FgdRun(a, 1); });
             Dispatcher.Register("engagingmeter_force", delegate (Args a) { return FgdRun(a, 2); });
             Dispatcher.Register("crowdwishown_force", delegate (Args a) { return FgdRun(a, 3); });
-            Dispatcher.Register("singercarryon_force", delegate (Args a) { return FgdRun(a, 4); });
         }
 
-        static readonly string[] kFgdSwitch = { "gigendclean", "giglatestart", "engagingmeter", "crowdwishown", "singercarryon" };
-        static readonly int[] kFgdWould = { 93000, 93003, 93009, 93012, 93015 };
+        static readonly string[] kFgdSwitch = { "gigendclean", "giglatestart", "engagingmeter", "crowdwishown" };
+        static readonly int[] kFgdWould = { 93000, 93003, 93009, 93012 };
         const BindingFlags kFgdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFgdBase;
         static bool sFgdSet;
@@ -157,9 +156,8 @@ namespace Ts3Agent
         }
         static PerformanceCareer sFgdJob;
         static Gig sFgdGig;
-        static bool sFgdBug, sFgdBusy;
+        static bool sFgdBug;
         static string sFgdWhat;
-        delegate bool FgdBoolFn();
         delegate bool FgdJobFn(Job j);
 
         // A booked gig at the test venue, with EA's own booking.
@@ -207,39 +205,6 @@ namespace Ts3Agent
             }
         }
 
-        // A real show: the singer talks to the crowd on his own; what comes when that is over?
-        static void FgdShow()
-        {
-            Sim s = sFgdHired;
-            InteractionInstance setup = ShowStage.SetupStage.Singleton.CreateInstance(sFgdStage, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true), show = null;
-            ((FgdBoolFn)FgdFn(typeof(FgdBoolFn), setup, typeof(ShowStage.SetupStage), "StartTheShow"))();
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetType().Name == "PerformTheShow") show = i;
-            if (show == null) throw new McpException("the show was not queued");
-            sFgdBusy = true; sFgdBug = false; sFgdWhat = "the show did not begin";
-            Simulator.AddObject(new OneShotFunctionTask(delegate
-            {
-                try
-                {
-                    DateAndTime t0 = SimClock.CurrentTime();
-                    while (s.CurrentInteraction != show && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 90f) Simulator.Sleep(1u);
-                    if (s.CurrentInteraction != show) return;
-                    Simulator.Sleep(30u);
-                    InteractionDefinition d = (InteractionDefinition)typeof(ShowStage).GetNestedType("EngageTheAudience", kFgdAll).GetField("Singleton", kFgdAll).GetValue(null);
-                    InteractionInstance act = d.CreateInstance(sFgdStage, s, new InteractionPriority(InteractionPriorityLevel.High), true, false);  // as EA adds it
-                    if (!s.InteractionQueue.AddNext(act)) { sFgdWhat = "the act was refused"; return; }
-                    t0 = SimClock.CurrentTime();
-                    while (s.InteractionQueue.HasInteraction(act) && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 60f) Simulator.Sleep(1u);
-                    if (s.InteractionQueue.HasInteraction(act)) { sFgdWhat = "the act did not end"; return; }
-                    t0 = SimClock.CurrentTime();
-                    sFgdBug = true;
-                    while (sFgdBug && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 4f) { sFgdBug = s.InteractionQueue.Count < 2; Simulator.Sleep(1u); }
-                    sFgdWhat = "after an act of his own the singer stands idle " + sFgdBug;
-                }
-                catch (Exception e) { sFgdWhat = "stopped with " + e.GetType().Name; }
-                finally { sFgdBusy = false; }
-            }));
-        }
-
         static object FgdRun(Args a, int part)
         {
             RequireLive();
@@ -260,7 +225,7 @@ namespace Ts3Agent
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
-            r["would"] = would; r["fixed"] = fixd; r["errors"] = err; r["done"] = !sFgdBusy;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
@@ -302,14 +267,6 @@ namespace Ts3Agent
                     FgdStageUp(r);
                     FgdOnStage(true);
                     FgdTest(s);
-                    break;
-                }
-                case "singercarryon":
-                {
-                    Sim s = FgdPerf(OccupationNames.SingerCareer, 1);
-                    sFgdJob = s.OccupationAsPerformanceCareer;
-                    FgdStageUp(r);
-                    FgdTo(s, sFgdStage.Position);
                     break;
                 }
             }
@@ -379,11 +336,6 @@ namespace Ts3Agent
                     s.InteractionQueue.CancelAllInteractions();
                     break;
                 }
-                case "singercarryon":
-                {
-                    FgdShow();
-                    break;
-                }
             }
         }
 
@@ -409,7 +361,7 @@ namespace Ts3Agent
             FgdStageDown();
             foreach (GameObject g in sFgdMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFgdMade.Clear();
-            sFgdJob = null; sFgdGig = null; sFgdWhat = null; sFgdBug = false; sFgdBusy = false;
+            sFgdJob = null; sFgdGig = null; sFgdWhat = null; sFgdBug = false;
             sFgdSet = false; sFgdBase = null;
         }
     }

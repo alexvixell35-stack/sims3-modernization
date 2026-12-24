@@ -53,6 +53,8 @@ otherwise.
 - Cause: after an act the performer chose himself the show loop picks the next one at once, but not for singers: they go through the wait before the first act again (15 minutes).
 - When: A singer left alone on stage stands idle for a quarter of an hour after every song.
 - Fix: when an act of his own is over and nothing else waits, the show's own next pick is made at once. EA leaves singers out by name; no reason for it can be seen in the code. The pause of three minutes after a song (EA) stays.
+- Test: read in EA's code, not forced in game. The loop runs the act itself and then walks the singer back to his place, so it cannot be called with prepared values. The old repro could not work: it gave the singer `EngageTheAudience`, and EA's test of that act refuses every singer ("the act was refused", r40-big01).
+- Known limit: EA's pick rolls 25 % for `EngageTheAudience`, which singers cannot do. Then nothing is queued, the errors counter goes up by one, and the show loop starts EA's wait as before.
 
 ## savedstagego
 
@@ -78,7 +80,7 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `singercarryon` has none (see there).
 
 A repro that needs a show stage and finds none gets it from its agent step: made by its key
 (the buy catalogue does not list it), on the home lot, else on the first lot with room; undo removes it.
