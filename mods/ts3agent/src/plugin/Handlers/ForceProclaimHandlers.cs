@@ -568,7 +568,7 @@ namespace Ts3Agent
                 : !on && yes && !sFplvRomantic && would == 1 && fixd + none == 0 ? "BROKEN"
                 : on && yes && sFplvRomantic && fixd == 1 && would + none == 0 ? "FIXED" : "NOBUG";
             r["done"] = sFplvDone; r["error"] = sFplvError ?? "none";
-            r["line"] = "proclaimwait force " + sFplvCase + " (switch " + (on ? "on" : "off") + "): " + Math.Round(sFplvWalk) + " m apart" + (sFplvCase == "near" ? "" : ", the other Sim busy until minute " + kFplvFree + " (SIMULATED)") + ", proclaiming time " + Math.Round((float)FplvLoopTime().GetValue(null), 1)
+            r["line"] = "proclaimwait force " + sFplvCase + " (switch " + (on ? "on" : "off") + "): " + Math.Round(sFplvWalk) + " m apart" + (sFplvCase == "near" ? "" : ", the other Sim busy until minute " + kFplvFree + (sFplvCase == "cancel" ? " and the end of the order" : "") + " (SIMULATED)") + ", proclaiming time " + Math.Round((float)FplvLoopTime().GetValue(null), 1)
                 + "; answer " + (sFplvAnswer < 0 ? "none" : yes ? "yes" : "no") + " at " + Math.Round(sFplvAnswerAt, 1) + ", cancel click at " + Math.Round(sFplvClickAt, 1) + ", order over at " + Math.Round(sFplvEndAt, 1)
                 + "; romantic " + FplvYes(sFplvRomantic) + ", megaphone back " + FplvYes(sFplvHornBack) + ", listener free " + FplvYes(sFplvFree) + "; error " + (sFplvError ?? "none")
                 + "; would " + would + ", fixed " + fixd + ", errors " + err + ", no answer " + none + "; verdict: " + verdict;
@@ -628,7 +628,8 @@ namespace Ts3Agent
                 bool runs = sFplvActor.InteractionQueue.HasInteraction(sFplvOrder), listens = sFplvListen != null && sFplvOther.InteractionQueue.HasInteraction(sFplvListen);
                 if (sFplvAnswerAt < 0f && listens && sFplvOther.SynchronizationTarget == sFplvActor && sFplvOther.SynchronizationRole == Sim.SyncRole.Receiver && sFplvOther.SynchronizationLevel >= Sim.SyncLevel.Routed) sFplvAnswerAt = now;
                 if (sFplvCase == "cancel" && runs && sFplvClickAt < 0f && sFplvAnswerAt < 0f && now >= kFplvClick) { sFplvClickAt = now; sFplvClickTook = FplvClickAway(); }
-                if (now >= kFplvFree) sFplvLet = true;
+                // EA reads the answer once more after the closing animation: in case cancel the other Sim stays busy until the proclaimer's order is over
+                if (now >= kFplvFree && (sFplvCase != "cancel" || !runs)) sFplvLet = true;
                 if (!runs && sFplvEndAt < 0f) sFplvEndAt = now;
                 if (!runs && !listens) break;
                 if (now > 200f) throw new McpException(runs ? "the order does not end" : "the listener stays bound");

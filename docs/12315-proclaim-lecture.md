@@ -61,3 +61,7 @@ Repros `proclaimwait-force`, `proclaimaway-force`, `lecturelisten-force`; queues
 - Conditions: University installed (megaphone, podium). proclaimwait and lecturelisten need an empty lot where nobody lives (proclaimwait: two free points 30-46 m apart); proclaimaway needs a furnished house where nobody lives.
 - Other mods: nobody else hooks these methods in the branches of the open PRs we hold. Near by: `Podium.ReactLoopingToPodiumInteractions`, `Megaphone.RantAbout`, `TrainingPosts.TrainForRacingBase` are other methods, no chain.
 - Siblings not built (read only by grep, not by code): the watcher lists of ping pong table, graffiti surface, whiteboard, holo computer, smart phone, surf area; `InventoryParent.Owner` without a null test in the high chair and the phones; the hospital's baby order has no lot test either (not read).
+
+Load r37-big01 (2026-12-24): proclaimwait `late` off BROKEN and on FIXED, `near` CONTROL. `cancel` was not judged CANCELLED: the click came in minute 25, but EA reads the answer once more
+after the closing animation (order over in minute 35), and the test had let the other Sim go in minute 30, so his yes came in time. That is EA's own rule and right for the player; the fault was in
+the test. In case `cancel` the other Sim now stays busy until the proclaimer's order is over.
