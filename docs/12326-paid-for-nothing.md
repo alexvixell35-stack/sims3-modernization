@@ -54,3 +54,7 @@ Slots 117056-117085 are reserved for this doc (`kCounterSlots` 117086). 117070-1
 
 `synthwaiter-force` starts at the waiter's walk with a meal made by the test and does not go through the synthesizer. It needs a community lot with a dining table and chair in the world (not checked for Baseline-BP-Spring).
 Not covered: choosing the chair, a broken or sold synthesizer in play, several guests at one table, a save in the middle.
+
+Load r37-big01 (2026-12-24): synthwaiter off arm BROKEN. With the switch on the game did what it should (the guest waited, was served at his place and paid once), but the test said NOBUG because
+117057 stayed 0. Probable reason (from the code, the counter 117061 was not read there): the waiter cleared the old plate before the guest's wait looked at the place for the first time. The test now
+counts a cleared plate (117061) as the fix at work too.

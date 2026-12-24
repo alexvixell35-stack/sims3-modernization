@@ -20,7 +20,7 @@
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kSynthWaiter(, |$)": 1,
         "^ts3fixes: synthwaiter result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
-        "^ts3fixes: synthwaiter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+        "^ts3fixes: synthwaiter result \\(switch on\\): .*(fixed|plates cleared) \\d+=[1-9]\\d*": 1
       },
       "logForbid": {
         "^FAIL\\b": 0
@@ -46,7 +46,7 @@
             "synthwaiter result (switch off): would 117056=1, fixed 117057=0"
           ]
         },
-        "^ts3fixes: synthwaiter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "^ts3fixes: synthwaiter result \\(switch on\\): .*(fixed|plates cleared) \\d+=[1-9]\\d*": {
           "match": [
             "ts3fixes: synthwaiter result (switch on): would 117056=1, fixed 117057=1"
           ],

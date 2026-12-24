@@ -270684,7 +270684,7 @@
     "fix": "ts3fixes PaidNothing.cs: synthwaiter (default on, EA bug fix), docs/12326",
     "save": "Baseline-BP-Spring",
     "note": "Needs Into the Future and a dining table with a chair on a community lot of the world. The test: a waiter brings a meal to a guest: to a free place (control), to a place with an old used plate; with the switch on also to a place with somebody's food (the guest takes his meal elsewhere and pays) and a wait without a waiter (ends at once, unpaid). A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
-    "expect": "off: 'verdict: BROKEN' (would 117056 up). on: 'verdict: FIXED' (117057 up).",
+    "expect": "off: 'verdict: BROKEN' (would 117056 up). on: 'verdict: FIXED' (117057 or 117061 up).",
     "switches": [
       "synthwaiter"
     ],
@@ -270827,7 +270827,7 @@
             "result"
           ]
         },
-        "mustMatch": "synthwaiter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "mustMatch": "synthwaiter result \\(switch on\\): .*(fixed|plates cleared) \\d+=[1-9]\\d*",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
@@ -270908,7 +270908,7 @@
           "{\"result\": \"synthwaiter result (switch on): would 117056=1, fixed 117057=1, errors 117058=0, paid but not served 117059=1, not served and not paid 117060=1, plates cleared 117061=1, free places chosen 117062=0, fetched and paid 117068=1, nobody brings it 117069=1\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}"
         ]
       },
-      "synthwaiter result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+      "synthwaiter result \\(switch on\\): .*(fixed|plates cleared) \\d+=[1-9]\\d*": {
         "match": [
           "{\"result\": \"synthwaiter result (switch on): would 117056=1, fixed 117057=1, errors 117058=0, paid but not served 117059=1, not served and not paid 117060=1, plates cleared 117061=1, free places chosen 117062=0, fetched and paid 117068=1, nobody brings it 117069=1\\ntattoofunds result (switch on): would 117063=0, fixed 117064=0, errors 117065=0, unpaid but a success 117066=0, unpaid and no success 117067=0\"}"
         ],

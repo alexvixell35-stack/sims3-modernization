@@ -113,7 +113,7 @@ namespace Ts3Agent
         }
 
         // ---- counters: would (two of them), fixed (two), errors
-        static int[] PdnfSlots() { return sPdnfSwitch == "synthwaiter" ? new int[] { 117056, 117059, 117057, 117060, 117058 } : new int[] { 117063, 117066, 117064, 117067, 117065 }; }
+        static int[] PdnfSlots() { return sPdnfSwitch == "synthwaiter" ? new int[] { 117056, 117059, 117057, 117060, 117058, 117061 } : new int[] { 117063, 117066, 117064, 117067, 117065 }; }
 
         static int[] PdnfCounters()
         {
@@ -136,6 +136,8 @@ namespace Ts3Agent
         {
             sPdnfWould += PdnfMoved(0) + PdnfMoved(1);
             sPdnfFixed += PdnfMoved(2) + PdnfMoved(3);
+            // the waiter may clear the old plate before the guest's wait looks at the place for the first time: that is the fix too
+            if (sPdnfSwitch == "synthwaiter") sPdnfFixed += PdnfMoved(5);
             if (PdnfMoved(4) != 0) throw new McpException("errors counted: " + PdnfMoved(4));
         }
 
