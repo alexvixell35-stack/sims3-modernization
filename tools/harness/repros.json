@@ -270822,6 +270822,17 @@
         "note": "on arm: undo the setup"
       },
       {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "optional": true,
+        "waitS": 6,
+        "note": "the autopilot answers what the game itself asked meanwhile (an opportunity in r30-big01)"
+      },
+      {
         "cmd": "patches",
         "args": {
           "binsplitpockets": true
@@ -270843,6 +270854,16 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "optional": true,
+        "note": "the autopilot answers dialogs again"
       }
     ],
     "regexCases": {
