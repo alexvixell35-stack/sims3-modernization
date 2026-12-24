@@ -59,3 +59,7 @@ otherwise.
 
 `cookotherstove-force`, game run of 2026-12-24: the setup stopped because the home lot had no stove, although the test brings its own two. The home stove was
 only the pattern for them; without one a stove elsewhere in town is the pattern now.
+
+`cookotherstove-force` is out of the test queue (2026-12-24); the command `cookotherstove_force` is still there. The switch-off half was BROKEN in run r30-big01 (the order ended without a pan on a stove
+while another stove was free). The switch-on half was never shown: once the busy stove became free by itself, and in r37 the order had not ended after 150 s, with the cook away at work. It cannot be called in one command, because the fix
+walks the cook to the other stove. So the fix itself is read in EA's code and checked only by the table of decisions in `CookotherstoveCheck run`.
