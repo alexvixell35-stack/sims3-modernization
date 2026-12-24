@@ -21,7 +21,7 @@ namespace Ts3Agent
     // Forced repros for docs/8601 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The performer is an NPC without a job who becomes a singer for the test; the venue is a community lot on which the bought
-    // stage stands during the test.
+    // stage stands during the test. gigoldalarm needs neither: it calls EA's method on a career that no Sim has.
     public static partial class Handlers
     {
         static void RegisterForceShowGigs()
@@ -250,13 +250,7 @@ namespace Ts3Agent
                     FsgxStageUp(r);
                     break;
                 }
-                case "gigoldalarm":
-                {
-                    Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
-                    sFsgxJob = s.OccupationAsPerformanceCareer;
-                    FsgxStageUp(r);
-                    break;
-                }
+                case "gigoldalarm": break;  // the trigger makes all it needs
                 case "stagelayoutown":
                 {
                     Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
@@ -331,26 +325,36 @@ namespace Ts3Agent
                     // EA asks for a gig of today's weekday, and the clock may be at 16 when the test begins: the show stays on this side of midnight
                     float ahead = Math.Min(8f, 23.5f - SimClock.HoursPassedOfDay);
                     if (ahead < 3f) throw new McpException("setup: too late in the day for a show this evening (" + SimClock.HoursPassedOfDay.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " h)");
-                    FsgxGig(ahead);
-                    if (sFsgxJob.GetTodaysGig() != sFsgxGig) throw new McpException("setup: EA takes another gig for today's");
-                    AlarmHandle own = (AlarmHandle)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mGotoGigAlarm");  // this evening's gig has an alarm of its own
-                    if (own == AlarmHandle.kInvalidHandle) throw new McpException("setup: EA gave the gig no alarm");
-                    int orders = sFsgxJob.OwnerSim.InteractionQueue.Count;
-                    // the performer is an NPC, and for an NPC's show EA's method also marks the show's lot on the map; the town's show manager knows that lot, for the test it is ours
-                    Lot shows = NPCShowManager.TargetLot;
-                    NPCShowManager.TargetLot = sFsgxVenue;
-                    try { sFsgxJob.PushToGigLocation(); }  // the alarm of a gig that was cancelled this morning
-                    finally
+                    // SIMULATED: nobody is hired and nothing is booked. A career of the test's own that no Sim has, with one gig in its list; its owner is a
+                    // Sim of the played household who is at the gig's lot already, so EA's method sends nobody and marks nothing on the map
+                    Sim owner = null;
+                    if (Household.ActiveHousehold != null) foreach (Sim m in Household.ActiveHousehold.Sims) if (m != null && !m.HasBeenDestroyed && m.LotCurrent != null && m.IsHuman) { owner = m; break; }
+                    if (owner == null) throw new McpException("setup: nobody of the played household is in town");
+                    Occupation shipped = CareerManager.GetStaticOccupation(OccupationNames.SingerCareer);
+                    if (shipped == null) throw new McpException("setup: the game has no singer career (Showtime missing?)");
+                    PerformanceCareer job = (PerformanceCareer)shipped.Clone();
+                    job.OwnerDescription = owner.SimDescription;
+                    JobCreationSpec spec = new JobCreationSpec(job, JobId.GigPark);
+                    spec.mLot = owner.LotCurrent;
+                    spec.mHoursAvailable = 3;
+                    spec.mStartTime = new DateAndTime(SimClock.CurrentTicks + SimClock.ConvertToTicks(ahead, TimeUnit.Hours));
+                    Gig gig = new Gig();  // EA's empty one: it sets no alarms
+                    FsgxSet(gig, typeof(Job), "Specification", spec);
+                    Dictionary<Lot, Job> jobs = new Dictionary<Lot, Job>();
+                    jobs[owner.LotCurrent] = gig;
+                    FsgxSet(job, typeof(Occupation), "mJobs", jobs);
+                    if (job.GetTodaysGig() != gig) throw new McpException("setup: EA does not see the gig as today's");
+                    AlarmHandle own = AlarmManager.Global.AddAlarm(ahead, TimeUnit.Hours, delegate { }, "Ts3Agent.gigoldalarm", AlarmType.NeverPersisted, null);  // stands for the alarm of this evening's gig
+                    bool gone;
+                    try
                     {
-                        NPCShowManager.ClearShowTags();
-                        NPCShowManager.TargetLot = shows;
-                        if (shows != null && NPCShowManager.isNPCShowScheduled && shows.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length > 0) NPCShowManager.AddMapTags();
+                        FsgxSet(job, typeof(PerformanceCareer), "mGotoGigAlarm", own);
+                        job.PushToGigLocation();  // the alarm of a gig that was cancelled this morning
+                        gone = (AlarmHandle)FsgxGet(job, typeof(PerformanceCareer), "mGotoGigAlarm") != own;  // the first thing EA's method does
                     }
-                    // EA's method first forgets the alarm of today's gig, then sends the performer (nobody who is there already, and not when it refuses the order)
-                    sFsgxBug = (AlarmHandle)FsgxGet(sFsgxJob, typeof(PerformanceCareer), "mGotoGigAlarm") != own;
-                    if (sFsgxBug) AlarmManager.Global.RemoveAlarm(own);
-                    sFsgxWhat = ahead.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " hours before the show the old alarm uses up the one of this evening's gig " + sFsgxBug
-                        + ", the performer is sent to the venue " + (sFsgxJob.OwnerSim.InteractionQueue.Count > orders);
+                    finally { AlarmManager.Global.RemoveAlarm(own); }
+                    sFsgxBug = gone;
+                    sFsgxWhat = ahead.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " hours before the show the old alarm uses up the one of this evening's gig " + gone;
                     break;
                 }
                 case "stagelayoutown":

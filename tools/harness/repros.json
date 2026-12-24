@@ -271703,7 +271703,7 @@
     "bug": "a gig that is cancelled leaves its two alarms (go to the venue, start the show), and they act on whatever gig is there today (docs/8601)",
     "fix": "ts3fixes ShowGigs.cs: gigoldalarm (default on, EA bug fix), docs/8601",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancel a gig at 17:00 and take one at 20:00 the same day: at 16:00 the performer is sent off, and at 17:15 the stage set-up opens three hours early. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Cancel a gig at 17:00 and take one at 20:00 the same day: at 16:00 the performer is sent off, and at 17:15 the stage set-up opens three hours early. SIMULATED: nobody is hired and nothing is booked. A singer career of the test's own that no Sim has holds one gig for this evening, and EA's method of the old alarm is called on it. Built 2026-12-24 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 73045 up). on: 'verdict: FIXED' (fixed 73046 up). errors 73047 = 0.",
     "switches": [
       "gigoldalarm"
@@ -271716,7 +271716,7 @@
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+        "note": "daytime, Sims instantiated"
       },
       {
         "cmd": "patches",
@@ -271733,7 +271733,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+        "note": "off arm: the trigger makes all it needs"
       },
       {
         "cmd": "gigoldalarm_force",
@@ -271741,7 +271741,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: books a gig for this evening and lets the alarm of an older gig ring in the morning"
+        "note": "off arm: a career with one gig this evening; EA's method of an older gig's alarm is called hours before it"
       },
       {
         "cmd": "gigoldalarm_force",
@@ -271785,7 +271785,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+        "note": "on arm: the trigger makes all it needs"
       },
       {
         "cmd": "gigoldalarm_force",
@@ -271793,7 +271793,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: books a gig for this evening and lets the alarm of an older gig ring in the morning"
+        "note": "on arm: a career with one gig this evening; EA's method of an older gig's alarm is called hours before it"
       },
       {
         "cmd": "gigoldalarm_force",

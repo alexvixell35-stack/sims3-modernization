@@ -51,7 +51,7 @@ otherwise.
 - Cause: a gig that is cancelled leaves its two alarms (go to the venue, start the show), and they act on whatever gig is there today.
 - When: Cancel a gig at 17:00 and take one at 20:00 the same day: at 16:00 the performer is sent off, and at 17:15 the stage set-up opens three hours early.
 - Fix: an alarm that rings much earlier than today's gig wants it is ignored. Every gig has alarms of its own, so the right one still comes.
-- Repro (SIMULATED): books a gig for this evening and calls EA's method of the old alarm, `PushToGigLocation`, hours before it. EA's method first forgets the alarm of this evening's gig; that is what the verdict reads. Whether the performer also gets the order to go is printed, not judged.
+- Repro (SIMULATED): nobody is hired and nothing is booked (job r39-big01 ended in a null value inside EA's hiring of the test NPC). A singer career of the test's own holds one gig for this evening, and EA's method of the old alarm, `PushToGigLocation`, is called on it hours before the show. EA's method first forgets the alarm of this evening's gig; that is what the verdict reads. That the performer is then sent off is read in EA's code, not forced.
 
 ## stagelayoutown
 
