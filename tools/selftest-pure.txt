@@ -641,6 +641,7 @@ tools/selftest/icguard/run.ts PURE
 tools/srm3-match.ts PURE
 tools/harness/srm3-scan.ts PURE
 tools/selftest/waitinglocals/run.ts SLOW
+tools/selftest/hookattr/run.ts PURE
 tools/waiting-hook-locals.ts PURE
 .claude/hooks/no-switch-off.ts TIMING
 tools/harness/detach.ts PURE

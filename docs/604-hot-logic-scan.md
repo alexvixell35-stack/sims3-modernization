@@ -134,3 +134,5 @@ attributes of the hook, which had none. EA skipped it, and the order "Brush Teet
 toilet, 0.2 elsewhere (shipped tuning). Without a factor every sink counts as 1. The hook
 now carries the attribute. Rule: a hook that goes in before EA's scan, on a method EA finds by an attribute, must carry
 the same attribute. `scoremarker-check` reads EA's list in the game. Read from code; not yet seen in the game.
+`node tools/selftest/hookattr/run.ts` checks the rule on the source for every attribute EA asks for (local only: it reads
+the game's assemblies). One hook is listed there as harmless, with the reason: `AgeUp.RunNonPersistable`.
