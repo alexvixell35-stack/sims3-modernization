@@ -186,9 +186,13 @@ namespace Ts3Agent
                     if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && !s.SimDescription.HasActiveRole && s.LotHome != null
                         && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Household != null && !s.Household.IsSpecialHousehold && s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat)) { sFoldsSim = s; break; }
                 if (sFoldsSim == null) throw new McpException("setup: no NPC on a lot whose household has room for a cat");
-                sFoldsPet = FoldsAnimal(CASAgeGenderFlags.Cat, sFoldsSim.Household, sFoldsSim.Position);
+                // in the open at home: EA takes no order in a room the played family has never seen
                 sFoldsThing = FoldsReal(typeof(CatToy), 0x98AA2F, 0x48000000);
-                FoldsPlace(sFoldsThing, sFoldsPet.Position);
+                TstgPlace(sFoldsThing, sFoldsSim.LotHome);
+                sFoldsThing.AddToWorld();
+                sFoldsPet = FoldsAnimal(CASAgeGenderFlags.Cat, sFoldsSim.Household, sFoldsThing.Position);
+                TstgHold(sFoldsPet, false);
+                TstgBeside(sFoldsPet, sFoldsThing, 4f);
                 sFoldsOldChance = (int)sFoldsChance.GetValue(null);
                 sFoldsChance.SetValue(null, 100);
                 return;
@@ -343,7 +347,15 @@ namespace Ts3Agent
             else sFoldsOrder = part == 1 ? FoldsMake(typeof(KaraokeMachine), "RepairKaraokeMachine", sFoldsThing, who) : part == 2 ? FoldsMake(typeof(NectarMaker), "Repair", sFoldsThing, who)
                 : FoldsMake(typeof(CatToy), "Chew", sFoldsThing, who);
             sFoldsShock = sFoldsExit = sFoldsStopped = false;
-            if (!who.InteractionQueue.Add(sFoldsOrder)) throw new McpException("setup: the order was not taken");
+            if (!who.InteractionQueue.Add(sFoldsOrder)) throw new McpException("setup: the order was not taken" + FoldsWhy(who));
+        }
+
+        static string FoldsWhy(Sim who)
+        {
+            InteractionInstanceParameters p = sFoldsOrder.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            GameObject o = sFoldsOrder.Target as GameObject;
+            return " (EA's test: " + sFoldsOrder.InteractionDefinition.Test(ref p, ref tip) + (tip == null ? "" : ", " + tip()) + ", room of the object " + (o == null ? -1 : o.RoomId) + ", of the Sim " + who.RoomId + ", same lot " + (o != null && o.LotCurrent == who.LotCurrent) + ")";
         }
 
         static bool FoldsRuns() { return sFoldsOrder != null && sFoldsOrder.InstanceActor != null && sFoldsOrder.InstanceActor.CurrentInteraction == sFoldsOrder; }
@@ -474,6 +486,7 @@ namespace Ts3Agent
             if (sFoldsOldChance >= 0) { sFoldsChance.SetValue(null, sFoldsOldChance); sFoldsOldChance = -1; }
             if (FoldsRuns()) sFoldsOrder.InstanceActor.InteractionQueue.CancelAllInteractions();
             sFoldsOrder = null;
+            TstgBack();
             FoldsDeaf();
             foreach (Sim s in sFoldsManagers) if (s != null && !s.HasBeenDestroyed) s.NullDnPManager();
             sFoldsManagers.Clear();
