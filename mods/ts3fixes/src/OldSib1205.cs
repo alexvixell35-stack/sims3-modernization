@@ -101,6 +101,7 @@ namespace Ts3Fixes
             object[] st;
             if (me == null || !sOsBefore.TryGetValue(me, out st)) return false;
             sOsBefore.Remove(me);
+            int leftSlot = first == 7443 ? 7445 : first + 1, errSlot = leftSlot + 1;  // snoopleak has the removed alarms (7444) in between
             try
             {
                 Sim a = me.InstanceActor;
@@ -113,14 +114,14 @@ namespace Ts3Fixes
                     int left = OldSib1205Core.Leftover(before[i], WsCount(a, styles[i]));
                     for (int k = 0; k < left; k++)
                     {
-                        if (!acts) { PatchCounters()[first + 1]++; continue; }
+                        if (!acts) { PatchCounters()[leftSlot]++; continue; }
                         a.UnrequestWalkStyle(styles[i]);
                         PatchCounters()[first]++;
                     }
                 }
                 return acts;
             }
-            catch (Exception) { PatchCounters()[first + 2]++; return false; }
+            catch (Exception) { PatchCounters()[errSlot]++; return false; }
         }
 
         // snoopleak: the Sim's pending alarms whose callback is this interaction (EA's discarded "snoop finished" alarm).

@@ -270922,7 +270922,7 @@
     "bug": "a toddler who was in the Store walker walks slowly for good (docs/12341)",
     "fix": "ts3fixes PairsReturn.cs: walkerwalk (default on, EA bug fix), docs/12341",
     "save": "Baseline-BP-Spring",
-    "note": "The test: EA's walker posture is put on a resident and ended by hand and by a reset of the walker; a leftover of an old save; control: a request held by an order. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
+    "note": "The test: EA's walker posture is put on a resident and ended by hand and by a reset of the walker; a leftover of an old save; control: a request held by an order, which the test puts into the queue and takes out in the same step (SIMULATED). Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors = 0.",
     "switches": [
       "walkerwalk"
@@ -271400,7 +271400,7 @@
     "bug": "a Sim reset while he sneaks up to an angry gnome sneaks for good (docs/12341, docs/986)",
     "fix": "ts3fixes OldSib1205.cs: gnomegrabwalk (default on, EA bug fix), docs/12341, docs/986",
     "save": "Baseline-BP-Spring",
-    "note": "The test: a resident sneaks up to an angry gnome and gets there (control), then is reset on the way. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
+    "note": "The test: SIMULATED, nobody walks: EA's StartSneaking and EA's Cleanup are called on a real order for an angry gnome, once with the request given back before (control), once without, as after a reset. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors = 0.",
     "switches": [
       "gnomegrabwalk"

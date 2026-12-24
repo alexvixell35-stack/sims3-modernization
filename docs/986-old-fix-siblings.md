@@ -64,7 +64,7 @@ with `Actor.AddAlarm(..)` (AlwaysPersisted, on the Sim) and drops the handle; it
 fires later and adds `ExitReason.Finished` to whatever the Sim does then, ending that interaction, a player's order
 included. Fix as EA meant: when the snoop ends, the walk request Run added is released (as §3.1) and the Sim's pending
 alarm whose callback is this interaction is removed (the alarm lookup of simresetalarms, `SraTimers`, SimResetAlarms.cs).
-Counters: [7443] walk released, [7444] stray alarms removed, [7445] left, [7446] errors.
+Counters: [7443] walk released, [7444] stray alarms removed, [7445] left, [7446] errors. A walk request left with the switch off counts in 7445 (until 12-24 it was counted in 7444 by mistake).
 
 ### 3.3 `disposebase2` (DISPOSENOBASE)
 

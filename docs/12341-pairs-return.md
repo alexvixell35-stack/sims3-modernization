@@ -52,5 +52,6 @@ Built earlier (docs/986), off by default, never run. The only reason they were o
 - Queue `pairs1223`: `candyrun-force`, `walkerwalk-force`, `stagedeathautonomy-force`, `gnomegrabwalk-force`, `snoopleak-force`. Queue `walkerwalk-saveload-1223` alone: one real save and load.
 - `walkerwalk`: no pack holds the walker. EA's class stands on the body of a toy xylophone, and the posture is set by the test on a grown-up.
 - `stagedeathautonomy`: EA's `Kill` runs, the death order is taken away; its count and the Reaper's are done by hand.
+- `gnomegrabwalk`: SIMULATED. EA's `StartSneaking` and `Cleanup` are called on a real order; nobody walks.
 - `gnomegrabwalk`: the reset case only, on the same stand-in body; not the firefighter.
 - `snoopleak`: EA's order runs on a resident without EA's test for an open opportunity. Control: a short snoop ends by itself, nothing is left. Then a reset in the middle: off leaves one sneak request and one alarm, on none; somebody else's sneak request stays.

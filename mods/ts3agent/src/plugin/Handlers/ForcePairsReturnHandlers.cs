@@ -273,15 +273,17 @@ namespace Ts3Agent
             s.SimRoutingComponent.RequestWalkStyle(Sim.WalkStyle.Walk);
         }
 
-        static string PrsfHeal()
+        static Type PrsfFixes()
         {
             foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = asm.GetType("Ts3Fixes.Fixes", false);
-                if (t != null) return (string)t.GetMethod("PairsReturnCheck", kPrsfAll).Invoke(null, new object[] { "heal" });
+                if (t != null) return t;
             }
             throw new McpException("setup: ts3fixes not loaded");
         }
+
+        static string PrsfHeal() { return (string)PrsfFixes().GetMethod("PairsReturnCheck", kPrsfAll).Invoke(null, new object[] { "heal" }); }
 
         static IEnumerable<string> PrsfWalkerRun()
         {
@@ -294,13 +296,17 @@ namespace Ts3Agent
 
             // control: a request another Sim's order holds is nobody's leftover
             PrsfMark();
-            InteractionInstance holder = PrsfOrder(Sim.DeathReaction.Singleton, other, other);
+            // SIMULATED: EA's order is put into the queue without EA's test and taken out in the same step, so it never runs
+            InteractionInstance holder = Sim.DeathReaction.Singleton.CreateInstance(other, other, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            List<InteractionInstance> queue = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kPrsfAll).GetValue(other.InteractionQueue);
+            queue.Add(holder);
+            sPrsfBack.Add(delegate { queue.Remove(holder); });
             typeof(InteractionInstance).GetMethod("RequestWalkStyle", kPrsfAll, null, new Type[] { typeof(Sim), typeof(Sim.WalkStyle) }, null).Invoke(holder, new object[] { s, Sim.WalkStyle.Walk });
             PrsfHeal();
             PrsfControl("a request held by an order", PrsfAsks(s, Sim.WalkStyle.Walk) == 1);
             typeof(InteractionInstance).GetMethod("ClearRequestedWalkStyles", kPrsfAll, null, new Type[] { typeof(Sim) }, null).Invoke(holder, new object[] { s });
             if (PrsfAsks(s, Sim.WalkStyle.Walk) != 0) throw new McpException("setup: the order did not take its request back");
-            other.InteractionQueue.CancelAllInteractions();
+            queue.Remove(holder);
             yield return "control done";
 
             PrsfMark();
@@ -359,7 +365,13 @@ namespace Ts3Agent
         {
             int was = PrsfOff(s);
             if (!s.Kill(death)) throw new McpException("setup: EA refuses the death (a played Sim must be on the lot)");
-            foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList)) if (i is Urnstone.KillSim) s.InteractionQueue.RemoveInteractionByRef(i);
+            foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList)) 
+            {
+                Urnstone.KillSim kill = i as Urnstone.KillSim;
+                if (kill == null) continue;
+                kill.CancelDeath = false;  // else EA's Cleanup gives the autonomy back here already, before anything has taken it
+                s.InteractionQueue.RemoveInteractionByRef(kill);
+            }
             if (s.InteractionQueue.HasInteractionOfType(Urnstone.KillSim.Singleton)) throw new McpException("setup: the death order is still there");
             s.Autonomy.IncrementAutonomyDisabled();
             s.Autonomy.DecrementAutonomyDisabled();
@@ -386,7 +398,8 @@ namespace Ts3Agent
             });
             foreach (string x in PrsfRest("the resident is brought to the lot", 2)) yield return x;
             PrsfMark();
-            PrsfControl("an ordinary death", PrsfDie(s, SimDescription.DeathType.WateryGrave) == 0);
+            int plain = PrsfDie(s, SimDescription.DeathType.WateryGrave);
+            PrsfControl("an ordinary death (autonomy locks " + plain + " more than before)", plain == 0);
             yield return "control done";
             PrsfMark();
             s.SimDescription.SetDeathStyle(SimDescription.DeathType.WateryGrave, false);  // what the failed trick does on stage
@@ -401,34 +414,33 @@ namespace Ts3Agent
 
         // ---- gnomegrabwalk (docs/986)
 
+        // SIMULATED, nobody walks: the fix's own first step of the order, EA's StartSneaking (what the route calls near the gnome), then
+        // EA's Cleanup, which is all that a reset still runs. The control gives the request back first, as EA's Run does after the route.
         static IEnumerable<string> PrsfGnomeRun()
         {
             Sim s = PrsfPick(null);
             PrsfKeep(s, Sim.WalkStyle.Sneak); PrsfKeep(s, Sim.WalkStyle.Run);
+            Type order = typeof(MagicGnomeBase).GetNestedType("GrabAngryGnome", kPrsfAll), fixes = PrsfFixes();
+            MagicGnomeBase g = PrsfPut(GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x593UL, 0x319E4F1Du, 0u), typeof(MagicGnome).FullName, null), s) as MagicGnomeBase;
+            if (g == null) throw new McpException("setup: the game makes no gnome");
+            g.IsAngry = true;
+            sPrsfBack.Add(delegate { if (!g.HasBeenDestroyed) g.IsAngry = false; });
+            foreach (string x in PrsfRest("the gnome is angry", 2)) yield return x;
             int was = PrsfAsks(s, Sim.WalkStyle.Sneak);
-            for (int turn = 0; turn < 2; turn++)  // 0: the control, he gets there; 1: reset while he sneaks
+            for (int turn = 0; turn < 2; turn++)  // 0: the control, he got there; 1: reset while he sneaks
             {
-                MagicGnomeBase g = PrsfPut(GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x593UL, 0x319E4F1Du, 0u), typeof(MagicGnome).FullName, null), s) as MagicGnomeBase;
-                if (g == null) throw new McpException("setup: the game makes no gnome");
-                Vector3 p = g.Position + new Vector3(5f, 0f, 0f), fwd = Vector3.UnitZ;
-                if (!GlobalFunctions.FindGoodLocationNearby(s, ref p, ref fwd)) throw new McpException("setup: no free place near the gnome");
-                s.SetPosition(p);
-                g.IsAngry = true;
-                yield return "the gnome is angry";
                 PrsfMark();
-                InteractionInstance i = PrsfOrder((InteractionDefinition)typeof(MagicGnomeBase).GetNestedType("GrabAngryGnome", kPrsfAll).GetField("Singleton", kPrsfAll).GetValue(null), g, s);
-                bool sneaked = false;
-                foreach (string x in PrsfUntil("he sneaks up to the gnome", 60f, delegate { sneaked |= PrsfAsks(s, Sim.WalkStyle.Sneak) > was; return sneaked || s.InteractionQueue.Count == 0; })) yield return x;
-                if (!sneaked) throw new McpException("setup: he never sneaked");
-                if (turn == 1) s.SetObjectToReset();
-                foreach (string x in PrsfUntil("the order ends", 90f, delegate { return !new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); })) yield return x;
-                foreach (string x in PrsfRest("the order has ended", 2)) yield return x;
+                InteractionInstance i = ((InteractionDefinition)order.GetField("Singleton", kPrsfAll).GetValue(null)).CreateInstance(g, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                fixes.GetMethod("OsBegin", kPrsfAll).Invoke(null, new object[] { i, fixes.GetField("kOsGrabStyles", kPrsfAll).GetValue(null), 7442 });
+                order.GetMethod("StartSneaking", kPrsfAll).Invoke(i, new object[] { null, null });
+                if (PrsfAsks(s, Sim.WalkStyle.Sneak) != was + 1) throw new McpException("setup: EA's step asked for no sneaking");
+                if (turn == 0) s.UnrequestWalkStyle(Sim.WalkStyle.Sneak);
+                i.Cleanup();
                 if (turn == 0) PrsfControl("he reaches the gnome", PrsfAsks(s, Sim.WalkStyle.Sneak) == was);
-                g.IsAngry = false;
             }
             int left = PrsfAsks(s, Sim.WalkStyle.Sneak) - was;
             PrsfTake();
-            sPrsfWhat = "reset while sneaking up to an angry gnome: " + left + " sneak requests left";
+            sPrsfWhat = "order broken off while sneaking up to an angry gnome (SIMULATED): " + left + " sneak requests left";
             sPrsfBug = left == 1; sPrsfGood = left == 0;
         }
 
