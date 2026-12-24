@@ -271460,7 +271460,7 @@
     "bug": "with clothes in his hands a Sim passes over a hamper or pile he cannot reach, but for the first one the reason of the failed walk stays and ends the order (docs/9603)",
     "fix": "ts3fixes ChoreFixes.cs: laundryskip (default on, EA bug fix), docs/9603",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The nearest pile lies behind a locked door: nothing is washed. SIMULATED: the reason of a failed walk is set by hand, EA's PickUp of the first pile is called and what EA's loop asks next is read; nobody walks. Not yet run in game in this form.",
+    "note": "Case trace: The nearest pile lies behind a locked door: nothing is washed. SIMULATED: the reason of a failed walk is set by hand and our part after EA's PickUp is called directly; nobody walks. Not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 83159 up). on: 'verdict: FIXED' (fixed 83160 up). errors 83161 = 0.",
     "switches": [
       "laundryskip"
@@ -271679,7 +271679,7 @@
     "bug": "laundryskip took away the reason of a failed walk even for the last pile: the Sim went to the washer with empty hands and EA made a load out of nothing (docs/9603)",
     "fix": "ts3fixes ChoreFixes.cs: laundryskip (default on, EA bug fix), docs/9603",
     "save": "Baseline-BP-Spring",
-    "note": "Repair of 2026-12-23, only the arm with the switch on: SIMULATED: the walk to the only pile counts as failed (reason set by hand). Not yet run in game in this form.",
+    "note": "Repair of 2026-12-23, only the arm with the switch on: SIMULATED: the reason of a failed walk is set by hand and our part after EA's PickUp is called directly; nobody walks. Not yet run in game in this form.",
     "expect": "on: 'verdict: ENDS' (fixed 0, errors 0).",
     "switches": [
       "laundryskip"

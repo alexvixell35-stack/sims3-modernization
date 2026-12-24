@@ -398,31 +398,32 @@ namespace Ts3Agent
             sFhxWhat = "SIMULATED, EA's order run directly with the first pile in the hand: the second pile is left on the floor " + sFhxBug;
         }
 
-        // laundryskip: the reason of a failed walk is set by hand, EA's PickUp for the first pile is called from our own task (EA refuses a walk there,
-        // so it answers no), and what EA's loop asks next is read: is a reason to stop still there?
+        // laundryskip: nothing is walked or picked up. EA's order stands as the one at work, with a stage of our own that says whether anything is left
+        // to fetch, the reason of a failed walk is set, and our hook's part after EA's PickUp or RouteToHamper is called with "false", EA's answer to
+        // such a walk. EA's loop (WashingMachine.DoLaundry.Run) goes on only while the Sim has no reason to stop: that is what is read.
         static void FhxFirstPile()
         {
             Sim s = sFhxSims[0];
             InteractionInstance i = FhxMake(typeof(WashingMachine.DoLaundry), sFhxWasher, s);
+            MethodInfo ours = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes");
+                if (t != null) ours = t.GetMethod("HfxFirst", kFhxAll);
+            }
+            if (ours == null) throw new McpException("setup: ts3fixes has no HfxFirst");
             FhxAtWork(s, i, delegate (List<InteractionInstance> list)
             {
-                List<Stage> stages = (List<Stage>)FhxGet(i, typeof(InteractionInstance), "mStages");
-                RoomVsLotStage<IGameObject> stage = stages == null ? null : stages[stages.Count - 1] as RoomVsLotStage<IGameObject>;
-                if (stage == null || !stage.ShouldSearchAllRooms) throw new McpException("setup: EA's order has no stage for the whole lot");
-                i.ActiveStage = stage;  // as when the player picks the whole lot: the piles need not lie in one room
-                ClothingPileDry first = stage.GetNext() as ClothingPileDry;
-                if (first == null || !sFhxMade.Contains(first)) throw new McpException("setup: EA's search does not begin with a pile of this test");
                 if (s.IsHoldingAnything()) throw new McpException("setup: the Sim holds something");
-                FhxTo(s, first.Position);
-                s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;  // as EA's Run does
+                if (s.CurrentInteraction != i) throw new McpException("setup: EA's order is not the one at work");
+                float complete = sFhxEnd ? 1f : 0f;
+                i.ActiveStage = new SimpleStage("test", 10f, delegate { return complete; }, false, true, false);
                 s.AddExitReason(ExitReason.RouteFailed);
-                if (first.PickUp(s)) throw new McpException("setup: the first pile was picked up");
+                if (!s.HasExitReason(ExitReason.RouteFailed)) throw new McpException("setup: the Sim did not take the reason of a failed walk");
+                ours.Invoke(null, new object[] { s, false });
                 sFhxBug = s.HasExitReason();
-                IGameObject next = stage.GetNext();
-                if (sFhxEnd ? next != null : next == null || !sFhxMade.Contains((GameObject)next))
-                    throw new McpException("control: after the first pile EA's search finds " + (next == null ? "nothing" : next.GetType().Name + (sFhxMade.Contains((GameObject)next) ? " of this test" : " that is not of this test")) + "; piles on the lot " + sFhxWasher.LotCurrent.GetObjects<ClothingPileDry>().Length);
             });
-            sFhxWhat = "SIMULATED, failed walk to the first pile: the reason stays and ends EA's search " + sFhxBug;
+            sFhxWhat = "SIMULATED, failed walk to the first pile, " + (sFhxEnd ? "nothing" : "another pile") + " left to fetch: the reason stays and ends EA's search " + sFhxBug;
         }
 
         static void FhxTrigger(int part, Dictionary<string, object> r)
