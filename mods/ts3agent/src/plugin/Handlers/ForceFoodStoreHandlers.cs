@@ -425,7 +425,8 @@ namespace Ts3Agent
         // SIMULATED: nobody cooks for real. The cook's order stands at the head of his queue only while EA's own tests are asked, so no time passes.
         static IEnumerable<string> FskfInUseRun()
         {
-            Sim a = FskfPick(FskfKitchen), b = FskfPick(null);
+            // A Neat Sim does not cook at a dirty grill (EA's common test), and the grill has to be dirty for the question about the cleaning.
+            Sim a = FskfPick(delegate (Sim s) { return FskfKitchen(s) && !s.Autonomy.IsNeat; }), b = FskfPick(delegate (Sim s) { return !s.Autonomy.IsNeat; });
             FskfFunds(a, 5000); FskfFunds(b, 5000);
             GameObject oven = FskfBody(typeof(WoodFireOven), a.LotHome), grill = FskfBody(typeof(TeppanyakiGrill), a.LotHome);
             FskfStand(a, oven, 4f); FskfStand(b, oven, 6f);
@@ -434,6 +435,7 @@ namespace Ts3Agent
             grill.Cleanable.ForceDirty();
             FskfMark();
             if (!FskfMayClean(grill, a) || !FskfMayClean(grill, b)) throw new McpException("setup: nobody cooks, but the grill can't be cleaned");
+            if (!FskfMay(grill, a, rg) || !FskfMay(grill, b, rg)) throw new McpException("setup: nobody cooks, but EA's test allows no cooking at the dirty grill");
             FskfControl("nobody cooks, but the grill or the oven is in use", !grill.InUse && !oven.InUse);
 
             bool cookOven = false, cookGrill = false, clean = false, useOven = false, useGrill = false;
@@ -456,7 +458,9 @@ namespace Ts3Agent
                 FskfTake();
             });
             FskfMark();
-            FskfControl("after the cook's end the grill stays locked", FskfMay(grill, b, rg) && FskfMayClean(grill, b) && !grill.InUse);
+            FskfControl("after the cook's end the grill is in use", !grill.InUse);
+            FskfControl("after the cook's end the other Sim can't clean the grill", FskfMayClean(grill, b));
+            FskfControl("after the cook's end the other Sim can't cook at the grill", FskfMay(grill, b, rg));
             sFskfBug = cookOven && cookGrill && clean && !useOven && !useGrill;
             sFskfGood = !cookOven && !cookGrill && !clean && useOven && useGrill;
             sFskfWhat = "SIMULATED: while one Sim cooks another may: cook at the oven " + cookOven + ", cook at the grill " + cookGrill + ", clean the grill " + clean + "; in use: oven " + useOven + ", grill " + useGrill;
