@@ -14,6 +14,7 @@ using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Seasons;
 using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.Miscellaneous;
@@ -83,7 +84,6 @@ namespace Ts3Agent
         delegate AfterschoolActivity FsdwClubFn(Sim actor, School school, ISchoolRabbitHole hole, ref bool has);
         static Sim sFsdwPupil;
         static CareerLocation sFsdwLoc;
-        static Bed sFsdwBed;
         static EventListener sFsdwListen;
         static List<AfterschoolActivity> sFsdwClubs;
         static List<AfterschoolActivityType> sFsdwDone;
@@ -149,21 +149,7 @@ namespace Ts3Agent
                 }
                 case "homeworkbed":
                 {
-                    Sim s = null;
-                    foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    {
-                        if (!FsdwGood(o) || o.LotHome == null || o.LotCurrent != o.LotHome || o.School.IsAtWork || o.IsSleeping || o.HasTrait(TraitNames.CouchPotato) || o.HasTrait(TraitNames.Rebellious) || o.HasTrait(TraitNames.Slob)) continue;
-                        foreach (Bed b in o.LotHome.GetObjects<Bed>()) if (b.CanBeUsedAsBed && !b.InUse && !b.InInventory) { sFsdwBed = b; break; }
-                        if (sFsdwBed != null) { s = o; break; }
-                    }
-                    if (s == null) throw new McpException("homeworkbed_force: no NPC pupil at home next to a free bed");
-                    sFsdwPupil = s;
-                    s.InteractionQueue.CancelAllInteractions();
-                    s.Motives.MaxEverything();
-                    s.Motives.SetValue(CommodityKind.Energy, -20f);
-                    s.School.AddHomeworkToStudent(false);
-                    if (!s.Inventory.Contains(s.School.OwnersHomework)) throw new McpException("homeworkbed_force: the homework is not in the pocket");
-                    s.School.OwnersHomework.PercentComplete = 0f;
+                    FsdwPupil(false);  // a pupil is there; the rest needs one moment and is done by the trigger
                     break;
                 }
                 case "homeworkwithcount":
@@ -229,10 +215,7 @@ namespace Ts3Agent
                 }
                 case "homeworkbed":
                 {
-                    InteractionInstance bed = BedSleep.Singleton.CreateInstance(sFsdwBed, sFsdwPupil, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                    bool goes = bed.Test();  // the question EA asks before the sleep goes into the queue
-                    sFsdwBug = goes;
-                    sFsdwWhat = "goes to bed with the homework undone " + goes;
+                    FsdwBedTime();
                     break;
                 }
                 case "homeworkwithcount":
@@ -279,6 +262,75 @@ namespace Ts3Agent
             }
         }
 
+        // SIMULATED evening: a pupil at home with sleepy energy, the other needs filled, homework not done and a school day tomorrow gets EA's
+        // question before a sleep by free will. All in one command, so nobody starts anything in between; then everything is as before.
+        static void FsdwBedTime()
+        {
+            FieldInfo asked = null;  // the fix asks each pupil once an evening; both arms may get the same one
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                if (t != null) asked = t.GetField("sSdyAsked", kFsdwAll);
+            }
+            if (asked == null) throw new McpException("homeworkbed_force: ts3fixes is not loaded or too old");
+            Dictionary<ulong, int> done = (Dictionary<ulong, int>)asked.GetValue(null);
+            HolidayManager hm = HolidayManager.Instance;
+            object holiday = hm == null ? null : FsdwGet(hm, typeof(HolidayManager), "mCurrentHoliday");
+            CommodityKind[] needs = { CommodityKind.Hunger, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Fun, CommodityKind.Social, CommodityKind.Energy };
+            int home = 0, stressed = 0, noBed = 0;
+            foreach (Sim s in new List<Sim>(Sims3.Gameplay.Queries.GetObjects<Sim>()))
+            {
+                if (!FsdwGood(s) || s.LotHome == null || s.LotCurrent != s.LotHome || s.School.IsAtWork || s.RabbitHoleCurrent != null || s.IsSleeping || s.Inventory == null || s.HasTrait(TraitNames.CouchPotato) || s.HasTrait(TraitNames.Rebellious)
+                    || s.HasTrait(TraitNames.Slob) || Sims3.Gameplay.Situations.Party.GetIsGuestOrHostAtAParty(s) != null) continue;
+                bool order = false;
+                foreach (InteractionInstance q in s.InteractionQueue.InteractionList) order |= !q.Autonomous;
+                if (order) continue;
+                home++;
+                float[] was = new float[needs.Length];
+                CareerLevel level = s.School.CurLevel;
+                DaysOfTheWeek days = level.DaysToWork;
+                ulong id = s.SimDescription.SimDescriptionId;
+                int evening;
+                bool had = done.TryGetValue(id, out evening);
+                for (int i = 0; i < needs.Length; i++) was[i] = s.Motives.GetValue(needs[i]);
+                try
+                {
+                    for (int i = 0; i < needs.Length; i++) s.Motives.SetValue(needs[i], needs[i] == CommodityKind.Energy ? -70f : 90f);  // -60 to -79 is EA's "Sleepy"; below that the fix leaves a tired pupil alone
+                    if (!s.Motives.IsSleepy() || s.Motives.StressInteractionTest() || s.BuffManager.HasElement(BuffNames.Tired) || s.BuffManager.HasElement(BuffNames.Exhausted)) { stressed++; continue; }
+                    InteractionInstance bed = null;
+                    foreach (Bed b in s.LotHome.GetObjects<Bed>())
+                    {
+                        if (b.InUse || b.InInventory) continue;
+                        InteractionInstance i = BedSleep.Singleton.CreateInstance(b, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+                        InteractionInstanceParameters p = i.GetInteractionParameters();
+                        GreyedOutTooltipCallback tip = null;
+                        if (i.InteractionDefinition.Test(ref p, ref tip) == InteractionTestResult.Pass) { bed = i; break; }  // his own or a free bed, he may enter the room: EA's test without our hook
+                    }
+                    if (bed == null) { noBed++; continue; }
+                    s.School.AddHomeworkToStudent(false);
+                    Homework h = s.School.OwnersHomework;
+                    if (h == null || !s.Inventory.Contains(h)) throw new McpException("homeworkbed_force: the homework is not in the pocket");
+                    h.PercentComplete = 0f;
+                    FsdwSet(level, typeof(CareerLevel), "DaysToWork", DaysOfTheWeek.All);
+                    if (hm != null) FsdwSet(hm, typeof(HolidayManager), "mCurrentHoliday", null);
+                    done.Remove(id);
+                    sFsdwPupil = s;
+                    bool goes = bed.Test();  // the question EA asks before the sleep goes into the queue
+                    sFsdwBug = goes;
+                    sFsdwWhat = "goes to bed with the homework undone " + goes;
+                    return;
+                }
+                finally
+                {
+                    FsdwSet(level, typeof(CareerLevel), "DaysToWork", days);
+                    if (hm != null) FsdwSet(hm, typeof(HolidayManager), "mCurrentHoliday", holiday);
+                    if (had) done[id] = evening; else done.Remove(id);
+                    for (int i = 0; i < needs.Length; i++) s.Motives.SetValue(needs[i], was[i]);
+                }
+            }
+            throw new McpException("homeworkbed_force setup: no pupil fits (" + home + " at home and free, " + stressed + " of them cannot be made sleepy, " + noBed + " without a bed EA lets them use)");
+        }
+
         static string FsdwRead(int part, out bool bug)
         {
             bug = sFsdwBug;
@@ -294,7 +346,7 @@ namespace Ts3Agent
                 if (sFsdwLent) { sFsdwPupil.School.AfterschoolActivities = sFsdwClubs; sFsdwPupil.School.CompletedAfterschoolActivityRecitals = sFsdwDone; }
                 sFsdwPupil.InteractionQueue.CancelAllInteractions();
             }
-            sFsdwPupil = null; sFsdwLoc = null; sFsdwBed = null; sFsdwListen = null; sFsdwClubs = null; sFsdwDone = null; sFsdwPerf = float.MaxValue; sFsdwCount = 0; sFsdwWhat = null; sFsdwBug = sFsdwLent = false;
+            sFsdwPupil = null; sFsdwLoc = null; sFsdwListen = null; sFsdwClubs = null; sFsdwDone = null; sFsdwPerf = float.MaxValue; sFsdwCount = 0; sFsdwWhat = null; sFsdwBug = sFsdwLent = false;
             sFsdwSet = false; sFsdwBase = null;
         }
     }
