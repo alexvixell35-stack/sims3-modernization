@@ -23,7 +23,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12286 (one agent step each; ops setup|trigger|act|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // The future rummage needs a Sim of the played family (EA rolls for nobody else), all others are NPCs.
+    // The future rummage takes the active Sim (EA rolls only for the played family), all others are NPCs.
     public static partial class Handlers
     {
         static void RegisterForceRummageAgain()
@@ -46,7 +46,7 @@ namespace Ts3Agent
         static Homework sFrmgWork;
         static float sFrmgDone;
         static InteractionInstance sFrmgOrder, sFrmgWait;
-        static List<IGameObject> sFrmgPocket;
+        static bool sFrmgFull, sFrmgFound;  // the find after a rummage that was finished, and after one that was broken off
         static readonly List<GameObject> sFrmgMade = new List<GameObject>(), sFrmgInsects = new List<GameObject>();
         static int sFrmgChance = -1;
 
@@ -160,10 +160,13 @@ namespace Ts3Agent
             throw new McpException("setup: no " + t.Name + " among the game's products");
         }
 
-        // The trash pile of Oasis Landing by resource key (Into the Future): the game does not list it among its products. The Sim is brought to it.
+        // The trash pile of Oasis Landing (Into the Future): the game does not list it among its products
+        static readonly ResourceKey kFrmgPile = new ResourceKey(0x98DE97UL, 0x319E4F1Du, 0xA0000000u);
+
+        // The pile in the world, and the Sim brought to it
         static GameObject FrmgPile(Sim one)
         {
-            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DE97UL, 0x319E4F1Du, 0xA0000000u)) as GameObject;
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(kFrmgPile) as GameObject;
             if (!(o is FutureTrashPile)) { if (o != null) o.Destroy(); throw new McpException("setup: the game makes no FutureTrashPile (pack missing?)"); }
             sFrmgMade.Add(o);
             FrspPlace(o, one.Position, true);
@@ -195,8 +198,7 @@ namespace Ts3Agent
                 if (part == 1)
                 {
                     sFrmgOne = PlumbBob.SelectedActor;
-                    if (sFrmgOne == null || !sFrmgOne.IsHuman || sFrmgOne.LotCurrent == null || sFrmgOne.LotCurrent.IsWorldLot || sFrmgOne.SimDescription.ToddlerOrBelow) throw new McpException("setup: the active Sim must be a human on a lot, no toddler");
-                    sFrmgOne.InteractionQueue.CancelAllInteractions();
+                    if (sFrmgOne == null || !sFrmgOne.IsHuman) throw new McpException("setup: the active Sim must be a human");
                 }
                 else if (part == 2) FrmgPupil();
                 else { if (part == 3) FrmgPair(); else sFrmgOne = FrmgGrown(null); }
@@ -207,7 +209,7 @@ namespace Ts3Agent
             if (!sFrmgSet) throw new McpException(sw + ": run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kFrmgFirst + 14) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFrmgBase = (int[])c.Clone(); sFrmgActed = false; FrmgTrigger(part); return r; }
+            if (op == "trigger") { sFrmgBase = (int[])c.Clone(); sFrmgActed = false; FrmgTrigger(part); sFrmgActed = part == 1; return r; }
             if (sFrmgBase == null) throw new McpException(sw + ": run op trigger first");
             if (op == "wait" && part == 2)
             {
@@ -242,6 +244,19 @@ namespace Ts3Agent
             return way.PlanToSlot(sFrmgThing, (Slot[])typeof(Piano).GetField("kRoutingSlots", kFrmgAll).GetValue(null)).Succeeded();
         }
 
+        // SIMULATED: the two lines at the end of EA's FutureTrashPile.Rummage.Run, one after the other as there: EndCommodityUpdates(finished), then
+        // the roll. The order counts as the Sim's running one just for them; nobody walks, waits or gets an object.
+        static bool FrmgRoll(Sim one, InteractionInstance rummage, bool finished)
+        {
+            one.InteractionQueue.PushRunningInteraction(rummage);
+            try
+            {
+                rummage.EndCommodityUpdates(finished);
+                return one.IsSelectable && RandomUtil.RandomChance(FutureTrashPile.ChanceOfObject);
+            }
+            finally { one.InteractionQueue.PopRunningInteraction(rummage); }
+        }
+
         static void FrmgTrigger(int part)
         {
             Sim one = sFrmgOne;
@@ -252,12 +267,16 @@ namespace Ts3Agent
             }
             else if (part == 1)
             {
-                sFrmgThing = FrmgPile(one);
+                GameObject pile = GlobalFunctions.CreateObjectOutOfWorld(kFrmgPile) as GameObject;
+                if (!(pile is FutureTrashPile)) { if (pile != null) pile.Destroy(); throw new McpException("setup: the game makes no FutureTrashPile (pack missing?)"); }
+                sFrmgMade.Add(pile);
                 FieldInfo f = FrmgChanceField();
                 sFrmgChance = (int)f.GetValue(null);
                 f.SetValue(null, 100);  // EA's roll hits for certain, so one try is enough
-                sFrmgPocket = new List<IGameObject>(one.Household.SharedFamilyInventory.Inventory.FindAll<IGameObject>(false));
-                FrmgAdd(one, sFrmgOrder = FrmgMake(typeof(FutureTrashPile), "Rummage", sFrmgThing, one));
+                InteractionInstance rummage = FrmgMake(typeof(FutureTrashPile), "Rummage", pile, one);
+                sFrmgFull = FrmgRoll(one, rummage, true);
+                if (!sFrmgFull) throw new McpException("control: a finished rummage finds nothing");
+                sFrmgFound = FrmgRoll(one, rummage, false);
             }
             else if (part == 2)
             {
@@ -365,20 +384,11 @@ namespace Ts3Agent
                 for (int n = 0; n < 24 && (n == 0 || SimClock.Hours24 != 0); n++) SimClock.AddOneHour();
                 return;
             }
-            if (part == 4) return;
+            if (part == 1 || part == 4) return;
             if (one.InteractionQueue.RunningInteraction != sFrmgOrder) throw new McpException("setup: his order does not run, he does " + FrmgDoes(one));
-            if (part == 1)
-            {
-                if (!sFrmgOrder.StandardEntryCalled) throw new McpException("setup: he is still on the walk");
-                one.InteractionQueue.CancelInteraction(sFrmgOrder.Id);
-            }
-
-            else
-            {
-                if (FrmgPlaying(sFrmgOrder) || !sFrmgThing.IsActorUsingMe(one)) throw new McpException("setup: he is not on the walk");
-                sFrmgThing.AddToUseList(sFrmgTwo);  // both on the list now; then the walk of one is broken off
-                one.InteractionQueue.CancelInteraction(sFrmgOrder.Id);
-            }
+            if (FrmgPlaying(sFrmgOrder) || !sFrmgThing.IsActorUsingMe(one)) throw new McpException("setup: he is not on the walk");
+            sFrmgThing.AddToUseList(sFrmgTwo);  // both on the list now; then the walk of one is broken off
+            one.InteractionQueue.CancelInteraction(sFrmgOrder.Id);
         }
 
         static string FrmgRead(int part, out bool bad)
@@ -395,15 +405,12 @@ namespace Ts3Agent
                 bad = sFrmgSpoilt;
                 return sFrmgSeen;
             }
-            if (one.InteractionQueue.HasInteraction(sFrmgOrder)) throw new McpException("setup: the order is still on the list, he does " + FrmgDoes(one));
             if (part == 1)
             {
-                int found = 0;
-                foreach (IGameObject o in one.Household.SharedFamilyInventory.Inventory.FindAll<IGameObject>(false))
-                    if (!sFrmgPocket.Contains(o)) { found++; if (o is GameObject && !sFrmgMade.Contains((GameObject)o)) sFrmgMade.Add((GameObject)o); }
-                bad = found > 0;
-                return "rummage broken off: found something " + bad;
+                bad = sFrmgFound;
+                return "rummage broken off: found something " + bad + " (after a finished one " + sFrmgFull + ")";
             }
+            if (one.InteractionQueue.HasInteraction(sFrmgOrder)) throw new McpException("setup: the order is still on the list, he does " + FrmgDoes(one));
             if (part == 3)
             {
                 if (sFrmgTwo.InteractionQueue.RunningInteraction != sFrmgWait || !FrmgPlaying(sFrmgWait)) throw new McpException("setup: the first Sim has stopped playing, he does " + FrmgDoes(sFrmgTwo));
@@ -422,7 +429,7 @@ namespace Ts3Agent
             foreach (Sim s in new Sim[] { sFrmgOne, sFrmgTwo })
                 if (s != null && !s.HasBeenDestroyed)
                 {
-                    if (sFrmgBase != null) s.InteractionQueue.CancelAllInteractions();
+                    if (sFrmgOrder != null || sFrmgWait != null) s.InteractionQueue.CancelAllInteractions();
                     if (sFrmgThing != null && !sFrmgThing.HasBeenDestroyed) while (sFrmgThing.IsActorUsingMe(s)) sFrmgThing.RemoveFromUseList(s);
                 }
             if (sFrmgJar != null)
@@ -440,7 +447,7 @@ namespace Ts3Agent
                 }
             sFrmgMade.Clear(); sFrmgInsects.Clear();
             sFrmgOne = sFrmgTwo = null;
-            sFrmgThing = null; sFrmgJar = null; sFrmgWork = null; sFrmgOrder = sFrmgWait = null; sFrmgBase = null; sFrmgPocket = null;
+            sFrmgThing = null; sFrmgJar = null; sFrmgWork = null; sFrmgOrder = sFrmgWait = null; sFrmgBase = null; sFrmgFull = sFrmgFound = false;
             sFrmgChance = -1;
             sFrmgSet = sFrmgActed = false;
         }

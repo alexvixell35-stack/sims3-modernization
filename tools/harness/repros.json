@@ -270912,7 +270912,7 @@
     "bug": "FutureTrashPile.Rummage rolls for a find without asking whether the rummage was finished (docs/12286)",
     "fix": "ts3fixes RummageAgain.cs: futurerummagecancel (default off), docs/12286",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a player orders a rummage in a future trash pile and cancels it at once; every second time something is found. The active Sim runs EA's own order at a pile placed for the test, with EA's chance set to 100 for the test (shipped: 50), and it is cancelled. Needs Into the Future. Built 2026-12-23 from code, not yet run in game. The package must be built with the switch on.",
+    "note": "Case trace: a player orders a rummage in a future trash pile and cancels it at once; every second time something is found. SIMULATED: one command makes the two calls at the end of EA's Rummage.Run for the active Sim, EndCommodityUpdates(not finished) and then the roll with FutureTrashPile.ChanceOfObject, with the chance set to 100; nobody walks, waits or gets an object. A finished rummage is the control. Needs Into the Future. Built 2026-12-24 from code, not yet run in game. The package must be built with the switch on.",
     "expect": "off: 'verdict: BROKEN' (would 116196 up). on: 'verdict: FIXED' (fixed 116197 up). errors 116198 = 0.",
     "switches": [
       "futurerummagecancel"
@@ -270949,16 +270949,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 15,
-        "note": "off arm: the active Sim rummages in a future trash pile placed for the test"
-      },
-      {
-        "cmd": "futurerummagecancel_force",
-        "args": {
-          "op": "act"
-        },
-        "waitS": 10,
-        "note": "off arm: the rummage is cancelled"
+        "waitS": 1,
+        "note": "off arm: the end of a finished rummage and of one that was broken off, called directly"
       },
       {
         "cmd": "futurerummagecancel_force",
@@ -271009,16 +271001,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 15,
-        "note": "on arm: the active Sim rummages in a future trash pile placed for the test"
-      },
-      {
-        "cmd": "futurerummagecancel_force",
-        "args": {
-          "op": "act"
-        },
-        "waitS": 10,
-        "note": "on arm: the rummage is cancelled"
+        "waitS": 1,
+        "note": "on arm: the end of a finished rummage and of one that was broken off, called directly"
       },
       {
         "cmd": "futurerummagecancel_force",
@@ -271074,20 +271058,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True (after a finished one True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False (after a finished one True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True (after a finished one True); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False (after a finished one True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"futurerummagecancel force (switch off): rummage broken off: found something True (after a finished one True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"futurerummagecancel force (switch on): rummage broken off: found something False (after a finished one True); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"futurerummagecancel\":false": {

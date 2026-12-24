@@ -109,6 +109,6 @@ Each has a queue `force-<name>-1223`, runs off and then on, and ends with its ow
 | Repro | What it does |
 |---|---|
 | `recyclerummagereset-force` | A bin is placed and marked, the clock goes to 0:00, our alarm runs by itself. |
-| `futurerummagecancel-force` | The active Sim rummages in a pile and is cancelled. Build with the switch on; needs Into the Future. |
+| `futurerummagecancel-force` | Simulated: the two calls at the end of EA's rummage (need gains off, then the roll) are made directly for the active Sim, once finished as the control, once broken off. Build with the switch on; needs Into the Future. |
 | `homeworkhelpwait-force` | A pupil gets the help order twice; the waiting one is cancelled. Counters of the second part of `homeworkhelp`. |
 | `nanitejarleak-force` | An NPC cleans a pile with nanites; is the empty terrarium still there? Needs Into the Future. |
