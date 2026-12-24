@@ -28,7 +28,7 @@ repros `ForceMealLineHandlers.cs`. No tuning value changes, no numbers of our ow
 
 **Saves:** the length is a saved field of the line. A platter that was full once keeps the higher value, also without the mod. It is gone with the
 platter. Platters in old saves are covered, because the length is looked at when somebody asks.
-- With `servingshare` (docs/686, on by default) Sims take their plates together and skip the line, so this fault shows only where that switch is off or does not apply. The forced repro turns `servingshare` off in both arms and on again afterwards.
+- With `servingshare` (docs/686, on by default) Sims take their plates together and skip the line, so this fault shows only where that switch is switched off or does not apply.
 
 ## buyorder
 
@@ -63,7 +63,7 @@ alarm when the basket is packed up and disposes the effect. No second switch.
 
 ## Overlap
 
-- `servingshare` (docs/686 §14, off): a sharing Sim is let past the line before this code is reached, so with both on nothing happens twice.
+- `servingshare` (docs/686 §14, on by default): a sharing Sim is let past the line before this code is reached, so with both on nothing happens twice.
   `servingshareretry` (#1083) deals with sharing Sims whose walk failed.
 - The line step is called from `FglBegin` (`FridgeBusy.cs`), which main's hook of `SimQueue.WaitForTurn` runs right before EA's wait. That hook
   body itself is not changed, because a Sim in a save may be asleep in it. #1879 hooks the same method around it, for other objects.
@@ -73,8 +73,11 @@ alarm when the basket is packed up and disposes the effect. No second switch.
 
 Repros `mealeighth-force` and `buyorder-force`, queues `force-<switch>-1223`; off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
-- `mealeighth-force` puts eight NPCs and a finished meal at one place. One is entered at the head of the line, seven get EA's Grab a Serving. Off: six
-  wait, one is sent away. On: seven wait. Nobody eats. Still to do by hand: Call to Meal with a full household.
+- `mealeighth-force` is SIMULATED: in one command it makes a finished meal out of the world, writes six, then seven, then eight Sims into its line, and
+  one NPC asks EA's `WaitForTurn` for a place each time, with "never wait". Refused at the door leaves `ObjectInUse`; a place in the line that he may not
+  wait in leaves `TimedOut` too. The seventh gets in and the ninth doesn't in both arms; the eighth is refused with the switch off and gets in with it on.
+  `servingshare` is off for that command and then back as it was. Nobody walks or eats. EA's own order asks with "ahead of lower priorities", which is
+  not shown. Still to do by hand: Call to Meal with a full household and `servingshare` off.
 - `buyorder-force` is SIMULATED: in one command it puts the sales of three NPCs into the queue of a fourth the way EA's `Run` does (`AddNext`, then
   `RouteCustomerToRegister`, where the fix sits). The four have empty queues of the test's own for that moment; no register, no walk, no sale. The verdict
   is the order of the waiting sales (off 3,2, on 2,3). Still to do by hand: a real shop.

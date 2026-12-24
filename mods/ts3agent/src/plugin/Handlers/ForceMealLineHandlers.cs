@@ -9,6 +9,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.FoodObjects;
@@ -18,10 +19,11 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12268 (one agent step per switch; ops setup|trigger|read|undo, buyorder without setup; read prints
-    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger). Test Sims are NPCs.
-    // mealeighth: a finished meal of eight; one NPC holds the head of its line, seven more get EA's own Grab a Serving as a player's order.
-    // buyorder: SIMULATED, one command: the sales of three NPCs go into the queue of a fourth the way EA's BuyWithRegister.Run puts them there.
+    // Forced repros for docs/12268 (one agent step per switch; ops trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger). Both are SIMULATED in op trigger, one command: nobody walks, gets an order or eats.
+    // mealeighth: a finished meal of eight, out of the world; six, seven and eight Sims are written into its line, and one NPC asks EA's WaitForTurn
+    //   for a place each time. EA refuses at the door with ObjectInUse alone; a Sim who got a place and may not wait leaves with TimedOut too.
+    // buyorder: the sales of three NPCs go into the queue of a fourth the way EA's BuyWithRegister.Run puts them there.
     public static partial class Handlers
     {
         static void RegisterForceMealLine()
@@ -55,29 +57,24 @@ namespace Ts3Agent
         static readonly int[] kFmlqWould = { 115673, 115676 };
         const BindingFlags kFmlqAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFmlqBase;
-        static bool sFmlqSet;
         static string sFmlqLook;  // buyorder: the order of the waiting sales, e.g. "3,2"
-        static ServingContainerGroup sFmlqMeal;
-        static readonly List<Sim> sFmlqSims = new List<Sim>();
-        static readonly List<InteractionInstance> sFmlqOrders = new List<InteractionInstance>();
+        static bool[] sFmlqIn;    // mealeighth: did the 7th, 8th and 9th Sim get into the line?
 
         static object FmlqRun(Args a, int part)
         {
             RequireLive();
             string sw = kFmlqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FmlqUndo(); sFmlqSet = true; if (part == 0) FmlqSetup(); r["sims"] = sFmlqSims.Count; return r; }
-            if (op == "undo") { r["undone"] = sFmlqSet; FmlqUndo(); return r; }
-            if (part == 0 && !sFmlqSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "undo") { r["undone"] = sFmlqBase != null; sFmlqBase = null; sFmlqLook = null; sFmlqIn = null; return r; }
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115678) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
-                sFmlqBase = (int[])c.Clone(); sFmlqLook = null;
-                if (part == 0) FmlqCall(); else FmlqBuy();
+                sFmlqBase = (int[])c.Clone(); sFmlqLook = null; sFmlqIn = null;
+                if (part == 0) FmlqAsk(); else FmlqBuy();
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op trigger|read|undo");
             if (sFmlqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             bool bad;
             string line = part == 0 ? FmlqLine(out bad) : FmlqSales(out bad);
@@ -90,78 +87,88 @@ namespace Ts3Agent
             return r;
         }
 
-        // N adult NPCs, not at work, brought to the first of them (out of doors when there is one).
-        static void FmlqGather(int n)
-        {
-            List<Sim> all = new List<Sim>();
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-            {
-                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.Service != null || s.SimDescription.HasActiveRole
-                    || s.SimDescription.IsVampire || s.SimDescription.IsPregnant || s.IsSleeping || s.Parent != null || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.Conversation != null || s.InteractionQueue == null) continue;
-                if (s.IsOutside && s.LotCurrent.IsCommunityLot) all.Insert(0, s); else all.Add(s);
-            }
-            if (all.Count < n) throw new McpException("setup: only " + all.Count + " free adult NPCs are in the world, " + n + " needed");
-            Vector3 pos = all[0].Position;
-            for (int i = 0; i < n; i++)
-            {
-                Sim s = all[i];
-                s.InteractionQueue.CancelAllInteractions();
-                sFmlqSims.Add(s);
-                if (i == 0) continue;
-                World.FindGoodLocationParams at = new World.FindGoodLocationParams(pos);
-                Vector3 p, fwd;
-                if (!GlobalFunctions.FindGoodLocation(s, at, out p, out fwd)) throw new McpException("setup: no room for " + n + " Sims at one place");
-                s.SetPosition(p);
-                s.SetForward(fwd);
-            }
-        }
+        // ---- mealeighth --------------------------------------------------------------------------------------------------------
 
-        static void FmlqSetup()
+        static ServingContainerGroup FmlqMeal()
         {
-            FmlqGather(8);
-            World.FindGoodLocationParams at = new World.FindGoodLocationParams(sFmlqSims[0].Position);
             foreach (Recipe c in Recipe.Recipes)
                 if (c != null && !string.IsNullOrEmpty(c.GroupServingContainer) && c.SingleServingContainer != "PlateChild" && !Recipe.Snacks.Contains(c))
                 {
-                    sFmlqMeal = c.CreateFinishedFood(Recipe.MealQuantity.Group, Quality.Nice) as ServingContainerGroup;
-                    if (sFmlqMeal != null) break;
+                    IFoodContainer f = c.CreateFinishedFood(Recipe.MealQuantity.Group, Quality.Nice);
+                    ServingContainerGroup g = f as ServingContainerGroup;
+                    if (g != null && g.NumServingsLeft == 8 && g.SimLine != null) return g;
+                    if (f is GameObject) ((GameObject)f).Destroy();
                 }
-            if (sFmlqMeal == null) throw new McpException("setup: no recipe made a group meal");
-            if (!GlobalFunctions.PlaceAtGoodLocation(sFmlqMeal, at, false)) throw new McpException("setup: no room for the meal");
-            sFmlqMeal.BeingUsedAsServingContainer = true;
-            if (sFmlqMeal.NumServingsLeft != 8) throw new McpException("setup: the meal has " + sFmlqMeal.NumServingsLeft + " servings, not 8 (another tuning?)");
+            throw new McpException("setup: no recipe made a group meal of eight");
         }
 
-        // ---- mealeighth --------------------------------------------------------------------------------------------------------
-
-        static void FmlqCall()
+        static void FmlqAsk()
         {
-            // the first Sim holds the head of the line, as while he takes his plate
-            FieldInfo fq = typeof(SimQueue).GetField("mQueue", kFmlqAll);
+            FieldInfo line = typeof(SimQueue).GetField("mQueue", kFmlqAll), why = typeof(Sim).GetField("mExitReason", kFmlqAll), told = typeof(Sim).GetField("OnExitReasonsAdded", kFmlqAll);
             Type rec = typeof(SimQueue).GetNestedType("QueueRecord", kFmlqAll);
-            IList q = fq == null ? null : fq.GetValue(sFmlqMeal.SimLine) as IList;
             ConstructorInfo ctor = rec == null ? null : rec.GetConstructor(new Type[] { typeof(Sim), typeof(float), typeof(SimQueue.WaitBehavior) });
-            if (q == null || ctor == null) throw new McpException("setup: SimQueue.mQueue / QueueRecord not found");
-            q.Add(ctor.Invoke(new object[] { sFmlqSims[0], SimClock.ElapsedTime(TimeUnit.Minutes) + 120f, SimQueue.WaitBehavior.BasicWaiting }));
-            for (int i = 1; i < 8; i++)
+            FieldInfo walks = rec == null ? null : rec.GetField("IsRouting", kFmlqAll);
+            if (line == null || why == null || told == null || ctor == null || walks == null) throw new McpException("setup: EA's line fields not found");
+            Sim asks = null;
+            List<Sim> others = new List<Sim>();  // only names in the line; nothing is done to them
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                InteractionInstance o = ServingContainerGroup.ServingContainerGroup_GrabAServing.Singleton.CreateInstance(sFmlqMeal, sFmlqSims[i],
+                if (s == null || s.HasBeenDestroyed || s.SimDescription == null) continue;
+                if (asks == null && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove) asks = s;
+                else if (others.Count < 8) others.Add(s);
+            }
+            if (asks == null || others.Count < 8) throw new McpException("setup: no adult NPC and eight more Sims in the world");
+            Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            if (sw == null) { sw = new Dictionary<string, bool>(); AppDomain.CurrentDomain.SetData("ts3fixes.switches", sw); }
+            bool share, had = sw.TryGetValue("servingshare", out share);
+            object ownWhy = why.GetValue(asks), ownTold = told.GetValue(asks);
+            ServingContainerGroup meal = null;
+            bool[] got = new bool[3];
+            try
+            {
+                sw["servingshare"] = false; Util.SwitchesChanged();  // it lets Sims past the line
+                told.SetValue(asks, null);  // the reasons belong to the test, not to what the Sim is doing
+                meal = FmlqMeal();
+                IList q = (IList)line.GetValue(meal.SimLine);
+                InteractionInstance order = ServingContainerGroup.ServingContainerGroup_GrabAServing.Singleton.CreateInstance(meal, asks,
                     new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                sFmlqOrders.Add(o);
-                if (!sFmlqSims[i].InteractionQueue.AddNext(o)) throw new McpException("setup: Sim " + (i + 1) + " does not take the order");
+                for (int n = 0; n < 3; n++)
+                {
+                    q.Clear();
+                    for (int i = 0; i < 6 + n; i++)
+                    {
+                        object o = ctor.Invoke(new object[] { others[i], SimClock.ElapsedTime(TimeUnit.Minutes) + 120f, SimQueue.WaitBehavior.BasicWaiting });
+                        walks.SetValue(o, true);  // still on his way: EA sends nobody behind him yet
+                        q.Add(o);
+                    }
+                    why.SetValue(asks, ExitReason.None);
+                    bool turn = meal.SimLine.WaitForTurn(order, meal, SimQueue.WaitBehavior.NeverWait | SimQueue.WaitBehavior.DontPlayRouteFail, ExitReason.Default, 0f);
+                    ExitReason e = (ExitReason)why.GetValue(asks);
+                    if (turn || (e & ExitReason.ObjectInUse) == 0) throw new McpException("setup: with " + (6 + n) + " in the line EA's answer was " + turn + ", " + e);
+                    got[n] = (e & ExitReason.TimedOut) != 0;
+                }
+                sFmlqIn = got;
+            }
+            finally
+            {
+                why.SetValue(asks, ownWhy);
+                told.SetValue(asks, ownTold);
+                if (had) sw["servingshare"] = share; else sw.Remove("servingshare");
+                Util.SwitchesChanged();
+                if (meal != null)
+                {
+                    ((IList)line.GetValue(meal.SimLine)).Clear();
+                    meal.Destroy();
+                }
             }
         }
 
         static string FmlqLine(out bool bad)
         {
-            List<Sim> line = sFmlqMeal.SimLine.SimsInQueue;
-            int waiting = 0, away = 0;
-            for (int i = 1; i < 8; i++) { if (line != null && line.Contains(sFmlqSims[i])) waiting++; else away++; }
-            if (line == null || !line.Contains(sFmlqSims[0])) throw new McpException("setup: the head of the line is gone");
-            if (sFmlqMeal.NumServingsLeft != 8) throw new McpException("setup: somebody has taken a plate past the line (servingshare " + (ModOn("servingshare") == true ? "is on: it lets them" : "is off") + ")");
-            if (waiting < 6) throw new McpException("setup: only " + waiting + " of 7 Sims wait in the line (not arrived yet, or no way to the place)");
-            bad = away > 0;
-            return "8 servings, 1 Sim at the platter, 7 ordered: " + waiting + " wait in the line, " + away + " sent away";
+            if (sFmlqIn == null) throw new McpException("mealeighth_force: the trigger did not come through");
+            if (!sFmlqIn[0] || sFmlqIn[2]) throw new McpException("control: the seventh Sim must get in and the ninth must not (" + sFmlqIn[0] + ", " + sFmlqIn[2] + ")");
+            bad = !sFmlqIn[1];
+            return "8 servings: the seventh Sim gets into the line, the eighth " + (bad ? "is refused" : "gets in") + ", the ninth is refused";
         }
 
         // ---- buyorder ----------------------------------------------------------------------------------------------------------
@@ -209,15 +216,6 @@ namespace Ts3Agent
             if (sFmlqLook == null) throw new McpException("buyorder_force: the trigger did not come through");
             bad = sFmlqLook == "3,2";
             return "customer 1 is served, behind him wait " + sFmlqLook;
-        }
-
-        static void FmlqUndo()
-        {
-            foreach (Sim s in sFmlqSims) if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
-            if (sFmlqMeal != null && !sFmlqMeal.HasBeenDestroyed) { sFmlqMeal.SimLine.DoReset(); sFmlqMeal.Destroy(); }
-            sFmlqMeal = null;
-            sFmlqSims.Clear(); sFmlqOrders.Clear();
-            sFmlqSet = false; sFmlqBase = null; sFmlqLook = null;
         }
     }
 }

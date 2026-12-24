@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro mealeighth-force (2026-12-23): mealeighth off then on (runtime switch, default on): one holds the head of the line, seven are ordered to take a serving; off = BROKEN (would 115673), on = FIXED (fixed 115674). Built from code, not yet run in game.",
+  "note": "Forced repro mealeighth-force (2026-12-23): mealeighth off then on (runtime switch, default on): one NPC asks for a place in the line of a meal of eight behind six, seven and eight Sims, all in one command; off = BROKEN (would 115673), on = FIXED (fixed 115674). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-mealeighth",
-      "note": "[est 9 min] mealeighth off then on (runtime switch, default on): one holds the head of the line, seven are ordered to take a serving; off = BROKEN (would 115673), on = FIXED (fixed 115674).",
+      "note": "[est 7 min] mealeighth off then on (runtime switch, default on): one NPC asks for a place in the line of a meal of eight behind six, seven and eight Sims, all in one command; off = BROKEN (would 115673), on = FIXED (fixed 115674).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

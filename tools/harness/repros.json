@@ -270683,7 +270683,7 @@
     "bug": "ServingContainerGroup makes its line one Sim shorter than its servings, and the Sim who takes his plate counts in it: the eighth Sim called to eight servings is refused at once (docs/12268)",
     "fix": "ts3fixes MealLine.cs: mealeighth (default on, EA bug fix), docs/12268",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: eight Sims at home, Call to Meal for all; the last to arrive shakes his head and stays hungry. A finished meal of eight and eight NPCs at one place: one holds the head of the line, seven get EA's Grab a Serving as an order. Nobody eats. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: eight Sims at home with servingshare switched off, Call to Meal for all; the last to arrive shakes his head and stays hungry. SIMULATED: in one command a finished meal of eight is made out of the world, six, then seven, then eight Sims are written into its line, and one NPC asks EA's SimQueue.WaitForTurn for a place each time (NeverWait, so nobody walks, waits or eats). servingshare (on by default) is off for that command, because it lets Sims past the line. The verdict is the eighth Sim's answer; the seventh and the ninth are controls. Built from code, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 115673 up). on: 'verdict: FIXED' (fixed 115674 up). errors 115675 = 0.",
     "switches": [
       "mealeighth"
@@ -270701,8 +270701,7 @@
       {
         "cmd": "patches",
         "args": {
-          "mealeighth": false,
-          "servingshare": false
+          "mealeighth": false
         },
         "mustMatch": "\"mealeighth\":false",
         "waitS": 1,
@@ -270711,18 +270710,10 @@
       {
         "cmd": "mealeighth_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: eight NPCs and a meal of eight at one place"
-      },
-      {
-        "cmd": "mealeighth_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "off arm: one holds the head of the line, seven are ordered to take a serving"
+        "waitS": 1,
+        "note": "off arm: one NPC asks for a place behind six, seven and eight Sims; everything is taken back in the same command"
       },
       {
         "cmd": "mealeighth_force",
@@ -270749,13 +270740,12 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: forget the result"
       },
       {
         "cmd": "patches",
         "args": {
-          "mealeighth": true,
-          "servingshare": false
+          "mealeighth": true
         },
         "mustMatch": "\"mealeighth\":true",
         "waitS": 1,
@@ -270764,18 +270754,10 @@
       {
         "cmd": "mealeighth_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: eight NPCs and a meal of eight at one place"
-      },
-      {
-        "cmd": "mealeighth_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 30,
-        "note": "on arm: one holds the head of the line, seven are ordered to take a serving"
+        "waitS": 1,
+        "note": "on arm: one NPC asks for a place behind six, seven and eight Sims; everything is taken back in the same command"
       },
       {
         "cmd": "mealeighth_force",
@@ -270802,13 +270784,12 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: forget the result"
       },
       {
         "cmd": "patches",
         "args": {
-          "mealeighth": true,
-          "servingshare": true
+          "mealeighth": true
         },
         "note": "switch back to the default"
       }
@@ -270817,8 +270798,7 @@
       {
         "cmd": "patches",
         "args": {
-          "mealeighth": true,
-          "servingshare": true
+          "mealeighth": true
         },
         "note": "switch back to the default"
       },
@@ -270827,26 +270807,26 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "forget the result"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"mealeighth force (switch off): 8 servings, 1 Sim at the platter, 7 ordered: 6 wait in the line, 1 sent away; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"mealeighth force (switch off): 8 servings: the seventh Sim gets into the line, the eighth is refused, the ninth is refused; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mealeighth force (switch on): 8 servings, 1 Sim at the platter, 7 ordered: 7 wait in the line, 0 sent away; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mealeighth force (switch off): 8 servings, 1 Sim at the platter, 7 ordered: 6 wait in the line, 1 sent away; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mealeighth force (switch on): 8 servings: the seventh Sim gets into the line, the eighth gets in, the ninth is refused; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mealeighth force (switch off): 8 servings: the seventh Sim gets into the line, the eighth is refused, the ninth is refused; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"mealeighth force (switch on): 8 servings, 1 Sim at the platter, 7 ordered: 7 wait in the line, 0 sent away; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"mealeighth force (switch on): 8 servings: the seventh Sim gets into the line, the eighth gets in, the ninth is refused; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mealeighth force (switch off): 8 servings, 1 Sim at the platter, 7 ordered: 6 wait in the line, 1 sent away; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mealeighth force (switch on): 8 servings, 1 Sim at the platter, 7 ordered: 7 wait in the line, 0 sent away; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mealeighth force (switch off): 8 servings: the seventh Sim gets into the line, the eighth is refused, the ninth is refused; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mealeighth force (switch on): 8 servings: the seventh Sim gets into the line, the eighth gets in, the ninth is refused; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"mealeighth\":false": {
