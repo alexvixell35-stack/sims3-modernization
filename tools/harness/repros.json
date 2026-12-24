@@ -271849,6 +271849,21 @@
         "note": "the step runs 2 Sim minutes after an arrival"
       },
       {
+        "cmd": "tick_status",
+        "until": {
+          "cmd": "tick_status",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 490
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        },
+        "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+            {
         "cmd": "moodlets6_trip",
         "args": {
           "op": "count"
