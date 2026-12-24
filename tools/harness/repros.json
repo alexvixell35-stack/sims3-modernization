@@ -270926,7 +270926,7 @@
     "bug": "a Sim whose family has exactly the money of the tip plays the tip animation at a pool table, but nothing is paid (docs/12320)",
     "fix": "ts3fixes SmallFinds.cs: tipexact (default on, EA bug fix), docs/12320",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim tips somebody who performs at a pool table for tips, with the family's last money. Needs Showtime. The test: three tips of 10 at a pool table show, from a family with 11, with 20 (controls) and with 10. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a Sim tips somebody who performs at a pool table for tips, with the family's last money. Needs Showtime. SIMULATED: there is no show, the performer and the tip jar are entered at the table by hand and the giver stands at the jar; EA's own tip order runs. Three tips of 10, from a family with 11, with 20 (controls) and with 10. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116879 up). on: 'verdict: FIXED' (116880 up).",
     "switches": [
       "tipexact"
@@ -271167,7 +271167,7 @@
     "bug": "a Sim whose family has exactly the money of the tip plays the tip animation at a mural, but nothing is paid (docs/12320)",
     "fix": "ts3fixes SmallFinds.cs: tipexact (default on, EA bug fix), docs/12320",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim tips a street artist at work with the family's last money. Needs University Life. The test: three tips of 10 to a street artist at work, from a family with 11, with 20 (controls) and with 10. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: a Sim tips a street artist at work with the family's last money. Needs University Life. SIMULATED: nobody paints, the artist and the tip jar are entered at the mural by hand and the giver stands at the jar; EA's own tip order runs. Three tips of 10, from a family with 11, with 20 (controls) and with 10. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 116879 up). on: 'verdict: FIXED' (116880 up).",
     "switches": [
       "tipexact"

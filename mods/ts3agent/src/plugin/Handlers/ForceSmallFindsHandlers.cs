@@ -137,7 +137,7 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "moundtrout": return SmlfTrout();
-                case "tipexact": return what == "loaded" ? SmlfTipLoaded() : SmlfTip(what == "mural", what == "save");
+                case "tipexact": return what == "loaded" ? SmlfTipLoaded() : what == "save" ? SmlfTipSave() : SmlfTip(what == "mural");
                 case "callpetpass": return SmlfPet();
                 case "pedestalwalk": return SmlfBot(what);
                 default: return SmlfTwo();
@@ -493,42 +493,26 @@ namespace Ts3Agent
             sSmlfWhat = "saved in mid tip and loaded: order still there " + there + ", now ended True, a tip of 10 from a family with 10: left " + left + ", the other family received " + got;
         }
 
-        static IEnumerable<string> SmlfTip(bool mural, bool save)
+        static IEnumerable<string> SmlfTipSave()
         {
-            Sim taker = SmlfPick(), giver = SmlfPick();
-            Type place = mural ? typeof(Sims3.Gameplay.Objects.HobbiesSkills.GraffitiSurface) : typeof(Sims3.Gameplay.Objects.HobbiesSkills.PoolTable);
-            Type tipType = SmlfInner(place, "Tip"), work = SmlfInner(place, mural ? "Start" : "PerformForTips");
-            GameObject at;
-            StreetArtSkill art = null;
-            InteractionDefinition tipDef;
+            Type place = typeof(Sims3.Gameplay.Objects.HobbiesSkills.PoolTable), tipType = SmlfInner(place, "Tip"), work = SmlfInner(place, "PerformForTips");
             int tip = 10;
-            if (mural)
-            {
-                art = SmlfSkill<StreetArtSkill>(taker, SkillNames.StreetArt);
-                if (art.SkillLevel > 4) throw new McpException("the painter knows too much street art for a tip of 10");
-                art.ForceSkillLevelUp(4);
-                at = SmlfMake("GraffitiSurfacePlaceableSize1x1", 0x98DC6F, 0x88000000);
-                tipDef = SmlfDef(tipType);
-            }
-            else
-            {
-                PoolSkill pool = SmlfSkill<PoolSkill>(taker, SkillNames.Pool);
-                Dictionary<string, float> tricks = (Dictionary<string, float>)SmlfGet(pool, typeof(PoolSkill), "mTrickProgress"), had = new Dictionary<string, float>(tricks);
-                sSmlfBack.Add(delegate { tricks.Clear(); foreach (KeyValuePair<string, float> t in had) tricks[t.Key] = t.Value; });
-                foreach (Sims3.Gameplay.Objects.HobbiesSkills.PoolTable.TrickShot t in Sims3.Gameplay.Objects.HobbiesSkills.PoolTable.TrickShot.AllTricks) tricks[t.TrickState] = 1f;
-                SmlfSet(null, place, "kPerformForTipsTime", 600f);  // the show must last for three tips
-                at = SmlfMake("PoolTable", 0x98D15E, 0x58000000);
-                tipDef = (InteractionDefinition)SmlfInner(tipType, "Definition").GetConstructor(new Type[] { typeof(string), typeof(float) }).Invoke(new object[] { "Gameplay/Objects/HobbiesSkills/PoolTable/Tip:TipAmount", (float)tip });
-            }
-            // what they did before is called off, not over yet: an order given now would end with it
-            foreach (string w in SmlfUntil("the two Sims get free", 60f, delegate { return taker.CurrentInteraction == null && giver.CurrentInteraction == null; })) yield return w;
+            Sim[] two = new Sim[2];
+            foreach (string w in SmlfFree(two)) yield return w;
+            Sim taker = two[0], giver = two[1];
+            PoolSkill pool = SmlfSkill<PoolSkill>(taker, SkillNames.Pool);
+            Dictionary<string, float> tricks = (Dictionary<string, float>)SmlfGet(pool, typeof(PoolSkill), "mTrickProgress"), had = new Dictionary<string, float>(tricks);
+            sSmlfBack.Add(delegate { tricks.Clear(); foreach (KeyValuePair<string, float> t in had) tricks[t.Key] = t.Value; });
+            foreach (Sims3.Gameplay.Objects.HobbiesSkills.PoolTable.TrickShot t in Sims3.Gameplay.Objects.HobbiesSkills.PoolTable.TrickShot.AllTricks) tricks[t.TrickState] = 1f;
+            SmlfSet(null, place, "kPerformForTipsTime", 600f);  // the show must last as long as the tip
+            GameObject at = SmlfMake("PoolTable", 0x98D15E, 0x58000000);
             SmlfStand(taker, at, 3f);
             SmlfStand(giver, at, 6f);
             SmlfFunds(taker, 5000);
             SmlfFunds(giver, 5000);
             InteractionInstance show = SmlfOrder(SmlfDef(work), at, taker);
             int tries = 1;  // three at most: our own number
-            foreach (string w in SmlfUntil(mural ? "the painter starts" : "the player starts his show", 90f, delegate
+            foreach (string w in SmlfUntil("the player starts his show", 90f, delegate
             {
                 if (!SmlfQueued(taker, show))
                 {
@@ -537,45 +521,135 @@ namespace Ts3Agent
                     show = SmlfOrder(SmlfDef(work), at, taker);
                     return false;
                 }
-                return SmlfGet(at, place, "mTipJar") != null && SmlfUses(at, taker) && SmlfGet(at, place, mural ? "mPainter" : "mCurrentShooter") == taker;
+                return SmlfGet(at, place, "mTipJar") != null && SmlfUses(at, taker) && SmlfGet(at, place, "mCurrentShooter") == taker;
             })) yield return w;
-            if (save)
+            giver.Household.SetFamilyFunds(tip);
+            sSmlfTaker = taker.SimDescription.SimDescriptionId;
+            sSmlfTakerHad = taker.FamilyFunds;
+            sSmlfGiver = giver.SimDescription.SimDescriptionId;
+            sSmlfGiverWas = giver.SimDescription;
+            InteractionInstance held = SmlfOrder(SmlfPoolTip(tipType, tip), at, giver);
+            SmlfStopInTip(giver, at, held);
+            foreach (string w in SmlfUntil("the giver walks to the tip jar", 90f, delegate
             {
-                giver.Household.SetFamilyFunds(tip);
-                sSmlfTaker = taker.SimDescription.SimDescriptionId;
-                sSmlfTakerHad = taker.FamilyFunds;
-                sSmlfGiver = giver.SimDescription.SimDescriptionId;
-                sSmlfGiverWas = giver.SimDescription;
-                InteractionInstance held = SmlfOrder(tipDef, at, giver);
-                SmlfStopInTip(giver, at, held);
-                foreach (string w in SmlfUntil("the giver walks to the tip jar", 90f, delegate
+                if (!SmlfQueued(giver, held)) throw new McpException("the tip was over before the game stopped (last seen: " + sSmlfTipSeen + "; exit reason " + giver.ExitReason + ", posture " + giver.Posture + ")");
+                return !sSmlfWatch;
+            })) yield return w;
+            if (giver.FamilyFunds != tip) throw new McpException("the tip was paid before the game stopped");
+            sSmlfWhat = "stopped in mid tip";
+            sSmlfVerdict = "READY";
+        }
+
+        static InteractionDefinition SmlfPoolTip(Type tipType, int tip)
+        {
+            return (InteractionDefinition)SmlfInner(tipType, "Definition").GetConstructor(new Type[] { typeof(string), typeof(float) }).Invoke(new object[] { "Gameplay/Objects/HobbiesSkills/PoolTable/Tip:TipAmount", (float)tip });
+        }
+
+        // Residents of different families without an order. A Sim who still has one is reset once; who is not free after 10 Sim minutes (our own
+        // number) is left alone and the next one is taken.
+        static IEnumerable<string> SmlfFree(Sim[] free)
+        {
+            for (int n = 0; n < free.Length; n++)
+                for (int tries = 0; free[n] == null; tries++)
                 {
-                    if (!SmlfQueued(giver, held)) throw new McpException("the tip was over before the game stopped (last seen: " + sSmlfTipSeen + "; exit reason " + giver.ExitReason + ", posture " + giver.Posture + ")");
-                    return !sSmlfWatch;
-                })) yield return w;
-                if (giver.FamilyFunds != tip) throw new McpException("the tip was paid before the game stopped");
-                sSmlfWhat = "stopped in mid tip";
-                sSmlfVerdict = "READY";
-                yield break;
+                    if (tries == 5) throw new McpException("5 residents in a row do not get free");
+                    Sim s = SmlfPick();
+                    if (s.CurrentInteraction != null || s.Posture != s.Standing) s.SetObjectToReset();
+                    DateAndTime from = SimClock.CurrentTime();
+                    do yield return "a Sim gets free";
+                    while (!s.HasBeenDestroyed && s.CurrentInteraction != null && SimClock.ElapsedTime(TimeUnit.Minutes, from) < 10f);
+                    if (!s.HasBeenDestroyed && s.CurrentInteraction == null) free[n] = s;
+                }
+        }
+
+        // SIMULATED: no show and no painting. The tip jar stands free on the ground, the performer is only entered at the table or mural (as EA's show
+        // does it), the giver stands at the jar. EA's tip order runs in his queue, because EA lets a Sim walk in his own task only: it takes the last
+        // step to the jar, plays the animation and does the money.
+        static IEnumerable<string> SmlfTip(bool mural)
+        {
+            Type place = mural ? typeof(Sims3.Gameplay.Objects.HobbiesSkills.GraffitiSurface) : typeof(Sims3.Gameplay.Objects.HobbiesSkills.PoolTable);
+            Type tipType = SmlfInner(place, "Tip");
+            int tip = 10;
+            Sim[] two = new Sim[2];
+            foreach (string w in SmlfFree(two)) yield return w;
+            Sim taker = two[0], giver = two[1];
+            StreetArtSkill art = null;
+            GameObject at;
+            if (mural)
+            {
+                art = SmlfSkill<StreetArtSkill>(taker, SkillNames.StreetArt);
+                at = SmlfMake("GraffitiSurfacePlaceableSize1x1", 0x98DC6F, 0x88000000);
+                float[] levels = (float[])SmlfGet(null, place, "kTipAmountPerLevel");
+                int from = (int)SmlfGet(null, place, "kSkillToBeTippable"), i = Array.IndexOf(levels, (float)tip);
+                if (i < 0) throw new McpException("setup: no level of street art gets a tip of " + tip);
+                SmlfSet(at, place, "mPainterSkillLevel", from + i);
+                SmlfSet(at, place, "mPainter", taker);
             }
+            else
+            {
+                at = SmlfMake("PoolTable", 0x98D15E, 0x58000000);
+                FieldInfo state = place.GetField("mCurrentGameState", kSmlfAll);
+                SmlfSet(at, place, "mCurrentGameState", Enum.Parse(state.FieldType, "PerformingForTips"));
+                SmlfSet(at, place, "mCurrentShooter", taker);
+            }
+            GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("TipJar") as GameObject;
+            if (jar == null) throw new McpException("setup: the game makes no tip jar");
+            sSmlfBack.Add(delegate { SmlfDestroy(jar); });
+            SmlfPut(jar, at, 4f);
+            SmlfSet(at, place, "mTipJar", jar);
+            at.AddToUseList(taker);
+            sSmlfBack.Add(delegate { if (!at.HasBeenDestroyed) at.RemoveFromUseList(taker); });
+            SmlfFunds(taker, 5000);
+            SmlfFunds(giver, 5000);
+            InteractionDefinition tipDef = mural ? SmlfDef(tipType) : SmlfPoolTip(tipType, tip);
             // more than the tip, twice the tip, and exactly the tip; the case under test comes last
             int[] before = { tip + 1, tip * 2, tip };
             foreach (int money in before)
             {
-                giver.Household.SetFamilyFunds(money);
-                int takerHad = taker.FamilyFunds, earned = art == null ? 0 : (int)SmlfGet(art, typeof(StreetArtSkill), "mMoneyFromStreetArt");
-                SmlfMark();
-                InteractionInstance order = SmlfOrder(tipDef, at, giver);
-                foreach (string w in SmlfUntil("a tip of " + tip + " from a family with " + money, 90f, delegate { return !SmlfQueued(giver, order); })) yield return w;
-                if (!SmlfQueued(taker, show)) throw new McpException("the show ended before the tip");
-                int left = giver.FamilyFunds, got = taker.FamilyFunds - takerHad, skill = art == null ? tip : (int)SmlfGet(art, typeof(StreetArtSkill), "mMoneyFromStreetArt") - earned;
-                if (money != tip) { SmlfControl("a tip from a family with " + money + " (left " + left + ", received " + got + ")", left == money - tip && got >= tip && skill >= tip); continue; }
+                int left = 0, got = 0, skill = 0;
+                for (int tries = 1; ; tries++)
+                {
+                    SmlfStand(giver, jar, 1.6f);
+                    giver.Household.SetFamilyFunds(money);
+                    int takerHad = taker.FamilyFunds, earned = art == null ? 0 : (int)SmlfGet(art, typeof(StreetArtSkill), "mMoneyFromStreetArt");
+                    SmlfMark();
+                    InteractionInstance order = SmlfOrder(tipDef, at, giver);
+                    string seen = "order never ran";
+                    foreach (string w in SmlfUntil("a tip of " + tip + " from a family with " + money, 30f, delegate
+                    {
+                        if (giver.InteractionQueue.IsRunning(order, true)) seen = "order ran, exit reason " + giver.ExitReason + ", " + (giver.Position - jar.Position).Length().ToString("0.0") + " m from the jar";
+                        return !SmlfQueued(giver, order);
+                    })) yield return w;
+                    left = giver.FamilyFunds; got = taker.FamilyFunds - takerHad;
+                    skill = art == null ? tip : (int)SmlfGet(art, typeof(StreetArtSkill), "mMoneyFromStreetArt") - earned;
+                    // EA's order gave up before the money: nothing paid and, with exactly the tip, no counter either. Three times at most, our own number.
+                    if (left != money || SmlfMoved(0) + SmlfMoved(1) != 0) break;
+                    if (tries == 3) throw new McpException("setup: EA's tip order gave up 3 times before the money (" + seen + ")");
+                }
+                if (money != tip) { SmlfControl("a tip from a family with " + money + " (left " + left + ", received " + got + ")", left == money - tip && got == tip && skill == tip); continue; }
                 SmlfTake();
-                // others may tip in the meantime, so the other family may get more than this tip
-                sSmlfBug = left == tip;
-                sSmlfGood = left == 0 && got >= tip && skill >= tip;
-                sSmlfWhat = (mural ? "mural" : "pool table") + ": a tip of " + tip + " from a family with " + money + ": left " + left + ", the other family received " + got + (mural ? ", counted by the skill " + skill : "");
+                sSmlfBug = left == tip && got == 0;
+                sSmlfGood = left == 0 && got == tip && skill == tip;
+                sSmlfWhat = "SIMULATED, " + (mural ? "mural" : "pool table") + ": a tip of " + tip + " from a family with " + money + ": left " + left + ", the other family received " + got + (mural ? ", counted by the skill " + skill : "");
             }
+        }
+
+        // Puts a thing on free ground about this far from another one, on the same lot.
+        static void SmlfPut(GameObject o, GameObject by, float dist)
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                double w = Math.PI * i / 8;
+                Vector3 p = by.Position + new Vector3((float)(dist * Math.Cos(w)), 0f, (float)(dist * Math.Sin(w))), fwd = Vector3.UnitZ;
+                p.y = World.GetTerrainHeight(p.x, p.z);
+                if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref fwd) || LotManager.GetLotAtPoint(p) != by.LotCurrent) continue;
+                o.SetPosition(p);
+                o.SetForward(fwd);
+                o.AddToWorld();
+                if (o.LotCurrent == by.LotCurrent && o.GetRoomId(eRoomDefinition.LightBlocking) == 0) return;
+                o.RemoveFromWorld();
+            }
+            throw new McpException("setup: no free ground " + dist + " m from the " + by.GetType().Name);
         }
 
         // ---- callpetpass ---------------------------------------------------------------------------------------------------
