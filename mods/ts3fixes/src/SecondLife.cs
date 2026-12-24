@@ -36,9 +36,15 @@ namespace Ts3Fixes
         static readonly FieldInfo sSlfTroughLow = typeof(WaterTrough).GetField("kDrinkCountLevelForAutonomousFill", kSlfAll), sSlfTroughDrinks = typeof(WaterTrough).GetField("mDrinksLeft", kSlfAll);
         static readonly FieldInfo sSlfStallDirt = typeof(BoxStall).GetField("kPointsBeforeAutonomousClean", kSlfAll);
 
-        static void ApplySecondLife()
+        // From Apply, before EA's start-up binds every [ScoringFunction] to a delegate (Autonomy.FindAllScoringFunctions); from ApplyTuned the hook was
+        // refused as "already compiled" and secondhomeclean did nothing. The switch is read per call.
+        static void ApplySecondClean()
         {
             Patch(typeof(CleanableComponent), "CleaningScoringFunction", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(SlfCleanHook), "CleanHook", "CleanOrig");
+        }
+
+        static void ApplySecondLife()
+        {
             Patch(typeof(Sim), "IsSupervised", Type.EmptyTypes, typeof(SlfCurfewHook), "CurfewHook", "CurfewOrig");
             Patch(typeof(PizzaDeliverySituation.PizzaDelivery_RouteToFrontDoor), "FindSimForPizza", new Type[] { typeof(Sim) }, typeof(SlfPizzaHook), "PizzaHook", "PizzaOrig");
             Type bowl = SlfOrder(typeof(PetBowl), "FillBowl", "FillDefinition");

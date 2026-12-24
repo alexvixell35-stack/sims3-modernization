@@ -27,6 +27,7 @@ The lot is residential, nobody lives there, it is not the family's `LotHome`, an
 - A butler who works in the second home: at least four places in his code need the household, two of them near #1289 and #1898 and one in code that simler90's core replaces.
 
 ## With other code
+- The cleaning score is hooked before EA's start-up binds all scoring functions, the other six at the usual time. (First test in the game: hooked later it was refused, and `secondhomeclean` did nothing.)
 - `AutShadow.cs` (test only, off) lists the cleaning score. With our hook in, its guard gives such an order back to the game's own code. Its pilot covers no cleaning order.
 - simler90's core changes none of the hooked methods (docs/data/mod-method-diff.csv). Every hook calls the body it finds first and acts only on its answer.
 

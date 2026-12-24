@@ -138,6 +138,7 @@ namespace Ts3Fixes
             ApplyMoodDrift();
             ApplyListenerFixes();
             ApplyEventCost();  // docs/545 §5 diagnostics, switch eventcost off
+            ApplySecondClean();  // SecondLife.cs (docs/12372): the cleaning score of secondhomeclean, before EA binds the scoring functions
             ApplyWishListenerFixes();
             ApplyBuyCellRecycle();
             ApplyMoodPending();
