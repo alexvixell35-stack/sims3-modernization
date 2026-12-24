@@ -149,13 +149,48 @@ namespace Ts3Agent
                 sWefSpot = sWefWas.Position;
             }
             if (part == 1 || part == 2) WefCavePlace();
+            // the two stand beside the place of the act: EA's list of lovers and its walk take only Sims on the same lot
+            else if (part == 3)
+            {
+                WefBuy(0x98A156, 0x28000000, typeof(ActorTrailer), h.LotHome); WefBuy(0x989761, 0x08000000, typeof(Sarcophagus), h.LotHome);
+                sWefSpot = WefMine<ActorTrailer>().Position + WefMine<ActorTrailer>().ForwardVector * 5f;  // 5 m: our own number, clear of the trailer's body
+            }
+            else { GypsyCaravan g = WefCaravanPlace(); sWefSpot = g.Position + g.ForwardVector * 5f; }
             sWefA = WefMake("Asker", CASAgeGenderFlags.Female, sWefOther);
             sWefB = WefMake("Partner", CASAgeGenderFlags.Male, h);
             TstgHold(sWefA, false);  // nobody plays her: no orders of her own
-            if (part == 3) { WefBuy(0x98A156, 0x28000000, typeof(ActorTrailer), h.LotHome); WefBuy(0x989761, 0x08000000, typeof(Sarcophagus), h.LotHome); }
-            Relationship r = Relationship.Get(sWefA, sWefB, true);
-            r.LTR.SetLiking(100f);
-            r.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
+            TstgHold(sWefB, false);  // the one the player has: the clicks of the test only
+            foreach (Sim s in new Sim[] { sWefA, sWefB })
+                if (part == 0 || part > 2) { WefPut(s, sWefSpot, false); TstgGreet(s, LotManager.GetLotAtPoint(sWefSpot)); }
+            TstgCouple(sWefA, sWefB);
+        }
+
+        // The caravan of the test stands at home; one in the town only when there is none.
+        static GypsyCaravan WefCaravanPlace()
+        {
+            Lot home = Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            foreach (GypsyCaravan o in Sims3.Gameplay.Queries.GetObjects<GypsyCaravan>()) if (o != null && !o.HasBeenDestroyed && o.InWorld && !o.InUse && o.LotCurrent == home) return o;
+            return WefPlace<GypsyCaravan>();
+        }
+
+        // One of EA's two orders of the caravan, as WooHooSocialInteraction.PushWooHoo makes it.
+        static InteractionInstance WefHalf(string name, Sim actor, Sim target, GypsyCaravan g)
+        {
+            Type t = typeof(GypsyCaravan).GetNestedType(name, kWefAll);
+            if (t == null) throw new McpException("EA's order " + name + " not found");
+            InteractionInstance i = ((InteractionDefinition)t.GetField("Singleton", kWefAll).GetValue(null)).CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            t.GetField("mGypsyCaravan", kWefAll).SetValue(i, g);
+            return i;
+        }
+
+        static string WefWhy(InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            Sim s = i.InstanceActor;
+            GameObject o = i.Target as GameObject;
+            return " (EA's test: " + i.InteractionDefinition.Test(ref p, ref tip) + (tip == null ? "" : ", " + tip()) + "; room of the Sim " + s.RoomId + ", of the other " + (o == null ? -1 : o.RoomId) + ", same lot " + (o != null && o.LotCurrent == s.LotCurrent)
+                + ", current order " + (s.CurrentInteraction == null ? "none" : s.CurrentInteraction.GetType().Name) + ", exit reason " + s.ExitReason + ")";
         }
 
         // Both Sims idle and as before the act.
@@ -264,29 +299,28 @@ namespace Ts3Agent
             if (!Sims3.UI.Responder.Instance.HudModel.CancelInteraction(i.Id)) throw new McpException("the game refused the click");
         }
 
-        static InteractionInstance WefOrder(Sim s, string type)
-        {
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetType().Name == type) return i;
-            throw new McpException("EA's order " + type + " is not in the queue");
-        }
-
         // ---- caravan: 0 the partner is clicked away in the act, 1 before it (the asking Sim is on his way in), 2 the partner is reset in the act
 
         static void WefCaravan(int how)
         {
-            GypsyCaravan g = WefPlace<GypsyCaravan>();
+            GypsyCaravan g = WefCaravanPlace();
             FieldInfo fx = typeof(GypsyCaravan).GetField("mWooHooEffect", kWefAll);
             if (fx.GetValue(g) != null) throw new McpException("the caravan's effect is on before the test");
             Util.SelectGuard(sWefB, new Args(Util.Obj()));
             PlumbBob.SelectActor(sWefB);
-            GypsyCaravan.WooHooSocialInteraction social = GypsyCaravan.WooHooSocialInteraction.SingletonWooHoo.CreateInstance(sWefB, sWefA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as GypsyCaravan.WooHooSocialInteraction;
-            social.mGypsyCaravan = g;
-            social.PushWooHoo(sWefA, sWefB);
-            InteractionInstance a = WefOrder(sWefA, "WooHooCaravanA"), b = WefOrder(sWefB, "WooHooCaravanB");
+            foreach (Sim s in new Sim[] { sWefA, sWefB }) { s.InteractionQueue.CancelAllInteractions(); if (!WefUntil(delegate { return s.InteractionQueue.Count == 0; }, 30f)) throw new McpException(s.FirstName + " does not get free (" + s.CurrentInteraction + ")"); }
+            // SIMULATED: no social before it. EA's PushWooHoo gives both orders out of a social that ends for both at once; the asking Sim's order gives up
+            // when the partner's is not running yet, so the partner's goes first here.
+            InteractionInstance a = WefHalf("WooHooCaravanA", sWefA, sWefB, g), b = WefHalf("WooHooCaravanB", sWefB, sWefA, g);
+            a.GetType().GetField("mOtherWooHoo", kWefAll).SetValue(a, b);
+            b.GetType().GetField("mOtherWooHoo", kWefAll).SetValue(b, a);
+            if (!sWefB.InteractionQueue.PushAsContinuation(b, true)) throw new McpException("the partner's queue refused EA's order" + WefWhy(b));
+            if (!WefUntil(delegate { return WefNow(b); }, 10f)) throw new McpException("the partner's order did not start" + WefWhy(b));
+            if (!sWefA.InteractionQueue.PushAsContinuation(a, true)) throw new McpException("the asking Sim's queue refused EA's order" + WefWhy(a));
             WefCond over = delegate { return !WefHas(a) && !WefHas(b); };
             bool act = how != 1;
             WefUntil(delegate { return over() || (act ? fx.GetValue(g) != null : (bool)WefField(b, "mIsInCaravan")); }, kWefLong);
-            if (!WefNow(a) || !WefNow(b) || !(bool)WefField(b, "mIsInCaravan") || (bool)WefField(a, "mIsInCaravan") != act) throw new McpException(act ? "the act did not begin" : "the moment before the act did not come");
+            if (!WefNow(a) || !WefNow(b) || !(bool)WefField(b, "mIsInCaravan") || (bool)WefField(a, "mIsInCaravan") != act) throw new McpException((act ? "the act did not begin" : "the moment before the act did not come") + ": asking Sim" + WefWhy(a) + ", partner" + WefWhy(b));
             if (act) Simulator.Sleep(30u);
             if (act && fx.GetValue(g) == null) throw new McpException("the act was over at once");
             if (how == 2)
@@ -405,7 +439,7 @@ namespace Ts3Agent
             {
                 InteractionInstance a = def.CreateInstance(place, sWefA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 a.SelectedObjects = new List<object>(new object[] { sWefB });
-                if (!sWefA.InteractionQueue.Add(a)) throw new McpException("the game refused the order at the " + place.GetType().Name);
+                if (!sWefA.InteractionQueue.Add(a)) throw new McpException("the game refused the order at the " + place.GetType().Name + WefWhy(a));
                 if (!WefUntil(delegate { return !WefHas(a); }, kWefLong)) throw new McpException("the order did not end at the " + place.GetType().Name);
             }
             finally { chance.SetValue(null, was); }

@@ -270683,7 +270683,7 @@
     "bug": "GypsyCaravan: a click on the partner's order in the act sends the asking Sim out of his order while the act goes on; before the act the partner plays it alone (docs/12299)",
     "fix": "ts3fixes WoohooEnd.cs: caravancancel (default on, EA bug fix), docs/12299",
     "save": "Baseline-BP-Spring",
-    "note": "Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Two test Sims of our own, the same for both arms. SIMULATED: no social before it; the two orders EA's social would give are given by the test, the partner's first. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116463 up). on: 'verdict: FIXED' (fixed 116464 up). errors 116465 = 0.",
     "switches": [
       "caravancancel"
@@ -270953,7 +270953,7 @@
     "bug": "GypsyCaravan: the WooHoo effect stays on for good when the partner is reset in the act (docs/12299)",
     "fix": "ts3fixes WoohooEnd.cs: caravanfxreset (default on, EA bug fix), docs/12299",
     "save": "Baseline-BP-Spring",
-    "note": "Two test Sims of our own, the same for both arms. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Two test Sims of our own, the same for both arms. SIMULATED: no social before it; the two orders EA's social would give are given by the test, the partner's first. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116475 up). on: 'verdict: FIXED' (fixed 116476 up). errors 116477 = 0.",
     "switches": [
       "caravanfxreset"
