@@ -79,24 +79,36 @@ namespace Ts3Agent
             return found;
         }
 
+        // The same, wherever in the town they are: the test brings them where it needs them.
+        static List<Sim> FsfqAnywhere(Lot l)
+        {
+            List<Sim> found = FsfqGrown(l);
+            foreach (Sim s in l.Household.Sims)
+                if (!found.Contains(s) && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.TeenOrAbove && !s.SimDescription.IsGhost && !s.SimDescription.IsPregnant && s.Service == null && s.Parent == null && !s.IsAtWork) found.Add(s);
+            return found;
+        }
+
         static void FsfqSetup()
         {
             if (Sim.ActiveActor == null || Sim.ActiveActor.LotCurrent == null) throw new McpException("no active Sim on a lot");
             Lot from = null;
+            int free = 0, most = 0;
             foreach (Lot l in LotManager.AllLots)
             {
                 if (!FsfqFree(l)) continue;
-                List<Sim> grown = FsfqGrown(l);
+                List<Sim> grown = FsfqAnywhere(l);
+                free++; most = Math.Max(most, grown.Count);
                 if (from == null && grown.Count >= 2) { from = l; sFsfqGuests.Add(grown[0]); sFsfqGuests.Add(grown[1]); }
                 else if (sFsfqLot == null && grown.Count >= 1) { sFsfqLot = l; sFsfqHost = grown[0]; }
             }
-            if (from == null || sFsfqLot == null) throw new McpException("no neighbour family with two grown Sims at home, or no second house with a host");
+            if (from == null || sFsfqLot == null) throw new McpException("setup: no neighbour family with two grown Sims in the town, or no second house with a host (houses " + free + ", most grown Sims of one family " + most + ")");
+            TstgHold(sFsfqHost, true);
+            TstgPlace(sFsfqHost, sFsfqLot);  // at home, and in the open
             foreach (Sim s in sFsfqGuests)
             {
                 sFsfqWas.Add(s.Position);
-                s.InteractionQueue.CancelAllInteractions();
-                Vector3 pos, fwd;
-                s.SetPosition(GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(sFsfqLot.EntryPoint()), out pos, out fwd) ? pos : sFsfqLot.EntryPoint());
+                TstgHold(s, true);
+                TstgPlace(s, sFsfqLot);
             }
         }
 
@@ -176,6 +188,7 @@ namespace Ts3Agent
                 sFsfqHost.InteractionQueue.CancelAllInteractions();
                 sFsfqHost.BuffManager.RemoveElement(BuffNames.RudeGuest);
             }
+            TstgBack();
             sFsfqVisits.Clear(); sFsfqGuests.Clear(); sFsfqWas.Clear();
             sFsfqLot = null; sFsfqHost = null; sFsfqWhat = null; sFsfqBug = false; sFsfqSet = false; sFsfqBase = null;
         }

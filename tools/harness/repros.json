@@ -270683,7 +270683,7 @@
     "bug": "the visit of one guest ends by the hour or by distress and EA sends every relative on the lot out, also one who may stay the night. MakeGuestHouseholdExitToYard asks nobody for the permission (docs/12240)",
     "fix": "ts3fixes StayFamily.cs: stayfamily (default on, EA bug fix), docs/12240",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: two members of one family visit and only one is asked to stay over. From 3:00 the other one's visit is too late: both are sent out. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: two members of one family visit and only one is asked to stay over. From 3:00 the other one's visit is too late: both are sent out. Built 2026-12-23 from code, not yet run in game. SIMULATED: the test brings the guests and the host to the hosts' lot, wherever in the town they are, and holds them there until the undo.",
     "expect": "off: 'verdict: BROKEN' (would 114920 up). on: 'verdict: FIXED' (fixed 114921 up). errors 114922 = 0.",
     "switches": [
       "stayfamily"
@@ -270712,7 +270712,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 3,
         "note": "off arm: two Sims of a neighbour family before the house of another"
       },
       {
@@ -270764,7 +270764,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 3,
         "note": "on arm: two Sims of a neighbour family before the house of another"
       },
       {
@@ -270887,7 +270887,7 @@
     "bug": "a guest misbehaves and every host on the lot is sent to him, also one who sleeps. GuestBehavingInappropriately.Init asks only for the lot (docs/12240)",
     "fix": "ts3fixes StayFamily.cs: rudeasleep (default on, EA bug fix), docs/12240",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: your Sim is a guest at a neighbour's at night and takes a shower he has no right to: the hosts asleep get up. The repro sets EA's sleeping mark on the host, he does not lie in a bed. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: your Sim is a guest at a neighbour's at night and takes a shower he has no right to: the hosts asleep get up. The repro sets EA's sleeping mark on the host, he does not lie in a bed. Built 2026-12-23 from code, not yet run in game. SIMULATED: the test brings the guests and the host to the hosts' lot, wherever in the town they are, and holds them there until the undo.",
     "expect": "off: 'verdict: BROKEN' (would 114923 up). on: 'verdict: FIXED' (fixed 114924 up). errors 114925 = 0.",
     "switches": [
       "rudeasleep"
@@ -270916,7 +270916,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 3,
         "note": "off arm: two Sims of a neighbour family before the house of another"
       },
       {
@@ -270968,7 +270968,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 3,
         "note": "on arm: two Sims of a neighbour family before the house of another"
       },
       {
