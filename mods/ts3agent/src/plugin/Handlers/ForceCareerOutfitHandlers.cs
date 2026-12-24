@@ -72,6 +72,8 @@ namespace Ts3Agent
             return false;
         }
 
+        const ulong kFciPregnant = 0x400000UL;  // EA's FlagField.IsVisuallyPregnant
+
         // SIMULATED, one call: the NPC is marked as visibly pregnant and her list of career outfits is taken away, EA is asked, all is put back.
         static bool FciPregnant()
         {
@@ -80,18 +82,20 @@ namespace Ts3Agent
             System.Collections.Hashtable all = d.GetCurrentOutfits();
             object had = all[OutfitCategories.Career];
             int index = d.CareerOutfitIndex;
-            MethodInfo mark = typeof(SimDescription).GetProperty("IsVisuallyPregnant", kFciAll).GetSetMethod(true);
+            FieldInfo flags = typeof(SimDescription).GetField("mFlags", kFciAll);  // the mark itself: the game threw on the property's private setter
+            object was = flags.GetValue(d);
             try
             {
-                all[OutfitCategories.Career] = null;
-                mark.Invoke(d, new object[] { true });
+                all.Remove(OutfitCategories.Career);
+                flags.SetValue(d, Enum.ToObject(flags.FieldType, Convert.ToUInt64(was) | kFciPregnant));
+                if (!d.IsVisuallyPregnant) throw new McpException("setup: the mark for a visible pregnancy did not stay");
                 return FciOutfit();
             }
             finally
             {
-                mark.Invoke(d, new object[] { false });
                 if (all[OutfitCategories.Career] != null) d.RemoveOutfits(OutfitCategories.Career, true);  // the outfit the fix made
-                all[OutfitCategories.Career] = had;
+                if (had == null) all.Remove(OutfitCategories.Career); else all[OutfitCategories.Career] = had;
+                flags.SetValue(d, was);
                 d.CareerOutfitIndex = index;
             }
         }
