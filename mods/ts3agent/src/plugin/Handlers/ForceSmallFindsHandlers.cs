@@ -564,7 +564,19 @@ namespace Ts3Agent
             GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("TipJar") as GameObject;
             if (jar == null) throw new McpException("setup: the game makes no tip jar");
             sSmlfBack.Add(delegate { SmlfDestroy(jar); });
-            SmlfPut(jar, at, 4f);
+            // at a place where the game finds a way for the giver's last step: free ground alone may be cut off
+            string way = "none";
+            for (int spot = 0; spot < 48 && way != "ok"; spot++)
+            {
+                if (!SmlfPutAt(jar, at, 4f + spot / 16 * 2f, spot % 16)) continue;
+                try { SmlfStand(giver, jar, 1.6f); }
+                catch (McpException) { jar.RemoveFromWorld(); way = "no place beside the jar"; continue; }
+                Route plan = giver.CreateRoute();
+                RoutePlanResult found = plan.PlanToPointRadialRange(jar.Position, 1.25f, 2.5f);
+                way = found.Succeeded() ? "ok" : found.mType.ToString();
+                if (way != "ok") jar.RemoveFromWorld();
+            }
+            if (way != "ok") throw new McpException("setup: no place for the jar that the giver can walk to (" + way + ")");
             SmlfSet(at, place, "mTipJar", jar);
             at.AddToUseList(taker);
             sSmlfBack.Add(delegate { if (!at.HasBeenDestroyed) at.RemoveFromUseList(taker); });
@@ -606,19 +618,23 @@ namespace Ts3Agent
         // Puts a thing on free ground about this far from another one, on the same lot.
         static void SmlfPut(GameObject o, GameObject by, float dist)
         {
-            for (int i = 0; i < 16; i++)
-            {
-                double w = Math.PI * i / 8;
-                Vector3 p = by.Position + new Vector3((float)(dist * Math.Cos(w)), 0f, (float)(dist * Math.Sin(w))), fwd = Vector3.UnitZ;
-                p.y = World.GetTerrainHeight(p.x, p.z);
-                if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref fwd) || LotManager.GetLotAtPoint(p) != by.LotCurrent) continue;
-                o.SetPosition(p);
-                o.SetForward(fwd);
-                o.AddToWorld();
-                if (o.LotCurrent == by.LotCurrent && o.GetRoomId(eRoomDefinition.LightBlocking) == 0) return;
-                o.RemoveFromWorld();
-            }
+            for (int i = 0; i < 16; i++) if (SmlfPutAt(o, by, dist, i)) return;
             throw new McpException("setup: no free ground " + dist + " m from the " + by.GetType().Name);
+        }
+
+        // One of 16 directions around a thing. False: no free ground out of doors there.
+        static bool SmlfPutAt(GameObject o, GameObject by, float dist, int i)
+        {
+            double w = Math.PI * i / 8;
+            Vector3 p = by.Position + new Vector3((float)(dist * Math.Cos(w)), 0f, (float)(dist * Math.Sin(w))), fwd = Vector3.UnitZ;
+            p.y = World.GetTerrainHeight(p.x, p.z);
+            if (!GlobalFunctions.FindGoodLocationNearby(o, ref p, ref fwd) || LotManager.GetLotAtPoint(p) != by.LotCurrent) return false;
+            o.SetPosition(p);
+            o.SetForward(fwd);
+            o.AddToWorld();
+            if (o.LotCurrent == by.LotCurrent && o.GetRoomId(eRoomDefinition.LightBlocking) == 0) return true;
+            o.RemoveFromWorld();
+            return false;
         }
 
         // ---- callpetpass ---------------------------------------------------------------------------------------------------
