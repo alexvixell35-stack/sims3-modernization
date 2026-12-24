@@ -233,8 +233,8 @@ namespace Ts3Agent
             {
                 // The order has to come to its end: no load made of nothing, and the second pile fetched once at most.
                 bool over = sFhxSims[0].InteractionQueue.Count == 0;
-                bool ok = over && err == 0 && (part == 2 ? fixd == 1 : fixd == 0 && ((WashingMachine)sFhxWasher).IsUsable);
-                r["line"] = sw + " end (switch " + (on == true ? "on" : "off") + "): orders over " + over + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + (ok ? "ENDS" : "RUNSON");
+                bool ok = over && err == 0 && (part == 2 ? fixd == 1 : fixd == 0 && bug);  // laundryskip: the reason of the failed walk is still there
+                r["line"] = sw + " end (switch " + (on == true ? "on" : "off") + "): orders over " + over + (part == 2 ? "" : "; " + detail) + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + (ok ? "ENDS" : "RUNSON");
                 r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
                 return r;
             }
@@ -298,7 +298,9 @@ namespace Ts3Agent
                 }
                 case "laundryskip":
                 {
-                    WashingMachine w = FhxHome<WashingMachine>();
+                    WashingMachine w = null;
+                    foreach (WashingMachine o in Household.ActiveHousehold.LotHome.GetObjects<WashingMachine>()) if (o.InWorld && !o.InUse && o.IsUsable) { w = o; break; }
+                    if (w == null) throw new McpException("setup: no free washer without a load on the home lot");
                     FhxInTheOpen(w);
                     FhxPutAside(w.LotCurrent);
                     sFhxSims[0] = FhxWasher(Household.ActiveHousehold.LotHome.EntryPoint());
@@ -313,7 +315,7 @@ namespace Ts3Agent
                         if (p == null) throw new McpException("laundryskip_force: no clothes");
                         sFhxMade.Add(p);
                         FhxTo(p, n == 0 ? sFhxSims[0].Position : w.Position); p.AddToWorld();
-                        if (n == 0) { p.SetPosition(p.Position + new Vector3(0f, 40f, 0f)); sFhxObj = p; } else sFhxCan = p;  // the nearest pile hangs in the air: no way there
+                        if (n == 0) sFhxObj = p; else sFhxCan = p;
                     }
                     sFhxWasher = w;
                     break;
@@ -346,6 +348,81 @@ namespace Ts3Agent
             }
         }
 
+        delegate bool FhxRunFn();
+        delegate void FhxDo(List<InteractionInstance> list);
+
+        // SIMULATED: this order stands on the Sim's empty list as the one at work, only while "what" runs. Nothing is walked, the queue never
+        // gets to work, and the list is empty again before this step ends.
+        static void FhxAtWork(Sim s, InteractionInstance i, FhxDo what)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            List<InteractionInstance> list = (List<InteractionInstance>)FhxGet(q, typeof(InteractionQueue), "mInteractionList");
+            if (list.Count != 0) throw new McpException("setup: the test Sim is busy with " + list[0].GetType().Name);
+            object locked = FhxGet(q, typeof(InteractionQueue), "mIsHeadInteractionLocked"), active = FhxGet(q, typeof(InteractionQueue), "mIsHeadInteractionActive");
+            try
+            {
+                s.ClearExitReasons();
+                list.Add(i);
+                FhxSet(q, typeof(InteractionQueue), "mIsHeadInteractionLocked", true);
+                FhxSet(q, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
+                i.ConfigureInteraction();  // EA's stages: this room, this lot
+                what(list);
+            }
+            finally
+            {
+                list.Clear();
+                FhxSet(q, typeof(InteractionQueue), "mIsHeadInteractionLocked", locked);
+                FhxSet(q, typeof(InteractionQueue), "mIsHeadInteractionActive", active);
+                s.PlayRouteFailFrequency = Sim.RouteFailFrequency.AlwaysPlayRouteFail;
+                s.ClearExitReasons();
+            }
+        }
+
+        // secondtrip: the first pile is in the Sim's hand already, so EA's "Clean Up" has no way to go; its Run is called and the orders it left are read.
+        static void FhxCarried()
+        {
+            Sim s = sFhxSims[0];
+            Type clean = typeof(ClothingPileDry).GetNestedType("CleanUp", kFhxAll);
+            InteractionInstance i = FhxMake(clean, sFhxObj, s);
+            sFhxObj.ParentToSlot(s, Sim.ContainmentSlots.RightHand);
+            if (sFhxObj.Parent != s || sFhxObj.LotCurrent != sFhxCan.LotCurrent) throw new McpException("setup: the first pile is not in the Sim's hand on this lot");
+            FhxAtWork(s, i, delegate (List<InteractionInstance> list)
+            {
+                bool r = ((FhxRunFn)FhxFn(typeof(FhxRunFn), i, clean, "Run"))(), away = false, next = false;
+                foreach (InteractionInstance o in list)
+                {
+                    if (o is Hamper.DropClothes || o is WashingMachine.DoLaundry) away = true;
+                    if (o != i && o.GetType() == clean && o.Target == sFhxCan) next = true;
+                }
+                if (!r || !away || !sFhxCan.InWorld || sFhxCan.Parent != null) throw new McpException("control: EA's order did not end as usual (result " + r + ", an order to put the clothes away " + away + ", second pile on the floor " + (sFhxCan.InWorld && sFhxCan.Parent == null) + ")");
+                sFhxBug = !next;
+            });
+            sFhxWhat = "SIMULATED, EA's order run directly with the first pile in the hand: the second pile is left on the floor " + sFhxBug;
+        }
+
+        // laundryskip: the reason of a failed walk is set by hand, EA's PickUp for the first pile is called from our own task (EA refuses a walk there,
+        // so it answers no), and what EA's loop asks next is read: is a reason to stop still there?
+        static void FhxFirstPile()
+        {
+            Sim s = sFhxSims[0];
+            InteractionInstance i = FhxMake(typeof(WashingMachine.DoLaundry), sFhxWasher, s);
+            FhxAtWork(s, i, delegate (List<InteractionInstance> list)
+            {
+                RoomVsLotStage<IGameObject> stage = i.ActiveStage as RoomVsLotStage<IGameObject>;
+                ClothingPileDry first = stage == null ? null : stage.GetNext() as ClothingPileDry;
+                if (first == null || !sFhxMade.Contains(first)) throw new McpException("setup: EA's search does not begin with a pile of this test");
+                if (s.IsHoldingAnything()) throw new McpException("setup: the Sim holds something");
+                FhxTo(s, first.Position);
+                s.PlayRouteFailFrequency = Sim.RouteFailFrequency.NeverPlayRouteFail;  // as EA's Run does
+                s.AddExitReason(ExitReason.RouteFailed);
+                if (first.PickUp(s)) throw new McpException("setup: the first pile was picked up");
+                sFhxBug = s.HasExitReason();
+                IGameObject next = stage.GetNext();
+                if (sFhxEnd ? next != null : next == null || !sFhxMade.Contains((GameObject)next)) throw new McpException("control: wrong number of piles left for EA's search");
+            });
+            sFhxWhat = "SIMULATED, failed walk to the first pile: the reason stays and ends EA's search " + sFhxBug;
+        }
+
         static void FhxTrigger(int part, Dictionary<string, object> r)
         {
             string sw = kFhxSwitch[part];
@@ -375,15 +452,15 @@ namespace Ts3Agent
                 }
                 case "secondtrip":
                 {
-                    Type clean = typeof(ClothingPileDry).GetNestedType("CleanUp", kFhxAll);
-                    FhxOrder(sFhxSims[0], FhxMake(clean, sFhxObj, sFhxSims[0]));
+                    if (!sFhxEnd) { FhxCarried(); break; }
+                    FhxOrder(sFhxSims[0], FhxMake(typeof(ClothingPileDry).GetNestedType("CleanUp", kFhxAll), sFhxObj, sFhxSims[0]));
                     break;
                 }
                 case "laundryskip":
                 {
                     int lie = sFhxWasher.LotCurrent.GetObjects<ClothingPileDry>().Length;
                     if (sFhxEnd && lie != 1) throw new McpException("setup: case end needs one pile on the lot, there are " + lie);
-                    FhxOrder(sFhxSims[0], FhxMake(typeof(WashingMachine.DoLaundry), sFhxWasher, sFhxSims[0]));
+                    FhxFirstPile();
                     break;
                 }
                 case "toyskip":
@@ -425,14 +502,6 @@ namespace Ts3Agent
                 case "binwait":
                     foreach (TrashPile p in sFhxObj.LotCurrent.GetObjects<TrashPile>()) if (p.InWorld && !(p.Parent is Sim) && (p.Position - sFhxCan.Position).Length() < 8f) sFhxBug = true;
                     sFhxWhat = "the bag lies on the ground next to the can " + sFhxBug;
-                    break;
-                case "secondtrip":
-                    sFhxBug = !sFhxCan.HasBeenDestroyed && sFhxCan.InWorld && sFhxCan.Parent == null && sFhxSims[0].InteractionQueue.Count == 0;
-                    sFhxWhat = "the second pile is left on the floor " + sFhxBug;
-                    break;
-                case "laundryskip":
-                    sFhxBug = !sFhxCan.HasBeenDestroyed && sFhxCan.InWorld && sFhxCan.Parent == null && sFhxSims[0].InteractionQueue.Count == 0;
-                    sFhxWhat = "the pile that can be reached was not washed " + sFhxBug;
                     break;
             }
             bug = sFhxBug;

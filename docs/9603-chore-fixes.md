@@ -61,7 +61,7 @@ otherwise.
 ## More to measure
 
 - `secondtrip` has a forced repro for clothes. The dishes half uses the same rule and has none: a stack in the world cannot be made by a step yet. Play check: two stacks of the same plates, five and four, "Clean Up" on one; the counter 83157 goes up and both are gone.
-- `laundryskip-force` hangs a pile in the air as the unreachable one. If the game picks the other pile first, the off arm shows nothing and the step has to be changed.
+- `secondtrip-force`, `laundryskip-force` and `laundryskip-end-force` are SIMULATED: nobody walks. The first calls EA's own order with the first pile already in the hand; the other two set the reason of a failed walk by hand, call EA's `PickUp` for the first pile and read whether EA's search would go on. Not shown by them: the Sim walking there. An earlier version hung a pile in the air as the unreachable one; in the game the pile on the ground was washed all the same, probably because EA's search took the nearer one first.
 
 ## Looked at and left alone
 

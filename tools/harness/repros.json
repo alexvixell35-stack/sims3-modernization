@@ -271121,7 +271121,7 @@
     "bug": "a stack that does not fit goes to the same list as one that cannot be reached, and the search for the next trip leaves that list out; for clothes there is no second trip at all (docs/9603)",
     "fix": "ts3fixes ChoreFixes.cs: secondtrip (default on, EA bug fix), docs/9603",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim carries five plates away and leaves the stack of four on the table. Stacks appear each time somebody is called away while clearing the table. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The Sim carries five plates away and leaves the stack of four on the table. Stacks appear each time somebody is called away while clearing the table. SIMULATED: the first pile is put into the hand of a Sim, EA's order is run by a direct call and the orders it left are read; nobody walks. Not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 83156 up). on: 'verdict: FIXED' (fixed 83157 up). errors 83158 = 0.",
     "switches": [
       "secondtrip"
@@ -271173,8 +271173,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "off arm: orders to pick up the first one"
+        "waitS": 2,
+        "note": "off arm: the first one in the hand, EA's order run directly"
       },
       {
         "cmd": "secondtrip_force",
@@ -271225,8 +271225,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "on arm: orders to pick up the first one"
+        "waitS": 2,
+        "note": "on arm: the first one in the hand, EA's order run directly"
       },
       {
         "cmd": "secondtrip_force",
@@ -271460,7 +271460,7 @@
     "bug": "with clothes in his hands a Sim passes over a hamper or pile he cannot reach, but for the first one the reason of the failed walk stays and ends the order (docs/9603)",
     "fix": "ts3fixes ChoreFixes.cs: laundryskip (default on, EA bug fix), docs/9603",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The nearest pile lies behind a locked door: nothing is washed. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The nearest pile lies behind a locked door: nothing is washed. SIMULATED: the reason of a failed walk is set by hand, EA's PickUp of the first pile is called and what EA's loop asks next is read; nobody walks. Not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 83159 up). on: 'verdict: FIXED' (fixed 83160 up). errors 83161 = 0.",
     "switches": [
       "laundryskip"
@@ -271505,15 +271505,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a pile without a way to it next to the Sim, and one that can be reached"
+        "note": "off arm: two piles on the lot"
       },
       {
         "cmd": "laundryskip_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 120,
-        "note": "off arm: orders \"Do Laundry\""
+        "waitS": 2,
+        "note": "off arm: the walk to the first pile counts as failed"
       },
       {
         "cmd": "laundryskip_force",
@@ -271557,15 +271557,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a pile without a way to it next to the Sim, and one that can be reached"
+        "note": "on arm: two piles on the lot"
       },
       {
         "cmd": "laundryskip_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 120,
-        "note": "on arm: orders \"Do Laundry\""
+        "waitS": 2,
+        "note": "on arm: the walk to the first pile counts as failed"
       },
       {
         "cmd": "laundryskip_force",
@@ -271679,7 +271679,7 @@
     "bug": "laundryskip took away the reason of a failed walk even for the last pile: the Sim went to the washer with empty hands and EA made a load out of nothing (docs/9603)",
     "fix": "ts3fixes ChoreFixes.cs: laundryskip (default on, EA bug fix), docs/9603",
     "save": "Baseline-BP-Spring",
-    "note": "Repair of 2026-12-23, only the arm with the switch on: the only pile has no way to it. Built from code, not yet run in game.",
+    "note": "Repair of 2026-12-23, only the arm with the switch on: SIMULATED: the walk to the only pile counts as failed (reason set by hand). Not yet run in game in this form.",
     "expect": "on: 'verdict: ENDS' (fixed 0, errors 0).",
     "switches": [
       "laundryskip"
@@ -271732,8 +271732,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "on arm: orders \"Do Laundry\""
+        "waitS": 2,
+        "note": "on arm: the walk to the only pile counts as failed"
       },
       {
         "cmd": "laundryskip_force",
