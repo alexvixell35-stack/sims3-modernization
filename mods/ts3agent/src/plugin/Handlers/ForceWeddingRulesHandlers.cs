@@ -61,7 +61,7 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
-        // Two single grown-ups made for the test, each with a family small enough for the wedding.
+        // Two grown-ups made for the test, partners and not married, each with a family small enough for the wedding.
         static void FwdOwnPair()
         {
             sFwdSims[0] = sFwdSims[1] = null;
@@ -82,9 +82,7 @@ namespace Ts3Agent
                 if (sFwdSims[i] == null) throw new McpException("setup: a test Sim got no body");
                 sFwdSims[i].Autonomy.IncrementAutonomyDisabled();
             }
-            LongTermRelationship r = Relationship.Get(sFwdSims[0], sFwdSims[1], true).LTR;
-            r.SetLiking(100f);
-            r.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
+            TstgCouple(sFwdSims[0], sFwdSims[1]);  // EA's test refuses two who live in this world and are no partners
             GreyedOutTooltipCallback tip = null;
             if (!SocialTest.CanGetMarriedNow(sFwdSims[0], sFwdSims[1], false, ref tip)) throw new McpException("setup: EA does not let the two test Sims marry (" + (tip == null ? "no reason given" : tip()) + "; families of " + small[0].AllSimDescriptions.Count + " and " + small[1].AllSimDescriptions.Count + ")");
         }
@@ -189,7 +187,7 @@ namespace Ts3Agent
             {
                 case "ringsretry":
                 {
-                    // no couple: for two who are married to each other already EA is right to celebrate, and nothing is left to ask for
+                    // partners, not married: for a married couple EA is right to celebrate, and two of this world who are no partners EA lets not marry
                     // and EA has to allow this wedding (not too many Sims for one household, not related): else our look rightly asks for nothing
                     List<Sim> first = new List<Sim>();
                     while (sFwdSims[1] == null)
@@ -199,7 +197,7 @@ namespace Ts3Agent
                         sFwdSims[0] = FwdPick(first.ToArray());
                         first.Add(sFwdSims[0]);
                         foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                            if (FwdFree(s) && s != sFwdSims[0] && s.Household != sFwdSims[0].Household && s.Partner != sFwdSims[0].SimDescription && FwdMayMarry(sFwdSims[0], s)) { sFwdSims[1] = s; break; }
+                            if (FwdFree(s) && s != sFwdSims[0] && s.Household != sFwdSims[0].Household && FwdMayMarry(sFwdSims[0], s)) { sFwdSims[1] = s; break; }
                     }
                     sFwdSims[1].InteractionQueue.CancelAllInteractions();
                     FwdBeside(sFwdSims[1], 1f);
