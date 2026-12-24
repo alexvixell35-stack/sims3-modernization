@@ -271730,6 +271730,21 @@
         "note": "the game stands still after an arrival; growing older needs time"
       },
       {
+        "cmd": "tick_status",
+        "until": {
+          "cmd": "tick_status",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 485
+            }
+          ],
+          "everyS": 5,
+          "maxS": 240
+        },
+        "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+            {
         "cmd": "tripgrow_trip",
         "args": {
           "op": "grow"
