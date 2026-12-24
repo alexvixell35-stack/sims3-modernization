@@ -56,3 +56,8 @@ A repro that needs a show stage and finds none gets it from its agent step: made
 (the buy catalogue does not list it), on the home lot, else on the first lot with room; undo removes it.
 
 `proprietorjuice` has none (exempt in fix-repro-check): it needs a venue with a proprietor on duty who serves drinks; the counters show in normal play at every glass a proprietor hands over.
+
+`performerjobs-force`, game run of 2026-12-24: 25 calls, no townie lost a job, so no verdict. EA has the bug [verified, decompiled]:
+`ShowStage.CreateAnNPCPerformer` picks among all townies whom `ValidPerformer` lets through (adult human without a role, the job is not asked)
+and `CareerManager.AcquireOccupation` ends the old job of the one it picked without a question. Likely cause: few townies of the test save had a job, and the
+random picks missed them. The test now gives jobs until a quarter has one and makes up to 40 picks (both our numbers); the jobs are taken back.

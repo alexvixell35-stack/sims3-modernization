@@ -140,24 +140,25 @@ namespace Ts3Agent
                 {
                     foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld) { sFsfwStage = t; break; }
                     if (sFsfwStage == null) sFsfwStage = ForceShowStageMake(sFsfwMade, false, r);
-                    int jobs = 0, free = 0;
-                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole) { if (d.Occupation == null) free++; else if (!(d.Occupation is PerformanceCareer)) jobs++; }
-                    if (jobs == 0)  // half of those without one get a job until undo
+                    int jobs = 0, free = 0, acts = 0;
+                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole) { if (d.Occupation == null) free++; else if (d.Occupation is PerformanceCareer) acts++; else jobs++; }
+                    int give = (jobs + free + acts + 3) / 4;  // our number: with a quarter in work EA's 40 random picks practically cannot miss them all
+                    if (jobs < give)  // the missing ones get a job until undo
                     {
-                        int give = free / 2;
                         foreach (SimDescription d in Household.AllTownieSimDescriptions())
                         {
-                            if (jobs == give) break;
+                            if (jobs >= give || free <= 1) break;
                             if (!d.IsHuman || !d.YoungAdultOrAbove || d.HasActiveRole || d.Occupation != null) continue;
                             if (d.CreatedSim == null)  // a townie without a body: EA gives him no job. He gets one on the lot of the stage until undo
                             {
                                 if (d.Instantiate(sFsfwStage.LotCurrent) == null) continue;
                                 sFsfwBodies.Add(d);
                             }
-                            FsfwHire(d); jobs++; free--;
+                            if (FsfwHire(d)) { jobs++; free--; }
                         }
                     }
-                    if (jobs == 0 || free == 0) throw new McpException("setup: townies with a job " + jobs + ", without " + free);
+                    if (jobs < give || free == 0) throw new McpException("setup: townies with a job " + jobs + " of " + give + " wanted, without " + free);
+                    r["pool"] = "with a job " + jobs + ", without " + free + ", performers " + acts;
                     break;
                 }
             }
@@ -168,8 +169,9 @@ namespace Ts3Agent
 
         static readonly Dictionary<SimDescription, Occupation> sFsfwHired = new Dictionary<SimDescription, Occupation>();  // jobs given by op setup
         static readonly List<SimDescription> sFsfwBodies = new List<SimDescription>();  // townies who had no body before the test
+        static readonly List<SimDescription> sFsfwNew = new List<SimDescription>();  // townies without a job of their own before the test
 
-        static void FsfwHire(SimDescription d)
+        static bool FsfwHire(SimDescription d)
         {
             foreach (Career c in CareerManager.CareerList)
             {
@@ -177,9 +179,9 @@ namespace Ts3Agent
                 AcquireOccupationParameters p = new AcquireOccupationParameters(c.Locations[0], false, false);
                 if (!d.AcquireOccupation(p) || d.Occupation == null) continue;
                 sFsfwHired[d] = d.Occupation;
-                return;
+                return true;
             }
-            throw new McpException("setup: EA gave a townie no job (" + d.Age + ", in the world " + (d.CreatedSim != null) + ")");
+            return false;
         }
 
         static void FsfwTrigger(int part, Dictionary<string, object> r)
@@ -249,8 +251,9 @@ namespace Ts3Agent
                 {
                     Dictionary<SimDescription, Occupation> had = new Dictionary<SimDescription, Occupation>();
                     foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.Occupation != null && !(d.Occupation is PerformanceCareer)) had[d] = d.Occupation;
+                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) { if (d.CreatedSim == null) sFsfwBodies.Add(d); if (d.Occupation == null || sFsfwHired.ContainsKey(d)) sFsfwNew.Add(d); }
                     int lost = 0, made = 0;
-                    for (int n = 0; n < 25 && lost == 0; n++)
+                    for (int n = 0; n < 40 && lost == 0; n++)
                     {
                         sFsfwStage.CreateAnNPCPerformer();
                         made++;
@@ -272,6 +275,8 @@ namespace Ts3Agent
 
         static void FsfwUndo()
         {
+            foreach (SimDescription d in sFsfwNew) if (d.Occupation is PerformanceCareer) d.Occupation.LeaveJob(false, Career.LeaveJobReason.kDebug);
+            sFsfwNew.Clear();
             foreach (KeyValuePair<SimDescription, Occupation> p in sFsfwHired) if (p.Key.Occupation == p.Value) p.Value.LeaveJob(false, Career.LeaveJobReason.kDebug);
             sFsfwHired.Clear();
             foreach (SimDescription d in sFsfwBodies) if (d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed) d.CreatedSim.Destroy();
