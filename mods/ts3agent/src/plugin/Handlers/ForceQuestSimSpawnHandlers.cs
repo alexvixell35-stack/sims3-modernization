@@ -22,6 +22,7 @@ namespace Ts3Agent
     // questsimspawn_force op run, case before | shift | empty | gone | dead;  op read (poll until done);  op undo.
     //   before / shift: his Sim before / in the role's hours. empty: every Sim of one role type of the town loses the job for the test.
     //   gone: an import whose target exists no more, the quest asks for the role. dead: control, the quest asked for this one dead Sim.
+    // op run also gives the fix its turn and reads the answer in the same task (not for empty: that one waits for EA's role task).
     // op run and hold start a task and answer at once; op wait: done, failed (setup, or the step it stopped at).
     // op hold: for the save test, two quests: one step waits, one next step was given and cancelled. op replant: the lines again after the load.
     // op held: who waits. "setup:" says nothing about the fix.
@@ -42,15 +43,13 @@ namespace Ts3Agent
         static int sQsfDropped;
         const int kQsf = 119456;
 
-        static FieldInfo QsfField(string name)
+        static Type QsfFixes()
         {
-            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type t = a.GetType("Ts3Fixes.Fixes", false);
-                if (t != null) return t.GetField(name, BindingFlags.NonPublic | BindingFlags.Static);
-            }
-            return null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { Type t = a.GetType("Ts3Fixes.Fixes", false); if (t != null) return t; }
+            throw new McpException("setup: ts3fixes is not loaded");
         }
+
+        static FieldInfo QsfField(string name) { return QsfFixes().GetField(name, BindingFlags.NonPublic | BindingFlags.Static); }
 
         // The waiting steps of the fix; drop: this one is taken off.
         static bool QsfWaits(OpportunityNames guid, bool drop)
@@ -295,7 +294,9 @@ namespace Ts3Agent
                 sQsfCase = op == "hold" ? "save" : a.Str("case", "before"); sQsfDropped = 0;
                 return QtjStart("questsimspawn force " + sQsfCase, delegate
                 {
+                    sQsfDone = null;
                     QsfRun(me);  // no undo in a catch here: the game's Mono loses the exception (docs/8100). op undo puts everything back
+                    if (sQsfCase != "save" && sQsfCase != "empty") { QsfTries(me); sQsfDone = QsfResult(me); }
                     return "questsimspawn force: " + sQsfCase + ", " + sQsfPicks[0].Prev.Guid + " -> " + sQsfPicks[0].Step.Guid + ", role " + sQsfType;
                 });
             }
@@ -330,6 +331,35 @@ namespace Ts3Agent
                 return res;
             }
             if (op != "read") throw new McpException("questsimspawn_force: op run|wait|read|undo|hold|replant|held");
+            if (sQsfDone != null && (bool)sQsfDone["done"]) return sQsfDone;
+            return QsfResult(me);
+        }
+
+        delegate void QsfVoidFn();
+        static Dictionary<string, object> sQsfDone;  // the answer op run has read itself
+
+        // The fix's own turn, called right after EA's call instead of by its timer, so that EA's role task has no time in between: it takes the
+        // role from a Sim without a body in the role's hours. EA starts a role in a task of its own, so there it takes more than one turn.
+        static void QsfTries(Sim me)
+        {
+            if (ModOn("questsimspawn") != true) return;
+            MethodInfo m = QsfFixes().GetMethod("QswRun", BindingFlags.NonPublic | BindingFlags.Static);
+            if (m == null) throw new McpException("setup: an older ts3fixes without QswRun");
+            QsfVoidFn turn = (QsfVoidFn)Delegate.CreateDelegate(typeof(QsfVoidFn), m);
+            for (int i = 0; i < 5; i++)  // our number
+            {
+                QtjStep("the fix's turn " + (i + 1));
+                turn();
+                if (!QsfWaits(sQsfPicks[0].Step.Guid, false)) return;
+                Simulator.Sleep((uint)SimClock.ConvertToTicks(2f, TimeUnit.Minutes));
+            }
+        }
+
+        static Dictionary<string, object> QsfResult(Sim me)
+        {
+            OpportunityNames guid = sQsfPicks[0].Step.Guid;
+            bool there = me.OpportunityManager.HasOpportunity(guid), waits = QsfWaits(guid, false), on = ModOn("questsimspawn") == true;
+            Dictionary<string, object> res = Util.Obj();
             int[] c = VifCounters(), b = sQsfBase; int[] k = new int[9];
             for (int i = 0; i < 9; i++) k[i] = c[kQsf + i] - b[kQsf + i];
             if (!there && (sQsfCase == "before" || sQsfCase == "shift" || sQsfCase == "gone") && sQsfMade.AssignedRole == null) throw new McpException("setup: EA's role task took the made Sim's role away in between, run again");
@@ -344,7 +374,7 @@ namespace Ts3Agent
             res["done"] = !on || !waits;
             bool found = me.SocialComponent.FindSimOfRelationshipType(OpportunityRelationshipTypes.InRole, new object[] { sQsfType.ToString(), null }, LongTermRelationshipTypes.Undefined) != null;
             res["line"] = "questsimspawn force (switch " + (on ? "on" : "off") + ") " + sQsfCase + ": " + guid + " " + (there ? "is there" : waits ? "waits" : "is gone") + ", role " + sQsfType + "; EA dropped " + sQsfDropped + ", bodies of the made Sim " + bodies + ", EA finds a Sim in the role " + (found ? "yes" : "no")
-                + ", would " + k[0] + ", held " + k[1] + ", errors " + k[2] + ", placed " + k[3] + ", role starts " + k[4] + ", role task asked " + k[5] + ", other target " + k[6] + ", added " + k[7] + ", given up " + k[8] + ", tries " + (c[kQsf + 11] - b[kQsf + 11]) + ", no body made " + (c[kQsf + 12] - b[kQsf + 12]) + "; verdict: " + v;
+                + ", would " + k[0] + ", held " + k[1] + ", errors " + k[2] + ", placed " + k[3] + ", role starts " + k[4] + ", role task asked " + k[5] + ", other target " + k[6] + ", added " + k[7] + ", given up " + k[8] + ", tries " + (c[kQsf + 11] - b[kQsf + 11]) + ", no body made " + (c[kQsf + 12] - b[kQsf + 12]) + ", last Sim to bring: " + QsfField("sQswPlaced").GetValue(null) + "; verdict: " + v;
             return res;
         }
 

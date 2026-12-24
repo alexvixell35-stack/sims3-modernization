@@ -519,20 +519,24 @@ namespace Ts3Fixes
 
         // A Sim who exists as a description only. In his shift EA's own role start does it all. Before it he is placed like EA's role start places
         // him, without the role running: he is where he is after any shift, and the shift finds him in the world and makes no second Sim.
+        static string sQswPlaced = "";  // what the last try to bring a Sim came to, for the check's result
         static bool QswPlace(SimDescription d)
         {
+            sQswPlaced = "he may not be brought (in town, dead, on service, played, or away for a reason of EA's)";
             if (d == null || !d.IsValidDescription || d.CreatedSim != null || d.DeathStyle != SimDescription.DeathType.None || d.IsServicePerson || d.Household == null || d.Household.IsActive
                 || d.IsEnrolledInBoardingSchool() || d.IsAwayForPassport || d.IsTimeTraveler || d.IsImaginaryFriend) return false;  // away for a reason of EA's
             Role r = d.AssignedRole;
-            if (r != null && r.IsTryingToStartRole) return true;
+            if (r != null && r.IsTryingToStartRole) { sQswPlaced = "EA is starting his role"; return true; }
             if (r != null && !r.IsActive && QswInShift(r) && sQswStart != null)
             {
                 ((QswVoidFn)Fixes.Bind(typeof(QswVoidFn), r, sQswStart))();
                 PatchCounters()[kQsw + 4]++;
+                sQswPlaced = "his role was started";
                 return true;
             }
             if (d.LotHome != null) d.SendSimHome();
             else d.Instantiate(LotManager.SelectRandomLotForNPCMoveIn(null));
+            sQswPlaced = d.CreatedSim == null ? "EA made no body" : "placed";
             if (d.CreatedSim == null) { PatchCounters()[kQsw + 12]++; DiagLine("questsimspawn: EA made no body for a Sim who is waited for, tried again later"); return false; }
             PatchCounters()[kQsw + 3]++;
             return true;
@@ -580,7 +584,7 @@ namespace Ts3Fixes
                 string s = "questsimspawn result (switch " + (ShortcutOn("questsimspawn") ? "on" : "off") + "): would " + kQsw + "=" + c[kQsw] + ", fixed " + (kQsw + 1) + "=" + c[kQsw + 1] + ", errors " + (kQsw + 2) + "=" + c[kQsw + 2]
                     + ", placed " + c[kQsw + 3] + ", role starts " + c[kQsw + 4] + ", role task asked " + c[kQsw + 5] + ", other target " + c[kQsw + 6] + ", added " + c[kQsw + 7] + ", given up " + c[kQsw + 8] + ", waiting " + sQswHeld.Count + ", last given kept " + c[kQsw + 9] + ", would be cleared " + c[kQsw + 10] + ", tries " + c[kQsw + 11] + ", no body made " + c[kQsw + 12];
                 DiagLine(s);
-                return s + "; the last look said: " + sQswSaid;
+                return s + "; the last Sim to bring: " + (sQswPlaced.Length == 0 ? "none" : sQswPlaced) + "; the last look said: " + sQswSaid;
             }
             if (what == "look")
             {
