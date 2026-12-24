@@ -163,7 +163,7 @@ namespace Ts3Agent
         static InteractionInstance MdcfOrder(InteractionDefinition def, GameObject target, Sim s)
         {
             InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order");
+            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order" + (i == null ? " (not made)" : " " + i.GetType().Name + FrspWhy(i, s)));
             return i;
         }
 
