@@ -84,7 +84,8 @@ namespace Ts3Agent
         {
             Sim s = null;
             foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (c != null && !c.HasBeenDestroyed && c.InWorld && c.IsHuman && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
+                if (c != null && !c.HasBeenDestroyed && c.InWorld && c.IsHuman && c.SimDescription.IsValidDescription && object.ReferenceEquals(c.SimDescription.CreatedSim, c) && c.SkillManager != null  // EA's hiring asks the description for its Sim
+                    && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
                     && !c.SimDescription.IsMummy && c.Service == null && c.SimDescription.AssignedRole == null && c.Occupation == null && c.SimDescription.CareerManager.School == null && c.LotCurrent != null && !c.LotCurrent.IsWorldLot && c.Household != null && c.Parent == null)
                 { s = c; break; }
             if (s == null) throw new McpException("no idle NPC without a job on a lot");
