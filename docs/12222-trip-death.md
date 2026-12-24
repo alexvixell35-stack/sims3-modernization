@@ -38,7 +38,7 @@ EA's way home: `GameStates.SwitchWorlds` packs the family (`Bin.ExportHouseholdF
 
 - Cause: the urn is taken out of the inventory first, and is put on the lot only if there is room. Without room it is in neither, and no player can reach it again.
 - When: only if EA's search finds no place outdoors in the whole world. Full surroundings of the mailbox are not enough: the last step of `FindGoodLocationNearby` looks everywhere and no longer asks for an empty or reachable spot. So this is a safety net for a case that no player is known to have met.
-- In game: not forced. On the test map EA found room from all 625 points asked, so `peturnplace-force` ends in its setup without a verdict. Turning EA's search off for the test would only prove the test.
+- In game: read in EA's code, not forced in game, and there is no forced repro. On the test map EA found room from all 625 points asked. Turning EA's search off for the test would only prove the test.
 - Fix: an urn that is on neither the lot nor in an inventory after EA's method goes to the family inventory. If that refuses, it goes back where it was.
 
 ## peturnhome
@@ -49,7 +49,7 @@ EA's way home: `GameStates.SwitchWorlds` packs the family (`Bin.ExportHouseholdF
 
 ## Overlap
 
-- simler90's core replaces `PostTravelingFixUp`. Its body also ends the marriage when no grief is left, so `tripwidow` finds nothing to do there and stands aside. It does not make a grave and does not touch the job or the band; the other switches wrap either body.
+- simler90's core replaces `PostTravelingFixUp`. Its body also ends the marriage when no grief is left, so `tripwidow` finds nothing to do there and stands aside. Seen in game on 2026-12-24 with that core: switch off, the marriage was ended. `tripwidow-force` therefore calls only our own step, for a couple as EA's body leaves it (SIMULATED). It does not make a grave and does not touch the job or the band; the other switches wrap either body.
 - fix/afterdeath1222 changes who mourns, not the urns. No method in common. No open branch swaps the methods used here.
 
 ## Looked at and left alone

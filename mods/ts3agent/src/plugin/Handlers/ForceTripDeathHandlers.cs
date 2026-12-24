@@ -30,7 +30,6 @@ namespace Ts3Agent
             Dispatcher.Register("tripgravehome_force", delegate (Args a) { return FtdRun(a, 0); });
             Dispatcher.Register("tripwidow_force", delegate (Args a) { return FtdRun(a, 1); });
             Dispatcher.Register("tripdeadjob_force", delegate (Args a) { return FtdRun(a, 2); });
-            Dispatcher.Register("peturnplace_force", delegate (Args a) { return FtdRun(a, 3); });
             Dispatcher.Register("peturnhome_force", delegate (Args a) { return FtdRun(a, 4); });
         }
 
@@ -44,7 +43,6 @@ namespace Ts3Agent
         delegate List<SimDescription> FtdBack();
         delegate int FtdPackFn(Household h);
         delegate void FtdLeave(Household h);
-        delegate void FtdPlace(Urnstone u, Inventory i, string s, ref Vector3 pos, ref Vector3 fwd);
         static SimDescription sFtdDead, sFtdOther;
         static Urnstone sFtdUrn;
         static bool sFtdBug;
@@ -52,9 +50,6 @@ namespace Ts3Agent
         static ulong sFtdAbroad;
         static bool sFtdHalf;             // the state is neither the one nor the other: no verdict
         static int sFtdAll;
-        static bool sFtdFull;             // peturnplace: a place without room was found; both arms use the same one
-        static Vector3 sFtdFullAt;
-        const int kFtdGrid = 24;          // our number: points asked per side of the map
         static ulong sFtdTripGround, sFtdTripPocket, sFtdTripPet;
 
         static Delegate FtdFn(Type d, Type t, string m)
@@ -159,6 +154,21 @@ namespace Ts3Agent
                 Type t = asm.GetType("Ts3Fixes.Fixes", false);
                 if (t == null) continue;
                 ((FtdPackFn)FtdFn(typeof(FtdPackFn), t, "TrdPackGraves"))(h);
+                return;
+            }
+            throw new McpException("ts3fixes is not loaded");
+        }
+
+        delegate void FtdBondFn(SimDescription d);
+
+        // The step of the fix after EA's last step of the way home, for one dead Sim.
+        static void FtdEndBond(SimDescription d)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                if (t == null) continue;
+                ((FtdBondFn)FtdFn(typeof(FtdBondFn), t, "TrdEndBond"))(d);
                 return;
             }
             throw new McpException("ts3fixes is not loaded");
@@ -275,14 +285,6 @@ namespace Ts3Agent
                     FtdGrave(sFtdDead);
                     break;
                 }
-                case "peturnplace":
-                {
-                    sFtdUrn = FtdPetUrn();
-                    FtdFindFull(sFtdUrn);
-                    r["place"] = "no room at " + (int)sFtdFullAt.x + "," + (int)sFtdFullAt.z;
-                    if (!Sim.ActiveActor.Inventory.TryToAdd(sFtdUrn)) throw new McpException("the pocket did not take the urn");
-                    break;
-                }
                 case "peturnhome":
                 {
                     sFtdUrn = FtdPetUrn();
@@ -309,11 +311,13 @@ namespace Ts3Agent
                 }
                 case "tripwidow":
                 {
-                    FtdReturn(sFtdDead.SimDescriptionId, false);
+                    // simler90's core ends the marriage in EA's last step itself (docs/12222). So the spouse stays as EA's own body leaves
+                    // him without grief, and only our step after it is called.
+                    FtdEndBond(sFtdDead);
                     bool partner = sFtdOther.Partner == sFtdDead, married = Relationship.Get(sFtdOther, sFtdDead, true).LTR.HasInteractionBit(LongTermRelationship.InteractionBits.Marry);
                     int n = FtdUrns(sFtdDead.SimDescriptionId);
                     sFtdBug = partner && married;
-                    sFtdWhat = "the urn came home, the travellers' grief is over: spouse at home still has the dead as partner " + partner + ", still married " + married + "; urns of the dead " + n;
+                    sFtdWhat = "SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner " + partner + ", still married " + married + "; urns of the dead " + n;
                     if (partner != married || n != 1) throw new McpException("half done: " + sFtdWhat);
                     break;
                 }
@@ -330,20 +334,6 @@ namespace Ts3Agent
                     if (job != band || job != listed || n != 1) throw new McpException("half done: " + sFtdWhat);
                     break;
                 }
-                case "peturnplace":
-                {
-                    Inventory pocket = Sim.ActiveActor.Inventory, family = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory;
-                    Vector3 pos = sFtdFullAt, fwd = Vector3.UnitZ;
-                    FtdPlace place = (FtdPlace)FtdFn(typeof(FtdPlace), typeof(GameStates), "PlaceUrnstoneAtHome");
-                    place(sFtdUrn, pocket, "", ref pos, ref fwd);
-                    if (sFtdUrn.InWorld) throw new McpException("EA found room at a place where it found none in setup");
-                    bool inFamily = family.Contains(sFtdUrn), inPocket = pocket.Contains(sFtdUrn);
-                    int n = FtdUrns(sFtdUrn.DeadSimsDescription.SimDescriptionId);
-                    sFtdBug = !inFamily && !inPocket;
-                    sFtdWhat = "no room for a pet's urn: on the lot False, in the family inventory " + inFamily + ", in the pocket " + inPocket + "; urns of the pet " + n;
-                    if (n != 1 || inPocket) throw new McpException("not one urn: " + sFtdWhat);
-                    break;
-                }
                 case "peturnhome":
                 {
                     Household h = Sim.ActiveActor.Household;
@@ -358,30 +348,6 @@ namespace Ts3Agent
                     break;
                 }
             }
-        }
-
-        static bool FtdNoRoom(Urnstone u, Vector3 at)
-        {
-            Vector3 fwd = Vector3.UnitZ;
-            return !GlobalFunctions.FindGoodLocationNearby(u, ref at, ref fwd);
-        }
-
-        // A place on this map for which EA's own search, asked as PlaceUrnstoneAtHome asks it, finds no room for the urn.
-        static void FtdFindFull(Urnstone u)
-        {
-            if (sFtdFull && FtdNoRoom(u, sFtdFullAt)) return;
-            sFtdFull = false;
-            Rect e = World.GetTerrainExtents();
-            for (int i = 0; i <= kFtdGrid; i++)
-                for (int k = 0; k <= kFtdGrid; k++)
-                {
-                    Vector3 at = new Vector3(e.TopLeft.x + (e.BottomRight.x - e.TopLeft.x) * i / kFtdGrid, 0f, e.TopLeft.y + (e.BottomRight.y - e.TopLeft.y) * k / kFtdGrid);
-                    at.y = World.GetTerrainHeight(at.x, at.z);
-                    if (!FtdNoRoom(u, at)) continue;
-                    sFtdFullAt = at; sFtdFull = true;
-                    return;
-                }
-            throw new McpException("no place without room on this map: EA found room at all " + (kFtdGrid + 1) * (kFtdGrid + 1) + " points asked");
         }
 
         static void FtdReadGrave()

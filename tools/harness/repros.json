@@ -270933,7 +270933,7 @@
     "bug": "one EA method gives the grief and ends the marriage. After a trip it is called only when a surviving traveller still grieves, because the rest of that grief is handed on; with no grief left, the marriage is not ended either (docs/12222)",
     "fix": "ts3fixes TripDeath.cs: tripwidow (default on, EA bug fix), docs/12222",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: He dies early on a long trip, the urn comes home in the son's pocket after the travellers' grief has run out. His wife stayed at home. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: He dies early on a long trip, the urn comes home in the son's pocket after the travellers' grief has run out. His wife stayed at home. Not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 113003 up). on: 'verdict: FIXED' (fixed 113004 up). errors 113005 = 0.",
     "switches": [
       "tripwidow"
@@ -270971,7 +270971,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's own last step of the way home is run with nobody grieving any more"
+        "note": "off arm: only our step after EA's last step of the way home is called (SIMULATED: simler90's core ends the marriage in EA's step itself)"
       },
       {
         "cmd": "tripwidow_force",
@@ -271023,7 +271023,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's own last step of the way home is run with nobody grieving any more"
+        "note": "on arm: only our step after EA's last step of the way home is called (SIMULATED: simler90's core ends the marriage in EA's step itself)"
       },
       {
         "cmd": "tripwidow_force",
@@ -271079,20 +271079,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"tripwidow force (switch off): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"tripwidow force (switch off): SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"tripwidow force (switch on): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tripwidow force (switch off): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"tripwidow force (switch on): SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner False, still married False; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripwidow force (switch off): SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"tripwidow force (switch on): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"tripwidow force (switch on): SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner False, still married False; urns of the dead 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"tripwidow force (switch off): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tripwidow force (switch on): the urn came home, the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"tripwidow force (switch off): SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner True, still married True; urns of the dead 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripwidow force (switch on): SIMULATED, a couple as EA leaves it when the urn came home and the travellers' grief is over: spouse at home still has the dead as partner False, still married False; urns of the dead 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"tripwidow\":false": {
@@ -271332,210 +271332,6 @@
           "tripdeadjob result (switch off): would 113006=1, fixed 113007=0, errors 113008=0",
           "tripdeadjob result (switch on): would 113006=1, fixed 113007=1, errors 113008=2",
           "tripdeadjob result (switch on): would 113006=1, fixed 113007=0, errors 113008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "peturnplace-force",
-    "bug": "the urn is taken out of the inventory first, and is put on the lot only if there is room. Without room it is in neither, and no player can reach it again (docs/12222)",
-    "fix": "ts3fixes TripDeath.cs: peturnplace (default on, EA bug fix), docs/12222",
-    "save": "Baseline-BP-Spring",
-    "note": "Can't be forced on the test map (run 12-23: EA found room from all 625 points asked), so leave it out of packages: EA's search ends with a look over the whole world, full surroundings of the mailbox are not enough. The fix is a safety net from code only (docs/12222).",
-    "expect": "off: 'verdict: BROKEN' (would 113009 up). on: 'verdict: FIXED' (fixed 113010 up). errors 113011 = 0.",
-    "switches": [
-      "peturnplace"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "peturnplace": false
-        },
-        "mustMatch": "\"peturnplace\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a pet's urn in the active Sim's pocket; a place is looked for on the map where EA's own search finds no room for this urn (the on arm uses the same place)"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's own method for one urn is run for that place"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PeturnplaceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "peturnplace": true
-        },
-        "mustMatch": "\"peturnplace\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a pet's urn in the active Sim's pocket; a place is looked for on the map where EA's own search finds no room for this urn (the on arm uses the same place)"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's own method for one urn is run for that place"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PeturnplaceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "peturnplace": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "peturnplace": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "peturnplace_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"peturnplace force (switch off): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"peturnplace force (switch on): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"peturnplace force (switch off): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"peturnplace force (switch on): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"peturnplace force (switch off): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"peturnplace force (switch on): no room for a pet's urn: on the lot False, in the family inventory False, in the pocket False; urns of the pet 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"peturnplace\":false": {
-        "match": [
-          "{\"peturnplace\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"peturnplace\":true}"
-        ]
-      },
-      "\"peturnplace\":true": {
-        "match": [
-          "{\"peturnplace\":true}"
-        ],
-        "noMatch": [
-          "{\"peturnplace\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "peturnplace result (switch off): would 113009=1, fixed 113010=0, errors 113011=0"
-        ],
-        "noMatch": [
-          "peturnplace result (switch on): would 113009=1, fixed 113010=1, errors 113011=0",
-          "peturnplace result (switch off): would 113009=0, fixed 113010=0, errors 113011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "peturnplace result (switch on): would 113009=1, fixed 113010=1, errors 113011=0"
-        ],
-        "noMatch": [
-          "peturnplace result (switch off): would 113009=1, fixed 113010=0, errors 113011=0",
-          "peturnplace result (switch on): would 113009=1, fixed 113010=1, errors 113011=2",
-          "peturnplace result (switch on): would 113009=1, fixed 113010=0, errors 113011=0"
         ]
       }
     }
