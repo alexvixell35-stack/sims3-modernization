@@ -74,7 +74,7 @@ otherwise.
 
 ## More to measure
 
-Three more repros: `infantexitpair-force` (see Overlap) and `cribnext-force` (the picked crib is in use when the Sim gets there; off: he stands there with the baby, on: the baby lies in the other crib), `floorstay-force` (on only: all cribs in use, then no way to any crib; the toddler must still be in the same sleep on the floor).
+Three more repros: `infantexitpair-force` (see Overlap) and `cribnext-force` (simulated: a crib is picked, the way there counts as failed, nobody walks; off: nothing follows, on: the way to the other crib is queued; that EA ends the action after one failed way is read in its code), `floorstay-force` (on only: all cribs in use, then no way to any crib; the toddler must still be in the same sleep on the floor).
 
 ## Looked at and left alone
 

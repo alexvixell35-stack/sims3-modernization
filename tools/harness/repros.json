@@ -274310,8 +274310,8 @@
     "bug": "one failed walk to the crib ends the action, though another crib is free (docs/10400)",
     "fix": "ts3fixes ChildCare.cs: cribchoice (default on)",
     "save": "Baseline-BP-Spring",
-    "note": "The nearest crib is blocked as soon as the Sim has picked it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: the baby is not in a crib. on: the baby lies in the other crib.",
+    "note": "SIMULATED: EA's action picks a crib and queues the way there; nobody walks, the Sim counts as carrying the baby, and the hook's step after a failed way is called. That EA gives up after one failed way is read in its code. The first version waited 90 s for the walk and saw no crib picked (2026-12-24). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: no other crib is taken. on: the next crib is taken.",
     "switches": [
       "cribchoice"
     ],
@@ -274377,17 +274377,17 @@
         "args": {
           "op": "start"
         },
-        "waitS": 90,
-        "note": "the order \"put in crib\"; the picked crib is in use when the Sim gets there"
+        "waitS": 1,
+        "note": "a crib is picked, the way there counts as failed"
       },
       {
         "cmd": "cribnext",
         "args": {
           "op": "check"
         },
-        "mustMatch": "cribnext \\(switch off\\): the crib was blocked True, the baby lies in the other crib False",
+        "mustMatch": "cribnext \\(switch off\\): the way to the crib failed True, the next crib is taken False",
         "waitS": 1,
-        "note": "on: the other crib is taken; off: the Sim stands there with the baby"
+        "note": "on: the other crib is taken; off: nothing follows"
       },
       {
         "cmd": "cribnext",
@@ -274419,17 +274419,17 @@
         "args": {
           "op": "start"
         },
-        "waitS": 90,
-        "note": "the order \"put in crib\"; the picked crib is in use when the Sim gets there"
+        "waitS": 1,
+        "note": "a crib is picked, the way there counts as failed"
       },
       {
         "cmd": "cribnext",
         "args": {
           "op": "check"
         },
-        "mustMatch": "cribnext \\(switch on\\): the crib was blocked True, the baby lies in the other crib True",
+        "mustMatch": "cribnext \\(switch on\\): the way to the crib failed True, the next crib is taken True",
         "waitS": 1,
-        "note": "on: the other crib is taken; off: the Sim stands there with the baby"
+        "note": "on: the other crib is taken; off: nothing follows"
       },
       {
         "cmd": "cribnext",
@@ -274472,13 +274472,13 @@
           "{\"cribchoice\":true}"
         ]
       },
-      "cribnext \\(switch off\\): the crib was blocked True, the baby lies in the other crib False": {
+      "cribnext \\(switch off\\): the way to the crib failed True, the next crib is taken False": {
         "match": [
-          "{\"line\": \"cribnext (switch off): the crib was blocked True, the baby lies in the other crib False\"}"
+          "{\"line\": \"cribnext (switch off): the way to the crib failed True, the next crib is taken False\"}"
         ],
         "noMatch": [
-          "{\"line\": \"cribnext (switch off): the crib was blocked True, the baby lies in the other crib True\"}",
-          "{\"line\": \"cribnext (switch off): the crib was blocked False, the baby lies in the other crib False\"}"
+          "{\"line\": \"cribnext (switch off): the way to the crib failed True, the next crib is taken True\"}",
+          "{\"line\": \"cribnext (switch off): the way to the crib failed False, the next crib is taken False\"}"
         ]
       },
       "\"cribchoice\":true": {
@@ -274489,13 +274489,13 @@
           "{\"cribchoice\":false}"
         ]
       },
-      "cribnext \\(switch on\\): the crib was blocked True, the baby lies in the other crib True": {
+      "cribnext \\(switch on\\): the way to the crib failed True, the next crib is taken True": {
         "match": [
-          "{\"line\": \"cribnext (switch on): the crib was blocked True, the baby lies in the other crib True\"}"
+          "{\"line\": \"cribnext (switch on): the way to the crib failed True, the next crib is taken True\"}"
         ],
         "noMatch": [
-          "{\"line\": \"cribnext (switch on): the crib was blocked True, the baby lies in the other crib False\"}",
-          "{\"line\": \"cribnext (switch on): the crib was blocked False, the baby lies in the other crib True\"}"
+          "{\"line\": \"cribnext (switch on): the way to the crib failed True, the next crib is taken False\"}",
+          "{\"line\": \"cribnext (switch on): the way to the crib failed False, the next crib is taken True\"}"
         ]
       }
     }

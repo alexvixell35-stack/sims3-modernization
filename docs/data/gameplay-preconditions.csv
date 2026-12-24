@@ -350,7 +350,7 @@ babyoneclaim_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up
 babywalkone_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a baby, a Sim next to it and one at the edge of the lot; lets one Sim go to the baby and the noise call the other one",stress,,handler,none
 backtobed_force,ForceBabyNightsHandlers,Live,"none (forced repro, test set-up): a Sim who sleeps with Energy 60, and a baby; lets the baby cry once and waits",stress,,handler,none
 cribchoice_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): a baby, two grown Sims and two free cribs; lets one Sim go to the nearest crib and the other one pick a crib",stress,,handler,none
-cribnext,ForceChildCareHandlers,Live,"none: a baby and two cribs set up, the picked crib put in use when the Sim gets there (test set-up)",stress,,handler,live
+cribnext,ForceChildCareHandlers,Live,"none: a baby and two cribs set up, the way to the picked crib counts as failed (test set-up)",stress,,handler,live
 floorstay,ForceToddlerBedHandlers,Live,none: a sleeping toddler with every crib in use or out of reach (test set-up),stress,,handler,live
 floortocrib_force,ForceToddlerBedHandlers,Live,"none (forced repro, test set-up): a toddler asleep on the floor beside a free crib and a grown Sim next to it; asks EA's score and EA's refusal of the pick-up directly (SIMULATED)",stress,,handler,none
 infantexitfair_force,ForceChildCareHandlers,Live,"none (forced repro, test set-up): an awake toddler and a grown Sim; asks EA's rule about a toddler at Hygiene -75, then about a hungry one",stress,,handler,none

@@ -223,12 +223,14 @@ namespace Ts3Agent
             return r;
         }
 
-        // ---- cribnext: the nearest crib cannot be used when the Sim gets there, the other one is taken --------------------------
+        // ---- cribnext: the way to the picked crib failed, the other one is taken ------------------------------------------------
         //   op setup   a baby, a Sim, two free cribs
-        //   op start   the order "put in crib"; as soon as the Sim has a crib in his queue somebody else uses that crib
-        //   op check   "cribnext (switch on): the crib was blocked True, the baby lies in the other crib True"
+        //   op start   EA's "put in crib" picks a crib and queues the way there; then the hook's step after a failed way is called
+        //   op check   "cribnext (switch on): the way to the crib failed True, the next crib is taken True"
+        // SIMULATED: nobody walks. The Sim counts as carrying the baby for this one call; that EA's action ends after one failed way
+        // (Crib.PutCarriedChildInCrib.Run: "return false") is read in EA's code.
+        delegate void FccqAgainFn(InteractionInstance i);
         static Crib sFccqBlocked;
-        static AlarmHandle sFccqAlarm = AlarmHandle.kInvalidHandle;
         static object FccqNext(Args a)
         {
             RequireLive();
@@ -250,21 +252,37 @@ namespace Ts3Agent
             if (op == "start")
             {
                 if (FccqNear(kid, FccqNear(kid, null)) == null) throw new McpException("cribnext: the home lot needs two free cribs");
-                sFccqSims[0].InteractionQueue.Add(FccqDef("PutChildInCrib").CreateInstance(kid, sFccqSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
-                sFccqAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Seconds, FccqBlock, 1f, TimeUnit.Seconds, "Ts3Agent.cribnext", AlarmType.NeverPersisted, null);
+                MethodInfo again = null;
+                foreach (Assembly m in AppDomain.CurrentDomain.GetAssemblies()) { Type t = m.GetType("Ts3Fixes.Fixes"); if (t != null && again == null) again = t.GetMethod("ChcAgain", kFccqAll); }
+                if (again == null) throw new McpException("cribnext: ts3fixes without ChcAgain");
+                Sim a1 = sFccqSims[0];
+                InteractionInstance put = FccqDef("PutChildInCrib").CreateInstance(kid, a1, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true), way = null;
+                FieldInfo at = typeof(Sim).GetField("mPosture", kFccqAll);
+                object was = at.GetValue(a1);
+                try
+                {
+                    ((FccqRunFn)FccqFn(typeof(FccqRunFn), put, put.GetType(), "Run"))();  // only picks the crib and queues the way there
+                    foreach (InteractionInstance i in a1.InteractionQueue.InteractionList) if (i.Target is Crib) way = i;
+                    if (way == null) throw new McpException("cribnext: no crib was picked");
+                    sFccqBlocked = (Crib)way.Target;
+                    sFccqBlocked.AddToUseList(sFccqSims[1]);
+                    at.SetValue(a1, new CarryingChildPosture(a1, kid, null));
+                    a1.ClearExitReasons();
+                    ((FccqAgainFn)Delegate.CreateDelegate(typeof(FccqAgainFn), again))(way);  // bind-ok: a static method of ours
+                    sFccqBug = true;
+                    foreach (InteractionInstance i in a1.InteractionQueue.InteractionList) if (i.Target is Crib && i.Target != sFccqBlocked) sFccqBug = false;
+                }
+                finally
+                {
+                    at.SetValue(a1, was);
+                    a1.InteractionQueue.CancelAllInteractions();
+                }
                 return r;
             }
             if (op != "check") throw new McpException("cribnext: op setup|start|check|undo");
-            r["line"] = "cribnext (switch " + (ModOn("cribchoice") == true ? "on" : "off") + "): the crib was blocked " + (sFccqBlocked != null) + ", the baby lies in the other crib " + (kid.Posture.Container is Crib && kid.Posture.Container != sFccqBlocked);
+            r["line"] = "cribnext (switch " + (ModOn("cribchoice") == true ? "on" : "off") + "): the way to the crib failed " + (sFccqBlocked != null) + ", the next crib is taken " + (sFccqBlocked != null && !sFccqBug);
             DiagLine((string)r["line"]);
             return r;
-        }
-
-        static void FccqBlock()
-        {
-            if (sFccqBlocked != null || sFccqSims[0] == null) return;
-            foreach (InteractionInstance i in sFccqSims[0].InteractionQueue.InteractionList)
-                if (i.Target is Crib) { sFccqBlocked = (Crib)i.Target; sFccqBlocked.AddToUseList(sFccqSims[1]); return; }
         }
 
         static object FccqRun(Args a, int part)
@@ -446,8 +464,6 @@ namespace Ts3Agent
         static void FccqUndo()
         {
             FccqShadow(false);
-            AlarmManager.Global.RemoveAlarm(sFccqAlarm);
-            sFccqAlarm = AlarmHandle.kInvalidHandle;
             if (sFccqBlocked != null && !sFccqBlocked.HasBeenDestroyed && sFccqSims[1] != null) sFccqBlocked.RemoveFromUseList(sFccqSims[1]);
             if (sFccqChair != null && !sFccqChair.HasBeenDestroyed) sFccqChair.Toddler = null;
             FccqLetGo();

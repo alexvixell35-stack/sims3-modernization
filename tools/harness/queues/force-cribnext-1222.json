@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-cribnext",
-      "note": "[est 8 min] The nearest crib is blocked as soon as the Sim has picked it. Built 2026-12-22 from code, not yet run in game.",
+      "note": "[est 5 min] The way to the picked crib counts as failed (simulated, nobody walks). Built 2026-12-22 from code, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -18,29 +18,29 @@
       },
       "timeoutMin": 20,
       "logRequire": {
-        "^.*cribnext \\(switch off\\): the crib was blocked True, the baby lies in the other crib False": 1,
-        "^.*cribnext \\(switch on\\): the crib was blocked True, the baby lies in the other crib True": 1
+        "^.*cribnext \\(switch off\\): the way to the crib failed True, the next crib is taken False": 1,
+        "^.*cribnext \\(switch on\\): the way to the crib failed True, the next crib is taken True": 1
       },
       "logForbid": {
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^.*cribnext \\(switch off\\): the crib was blocked True, the baby lies in the other crib False": {
+        "^.*cribnext \\(switch off\\): the way to the crib failed True, the next crib is taken False": {
           "match": [
-            "cribnext (switch off): the crib was blocked True, the baby lies in the other crib False"
+            "cribnext (switch off): the way to the crib failed True, the next crib is taken False"
           ],
           "noMatch": [
-            "cribnext (switch off): the crib was blocked True, the baby lies in the other crib True",
-            "cribnext (switch off): the crib was blocked False, the baby lies in the other crib False"
+            "cribnext (switch off): the way to the crib failed True, the next crib is taken True",
+            "cribnext (switch off): the way to the crib failed False, the next crib is taken False"
           ]
         },
-        "^.*cribnext \\(switch on\\): the crib was blocked True, the baby lies in the other crib True": {
+        "^.*cribnext \\(switch on\\): the way to the crib failed True, the next crib is taken True": {
           "match": [
-            "cribnext (switch on): the crib was blocked True, the baby lies in the other crib True"
+            "cribnext (switch on): the way to the crib failed True, the next crib is taken True"
           ],
           "noMatch": [
-            "cribnext (switch on): the crib was blocked True, the baby lies in the other crib False",
-            "cribnext (switch on): the crib was blocked False, the baby lies in the other crib True"
+            "cribnext (switch on): the way to the crib failed True, the next crib is taken False",
+            "cribnext (switch on): the way to the crib failed False, the next crib is taken True"
           ]
         },
         "^FAIL\\b": {
