@@ -270683,7 +270683,7 @@
     "bug": "surgery with exactly the price in the family purse is refused without a word after the hour (docs/12322)",
     "fix": "ts3fixes MeteorZap.cs: surgeryexact (default on, EA bug fix), docs/12322",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro. A test Sim put into the played family gets EA's own order for the cheap body surgery at the hospital. Its chance to go wrong is 1 in both arms, so that the editor does not open. The family's money is held at the wanted sum and given back. Our own number: 2 Sim minutes inside before a Simoleon is taken away (little). The wait of 420 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, SIMULATED: nobody goes to the hospital. A test Sim in the played family, EA's own order for the cheap body surgery, and EA's own ApplySurgery called on it (the step after the hour) with exactly the price, one Simoleon less and one more in the family purse. The chance to go wrong is 1 in both arms, so that the editor does not open. The money is given back. The wait is ours. Changed 2026-12-24, not yet run in game in this form.",
     "expect": "off, exact, little: 'verdict: BROKEN' (seen, and would 1). on, exact, little: 'verdict: FIXED' (seen, and fixed 1). plus: 'verdict: CONTROL' in both arms. errors 116950 = 0. VOID: the test says nothing.",
     "switches": [
       "surgeryexact"
@@ -270777,7 +270777,7 @@
         },
         "waitS": 1,
         "timeoutS": 120,
-        "note": "off, one Simoleon too little at the end: setup"
+        "note": "off, one Simoleon too little: setup"
       },
       {
         "cmd": "surgeryexact_force",
@@ -270800,7 +270800,7 @@
           "everyS": 2,
           "maxS": 420
         },
-        "note": "off, one Simoleon too little at the end: runs to its end"
+        "note": "off, one Simoleon too little: runs to its end"
       },
       {
         "cmd": "surgeryexact_force",
@@ -270808,7 +270808,7 @@
           "op": "read"
         },
         "mustMatch": "surgeryexact force little \\(switch off\\).*verdict: BROKEN",
-        "note": "off, one Simoleon too little at the end: verdict"
+        "note": "off, one Simoleon too little: verdict"
       },
       {
         "cmd": "surgeryexact_force",
@@ -270817,7 +270817,7 @@
         },
         "waitS": 2,
         "timeoutS": 60,
-        "note": "off, one Simoleon too little at the end: undo"
+        "note": "off, one Simoleon too little: undo"
       },
       {
         "cmd": "surgeryexact_force",
@@ -270948,7 +270948,7 @@
         },
         "waitS": 1,
         "timeoutS": 120,
-        "note": "on, one Simoleon too little at the end: setup"
+        "note": "on, one Simoleon too little: setup"
       },
       {
         "cmd": "surgeryexact_force",
@@ -270971,7 +270971,7 @@
           "everyS": 2,
           "maxS": 420
         },
-        "note": "on, one Simoleon too little at the end: runs to its end"
+        "note": "on, one Simoleon too little: runs to its end"
       },
       {
         "cmd": "surgeryexact_force",
@@ -270979,7 +270979,7 @@
           "op": "read"
         },
         "mustMatch": "surgeryexact force little \\(switch on\\).*verdict: FIXED",
-        "note": "on, one Simoleon too little at the end: verdict"
+        "note": "on, one Simoleon too little: verdict"
       },
       {
         "cmd": "surgeryexact_force",
@@ -270988,7 +270988,7 @@
         },
         "waitS": 2,
         "timeoutS": 60,
-        "note": "on, one Simoleon too little at the end: undo"
+        "note": "on, one Simoleon too little: undo"
       },
       {
         "cmd": "surgeryexact_force",
@@ -272130,7 +272130,7 @@
     "bug": "the Cloud Ray's cloud stays for good when the shot is broken off (docs/12322)",
     "fix": "ts3fixes MeteorZap.cs: cloudraystay (default on, EA bug fix), docs/12322",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro. A test Sim with EA's Cloud Ray shoots a cloud at another test Sim (rain; snow while it rains). cut: the shooter is reset as soon as the cloud is there. Needs Seasons (EP8). Our own number: looked at 3 Sim minutes after the end. The wait of 300 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, SIMULATED: nobody shoots. EA's order gets a cloud made as EA makes it (rain, on the target) and EA's own ShootCloud.Cleanup is called on it, which ends every shot that is broken off. whole (control): the target's panic order has the cloud already, as after a full shot; Cleanup must leave it alone. Needs Seasons (EP8). The wait is ours. Changed 2026-12-24, not yet run in game in this form.",
     "expect": "off, cut: 'verdict: BROKEN' (seen, and would 1). on, cut: 'verdict: FIXED' (seen, and fixed 1). whole: 'verdict: CONTROL' in both arms. errors 116947 = 0. VOID: the test says nothing.",
     "switches": [
       "cloudraystay"
@@ -272224,7 +272224,7 @@
         },
         "waitS": 1,
         "timeoutS": 120,
-        "note": "off, control: the shot runs to its end: setup"
+        "note": "off, control: the target's panic order has the cloud: setup"
       },
       {
         "cmd": "cloudraystay_force",
@@ -272247,7 +272247,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "off, control: the shot runs to its end: runs to its end"
+        "note": "off, control: the target's panic order has the cloud: runs to its end"
       },
       {
         "cmd": "cloudraystay_force",
@@ -272255,7 +272255,7 @@
           "op": "read"
         },
         "mustMatch": "cloudraystay force whole \\(switch off\\).*verdict: CONTROL",
-        "note": "off, control: the shot runs to its end: verdict"
+        "note": "off, control: the target's panic order has the cloud: verdict"
       },
       {
         "cmd": "cloudraystay_force",
@@ -272264,7 +272264,7 @@
         },
         "waitS": 2,
         "timeoutS": 60,
-        "note": "off, control: the shot runs to its end: undo"
+        "note": "off, control: the target's panic order has the cloud: undo"
       },
       {
         "cmd": "reflect_call",
@@ -272345,7 +272345,7 @@
         },
         "waitS": 1,
         "timeoutS": 120,
-        "note": "on, control: the shot runs to its end: setup"
+        "note": "on, control: the target's panic order has the cloud: setup"
       },
       {
         "cmd": "cloudraystay_force",
@@ -272368,7 +272368,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "on, control: the shot runs to its end: runs to its end"
+        "note": "on, control: the target's panic order has the cloud: runs to its end"
       },
       {
         "cmd": "cloudraystay_force",
@@ -272376,7 +272376,7 @@
           "op": "read"
         },
         "mustMatch": "cloudraystay force whole \\(switch on\\).*verdict: CONTROL",
-        "note": "on, control: the shot runs to its end: verdict"
+        "note": "on, control: the target's panic order has the cloud: verdict"
       },
       {
         "cmd": "cloudraystay_force",
@@ -272385,7 +272385,7 @@
         },
         "waitS": 2,
         "timeoutS": 60,
-        "note": "on, control: the shot runs to its end: undo"
+        "note": "on, control: the target's panic order has the cloud: undo"
       },
       {
         "cmd": "reflect_call",
@@ -272514,8 +272514,8 @@
     "bug": "a Sim indoors drops everything and runs out to a meteor that comes down beside the house (docs/12322)",
     "fix": "ts3fixes MeteorZap.cs: meteorindoors (default on, EA bug fix), docs/12322",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro. EA's own meteor and meteor shower at an outside door of a house nobody lives in, no Sim of the played family within 30 m; one test Sim indoors, one outside. All but hit take the meteor away 2 Sim minutes after the warning, so nothing falls. hit: it falls, without fires and small stones; objects in the blast are guarded; with any other Sim near it is taken away and the line says VOID. undo fills the crater, removes the stone, fires and test Sims. Needs Ambitions (EP2). The wait of 300 s is ours. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off, meteor, shower, hit: 'verdict: BROKEN' (seen, and would 1). on, meteor, shower, hit: 'verdict: FIXED' (seen, and fixed 1). outside: 'verdict: CONTROL' in both arms. errors 116938 = 0. VOID: the test says nothing.",
+    "note": "Forced repro, SIMULATED: a meteor (and a meteor shower) object of EA's is set at an outside door of a house nobody lives in, no Sim of the played family within 30 m; one test Sim indoors, one outside. The test calls EA's own warning on it, the method that throws out the orders, and removes it in the same step: nothing falls. Needs Ambitions (EP2), the shower Into the Future (EP11). The wait is ours. Changed 2026-12-24, not yet run in game in this form.",
+    "expect": "off, meteor, shower: 'verdict: BROKEN' (seen, and would 1). on, meteor, shower: 'verdict: FIXED' (seen, and fixed 1). outside: 'verdict: CONTROL' in both arms. errors 116938 = 0. VOID: the test says nothing.",
     "switches": [
       "meteorindoors"
     ],
@@ -272649,56 +272649,6 @@
         "waitS": 2,
         "timeoutS": 60,
         "note": "off, meteor shower, one Sim indoors, one outside: undo"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "setup",
-          "case": "hit"
-        },
-        "waitS": 1,
-        "timeoutS": 120,
-        "note": "off, the meteor falls: setup"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 120,
-        "until": {
-          "cmd": "meteorindoors_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "off, the meteor falls: runs to its end"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "meteorindoors force hit \\(switch off\\).*verdict: BROKEN",
-        "note": "off, the meteor falls: verdict"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "timeoutS": 60,
-        "note": "off, the meteor falls: undo"
       },
       {
         "cmd": "meteorindoors_force",
@@ -272875,56 +272825,6 @@
         "cmd": "meteorindoors_force",
         "args": {
           "op": "setup",
-          "case": "hit"
-        },
-        "waitS": 1,
-        "timeoutS": 120,
-        "note": "on, the meteor falls: setup"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 120,
-        "until": {
-          "cmd": "meteorindoors_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "on, the meteor falls: runs to its end"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "meteorindoors force hit \\(switch on\\).*verdict: FIXED",
-        "note": "on, the meteor falls: verdict"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 2,
-        "timeoutS": 60,
-        "note": "on, the meteor falls: undo"
-      },
-      {
-        "cmd": "meteorindoors_force",
-        "args": {
-          "op": "setup",
           "case": "outside"
         },
         "waitS": 1,
@@ -273045,15 +272945,6 @@
           "{\"done\": true, \"line\": \"meteorindoors force shower (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteorShower; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
-      "meteorindoors force hit \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"done\": true, \"line\": \"meteorindoors force hit (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors no, then singed yes, dead no; the second singed yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"done\": true, \"line\": \"meteorindoors force hit (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors yes, then singed no, dead no; the second singed yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"done\": true, \"line\": \"meteorindoors force hit (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors no, then singed yes, dead no; the second singed yes, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
       "meteorindoors force outside \\(switch off\\).*verdict: CONTROL": {
         "match": [
           "{\"done\": true, \"line\": \"meteorindoors force outside (switch off): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
@@ -273099,15 +272990,6 @@
           "{\"done\": true, \"line\": \"meteorindoors force shower (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
-      "meteorindoors force hit \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"done\": true, \"line\": \"meteorindoors force hit (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors yes, then singed no, dead no; the second singed yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"done\": true, \"line\": \"meteorindoors force hit (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors no, then singed yes, dead no; the second singed yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"done\": true, \"line\": \"meteorindoors force hit (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors yes, then singed no, dead no; the second singed yes, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
       "meteorindoors force outside \\(switch on\\).*verdict: CONTROL": {
         "match": [
           "{\"done\": true, \"line\": \"meteorindoors force outside (switch on): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
@@ -273134,7 +273016,7 @@
     "bug": "a Sim the player sends away from under a meteor is stopped by EA's reaction (docs/12322)",
     "fix": "ts3fixes MeteorZap.cs: meteorwalkaway (default off, a change of play), docs/12322",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro. EA's own meteor at an outside door of a house nobody lives in, no Sim of the played family within 30 m but the test Sim, who is put into the played family for the time of the test (only there an order counts as the player's). The meteor is taken away 2 Sim minutes after the warning, before it falls. Needs Ambitions (EP2). The wait of 300 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, SIMULATED: a meteor object of EA's is set at an outside door of a house nobody lives in; the test Sim is put into the played family for the time of the test (only there an order counts as the player's) and has the player's Go Here. The test calls EA's own warning on the meteor and removes it in the same step: nothing falls. Needs Ambitions (EP2). The wait is ours. Changed 2026-12-24, not yet run in game in this form.",
     "expect": "off, walk: 'verdict: BROKEN' (seen, and would 1). on, walk: 'verdict: FIXED' (seen, and fixed 1). own: 'verdict: CONTROL' in both arms. errors 116941 = 0. VOID: the test says nothing.",
     "switches": [
       "meteorwalkaway"

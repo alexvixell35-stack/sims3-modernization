@@ -98,9 +98,10 @@ namespace Ts3Agent
                 if (sMzfCase == "cancel" && !cancelled && (zapper.Position - from).Length() > 5f) { cancelled = true; zapper.InteractionQueue.CancelAllInteractions(); }
                 return !MzfBusy(zapper, order) && held == null;
             }, 300f);
-            bool shy = MzfHas(target, BuffNames.Embarrassed), back = zapper.Inventory.Contains(item) && !zapper.Inventory.GetInUse(item), dressed = target.CurrentOutfitCategory == clothes;
+            // EA's Cleanup puts the Moodlet Manager back with TryToAdd, and that destroys it in the bag of a Sim nobody plays: there it only may not stay in use
+            bool shy = MzfHas(target, BuffNames.Embarrassed), back = !zapper.Inventory.GetInUse(item) && (zapper.IsNPC || zapper.Inventory.Contains(item)), dressed = target.CurrentOutfitCategory == clothes;
             sMzfFacts = "target undressed " + MzfYes(naked) + ", embarrassed " + MzfYes(shy) + ", dressed again " + MzfYes(dressed)
-                + (stopped ? ", stopped with the zapper " + gap.ToString("0.0") + " m away for " + waited.ToString("0") + " Sim minutes" : ", never stopped") + ", Moodlet Manager back " + MzfYes(back);
+                + (stopped ? ", stopped with the zapper " + gap.ToString("0.0") + " m away for " + waited.ToString("0") + " Sim minutes" : ", never stopped") + ", Moodlet Manager free again " + MzfYes(back);
             if (!ended) { sMzfVoid = "the order never ended"; return; }
             bool done = naked && shy && dressed && back;
             if (sMzfCase == "self") { sMzfBad = !naked; sMzfGood = done; }

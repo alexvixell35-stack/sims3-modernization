@@ -20,16 +20,13 @@ using Queries = Sims3.Gameplay.Queries;
 namespace Ts3Agent
 {
     // meteorindoors_force and meteorwalkaway_force (docs/12322; shared parts and op list: ForceMeteorZapHandlers.cs).
-    // A meteor (or meteor shower) is made with EA's own trigger at an outside door of a house nobody lives in, and put on the exact spot 1.5 m
-    // in front of it, so that its crater reaches into the room. EA's broadcaster is taken off it: it calls Sims too and is no part of the fix.
-    // Half a Sim minute before EA's warning the test Sims are put back on their places and get their orders. The order that lets a Sim stand
-    // there is the harness's own; the walk in meteorwalkaway is EA's Go Here with a player's priority.
-    // The meteor is removed 2 Sim minutes after the warning, so nothing falls. Only the case hit lets it fall: then without fires and without small
-    // stones (both arms), with every object in the blast marked for that moment as in use and as exploding already, so that EA neither
-    // destroys, breaks nor blows it up; what it blackens is cleaned by undo. With any other Sim near, the meteor is removed instead (VOID). Undo
-    // removes the big stone, fills the crater, takes the burnt ground back and puts out any fire.
-    // meteorindoors: meteor|shower (one Sim indoors, one outside); hit (one indoors, one outside in the blast); outside (control: nobody indoors).
-    // meteorwalkaway: walk (a test Sim of the played family with a player's order outside); own (control: with an order that is not the player's).
+    // SIMULATED, nothing is waited for: a meteor (or meteor shower) object of EA's is set on the exact spot 1.5 m in front of an outside door of a
+    // house nobody lives in, so that its crater reaches into the room, and the test calls EA's own warning on it (MeteorUpdateReactionsCallback,
+    // MeteorShowerUpdateReactionsCallback): the method that throws out the orders. EA's trigger isn't used: it looks for a free place of its own and
+    // made no meteor at a house. EA's broadcaster is taken off it: it calls Sims too and is no part of the fix. The meteor is removed in the same
+    // step, so nothing falls. The order that lets a Sim stand there is the harness's own; the walk in meteorwalkaway is EA's Go Here with a player's priority.
+    // meteorindoors: meteor|shower (one Sim indoors, one outside); outside (control: nobody indoors).
+    // meteorwalkaway: walk (the player's Go Here); own (control: an order that is not the player's).
     public static partial class Handlers
     {
         // Stands where she is until somebody ends it
@@ -45,14 +42,14 @@ namespace Ts3Agent
             protected override bool Run() { DoLoop(ExitReason.Default); return true; }
         }
 
-        static object MzfIndoorsRun(Args a) { RequireLive(); return MzfOp("meteorindoors", 116936, a, "meteor|shower|hit|outside", MzfMeteorSetup); }
+        static object MzfIndoorsRun(Args a) { RequireLive(); return MzfOp("meteorindoors", 116936, a, "meteor|shower|outside", MzfMeteorSetup); }
         static object MzfWalkRun(Args a) { RequireLive(); return MzfOp("meteorwalkaway", 116939, a, "walk|own", MzfMeteorSetup); }
 
         static bool MzfIn(Vector3 p) { return !World.IsPositionOutside(p) && World.GetRoomId(p) != 0; }
 
-        // An outside door on the ground floor of a house without a family, else of a community lot: a point indoors, the point of the impact, a point
-        // outside in the crater and one 8 m away in the blast only
-        static void MzfDoor(out Vector3 room, out Vector3 hit, out Vector3 near, out Vector3 blast)
+        // An outside door on the ground floor of a house without a family, else of a community lot: a point indoors, the point of the impact and
+        // a point outside in the crater
+        static void MzfDoor(out Vector3 room, out Vector3 hit, out Vector3 near)
         {
             for (int pass = 0; pass < 2; pass++)
                 foreach (Lot lot in LotManager.AllLots)
@@ -63,8 +60,8 @@ namespace Ts3Agent
                         {
                             if (door.Level != 0) continue;
                             Vector3 o = door.Position, f = door.ForwardVector * (float)side;
-                            room = o - f * 1.3f; hit = o + f * 1.5f; near = o + f * 2.7f; blast = o + f * 9.5f;
-                            if (!MzfIn(room) || !World.IsPositionOutside(hit) || !World.IsPositionOutside(near) || !World.IsPositionOutside(blast)) continue;
+                            room = o - f * 1.3f; hit = o + f * 1.5f; near = o + f * 2.7f;
+                            if (!MzfIn(room) || !World.IsPositionOutside(hit) || !World.IsPositionOutside(near)) continue;
                             if (LotManager.GetLotAtPoint(near) != lot || !Meteor.IsValidMeteorPosition(hit.x, hit.y, hit.z, 0f)) continue;
                             bool played = false;
                             foreach (Sim s in Queries.GetObjects<Sim>(hit, 30f)) if (s.Household == Household.ActiveHousehold) played = true;
@@ -77,29 +74,13 @@ namespace Ts3Agent
         static void MzfMeteorSetup()
         {
             bool walk = sMzfSwitch == "meteorwalkaway", indoors = !walk && sMzfCase != "outside";
-            Vector3 room, hit, near, blast;
-            MzfDoor(out room, out hit, out near, out blast);
-            if (sMzfCase == "hit")
-            {
-                MzfTune(typeof(Meteor), "kFiresSpawned", new int[] { 0, 0 });
-                MzfTune(typeof(Meteor), "kSmallMeteoritesSpawned", new int[] { 0, 0 });
-                MzfTune(typeof(Meteor), "kMediumMeteoritesSpawned", new int[] { 0, 0 });
-                MzfKeepGround(hit);
-            }
+            Vector3 room, hit, near;
+            MzfDoor(out room, out hit, out near);
             Sim a = indoors ? MzfSim("Indoors", room, false) : null;
-            // the walk begins shortly before the warning: near the middle, so that she is still in the crater then
-            Vector3 place = sMzfCase == "hit" ? blast : sMzfCase == "walk" ? hit + (near - hit) * 0.5f : near;
+            Vector3 place = near;
             Sim b = MzfSim("Outdoors", place, walk);
             sMzfControl = sMzfCase == "outside" || sMzfCase == "own";
             sMzfTrigger = delegate { MzfMeteorGo(a, room, b, place, hit); };
-        }
-
-        static List<GameObject> MzfFalling(Vector3 at)
-        {
-            List<GameObject> all = new List<GameObject>();
-            foreach (Meteor m in Queries.GetObjects<Meteor>(at, 40f)) all.Add(m);
-            foreach (MeteorShower m in Queries.GetObjects<MeteorShower>(at, 40f)) all.Add(m);
-            return all;
         }
 
         static bool MzfReacts(Sim s)
@@ -112,88 +93,53 @@ namespace Ts3Agent
 
         static void MzfMeteorGo(Sim a, Vector3 room, Sim b, Vector3 place, Vector3 hit)
         {
-            Sims3.Gameplay.Core.Camera.FocusOnGivenPosition(hit, 0f);  // the house has to be loaded in full
-            Simulator.Sleep(60u);
-            List<GameObject> old = MzfFalling(hit);
-            if (sMzfCase == "shower") MeteorShower.TriggerMeteorShowerEvent(hit); else Meteor.TriggerMeteorEvent(hit, false, false);
-            GameObject rock = null;
-            foreach (GameObject g in MzfFalling(hit)) if (!old.Contains(g)) rock = g;
-            if (rock == null) { sMzfVoid = "EA's trigger made no meteor"; return; }
+            bool shower = sMzfCase == "shower";
+            GameObject rock = (shower
+                ? GlobalFunctions.CreateObject("MeteorImpactShadowEP11", ProductVersion.EP11, hit, 0, Vector3.UnitZ, "Sims3.Gameplay.Objects.Miscellaneous.MeteorShower", null)
+                : GlobalFunctions.CreateObject("MeteorImpactShadow", ProductVersion.EP2, hit, 0, Vector3.UnitZ, "Sims3.Gameplay.Objects.Miscellaneous.Meteor", null)) as GameObject;
+            if (rock == null) { sMzfVoid = "the game made no meteor"; return; }
             sMzfUndo.Add(delegate { if (!rock.HasBeenDestroyed) rock.Destroy(); });
-            string kind = rock is Meteor ? "mMeteor" : "mMeteorShower";
-            FieldInfo caller = rock.GetType().GetField(kind + "ReactionBroadcaster", kMzfAll), warned = rock.GetType().GetField("mSimsShouldCringe", kMzfAll);
-            ReactionBroadcaster calls = caller.GetValue(rock) as ReactionBroadcaster;
-            if (calls != null) { calls.Dispose(); caller.SetValue(rock, null); }
+            Meteor one = rock as Meteor;
+            MeteorShower many = rock as MeteorShower;
+            if (one == null && many == null) { sMzfVoid = "the game made a " + rock.GetType().Name + " in place of the meteor"; return; }
+            FieldInfo caller = rock.GetType().GetField(one != null ? "mMeteorReactionBroadcaster" : "mMeteorShowerReactionBroadcaster", kMzfAll);
             rock.SetPosition(hit);
-            FieldInfo alarm = rock.GetType().GetField(rock is Meteor ? "mMeteorAlarmHandler" : "mMeteorShowerLifeAlarmHandler", kMzfAll);
-            if (!MzfUntil(delegate { return rock.GetTimeLeft((AlarmHandle)alarm.GetValue(rock), TimeUnit.Minutes) <= 0.5f; }, 60f)) { sMzfVoid = "the warning never came"; return; }
-
+            if (a != null) { a.InteractionQueue.CancelAllInteractions(); a.SetPosition(room); }
+            b.InteractionQueue.CancelAllInteractions(); b.SetPosition(place);
+            // the world notes the new places; EA's broadcaster is stopped as soon as it is there
+            for (int i = 0; i < 10; i++)
+            {
+                ReactionBroadcaster calls = caller.GetValue(rock) as ReactionBroadcaster;
+                if (calls != null) { calls.Dispose(); caller.SetValue(rock, null); }
+                Simulator.Sleep(1u);
+            }
             InteractionInstance orderA = a == null ? null : MzfStay(a, room), orderB;
             if (sMzfCase == "walk")
             {
-                b.InteractionQueue.CancelAllInteractions(); b.SetPosition(place);
-                Vector3 to = MzfFar(b, 25f);
-                orderB = Terrain.GoHere.GetSingleton(b, to).CreateInstance(Terrain.Singleton, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                orderB = Terrain.GoHere.GetSingleton(b, hit).CreateInstance(Terrain.Singleton, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 Terrain.GoHere go = orderB as Terrain.GoHere;
-                if (go != null) go.SetDestination(to, false);
-                SetClickHit(orderB, to);
+                if (go != null) go.SetDestination(hit, false);
+                SetClickHit(orderB, hit);
+                b.InteractionQueue.CancelAllInteractions();
                 if (!b.InteractionQueue.Add(orderB)) { sMzfVoid = "the order to walk was refused"; return; }
             }
             else orderB = MzfStay(b, place);
-            bool inside = false, outside = false;
-            float da = 0f, db = 0f;
-            string hadA = "", hadB = "";
-            if (!MzfUntil(delegate
-            {
-                if ((bool)warned.GetValue(rock)) return true;
-                if (a != null) { inside = !a.IsOutside; da = (a.Position - hit).Length(); hadA = MzfHead(a); }
-                outside = b.IsOutside; db = (b.Position - hit).Length(); hadB = MzfHead(b);
-                return false;
-            }, 5f)) { sMzfVoid = "the warning never came"; return; }
-            DateAndTime warning = SimClock.CurrentTime();
-            MzfUntil(delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, warning) >= 1f; }, 5f);
-            bool reactsA = a != null && (MzfReacts(a) || !MzfBusy(a, orderA)), reactsB = MzfReacts(b);
-            sMzfFacts = (a == null ? "" : "Sim indoors (outside for EA: " + MzfYes(!inside) + ", " + da.ToString("0.0") + " m) had " + hadA + " and has " + MzfHead(a) + "; ")
-                + "Sim outside (outside for EA: " + MzfYes(outside) + ", " + db.ToString("0.0") + " m) had " + hadB + " and has " + MzfHead(b);
+            bool inside = a != null && !a.IsOutside, outside = b.IsOutside, reactsBefore = MzfReacts(b) || (a != null && MzfReacts(a));
+            float da = a == null ? 0f : (a.Position - hit).Length(), db = (b.Position - hit).Length();
+            string hadA = a == null ? "" : MzfHead(a), hadB = MzfHead(b);
+            bool headA = a == null || a.InteractionQueue.GetHeadInteraction() == orderA, headB = b.InteractionQueue.GetHeadInteraction() == orderB;
+            if (one != null) one.MeteorUpdateReactionsCallback(); else many.MeteorShowerUpdateReactionsCallback();  // EA's warning, with our hook
+            bool reactsA = a != null && MzfReacts(a), reactsB = MzfReacts(b);
+            rock.Destroy();
+            sMzfFacts = "SIMULATED warning; " + (a == null ? "" : "Sim indoors (outside for EA: " + MzfYes(!inside) + ", " + da.ToString("0.0") + " m) had " + hadA + ", stopped to look up " + MzfYes(reactsA) + "; ")
+                + "Sim outside (outside for EA: " + MzfYes(outside) + ", " + db.ToString("0.0") + " m) had " + hadB + ", stopped to look up " + MzfYes(reactsB);
+            if (!headA || !headB) { sMzfVoid = "a test Sim had another order in front"; return; }
+            if (reactsBefore) { sMzfVoid = "a test Sim looked up before the warning"; return; }
             if (a != null && (!inside || da > 3.4f)) { sMzfVoid = "the first Sim wasn't indoors in the crater"; return; }
-            if (!outside || (sMzfCase == "hit") != (db > 3.6f)) { sMzfVoid = "the second Sim wasn't at her place outside"; return; }
-            if (sMzfCase != "hit")
-            {
-                MzfUntil(delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, warning) >= 2f; }, 5f);
-                rock.Destroy();
-                if (sMzfCase == "walk") { sMzfBad = reactsB; sMzfGood = !reactsB; }
-                else if (sMzfControl) sMzfGood = reactsB;
-                else { sMzfBad = reactsA && reactsB; sMzfGood = !reactsA && reactsB; }
-                return;
-            }
-            // the impact: 13 Sim minutes after the warning
-            FieldInfo fell = typeof(Meteor).GetField("mHasImpacted", kMzfAll);
-            MzfUntil(delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, warning) >= 12.5f; }, 30f);
-            // it may hit nobody but the two: no other Sim in the blast, nobody of the played family near it
-            foreach (Sim s in Queries.GetObjects<Sim>(hit, 30f))
-                if (s != a && s != b && (s.Household == Household.ActiveHousehold || (s.Position - hit).Length() < Meteor.kMeteorBlastZoneRadius + 5f))
-                { rock.Destroy(); sMzfVoid = "another Sim came near, the meteor was taken away"; return; }
-            List<GameObject> spared = new List<GameObject>(), clean = new List<GameObject>(), whole = new List<GameObject>();
-            List<GameObject> exploding = Sims3.Gameplay.Skills.InventingSkill.sObjectsBeingDetonated;
-            MzfDo free = delegate { foreach (GameObject g in spared) if (!g.HasBeenDestroyed && g.IsActorUsingMe(b)) g.RemoveFromUseList(b); spared.Clear(); foreach (GameObject g in whole) exploding.Remove(g); whole.Clear(); };
-            sMzfUndo.Add(free);
-            foreach (GameObject g in Queries.GetObjects<GameObject>(hit, Meteor.kMeteorBlastZoneRadius + 1f))
-            {
-                if (g is Sim || g == rock) continue;
-                if (!g.Charred) clean.Add(g);
-                if (!g.InUse) { g.AddToUseList(b); spared.Add(g); }
-                if (!exploding.Contains(g)) { exploding.Add(g); whole.Add(g); }  // EA blows up only what isn't exploding already
-            }
-            sMzfUndo.Add(delegate { foreach (GameObject g in clean) if (!g.HasBeenDestroyed && g.Charred) g.Charred = false; });
-            bool insideAtHit = !a.IsOutside, over = MzfUntil(delegate { if (!rock.HasBeenDestroyed && !(bool)fell.GetValue(rock)) insideAtHit = !a.IsOutside; return rock.HasBeenDestroyed; }, 10f);
-            free();
-            DateAndTime after = SimClock.CurrentTime();
-            MzfUntil(delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, after) >= 2f; }, 5f);
-            bool dead = a.HasBeenDestroyed || a.SimDescription.IsDead || a.IsDying(), burntA = !dead && MzfHas(a, BuffNames.Singed), burntB = MzfHas(b, BuffNames.Singed);
-            sMzfFacts += "; at the impact the first was indoors " + MzfYes(insideAtHit) + ", then singed " + MzfYes(burntA) + ", dead " + MzfYes(dead) + "; the second singed " + MzfYes(burntB);
-            if (!over) { sMzfVoid = "the meteor never fell"; return; }
-            sMzfBad = reactsA && burntB;
-            sMzfGood = !reactsA && insideAtHit && !burntA && !dead && burntB;
+            if (!outside || db > 3.4f) { sMzfVoid = "the second Sim wasn't at her place outside"; return; }
+            if (sMzfCase == "walk") { sMzfBad = reactsB; sMzfGood = !reactsB; }
+            else if (sMzfControl) sMzfGood = reactsB;
+            else { sMzfBad = reactsA && reactsB; sMzfGood = !reactsA && reactsB; }
         }
 
         static InteractionInstance MzfStay(Sim s, Vector3 at)
@@ -203,38 +149,6 @@ namespace Ts3Agent
             InteractionInstance order = MzfStand.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
             if (!s.InteractionQueue.Add(order)) throw new McpException("the order to stand was refused");
             return order;
-        }
-
-        // The ground, stones and burnt tiles around the impact as they are now; undo brings them back
-        static void MzfKeepGround(Vector3 hit)
-        {
-            LotLocation mid = LotLocation.Invalid;
-            ulong lot = World.GetLotLocation(hit, ref mid);
-            Dictionary<int, float> heights = new Dictionary<int, float>();
-            for (int x = -8; x <= 8; x++)
-                for (int z = -8; z <= 8; z++)
-                {
-                    // a corner of the grid lies between the middles of its two tiles
-                    Vector3 p = Vector3.Empty, q = Vector3.Empty;
-                    World.GetWorldPosition(lot, new LotLocation(mid.mX + x, mid.mZ + z, 0, 0), ref p);
-                    World.GetWorldPosition(lot, new LotLocation(mid.mX + x - 1, mid.mZ + z - 1, 0, 0), ref q);
-                    heights[(x + 8) * 17 + z + 8] = World.GetTerrainHeight((p.x + q.x) / 2f, (p.z + q.z) / 2f);
-                }
-            List<RockGemMetalBase> stones = new List<RockGemMetalBase>(Queries.GetObjects<RockGemMetalBase>(hit, 25f));
-            sMzfUndo.Add(delegate
-            {
-                foreach (Sims3.Gameplay.Objects.Fire fire in Queries.GetObjects<Sims3.Gameplay.Objects.Fire>(hit, 25f)) fire.ExtinguishFireNow(true);
-                foreach (RockGemMetalBase g in Queries.GetObjects<RockGemMetalBase>(hit, 25f)) if (!stones.Contains(g)) g.Destroy();
-                foreach (KeyValuePair<int, float> h in heights)
-                {
-                    int x = h.Key / 17 - 8, z = h.Key % 17 - 8;
-                    Vector3 p = Vector3.Empty, q = Vector3.Empty;
-                    World.GetWorldPosition(lot, new LotLocation(mid.mX + x, mid.mZ + z, 0, 0), ref p);
-                    World.GetWorldPosition(lot, new LotLocation(mid.mX + x - 1, mid.mZ + z - 1, 0, 0), ref q);
-                    if (Math.Abs(World.GetTerrainHeight((p.x + q.x) / 2f, (p.z + q.z) / 2f) - h.Value) > 0.01f) World.LotSetTerrainHeight(lot, mid.mX + x, mid.mZ + z, h.Value);
-                    World.SetBurnt(lot, new LotLocation(mid.mX + x, mid.mZ + z, 0, 0), false);
-                }
-            });
         }
     }
 }

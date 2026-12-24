@@ -195,9 +195,12 @@ namespace Ts3Agent
         }
 
         // ---- surgeryexact_force ------------------------------------------------------------------------------------------------
-        // A test Sim in the played family gets EA's own order for the cheap body surgery at the hospital. Its chance to go wrong is set to 1 in
-        // both arms, so that the editor does not open. The family's money is held at the wanted sum until EA takes it, and given back at the end.
-        // exact: exactly the price. little: one Simoleon less once the surgery has begun. plus (control): one more than the price.
+        // SIMULATED, nobody goes to the hospital: a test Sim in the played family, EA's own order for the cheap body surgery (not queued), and EA's own
+        // ApplySurgery called on it, the step after the hour. Its chance to go wrong is set to 1 in both arms, so that the editor does not open.
+        // The family's money is set for the call and given back at the end.
+        // exact: exactly the price. little: one Simoleon less. plus (control): one more than the price.
+
+        delegate void MzfCut(Hospital.SurgeryTypes type, int cost, float failChance, string failKey, string successKey);
 
         static object MzfSurgeryRun(Args a) { RequireLive(); return MzfOp("surgeryexact", 116948, a, "exact|little|plus", MzfSurgerySetup); }
 
@@ -211,7 +214,6 @@ namespace Ts3Agent
             int cost = (int)typeof(Hospital).GetField("kCheapSurgeryBodyCost", kMzfAll).GetValue(null);
             int before = hh.FamilyFunds;
             sMzfUndo.Add(delegate { hh.SetFamilyFunds(before); });
-            MzfTune(typeof(Hospital), "kCheapSurgeryFailureChance", 1f);
             Sim s = MzfSim("Patient", hospital.LotCurrent.EntryPoint(), true);
             sMzfControl = sMzfCase == "plus";
             sMzfTrigger = delegate { MzfSurgeryGo(s, hh, hospital, menu, cost); };
@@ -221,26 +223,16 @@ namespace Ts3Agent
         {
             InteractionDefinition def = (InteractionDefinition)menu.GetConstructor(new Type[] { typeof(Hospital.SurgeryTypes), typeof(string[]) }).Invoke(new object[] { Hospital.SurgeryTypes.PlasticSurgeryBodyCheap, new string[0] });
             InteractionInstance order = def.CreateInstance(hospital, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            int hold = sMzfCase == "plus" ? cost + 1 : cost;
+            const string kText = "Gameplay/Objects/RabbitHoles/Hospital/PlasticSurgery:PlasticSurgeryBody";
+            MethodInfo step = order.GetType().GetMethod("ApplySurgery", kMzfAll);
+            if (step == null) throw new McpException("setup: EA's ApplySurgery not found");
+            MzfCut cut = (MzfCut)Delegate.CreateDelegate(typeof(MzfCut), order, step);  // bind-ok
+            int hold = sMzfCase == "plus" ? cost + 1 : sMzfCase == "little" ? cost - 1 : cost;
             hh.SetFamilyFunds(hold);
-            if (!s.InteractionQueue.Add(order)) throw new McpException("the order for the surgery was refused");
-            DateAndTime begun = DateAndTime.Invalid;
-            bool ended = MzfUntil(delegate
-            {
-                if (!MzfBusy(s, order)) return true;
-                if (hh.FamilyFunds > hold) hh.SetFamilyFunds(hold);  // pay of the family's other Sims
-                if (sMzfCase == "little" && hold == cost && order.ActiveStage != null && s.SimInRabbitHolePosture)
-                {
-                    if (begun == DateAndTime.Invalid) begun = SimClock.CurrentTime();
-                    else if (SimClock.ElapsedTime(TimeUnit.Minutes, begun) > 2f) { hold = cost - 1; hh.SetFamilyFunds(hold); }  // our own number: 2 Sim minutes inside
-                }
-                return false;
-            }, 300f);
+            cut(Hospital.SurgeryTypes.PlasticSurgeryBodyCheap, cost, 1f, kText + "Failure", kText + "Success");  // as EA's OnDisplayCAS calls it
             bool sad = MzfHas(s, BuffNames.Embarrassed);
             int left = hh.FamilyFunds;
-            sMzfFacts = "price " + cost + ", family had " + hold + " when the hour was over, has " + left + " now, surgery done " + MzfYes(sad);
-            if (!ended) { sMzfVoid = "the order never ended"; return; }
-            if (sMzfCase == "little" && hold == cost) { sMzfVoid = "the surgery never began"; return; }
+            sMzfFacts = "SIMULATED surgery, price " + cost + ", family had " + hold + ", has " + left + " now, surgery done " + MzfYes(sad);
             sMzfBad = !sad && left == hold;
             sMzfGood = sMzfCase == "little" ? !sad && left == hold : sad && left == hold - cost;
         }

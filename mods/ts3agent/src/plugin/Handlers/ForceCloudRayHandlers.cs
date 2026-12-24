@@ -21,8 +21,9 @@ using Queries = Sims3.Gameplay.Queries;
 namespace Ts3Agent
 {
     // cloudraystay_force (docs/12322; shared parts and op list: ForceMeteorZapHandlers.cs).
-    // A test Sim with EA's Cloud Ray gets EA's order to shoot a cloud at another test Sim (rain; snow while it rains, because EA refuses rain then).
-    // cut: the shooter is reset as soon as the cloud is there. whole (control): the shot ends as it should, the target panics, the cloud goes.
+    // SIMULATED, nobody shoots: EA's order gets a cloud made as EA's PickOutcome makes it (effect on the target) and then EA's own ShootCloud.Cleanup
+    // is called, which is what ends a shot that is broken off. The real order ended in the test town before a cloud was there.
+    // cut: nobody else has the cloud. whole (control): the target's panic order has it already, as after a full shot; Cleanup must leave it alone.
     public static partial class Handlers
     {
         static object MzfCloudRun(Args a) { RequireLive(); return MzfOp("cloudraystay", 116945, a, "cut|whole", MzfCloudSetup); }
@@ -30,7 +31,6 @@ namespace Ts3Agent
         static void MzfCloudSetup()
         {
             Sim target = MzfSim("Target", MzfHome(), false), shooter = MzfSim("Shooter", target.Position + new Vector3(2f, 0f, 0f), false);
-            MzfGive<CloudRay>(shooter, "cloudRay", ProductVersion.EP8);
             sMzfControl = sMzfCase == "whole";
             sMzfTrigger = delegate { MzfCloudGo(shooter, target); };
         }
@@ -38,38 +38,29 @@ namespace Ts3Agent
         static void MzfCloudGo(Sim shooter, Sim target)
         {
             FieldInfo cloud = typeof(CloudRay.ShootCloud).GetField("mCloudEffect", kMzfAll);
-            PrecipitationIntensity intensity = default(PrecipitationIntensity);
-            bool rain = !(SeasonsManager.Enabled && SeasonsManager.IsRaining(out intensity));
-            InteractionInstance order = new CloudRay.ShootCloud.ShootCloudDefinition(rain, true, false).CreateInstance(target, shooter, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!shooter.InteractionQueue.Add(order)) throw new McpException("the order to shoot was refused");
-            VisualEffect fx = null;
-            bool cut = sMzfCase == "cut", panicked = false;
-            bool ended = MzfUntil(delegate
+            CloudRay.ShootCloud order = new CloudRay.ShootCloud.ShootCloudDefinition(true, true, false).CreateInstance(target, shooter, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as CloudRay.ShootCloud;
+            if (order == null || cloud == null) throw new McpException("setup: EA's order to shoot a cloud couldn't be made");
+            VisualEffect fx = VisualEffect.Create("ep8CloudRayRain");
+            if (fx == null) { sMzfVoid = "the game made no cloud"; return; }
+            sMzfUndo.Add(delegate { if (!MzfFxGone(fx)) { fx.Stop(); fx.Dispose(); } });
+            fx.ParentTo(target, Sim.FXJoints.Pelvis);
+            fx.Start();
+            cloud.SetValue(order, fx);
+            bool cut = sMzfCase == "cut";
+            if (!cut)
             {
-                if (fx == null)
-                {
-                    fx = cloud.GetValue(order) as VisualEffect;
-                    if (fx != null)
-                    {
-                        VisualEffect made = fx;
-                        sMzfUndo.Add(delegate { if (!MzfFxGone(made)) { made.Stop(); made.Dispose(); } });
-                        if (cut) shooter.SetObjectToReset();
-                    }
-                }
-                bool panic = false;
-                foreach (InteractionInstance i in target.InteractionQueue.InteractionList) if (i is CloudRay.PanicAboutCloud) panic = true;
-                if (panic) panicked = true;
-                return !MzfBusy(shooter, order) && !panic;
-            }, 120f);
-            if (fx == null) { sMzfVoid = "no cloud was made"; return; }
-            DateAndTime end = SimClock.CurrentTime();
-            MzfUntil(delegate { return SimClock.ElapsedTime(TimeUnit.Minutes, end) > 3f; }, 10f);
+                CloudRay.PanicAboutCloud panic = CloudRay.PanicAboutCloud.Singleton.CreateInstance(target, target, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as CloudRay.PanicAboutCloud;
+                if (panic == null) throw new McpException("setup: EA's panic order couldn't be made");
+                panic.IsRainCloud = true; panic.CloudEffect = fx;
+                if (!target.InteractionQueue.Add(panic)) { sMzfVoid = "the panic order was refused"; return; }
+            }
+            bool before = MzfFxGone(fx);
+            order.Cleanup();  // EA's method, with our hook
             bool gone = MzfFxGone(fx);
-            sMzfFacts = (rain ? "rain" : "snow") + " cloud, shot broken off " + MzfYes(cut) + ", target panicked " + MzfYes(panicked) + ", cloud gone 3 Sim minutes later " + MzfYes(gone);
-            if (!ended) sMzfVoid = "the shot never ended";
-            else if (cut && panicked) sMzfVoid = "the target panicked although the shot was broken off";
+            sMzfFacts = "SIMULATED shot, target has the panic order with the cloud " + MzfYes(!cut) + ", cloud there before the end " + MzfYes(!before) + ", gone after it " + MzfYes(gone);
+            if (before) { sMzfVoid = "the cloud was gone before the end of the shot"; return; }
             sMzfBad = cut && !gone;
-            sMzfGood = gone;
+            sMzfGood = cut ? gone : !gone;
         }
 
         static bool MzfFxGone(VisualEffect fx)
