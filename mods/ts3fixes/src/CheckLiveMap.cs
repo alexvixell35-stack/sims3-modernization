@@ -824,7 +824,7 @@ namespace Ts3Fixes
                 case "singagramdays": return EpJoin(EpJoin(EpJoin(EpLive(typeof(GdyAddHook), 0), EpLive(typeof(GdyEndHook), 0)), EpLive(typeof(GdyLoopHook), 0)), EpLive(typeof(GdySingHook), 0));
                 case "singedreact": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "singedreacthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
-                case "singercarryon": return EpJoin(EpJoin(EpLive(typeof(GdyAddHook), 0), EpLive(typeof(GdyEndHook), 0)), EpLive(typeof(GdyLoopHook), 0));
+                case "singercarryon": return EpJoin(EpJoin(EpLive(typeof(GdyAddHook), 0), EpLive(typeof(GdyEndHook), 0)), EpJoin(EpLive(typeof(GdyLoopHook), 0), EpLive(typeof(GdyPickHook), 0)));
                 case "sinkfree": return EpJoin(EpLive(typeof(SnfHook), 1), EpLive(typeof(SnfWashHook), 1));
                 case "sinkfreehh": return EpLive(typeof(SnfHook), 1);
                 case "sinkfreelog": return EpJoin(EpLive(typeof(SnfHook), 1), EpLive(typeof(SnfWashHook), 1));
