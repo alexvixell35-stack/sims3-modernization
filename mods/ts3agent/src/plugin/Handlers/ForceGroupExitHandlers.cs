@@ -681,6 +681,13 @@ namespace Ts3Agent
             if (!World.FindGoodLocation(s.ObjectId, new World.FindGoodLocationParams(p), out at, out to) || LotManager.GetLotAtPoint(at) != r.Place) at = r.Spot;
             for (int k = 0; k < 2; k++)
             {
+                // a talk somebody else began with him goes on without looking at his queue: it ends first, the second time by a reset
+                if (s.CurrentInteraction != null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    if (k > 0) s.SetObjectToReset();
+                    for (int n = 0; n < 30 && s.CurrentInteraction != null; n++) FgexPause(r);
+                }
                 TerrainInteraction tp = new Terrain.TeleportMeHere.Definition(false).CreateInstance(Terrain.Singleton, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as TerrainInteraction;
                 typeof(TerrainInteraction).GetField("Destination", kFgexAll).SetValue(tp, at);
                 if (!s.InteractionQueue.Add(tp)) throw new FgexSetup(FgexRole(r, s) + " did not take EA's teleport" + FgexWhy(tp, s));
