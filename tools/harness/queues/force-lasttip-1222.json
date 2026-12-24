@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro lasttip-force (2026-12-22): lasttip off then on (runtime switch, default on): has one play for tips and the other watch, decides the tip and ends the music; off = BROKEN (would 69100), on = FIXED (fixed 69101). Built from code, not yet run in game.",
+  "note": "Forced repro lasttip-force (2026-12-22): lasttip off then on (runtime switch, default on): SIMULATED: EA's own Watch order at the moment the music ends, tip decided, case out; off = BROKEN (would 69100), on = FIXED (fixed 69101). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-lasttip",
-      "note": "[est 8 min] lasttip off then on (runtime switch, default on): has one play for tips and the other watch, decides the tip and ends the music; off = BROKEN (would 69100), on = FIXED (fixed 69101).",
+      "note": "[est 8 min] lasttip off then on (runtime switch, default on): SIMULATED: EA's own Watch order at the moment the music ends, tip decided, case out; off = BROKEN (would 69100), on = FIXED (fixed 69101).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

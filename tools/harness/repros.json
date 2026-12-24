@@ -270712,7 +270712,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 8,
         "note": "off arm: two adult NPCs on a community lot and a guitar"
       },
       {
@@ -270720,8 +270720,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "off arm: has one play for tips and the other watch, decides the tip and ends the music"
+        "waitS": 60,
+        "note": "off arm: SIMULATED: EA's own Watch order at the moment the music ends, tip decided, case out; EA's two ending calls run in the watcher's task"
       },
       {
         "cmd": "lasttip_force",
@@ -270764,7 +270764,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 8,
         "note": "on arm: two adult NPCs on a community lot and a guitar"
       },
       {
@@ -270772,8 +270772,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "on arm: has one play for tips and the other watch, decides the tip and ends the music"
+        "waitS": 60,
+        "note": "on arm: SIMULATED: EA's own Watch order at the moment the music ends, tip decided, case out; EA's two ending calls run in the watcher's task"
       },
       {
         "cmd": "lasttip_force",

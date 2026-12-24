@@ -84,28 +84,65 @@ namespace Ts3Agent
         static string sFhmWhat, sFhmSong;
         static readonly List<Sim> sFhmNot = new List<Sim>();
 
-        // lasttip: waits for the music, sends the watcher, decides his tip, ends the music, then looks at the player's money.
-        static void FhmConcert()
+        // lasttip, SIMULATED: EA's own Watch order with the values it has when the music ends (decided to tip, finished, the case is out).
+        // It runs in the watcher's own task because EA's two ending calls, and our hook in the first, act for the Sim whose task it is.
+        // Nobody plays, and nobody walks to a performer.
+        public class FhmEnd : Interaction<Sim, Sim>
         {
-            Type play = typeof(MusicalInstrument.IPlayInstrumentInteraction), watch = typeof(Sims3.Gameplay.Objects.HobbiesSkills.Guitar).GetNestedType("Watch", kFhmAll);
-            for (int i = 0; i < 3000 && !(sFhmSim != null && play.IsInstanceOfType(sFhmSim.CurrentInteraction) && (bool)FhmDeep(sFhmSim.CurrentInteraction, "mPlaying").GetValue(sFhmSim.CurrentInteraction)); i++) Simulator.Sleep(1u);
-            if (sFhmSim == null || !play.IsInstanceOfType(sFhmSim.CurrentInteraction)) { sFhmWhat = "nobody played"; return; }
-            InteractionInstance w = FhmMake(watch, sFhmGuitar, sFhmB);
-            sFhmB.InteractionQueue.CancelAllInteractions();
-            if (!sFhmB.InteractionQueue.AddNext(w)) { sFhmWhat = "watching was not queued"; return; }
-            FieldInfo on = FhmDeep(w, "mbIsWatchingRightNow");
-            for (int i = 0; i < 3000 && sFhmB != null && !(bool)on.GetValue(w); i++) Simulator.Sleep(1u);
-            if (sFhmB == null || !(bool)on.GetValue(w)) return;
-            FieldInfo st = FhmDeep(w, "mTippingStatus");
-            FhmDeep(w, "timeTillTip").SetValue(w, 100000f);  // not during the song
-            st.SetValue(w, Enum.ToObject(st.FieldType, 1));  // decided to tip
-            int had = sFhmSim.FamilyFunds;
-            sFhmSim.AddExitReason(ExitReason.Finished);  // the music ends
-            for (int i = 0; i < 3000 && sFhmB != null && sFhmB.CurrentInteraction == w; i++) Simulator.Sleep(1u);
-            if (sFhmB == null || sFhmSim == null) return;
-            sFhmBug = sFhmSim.FamilyFunds <= had;
-            sFhmWhat = "watcher who had decided to tip left without tipping " + sFhmBug;
+            public static readonly InteractionDefinition Singleton = new Definition();
+            [DoesntRequireTuning]
+            public class Definition : InteractionDefinition<Sim, Sim, FhmEnd>
+            {
+                protected override string GetInteractionName(Sim a, Sim t, InteractionObjectPair iop) { return "Test: end of a concert"; }
+                protected override bool Test(Sim a, Sim t, bool auto, ref GreyedOutTooltipCallback tip) { return true; }
+            }
+
+            protected override bool Run()
+            {
+                try { FhmEndNow(Actor); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFhmBug = false; sFhmWhat = "test failed: " + e.GetType().Name + (e.TargetSite != null ? " in " + e.TargetSite.Name : ""); }
+                return true;
+            }
         }
+
+        static void FhmEndNow(Sim a)
+        {
+            Type gt = typeof(Sims3.Gameplay.Objects.HobbiesSkills.Guitar);
+            InteractionInstance w = FhmMake(gt.GetNestedType("Watch", kFhmAll), sFhmGuitar, a);
+            FhmDeep(w, "mPlayer").SetValue(w, sFhmSim);
+            FhmDeep(w, "mPlayInstance").SetValue(w, FhmMake(gt.GetNestedType("PlayForTips", kFhmAll), sFhmGuitar, sFhmSim));
+            FieldInfo st = FhmDeep(w, "mTippingStatus");
+            st.SetValue(w, Enum.ToObject(st.FieldType, 1));  // decided to tip
+            FhmVoidFn add = (FhmVoidFn)FhmFn(typeof(FhmVoidFn), sFhmGuitar, typeof(MusicalInstrument), "AddWatcher"), leave = (FhmVoidFn)FhmFn(typeof(FhmVoidFn), sFhmGuitar, typeof(MusicalInstrument), "RemoveWatcher");
+            FhmEndFn end = (FhmEndFn)FhmFn(typeof(FhmEndFn), w, st.DeclaringType, "SongFinished");
+            List<InteractionInstance> q = (List<InteractionInstance>)FhmDeep(a.InteractionQueue, "mInteractionList").GetValue(a.InteractionQueue);
+            InteractionInstance mine = a.CurrentInteraction;
+            int had = sFhmSim.FamilyFunds;
+            q[0] = w;  // the watching is his current order
+            try
+            {
+                w.AcquireStateMachine("Guitar", AnimationPriority.kAPNormal);
+                w.SetActorAndEnter("x", a, "Enter");
+                w.AnimateSim("Watch");
+                add();
+                a.AddExitReason(ExitReason.Finished);  // as PerformerDone does
+                leave();
+                end(true, true);
+            }
+            finally
+            {
+                int at = q.IndexOf(w);
+                if (at >= 0) q[at] = mine;
+                w.Cleanup();
+            }
+            int got = sFhmSim.FamilyFunds - had;
+            if (got != 0) sFhmSim.ModifyFunds(-got);
+            sFhmBug = got <= 0;
+            sFhmWhat = "watcher who had decided to tip left without tipping " + sFhmBug + " (SIMULATED end of a concert)";
+        }
+
+        delegate void FhmEndFn(bool stopWatching, bool ableToTip);
 
         static FieldInfo FhmDeep(object o, string name)
         {
@@ -149,12 +186,11 @@ namespace Ts3Agent
                     Lot far = null;
                     foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && (far == null || new List<Sim>(l.GetSims()).Count < new List<Sim>(far.GetSims()).Count)) far = l;
                     if (far == null) throw new McpException("lasttip_force: no community lot");
-                    Vector3 at = far.EntryPoint();
-                    foreach (Sim s in new Sim[] { sFhmSim, sFhmB })
-                    {
-                        s.SetObjectToReset();
-                        if (!GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(at), false)) throw new McpException("lasttip_force: no place on " + far.Name);
-                    }
+                    TstgHold(sFhmSim, true);
+                    TstgHold(sFhmB, true);
+                    TstgPlace(sFhmSim, far);
+                    TstgBeside(sFhmB, sFhmSim, 4f);
+                    if (!sFhmSim.SkillManager.HasElement(SkillNames.Guitar)) { sFhmSim.SkillManager.AddElement(SkillNames.Guitar); sFhmGuitarSkill = true; }
                     sFhmGuitar = GlobalFunctions.CreateObjectOutOfWorld("musicalInstrumentGuitar", ProductVersion.BaseGame) as Sims3.Gameplay.Objects.HobbiesSkills.Guitar;
                     if (sFhmGuitar == null) sFhmGuitar = FhmObj<Sims3.Gameplay.Objects.HobbiesSkills.Guitar>(ProductVersion.BaseGame);
                     else sFhmMade.Add(sFhmGuitar);
@@ -199,11 +235,17 @@ namespace Ts3Agent
                 case "lasttip":
                 {
                     if (!sFhmSim.Inventory.TryToAddTemporary(sFhmGuitar)) throw new McpException("lasttip_force: the guitar was refused");
-                    InteractionInstance play = FhmMake(typeof(Sims3.Gameplay.Objects.HobbiesSkills.Guitar).GetNestedType("PlayForTips", kFhmAll), sFhmGuitar, sFhmSim);
-                    if (!sFhmSim.InteractionQueue.AddNext(play)) throw new McpException("lasttip_force: playing for tips was not queued");
-                    sFhmWhat = "nobody watched";
+                    GameObject box = GlobalFunctions.CreateObjectOutOfWorld("GuitarCase") as GameObject;
+                    if (box == null) throw new McpException("lasttip_force: no guitar case");
+                    sFhmMade.Add(box);
+                    // EA's GiveTip wants him 1.25 m or more from the case, facing it
+                    box.SetPosition(sFhmB.Position + sFhmB.ForwardVector * 1.3f);
+                    box.SetForward(-sFhmB.ForwardVector);
+                    box.AddToWorld();
+                    FhmDeep(sFhmGuitar, "mTipJar").SetValue(sFhmGuitar, box);
+                    sFhmWhat = "the test order has not ended";
                     sFhmBug = false;
-                    Simulator.AddObject(new OneShotFunctionTask(FhmConcert));
+                    if (!sFhmB.InteractionQueue.AddNext(FhmEnd.Singleton.CreateInstance(sFhmB, sFhmB, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("lasttip_force: the test order was not queued");
                     break;
                 }
                 case "harpcolorkeep":
@@ -280,6 +322,8 @@ namespace Ts3Agent
         static void FhmUndo()
         {
             foreach (Sim s in new Sim[] { sFhmSim, sFhmB }) if (sFhmGuitar != null && s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            TstgBack();
+            if (sFhmGuitar != null && !sFhmGuitar.HasBeenDestroyed) FhmDeep(sFhmGuitar, "mTipJar").SetValue(sFhmGuitar, null);
             if (sFhmStereo != null && !sFhmStereo.HasBeenDestroyed) { FhmSet(sFhmStereo, typeof(StereoCommunity), "mNumJammersInRoom", 0); FhmSet(sFhmStereo, typeof(StereoCommunity), "mUserHasAutoEnabled", sFhmAuto); }
             if (sFhmAdded && sFhmB != null && sFhmB.SkillManager != null) sFhmB.SkillManager.RemoveElement(SkillNames.Logic);
             if (sFhmSong != null && sFhmSim != null) sFhmSim.ReadBookDataList.Remove(sFhmSong);

@@ -64,4 +64,6 @@ No other ts3fixes switch swaps these methods. #1671 (`loopsoundreset`, `pottygai
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `lasttip-force` is simulated: EA's own Watch
+order with the values it has when the music ends (tip decided, case out), and EA's two ending calls, run in the watcher's task; nobody
+plays, and the only steps are the watcher's to the case.
