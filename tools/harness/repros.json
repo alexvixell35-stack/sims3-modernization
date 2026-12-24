@@ -271502,12 +271502,12 @@
           "{\"result\":\"cakedummy check: hooks 0 of 2; members True; verdict: UNEXPECTED\"}"
         ]
       },
-      "cakedummy save \\(plant\\): .*verdict: OK": {
+      "cakedummy save \\(planted\\): .*verdict: OK": {
         "match": [
-          "{\"line\":\"cakedummy save (plant): hidden 0; verdict: OK\"}"
+          "{\"line\":\"cakedummy save (planted): hidden 0; verdict: OK\"}"
         ],
         "noMatch": [
-          "{\"line\":\"cakedummy save (plant): hidden 1; verdict: BAD\"}"
+          "{\"line\":\"cakedummy save (planted): hidden 1; verdict: BAD\"}"
         ]
       },
       "cakedummy save \\(check\\): .*verdict: OK": {
