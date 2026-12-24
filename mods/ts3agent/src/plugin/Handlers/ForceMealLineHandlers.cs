@@ -183,7 +183,7 @@ namespace Ts3Agent
             FieldInfo queue = typeof(Sim).GetField("mInteractionQueue", kFmlqAll), list = typeof(InteractionQueue).GetField("mInteractionList", kFmlqAll), busy = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kFmlqAll);
             if (queue == null || list == null || busy == null) throw new McpException("setup: EA's queue fields not found");
             InteractionQueue[] own = new InteractionQueue[4], test = new InteractionQueue[4];
-            for (int n = 0; n < 4; n++) { own[n] = sims[n].InteractionQueue; test[n] = new InteractionQueue(sims[n]); }
+            for (int n = 0; n < 4; n++) { own[n] = sims[n].InteractionQueue; test[n] = new InteractionQueue(sims[n]); GC.SuppressFinalize(test[n]); }  // EA's finalizer would end what is left in it on the Sim himself
             FmlqSale[] half = new FmlqSale[4];
             try
             {
