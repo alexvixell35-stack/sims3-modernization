@@ -21,8 +21,8 @@ namespace Ts3Agent
     // nobody walks. EA's own start of the song at a machine made for the test, then EA's own start and end of the order's gains, one after the
     // other; solo from here, duet in each singer's own task (the fix asks for that), each at a machine of his own;
     // read prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger.
-    // singfast_force: ops setup|trigger (duet=true: a duet, else two solo songs)|sample (cancel=true: then both drop out)|done|read|undo;
-    // it reads the rate each singer really gains with during the song. The other two repros run with singfast off (EA's karaoke speed).
+    // singfast_force: ops setup|trigger (duet=true: a duet, else two solo songs)|state|read|undo, the same way: the solo song too runs in each
+    // singer's own task, and EA's start of the sound is called with it. The other two repros run with singfast off (EA's karaoke speed).
     // singcheat_force: ops run|undo, no switch: what EA's cheat order does, then the singer career. Test Sims are NPCs, the orders are EA's.
     public static partial class Handlers
     {
@@ -88,12 +88,6 @@ namespace Ts3Agent
         static float FsnkGain(Sim s) { Skill k = s.SkillManager.GetElement(SkillNames.Entertainer); return k == null ? 0f : k.SkillGainRate; }
         static string FsnkText(float v) { return v < 0f ? "no skill" : v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture); }
 
-        static bool FsnkSings(Sim s)
-        {
-            InteractionInstance i = s.CurrentInteraction;
-            return i != null && i.Target is KaraokeMachine && (i is KaraokeMachine.Sing || i.GetType().Name == "SingAlone" || i.GetType().Name == "SingWith");
-        }
-
         delegate bool FsnkSoloFn(Sim s);
         delegate bool FsnkPairFn(Sim s, Sim other);
         delegate void FsnkVoidFn();
@@ -135,12 +129,15 @@ namespace Ts3Agent
         // EA's order Sing of a duet, without the walk, the wait for the other singer and the song
         public class FsnkSingStep : KaraokeMachine.Sing
         {
+            public InteractionInstance mSolo;  // null = the duet
+
             protected override bool Run()
             {
                 int k = Actor == sFsnkSims[0] ? 0 : Actor == sFsnkSims[1] ? 1 : -1;
                 if (k < 0) return false;
                 try
                 {
+                    if (mSolo != null) { FsnkSoloSound(k, Target, mSolo); return true; }
                     ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), Target, "StartDuetBroadcaster"))();
                     StandardEntry();
                     BeginCommodityUpdates();
@@ -151,7 +148,7 @@ namespace Ts3Agent
                     sFsnkRan[k] = true;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { sFsnkErr = "the duet step: " + e.GetType().Name + " " + e.Message; }
+                catch (Exception e) { sFsnkErr = "the song step: " + e.GetType().Name + " " + e.Message; }
                 return true;
             }
         }
@@ -169,25 +166,51 @@ namespace Ts3Agent
             if (!s.InteractionQueue.Add(step)) throw new McpException("setup: the queue refused the duet step");
         }
 
+        // The solo song for singfast: EA's order SingAlone is made, and its start of the gains and of the sound is called in the singer's own task
+        static void FsnkSoloFast(int k)
+        {
+            Sim s = sFsnkSims[k];
+            KaraokeMachine m = FsnkMachine(s);
+            InteractionDefinition d = typeof(KaraokeMachine).GetNestedType("SingAlone", kFsnkAll).GetField("Singleton", kFsnkAll).GetValue(null) as InteractionDefinition;
+            InteractionDefinition duet = typeof(KaraokeMachine.Sing).GetField("Singleton", kFsnkAll).GetValue(null) as InteractionDefinition;
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(duet, m), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FsnkSingStep step = new FsnkSingStep();
+            step.Init(ref p);
+            step.mSolo = d.CreateInstance(m, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!s.InteractionQueue.Add(step)) throw new McpException("setup: the queue refused the solo step");
+        }
+
+        static void FsnkSoloSound(int k, KaraokeMachine m, InteractionInstance i)
+        {
+            Sim s = sFsnkSims[k];
+            FsnkPending(m);
+            s.ClearExitReasons();
+            if (!((FsnkSoloFn)FsnkCall(typeof(FsnkSoloFn), m, "RegisterSoloSinger"))(s) || !((FsnkSoloFn)FsnkCall(typeof(FsnkSoloFn), m, "StartSingingSolo"))(s)) throw new McpException("setup: EA's start of the solo song said no");
+            // the solo order is the Sim's current one for these calls only
+            List<InteractionInstance> list = (List<InteractionInstance>)typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", kFsnkAll).GetValue(s.InteractionQueue);
+            list.Insert(0, i);
+            try
+            {
+                if (s.CurrentInteraction != i) throw new McpException("setup: the solo order is not the current one");
+                i.BeginCommodityUpdates();
+                try
+                {
+                    ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), m, "StartAudio"))();
+                    sFsnkGained[k] = FsnkGain(s);
+                }
+                finally { i.EndCommodityUpdates(true); }
+            }
+            finally
+            {
+                list.Remove(i);
+                ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), m, "StopAudio"))();
+                ((FsnkVoidFn)FsnkCall(typeof(FsnkVoidFn), m, "StopSinging"))();
+            }
+            sFsnkRan[k] = true;
+        }
+
         // Both test Sims stop what they do; the reset comes a moment later, the trigger is a later step
         static void FsnkStage() { sFsnkErr = null; foreach (Sim s in sFsnkSims) TstgHold(s, true); for (int k = 0; k < 2; k++) { sFsnkGained[k] = 0f; sFsnkRan[k] = false; } }
-
-        // EA's own order at a machine placed for the test.
-        static void FsnkOrder(string order, Sim actor, Sim with)
-        {
-            Type t = typeof(KaraokeMachine).GetNestedType(order, kFsnkAll);
-            InteractionDefinition d = t.GetField("Singleton", kFsnkAll).GetValue(null) as InteractionDefinition;
-            KaraokeMachine m = FsnkMachine(actor);
-            if (with != null) TstgBeside(with, m, 6f);
-            InteractionInstance i = d.CreateInstance(m, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (with != null)
-            {
-                List<object> pick = new List<object>();
-                pick.Add(with);
-                typeof(InteractionInstance).GetField("mSelectedObjects", kFsnkAll).SetValue(i, pick);
-            }
-            if (!actor.InteractionQueue.Add(i)) throw new McpException("the order " + order + " was not taken into the queue");
-        }
 
         static object FsnkRun(Args a, int part)
         {
@@ -236,8 +259,6 @@ namespace Ts3Agent
             return r;
         }
 
-        static readonly float[] sFsnkRate = new float[2];  // singing points an hour seen during the song, 0 = not yet
-
         static float FsnkListed(string interaction, string target)
         {
             InteractionTuning t = AutonomyTuning.GetTuning(interaction, target);
@@ -270,39 +291,26 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sFsnkBase = (int[])c.Clone();
-                for (int k = 0; k < 2; k++) { sFsnkFrom[k] = FsnkPoints(sFsnkSims[k]); sFsnkRate[k] = 0f; }
-                if (a.Bool("duet", false)) FsnkOrder("SingWith", one, two);
-                else { FsnkOrder("SingAlone", one, null); FsnkOrder("SingAlone", two, null); }
+                for (int k = 0; k < 2; k++) { sFsnkFrom[k] = FsnkPoints(sFsnkSims[k]); sFsnkGained[k] = 0f; sFsnkRan[k] = false; }
+                for (int k = 0; k < 2; k++) if (a.Bool("duet", false)) FsnkDuet(k); else FsnkSoloFast(k);
                 return r;
             }
             if (sFsnkBase == null) throw new McpException("singfast_force: run op trigger first");
-            if (op == "sample")
-            {
-                // asked again until each singer has gained points in his song; cancel: then both drop out
-                for (int k = 0; k < 2; k++)
-                {
-                    Sim s = sFsnkSims[k];
-                    if (sFsnkRate[k] > 0f || !FsnkSings(s) || !(FsnkGain(s) > 0f) || !(FsnkPoints(s) > Math.Max(0f, sFsnkFrom[k]))) continue;
-                    sFsnkRate[k] = FsnkGain(s) * 60f;
-                }
-                bool seen = sFsnkRate[0] > 0f && sFsnkRate[1] > 0f;
-                r["sampled"] = seen;
-                if (seen && a.Bool("cancel", false)) foreach (Sim s in sFsnkSims) s.InteractionQueue.CancelAllInteractions();
-                return r;
-            }
-            if (op == "done") { r["done"] = !FsnkSings(one) && !FsnkSings(two); return r; }
-            if (op != "read") throw new McpException("singfast_force: op setup|trigger|sample|done|read|undo");
-            if (FsnkSings(one) || FsnkSings(two)) throw new McpException("the test Sims still sing (no verdict yet)");
+            if (sFsnkErr != null) throw new McpException(sFsnkErr);
+            if (op == "state") { r["ready"] = sFsnkRan[0] && sFsnkRan[1]; return r; }
+            if (op != "read") throw new McpException("singfast_force: op setup|trigger|state|read|undo");
+            if (!sFsnkRan[0] || !sFsnkRan[1]) throw new McpException("the two steps have not run yet (op state)");
+            float r1 = sFsnkGained[0] * 60f, r2 = sFsnkGained[1] * 60f;  // points an hour
             string machine = typeof(KaraokeMachine).FullName;
             float slow = FsnkListed(machine + "+SingAlone+Definition", machine), slow2 = FsnkListed(machine + "+SingWith+Definition", machine);
             float stage = FsnkListed("Sims3.Gameplay.ActiveCareer.ActiveCareers.SingerCareer+PerformSong+Definition", "Sims3.Gameplay.Interfaces.IGameObject");
             if (slow != slow2 || !(stage > slow)) throw new McpException("setup: the loaded rates are not the shipped ones: alone " + FsnkText(slow) + ", duet " + FsnkText(slow2) + ", stage " + FsnkText(stage));
             int would = c[117301] - sFsnkBase[117301], fixd = c[117302] - sFsnkBase[117302], err = c[117303] - sFsnkBase[117303];
             bool still = FsnkGain(one) == 0f && FsnkGain(two) == 0f;
-            bool atSlow = Math.Abs(sFsnkRate[0] - slow) < 0.1f && Math.Abs(sFsnkRate[1] - slow) < 0.1f, atStage = Math.Abs(sFsnkRate[0] - stage) < 0.1f && Math.Abs(sFsnkRate[1] - stage) < 0.1f;
+            bool atSlow = Math.Abs(r1 - slow) < 0.1f && Math.Abs(r2 - slow) < 0.1f, atStage = Math.Abs(r1 - stage) < 0.1f && Math.Abs(r2 - stage) < 0.1f;
             string verdict = err > 0 || !still ? "NOBUG" : would == 2 && fixd == 0 && atSlow ? "BROKEN" : fixd == 2 && would == 0 && atStage ? "FIXED" : "NOBUG";
-            r["line"] = "singfast force (switch " + (ModOn("singfast") == true ? "on" : "off") + "): singing points an hour during the song: without the career " + FsnkText(sFsnkRate[0]) + ", with the singer career " + FsnkText(sFsnkRate[1])
-                + " (karaoke " + FsnkText(slow) + ", stage " + FsnkText(stage) + "); points " + FsnkText(sFsnkFrom[0]) + " > " + FsnkText(FsnkPoints(one)) + ", " + FsnkText(sFsnkFrom[1]) + " > " + FsnkText(FsnkPoints(two))
+            r["line"] = "singfast force (switch " + (ModOn("singfast") == true ? "on" : "off") + "): SIMULATED, singing points an hour once the song has begun: without the career " + FsnkText(r1) + ", with the singer career " + FsnkText(r2)
+                + " (karaoke " + FsnkText(slow) + ", stage " + FsnkText(stage) + ")"
                 + "; gain stopped=" + still + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;

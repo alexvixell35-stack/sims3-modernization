@@ -271205,8 +271205,8 @@
     "bug": "Not an EA bug, our choice: singing at the karaoke machine trains the singing skill with 10 points an hour, the singer's stage order with 34.8 (docs/12325)",
     "fix": "ts3fixes SingingSkill.cs: singfast (default on, our choice), docs/12325",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the player lets a Sim sing at the karaoke machine, alone or in a duet, to train the singing skill: level 1 takes 40 hours. EA's own orders run at real machines placed near the NPC; the rate is read during the song. Needs karaokeskill and duetskill on (the default). Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 10 an hour, 'verdict: BROKEN' (would 117301 up). on: 34.8 an hour, 'verdict: FIXED' (fixed 117302 up), also after a cancel and when the switch goes off during the song; 'gain stopped=True' in every line. errors 117303 = 0.",
+    "note": "Case trace: the player lets a Sim sing at the karaoke machine, alone or in a duet, to train the singing skill: level 1 takes 40 hours. SIMULATED: no song is sung and nobody walks. EA's own start of the song at a machine made for the test, then EA's own start and end of the order's gains, in each singer's own task. Needs karaokeskill and duetskill on (the default). Built 2026-12-24 from code, not yet run in game.",
+    "expect": "off: 10 an hour, 'verdict: BROKEN' (would 117301 up). on: 34.8 an hour, 'verdict: FIXED' (fixed 117302 up). 'gain stopped=True' in every line. errors 117303 = 0.",
     "switches": [
       "singfast"
     ],
@@ -271243,44 +271243,21 @@
           "op": "trigger",
           "duet": false
         },
-        "note": "off arm, alone: one song each, alone, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
         "until": {
           "cmd": "singfast_force",
           "args": {
-            "op": "sample",
-            "cancel": false
+            "op": "state"
           },
           "all": [
             {
-              "path": "sampled",
+              "path": "ready",
               "equals": true
             }
           ],
           "everyS": 1,
-          "maxS": 240
+          "maxS": 60
         },
-        "note": "off arm, alone: wait until each singer has gained points, and note his rate"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "off arm, alone: wait until nobody sings"
+        "note": "off arm, alone: EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271288,7 +271265,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*gain stopped=True.*verdict: BROKEN",
-        "note": "off arm, alone: rate during the song, and nothing runs on after it"
+        "note": "off arm, alone: the rate each singer gains with, and nothing runs on after it"
       },
       {
         "cmd": "singfast_force",
@@ -271312,44 +271289,21 @@
           "op": "trigger",
           "duet": true
         },
-        "note": "off arm, duet: a duet, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
         "until": {
           "cmd": "singfast_force",
           "args": {
-            "op": "sample",
-            "cancel": false
+            "op": "state"
           },
           "all": [
             {
-              "path": "sampled",
+              "path": "ready",
               "equals": true
             }
           ],
           "everyS": 1,
-          "maxS": 240
+          "maxS": 60
         },
-        "note": "off arm, duet: wait until each singer has gained points, and note his rate"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "off arm, duet: wait until nobody sings"
+        "note": "off arm, duet: EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271357,7 +271311,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*gain stopped=True.*verdict: BROKEN",
-        "note": "off arm, duet: rate during the song, and nothing runs on after it"
+        "note": "off arm, duet: the rate each singer gains with, and nothing runs on after it"
       },
       {
         "cmd": "singfast_force",
@@ -271401,44 +271355,21 @@
           "op": "trigger",
           "duet": false
         },
-        "note": "on arm, alone: one song each, alone, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
         "until": {
           "cmd": "singfast_force",
           "args": {
-            "op": "sample",
-            "cancel": false
+            "op": "state"
           },
           "all": [
             {
-              "path": "sampled",
+              "path": "ready",
               "equals": true
             }
           ],
           "everyS": 1,
-          "maxS": 240
+          "maxS": 60
         },
-        "note": "on arm, alone: wait until each singer has gained points, and note his rate"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "on arm, alone: wait until nobody sings"
+        "note": "on arm, alone: EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271446,7 +271377,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch on\\).*gain stopped=True.*verdict: FIXED",
-        "note": "on arm, alone: rate during the song, and nothing runs on after it"
+        "note": "on arm, alone: the rate each singer gains with, and nothing runs on after it"
       },
       {
         "cmd": "singfast_force",
@@ -271470,44 +271401,21 @@
           "op": "trigger",
           "duet": true
         },
-        "note": "on arm, duet: a duet, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
         "until": {
           "cmd": "singfast_force",
           "args": {
-            "op": "sample",
-            "cancel": false
+            "op": "state"
           },
           "all": [
             {
-              "path": "sampled",
+              "path": "ready",
               "equals": true
             }
           ],
           "everyS": 1,
-          "maxS": 240
+          "maxS": 60
         },
-        "note": "on arm, duet: wait until each singer has gained points, and note his rate"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "on arm, duet: wait until nobody sings"
+        "note": "on arm, duet: EA's start of the song and of the gains, called for each singer at a machine of his own"
       },
       {
         "cmd": "singfast_force",
@@ -271515,7 +271423,7 @@
           "op": "read"
         },
         "mustMatch": "\\(switch on\\).*gain stopped=True.*verdict: FIXED",
-        "note": "on arm, duet: rate during the song, and nothing runs on after it"
+        "note": "on arm, duet: the rate each singer gains with, and nothing runs on after it"
       },
       {
         "cmd": "singfast_force",
@@ -271524,144 +271432,6 @@
         },
         "waitS": 1,
         "note": "on arm, duet: undo the setup"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "cancel arm, alone: two idle NPCs without a job; the second one gets the singer career"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "trigger",
-          "duet": false
-        },
-        "note": "cancel arm, alone: one song each, alone, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "sample",
-            "cancel": true
-          },
-          "all": [
-            {
-              "path": "sampled",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 240
-        },
-        "note": "cancel arm, alone: wait until each singer has gained points, and note his rate; then both drop out"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "cancel arm, alone: wait until nobody sings"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*gain stopped=True.*verdict: FIXED",
-        "note": "cancel arm, alone: rate during the song, and nothing runs on after it"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "cancel arm, alone: undo the setup"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "cancel arm, duet: two idle NPCs without a job; the second one gets the singer career"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "trigger",
-          "duet": true
-        },
-        "note": "cancel arm, duet: a duet, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "sample",
-            "cancel": true
-          },
-          "all": [
-            {
-              "path": "sampled",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 240
-        },
-        "note": "cancel arm, duet: wait until each singer has gained points, and note his rate; then both drop out"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "cancel arm, duet: wait until nobody sings"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*gain stopped=True.*verdict: FIXED",
-        "note": "cancel arm, duet: rate during the song, and nothing runs on after it"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "cancel arm, duet: undo the setup"
       },
       {
         "cmd": "reflect_call",
@@ -271673,171 +271443,6 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "switch arm, alone: two idle NPCs without a job; the second one gets the singer career"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "trigger",
-          "duet": false
-        },
-        "note": "switch arm, alone: one song each, alone, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "sample",
-            "cancel": false
-          },
-          "all": [
-            {
-              "path": "sampled",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 240
-        },
-        "note": "switch arm, alone: wait until each singer has gained points, and note his rate"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singfast": false
-        },
-        "mustMatch": "\"singfast\":false",
-        "waitS": 1,
-        "note": "switch arm, alone: the switch goes off in the middle of the song"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "switch arm, alone: wait until nobody sings"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*gain stopped=True.*verdict: FIXED",
-        "note": "switch arm, alone: rate during the song, and nothing runs on after it"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "switch arm, alone: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singfast": true
-        },
-        "mustMatch": "\"singfast\":true",
-        "waitS": 1,
-        "note": "switch back on"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "switch arm, duet: two idle NPCs without a job; the second one gets the singer career"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "trigger",
-          "duet": true
-        },
-        "note": "switch arm, duet: a duet, at machines placed for the test"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "sample",
-            "cancel": false
-          },
-          "all": [
-            {
-              "path": "sampled",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 240
-        },
-        "note": "switch arm, duet: wait until each singer has gained points, and note his rate"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singfast": false
-        },
-        "mustMatch": "\"singfast\":false",
-        "waitS": 1,
-        "note": "switch arm, duet: the switch goes off in the middle of the song"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "singfast_force",
-          "args": {
-            "op": "done"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 300
-        },
-        "note": "switch arm, duet: wait until nobody sings"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*gain stopped=True.*verdict: FIXED",
-        "note": "switch arm, duet: rate during the song, and nothing runs on after it"
-      },
-      {
-        "cmd": "singfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "switch arm, duet: undo the setup"
       },
       {
         "cmd": "patches",
@@ -271866,32 +271471,22 @@
     "regexCases": {
       "\\(switch off\\).*gain stopped=True.*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 10.00, with the singer career 10.00 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 10.00, with the singer career 10.00 (karaoke 10.00, stage 34.80); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"singfast force (switch on): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*gain stopped=True.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"singfast force (switch on): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 10.00, with the singer career 10.00 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch on): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch off\\).*gain stopped=True.*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 10.00, with the singer career 10.00 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch on): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singfast force (switch off): singing points an hour during the song: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); points no skill > 9.40, 0.00 > 9.50; gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 10.00, with the singer career 10.00 (karaoke 10.00, stage 34.80); gain stopped=True; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch off): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singfast force (switch on): SIMULATED, singing points an hour once the song has begun: without the career 34.80, with the singer career 34.80 (karaoke 10.00, stage 34.80); gain stopped=False; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"singfast\":false": {

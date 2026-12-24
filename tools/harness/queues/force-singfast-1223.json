@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro singfast-force (2026-12-23): singfast off then on (runtime switch, default on): two NPCs sing alone and in a duet at machines placed for the test, and both drop out once; off = BROKEN (10 an hour, would 117301), on = FIXED (34.8 an hour, fixed 117302). Built from code, not yet run in game.",
+  "note": "Forced repro singfast-force (2026-12-24): singfast off then on (runtime switch, default on): EA's start of the song and of the gains called for two NPCs, alone and as a duet; off = BROKEN (10 an hour, would 117301), on = FIXED (34.8 an hour, fixed 117302). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-singfast",
-      "note": "[est 40 min] singfast off then on (runtime switch, default on): two NPCs sing alone and in a duet at machines placed for the test, and both drop out once; off = BROKEN (10 an hour, would 117301), on = FIXED (34.8 an hour, fixed 117302).",
+      "note": "[est 5 min] singfast off then on (runtime switch, default on): EA's start of the song and of the gains called for two NPCs, alone and as a duet; off = BROKEN (10 an hour, would 117301), on = FIXED (34.8 an hour, fixed 117302).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,7 +16,7 @@
       "run": {
         "repro": "singfast-force"
       },
-      "timeoutMin": 65,
+      "timeoutMin": 25,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kSingfast(, |$)": 1,
         "^ts3fixes: singfast result \\(switch off\\): would \\d+=[1-9]": 1,
