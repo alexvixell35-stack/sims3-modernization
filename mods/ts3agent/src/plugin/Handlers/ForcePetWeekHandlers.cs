@@ -122,14 +122,23 @@ namespace Ts3Agent
             f.SetValue(null, s);
         }
 
-        // A new animal of nobody's household.
-        static Sim FpwAnimal(CASAgeGenderFlags species, CASAgeGenderFlags age, Vector3 at)
+        // A new animal of nobody's household, or of this family.
+        static Sim FpwAnimal(CASAgeGenderFlags species, CASAgeGenderFlags age, Vector3 at) { return FpwAnimal(species, age, at, null); }
+        static Sim FpwAnimal(CASAgeGenderFlags species, CASAgeGenderFlags age, Vector3 at, Household family)
         {
             SimDescription d = GeneticsPet.MakeRandomPet(age, CASAgeGenderFlags.Male, species);
             if (d == null) throw new McpException("no animal (Pets is not installed)");
             d.TraitManager.RemoveAllElements();  // no Piggy or Genius Pet by chance
-            Household.PetHousehold.Add(d);
+            (family ?? Household.PetHousehold).Add(d);
             sFpwPet = d.Instantiate(at);
+            if (sFpwPet == null) { d.Household.Remove(d); d.Dispose(); throw new McpException("setup: the animal did not come into the world"); }
+            return sFpwPet;
+        }
+
+        // The pet made by op setup, a second or more ago.
+        static Sim FpwStillThere()
+        {
+            if (sFpwPet == null || sFpwPet.HasBeenDestroyed || sFpwPet.Motives == null || sFpwPet.InteractionQueue == null) throw new McpException("setup: the animal made for the test is gone again");
             return sFpwPet;
         }
 
@@ -197,7 +206,7 @@ namespace Ts3Agent
                 FpwUndo();
                 foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
                 {
-                    Door front = l.IsResidentialLot ? l.FindFrontDoor() : null;
+                    Door front = l.IsResidentialLot && l.Household != null ? l.FindFrontDoor() : null;  // somebody lives there: the dog is theirs
                     if (front == null || front.Level != 0) continue;
                     foreach (Door d in l.GetObjects<Door>())
                     {
@@ -207,7 +216,7 @@ namespace Ts3Agent
                         if (World.IsPositionOutside(inside)) continue;
                         sFpwSet = true;
                         sFpwDoor = d; sFpwFront = front;
-                        Sim pet = FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside);
+                        Sim pet = FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside, l.Household);
                         // both ways have to exist: onto the balcony (the old choice) and out by the front door
                         Door used = null;
                         Route up = null, down = null;
@@ -226,7 +235,7 @@ namespace Ts3Agent
             if (!sFpwSet) throw new McpException("petwayout_balcony_force: run op setup first");
             if (op == "trigger")
             {
-                Sim dog = sFpwPet;
+                Sim dog = FpwStillThere();
                 sFpwDone = false; sFpwWhat = "the action has not ended; verdict: NOBUG";
                 dog.Motives.SetValue(CommodityKind.Bladder, -50f);
                 InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -279,7 +288,7 @@ namespace Ts3Agent
                     foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions) if (l.IsResidentialLot && !lots.Contains(l)) lots.Add(l);
                     foreach (Lot l in lots)
                     {
-                        Door front = l.FindFrontDoor();
+                        Door front = l.Household != null ? l.FindFrontDoor() : null;  // somebody lives there: the dog is theirs
                         if (front == null) continue;
                         foreach (Door d in l.GetObjects<Door>())
                             if (d != front && d.Level == 0 && d.GetAdjoiningRoom(0, eRoomDefinition.LightBlocking) != 36863 && (d.Position - front.Position).Length() > 6f)
@@ -287,7 +296,7 @@ namespace Ts3Agent
                                 Vector3 inside = d.GetPositionOfSlot(d.GetOutdoorSide() == CommonDoor.tSide.Front ? Door.RoutingSlots.Door0_Rear : Door.RoutingSlots.Door0_Front);
                                 if (World.IsPositionOutside(inside)) continue;
                                 sFpwDoor = d; sFpwFront = front;
-                                FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside);
+                                FpwAnimal(CASAgeGenderFlags.Dog, CASAgeGenderFlags.Adult, inside, l.Household);
                                 r["lot"] = l.Name;
                                 return;
                             }
@@ -385,7 +394,7 @@ namespace Ts3Agent
             {
                 case "petwayout":
                 {
-                    Sim dog = sFpwPet;
+                    Sim dog = FpwStillThere();
                     dog.Motives.SetValue(CommodityKind.Bladder, -50f);
                     InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_force: the order was refused");
@@ -547,7 +556,7 @@ namespace Ts3Agent
                 SimDescription d = sFpwPet.SimDescription;
                 sFpwPet.InteractionQueue.CancelAllInteractions();
                 sFpwPet.Destroy();
-                Household.PetHousehold.Remove(d);
+                if (d.Household != null) d.Household.Remove(d);
                 d.Dispose();
             }
             if (sFpwFind != null && !sFpwFind.HasBeenDestroyed && sFpwFind.InInventory && sFpwSims[0] != null) sFpwSims[0].Inventory.RemoveByForce(sFpwFind);
