@@ -252,6 +252,26 @@ namespace Ts3Agent
             if (!sPtlfFished) throw new McpException("setup: " + what + ": the cat never got to the water");
         }
 
+        // A grown-up has all his traits, and EA adds no further one: some of his own go until the undo.
+        static void PtlfCatPerson(Sim human)
+        {
+            List<TraitNames> gone = new List<TraitNames>();
+            sPtlfBack.Add(delegate
+            {
+                if (human.HasBeenDestroyed) return;
+                human.TraitManager.RemoveElement(TraitNames.CatPerson);
+                foreach (TraitNames t in gone) human.TraitManager.AddElement(t);
+            });
+            foreach (Sims3.Gameplay.ActorSystems.Trait t in new List<Sims3.Gameplay.ActorSystems.Trait>(human.TraitManager.List))
+            {
+                if (human.TraitManager.AddElement(TraitNames.CatPerson)) break;
+                if (t.IsReward || t.CasGroup == Sims3.UI.CAS.TraitGroup.None) continue;
+                human.TraitManager.RemoveElement(t.Guid);
+                gone.Add(t.Guid);
+            }
+            if (!human.HasTrait(TraitNames.CatPerson) && !human.TraitManager.AddElement(TraitNames.CatPerson)) throw new McpException("setup: the Sim did not take the Cat Person trait");
+        }
+
         static IEnumerable<string> PtlfPresentRun()
         {
             Sim human = PtlfHuman(true), cat = PtlfCat(human, 90f);
@@ -259,8 +279,7 @@ namespace Ts3Agent
             Lot lot; Vector3 shore;
             GameObjectHit hit = PtlfShore(human, cat, out lot, out shore);
             PtlfFishTuning(100f);
-            human.TraitManager.AddElement(TraitNames.CatPerson);
-            sPtlfBack.Add(delegate { human.TraitManager.RemoveElement(TraitNames.CatPerson); });
+            PtlfCatPerson(human);
 
             PtlfFishOrder(cat, hit);
             foreach (string s in PtlfTrip(cat, "control: the cat fishes for itself")) yield return s;
@@ -316,7 +335,8 @@ namespace Ts3Agent
         // Chance 1 in 100 and a reward factor of 100: with the reward the roll has to succeed, without it it has to fail (1 in 100 it does not).
         static IEnumerable<string> PtlfAlphaRun()
         {
-            Sim human = PtlfHuman(), cat = PtlfCat(human, 90f);
+            Sim human = PtlfHuman(true), cat = PtlfCat(human, 90f);  // the family's: EA destroys the fish of any other cat
+            if (cat.IsNPC) throw new McpException("setup: the cat does not count as the family's");
             Lot lot; Vector3 shore;
             GameObjectHit hit = PtlfShore(human, cat, out lot, out shore);
             float ea = TraitTuning.AlphaPetTraitHuntingSkillMultiplier;
