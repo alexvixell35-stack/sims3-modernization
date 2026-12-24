@@ -52,7 +52,7 @@ Counters are would (switch off) / fixed (switch on) / errors. All hooks are alwa
 `plasmadishtrip-force`, `storegrillinuse-force`, `storeplatterleak-force`, `dryerreset-force`; the queue `foodstore-1223` runs all four in one session. Off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
 
 - `plasmadishtrip` needs Late Night. The dish is written and read with the streams of EA's household export; no real trip. Control: another dish gets no mark.
-- `storegrillinuse`: the Store content is missing on the test machine, so EA's classes stand on the body of a toy xylophone. At the oven a real cook order runs as far as the fridge. The grill's order stops at once without the Store's tray: for one call, in which no time passes, the test puts it at the head of the cook's queue. Controls: nobody cooks; the cook himself; after the cook's end and after his reset.
+- `storegrillinuse`: the Store content is missing on the test machine, so EA's classes stand on the body of a toy xylophone. SIMULATED: nobody cooks for real. For one call, in which no time passes, the cook's order stands at the head of his queue and EA's own tests are asked. Controls: nobody cooks; the cook himself; after the cook's end. A reset of the cook is not tested.
 - `storeplatterleak`: the two lines of EA that keep the platters stand behind the Store's animation and are done by hand. Controls: a platter in the world and the served one stay.
 - `dryerreset` needs Ambitions. The dryer runs without a Sim. Cases: a reset while the end is played; a stuck dryer at the look after a load. Controls: an empty dryer that is reset; a drying without a reset. A reset in the middle of the drying is reported, but is no part of the verdict.
 

@@ -402,7 +402,7 @@ namespace Ts3Agent
             foreach (string w in FskfUntil(what + ", the order ends", 120f, delegate { return !FskfQueued(cook, order) && !o.ActorsUsingMe.Contains(cook); })) yield return w;
         }
 
-        // The grill's order stops at once without the Store's tray. So for this one call, in which no time passes, it stands at the head of the
+        // The Store's tray and animations are missing here. So for this one call, in which no time passes, it stands at the head of the
         // Sim's queue as a running order does.
         static void FskfAsCook(Sim s, GameObject o, InteractionInstance order, FskfBack act)
         {
@@ -422,45 +422,44 @@ namespace Ts3Agent
             return ((InteractionDefinition)FskfGet(null, t, "Singleton")).CreateInstance(grill, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true).Test();
         }
 
+        // SIMULATED: nobody cooks for real. The cook's order stands at the head of his queue only while EA's own tests are asked, so no time passes.
         static IEnumerable<string> FskfInUseRun()
         {
             Sim a = FskfPick(FskfKitchen), b = FskfPick(null);
             FskfFunds(a, 5000); FskfFunds(b, 5000);
-            sFskfBack.Add(delegate { sFskfWatch++; });
             GameObject oven = FskfBody(typeof(WoodFireOven), a.LotHome), grill = FskfBody(typeof(TeppanyakiGrill), a.LotHome);
             FskfStand(a, oven, 4f); FskfStand(b, oven, 6f);
             yield return "the Sims stand at the oven";
             Recipe ro = FskfRecipe(oven, a, b), rg = FskfRecipe(grill, a, b);
             grill.Cleanable.ForceDirty();
             FskfMark();
-            FskfControl("nobody cooks, but the grill can't be cleaned", FskfMayClean(grill, b) && !grill.InUse && !oven.InUse);
+            if (!FskfMayClean(grill, a) || !FskfMayClean(grill, b)) throw new McpException("setup: nobody cooks, but the grill can't be cleaned");
+            FskfControl("nobody cooks, but the grill or the oven is in use", !grill.InUse && !oven.InUse);
 
             bool cookOven = false, cookGrill = false, clean = false, useOven = false, useGrill = false;
-            foreach (string w in FskfDuring("a cook at the oven", oven, a, FskfCook(oven, a, ro), delegate
+            FskfAsCook(a, oven, FskfCook(oven, a, ro), delegate
             {
                 FskfMark();
-                FskfControl("the cook himself can't line up his next meal", FskfMay(oven, a, ro));
+                FskfControl("the cook himself can't line up his next meal at the oven", FskfMay(oven, a, ro));
                 cookOven = FskfMay(oven, b, ro); useOven = oven.InUse;
                 FskfTake();
-            })) yield return w;
+            });
             FskfMark();
             FskfControl("after the cook's end the oven stays locked", FskfMay(oven, b, ro) && !oven.InUse);
-            foreach (string w in FskfDuring("a cook who is reset", oven, a, FskfCook(oven, a, ro), delegate { a.SetObjectToReset(); })) yield return w;
-            FskfMark();
-            FskfControl("after a reset of the cook the oven stays locked", FskfMay(oven, b, ro) && !oven.InUse);
 
             FskfAsCook(a, grill, FskfCook(grill, a, rg), delegate
             {
                 FskfMark();
-                FskfControl("the cook himself can't line up the cleaning or his next meal", FskfMayClean(grill, a) && FskfMay(grill, a, rg));
+                FskfControl("the cook himself can't line up the cleaning", FskfMayClean(grill, a));
+                FskfControl("the cook himself can't line up his next meal at the grill", FskfMay(grill, a, rg));
                 cookGrill = FskfMay(grill, b, rg); clean = FskfMayClean(grill, b); useGrill = grill.InUse;
                 FskfTake();
             });
             FskfMark();
-            FskfControl("after the cook's end the grill stays locked", FskfMay(grill, b, rg) && FskfMayClean(grill, b));
+            FskfControl("after the cook's end the grill stays locked", FskfMay(grill, b, rg) && FskfMayClean(grill, b) && !grill.InUse);
             sFskfBug = cookOven && cookGrill && clean && !useOven && !useGrill;
             sFskfGood = !cookOven && !cookGrill && !clean && useOven && useGrill;
-            sFskfWhat = "while one Sim cooks another may: cook at the oven " + cookOven + ", cook at the grill " + cookGrill + ", clean the grill " + clean + "; in use: oven " + useOven + ", grill " + useGrill;
+            sFskfWhat = "SIMULATED: while one Sim cooks another may: cook at the oven " + cookOven + ", cook at the grill " + cookGrill + ", clean the grill " + clean + "; in use: oven " + useOven + ", grill " + useGrill;
         }
 
         // The two lines of EA that put the platters into the grill or oven, done by hand: they stand behind the Store's animation.

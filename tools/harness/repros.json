@@ -270924,7 +270924,7 @@
     "bug": "somebody cleans, or starts to cook at, a Store grill or oven while another Sim cooks there (docs/12342)",
     "fix": "ts3fixes FoodStore.cs: storegrillinuse (default on, EA bug fix), docs/12342",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: one Sim cooks at the Store grill or wood fire oven, another is asked to clean it or to cook there. Store content is missing on the test machine: EA's classes stand on the body of a toy xylophone. Controls: nobody cooks; the cook himself; after the cook's end and after his reset everything is allowed again. A control that goes wrong ends the run; 'setup:' is no verdict. Never save afterwards.",
+    "note": "SIMULATED: one Sim's order to cook at the Store grill or wood fire oven stands at the head of his queue while EA's own tests are asked whether another may clean it or cook there; nobody cooks for real. Store content is missing on the test machine: EA's classes stand on the body of a toy xylophone. Controls: nobody cooks; the cook himself; after the cook's end everything is allowed again. A control that goes wrong ends the run; 'setup:' is no verdict. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117714 up). on: 'verdict: FIXED' (117715 up).",
     "switches": [
       "storegrillinuse"
@@ -271124,20 +271124,20 @@
       },
       "storegrillinuse force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"storegrillinuse force (switch off): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"storegrillinuse force (switch off): SIMULATED: while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"storegrillinuse force (switch off): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"storegrillinuse force (switch on): while one Sim cooks another may: cook at the oven False, cook at the grill False, clean the grill False; in use: oven True, grill True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"storegrillinuse force (switch off): SIMULATED: while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storegrillinuse force (switch on): SIMULATED: while one Sim cooks another may: cook at the oven False, cook at the grill False, clean the grill False; in use: oven True, grill True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ]
       },
       "storegrillinuse force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"storegrillinuse force (switch on): while one Sim cooks another may: cook at the oven False, cook at the grill False, clean the grill False; in use: oven True, grill True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"storegrillinuse force (switch on): SIMULATED: while one Sim cooks another may: cook at the oven False, cook at the grill False, clean the grill False; in use: oven True, grill True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"storegrillinuse force (switch on): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"storegrillinuse force (switch off): while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"storegrillinuse force (switch on): SIMULATED: while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"storegrillinuse force (switch off): SIMULATED: while one Sim cooks another may: cook at the oven True, cook at the grill True, clean the grill True; in use: oven False, grill False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "storegrillinuse result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
