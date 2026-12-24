@@ -24,6 +24,8 @@ namespace Ts3Agent
     // {op: "guard"}: Ts3Fixes.Fixes.EcnGuardCheck, four test handlers in the event's field, the first one throws.
     // {op: "relic"} / {op: "relicfamily"}: a relic claimed by that Sim, in no inventory / in the family's, then EA's
     //   UniqueObject.MoveToInventory (its event handler does nothing outside a travel world, so it isn't used).
+    // {op: "relicread"}, a later call: is the relic still there? The verdict is given here, and the relic is taken away.
+    //   A destroyed object is still found until the call is over (r27-big01: destroyed was false in every arm).
     // Answer: verdict BROKEN (EA's bug seen), FIXED, ODD (neither) or "setup: ..." (no verdict).
     public static partial class Handlers
     {
@@ -60,6 +62,36 @@ namespace Ts3Agent
                 foreach (IGameObject x in inv.FindAll<IGameObject>(false))
                     if (object.ReferenceEquals(x, o)) n++;
             return n;
+        }
+
+        static UniqueObject sEcnRelic;             // between op relic / relicfamily and op relicread
+        static Household sEcnRelicOf;
+        static UniqueObjectKey sEcnRelicMarks;     // claiming and destroying a relic both write the household's marks
+        static string sEcnRelicThrew;
+        static int sEcnRelicCopies;
+        static bool sEcnRelicInFamily;
+
+        static void EcnRelicAway()
+        {
+            UniqueObject u = sEcnRelic;
+            Household h = sEcnRelicOf;
+            sEcnRelic = null; sEcnRelicOf = null;
+            if (u == null) return;
+            EcnDrop(u);
+            if (h != null && !h.HasBeenDestroyed) h.UniqueObjectsObtained = sEcnRelicMarks;
+        }
+
+        static object EcnRelicRead(Dictionary<string, object> r)
+        {
+            if (sEcnRelic == null) { r["verdict"] = "setup: no relic is out, run op relic or relicfamily first"; return r; }
+            bool destroyed = sEcnRelic.HasBeenDestroyed;
+            r["threw"] = sEcnRelicThrew;
+            r["destroyed"] = destroyed;
+            r["in_inventories"] = sEcnRelicCopies;
+            r["in_family_inventory"] = sEcnRelicInFamily;
+            EcnRelicAway();
+            r["verdict"] = sEcnRelicThrew != "none" ? "ODD" : destroyed ? "BROKEN" : sEcnRelicCopies == 1 && sEcnRelicInFamily ? "FIXED" : "ODD";
+            return r;
         }
 
         static void EcnDrop(GameObject g)
@@ -100,8 +132,10 @@ namespace Ts3Agent
                 r["verdict"] = line.StartsWith("setup:") ? line : line == "ran=1234 threw=none left=4" ? "FIXED" : line == "ran=1 threw=InvalidOperationException left=4" ? "BROKEN" : "ODD";
                 return r;
             }
+            if (op == "relicread") return EcnRelicRead(r);
+            EcnRelicAway();
             bool relic = op == "relic" || op == "relicfamily";
-            if (!relic && op != "item" && op != "empty") throw new McpException("repro_earlyconsign: op must be item, empty, guard, relic or relicfamily");
+            if (!relic && op != "item" && op != "empty") throw new McpException("repro_earlyconsign: op must be item, empty, guard, relic, relicfamily or relicread");
 
             Household h = Household.ActiveHousehold;
             Sim a = null;
@@ -211,7 +245,7 @@ namespace Ts3Agent
             r["in_own_inventory"] = own;
             r["destroyed"] = destroyed;
             r["usable"] = usable;
-            if (a.Household != h || (g != null && !g.HasBeenDestroyed)) return "setup: not everything was put back";
+            if (a.Household != h) return "setup: the Sim was not put back";   // the item is destroyed when this call is over
             if (threw == "NullReferenceException" && !cleared && copies == 0 && listed == (withItem ? 1 : 0)) return "BROKEN";
             if (threw == "none" && cleared && (!withItem || copies == 1 && own && !destroyed && usable)) return "FIXED";
             return "ODD";
@@ -223,34 +257,23 @@ namespace Ts3Agent
             UniqueObject u = null;
             try { u = GlobalFunctions.CreateObjectOutOfWorld("PanguAxe") as UniqueObject; } catch (Exception) { }
             if (u == null) return "setup: no relic could be made (World Adventures needed)";
-            UniqueObjectKey found = h.UniqueObjectsObtained;   // claiming and destroying a relic both write the household's marks
-            string threw = "none";
-            int copies = 0;
-            bool destroyed = false, inFam = false;
+            sEcnRelic = u; sEcnRelicOf = h; sEcnRelicMarks = h.UniqueObjectsObtained;
+            bool done = false;
             try
             {
                 if (inFamily && (!family.TryToAdd(u) || !family.Contains(u))) return "setup: the family's inventory didn't take the relic";
                 EcnField(typeof(UniqueObject), "mClaimantId").SetValue(u, a.SimDescription.SimDescriptionId);
                 EcnField(typeof(UniqueObject), "mClaimant").SetValue(u, a);
-                threw = EcnAsEarlyLeaver(h, a, EcnBind(typeof(UniqueObject), "MoveToInventory", u), delegate
+                sEcnRelicThrew = EcnAsEarlyLeaver(h, a, EcnBind(typeof(UniqueObject), "MoveToInventory", u), delegate
                 {
-                    destroyed = u.HasBeenDestroyed;
-                    copies = destroyed ? 0 : EcnCopies(sims, family, u);
-                    inFam = !destroyed && family.Contains(u);
+                    sEcnRelicCopies = EcnCopies(sims, family, u);
+                    sEcnRelicInFamily = family.Contains(u);
                 });
+                if (a.Household != h) return "setup: the Sim was not put back";
+                done = true;
             }
-            finally
-            {
-                EcnDrop(u);
-                h.UniqueObjectsObtained = found;
-            }
-            r["threw"] = threw;
-            r["destroyed"] = destroyed;
-            r["in_inventories"] = copies;
-            r["in_family_inventory"] = inFam;
-            if (a.Household != h || !u.HasBeenDestroyed) return "setup: not everything was put back";
-            if (destroyed) return "BROKEN";
-            return threw == "none" && copies == 1 && inFam ? "FIXED" : "ODD";
+            finally { if (!done) EcnRelicAway(); }
+            return "MOVED";
         }
     }
 }

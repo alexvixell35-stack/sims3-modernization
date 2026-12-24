@@ -271061,16 +271061,25 @@
           "{\"applied\":\"earlyrelic\",\"earlyrelic\":true,\"consignreturnhh\":true}"
         ]
       },
-      "\"verdict\":\"BROKEN\"[,}]": {
+      "\"verdict\":\"MOVED\"[,}]": {
         "match": [
-          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
-          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}"
+          "{\"op\":\"relic\",\"verdict\":\"MOVED\"}",
+          "{\"op\":\"relicfamily\",\"verdict\":\"MOVED\"}"
         ],
         "noMatch": [
-          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
-          "{\"op\":\"relic\",\"verdict\":\"setup: no second Sim in the household\"}",
-          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
-          "{\"op\":\"relicfamily\",\"verdict\":\"setup: no second Sim in the household\"}"
+          "{\"op\":\"relic\",\"verdict\":\"setup: no second Sim in the household\"}"
+        ]
+      },
+      "\"verdict\":\"BROKEN\"[,}]": {
+        "match": [
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
+          "{\"op\":\"relicread\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
+          "{\"op\":\"relicread\",\"verdict\":\"setup: no second Sim in the household\"}"
         ]
       },
       "\"earlyrelic_would\":[1-9]": {
@@ -271091,14 +271100,14 @@
       },
       "\"verdict\":\"FIXED\"[,}]": {
         "match": [
-          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
-          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}"
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}",
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":false,\"in_inventories\":1,\"in_family_inventory\":true,\"verdict\":\"FIXED\"}"
         ],
         "noMatch": [
-          "{\"op\":\"relic\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
-          "{\"op\":\"relic\",\"verdict\":\"setup: no second Sim in the household\"}",
-          "{\"op\":\"relicfamily\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
-          "{\"op\":\"relicfamily\",\"verdict\":\"setup: no second Sim in the household\"}"
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"relicread\",\"verdict\":\"setup: no second Sim in the household\"}",
+          "{\"op\":\"relicread\",\"threw\":\"none\",\"destroyed\":true,\"in_inventories\":0,\"in_family_inventory\":false,\"verdict\":\"BROKEN\"}",
+          "{\"op\":\"relicread\",\"verdict\":\"setup: no second Sim in the household\"}"
         ]
       },
       "\"earlyrelic_kept\":[1-9]": {
@@ -271135,6 +271144,16 @@
         "args": {
           "op": "relic"
         },
+        "mustMatch": "\"verdict\":\"MOVED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "EA's step alone; what became of the relic shows in the next call"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relicread"
+        },
         "mustMatch": "\"verdict\":\"BROKEN\"[,}]",
         "timeoutS": 120,
         "waitS": 1,
@@ -271144,6 +271163,16 @@
         "cmd": "repro_earlyconsign",
         "args": {
           "op": "relicfamily"
+        },
+        "mustMatch": "\"verdict\":\"MOVED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "EA's step alone; what became of the relic shows in the next call"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relicread"
         },
         "mustMatch": "\"verdict\":\"BROKEN\"[,}]",
         "timeoutS": 120,
@@ -271172,6 +271201,16 @@
         "args": {
           "op": "relic"
         },
+        "mustMatch": "\"verdict\":\"MOVED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "EA's step alone; what became of the relic shows in the next call"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relicread"
+        },
         "mustMatch": "\"verdict\":\"FIXED\"[,}]",
         "timeoutS": 120,
         "waitS": 1,
@@ -271181,6 +271220,16 @@
         "cmd": "repro_earlyconsign",
         "args": {
           "op": "relicfamily"
+        },
+        "mustMatch": "\"verdict\":\"MOVED\"[,}]",
+        "timeoutS": 120,
+        "waitS": 1,
+        "note": "EA's step alone; what became of the relic shows in the next call"
+      },
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relicread"
         },
         "mustMatch": "\"verdict\":\"FIXED\"[,}]",
         "timeoutS": 120,
@@ -271203,6 +271252,13 @@
       }
     ],
     "cleanup": [
+      {
+        "cmd": "repro_earlyconsign",
+        "args": {
+          "op": "relicread"
+        },
+        "optional": true
+      },
       {
         "cmd": "patches",
         "args": {
