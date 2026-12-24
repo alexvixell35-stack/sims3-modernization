@@ -516,7 +516,10 @@ namespace Ts3Agent
             InteractionInstanceParameters ps = i.GetInteractionParameters();
             GreyedOutTooltipCallback tip = null;
             if (!i.Test() && !IUtil.IsPass(i.InteractionDefinition.Test(ref ps, ref tip))) throw new McpException("setup: EA does not let the Sim read this newspaper (old " + paper.IsOld + ", flattened " + paper.IsFlattened + ", job " + job.Occupation + ")" + FrspWhy(i, s));
-            if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken" + FrspWhy(i, s));
+            // the queue asks that test once more and got a no as well, with a yes right after it: a few tries (5 is our own number)
+            bool taken = false;
+            for (int k = 0; k < 5 && !taken; k++) taken = s.InteractionQueue.Add(i);
+            if (!taken) throw new McpException("setup: the order was not taken" + FrspWhy(i, s));
             sFgrbOrder = i;
             bool ea = sFgrbEa;
             // ended while he reads

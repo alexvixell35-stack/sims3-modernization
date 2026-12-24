@@ -271295,7 +271295,7 @@
     "bug": "Phone.CallToMove and Computer.Move send the roommates away before the move window opens (docs/12287)",
     "fix": "ts3fixes GradBeds.cs: movekeeproommates (default off, needs the setting on), docs/12287",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player calls about a move, looks at the houses and cancels. The roommates are gone. SIMULATED: the phone call itself is left out, the active Sim runs EA's method that asks the question and opens the window. The household has one roommate made for the test. The waits are guesses. Undo closes the question and the move window, also when a step failed; without an undo both are closed after 180 s real time (our own number). The build needs the setting kMovekeeproommates on (default off). Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: The player calls about a move, looks at the houses and cancels. The roommates are gone. SIMULATED: the phone call itself is left out, the active Sim runs EA's method that asks the question and opens the window. The household has one roommate made for the test. The waits are guesses. Undo closes the question and the move window, also when a step failed; without an undo both are closed after 180 s real time (our own number). The build needs the setting kMovekeeproommates on (default off). Built 2026-12-23 from code, not yet run in game. r30-big01: the call was over with the roommate still there, so somebody had said no before the step did; the autopilot is off during the test now.",
     "expect": "off: 'verdict: BROKEN' (would 116232 up). on: 'verdict: FIXED' (fixed 116233 up). errors 116234 = 0.",
     "switches": [
       "movekeeproommates"
@@ -271309,6 +271309,15 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers EA's question: the autopilot says no to it"
       },
       {
         "cmd": "patches",
@@ -271468,6 +271477,16 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "optional": true,
+        "note": "the autopilot answers dialogs again"
       }
     ],
     "regexCases": {
