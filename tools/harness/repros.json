@@ -270924,7 +270924,7 @@
     "bug": "the reward trait Born To Cook gives nothing for dishes finished on the cutting board (docs/12340)",
     "fix": "ts3fixes CookLaundry.cs: borntocookboard (default on, EA bug fix), docs/12340",
     "save": "Baseline-BP-Spring",
-    "note": "SIMULATED: nobody walks or cuts. A counter with a cutting board on which nothing is left to cut; EA's order is made and its last step called (CuttingBoard_Prepare.Process_Done), which makes the dish. Control: the same Sim without the trait, no mark. Case: with the trait, written into his trait list for this one call; the mark on the dish and its food points are read. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Direct calls since 2026-12-24, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: nobody walks or cuts. A counter with a cutting board on which nothing is left to cut; EA's order is made and its last step called (CuttingBoard_Prepare.Process_Done), which makes the dish. Control: the same Sim without the trait, no mark. Case: with the trait, written into his trait list for this one call; the mark on the board's cooking process, which EA's dish copies, and the food points by EA's formula are read. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Direct calls since 2026-12-24, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117634 up). on: 'verdict: FIXED' (117635 up).",
     "switches": [
       "borntocookboard"

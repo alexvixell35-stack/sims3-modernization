@@ -305,14 +305,6 @@ namespace Ts3Agent
             return new CookingProcess(r, null, null, lot, Recipe.MealDestination.SurfaceOnly, r.CanMakeGroupServing ? Recipe.MealQuantity.Group : Recipe.MealQuantity.Single, Recipe.MealRepetition.MakeOne, "", new string[0], owner, cook);
         }
 
-        // The finished dish: of this recipe, made since the list was taken.
-        static ServingContainer CklfDish(Recipe r, List<ServingContainer> before)
-        {
-            foreach (ServingContainer d in Sims3.Gameplay.Queries.GetObjects<ServingContainer>())
-                if (!d.HasBeenDestroyed && !before.Contains(d) && d.CookingProcess != null && d.CookingProcess.Recipe == r) return CklfOwn(d, "dish");
-            throw new McpException("EA's step made no dish");
-        }
-
         // ---- wetpileowner --------------------------------------------------------------------------------------------------
 
         // SIMULATED: nobody walks or carries. A public lot without a dryer of its own gets a washer and a dryer. EA's order "dry clothes" stands at
@@ -408,7 +400,8 @@ namespace Ts3Agent
         // ---- borntocookboard -----------------------------------------------------------------------------------------------
 
         // SIMULATED: nobody walks or cuts. A cheese plate with nothing left to cut on a board: EA's order is made, and its last step, which makes
-        // the dish, is called (CuttingBoard_Prepare.Process_Done). Control: the same Sim without the trait.
+        // the dish, is called (CuttingBoard_Prepare.Process_Done). The mark is read on the board's cooking process, which EA's dish copies.
+        // Control: the same Sim without the trait.
         static IEnumerable<string> CklfBoardRun()
         {
             Recipe r;
@@ -421,32 +414,42 @@ namespace Ts3Agent
             BuyModePlaced(counter);
             FrspStand(s, counter.Position + counter.ForwardVector * 2f);
             yield return "the counter stands";
-            int plain = CklfPlate(r, s, counter).FoodPoints;
+            int plain = CklfPoints(CklfPlate(r, s, counter), s);
             CklfWithTrait(s, TraitNames.BornToCook, delegate
             {
                 CookingProcess p = CklfPlate(r, s, counter);
                 CklfTake();
                 if (p.BornToCookEnhanced) sCklfGood = true; else sCklfBug = true;
-                sCklfWhat = "SIMULATED: cheese plate of a Sim with Born To Cook " + (p.BornToCookEnhanced ? "has" : "lacks") + " the mark, food points " + p.FoodPoints + ", without the trait " + plain;
+                sCklfWhat = "SIMULATED: cheese plate of a Sim with Born To Cook " + (p.BornToCookEnhanced ? "has" : "lacks") + " the mark, food points " + CklfPoints(p, s) + ", without the trait " + plain + (sCklfDishSeen ? ", the dish on the counter agrees" : ", the dish was not found on the counter");
             });
         }
 
-        // One dish by EA's last step at the board. Without the trait it is the control.
+        static bool sCklfDishSeen;  // the last dish stood on the counter and has the board's mark, or the board's lack of it
+
+        // EA's line after the dish is made (its follow-up calls it): the points, with the mark counted in.
+        static int CklfPoints(CookingProcess p, Sim s) { p.CompletedMakingARecipe(s, null); return p.FoodPoints; }
+
+        // One dish by EA's last step at the board. Without the trait it is the control. The process is held here, as EA's step destroys the board.
         static CookingProcess CklfPlate(Recipe r, Sim s, GameCounter counter)
         {
             CuttingBoard board = CklfOwn(GlobalFunctions.CreateObjectOutOfWorld("CuttingBoard") as CuttingBoard, "cutting board");
-            board.CookingProcess = CklfProcess(r, board, s, counter.LotCurrent);
-            board.CookingProcess.RemainingCookingProcess = null;
+            CookingProcess p = CklfProcess(r, board, s, counter.LotCurrent);
+            p.RemainingCookingProcess = null;
+            board.CookingProcess = p;
             board.PrepStepIndex = r.CuttingBoardPrepSteps.Count;
             board.Counter = counter;
             board.ParentToSlot(counter, Cabinetry.kContainmentSlotFoodPrepBase);  // a straight counter: EA maps this slot to itself
-            List<ServingContainer> before = new List<ServingContainer>(Sims3.Gameplay.Queries.GetObjects<ServingContainer>());
             InteractionInstance i = CklfMakeOrder(CklfDef(CklfCookType("CuttingBoard_Prepare")), board, s);
             CklfDone last = (CklfDone)CklfBind(typeof(CklfDone), i, "Process_Done");
             CklfMark();
-            CklfAsHead(s, null, i, delegate { last(); });
-            ServingContainer dish = CklfDish(r, before);
-            CookingProcess p = dish.CookingProcess;
+            ServingContainer dish = null;
+            CklfAsHead(s, null, i, delegate
+            {
+                last();
+                dish = counter.GetContainedObject(Cabinetry.kContainmentSlotFoodPrepBase) as ServingContainer;  // where EA puts it
+                sCklfDishSeen = dish != null && dish.CookingProcess != null;
+                if (sCklfDishSeen && dish.CookingProcess.BornToCookEnhanced != p.BornToCookEnhanced) throw new McpException("the dish does not copy the board's mark");
+            });
             if (!s.HasTrait(TraitNames.BornToCook)) CklfControl("no trait, no mark", !p.BornToCookEnhanced);
             CklfDestroy(dish);  // the counter is free for the next one
             return p;

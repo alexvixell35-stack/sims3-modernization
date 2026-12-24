@@ -42,7 +42,7 @@ All three are SIMULATED since 2026-12-24: nobody walks, carries, cuts or cooks. 
 | Repro | Case | Controls (no counter may move) |
 |---|---|---|
 | `wetpileowner-force` | EA's order "dry clothes" at the head of the Sim's queue with a new wet pile; EA's line that empties the washer (`RemoveClothes`) is called, then EA's test on the pile. His own wash, then a relative's when he has one | his own pile is his, a stranger is refused; a pile with an owner keeps him; nobody at the washer |
-| `borntocookboard-force` | EA's last step at the board (`Process_Done`) makes a cheese plate for a Sim with the trait: mark and food points | the same Sim without the trait |
+| `borntocookboard-force` | EA's last step at the board (`Process_Done`) makes a cheese plate for a Sim with the trait: the mark on the board's cooking process, which EA's dish copies, and the food points by EA's formula | the same Sim without the trait |
 | `stovetakeoff-force` | EA's test of the order on done food in a pot, recipe of skill 3 or more, a Sim without the skill: known cook, then unknown cook. When he may, EA's last two steps (dish, follow-up): name on the dish and recipe counts of both | food still cooking; a Sim's own idea; his own dish; switch on: the cook has an order on the pot |
 
 - **Read in EA's code, not forced in game:** the roll for burning (it is random). **Not shown:** the menu's tuning in front of EA's tests, the way to the dryer and the drop on the floor, pan, baking dish and oven, burnt food, a cook who is away or dead, the clothesline, a real laundromat, save and load.
