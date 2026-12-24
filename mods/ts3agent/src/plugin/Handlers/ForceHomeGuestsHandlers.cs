@@ -37,6 +37,7 @@ namespace Ts3Agent
         const BindingFlags kFhguAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFhguBase;
         static bool sFhguSet, sFhguBad, sFhguControl;
+        static float? sFhguManners;
         static string sFhguLine;
         static Sim sFhguGuest, sFhguHost;
         static Lot sFhguLot;
@@ -132,6 +133,17 @@ namespace Ts3Agent
             FhguField(typeof(VisitSituation), "WhenInvitedIn").SetValue(sFhguVisit, new DateAndTime(SimClock.CurrentTicks - SimClock.ConvertToTicks(hours, TimeUnit.Hours)));
         }
 
+        // EA prices bad manners by the need BeAppropriateInVisit: at 0, where EA starts it and nothing moves it, a barred order costs 1250;
+        // at 100 it costs nothing. fresh_world fills every need of everybody in the test saves, this one too.
+        static void FhguManners()
+        {
+            if (!sFhguGuest.Motives.HasMotive(CommodityKind.BeAppropriateInVisit)) throw new McpException("setup: the guest has no need for good manners");
+            sFhguManners = sFhguGuest.Motives.GetValue(CommodityKind.BeAppropriateInVisit);
+            sFhguGuest.Motives.SetValue(CommodityKind.BeAppropriateInVisit, 0f);
+            float now = sFhguGuest.Motives.GetValue(CommodityKind.BeAppropriateInVisit);
+            if (now != 0f) throw new McpException("setup: the guest's need for good manners stays at " + now);
+        }
+
         // EA's score of the checks alone: 0 = nothing speaks against the order.
         static float FhguScore(InteractionObjectPair iop)
         {
@@ -178,6 +190,8 @@ namespace Ts3Agent
                     throw new McpException("setup: EA opened no visit (guest in a public room " + sFhguGuest.IsInPublicResidentialRoom + ", host at home " + (sFhguHost.LotCurrent == sFhguLot) + ", a visit without a host was made " + (sFhguVisit != null) + ")");
                 }
                 sFhguVisit.SetStateSocializing();
+                sFhguGuest.GreetSimOnLot(sFhguLot);  // EA takes the greeting back when a Sim changes the lot, and FhguAt may just have done that
+                FhguManners();
                 FhguAge(0f);
                 sFhguLine = null; sFhguBad = false; sFhguControl = false;
                 sFhguBase = (int[])c.Clone();
@@ -271,7 +285,7 @@ namespace Ts3Agent
             if (bad > -1f) throw new McpException("setup: rude talks gave a balance of " + bad);
             FhguAge(5.5f);
             string held = ((FhguTextFn)FhguOurs("HguHeld", typeof(FhguTextFn)))(sFhguVisit);
-            if (held != null) throw new McpException("setup: the guest is held: " + held);
+            if (held != null) throw new McpException("setup: the guest is held: " + held + " (greeted " + sFhguGuest.IsGreetedOnLot(sFhguLot) + ", at the house " + (sFhguGuest.LotCurrent == sFhguLot) + ")");
             ask();
             bool goes = FhguHome() != null, called = true, again = goes;
             if (goes)
@@ -299,11 +313,12 @@ namespace Ts3Agent
             try { if (sFhguVisit != null) sFhguVisit.Exit(); } catch (ResetException) { throw; } catch (Exception) { }
             if (sFhguGuest != null && !sFhguGuest.HasBeenDestroyed)
             {
+                if (sFhguManners != null) sFhguGuest.Motives.SetValue(CommodityKind.BeAppropriateInVisit, sFhguManners.Value);
                 sFhguGuest.InteractionQueue.CancelAllInteractions();
                 if (sFhguGuest.LotHome != null) Sim.MakeSimGoHome(sFhguGuest, false);
             }
             if (sFhguMade != null && !sFhguMade.HasBeenDestroyed) sFhguMade.Destroy();
-            sFhguParty = null; sFhguVisit = null; sFhguMade = null; sFhguGuest = null; sFhguHost = null; sFhguLot = null;
+            sFhguManners = null; sFhguParty = null; sFhguVisit = null; sFhguMade = null; sFhguGuest = null; sFhguHost = null; sFhguLot = null;
         }
     }
 }
