@@ -271722,11 +271722,19 @@
         "note": "live mode"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 15,
+        "note": "the game stands still after an arrival; growing older needs time"
+      },
+      {
         "cmd": "tripgrow_trip",
         "args": {
           "op": "grow"
         },
-        "waitS": 20,
+        "waitS": 60,
         "note": "she becomes an adult in France"
       },
       {
