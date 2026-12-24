@@ -270887,7 +270887,7 @@
     "bug": "EA wrote the whole way for ordering at counters beside a bar: the list of counters, how good each place is, where the drink goes and how the bartender serves there. The one call that chooses the place says \"without the counters\" (docs/12211)",
     "fix": "ts3fixes SerenadeBar.cs: barcounters (default on, EA bug fix), docs/12211",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every order at a bar with counters beside it. The Sims crowd at the bar's few places, and the counters stay empty. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Every order at a bar with counters beside it. The Sims crowd at the bar's few places, and the counters stay empty. Only EA's call that chooses the place is made, with \"without the counters\" (SIMULATED), because simler90's core asks with the counters itself. Not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 109233 up). on: 'verdict: FIXED' (fixed 109234 up). errors 109235 = 0.",
     "switches": [
       "barcounters"
@@ -270934,7 +270934,7 @@
           "op": "trigger"
         },
         "waitS": 15,
-        "note": "off arm: he orders a drink as a player would send him; the place he orders at is read before a bartender is needed"
+        "note": "off arm: in his own queue he makes EA's call that chooses the place (SIMULATED order); no bartender is needed"
       },
       {
         "cmd": "barcounters_force",
@@ -270986,7 +270986,7 @@
           "op": "trigger"
         },
         "waitS": 15,
-        "note": "on arm: he orders a drink as a player would send him; the place he orders at is read before a bartender is needed"
+        "note": "on arm: in his own queue he makes EA's call that chooses the place (SIMULATED order); no bartender is needed"
       },
       {
         "cmd": "barcounters_force",
@@ -271042,20 +271042,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"barcounters force (switch off): a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"barcounters force (switch off): SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"barcounters force (switch on): a Sim at the end counter orders at the bar itself; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"barcounters force (switch off): a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"barcounters force (switch on): SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at a counter; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"barcounters force (switch off): SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"barcounters force (switch on): a Sim at the end counter orders at the bar itself; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"barcounters force (switch on): SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at a counter; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"barcounters force (switch off): a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"barcounters force (switch on): a Sim at the end counter orders at the bar itself; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"barcounters force (switch off): SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at the bar itself; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"barcounters force (switch on): SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at a counter; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"barcounters\":false": {

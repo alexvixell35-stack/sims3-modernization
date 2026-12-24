@@ -79,6 +79,27 @@ namespace Ts3Agent
             public SbgOrderDefinition() { }
             public SbgOrderDefinition(Bartending.DrinkDescription d) : base(d, false, false, false, 1) { }
             protected override bool Test(Sim a, BarAdvanced target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
+            protected override InteractionInstance CreateInstance(ref InteractionInstanceParameters parameters)
+            {
+                InteractionInstance i = new SbgOrder();
+                i.Init(ref parameters);
+                return i;
+            }
+        }
+
+        delegate bool SbgRouteFn(Sim actor, bool useExtendedBar, out BarAdvanced.BarDestination destination, bool preferToStand, Vector3 hitLocation, bool autonomous, InteractionPriority priority);
+
+        // Only the call that chooses the place, with "without the counters" as in EA's own Run: simler90's core asks with the counters there.
+        class SbgOrder : BarAdvanced.OrderDrink
+        {
+            protected override bool Run()
+            {
+                MethodInfo m = typeof(BarProfessional).GetMethod("RouteToBar", kSbgAll, null, new Type[] { typeof(Sim), typeof(bool), typeof(BarAdvanced.BarDestination).MakeByRefType(), typeof(bool), typeof(Vector3), typeof(bool), typeof(InteractionPriority) }, null);
+                BarAdvanced.BarDestination d;
+                bool r = ((SbgRouteFn)Delegate.CreateDelegate(typeof(SbgRouteFn), Target, m))(Actor, false, out d, false, Vector3.Invalid, false, GetPriority());  // bind-ok: a delegate sees the swapped body
+                SbgSet(this, typeof(BarAdvanced.BarInteraction), "mDestination", d);
+                return r;
+            }
         }
 
         static bool SbgNoise(MusicalInstrument m)
@@ -266,7 +287,7 @@ namespace Ts3Agent
                 }
                 case "barcounters":
                 {
-                    // a real order in the Sim's own task; only EA's test for a bartender is left out, the choice of the place comes before him
+                    // in the Sim's own task, because EA's method walks the last step; no bartender is needed
                     sSbgOrder = new SbgOrderDefinition(SbgDrink()).CreateInstance(sSbgBar, sSbgSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     if (!sSbgSim.InteractionQueue.Add(sSbgOrder)) throw new McpException("the order was refused");
                     break;
@@ -285,7 +306,7 @@ namespace Ts3Agent
             if (d.Object == null) throw new McpException("the Sim has no place to order at yet (still walking, or the walk failed): this proves nothing");
             bug = (object)d.Object == (object)sSbgBar;
             if (!bug && !(d.Object is CounterIsland)) throw new McpException("ordered at something else: " + d.Object.GetType().Name);
-            return "a Sim at the end counter orders at " + (bug ? "the bar itself" : "a counter");
+            return "SIMULATED, EA's choice of the place as its own order asks for it: a Sim at the end counter orders at " + (bug ? "the bar itself" : "a counter");
         }
 
         static void SbgUndo()
