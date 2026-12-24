@@ -74,7 +74,7 @@ No saved fields of ours. Five of the six hooks stand around methods in which a S
 walking hooks (`SavedStacks.cs`). Save test before a merge, NOT RUN:
 `billspaper-save` (queue `billspaper-save-1223`, agent step `billspaper_save`), with the switches on. EA's payment fails for want of money and the start of reading is
 cancelled, as in `billputaway-force` and `paperback-force`; bill and paper stay in the pocket; count, save, load, the same count. Good: both are in a pocket once, no
-bill in a hand or elsewhere, no newspaper without a place and an owner beyond those that were there at the start. The bill gets the amount 4321 to be found again.
+bill in a hand or elsewhere, the test paper nowhere else. The test paper is a flattened one without its coupon, so that the papers of the town, which come and go meanwhile, are not taken for it. The bill gets the amount 4321 to be found again.
 
 By hand, not a repro:
 

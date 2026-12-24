@@ -289,6 +289,10 @@ namespace Ts3Agent
         const uint kFbpqMark = 4321u;  // the amount by which the test bill is found again
         static int sFbpqBills = -1, sFbpqPapers = -1, sFbpqLost, sFbpqErrors;  // what has to be there; lost papers and the counters' errors at the start
 
+        // The test's own paper is a flattened one whose coupon is gone; none is there at the start. Other papers of the town come and go meanwhile.
+        static readonly FieldInfo sFbpqFlat = typeof(Newspaper).GetField("mIsFlattened", BindingFlags.Instance | BindingFlags.NonPublic);
+        static bool FbpqOurs(Newspaper n) { return !n.HasCoupon && n.IsFlattened; }
+
         static int FbpqErr()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -307,7 +311,7 @@ namespace Ts3Agent
             {
                 if (sFbpqBills < 0) throw new McpException("billspaper_save: run op start first");
                 if (sFbpqSim == null || sFbpqNote != "good" || (sFbpqPaper == null) == (sFbpqOne == null)) throw new McpException("setup: no bill or paper was put back: " + (sFbpqNote ?? "nothing ran"));
-                if (sFbpqPaper != null) { sFbpqPaper = null; sFbpqPapers++; }
+                if (sFbpqPaper != null) { sFbpqPaper.HasCoupon = false; sFbpqFlat.SetValue(sFbpqPaper, true); sFbpqPaper = null; sFbpqPapers++; }
                 else { sFbpqOne.Amount = kFbpqMark; sFbpqOne = null; sFbpqBills++; }
                 FbpqUndo();
                 return r;
@@ -324,15 +328,21 @@ namespace Ts3Agent
                 if (hb != null && hb.Amount == kFbpqMark) hand++;
                 if (s.Inventory == null) continue;
                 foreach (Bill b in s.Inventory.FindAll<Bill>(false)) if (b != null && b.Amount == kFbpqMark) { bills++; held.Add(b); }
-                foreach (Newspaper n in s.Inventory.FindAll<Newspaper>(false)) if (n != null) { papers++; held.Add(n); }
+                foreach (Newspaper n in s.Inventory.FindAll<Newspaper>(false)) if (n != null) { if (FbpqOurs(n)) papers++; held.Add(n); }
             }
-            // all others in the world: a second test bill anywhere, and a paper without a place and an owner
-            int billsElse = 0, lost = 0;
+            // all others in the world: a second test bill or test paper anywhere; papers of the town without a place and an owner are only told
+            int billsElse = 0, lost = 0, town = 0;
             foreach (Bill b in Sims3.Gameplay.Queries.GetObjects<Bill>()) if (b != null && !b.HasBeenDestroyed && b.Amount == kFbpqMark && !held.Contains(b)) billsElse++;
-            foreach (Newspaper n in Sims3.Gameplay.Queries.GetObjects<Newspaper>()) if (n != null && !n.HasBeenDestroyed && !held.Contains(n) && !n.InInventory && !n.InWorld && n.Parent == null) lost++;
+            foreach (Newspaper n in Sims3.Gameplay.Queries.GetObjects<Newspaper>()) 
+            {
+                if (n == null || n.HasBeenDestroyed || held.Contains(n)) continue;
+                if (FbpqOurs(n)) lost++; else if (!n.InInventory && !n.InWorld && n.Parent == null) town++;
+            }
+            r["town_papers_nowhere"] = town;
             if (op == "start")
             {
                 if (bills + billsElse + hand > 0) throw new McpException("setup: a bill of " + kFbpqMark + " is there already");
+                if (papers + lost > 0) throw new McpException("setup: a flattened newspaper without a coupon is there already");
                 FbpqUndo();
                 sFbpqBills = 0; sFbpqPapers = papers; sFbpqLost = lost; sFbpqErrors = FbpqErr();
                 r["papers"] = papers; r["lost"] = lost;
