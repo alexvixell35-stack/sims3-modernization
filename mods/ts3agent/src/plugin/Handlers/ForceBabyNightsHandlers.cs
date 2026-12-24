@@ -456,7 +456,7 @@ namespace Ts3Agent
                 case "backtobed":
                 {
                     FbnSet(null, typeof(Sim), "kTypicalNumHoursToSleep", 24f);  // it is bedtime for everybody during the test
-                    sFbnBed = FbnHome<BedSingle>();
+                    sFbnBed = FbnFreeBed();
                     sFbnSims[0] = FbnGrown(sFbnBed.Position, false);
                     FbnKid(CASAgeGenderFlags.Baby, sFbnBed.Position);
                     sFbnSims[0].BuffManager.RemoveElement(BuffNames.CryingBaby);
@@ -532,6 +532,38 @@ namespace Ts3Agent
             sFbnWhat = "SIMULATED: with one Sim on his way to the baby, a second one woken by it walks there too " + sFbnBug;
         }
 
+        // EA never lets a Sim choose a bed that belongs to somebody else, so the test takes one without an owner.
+        static BedSingle FbnFreeBed()
+        {
+            foreach (BedSingle b in Sims3.Gameplay.Queries.GetObjects<BedSingle>(Household.ActiveHousehold.LotHome)) if (b.InWorld && !b.InUse && !FbnOwned(b)) return b;
+            throw new McpException("setup: no free single bed without an owner on the home lot (the repro's buy_object step buys one)");
+        }
+
+        static bool FbnOwned(BedSingle b)
+        {
+            foreach (BedData p in b.PartComponent.PartDataList.Values) if (p.Owner != null) return true;
+            return false;
+        }
+
+        // Which of the conditions in EA's own test of the bed (BedSleep.Definition.BedSleepTest, his own choice) says no; "" = it says yes.
+        // With one of them our minute waits for the next one, in the game too.
+        static string FbnBedNo(Sim s)
+        {
+            InteractionInstance i = BedSleep.Singleton.CreateInstance(sFbnBed, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
+            if (i == null) return "no action was made";
+            if (i.Test()) return "";
+            string no = "";
+            if (FbnOwned(sFbnBed)) no += ", the bed has an owner";
+            if (!sFbnBed.CanBeUsedAsBed) no += ", it can't be used as a bed";
+            if (!sFbnBed.CanShareBed(s, CommodityKind.Sleeping)) no += ", somebody is in it";
+            if (LotManager.IsRoomBeingDisturbedByElectronics(sFbnBed.LotCurrent, sFbnBed.RoomId)) no += ", a loud device in the room";
+            if (!sFbnBed.LotCurrent.CanSimTreatAsHome(s)) no += ", not his home";
+            if (!BedSleep.CanSleep(s, true)) no += ", he can't sleep now (a buff such as coffee, a crying baby, or not tired)";
+            InteractionTuning t = i.InteractionObjectPair.Tuning;
+            no += ", EA's tuning says " + (t == null ? "nothing" : s.Autonomy.CheckAvailability(true, t.Availability, i.InteractionObjectPair).ToString());
+            return no.Substring(2);
+        }
+
         delegate void FbnWakeFn(Sim s, InteractionInstance sleep);
         static BedSingle sFbnBed;
 
@@ -544,7 +576,8 @@ namespace Ts3Agent
             FbnWakeFn wake = (FbnWakeFn)Delegate.CreateDelegate(typeof(FbnWakeFn), fx.GetMethod("BbnWake", kFbnAll));  // bind-ok: our own static method
             FbnVoidFn minute = (FbnVoidFn)Delegate.CreateDelegate(typeof(FbnVoidFn), fx.GetMethod("BbnTick", kFbnAll));  // bind-ok: our own static method
             s.Motives.SetValue(CommodityKind.Energy, 60f);  // EA's limit at bedtime is 50
-            s.BuffManager.RemoveElement(BuffNames.CryingBaby);
+            // what else keeps a Sim out of bed in EA's test (BedSleep.CanSleep)
+            foreach (BuffNames b in new BuffNames[] { BuffNames.CryingBaby, BuffNames.Buzzed, BuffNames.OrganicCatCreationBuzz, BuffNames.OrganicKonaLiftBuzz, BuffNames.OrganicMidnightMudBuzz, BuffNames.OrganicOldJoeBuzz, BuffNames.OrganicSlappucinoBuzz, BuffNames.LiquidEnergy, BuffNames.MonstersUnderTheBed }) s.BuffManager.RemoveElement(b);
             bool asleep = false;
             s.Autonomy.DecrementAutonomyDisabled();
             try
@@ -559,6 +592,8 @@ namespace Ts3Agent
                     wake(s, FbnMake(typeof(BedSleep), sFbnBed, s));
                     s.InteractionQueue.DeQueue(false);
                     bool may = s.Autonomy.ConsiderSleepingEvenWhenNotSleepy();
+                    string no = may ? FbnBedNo(s) : "";
+                    if (no.Length > 0) throw new McpException("setup: EA's own test refuses this bed for another reason: " + no);
                     minute();
                     bool ordered = false;
                     foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is BedSleep && i.Target == sFbnBed && i.Autonomous && !i.Cancelled) ordered = true;

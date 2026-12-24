@@ -85,3 +85,5 @@ start-up event [verified, decompiled], and EA's handler for that event runs befo
 after that, and `Patch` refused it in every logged load ("already compiled", 3 of 3 on 12-22): that part of babyneedfirst did nothing.
 It now goes in from `Apply` (static constructor, before the event), as main's wish delegate hooks do; those were accepted in
 every logged load. `ApplyTuned` arms it when the switch is on. Not run in game since this change; the applied log must say `PutBabyOrToddlerInCrib: ok`.
+
+In r40-big01 (2026-12-24) the off arm was BROKEN, and with the switch on the Sim was allowed back to bed but got no order (no error). Read in code, not proven: `BbnStep` came as far as EA's test of the bed, or the queue refused the action. EA's test refuses a Sim's own choice also for a bed with another owner, a loud device in the room or a coffee buff; then the fix asks again a minute later, for a played Sim too. The repro now takes a bed without an owner, removes such buffs, and ends with "setup: EA's own test refuses this bed for another reason: ..." when EA still says no. Not run in this form yet.
