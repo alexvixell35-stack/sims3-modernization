@@ -129,7 +129,8 @@ namespace Ts3Fixes
             return true;
         }
 
-        // EA's list back in place, with whatever subscribed in between (one tick). An object destroyed in between took itself off
+        // EA's list back in place, with whatever subscribed in between (one tick); returns EA's part only: the raise that called our
+        // stand-in runs the others itself right after it, so raising them here too ran them twice (r30-big01). An object destroyed in between took itself off
         // our stand-in, not off EA's list: it is taken off here, or the static list would keep it for good.
         static GameStates.TravelCallback EcnRestore()
         {
@@ -137,14 +138,14 @@ namespace Ts3Fixes
             sEcnEa = null;
             if (ea == null) return null;
             Delegate added = Delegate.Remove(sEcnEvent.GetValue(null) as Delegate, new GameStates.TravelCallback(EcnRaise));
-            Delegate all = Delegate.Combine(ea, added);
-            foreach (Delegate h in all.GetInvocationList())
+            Delegate mine = ea;
+            foreach (Delegate h in ea.GetInvocationList())
             {
                 GameObject g = h.Target as GameObject;
-                if (g != null && g.HasBeenDestroyed) all = Delegate.Remove(all, h);
+                if (g != null && g.HasBeenDestroyed) mine = Delegate.Remove(mine, h);
             }
-            sEcnEvent.SetValue(null, all);
-            return all as GameStates.TravelCallback;
+            sEcnEvent.SetValue(null, Delegate.Combine(mine, added));
+            return mine as GameStates.TravelCallback;
         }
 
         // Called by EA's `PreReturnHome()`. The list goes back first: many handlers unsubscribe themselves.

@@ -42,7 +42,8 @@ Claim marks: **[verified]** = read in the decompiled game code; **[inferred]** =
 2. While `ReturnFromVacationWorld` runs, the handlers of the event are called one by one. One that fails is counted
    ([116639]) and logged with its exception, and the others and the rest of the trip still run. EA's order stays, and each
    handler runs once: our stand-in is the event's only entry while EA waits one tick, and takes itself out before it calls
-   them. Handlers that join in that tick are called too. A `ResetException` is passed on, as in EA's code.
+   them. Handlers that join in that tick run right after them,
+   once, by EA's own call and without this guard. A `ResetException` is passed on, as in EA's code.
 
 An entry we cannot read is left to EA; its handler then fails as before and part 2 steps over it.
 
