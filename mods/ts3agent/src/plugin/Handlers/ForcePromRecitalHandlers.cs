@@ -61,6 +61,8 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 if (part == 0 ? sFrlRide == null : sFrlStar == null) throw new McpException("setup: run op setup first");
+                // the game takes a Sim nobody plays away within seconds: a new family, used in the same command
+                if (part != 0) { FrlUndo(); FrlFamily(part == 2); }
                 sFrlBase1960 = (int[])c.Clone();
                 if (part == 0) sFrlRide.DoPickup(); else FrlAttend(part == 1);  // SIMULATED: the order is made, nobody walks
                 r["triggered"] = true;
