@@ -194,6 +194,8 @@ namespace Ts3Agent
                     GreyedOutTooltipCallback why = null;
                     // EA gives a new disc a random form when it starts up, after the setup step. With the test form in it EA's test says no to everybody.
                     foreach (string f in new string[] { "mPreloadedForm", "mCurrentForm" }) FmnSet(sFmnDisc, typeof(HoloDisc), f, HoloPetType.PetA);
+                    // EA's Update of the disc may have made its pet since the setup step; a disc with its pet out offers no form to anybody.
+                    sFmnDisc.DestroyHoloPet();
                     // What EA's test asks before the unlocked forms has to be out of the way, or it says no to everybody.
                     if (sFmnDisc.MyHoloPet != null || !sFmnDisc.CommonTest(sFmnSim) || !sFmnDisc.CommonTest(sFmnOther))
                         throw new McpException("setup: EA's test refuses for another reason: pet out " + (sFmnDisc.MyHoloPet != null) + ", users " + sFmnDisc.UseCount + ", free for the skilled Sim " + sFmnDisc.CommonTest(sFmnSim) + ", for the beginner " + sFmnDisc.CommonTest(sFmnOther));
