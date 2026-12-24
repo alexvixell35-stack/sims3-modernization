@@ -58,3 +58,6 @@ Not covered: choosing the chair, a broken or sold synthesizer in play, several g
 Load r37-big01 (2026-12-24): synthwaiter off arm BROKEN. With the switch on the game did what it should (the guest waited, was served at his place and paid once), but the test said NOBUG because
 117057 stayed 0. Probable reason (from the code, the counter 117061 was not read there): the waiter cleared the old plate before the guest's wait looked at the place for the first time. The test now
 counts a cleared plate (117061) as the fix at work too.
+
+Load r37 (2026-12-24): `tattoofunds-force` failed in its set-up (it waited for three idle Sims). The test now calls EA's test of the row, EA's method of the session that pays and counts, and the method
+before the thanks directly in one command (SIMULATED). Not shown by it: the pie menu, the walk to the chair, the session itself. Not yet run in game.

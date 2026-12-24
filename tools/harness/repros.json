@@ -270924,7 +270924,7 @@
     "bug": "'Get Tattoo from...' is offered without the money it costs; the session runs, nothing is drawn and it counts as a tattoo (docs/12326)",
     "fix": "ts3fixes PaidNothing.cs: tattoofunds (default on, EA bug fix), docs/12326",
     "save": "Baseline-BP-Spring",
-    "note": "Needs Ambitions (the tattoo chair); the selected Sim must be a grown-up human with a home. The test: the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs Ambitions (the tattoo chair); the selected Sim must be a grown-up human with a home. The test calls EA's row test, EA's method that pays and counts, and the one before the thanks directly in one command (SIMULATED: nobody walks, no order runs): with exactly the money and for two residents (controls), then with one less than the price. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117063 up). on: 'verdict: FIXED' (117064 up).",
     "switches": [
       "tattoofunds"
@@ -270986,7 +270986,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 600,
+          "maxS": 60,
           "failOn": "error"
         },
         "note": "off arm: the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price"
@@ -271047,7 +271047,7 @@
             }
           ],
           "everyS": 1,
-          "maxS": 600,
+          "maxS": 60,
           "failOn": "error"
         },
         "note": "on arm: the row with exactly the money and a session of two residents (controls), then the row and a session with one less than the price"

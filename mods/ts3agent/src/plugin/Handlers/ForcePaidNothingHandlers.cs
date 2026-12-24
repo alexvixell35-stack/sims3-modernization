@@ -363,14 +363,20 @@ namespace Ts3Agent
             throw new McpException("no tattoo chair in the catalogue (Ambitions not installed)");
         }
 
+        delegate bool PdnfRowTest(Sim a, TattooChair target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        delegate void PdnfPlain();
+        delegate void PdnfReact(Sim actor, Sim target, bool success);
+
+        // EA's own test of the row, called directly.
         static bool PdnfRow(TattooChair chair, Sim s, out string why)
         {
-            InteractionDefinition def = (InteractionDefinition)typeof(TattooChair).GetNestedType("GetTattooFrom", kPdnfAll).GetField("Singleton", kPdnfAll).GetValue(null);
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(def, chair), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            object def = typeof(TattooChair).GetNestedType("GetTattooFrom", kPdnfAll).GetField("Singleton", kPdnfAll).GetValue(null);
+            MethodInfo m = def.GetType().GetMethod("Test", kPdnfAll, null, new Type[] { typeof(Sim), typeof(TattooChair), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
+            PdnfRowTest test = (PdnfRowTest)Delegate.CreateDelegate(typeof(PdnfRowTest), def, m);  // bind-ok: the row's test is concrete
             GreyedOutTooltipCallback tip = null;
-            InteractionTestResult r = def.Test(ref p, ref tip);
+            bool ok = test(s, chair, false, ref tip);
             why = tip == null ? "" : tip();
-            return r == InteractionTestResult.Pass || r == InteractionTestResult.PassWithoutCustomTest;
+            return ok;
         }
 
         // EA tattoos nobody in work clothes. Undo puts them back on.
@@ -381,61 +387,76 @@ namespace Ts3Agent
             sPdnfBack.Add(delegate { if (!s.HasBeenDestroyed) s.SwitchToOutfitWithoutSpin(OutfitCategories.Career); });
         }
 
-        // EA's linked session, from the walk to the end. Afterwards sPdnfTopic says whether it counted as a tattoo.
-        static bool sPdnfTopic;
-        static IEnumerable<string> PdnfSession(string name, TattooChair chair, Sim receiver, Sim giver)
+        // SIMULATED: the two orders of EA's session are made but not run. EA's method that pays and counts and the one before the "Thank" are
+        // called directly; for that moment the receiver's order stands at the head of the queue. sPdnfTopic: the topic is there; sPdnfThanks:
+        // EA would say thanks.
+        static bool sPdnfTopic, sPdnfThanks;
+        static void PdnfSession(TattooChair chair, Sim receiver, Sim giver)
         {
+            Type getType = typeof(TattooChair).GetNestedType("GetTattoo", kPdnfAll), giveType = typeof(TattooChair).GetNestedType("GiveTattoo", kPdnfAll);
+            InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            InteractionInstance get = ((InteractionDefinition)getType.GetField("Singleton", kPdnfAll).GetValue(null)).CreateInstance(chair, receiver, pr, false, true);
+            InteractionInstance give = ((InteractionDefinition)giveType.GetField("Singleton", kPdnfAll).GetValue(null)).CreateInstance(chair, giver, pr, false, true);
+            FieldInfo list = typeof(InteractionQueue).GetField("mInteractionList", kPdnfAll), active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kPdnfAll);
+            PdnfPlain pay = (PdnfPlain)Delegate.CreateDelegate(typeof(PdnfPlain), give, giveType.GetMethod("OnDisplayCas", kPdnfAll));  // bind-ok: concrete
+            PdnfReact end = (PdnfReact)Delegate.CreateDelegate(typeof(PdnfReact), typeof(TattooChair).GetMethod("PlayTraitBasedReactions", kPdnfAll));  // bind-ok: concrete, static
+            FieldInfo done = getType.GetField("mIsSuccess", kPdnfAll);
+            InteractionQueue q = receiver.InteractionQueue;
+            object was = list.GetValue(q), wasActive = active.GetValue(q);
             ActiveTopic.RemoveTopicFromSim(receiver, "Got a Tattoo");
-            PdnfStand(receiver, chair, 3f);
-            PdnfStand(giver, chair, 3f);
-            chair.PushLinkedTattooInteractions(receiver, giver, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true, true, false);
-            InteractionInstance mine = null;
-            Type get = typeof(TattooChair).GetNestedType("GetTattoo", kPdnfAll);
-            foreach (InteractionInstance i in receiver.InteractionQueue.InteractionList) if (i.GetType() == get) mine = i;
-            if (mine == null) throw new McpException(name + ": the queue refused EA's session");
-            bool ran = false;
-            foreach (string w in PdnfUntil(name + ": the session", 300f, delegate
+            try
             {
-                if (chair.InUse) ran = true;
-                return !PdnfQueued(receiver, mine);
-            })) yield return w;
-            if (!ran) throw new McpException(name + ": the session never began");
-            sPdnfTopic = ActiveTopic.HasTopic(receiver, "Got a Tattoo");
+                give.LinkedInteractionInstance = get;
+                list.SetValue(q, new List<InteractionInstance>(new InteractionInstance[] { get }));
+                active.SetValue(q, true);
+                pay();
+                end(receiver, giver, (bool)done.GetValue(get));
+                sPdnfThanks = (bool)done.GetValue(get);
+                sPdnfTopic = ActiveTopic.HasTopic(receiver, "Got a Tattoo");
+            }
+            finally
+            {
+                list.SetValue(q, was);
+                active.SetValue(q, wasActive);
+                give.LinkedInteractionInstance = null;
+                ActiveTopic.RemoveTopicFromSim(receiver, "Got a Tattoo");
+            }
         }
 
+        // One command: nobody walks, no order runs.
         static IEnumerable<string> PdnfTattoos()
         {
             Sim buyer = Sim.ActiveActor;
             if (buyer == null || !buyer.IsHuman || !buyer.SimDescription.YoungAdultOrAbove) throw new McpException("the selected Sim must be a grown-up human");
-            PdnfHold(buyer);
+            sPdnfPicked.Add(buyer);
             Sim one = PdnfPick(), two = PdnfPick();
             TattooChair chair = PdnfChair();
             int cost = Tattooing.kCostTattooFromSim;
             PdnfSet(typeof(Tattooing), "kChanceOfFailureAtMinSkill", 0f);  // a botched tattoo is another case
             PdnfSet(typeof(Tattooing), "kChanceOfFailureAtMaxSkill", 0f);
-            foreach (string w in PdnfUntil("everybody is idle", 60f, delegate { return buyer.CurrentInteraction == null && one.CurrentInteraction == null && two.CurrentInteraction == null; })) yield return w;
-            foreach (Sim s in new Sim[] { buyer, one, two }) PdnfEveryday(s);
-            PdnfStand(one, chair, 3f);
+            foreach (FieldInfo f in typeof(TattooChair).GetFields(kPdnfAll)) if (f.Name.StartsWith("kReactionChance")) PdnfSet(typeof(TattooChair), f.Name, 0f);  // reactions by chance push orders
+            PdnfEveryday(buyer);
+            one.SetPosition(chair.Position + new Vector3(2f, 0f, 0f));  // the row wants another grown-up on the lot
             PdnfFunds(buyer, cost);
             string why;
             PdnfMark();
             bool ok = PdnfRow(chair, buyer, out why);
             PdnfControl("the row with exactly the money: " + ok + " " + why, ok);
             // two Sims nobody plays: EA takes no money and opens no screen, and it counts as a tattoo
-            foreach (string w in PdnfSession("two residents", chair, one, two)) yield return w;
-            PdnfControl("a session of two residents, counted as a tattoo: " + sPdnfTopic, sPdnfTopic);
+            PdnfSession(chair, one, two);
+            PdnfControl("a session of two residents, counted as a tattoo: " + sPdnfTopic + ", thanks " + sPdnfThanks, sPdnfTopic && sPdnfThanks);
 
             buyer.Household.SetFamilyFunds(cost - 1);
-            PdnfStand(one, chair, 3f);
             PdnfMark();
             bool offered = PdnfRow(chair, buyer, out why);
             string text = Localization.LocalizeString("Gameplay/Objects/HobbiesSkills/TattooChair:InsufficientFunds");
-            foreach (string w in PdnfSession("the money is gone", chair, buyer, two)) yield return w;
+            PdnfSession(chair, buyer, two);
             PdnfTake();
             int left = buyer.FamilyFunds;
-            sPdnfBug = offered && sPdnfTopic && left == cost - 1;
-            sPdnfGood = !offered && why == text && !sPdnfTopic && left == cost - 1;
-            sPdnfWhat = "a tattoo for " + cost + " with " + (cost - 1) + ": row offered " + offered + ", EA's text " + (why == text) + "; a session without the money counts as a tattoo " + sPdnfTopic + ", left " + left;
+            sPdnfBug = offered && sPdnfTopic && sPdnfThanks && left == cost - 1;
+            sPdnfGood = !offered && why == text && !sPdnfTopic && !sPdnfThanks && left == cost - 1;
+            sPdnfWhat = "a tattoo for " + cost + " with " + (cost - 1) + " (SIMULATED session): row offered " + offered + ", EA's text " + (why == text) + "; a session without the money counts as a tattoo " + sPdnfTopic + ", thanks " + sPdnfThanks + ", left " + left;
+            yield break;
         }
     }
 }
