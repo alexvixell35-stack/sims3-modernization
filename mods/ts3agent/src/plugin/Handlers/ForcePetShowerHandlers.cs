@@ -58,6 +58,7 @@ namespace Ts3Agent
         static bool sFpshReady;
         static string sFpshErr, sFpshCase;
         static int[] sFpshBase;
+        static Sim sFpshWas;  // who was selected before the test
         static Household sFpshHome;  // the played family of the setup: another object after a load, then nothing here is touched any more
         static Sim sFpshPet, sFpshWorker, sFpshA, sFpshB, sFpshC;
         static SimDescription sFpshPetDesc;
@@ -84,7 +85,7 @@ namespace Ts3Agent
                 FpshUndo();
                 sFpshHome = Household.ActiveHousehold; sFpshPart = part; sFpshErr = null; sFpshCase = a.Str("case", "cancel");
                 if (part == 2 && Array.IndexOf(new string[] { "cancel", "end", "slot", "two", "third" }, sFpshCase) < 0) throw new McpException("case: cancel|end|slot|two|third");
-                if (part < 2) FpshTask(FpshPetSetup); else { FpshShowerSetup(part); FpshTask(FpshWaitInShower); }
+                if (part < 2) FpshTask(FpshPetSetup); else FpshTask(delegate { FpshShowerSetup(part); FpshWaitInShower(); });
                 return r;
             }
             if (sFpshPart != part) throw new McpException(sw + "_force: run op setup first");
@@ -165,7 +166,8 @@ namespace Ts3Agent
                 for (int i = 0; i < 2; i++)
                 {
                     GameObject o = null;
-                    foreach (IngredientData g in IngredientData.IngredientDataList) if (g != null) { o = Ingredient.Create(g); break; }
+                    // EA makes nothing of an abstract ingredient: the next one is taken
+                    foreach (IngredientData g in IngredientData.IngredientDataList) if (g != null && !g.IsAbstract && (o = Ingredient.Create(g)) != null) break;
                     if (o == null) throw new McpException("no thing for the pet to carry");
                     sFpshItems.Add(o);
                     if (!sFpshPet.Inventory.TryToAddTemporary(o) || !sFpshPet.Inventory.Contains(o)) throw new McpException("the pet does not take the thing");
@@ -257,7 +259,7 @@ namespace Ts3Agent
                 FpshUnlike(sFpshLove[sFpshLove.Count - 1]);
                 sFpshLove.RemoveAt(sFpshLove.Count - 1);
             }
-            throw new McpException("setup: no adult the selected Sim can have a romance with");
+            throw new McpException("no adult the selected Sim can have a romance with");
         }
 
         static void FpshNear(Sim s, float min)
@@ -285,12 +287,39 @@ namespace Ts3Agent
             return s.InteractionQueue.Add(d.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
         }
 
+        // A grown-up of the played family, the selected one if he will do, else he is selected for the test. One who sleeps is woken by a reset.
+        static Sim FpshPlayed()
+        {
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null) throw new McpException("needs a played family with a home");
+            List<Sim> all = new List<Sim>(h.Sims);
+            Sim was = Sim.ActiveActor;
+            if (was != null && all.Remove(was)) all.Insert(0, was);
+            for (int round = 0; round < 2; round++)
+                foreach (Sim s in all)
+                {
+                    if (round == 1 && s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.IsSleeping) FpshStill(s);
+                    if (!FpshAdult(s)) continue;
+                    if (s != was) { sFpshWas = was; PlumbBob.SelectActor(s); }
+                    return s;
+                }
+            throw new McpException("no grown-up in the played family who can take a shower");
+        }
+
+        // Stands still without orders until undo
+        static void FpshStill(Sim s)
+        {
+            TstgHold(s, true);
+            FpshUntil(delegate { return s.CurrentInteraction == null && !s.IsSleeping; }, 10f, "a test Sim does not get free");
+        }
+
         static void FpshShowerSetup(int part)
         {
-            Sim me = Sim.ActiveActor;
-            if (!FpshAdult(me) || me.LotHome == null || me.LotCurrent != me.LotHome) throw new McpException("setup: the selected Sim must be an adult, awake and at home");
-            foreach (Shower o in me.LotHome.GetObjects<Shower>()) if (!o.InUse && !o.Repairable.Broken) { sFpshShower = o; break; }
-            if (sFpshShower == null) throw new McpException("setup: no free shower at home");
+            Sim me = FpshPlayed();
+            FpshStill(me);
+            sFpshShower = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x489, 0x319E4F1D, 0)) as Shower;  // EA's cheapest shower
+            if (sFpshShower == null) throw new McpException("the game makes no shower");
+            TstgPlace(sFpshShower, me.LotHome);
             Sim lover = FpshLover(me, null);
             sFpshB = part == 2 ? me : lover;  // B showers
             sFpshA = part == 2 ? lover : me;
@@ -299,10 +328,13 @@ namespace Ts3Agent
             {
                 if (s == null) continue;
                 sFpshFirst[s.SimDescription] = s.SimDescription.HadFirstWooHoo;
+                if (s != me) FpshStill(s);
+                TstgGreet(s, me.LotHome);
                 FpshNear(s, 1f);
             }
             if (part == 3) { FpshSetFirst(sFpshA.SimDescription, false); FpshSetFirst(sFpshB.SimDescription, false); }
-            if (!FpshOrder(Shower.TakeShower.Singleton, sFpshShower, sFpshB)) throw new McpException("setup: the shower was refused");
+            sFpshB.Motives.SetValue(CommodityKind.Hygiene, -50f);  // our number: a clean Sim leaves the shower at once; undo gives the old value back
+            if (!FpshOrder(Shower.TakeShower.Singleton, sFpshShower, sFpshB)) throw new McpException("the shower was refused");
         }
 
         static void FpshSetFirst(SimDescription d, bool v) { typeof(SimDescription).GetProperty("HadFirstWooHoo", kFpshAll).GetSetMethod(true).Invoke(d, new object[] { v }); }
@@ -481,13 +513,17 @@ namespace Ts3Agent
                 s.SetObjectToReset();
                 s.SetPosition(sFpshFrom[i]);
             }
+            TstgBack();
+            if (sFpshWas != null && !sFpshWas.HasBeenDestroyed) PlumbBob.SelectActor(sFpshWas);
+            if (sFpshShower != null && !sFpshShower.HasBeenDestroyed) sFpshShower.Destroy();
         }
 
         static void FpshUndo()
         {
             sFpshGen++;
             if (sFpshHome != null && sFpshHome == Household.ActiveHousehold) FpshPutBack();
-            sFpshHome = null;
+            sFpshHome = null; sFpshWas = null;
+            sTstg.Clear();
             sFpshItems.Clear(); sFpshLove.Clear(); sFpshFirst.Clear(); sFpshMoved.Clear(); sFpshFrom.Clear();
             sFpshVisit = null; sFpshPet = sFpshWorker = sFpshA = sFpshB = sFpshC = null; sFpshPetDesc = null; sFpshShower = null; sFpshBath = null;
             sFpshBase = null; sFpshErr = null; sFpshPart = -1; sFpshReady = false;

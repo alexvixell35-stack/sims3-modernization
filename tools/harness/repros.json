@@ -271287,7 +271287,7 @@
     "bug": "a WooHoo in the shower that is cancelled while the other Sims are sent out is skipped, but EA still marks both Sims as having had their first WooHoo (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoofail (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: the cancel is the click on the queue on screen. The first WooHoo marks are put back by the undo. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro: the cancel is the click on the queue on screen. The first WooHoo marks are put back by the undo. The test places its own shower on the home lot and holds its Sims still. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116545 up, both marked). on: 'verdict: FIXED' (fixed 116546 up, marks back). errors 116547 = 0.",
     "switches": [
       "showerwoohoofail"
@@ -271589,7 +271589,7 @@
     "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case cancel: the player cancels the WooHoo order behind the three trips) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case cancel. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case cancel. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -271900,7 +271900,7 @@
     "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case end: the order ends by itself behind the three trips) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case end. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case end. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -272211,7 +272211,7 @@
     "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case slot: no trips; the cancel comes at the shower) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case slot. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case slot. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -272522,7 +272522,7 @@
     "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case two: a second order of the same kind is queued behind) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case two. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case two. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
@@ -272833,7 +272833,7 @@
     "bug": "a Sim showering for another Sim's WooHoo order stays in the shower, deaf to a cancel, until EA's order has run (case third: a third Sim gives an order) (docs/12304)",
     "fix": "ts3fixes PetShower.cs: showerwoohoowait (default on, EA bug fix), docs/12304",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, case third. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Forced repro, case third. The test places its own shower on the home lot and holds its Sims still. The arms also turn flagwait and flagwaithh off / on: the flag wait of the shower WooHoo would end the shower by itself after one sim minute with nobody near. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116535 up). on: 'verdict: FIXED' (B let go 116536 or A told to stop 116539 up). errors 116537 = 0. flagwait and flagwaithh are off in the off arm (its own wait would end the shower too) and on again in the on arm and in the cleanup.",
     "switches": [
       "showerwoohoowait"
