@@ -37,12 +37,13 @@ All hooks are always installed (`Fixes.Apply`) and read the switch per call.
 
 Queue `tools/harness/queues/cooklaundry-1223.json`, save Baseline-BP-Spring, never save afterwards. Agent commands in `ForceCookLaundryHandlers.cs`
 (`<switch>_force`, op start, step, read, undo), room from `FreeSpot.cs`. Each runs off (`verdict: BROKEN`), then on (`verdict: FIXED`). A line with "setup:" is no verdict.
+All three are SIMULATED since 2026-12-24: nobody walks, carries, cuts or cooks. EA's own lines are called with prepared Sims and objects, in one step per run.
 
 | Repro | Case | Controls (no counter may move) |
 |---|---|---|
-| `wetpileowner-force` | EA's order "dry clothes" at a new washer on a public lot; the test marks the dryer as taken, so the order puts the pile on the floor; then he is asked to go on, and with the switch on he dries it. His own wash, then a relative's when he has one | another Sim tosses the clothes on the floor: EA notes the owner. In the case itself a stranger is refused in both arms |
-| `borntocookboard-force` | EA's order at a cutting board with nothing left to cut (cheese plate), Sim with the trait: mark and food points of the dish | the same Sim before he has the trait |
-| `stovetakeoff-force` | done food in a pot on a new stove, recipe of skill 3 or more, a Sim without the skill: known cook, then unknown cook; name on the dish and recipe counts of both | food still cooking; a Sim's own idea; his own dish; switch on: the cook has an order on the pot |
+| `wetpileowner-force` | EA's order "dry clothes" at the head of the Sim's queue with a new wet pile; EA's line that empties the washer (`RemoveClothes`) is called, then EA's test on the pile. His own wash, then a relative's when he has one | his own pile is his, a stranger is refused; a pile with an owner keeps him; nobody at the washer |
+| `borntocookboard-force` | EA's last step at the board (`Process_Done`) makes a cheese plate for a Sim with the trait: mark and food points | the same Sim without the trait |
+| `stovetakeoff-force` | EA's test of the order on done food in a pot, recipe of skill 3 or more, a Sim without the skill: known cook, then unknown cook. When he may, EA's last two steps (dish, follow-up): name on the dish and recipe counts of both | food still cooking; a Sim's own idea; his own dish; switch on: the cook has an order on the pot |
 
-- **Not shown:** pan, baking dish and oven, burnt food, a cook who is away or dead, a whole meal cooked from the fridge on, the clothesline, a real laundromat, save and load.
-- **Set by the test:** the state of washer and dryer, the pot on the stove, the board with its steps done, the cook's skill, hidden traits (Born To Cook; Natural Cook for the cook, so that EA rolls no burning). `wetpileowner-force` needs Ambitions (washer and dryer).
+- **Read in EA's code, not forced in game:** the roll for burning (it is random). **Not shown:** the menu's tuning in front of EA's tests, the way to the dryer and the drop on the floor, pan, baking dish and oven, burnt food, a cook who is away or dead, the clothesline, a real laundromat, save and load.
+- **Set by the test:** the state of washer and dryer, the pot on the stove, the board with its steps done, the cook's skill, Born To Cook in the Sim's trait list for one call. `wetpileowner-force` needs Ambitions (washer and dryer).

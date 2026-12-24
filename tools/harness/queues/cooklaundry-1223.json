@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-wetpileowner",
-      "note": "[est 12 min] wetpileowner off then on (runtime switch, default on): a Sim takes his wet clothes out of a public washer, finds the dryer taken and puts them on the floor; then he is asked to dry them; off = BROKEN (would 117631), on = FIXED (117632).",
+      "note": "[est 5 min] wetpileowner off then on (runtime switch, default on): SIMULATED: a Sim empties a public washer into a wet pile; EA's test says whether he may dry it; off = BROKEN (would 117631), on = FIXED (117632).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -73,7 +73,7 @@
     },
     {
       "id": "force-borntocookboard",
-      "note": "[est 8 min] borntocookboard off then on (runtime switch, default on): a Sim with Born To Cook finishes a cheese plate at the cutting board; off = BROKEN (would 117634), on = FIXED (117635).",
+      "note": "[est 5 min] borntocookboard off then on (runtime switch, default on): SIMULATED: EA's last step at the cutting board makes a cheese plate for a Sim with Born To Cook; off = BROKEN (would 117634), on = FIXED (117635).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -141,7 +141,7 @@
     },
     {
       "id": "force-stovetakeoff",
-      "note": "[est 12 min] stovetakeoff off then on (runtime switch, default on): a Sim without the skill is asked to take a better cook's done food off the stove; off = BROKEN (would 117637), on = FIXED (117638).",
+      "note": "[est 5 min] stovetakeoff off then on (runtime switch, default on): SIMULATED: EA's test says whether a Sim without the skill may take a better cook's done food off the stove; if so, EA's last steps make the dish; off = BROKEN (would 117637), on = FIXED (117638).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

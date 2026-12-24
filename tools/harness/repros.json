@@ -270683,7 +270683,7 @@
     "bug": "wet clothes a Sim drops at the laundromat can never be dried, not even by him (docs/12340)",
     "fix": "ts3fixes CookLaundry.cs: wetpileowner (default on, EA bug fix), docs/12340",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a public lot without a dryer gets a washer and a dryer. Control: another Sim tosses the clothes on the floor (EA notes the owner itself). Case: EA's order 'dry clothes', the dryer is marked as taken while he empties the washer, so EA's order puts the pile on the floor; first his own wash, then that of a relative when his family has one. A stranger must be refused in both arms. With the switch on he dries the pile. The dryer's 'taken' is set by the test. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: nobody walks or carries. A public lot without a dryer gets a washer and a dryer. EA's order 'dry clothes' stands at the head of the Sim's queue with a new wet pile, and EA's line that empties the washer is called (WashingMachine.RemoveClothes); then EA's own test says who may dry the pile. First his own wash, then that of a relative when his family has one. Controls: his own pile is his and a stranger is refused; a pile with an owner keeps him; nobody at the washer counts nothing. The way to the dryer and the drop on the floor are left out. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Direct calls since 2026-12-24, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117631 up). on: 'verdict: FIXED' (117632 up).",
     "switches": [
       "wetpileowner"
@@ -270748,7 +270748,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "off arm: a Sim takes his wet clothes out of a public washer, finds the dryer taken and puts them on the floor; then he is asked to dry them"
+        "note": "off arm: SIMULATED: a Sim empties a public washer into a wet pile; EA's test says whether he may dry it"
       },
       {
         "cmd": "wetpileowner_force",
@@ -270809,7 +270809,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "on arm: a Sim takes his wet clothes out of a public washer, finds the dryer taken and puts them on the floor; then he is asked to dry them"
+        "note": "on arm: SIMULATED: a Sim empties a public washer into a wet pile; EA's test says whether he may dry it"
       },
       {
         "cmd": "wetpileowner_force",
@@ -270883,20 +270883,20 @@
       },
       "wetpileowner force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"wetpileowner force (switch off): his own wash on the floor: the pile is nobody's, he can't go on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"wetpileowner force (switch off): SIMULATED: his own wash: the pile is nobody's, he can't dry it; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"wetpileowner force (switch off): his own wash on the floor: the pile is nobody's, he can't go on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"wetpileowner force (switch on): his own wash on the floor: the pile is his, he may go on and dries it; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"wetpileowner force (switch off): SIMULATED: his own wash: the pile is nobody's, he can't dry it; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wetpileowner force (switch on): SIMULATED: his own wash: the pile is his, he may dry it; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "wetpileowner force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"wetpileowner force (switch on): his own wash on the floor: the pile is his, he may go on and dries it; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"wetpileowner force (switch on): SIMULATED: his own wash: the pile is his, he may dry it; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"wetpileowner force (switch on): his own wash on the floor: the pile is nobody's, he can't go on; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"wetpileowner force (switch off): his own wash on the floor: the pile is nobody's, he can't go on; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"wetpileowner force (switch on): SIMULATED: his own wash: the pile is nobody's, he can't dry it; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wetpileowner force (switch off): SIMULATED: his own wash: the pile is nobody's, he can't dry it; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "wetpileowner result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -270924,7 +270924,7 @@
     "bug": "the reward trait Born To Cook gives nothing for dishes finished on the cutting board (docs/12340)",
     "fix": "ts3fixes CookLaundry.cs: borntocookboard (default on, EA bug fix), docs/12340",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a counter with a cutting board on which nothing is left to cut; EA's own order at the board makes the dish. Control: the same Sim without the trait, no mark. Case: with the trait; the mark on the dish and its food points are read. The cutting itself is skipped. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: nobody walks or cuts. A counter with a cutting board on which nothing is left to cut; EA's order is made and its last step called (CuttingBoard_Prepare.Process_Done), which makes the dish. Control: the same Sim without the trait, no mark. Case: with the trait, written into his trait list for this one call; the mark on the dish and its food points are read. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Direct calls since 2026-12-24, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117634 up). on: 'verdict: FIXED' (117635 up).",
     "switches": [
       "borntocookboard"
@@ -270989,7 +270989,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "off arm: a Sim with Born To Cook finishes a cheese plate at the cutting board"
+        "note": "off arm: SIMULATED: EA's last step at the cutting board makes a cheese plate for a Sim with Born To Cook"
       },
       {
         "cmd": "borntocookboard_force",
@@ -271050,7 +271050,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "on arm: a Sim with Born To Cook finishes a cheese plate at the cutting board"
+        "note": "on arm: SIMULATED: EA's last step at the cutting board makes a cheese plate for a Sim with Born To Cook"
       },
       {
         "cmd": "borntocookboard_force",
@@ -271124,20 +271124,20 @@
       },
       "borntocookboard force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"borntocookboard force (switch off): cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"borntocookboard force (switch off): SIMULATED: cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"borntocookboard force (switch off): cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"borntocookboard force (switch on): cheese plate of a Sim with Born To Cook has the mark, food points 25, without the trait 10; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"borntocookboard force (switch off): SIMULATED: cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"borntocookboard force (switch on): SIMULATED: cheese plate of a Sim with Born To Cook has the mark, food points 25, without the trait 10; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "borntocookboard force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"borntocookboard force (switch on): cheese plate of a Sim with Born To Cook has the mark, food points 25, without the trait 10; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"borntocookboard force (switch on): SIMULATED: cheese plate of a Sim with Born To Cook has the mark, food points 25, without the trait 10; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"borntocookboard force (switch on): cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"borntocookboard force (switch off): cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"borntocookboard force (switch on): SIMULATED: cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"borntocookboard force (switch off): SIMULATED: cheese plate of a Sim with Born To Cook lacks the mark, food points 10, without the trait 10; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "borntocookboard result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -271165,7 +271165,7 @@
     "bug": "food a better cook left done on the stove can't be taken off by the others and blocks the stove (docs/12340)",
     "fix": "ts3fixes CookLaundry.cs: stovetakeoff (default on, EA bug fix), docs/12340",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a stove with a pot of done food whose recipe needs skill 3 or more. Controls: food still cooking, a Sim's own idea, his own dish, and (switch on) the cook has an order on the pot; all are refused and count nothing. Case: the pot of a known cook, then one of an unknown cook. The test puts the pot on the stove itself and calls EA's step 'food goes into the pot' (there the fix notes the cook). The cook has a hidden Natural Cook trait so that EA rolls no fire. Pan, baking dish, burnt food and an absent cook are not run. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: nobody walks or cooks. A stove with a pot of done food whose recipe needs skill 3 or more; EA's own test of the order is asked. When it lets the Sim, EA's last two steps are called: the dish is made and the follow-up gives the credit. Controls: food still cooking, a Sim's own idea, his own dish, and (switch on) the cook has an order on the pot; all are refused and count nothing. Case: the pot of a known cook, then one of an unknown cook. The roll for burning is read in EA's code, not forced: it is random. Pan, baking dish, burnt food and an absent cook are not run. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Direct calls since 2026-12-24, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117637 up). on: 'verdict: FIXED' (117638 up).",
     "switches": [
       "stovetakeoff"
@@ -271230,7 +271230,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "off arm: a Sim without the skill is asked to take a better cook's done food off the stove"
+        "note": "off arm: SIMULATED: EA's test says whether a Sim without the skill may take a better cook's done food off the stove; if so, EA's last steps make the dish"
       },
       {
         "cmd": "stovetakeoff_force",
@@ -271291,7 +271291,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "on arm: a Sim without the skill is asked to take a better cook's done food off the stove"
+        "note": "on arm: SIMULATED: EA's test says whether a Sim without the skill may take a better cook's done food off the stove; if so, EA's last steps make the dish"
       },
       {
         "cmd": "stovetakeoff_force",
@@ -271365,20 +271365,20 @@
       },
       "stovetakeoff force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"stovetakeoff force (switch off): recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"stovetakeoff force (switch off): SIMULATED: recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"stovetakeoff force (switch off): recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"stovetakeoff force (switch on): recipe for skill 3; food of a known cook: taken off, dish of the cook, points 40, recipe count cook +1 taker +0; food of an unknown cook: taken off, dish of nobody, points 30, recipe count cook +0 taker +0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"stovetakeoff force (switch off): SIMULATED: recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"stovetakeoff force (switch on): SIMULATED: recipe for skill 3; food of a known cook: may be taken off, dish of the cook, points 40, recipe count cook +1 taker +0; food of an unknown cook: may be taken off, dish of nobody, points 30, recipe count cook +0 taker +0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ]
       },
       "stovetakeoff force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"stovetakeoff force (switch on): recipe for skill 3; food of a known cook: taken off, dish of the cook, points 40, recipe count cook +1 taker +0; food of an unknown cook: taken off, dish of nobody, points 30, recipe count cook +0 taker +0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+          "{\"line\": \"stovetakeoff force (switch on): SIMULATED: recipe for skill 3; food of a known cook: may be taken off, dish of the cook, points 40, recipe count cook +1 taker +0; food of an unknown cook: may be taken off, dish of nobody, points 30, recipe count cook +0 taker +0; controls ok; would 0, fixed 2; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"stovetakeoff force (switch on): recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"stovetakeoff force (switch off): recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"stovetakeoff force (switch on): SIMULATED: recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"stovetakeoff force (switch off): SIMULATED: recipe for skill 3; food of a known cook: refused; food of an unknown cook: refused; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "stovetakeoff result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {

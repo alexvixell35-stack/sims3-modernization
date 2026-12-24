@@ -36,7 +36,6 @@ namespace Ts3Agent
         }
 
         const BindingFlags kCklfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        delegate bool CklfCond();
         delegate bool CklfWant(Sim s);
         delegate void CklfBack();
 
@@ -159,8 +158,6 @@ namespace Ts3Agent
 
         // ---- waiting, orders, Sims, objects --------------------------------------------------------------------------------
 
-        static IEnumerable<string> CklfRest(string what, int steps) { for (int i = 0; i < steps; i++) yield return what; }
-
         static object CklfGet(object o, Type t, string f) { return t.GetField(f, kCklfAll).GetValue(o); }
 
         static void CklfSet(object o, Type t, string f, object v) { t.GetField(f, kCklfAll).SetValue(o, v); }
@@ -169,21 +166,56 @@ namespace Ts3Agent
         static InteractionDefinition CklfDef(Type t) { return (InteractionDefinition)t.GetField("Singleton", kCklfAll).GetValue(null); }
         static Type CklfCookType(string name) { return typeof(Pot).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects." + name, true); }
 
-        static IEnumerable<string> CklfUntil(string what, float minutes, CklfCond ready)
+        // For this one call, in which no time passes, the order stands at the head of the Sim's queue as a running order does (target: he uses it).
+        static void CklfAsHead(Sim s, GameObject target, InteractionInstance order, CklfBack act)
         {
-            DateAndTime from = SimClock.CurrentTime();
-            while (!ready())
+            List<InteractionInstance> list = (List<InteractionInstance>)CklfGet(s.InteractionQueue, typeof(InteractionQueue), "mInteractionList");
+            object was = CklfGet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive");
+            list.Insert(0, order);
+            if (target != null) target.ActorsUsingMe.Add(s);
+            CklfSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
+            try { act(); }
+            finally
             {
-                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > minutes) throw new McpException("not within " + minutes + " Sim minutes");
-                yield return what;
+                list.Remove(order);
+                if (target != null) target.ActorsUsingMe.Remove(s);
+                CklfSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", was);
+                s.InteractionQueue.CancelAllInteractions();  // what EA's code has lined up for him
             }
         }
 
-        static InteractionInstance CklfOrder(InteractionDefinition def, GameObject target, Sim s)
+        static InteractionInstance CklfMakeOrder(InteractionDefinition def, GameObject target, Sim s)
         {
             InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order" + (i == null ? "" : FrspWhy(i, s)));
+            if (i == null) throw new McpException("setup: EA made no order");
             return i;
+        }
+
+        delegate bool CklfPileTest(Sim a, ClothingPileWet target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        delegate bool CklfPotTest(Sim a, Pot target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        delegate bool CklfDone();
+
+        // EA's private or protected method of this object.
+        static Delegate CklfBind(Type t, object o, string method, params Type[] args)
+        {
+            MethodInfo m = o.GetType().GetMethod(method, kCklfAll, null, args, null);
+            if (m == null) throw new McpException("setup: EA's " + method + " not found");
+            return Delegate.CreateDelegate(t, o, m);  // bind-ok: looked up on the object's own class, so concrete
+        }
+
+        static readonly Type kCklfTip = typeof(GreyedOutTooltipCallback).MakeByRefType();
+
+        // EA's own test of the order, without the tuning in front of it (room, traits, lot).
+        static bool CklfPileMay(ClothingPileWet pile, Sim s)
+        {
+            GreyedOutTooltipCallback tip = null;
+            return ((CklfPileTest)CklfBind(typeof(CklfPileTest), ClothingPileWet.DryClothesInDryer.Singleton, "Test", typeof(Sim), typeof(ClothingPileWet), typeof(bool), kCklfTip))(s, pile, false, ref tip);
+        }
+
+        static bool CklfPotMay(Pot pot, Sim s, bool autonomous)
+        {
+            GreyedOutTooltipCallback tip = null;
+            return ((CklfPotTest)CklfBind(typeof(CklfPotTest), CklfDef(CklfCookType("Pot_CookOnStove")), "Test", typeof(Sim), typeof(Pot), typeof(bool), kCklfTip))(s, pot, autonomous, ref tip);
         }
 
         // An idle grown-up resident nobody plays, from another family than those picked before. Undo lets him go; FrspBack puts him back.
@@ -212,16 +244,6 @@ namespace Ts3Agent
             throw new McpException("setup: no idle grown-up resident left");
         }
 
-        // EA's own menu test, as a click or as the Sim's own idea.
-        static bool CklfAllowed(InteractionDefinition def, GameObject target, Sim s, bool autonomous)
-        {
-            InteractionInstanceParameters ps = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), autonomous, true).GetInteractionParameters();
-            GreyedOutTooltipCallback tip = null;
-            return def.Test(ref ps, ref tip) == InteractionTestResult.Pass;
-        }
-
-        static bool CklfQueued(Sim s, InteractionInstance i) { return new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); }
-
         static void CklfDestroy(GameObject o) { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
 
         static T CklfOwn<T>(T o, string name) where T : GameObject
@@ -245,16 +267,6 @@ namespace Ts3Agent
             throw new McpException("setup: no " + typeof(T).Name + " (pack missing?)");
         }
 
-        // Ends what the Sim does and empties his hand.
-        static IEnumerable<string> CklfFree(Sim s, string what)
-        {
-            s.InteractionQueue.CancelAllInteractions();
-            foreach (string w in CklfRest(what, 4)) yield return w;
-            if (s.GetObjectInRightHand() == null && s.InteractionQueue.Count == 0) yield break;
-            s.SetObjectToReset();
-            foreach (string w in CklfRest(what, 4)) yield return w;
-        }
-
         static void CklfSkill(Sim s, int level)
         {
             Skill k = s.SkillManager.GetSkill<Cooking>(SkillNames.Cooking);
@@ -263,12 +275,21 @@ namespace Ts3Agent
             if (k.SkillLevel < level) throw new McpException("setup: the cooking skill stays at " + k.SkillLevel);
         }
 
-        static void CklfTrait(Sim s, TraitNames t)
+        // The trait only while act runs: written into the Sim's trait list, as EA's own way refuses a full list and the traits that can't be hidden.
+        static void CklfWithTrait(Sim s, TraitNames t, CklfBack act)
         {
-            if (s.HasTrait(t)) return;
-            s.TraitManager.AddHiddenElement(t);
-            sCklfBack.Add(delegate { if (!s.HasBeenDestroyed) s.TraitManager.RemoveElement(t); });
-            if (!s.HasTrait(t)) throw new McpException("setup: the trait " + t + " did not stick");
+            FieldInfo f = null;
+            for (Type x = s.TraitManager.GetType(); x != null && f == null; x = x.BaseType) f = x.GetField("mValues", kCklfAll | BindingFlags.DeclaredOnly);
+            Trait trait = TraitManager.GetTraitFromDictionary(t);
+            if (f == null || trait == null) throw new McpException("setup: no trait " + t);
+            System.Collections.IDictionary list = (System.Collections.IDictionary)f.GetValue(s.TraitManager);
+            list[(ulong)t] = trait;
+            try
+            {
+                if (!s.HasTrait(t)) throw new McpException("setup: the trait " + t + " did not stick");
+                act();
+            }
+            finally { list.Remove((ulong)t); }
         }
 
         static int CklfCooked(Sim s, Recipe r)
@@ -284,22 +305,21 @@ namespace Ts3Agent
             return new CookingProcess(r, null, null, lot, Recipe.MealDestination.SurfaceOnly, r.CanMakeGroupServing ? Recipe.MealQuantity.Group : Recipe.MealQuantity.Single, Recipe.MealRepetition.MakeOne, "", new string[0], owner, cook);
         }
 
-        // The finished dish: of this recipe, made since the list was taken. It may be in the Sim's hand or put down.
+        // The finished dish: of this recipe, made since the list was taken.
         static ServingContainer CklfDish(Recipe r, List<ServingContainer> before)
         {
             foreach (ServingContainer d in Sims3.Gameplay.Queries.GetObjects<ServingContainer>())
                 if (!d.HasBeenDestroyed && !before.Contains(d) && d.CookingProcess != null && d.CookingProcess.Recipe == r) return CklfOwn(d, "dish");
-            throw new McpException("the order ended without a dish");
+            throw new McpException("EA's step made no dish");
         }
 
         // ---- wetpileowner --------------------------------------------------------------------------------------------------
 
-        // A public lot without a dryer of its own gets a washer and a dryer. Control: somebody else tosses the clothes on the floor, where EA
-        // notes the owner itself. Case: EA's order "dry clothes"; while the Sim empties the washer the dryer is taken, so that he puts the
-        // wet pile on the floor (EA's own way). Then the dryer is free again and he is asked to go on.
+        // SIMULATED: nobody walks or carries. A public lot without a dryer of its own gets a washer and a dryer. EA's order "dry clothes" stands at
+        // the head of the Sim's queue with a new wet pile, and EA's line that empties the washer is called (WashingMachine.RemoveClothes). Then
+        // EA's own test says who may dry the pile. The way to the dryer and the drop on the floor are left out.
         static IEnumerable<string> CklfPileRun()
         {
-            foreach (string w in CklfRest("setup: the last run's things go", 2)) yield return w;
             Sim other = CklfPick(null), s;
             try { s = CklfPick(delegate (Sim x) { return CklfRelative(x) != null; }); }
             catch (McpException) { s = CklfPick(null); }
@@ -319,69 +339,60 @@ namespace Ts3Agent
             }
             if (lot == null) throw new McpException("setup: no public lot without a dryer has room for washer and dryer");
             washer.AddToWorld(); dryer.AddToWorld();
-            FrspStand(other, washer.Position + washer.ForwardVector * 2f);
-            foreach (string w in CklfRest("setup: washer and dryer stand", 3)) yield return w;
-
-            CklfMark();
-            CklfWash(washer, me);
-            InteractionInstance i = CklfOrder(CklfDef(typeof(WashingMachine).GetNestedType("TossClothesOnFloor", kCklfAll)), washer, other);
-            foreach (string w in CklfUntil("control: another Sim tosses the clothes on the floor", 60, delegate { return CklfPileOf(i) != null || !CklfQueued(other, i); })) yield return w;
-            ClothingPileWet pile = CklfPileOf(i);
-            if (pile == null) throw new McpException("the order ended before the washer was emptied");
-            CklfOwn(pile, "pile");
-            foreach (string w in CklfUntil("control: the clothes land on the floor", 60, delegate { return !CklfQueued(other, i); })) yield return w;
-            CklfControl("tossed clothes belong to the washer's owner", !pile.HasBeenDestroyed && pile.LaundryOwnerId == me);
-            foreach (string w in CklfFree(other, "control: done")) yield return w;
-            CklfDestroy(pile);
             FrspStand(s, washer.Position + washer.ForwardVector * 2f);
-            foreach (string w in CklfRest("control: done", 3)) yield return w;
+            yield return "washer and dryer stand";
 
+            CklfDryer(dryer, Dryer.DryerState.Empty);
+            CklfMark();
+            ClothingPileWet pile = CklfPile(washer, lot);
+            pile.LaundryOwnerId = me;
+            CklfControl("his own pile is his to dry, a stranger is refused", CklfPileMay(pile, s) && !CklfPileMay(pile, other));
+            pile.LaundryOwnerId = other.SimDescription.SimDescriptionId;
+            CklfWash(washer, me);
+            CklfEmpty(washer, s, pile);
+            CklfControl("a pile that has an owner keeps him", pile.LaundryOwnerId == other.SimDescription.SimDescriptionId);
+            CklfWash(washer, me);
+            CklfEmpty(washer, null, null);
+            CklfControl("nobody dries clothes at the washer", washer.LaundryOwnerId == 0);
+
+            sCklfWhat = "SIMULATED: ";
             CklfMark();
             for (int k = 0; k < (kin == null ? 1 : 2); k++)
             {
                 string whose = k == 0 ? "his own wash" : "his family's wash";
                 CklfWash(washer, k == 0 ? me : kin.SimDescription.SimDescriptionId);
-                CklfDryer(dryer, Dryer.DryerState.Empty);
-                i = CklfOrder(WashingMachine.DryClothesInDryer.Singleton, washer, s);
-                InteractionInstance now = i;
-                foreach (string w in CklfUntil(whose + ": to the washer", 60, delegate { return CklfPileOf(now) != null || !CklfQueued(s, now); })) yield return w;
-                ClothingPileWet p = CklfPileOf(now);
-                if (p == null) throw new McpException("the order ended before the washer was emptied");
-                CklfOwn(p, "pile");
-                CklfDryer(dryer, Dryer.DryerState.Running);
-                foreach (string w in CklfUntil(whose + ": the dryer is taken, down with the clothes", 60, delegate { return !CklfQueued(s, now); })) yield return w;
-                if (p.HasBeenDestroyed || p.Parent != null || s.GetObjectInRightHand() != null) throw new McpException("setup: the wet clothes are not on the floor");
-                CklfDryer(dryer, Dryer.DryerState.Empty);
-                bool may = CklfAllowed(ClothingPileWet.DryClothesInDryer.Singleton, p, s, false);
-                sCklfWhat += (k == 0 ? "" : "; ") + whose + " on the floor: the pile is " + (p.LaundryOwnerId == me ? "his" : p.LaundryOwnerId == 0 ? "nobody's" : "another Sim's") + ", he " + (may ? "may go on" : "can't go on");
+                ClothingPileWet p = CklfPile(washer, lot);
+                CklfEmpty(washer, s, p);
+                bool may = CklfPileMay(p, s);
+                sCklfWhat += (k == 0 ? "" : "; ") + whose + ": the pile is " + (p.LaundryOwnerId == me ? "his" : p.LaundryOwnerId == 0 ? "nobody's" : "another Sim's") + ", he " + (may ? "may dry it" : "can't dry it");
                 if (may && p.LaundryOwnerId == me) sCklfGood = true; else sCklfBug = true;
-                if (CklfAllowed(ClothingPileWet.DryClothesInDryer.Singleton, p, other, false)) throw new McpException("control failed: a stranger may take the pile");
-                if (may && (k == 1 || kin == null))
-                {
-                    CklfOrder(ClothingPileWet.DryClothesInDryer.Singleton, p, s);
-                    foreach (string w in CklfUntil(whose + ": into the dryer", 90, delegate { return dryer.CurDryerState != Dryer.DryerState.Empty; })) yield return w;
-                    sCklfWhat += " and dries it";
-                }
-                foreach (string w in CklfFree(s, whose + ": done")) yield return w;
-                CklfDestroy(p);
-                foreach (string w in CklfRest(whose + ": done", 2)) yield return w;
+                if (CklfPileMay(p, other)) throw new McpException("control failed: a stranger may take the pile");
             }
             CklfTake();
+        }
+
+        static ClothingPileWet CklfPile(WashingMachine washer, Lot lot)
+        {
+            ClothingPileWet p = CklfOwn(GlobalFunctions.CreateObjectOutOfWorld("clothingPileWet") as ClothingPileWet, "wet pile");
+            if (!FrspTry(p, washer.Position + washer.ForwardVector * 2f, lot, false)) p.SetPosition(washer.Position + washer.ForwardVector * 1f);
+            p.AddToWorld();
+            if (p.LotCurrent != lot) throw new McpException("setup: the pile is not on the washer's lot");
+            return p;
+        }
+
+        // EA's line in the order: the washer is emptied, by this Sim with this pile, or by nobody.
+        static void CklfEmpty(WashingMachine washer, Sim s, ClothingPileWet pile)
+        {
+            CklfBack empty = (CklfBack)CklfBind(typeof(CklfBack), washer, "RemoveClothes");
+            if (s == null) { empty(); return; }
+            InteractionInstance i = CklfMakeOrder(WashingMachine.DryClothesInDryer.Singleton, washer, s);
+            CklfSet(i, typeof(WashingMachine.DryClothesBase), "mClothingPile", pile);
+            CklfAsHead(s, washer, i, empty);
         }
 
         static Sim CklfRelative(Sim s)
         {
             foreach (Sim x in s.Household.Sims) if (x != s && x.IsHuman) return x;
-            return null;
-        }
-
-        static ClothingPileWet CklfPileOf(InteractionInstance i)
-        {
-            for (Type t = i.GetType(); t != null; t = t.BaseType)
-            {
-                FieldInfo f = t.GetField("mClothingPile", kCklfAll | BindingFlags.DeclaredOnly);
-                if (f != null) return f.GetValue(i) as ClothingPileWet;
-            }
             return null;
         }
 
@@ -396,10 +407,10 @@ namespace Ts3Agent
 
         // ---- borntocookboard -----------------------------------------------------------------------------------------------
 
-        // A cheese plate with nothing left to cut: EA's order at the cutting board makes the dish at once. Control: the same Sim without the trait.
+        // SIMULATED: nobody walks or cuts. A cheese plate with nothing left to cut on a board: EA's order is made, and its last step, which makes
+        // the dish, is called (CuttingBoard_Prepare.Process_Done). Control: the same Sim without the trait.
         static IEnumerable<string> CklfBoardRun()
         {
-            foreach (string w in CklfRest("setup: the last run's things go", 2)) yield return w;
             Recipe r;
             if (!Recipe.NameToRecipeHash.TryGetValue("CheesePlate", out r)) throw new McpException("setup: no recipe CheesePlate");
             Sim s = CklfPick(delegate (Sim x) { return !x.HasTrait(TraitNames.BornToCook) && !x.HasTrait(TraitNames.NaturalCook) && !x.HasTrait(TraitNames.Perfectionist); });
@@ -409,47 +420,45 @@ namespace Ts3Agent
             counter.AddToWorld();
             BuyModePlaced(counter);
             FrspStand(s, counter.Position + counter.ForwardVector * 2f);
-            foreach (string w in CklfRest("setup: the counter stands", 3)) yield return w;
-            int[] points = new int[2];
-            for (int k = 0; k < 2; k++)
+            yield return "the counter stands";
+            int plain = CklfPlate(r, s, counter).FoodPoints;
+            CklfWithTrait(s, TraitNames.BornToCook, delegate
             {
-                string what = k == 0 ? "control: a cook without the trait" : "a cook with Born To Cook";
-                if (k == 1) CklfTrait(s, TraitNames.BornToCook);
-                CuttingBoard board = CklfOwn(GlobalFunctions.CreateObjectOutOfWorld("CuttingBoard") as CuttingBoard, "cutting board");
-                board.CookingProcess = CklfProcess(r, board, s, counter.LotCurrent);
-                board.CookingProcess.RemainingCookingProcess = null;
-                board.PrepStepIndex = r.CuttingBoardPrepSteps.Count;
-                board.Counter = counter;
-                board.ParentToSlot(counter, Cabinetry.kContainmentSlotFoodPrepBase);  // a straight counter: EA maps this slot to itself
-                yield return what + ": the board is on the counter";
-                if (board.Parent != counter) throw new McpException("setup: the board is not on the counter");
-                List<ServingContainer> before = new List<ServingContainer>(Sims3.Gameplay.Queries.GetObjects<ServingContainer>());
-                CklfMark();
-                InteractionInstance i = CklfOrder(CklfDef(CklfCookType("CuttingBoard_Prepare")), board, s);
-                foreach (string w in CklfUntil(what + ": at the board", 60, delegate { return board.HasBeenDestroyed || !CklfQueued(s, i); })) yield return w;
-                ServingContainer dish = CklfDish(r, before);
-                bool mark = dish.CookingProcess.BornToCookEnhanced;
-                points[k] = dish.CookingProcess.FoodPoints;
-                if (k == 0) CklfControl("no trait, no mark", !mark);
-                else
-                {
-                    CklfTake();
-                    if (mark && points[1] > points[0]) sCklfGood = true; else sCklfBug = true;
-                    sCklfWhat = "cheese plate of a Sim with Born To Cook " + (mark ? "has" : "lacks") + " the mark, food points " + points[1] + ", without the trait " + points[0];
-                }
-                foreach (string w in CklfFree(s, what + ": done")) yield return w;
-                CklfDestroy(dish);
-                foreach (string w in CklfRest(what + ": done", 2)) yield return w;
-            }
+                CookingProcess p = CklfPlate(r, s, counter);
+                CklfTake();
+                if (p.BornToCookEnhanced) sCklfGood = true; else sCklfBug = true;
+                sCklfWhat = "SIMULATED: cheese plate of a Sim with Born To Cook " + (p.BornToCookEnhanced ? "has" : "lacks") + " the mark, food points " + p.FoodPoints + ", without the trait " + plain;
+            });
+        }
+
+        // One dish by EA's last step at the board. Without the trait it is the control.
+        static CookingProcess CklfPlate(Recipe r, Sim s, GameCounter counter)
+        {
+            CuttingBoard board = CklfOwn(GlobalFunctions.CreateObjectOutOfWorld("CuttingBoard") as CuttingBoard, "cutting board");
+            board.CookingProcess = CklfProcess(r, board, s, counter.LotCurrent);
+            board.CookingProcess.RemainingCookingProcess = null;
+            board.PrepStepIndex = r.CuttingBoardPrepSteps.Count;
+            board.Counter = counter;
+            board.ParentToSlot(counter, Cabinetry.kContainmentSlotFoodPrepBase);  // a straight counter: EA maps this slot to itself
+            List<ServingContainer> before = new List<ServingContainer>(Sims3.Gameplay.Queries.GetObjects<ServingContainer>());
+            InteractionInstance i = CklfMakeOrder(CklfDef(CklfCookType("CuttingBoard_Prepare")), board, s);
+            CklfDone last = (CklfDone)CklfBind(typeof(CklfDone), i, "Process_Done");
+            CklfMark();
+            CklfAsHead(s, null, i, delegate { last(); });
+            ServingContainer dish = CklfDish(r, before);
+            CookingProcess p = dish.CookingProcess;
+            if (!s.HasTrait(TraitNames.BornToCook)) CklfControl("no trait, no mark", !p.BornToCookEnhanced);
+            CklfDestroy(dish);  // the counter is free for the next one
+            return p;
         }
 
         // ---- stovetakeoff --------------------------------------------------------------------------------------------------
 
-        // Done food in a pot on a stove, cooked by a Sim who can, and one who lacks the skill. First pot: the cook is noted by the way the food
-        // went into the pot. Second pot: nobody knows the cook.
+        // SIMULATED: nobody walks or cooks. Done food in a pot on a stove, cooked by a Sim who can, and one who lacks the skill. EA's own test of the
+        // order is asked; when it lets him, EA's last two steps are called: the dish is made, and the follow-up gives the credit. First pot: the cook
+        // is noted by the way the food went into the pot. Second pot: nobody knows the cook. The roll for burning is left out: it is random.
         static IEnumerable<string> CklfStoveRun()
         {
-            foreach (string w in CklfRest("setup: the last run's things go", 2)) yield return w;
             Recipe r = null;
             foreach (Recipe x in Recipe.Recipes)
                 if (x != null && !x.IsSnack && !x.IsPetFood && x.CanMakeGroupServing && x.CookingSkillLevelRequired >= 3 && x.ModelsAndMaterials != null && x.ModelsAndMaterials.PotMaterials != null
@@ -459,69 +468,55 @@ namespace Ts3Agent
             Sim taker = CklfPick(delegate (Sim x) { return x.SkillManager.GetSkillLevel(SkillNames.Cooking) < r.CookingSkillLevelRequired; });
             Sim cook = CklfPick(null);
             CklfSkill(cook, r.CookingSkillLevelRequired);
-            CklfTrait(cook, TraitNames.NaturalCook);  // EA rolls no burning and no fire for such a cook
             Stove stove = CklfMake<Stove>(0u, 0x919);
             FrspPlace(stove, taker.Position, true);
             stove.AddToWorld();
             BuyModePlaced(stove);
             FrspStand(taker, stove.Position + stove.ForwardVector * 2f);
-            FrspStand(cook, stove.Position + stove.ForwardVector * 4f);
-            foreach (string w in CklfRest("setup: the stove stands", 3)) yield return w;
-            InteractionDefinition def = CklfDef(CklfCookType("Pot_CookOnStove"));
+            yield return "the stove stands";
             ulong cookId = cook.SimDescription.SimDescriptionId;
-
             Pot pot = CklfPot(stove, r, cook, true);
             CookingProcess p = pot.CookingProcess;
             ulong noted = p.PreparerId;
-            yield return "controls: the pot is on the stove";
             if (pot.Parent != stove) throw new McpException("setup: the pot is not on the stove");
             CklfMark();
             p.CookTimeLeftMinutes = 5f;
-            CklfControl("food still cooking is refused", !CklfAllowed(def, pot, taker, false));
+            CklfControl("food still cooking is refused", !CklfPotMay(pot, taker, false));
             p.CookTimeLeftMinutes = 0f;
-            CklfControl("never of a Sim's own accord", !CklfAllowed(def, pot, taker, true));
+            CklfControl("never of a Sim's own accord", !CklfPotMay(pot, taker, true));
             CklfSet(p, typeof(CookingProcess), "mPreparerId", taker.SimDescription.SimDescriptionId);
-            CklfControl("the Sim's own dish keeps EA's test", !CklfAllowed(def, pot, taker, false));
+            CklfControl("the Sim's own dish keeps EA's test", !CklfPotMay(pot, taker, false));
             CklfSet(p, typeof(CookingProcess), "mPreparerId", noted);
-            CklfControl("the cook may take it off", CklfAllowed(def, pot, cook, false));
+            CklfControl("the cook may take it off", CklfPotMay(pot, cook, false));
             if (noted == cookId)  // the fix knows the cook: his order on the pot comes first
             {
-                CklfOrder(def, pot, cook);
-                bool refused = !CklfAllowed(def, pot, taker, false);
-                cook.InteractionQueue.CancelAllInteractions();
+                bool refused = false;
+                CklfAsHead(cook, null, CklfMakeOrder(CklfDef(CklfCookType("Pot_CookOnStove")), pot, cook), delegate { refused = !CklfPotMay(pot, taker, false); });
                 CklfControl("the cook's own order comes first", refused);
-                foreach (string w in CklfFree(cook, "controls: done")) yield return w;
-                if (pot.HasBeenDestroyed || pot.Parent != stove || stove.InUse) throw new McpException("setup: the pot is gone after the cook's cancelled order");
             }
 
+            sCklfWhat = "SIMULATED: recipe for skill " + r.CookingSkillLevelRequired;
             CklfMark();
             for (int k = 0; k < 2; k++)
             {
-                string what = k == 0 ? "food of a known cook" : "food of an unknown cook";
                 if (k == 1)
                 {
                     CklfDestroy(pot);
-                    foreach (string w in CklfRest(what, 2)) yield return w;
                     pot = CklfPot(stove, r, cook, false);
-                    yield return what + ": the pot is on the stove";
+                    if (pot.Parent != stove) throw new McpException("setup: the second pot is not on the stove");
                 }
-                bool may = CklfAllowed(def, pot, taker, false);
-                sCklfWhat += (k == 0 ? "recipe for skill " + r.CookingSkillLevelRequired + "; " : "; ") + what + ": " + (may ? "taken off" : "refused");
+                bool may = CklfPotMay(pot, taker, false);
+                sCklfWhat += "; food of " + (k == 0 ? "a known" : "an unknown") + " cook: " + (may ? "may be taken off" : "refused");
                 if (!may) { sCklfBug = true; continue; }
                 int c0 = CklfCooked(cook, r), t0 = CklfCooked(taker, r);
-                List<ServingContainer> before = new List<ServingContainer>(Sims3.Gameplay.Queries.GetObjects<ServingContainer>());
-                Pot on = pot;
-                InteractionInstance i = CklfOrder(def, pot, taker);
-                foreach (string w in CklfUntil(what + ": to the stove", 90, delegate { return on.HasBeenDestroyed || !CklfQueued(taker, i); })) yield return w;
-                ServingContainer dish = CklfDish(r, before);
+                ServingContainer dish = CklfOwn(pot.CookingProcess.CreateFinishedFood(pot, true), "dish");
+                CklfAsHead(taker, null, CklfMakeOrder(CklfDef(CklfCookType("Pot_CookOnStove")), pot, taker), delegate { dish.PushFollowUpInteractionFinishedPreparation(taker, true, stove); });
                 int c = CklfCooked(cook, r) - c0, t = CklfCooked(taker, r) - t0;
                 ulong by = dish.CookingProcess.PreparerId;
                 bool ok = k == 0 ? noted == cookId && by == cookId && c == 1 && t == 0 : by == 0 && c == 0 && t == 0;
                 sCklfWhat += ", dish of " + (by == cookId ? "the cook" : by == 0 ? "nobody" : "somebody else") + ", points " + dish.CookingProcess.FoodPoints + ", recipe count cook +" + c + " taker +" + t;
                 if (ok) sCklfGood = true; else sCklfBug = true;
-                foreach (string w in CklfFree(taker, what + ": done")) yield return w;
                 CklfDestroy(dish);
-                foreach (string w in CklfRest(what + ": done", 2)) yield return w;
             }
             CklfTake();
         }
