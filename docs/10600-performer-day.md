@@ -28,6 +28,8 @@ otherwise.
 - When: The Sim is sent one hour before the gig, behind whatever is in the queue, and arrives two minutes late. He stands in front of the crowd until the gig counts as missed, unless the player finds "Set up stage". Two misses end a steady gig. NPC shows are lost in the same way.
 - Fix: if the performer is not at the venue at EA's moment, the start is asked for again every five minutes until the gig ends. Once he is there, EA's own call starts the show, with the usual question about the stage. An order of the player that is running or waiting comes first. A set-up the player has cancelled is not asked for again. Another show on that stage is waited for.
 
+- Test: the first run (r34-big01, 2026-12-24) gave no verdict: EA refused the booking, either because the place had a gig of the town that day or because the stage put there a moment before was not found yet (likely, the reason was not logged). Now a place without gigs is taken, and if EA still refuses, its last two steps are done by hand. SIMULATED: EA's one look and the later look of the fix are called, not waited for. EA has no later look, so with the switch off the hook only counts and starts nothing. Not run in this form.
+
 ## singagramdays
 
 - Cause: the offer of a sing-a-gram is dropped when the singer has any gig in the schedule, without a look at the date; EA's own daily search for gigs asks for a gig today (HasGigOnDay).

@@ -270887,7 +270887,7 @@
     "bug": "EA starts the show by one alarm, one minute after the start time (kForceStartGigMinutes), and only when the Sim is on the lot in that minute; nothing tries again (docs/10600)",
     "fix": "ts3fixes PerformerDay.cs: giglatestart (default on, EA bug fix), docs/10600",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim is sent one hour before the gig, behind whatever is in the queue, and arrives two minutes late. He stands in front of the crowd until the gig counts as missed, unless the player finds \"Set up stage\". Two misses end a steady gig. NPC shows are lost in the same way. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The Sim is sent one hour before the gig, behind whatever is in the queue, and arrives two minutes late. He stands in front of the crowd until the gig counts as missed, unless the player finds \"Set up stage\". Two misses end a steady gig. NPC shows are lost in the same way. SIMULATED: the gig is moved in time, the singer is put at the venue, EA's one look and the later look of the fix are called, not waited for; EA has no later look, so with the switch off the hook only counts. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 93003 up). on: 'verdict: FIXED' (fixed 93004 up). errors 93005 = 0.",
     "switches": [
       "giglatestart"

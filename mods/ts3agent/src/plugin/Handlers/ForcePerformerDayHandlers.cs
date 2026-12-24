@@ -129,13 +129,21 @@ namespace Ts3Agent
         static Vector3 sFgdStageWas;
         static Sim sFgdHostWas;
         static Lot sFgdVenue;
+        // Nobody plays there this week: EA books one gig per day and place, and a gig of the town would win.
+        static bool FgdFree(Lot l)
+        {
+            foreach (DaysOfTheWeek d in new DaysOfTheWeek[] { DaysOfTheWeek.Sunday, DaysOfTheWeek.Monday, DaysOfTheWeek.Tuesday, DaysOfTheWeek.Wednesday, DaysOfTheWeek.Thursday, DaysOfTheWeek.Friday, DaysOfTheWeek.Saturday })
+                if (l.GetScheduledGigOnSpecificDay(d) != null) return false;
+            return true;
+        }
+
         static void FgdStageUp(Dictionary<string, object> r)
         {
             foreach (Sims3.Gameplay.Objects.PerformanceObjects.ShowStage t in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.PerformanceObjects.ShowStage>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse && !t.ShowInProgress) { sFgdStage = t; break; }
             if (sFgdStage == null) sFgdStage = ForceShowStageMake(sFgdMade, false, r);
             sFgdStageWas = sFgdStage.Position;
-            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFgdVenue = l; break; }
-            if (sFgdVenue == null) throw new McpException("no community lot without a stage");
+            foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && (sFgdHired == null || l != sFgdHired.LotCurrent) && FgdFree(l) && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFgdVenue = l; break; }
+            if (sFgdVenue == null) throw new McpException("no community lot without a stage and without a gig");
             sFgdHostWas = sFgdVenue.mProprietor;
             sFgdStage.SetPosition(sFgdVenue.GetCenterPosition());
             if (sFgdStage.LotCurrent != sFgdVenue) throw new McpException("the stage did not move to the community lot");
@@ -152,6 +160,7 @@ namespace Ts3Agent
         static bool sFgdBug, sFgdBusy;
         static string sFgdWhat;
         delegate bool FgdBoolFn();
+        delegate bool FgdJobFn(Job j);
 
         // A booked gig at the test venue, with EA's own booking.
         static void FgdGig()
@@ -161,7 +170,14 @@ namespace Ts3Agent
             spec.mHoursAvailable = 3;
             spec.mStartTime = new DateAndTime(SimClock.CurrentTicks + SimClock.ConvertToTicks(2f, TimeUnit.Hours));
             Job made;
-            if (!sFgdJob.CreateGigFromSpec(spec, false, out made)) throw new McpException("the gig was not booked");
+            if (!sFgdJob.CreateGigFromSpec(spec, false, out made))
+            {
+                // SIMULATED: EA's last two steps by hand, without its look at the stage on the lot (the stage came there a moment ago)
+                Gig g = new Gig(spec, sFgdJob.GetDesiredAudienceSize(spec.mJobId));
+                if (!sFgdVenue.ScheduleGig(g)) throw new McpException("the gig was not booked: the place has another one that day");
+                ((FgdJobFn)Delegate.CreateDelegate(typeof(FgdJobFn), sFgdJob, typeof(PerformanceCareer).GetMethod("AddJob", kFgdAll, null, new Type[] { typeof(Job) }, null)))(g);  // bind-ok: EA's own step for a booked gig
+                made = g;
+            }
             sFgdGig = (Gig)made;
         }
 
@@ -321,12 +337,20 @@ namespace Ts3Agent
                 case "giglatestart":
                 {
                     Sim s = sFgdHired;
+                    // EA's one look, a minute after the start: the singer is not there yet
+                    FgdTimes(sFgdGig, 1f, -179f);
+                    bool town = NPCShowManager.isNPCShowScheduled;
+                    if (sFgdGig.IsNPCGig) s.Autonomy.IncrementAutonomyDisabled();  // EA's look gives an NPC his autonomy back, which his way to the gig had taken
+                    sFgdJob.ForceStartGig();
+                    NPCShowManager.isNPCShowScheduled = town;
+                    if (s.InteractionQueue.HasInteractionOfType(ShowStage.SetupStage.Singleton)) throw new McpException("giglatestart_force: the show started without the singer");
+                    AlarmManager.Global.RemoveAlarm((AlarmHandle)FgdGet(sFgdJob, typeof(PerformanceCareer), "mStartGigAlarm"));  // the look of the fix is called here, not waited for
                     FgdTimes(sFgdGig, 10f, -170f);
                     FgdTo(s, sFgdStage.Position);
                     if (s.LotCurrent != sFgdVenue) throw new McpException("giglatestart_force: the singer did not get to the venue");
-                    sFgdJob.ForceStartGig();  // the look ten minutes after the start; EA has none
+                    sFgdJob.ForceStartGig();  // SIMULATED: the look of the fix ten minutes after the start. EA has none; with the switch off the hook looks, counts and starts nothing
                     sFgdBug = !s.InteractionQueue.HasInteractionOfType(ShowStage.SetupStage.Singleton);
-                    sFgdWhat = "the performer stands at the venue and no show starts " + sFgdBug;
+                    sFgdWhat = "SIMULATED, the look called: the performer was not there at EA's one look, came ten minutes late, and no show starts " + sFgdBug;
                     break;
                 }
                 case "engagingmeter":
