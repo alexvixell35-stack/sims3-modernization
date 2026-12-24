@@ -45,7 +45,11 @@ The fix writes only EA's own alarm and EA's own list entry, exactly as the booth
 
 ## Test
 
-Repros `minifridgeline-force`, `deskline-force`, `facepainttrip-force`: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. Queues `force-<switch>-1223`. Real orders are taken back the way the player does it (`HudModel.CancelInteraction` at the fridge, `HudModel.CancelPosture` at the booth) and the second Sim then has to get his turn. The face paint repro makes no trip: EA's paint and timer, then the departure and arrival parts of the fix are called, the timer is removed in between as EA does when it builds the Sim anew, and the repro waits up to 45 Sim minutes. Undo puts back places, family funds, gender preference, liking, moodlet, paint, food and objects; a relationship that did not exist before the kiss stays (do not save after).
+Repros `minifridgeline-force`, `deskline-force`, `facepainttrip-force`: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. Queues `force-<switch>-1223`. SIMULATED at the fridge and the booth: a Sim is put first in line, his order is made but not run, and EA's `Cleanup` of it is called. The face paint repro makes no trip: EA's paint and timer, then the departure and arrival parts of the fix are called, the timer is removed in between as EA does when it builds the Sim anew, and the repro waits up to 45 Sim minutes. Undo puts back places, family funds, gender preference, liking, moodlet, paint, food and objects; a relationship that did not exist before the kiss stays (do not save after).
 
 `minifridgeline-force` and `facepainttrip-force`, game run of 2026-12-24: both stopped in the setup because the active Sim did not stand. A new step (op `stand`)
 now ends what he does, with a reset if need be, and the setup places him in the open at home; undo puts him back and gives him his needs and autonomy again.
+
+Load r37 (2026-12-24): `minifridgeline-force` with the switch off: the first Sim's real order was taken back on the way and 116683 went up, so he was still in line; then EA's queue refused the second Sim's order and the
+test gave no verdict. `deskline-force` found no booth, because the booth is not in the buy catalog. Both tests now call EA's `Cleanup` directly and the booth is made by its resource key. Not shown by them: the walk, the
+second Sim's turn, and the resort front desk. Not yet run in game.

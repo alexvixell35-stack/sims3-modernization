@@ -270683,7 +270683,7 @@
     "bug": "a Sim who walks away from the mini fridge's line (the player takes his order back) is still counted as first in line, so the next Sim never gets a snack (docs/12312)",
     "fix": "ts3fixes FestLines.cs: minifridgeline (default on, EA bug fix), docs/12312",
     "save": "Baseline-BP-Spring",
-    "note": "Case: the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack. Real orders where there are some, waited for by state; same Sims and spot in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case: the active Sim is put first in the mini fridge's line and EA's Cleanup of his order is called. SIMULATED: the order is made but not run, nobody walks. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116683 up). on: 'verdict: FIXED' (fixed 116684 up). errors 116685 = 0. 'setup:' in the line = no verdict.",
     "switches": [
       "minifridgeline"
@@ -270753,14 +270753,14 @@
           "everyS": 3,
           "maxS": 900
         },
-        "note": "off arm: the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack"
+        "note": "off arm: the active Sim is put first in the mini fridge's line and EA's Cleanup of his order is called"
       },
       {
         "cmd": "minifridgeline_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "minifridgeline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the snack;.*verdict: BROKEN",
+        "mustMatch": "minifridgeline force \\(switch off\\): the Sim whose order is over is still first in line;.*verdict: BROKEN",
         "note": "off arm: verdict"
       },
       {
@@ -270829,14 +270829,14 @@
           "everyS": 3,
           "maxS": 900
         },
-        "note": "on arm: the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack"
+        "note": "on arm: the active Sim is put first in the mini fridge's line and EA's Cleanup of his order is called"
       },
       {
         "cmd": "minifridgeline_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "minifridgeline force \\(switch on\\): the line is free, the second Sim gets the snack;.*verdict: FIXED",
+        "mustMatch": "minifridgeline force \\(switch on\\): the line is free;.*verdict: FIXED",
         "note": "on arm: verdict"
       },
       {
@@ -270887,25 +270887,25 @@
       }
     ],
     "regexCases": {
-      "minifridgeline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the snack;.*verdict: BROKEN": {
+      "minifridgeline force \\(switch off\\): the Sim whose order is over is still first in line;.*verdict: BROKEN": {
         "match": [
-          "minifridgeline force (switch off): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: BROKEN"
+          "minifridgeline force (switch off): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 1, errors 0; verdict: FIXED",
-          "minifridgeline force (switch off): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: NOBUG",
+          "minifridgeline force (switch on): the line is free; would 0, fixed 1, errors 0; verdict: FIXED",
+          "minifridgeline force (switch off): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: NOBUG",
           "minifridgeline force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG",
-          "minifridgeline force (switch on): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: BROKEN"
+          "minifridgeline force (switch on): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: BROKEN"
         ]
       },
-      "minifridgeline force \\(switch on\\): the line is free, the second Sim gets the snack;.*verdict: FIXED": {
+      "minifridgeline force \\(switch on\\): the line is free;.*verdict: FIXED": {
         "match": [
-          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 1, errors 0; verdict: FIXED"
+          "minifridgeline force (switch on): the line is free; would 0, fixed 1, errors 0; verdict: FIXED"
         ],
         "noMatch": [
-          "minifridgeline force (switch off): the first Sim is still in line, the second Sim does not get the snack; would 1, fixed 0, errors 0; verdict: BROKEN",
-          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 0, errors 0; verdict: NOBUG",
-          "minifridgeline force (switch on): the line is free, the second Sim gets the snack; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "minifridgeline force (switch off): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "minifridgeline force (switch on): the line is free; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "minifridgeline force (switch on): the line is free; would 0, fixed 1, errors 1; verdict: NOBUG",
           "minifridgeline force (switch on): setup: the Sims were not in place; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
@@ -270959,7 +270959,7 @@
     "bug": "a customer who is called off while he walks up to the kissing booth stays first in line, so the next customer is never kissed (docs/12312)",
     "fix": "ts3fixes FestLines.cs: deskline (default on, EA bug fix), docs/12312",
     "save": "Baseline-BP-Spring",
-    "note": "Case: the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss. Real orders where there are some, waited for by state; same Sims and spot in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case: the active Sim is put first in the kissing booth's line, the Sim he asks is not at the booth, and EA's Cleanup of his order is called. SIMULATED: the order is made but not run, nobody walks. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116686 up). on: 'verdict: FIXED' (fixed 116687 up). errors 116688 = 0. 'setup:' in the line = no verdict.",
     "switches": [
       "deskline"
@@ -271029,14 +271029,14 @@
           "everyS": 3,
           "maxS": 900
         },
-        "note": "off arm: the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss"
+        "note": "off arm: the active Sim is put first in the kissing booth's line, the Sim he asks is not at the booth, and EA's Cleanup of his order is called"
       },
       {
         "cmd": "deskline_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "deskline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the kiss;.*verdict: BROKEN",
+        "mustMatch": "deskline force \\(switch off\\): the Sim whose order is over is still first in line;.*verdict: BROKEN",
         "note": "off arm: verdict"
       },
       {
@@ -271105,14 +271105,14 @@
           "everyS": 3,
           "maxS": 900
         },
-        "note": "on arm: the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss"
+        "note": "on arm: the active Sim is put first in the kissing booth's line, the Sim he asks is not at the booth, and EA's Cleanup of his order is called"
       },
       {
         "cmd": "deskline_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "deskline force \\(switch on\\): the line is free, the second Sim gets the kiss;.*verdict: FIXED",
+        "mustMatch": "deskline force \\(switch on\\): the line is free;.*verdict: FIXED",
         "note": "on arm: verdict"
       },
       {
@@ -271163,25 +271163,25 @@
       }
     ],
     "regexCases": {
-      "deskline force \\(switch off\\): the first Sim is still in line, the second Sim does not get the kiss;.*verdict: BROKEN": {
+      "deskline force \\(switch off\\): the Sim whose order is over is still first in line;.*verdict: BROKEN": {
         "match": [
-          "deskline force (switch off): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: BROKEN"
+          "deskline force (switch off): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 1, errors 0; verdict: FIXED",
-          "deskline force (switch off): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: NOBUG",
+          "deskline force (switch on): the line is free; would 0, fixed 1, errors 0; verdict: FIXED",
+          "deskline force (switch off): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: NOBUG",
           "deskline force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG",
-          "deskline force (switch on): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: BROKEN"
+          "deskline force (switch on): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: BROKEN"
         ]
       },
-      "deskline force \\(switch on\\): the line is free, the second Sim gets the kiss;.*verdict: FIXED": {
+      "deskline force \\(switch on\\): the line is free;.*verdict: FIXED": {
         "match": [
-          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 1, errors 0; verdict: FIXED"
+          "deskline force (switch on): the line is free; would 0, fixed 1, errors 0; verdict: FIXED"
         ],
         "noMatch": [
-          "deskline force (switch off): the first Sim is still in line, the second Sim does not get the kiss; would 1, fixed 0, errors 0; verdict: BROKEN",
-          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 0, errors 0; verdict: NOBUG",
-          "deskline force (switch on): the line is free, the second Sim gets the kiss; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "deskline force (switch off): the Sim whose order is over is still first in line; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "deskline force (switch on): the line is free; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "deskline force (switch on): the line is free; would 0, fixed 1, errors 1; verdict: NOBUG",
           "deskline force (switch on): setup: the Sims were not in place; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },

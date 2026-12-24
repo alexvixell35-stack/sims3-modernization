@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro minifridgeline-force (2026-12-23): minifridgeline off then on (runtime switch, default on): the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack; off = BROKEN (would 116683), on = FIXED (fixed 116684). Built from code, not yet run in game.",
+  "note": "Forced repro minifridgeline-force (2026-12-23): minifridgeline off then on (runtime switch, default on): the active Sim is put first in the mini fridge's line and EA's Cleanup of his order is called; off = BROKEN (would 116683), on = FIXED (fixed 116684). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-minifridgeline",
-      "note": "[est 15 min] minifridgeline off then on (runtime switch, default on): the active Sim orders a snack, the player takes the order back while he walks, then a townie wants a snack; off = BROKEN (would 116683), on = FIXED (fixed 116684).",
+      "note": "[est 15 min] minifridgeline off then on (runtime switch, default on): the active Sim is put first in the mini fridge's line and EA's Cleanup of his order is called; off = BROKEN (would 116683), on = FIXED (fixed 116684).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

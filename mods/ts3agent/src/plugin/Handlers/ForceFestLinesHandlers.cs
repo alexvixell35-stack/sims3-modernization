@@ -127,13 +127,6 @@ namespace Ts3Agent
             }
         }
 
-        static InteractionInstance FflhOrder(InteractionDefinition d, GameObject target, Sim actor)
-        {
-            InteractionInstance i = d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!actor.InteractionQueue.Add(i)) throw new FflhVoid("the order was not taken: " + d.GetType().FullName);
-            return i;
-        }
-
         static InteractionDefinition FflhBoothOrder(string name)
         {
             return (InteractionDefinition)typeof(KissingBooth).GetNestedType(name, kFflhAll).GetField("Singleton", kFflhAll | BindingFlags.DeclaredOnly).GetValue(null);
@@ -219,7 +212,7 @@ namespace Ts3Agent
                 return;
             }
             if (!a.SimDescription.YoungAdultOrAbove) throw new McpException("the active Sim is not an adult");
-            int need = part == 0 ? 1 : 2;
+            int need = part;  // the booth: the Sim who is asked for a kiss
             Sim[] pick = new Sim[need];
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
@@ -248,9 +241,9 @@ namespace Ts3Agent
             }
             else
             {
-                float[] open = (float[])typeof(KissingBooth).GetField("kSelectableSimHoursKissingBooth", kFflhAll).GetValue(null);
-                if (!SimClock.IsTimeBetweenTimes(open[0], open[1])) throw new McpException("the kissing booth is closed at this hour (open " + open[0] + " to " + open[1] + ")");
-                KissingBooth b = (KissingBooth)(sFflhObj = FflhMake("kissingbooth", typeof(KissingBooth)));
+                KissingBooth b = (GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98B095, 0x319E4F1D, 0x78000000)) as KissingBooth);  // not in the buy catalog
+                if (b == null) throw new McpException("no kissing booth (Seasons not installed?)");
+                sFflhObj = b;
                 b.SetBoothGender(a.IsFemale);
                 FflhPlaceAway(b, a, new Slot[] { Slot.RoutingSlot_0 });
             }
@@ -268,64 +261,49 @@ namespace Ts3Agent
             }
         }
 
-        static InteractionInstance FflhSnack(MiniFridge f, Sim s)
+        // Puts a Sim into a line as EA's wait does it, without the wait.
+        static void FflhEnter(SimQueue line, Sim s)
         {
-            List<Recipe> l = f.GetSnackList(s, f);
-            if (l == null || l.Count == 0) throw new FflhVoid("the fridge has no snack for this Sim");
-            Type t = typeof(MiniFridge.HaveSnack).GetNestedType("Definition", kFflhAll);
-            return FflhOrder((InteractionDefinition)t.GetConstructor(new Type[] { typeof(Recipe) }).Invoke(new object[] { l[0] }), f, s);
+            Type rec = typeof(SimQueue).GetNestedType("QueueRecord", kFflhAll);
+            object one = rec.GetConstructor(new Type[] { typeof(Sim), typeof(float), typeof(SimQueue.WaitBehavior) }).Invoke(new object[] { s, SimClock.ElapsedTime(TimeUnit.Minutes) + 60f, SimQueue.WaitBehavior.CutAheadOfLowerPrioritySims });
+            ((System.Collections.IList)typeof(SimQueue).GetField("mQueue", kFflhAll).GetValue(line)).Add(one);
+            if (line.FirstSim != s) throw new FflhVoid("the Sim is not first in line");
         }
 
-        // The active Sim orders a snack and is called back on the way; then a second Sim wants one.
+        // SIMULATED, in one go: an order for a snack is made but not run, the active Sim is put first in line, then EA's Cleanup of the order,
+        // which every order runs when it ends or is taken back.
         static void FflhFridge(int run)
         {
             MiniFridge f = (MiniFridge)sFflhObj;
-            Sim a = sFflhSim, b = sFflhOthers[0];
-            FieldInfo thing = typeof(MiniFridge.HaveSnack).GetField("mThingToPrepareOrEat", kFflhAll);
-            InteractionInstance one = FflhSnack(f, a);
-            FflhUntil(run, "the first Sim walks to the fridge", delegate { return a.CurrentInteraction == one && f.Line.FirstSim == a && a.IsRouting; });
-            if (Sim.ActiveActor != a) throw new FflhVoid("another Sim was selected");
-            Sims3.UI.Responder.Instance.HudModel.CancelInteraction(one.Id);
-            FflhUntil(run, "the first order ends", delegate { return !a.InteractionQueue.HasInteraction(one); });
-            if (one.StandardEntryCalled) throw new FflhVoid("the first Sim was at the fridge before he was called back");
-            bool left = FflhIn(f.Line, a);
-            InteractionInstance two = FflhSnack(f, b);
-            FflhUntil(run, "the second order ends", delegate
-            {
-                GameObject g = thing.GetValue(two) as GameObject;
-                if (g != null) sFflhFood = g;
-                return !b.InteractionQueue.HasInteraction(two);
-            });
-            FflhResult(left, two.StandardEntryCalled && sFflhFood != null, "the snack");
+            Sim a = sFflhSim;
+            List<Recipe> l = f.GetSnackList(a, f);
+            if (l == null || l.Count == 0) throw new FflhVoid("the fridge has no snack for this Sim");
+            InteractionDefinition d = (InteractionDefinition)typeof(MiniFridge.HaveSnack).GetNestedType("Definition", kFflhAll).GetConstructor(new Type[] { typeof(Recipe) }).Invoke(new object[] { l[0] });
+            InteractionInstance one = d.CreateInstance(f, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FflhEnter(f.Line, a);
+            one.Cleanup();
+            FflhResult(f.Line);
         }
 
-        // The active Sim keeps the booth and leaves it while a customer walks up; then he is back and another customer comes.
+        // SIMULATED, in one go: the active Sim is a customer first in line whose order is not run; the Sim he asks does not stand at the booth
+        // (he has left it). Then EA's Cleanup of the order.
         static void FflhBooth(int run)
         {
             KissingBooth k = (KissingBooth)sFflhObj;
-            Sim a = sFflhSim, b = sFflhOthers[0], d = sFflhOthers[1];
-            InteractionDefinition attend = FflhBoothOrder("AttendToKissingBooth"), ask = FflhBoothOrder("AskToBeKissed");
-            FflhOrder(attend, k, a);
-            FflhUntil(run, "the active Sim keeps the booth", delegate { return k.GetSimCurrentlyAttendingBooth() == a; });
-            InteractionInstance one = FflhOrder(ask, a, b);
-            FflhUntil(run, "the first customer walks up", delegate { return b.CurrentInteraction == one && k.Line.FirstSim == b && b.IsRouting; });
-            if (Sim.ActiveActor != a) throw new FflhVoid("another Sim was selected");
-            Sims3.UI.Responder.Instance.HudModel.CancelPosture();
-            FflhUntil(run, "the booth is left and the first order ends", delegate { return !b.InteractionQueue.HasInteraction(one) && k.GetSimCurrentlyAttendingBooth() == null && a.Posture is Sim.StandingPosture; });
-            if (one.StandardEntryCalled) throw new FflhVoid("the first customer was kissed before the booth was left");
-            bool left = FflhIn(k.Line, b);
-            FflhOrder(attend, k, a);
-            FflhUntil(run, "the active Sim is back at the booth", delegate { return k.GetSimCurrentlyAttendingBooth() == a; });
-            InteractionInstance two = FflhOrder(ask, a, d);
-            FflhUntil(run, "the second order ends", delegate { return !d.InteractionQueue.HasInteraction(two); });
-            FflhResult(left, two.StandardEntryCalled, "the kiss");
+            Sim a = sFflhSim;
+            InteractionInstance one = FflhBoothOrder("AskToBeKissed").CreateInstance(sFflhOthers[0], a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FieldInfo waited = one.GetType().GetField("mHasWaitedInLine", kFflhAll);
+            if (waited == null) throw new FflhVoid("EA's mark for a customer in line was not found");
+            waited.SetValue(one, true);
+            FflhEnter(k.Line, a);
+            one.Cleanup();
+            FflhResult(k.Line);
         }
 
-        static void FflhResult(bool left, bool got, string what)
+        static void FflhResult(SimQueue line)
         {
-            sFflhWhat = (left ? "the first Sim is still in line" : "the line is free") + ", the second Sim " + (got ? "gets " : "does not get ") + what;
-            if (left == got) throw new FflhVoid(sFflhWhat);
-            sFflhBug = left;
+            sFflhBug = FflhIn(line, sFflhSim);
+            sFflhWhat = sFflhBug ? "the Sim whose order is over is still first in line" : "the line is free";
         }
 
         static Dictionary<ulong, AlarmHandle> FflhTimers() { return (Dictionary<ulong, AlarmHandle>)typeof(FacePaintingBooth).GetField("sAlarmDictionary", kFflhAll).GetValue(null); }

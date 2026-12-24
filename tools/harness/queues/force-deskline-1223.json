@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro deskline-force (2026-12-23): deskline off then on (runtime switch, default on): the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss; off = BROKEN (would 116686), on = FIXED (fixed 116687). Built from code, not yet run in game.",
+  "note": "Forced repro deskline-force (2026-12-23): deskline off then on (runtime switch, default on): the active Sim is put first in the kissing booth's line, the Sim he asks is not at the booth, and EA's Cleanup of his order is called; off = BROKEN (would 116686), on = FIXED (fixed 116687). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-deskline",
-      "note": "[est 15 min] deskline off then on (runtime switch, default on): the active Sim keeps the booth and leaves it by the player's click while the first customer walks up, comes back, a second customer asks for a kiss; off = BROKEN (would 116686), on = FIXED (fixed 116687).",
+      "note": "[est 15 min] deskline off then on (runtime switch, default on): the active Sim is put first in the kissing booth's line, the Sim he asks is not at the booth, and EA's Cleanup of his order is called; off = BROKEN (would 116686), on = FIXED (fixed 116687).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
