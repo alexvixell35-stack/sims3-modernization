@@ -271598,7 +271598,6 @@
         },
         "waitS": 1,
         "timeoutS": 90,
-        "mustMatch": "hunt over: YES",
         "until": {
           "cmd": "egghuntlate_force",
           "args": {
@@ -271613,7 +271612,7 @@
           "everyS": 2,
           "maxS": 120
         },
-        "note": "the season ends: EA ends the hunt and its alarm"
+        "note": "the season ends: EA ends the hunt and its alarm at its next daily clean-up, so only the polled answer counts"
       },
       {
         "cmd": "reflect_call",
@@ -271708,14 +271707,6 @@
         "noMatch": [
           "{\"line\": \"egghuntlate afterload (switch off): spring festival True, it has a hunt False, refill alarms 0, eggs 0 (before the save none), on the hunt's list 0; verdict: BROKEN\", \"x\": 1}",
           "{\"line\": \"egghuntlate afterload (switch on): spring festival True, it has a hunt True, refill alarms 1, eggs 0 (before the save none), on the hunt's list 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "hunt over: YES": {
-        "match": [
-          "{\"line\": \"egghuntlate season end (switch on): season Summer, it has a hunt False, refill alarms 0, eggs 0; hunt over: YES\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"egghuntlate season end (switch on): season Spring, it has a hunt True, refill alarms 1, eggs 14; hunt over: NO\", \"x\": 1}"
         ]
       },
       "egghuntlate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
