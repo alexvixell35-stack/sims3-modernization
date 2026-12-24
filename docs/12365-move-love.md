@@ -15,6 +15,7 @@ A move to another town and the library write the household with `Household.Expor
 | `movefamilytraits` | what each member knows about each other member: traits and the rest EA copies on a trip | 118478-118480 |
 
 - **Dates:** the file holds how long ago something was, never a date, so the clock of the new town may start anywhere. Time in the library does not count.
+- **First romance:** EA's import makes a couple a couple again and sets this mark for both. So it was lost only for a Sim whose romances were with somebody outside the household, or are over.
 - **"My Love":** EA's import starts the marriage anew, so with the mark alone every old couple would be newly married again. The time since the wedding comes along too; the moodlet still ends as many days after the wedding as EA's tuning says.
 - **Alarm:** EA makes it at the wedding and at every load. A placed household gets it when EA finishes the import (`PostImport`), a household only shown in the library gets none.
 - **Who is who:** ids in the file are the old ones; EA's own table gives the new Sim, and only a member of this very household counts. Anyone else is dropped. Every copy has its own objects.

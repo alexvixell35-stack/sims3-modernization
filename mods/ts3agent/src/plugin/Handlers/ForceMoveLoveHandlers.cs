@@ -35,12 +35,13 @@ namespace Ts3Agent
         const BindingFlags kMvlfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const string kMvlfName = "MoveLoveTest";
         const ulong kMvlfMarks = 0x3C0000;  // first kiss, romance, WooHoo, bachelor party (SimDescription.FlagField)
+        const ulong kMvlfRomance = 0x80000;  // every married Sim has it: EA sets it with the marriage
         const int kMvlfDays = 20;
         static readonly List<Household> sMvlfMade = new List<Household>();
         static readonly string[] kMvlfBools = { "mPartnerKnown", "mCareerKnown", "mIsPregnancyKnown", "mIsRichKnown", "mHomeKnown", "mbHasBeenObserved", "mSignKnown", "mAlmaMaterKnown", "mKnowsCelebrityLevel" };
 
         class MvlfFile { public byte[] Bytes; public ResKeyTable Keys; public ObjectIdTable Ids; public bool On; public int A, B, Count; }
-        static readonly Dictionary<string, MvlfFile> sMvlfFiles = new Dictionary<string, MvlfFile>();
+        static readonly Dictionary<string, MvlfFile> sMvlfFiles = new Dictionary<string, MvlfFile>();  // by switch and arm: the cross step reads the other arm's
 
         static int MvlfCount(int slot) { return ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[slot]; }
         static FieldInfo MvlfField(Type t, string name)
@@ -157,13 +158,13 @@ namespace Ts3Agent
             MvlfField(typeof(WeddingAnniversary), "mTimeWhenMarried").SetValue(w, then);
             rel.WeddingAnniversary = w;
             FieldInfo bits = MvlfField(typeof(LongTermRelationship), "mInteraction");
-            bits.SetValue(rel.LTR, (LongTermRelationship.InteractionBits)bits.GetValue(rel.LTR) | LongTermRelationship.InteractionBits.Kissed);
+            bits.SetValue(rel.LTR, (LongTermRelationship.InteractionBits)bits.GetValue(rel.LTR) & ~LongTermRelationship.InteractionBits.WooHoo | LongTermRelationship.InteractionBits.Kissed);
 
             FieldInfo flags = MvlfField(typeof(SimDescription), "mFlags");
             foreach (SimDescription d in m)
             {
                 d.CharismaStats.ResetTrackedStatistics();
-                flags.SetValue(d, Enum.ToObject(flags.FieldType, Convert.ToUInt64(flags.GetValue(d)) & ~kMvlfMarks | (d == a ? kMvlfMarks : 0)));
+                flags.SetValue(d, Enum.ToObject(flags.FieldType, Convert.ToUInt64(flags.GetValue(d)) & ~kMvlfMarks | (d == a ? kMvlfMarks : d == b ? kMvlfRomance : 0)));
             }
             a.CharismaStats.KnownSims = 17; a.CharismaStats.FriendSims = 6; a.CharismaStats.BestFriendSims = 5; a.CharismaStats.JokesSuccesfullyTold = 41; a.CharismaStats.TraitsLearned = 8;
 
@@ -230,7 +231,8 @@ namespace Ts3Agent
             Relationship rel = Relationship.Get(a, h.AllSimDescriptions[ib], false);
             if (rel == null) return false;
             if (sw == "movewedding") return !rel.MarriedInGame && rel.WeddingAnniversary == null;
-            if (sw == "movefirsts") return !a.HadFirstRomance && !a.HadFirstWooHoo && a.CharismaStats.JokesSuccesfullyTold == 0 && a.CharismaStats.TraitsLearned == 0;
+            // not the romance mark: EA's import makes the couple a couple again, and that sets it for both
+            if (sw == "movefirsts") return !a.HadFirstWooHoo && !a.HadBachelorParty && a.CharismaStats.JokesSuccesfullyTold == 0 && a.CharismaStats.TraitsLearned == 0;
             return MvlfKnows(rel.InformationAbout(h.AllSimDescriptions[ib])) == "no trait";
         }
 
@@ -250,7 +252,7 @@ namespace Ts3Agent
             if (op == "cross")
             {
                 MvlfFile old;
-                if (!sMvlfFiles.TryGetValue(sw, out old) || old.On == on) throw new McpException("setup: no export of the other arm");
+                if (!sMvlfFiles.TryGetValue(sw + !on, out old)) throw new McpException("setup: no export of the other arm");
                 Household c = MvlfPlace(old);
                 bool kiss = c.AllSimDescriptions[old.A].HadFirstKiss, lost = MvlfLost(sw, c, old.A, old.B);
                 bool good = lost && MvlfCount(slot + 1) == f && MvlfCount(slot + 2) == e && Relationship.Get(c.AllSimDescriptions[old.A], c.AllSimDescriptions[old.B], false).CurrentLTR == LongTermRelationshipTypes.Spouse
@@ -267,7 +269,7 @@ namespace Ts3Agent
             string want = MvlfState(sw, from, src.A, src.B);
             MvlfFile file = MvlfWrite(from);
             file.A = src.A; file.B = src.B; file.On = on;
-            sMvlfFiles[sw] = file;
+            sMvlfFiles[sw + on] = file;
             string got = ""; int kept = 0, gone = 0;
             List<Household> two = new List<Household>();
             for (int i = 0; i < 2; i++) two.Add(MvlfPlace(file));
