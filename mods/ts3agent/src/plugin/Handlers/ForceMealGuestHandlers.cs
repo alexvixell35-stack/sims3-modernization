@@ -20,7 +20,7 @@ using GameObject = Sims3.Gameplay.Abstracts.GameObject;
 namespace Ts3Agent
 {
     // Forced repros for docs/12378, one line "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". "setup:" errors say nothing about the fix.
-    // mealguest_force op start, wait, op stop, wait, op read. cakedummy_force op start, wait, op reset, wait, op read. cinemafilm_force op run.
+    // mealguest_force op stop, wait, op read. cakedummy_force op start, wait, op reset, wait, op read. cinemafilm_force op run.
     // cakedummy_save op plant leaves a stand-in as an old save has it and a visible cake (control), op planted counts them before the save, op check counts them after a load. op undo clears up.
     public static partial class Handlers
     {
@@ -36,7 +36,7 @@ namespace Ts3Agent
         static readonly List<IGameObject> sMgfMade = new List<IGameObject>();
         static readonly List<InteractionInstance> sMgfHosts = new List<InteractionInstance>(), sMgfOrders = new List<InteractionInstance>();
         static readonly List<Sim> sMgfGuests = new List<Sim>();
-        static Sim sMgfSim; static Cake sMgfCake; static string sMgfSeen = ""; static bool sMgfOther, sMgfWalks; static int sMgfW, sMgfF, sMgfE;
+        static Sim sMgfSim; static Cake sMgfCake; static string sMgfSeen = "", sMgfLock = ""; static bool sMgfOther, sMgfWalks; static int sMgfW, sMgfF, sMgfE;
         delegate bool MgfBool();
         delegate void MgfVoid();
 
@@ -62,6 +62,7 @@ namespace Ts3Agent
             for (int i = 0; i < sMgfOrders.Count; i++) if (!sMgfGuests[i].HasBeenDestroyed) sMgfGuests[i].InteractionQueue.CancelInteraction(sMgfOrders[i].Id, ExitReason.CanceledByScript);
             foreach (IGameObject o in sMgfMade) try { if (o != null && !o.HasBeenDestroyed) o.Destroy(); } catch (Exception e) { sAsyncLog.Add("mealguest undo: " + e.Message); }
             TstgBack();
+            sMgfSeen = ""; sMgfLock = "";
             sMgfHosts.Clear(); sMgfOrders.Clear(); sMgfGuests.Clear(); sMgfMade.Clear(); sMgfSim = null; sMgfCake = null;
             return MgfLine("undone");
         }
@@ -97,7 +98,7 @@ namespace Ts3Agent
                 + ", " + (int)MgfMeters(i) + " m away, now " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name) + ", exit reason " + s.ExitReason;
         }
 
-        // ---- mealguestcancel: EA's own step at the door for two meals with one guest each. The first host is then called off, the second goes on eating.
+        // ---- mealguestcancel: EA's own step at the door for two meals with one guest each. In the same moment the first host is called off, the second goes on eating.
 
         static object MgfMeal(Args a)
         {
@@ -126,35 +127,33 @@ namespace Ts3Agent
             if (sMgfOrders.Count != 2) throw new McpException("setup: op start first");
             if (op == "stop")
             {
-                // Out of the player's sight a trip takes no time. Whoever has done his way to the door is past EA's last look at the call-off: he steps
-                // in and comes out again, with the fix too. Inside already or within 30 m (our number): two others are asked, and the host is called off at once.
-                if (sMgfOrders[0].StandardEntryCalled || sMgfOrders[1].StandardEntryCalled || MgfMeters(0) < 30f) { Dictionary<string, object> again = Util.Obj(); again["op"] = "start"; MgfMeal(new Args(again)); }
-                for (int i = 0; i < 2; i++)
-                {
-                    if (sMgfOrders[i].StandardEntryCalled) throw new McpException("setup: guest " + i + " is inside already, " + (int)(sMgfGuests[i].Position - sMgfHosts[i].Target.Position).Length() + " m from the restaurant");
-                    if (!sMgfGuests[i].InteractionQueue.HasInteraction(sMgfOrders[i])) throw new McpException("setup: guest " + i + " has lost his order");
-                }
-                bool open = sMgfOrders[1].CancellableByPlayer;
-                ((MgfVoid)MgfBind(typeof(MgfVoid), sMgfHosts[1], "DisallowCancel"))();  // EA's alarm at 75 %
-                if (sMgfOrders[1].CancellableByPlayer) throw new McpException("control failed: EA's lock leaves the order open");
-                sMgfSeen = "can be called off " + open + ", after EA's lock False";
-                sMgfSeen += "; when the host was called off: " + MgfDoes(0);
-                bool cut = sMgfGuests[1].HasExitReason(ExitReason.CanceledByScript);
+                // SIMULATED: two fresh meals, and the first host's end is called in the same command, while his guest's order lies in the queue and nobody
+                // has moved yet. A second later a guest out of the player's sight may be inside already.
+                Dictionary<string, object> again = Util.Obj(); again["op"] = "start"; MgfMeal(new Args(again));
+                sMgfSeen = "can be called off " + sMgfOrders[1].CancellableByPlayer;
                 InteractionInstance first = sMgfHosts[0]; sMgfHosts.RemoveAt(0);
                 ((MgfVoid)MgfBind(typeof(MgfVoid), first, "Cleanup"))();
-                // asked in the same moment: later his walk can end for reasons of its own
-                sMgfOther = sMgfGuests[1].InteractionQueue.HasInteraction(sMgfOrders[1]) && (cut || !sMgfGuests[1].HasExitReason(ExitReason.CanceledByScript));
-                // called off = out of the queue, or told to stop: a trip that runs already (a car) goes on for some seconds before it ends
-                sMgfWalks = sMgfGuests[0].InteractionQueue.HasInteraction(sMgfOrders[0]) && !sMgfGuests[0].HasExitReason(ExitReason.CanceledByScript);
+                sMgfOther = sMgfGuests[1].InteractionQueue.HasInteraction(sMgfOrders[1]) && !sMgfOrders[1].Cancelled;
+                // called off = out of the queue, or told to stop
+                sMgfWalks = sMgfGuests[0].InteractionQueue.HasInteraction(sMgfOrders[0]) && !sMgfOrders[0].Cancelled && !sMgfGuests[0].HasExitReason(ExitReason.CanceledByScript);
+                sMgfSeen += "; when the host was called off: " + MgfDoes(0);
                 if (!sMgfOther) throw new McpException("control failed: the guest whose host still eats was called off too");
-                return MgfLine("mealguestcancel: the first host is called off");
+                return MgfLine("mealguestcancel: the first host is called off (SIMULATED)");
+            }
+            if (sMgfSeen.Length == 0) throw new McpException("setup: op stop first");
+            // EA's lock at 75 % looks only at orders that run by now
+            if (sMgfLock.Length == 0 && sMgfGuests[1].CurrentInteraction == sMgfOrders[1])
+            {
+                ((MgfVoid)MgfBind(typeof(MgfVoid), sMgfHosts[0], "DisallowCancel"))();
+                if (sMgfOrders[1].CancellableByPlayer) throw new McpException("control failed: EA's lock leaves the order open");
+                sMgfLock = "closes the order";
             }
             // on: the order must be over, and he must never have been inside; the repro asks until it is over. off: he is on his way in, or was inside.
             bool on = ModOn("mealguestcancel") == true, over = sMgfGuests[0].HasBeenDestroyed || !sMgfGuests[0].InteractionQueue.HasInteraction(sMgfOrders[0]);
             bool walks = sMgfOrders[0].StandardEntryCalled || (on ? !over : sMgfWalks), was = sMgfSeen.IndexOf("off True") > 0;
             Dictionary<string, object> res = Util.Obj();
-            res["done"] = !on || over;
-            res["line"] = MgfHead("mealguestcancel") + sMgfSeen + "; host called off, guest outside still goes in " + walks + " (" + MgfDoes(0) + "), the other guest kept his order " + sMgfOther + " (" + MgfDoes(1) + "); control " + (sMgfOther ? "ok" : "failed")
+            res["done"] = !on || over && sMgfLock.Length > 0;
+            res["line"] = MgfHead("mealguestcancel") + "SIMULATED: " + sMgfSeen + "; EA's lock " + (sMgfLock.Length > 0 ? sMgfLock : "not asked, his order does not run") + "; host called off, guest outside still goes in " + walks + " (" + MgfDoes(0) + "), the other guest kept his order " + sMgfOther + " (" + MgfDoes(1) + "); control " + (sMgfOther ? "ok" : "failed")
                 + MgfEnd(118861, sMgfOther && !was && walks, sMgfOther && was && !walks);
             return res;
         }
