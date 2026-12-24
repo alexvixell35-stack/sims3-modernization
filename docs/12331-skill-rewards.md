@@ -59,6 +59,8 @@ repros `ForceSkillRewardsHandlers.cs`. All always patched, the switches are read
 
 ## Repros
 
-`<switch>-force`, queues `force-<switch>-1223`. Two test Sims each, only the first has the reward. For `hazmattraps` the chance to fail is
-1 and the reward's factor 0 during the test, so that luck plays no part. `gooddreamstart` runs EA's `BeginDream` without the walk to the pod.
+`<switch>-force`, queues `force-<switch>-1223`. Two test Sims each, only the first has the reward. SIMULATED for
+`alchemistmind`, `hazmattraps` and `botplumber`: nobody walks, throws, disarms or repairs. On the Sim's own task EA's order stands in his queue
+as the one that runs, and only EA's lines around the reward are run (the friendship after the throw; the chance to fail before and after EA's
+question for the reward, and that EA's number is back later; the question at the end of the Plumbot's repair, a human Sim stands in for it). `gooddreamstart` runs EA's `BeginDream` without the walk to the pod.
 Not covered: save and load, a switch changed in the middle of an order, a dream shared by two Sims, the Jars of Discord (only in the check).

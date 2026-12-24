@@ -270712,7 +270712,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: two test Sims, only the first has the reward (the second is the control)"
       },
       {
@@ -270720,8 +270720,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
-        "note": "off arm: an NPC with the reward and one without throw a harmful elixir at another NPC each"
+        "waitS": 30,
+        "note": "off arm: SIMULATED: EA's lines after a harmful elixir was thrown run on the Sim's own task, with EA's order as his current one; nobody walks or throws"
       },
       {
         "cmd": "alchemistmind_force",
@@ -270764,7 +270764,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: two test Sims, only the first has the reward (the second is the control)"
       },
       {
@@ -270772,8 +270772,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
-        "note": "on arm: an NPC with the reward and one without throw a harmful elixir at another NPC each"
+        "waitS": 30,
+        "note": "on arm: SIMULATED: EA's lines after a harmful elixir was thrown run on the Sim's own task, with EA's order as his current one; nobody walks or throws"
       },
       {
         "cmd": "alchemistmind_force",
@@ -270829,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"alchemistmind force (switch off): with the reward: elixir thrown True, friendship change -16.0; without it: elixir thrown True, friendship change -8.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"alchemistmind force (switch off): with the reward: friendship change after the harmful elixir -16.0; without it: friendship change after the harmful elixir -8.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"alchemistmind force (switch on): with the reward: elixir thrown True, friendship change 0.0; without it: elixir thrown True, friendship change -8.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"alchemistmind force (switch off): with the reward: elixir thrown True, friendship change -16.0; without it: elixir thrown True, friendship change -8.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"alchemistmind force (switch on): with the reward: friendship change after the harmful elixir 0.0; without it: friendship change after the harmful elixir -8.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alchemistmind force (switch off): with the reward: friendship change after the harmful elixir -16.0; without it: friendship change after the harmful elixir -8.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"alchemistmind force (switch on): with the reward: elixir thrown True, friendship change 0.0; without it: elixir thrown True, friendship change -8.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"alchemistmind force (switch on): with the reward: friendship change after the harmful elixir 0.0; without it: friendship change after the harmful elixir -8.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"alchemistmind force (switch off): with the reward: elixir thrown True, friendship change -16.0; without it: elixir thrown True, friendship change -8.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"alchemistmind force (switch on): with the reward: elixir thrown True, friendship change 0.0; without it: elixir thrown True, friendship change -8.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"alchemistmind force (switch off): with the reward: friendship change after the harmful elixir -16.0; without it: friendship change after the harmful elixir -8.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alchemistmind force (switch on): with the reward: friendship change after the harmful elixir 0.0; without it: friendship change after the harmful elixir -8.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"alchemistmind\":false": {
@@ -270916,7 +270916,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: two test Sims, only the first has the reward (the second is the control)"
       },
       {
@@ -270924,8 +270924,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
-        "note": "off arm: an NPC with the reward and one without disarm a water trap each (chance to fail 1, factor of the reward 0 for the test)"
+        "waitS": 30,
+        "note": "off arm: SIMULATED: EA's question for the reward and its look at the chance to fail run on the Sim's own task, with EA's order as his current one; nobody walks or disarms"
       },
       {
         "cmd": "hazmattraps_force",
@@ -270968,7 +270968,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: two test Sims, only the first has the reward (the second is the control)"
       },
       {
@@ -270976,8 +270976,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 240,
-        "note": "on arm: an NPC with the reward and one without disarm a water trap each (chance to fail 1, factor of the reward 0 for the test)"
+        "waitS": 30,
+        "note": "on arm: SIMULATED: EA's question for the reward and its look at the chance to fail run on the Sim's own task, with EA's order as his current one; nobody walks or disarms"
       },
       {
         "cmd": "hazmattraps_force",
@@ -271033,20 +271033,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"hazmattraps force (switch off): with the reward: trap disarmed False, frightened by it True; without it: trap disarmed False, frightened by it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"hazmattraps force (switch on): with the reward: trap disarmed True, frightened by it False; without it: trap disarmed False, frightened by it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hazmattraps force (switch off): with the reward: trap disarmed False, frightened by it True; without it: trap disarmed False, frightened by it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.400 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"hazmattraps force (switch on): with the reward: trap disarmed True, frightened by it False; without it: trap disarmed False, frightened by it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.400 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"hazmattraps force (switch off): with the reward: trap disarmed False, frightened by it True; without it: trap disarmed False, frightened by it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hazmattraps force (switch on): with the reward: trap disarmed True, frightened by it False; without it: trap disarmed False, frightened by it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"hazmattraps force (switch off): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hazmattraps force (switch on): with the reward: chance to fail at a trap 0.500 before EA asks for the reward, 0.400 after, EA's number back later True; without it: chance to fail at a trap 0.500 before EA asks for the reward, 0.500 after, EA's number back later True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"hazmattraps\":false": {
@@ -271324,7 +271324,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: two test Sims, only the first has the reward (the second is the control)"
       },
       {
@@ -271332,8 +271332,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "off arm: a Plumbot with the reward and one without repair a broken toilet each"
+        "waitS": 30,
+        "note": "off arm: SIMULATED: EA's question at the end of the Plumbot's repair order runs on the task of a human Sim who stands in for the Plumbot, with EA's order as his current one; nobody walks or repairs"
       },
       {
         "cmd": "botplumber_force",
@@ -271376,7 +271376,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: two test Sims, only the first has the reward (the second is the control)"
       },
       {
@@ -271384,8 +271384,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 180,
-        "note": "on arm: a Plumbot with the reward and one without repair a broken toilet each"
+        "waitS": 30,
+        "note": "on arm: SIMULATED: EA's question at the end of the Plumbot's repair order runs on the task of a human Sim who stands in for the Plumbot, with EA's order as his current one; nobody walks or repairs"
       },
       {
         "cmd": "botplumber_force",
@@ -271441,20 +271441,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"botplumber force (switch off): with the reward: toilet repaired True, never breaks again False; without it: toilet repaired True, never breaks again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"botplumber force (switch off): with the reward: repaired toilet never breaks again False; without it: repaired toilet never breaks again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"botplumber force (switch on): with the reward: toilet repaired True, never breaks again True; without it: toilet repaired True, never breaks again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"botplumber force (switch off): with the reward: toilet repaired True, never breaks again False; without it: toilet repaired True, never breaks again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"botplumber force (switch on): with the reward: repaired toilet never breaks again True; without it: repaired toilet never breaks again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botplumber force (switch off): with the reward: repaired toilet never breaks again False; without it: repaired toilet never breaks again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"botplumber force (switch on): with the reward: toilet repaired True, never breaks again True; without it: toilet repaired True, never breaks again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"botplumber force (switch on): with the reward: repaired toilet never breaks again True; without it: repaired toilet never breaks again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"botplumber force (switch off): with the reward: toilet repaired True, never breaks again False; without it: toilet repaired True, never breaks again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"botplumber force (switch on): with the reward: toilet repaired True, never breaks again True; without it: toilet repaired True, never breaks again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"botplumber force (switch off): with the reward: repaired toilet never breaks again False; without it: repaired toilet never breaks again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botplumber force (switch on): with the reward: repaired toilet never breaks again True; without it: repaired toilet never breaks again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"botplumber\":false": {

@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro hazmattraps-force (2026-12-23): hazmattraps off then on (runtime switch, default on): an NPC with the reward and one without disarm a water trap each (chance to fail 1, factor of the reward 0 for the test); off = BROKEN (would 117264), on = FIXED (fixed 117265). Built from code, not yet run in game.",
+  "note": "Forced repro hazmattraps-force (2026-12-23): hazmattraps off then on (runtime switch, default on): SIMULATED: EA's question for the reward and its look at the chance to fail run on the Sim's own task, with EA's order as his current one; nobody walks or disarms; off = BROKEN (would 117264), on = FIXED (fixed 117265). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-hazmattraps",
-      "note": "[est 16 min] hazmattraps off then on (runtime switch, default on): an NPC with the reward and one without disarm a water trap each (chance to fail 1, factor of the reward 0 for the test); off = BROKEN (would 117264), on = FIXED (fixed 117265).",
+      "note": "[est 4 min] hazmattraps off then on (runtime switch, default on): SIMULATED: EA's question for the reward and its look at the chance to fail run on the Sim's own task, with EA's order as his current one; nobody walks or disarms; off = BROKEN (would 117264), on = FIXED (fixed 117265).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

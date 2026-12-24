@@ -5,6 +5,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -24,11 +25,12 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12331: <switch>_force, ops setup|trigger|read|undo. Always two test Sims, the first has the reward, the second
     // (control) not. read prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger.
-    //   alchemistmind  EA's order "throw at": each throws a harmful elixir (-8 friendship) at another NPC
-    //   hazmattraps    EA's order "disarm" at a water trap each; for the test the chance to fail is 1 and the reward's factor 0, so that the
-    //                  result does not depend on luck
+    // SIMULATED for all but gooddreamstart: nobody walks, throws, disarms or repairs. On the Sim's own task EA's order stands in his queue as the
+    // one that runs, and only the lines of EA's order that ask for the reward are run (FskrNow).
+    //   alchemistmind  the change of friendship after a harmful elixir (-8) was thrown at another NPC
+    //   hazmattraps    the chance to fail that EA's "disarm" reads right after its question for the reward; read also asks if it was put back
     //   gooddreamstart EA's BeginDream for an angry Sim in a pod that is not in the world
-    //   botplumber     EA's Plumbot repair order at a broken toilet each
+    //   botplumber     EA's question at the end of the Plumbot's repair order, a human Sim stands in for the Plumbot
     public static partial class Handlers
     {
         static void RegisterForceSkillRewards()
@@ -41,7 +43,7 @@ namespace Ts3Agent
 
         static readonly string[] kFskrSwitch = { "alchemistmind", "hazmattraps", "gooddreamstart", "botplumber" };
         static readonly int[] kFskrWould = { 117261, 117264, 117267, 117270 };
-        static readonly SkillNames[] kFskrSkill = { SkillNames.Spellcraft, SkillNames.None, SkillNames.Future, SkillNames.None };
+        static readonly SkillNames[] kFskrSkill = { SkillNames.Spellcraft, SkillNames.None, SkillNames.Future, SkillNames.Handiness };
         const BindingFlags kFskrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate bool FskrDreamFn(DreamIdentification id, Sim s);
 
@@ -49,9 +51,10 @@ namespace Ts3Agent
         static int[] sFskrBase;
         static readonly Sim[] sFskrSims = new Sim[2], sFskrTargets = new Sim[2];
         static readonly GameObject[] sFskrObjs = new GameObject[2];
-        static readonly float[] sFskrFrom = new float[2];
+        static readonly float[] sFskrFrom = new float[2], sFskrTo = new float[2];
+        static readonly string[] sFskrSaid = new string[2];  // null: EA's lines were run
+        static float sFskrChance;                            // EA's chance to fail at a trap before the test
         static readonly List<GameObject> sFskrMade = new List<GameObject>();
-        static readonly List<SimDescription> sFskrBots = new List<SimDescription>();
         static readonly List<Function> sFskrBack = new List<Function>();  // puts changed values back, last first
 
         // An idle adult human NPC on a lot who does not have the skill the test needs.
@@ -68,15 +71,6 @@ namespace Ts3Agent
                     return s;
                 }
             throw new McpException("setup: not enough idle adult NPCs on lots");
-        }
-
-        static void FskrPlace(GameObject g, Vector3 near)
-        {
-            Vector3 pos, fwd;
-            if (!GlobalFunctions.FindGoodLocation(g, new World.FindGoodLocationParams(near), out pos, out fwd)) throw new McpException("setup: no room near the test Sim");
-            g.SetPosition(pos);
-            g.SetForward(fwd);
-            if (!g.InWorld) g.AddToWorld();
         }
 
         // Sets a field and notes the old value for the undo.
@@ -118,45 +112,21 @@ namespace Ts3Agent
             throw new McpException("setup: no toilet that can break in the catalogue");
         }
 
-        static Sim FskrBot(Household h, Vector3 at)
-        {
-            SimDescription d = OccultRobot.MakeRobot(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, RobotForms.Humanoid);
-            if (d == null || !d.IsEP11Bot) throw new McpException("setup: EA made no Plumbot (Into the Future not installed?)");
-            sFskrBots.Add(d);
-            h.Add(d);
-            Sim b = Genetics.InstantiateRobotAndGrantPhone(d, at);
-            if (b == null) throw new McpException("setup: the bot was not placed");
-            FskrPlace(b, at);
-            b.Autonomy.IncrementAutonomyDisabled();
-            if (!b.TraitManager.HasElement(TraitNames.AbilityToLearnChip)) b.TraitManager.AddElement(TraitNames.AbilityToLearnChip);
-            return b;
-        }
-
         static void FskrSetup(int part)
         {
             List<Sim> taken = new List<Sim>();
-            if (part == 3)
-            {
-                Sim host = FskrPick(SkillNames.None, taken);
-                for (int k = 0; k < 2; k++)
-                {
-                    Sim b = sFskrSims[k] = FskrBot(host.Household, host.Position);
-                    Handiness h = (Handiness)FskrSkill(b, SkillNames.Handiness);
-                    FskrPut(h, typeof(Handiness), "mPlumbingObjectsRepaired", k == 0 ? FskrNeed(typeof(Handiness), "kPlumbingObjectsForLifetimeOpp") : 0);
-                    FskrPlace(sFskrObjs[k] = FskrToilet(), host.Position);
-                    sFskrObjs[k].Repairable.BreakObject();
-                    if (!sFskrObjs[k].Repairable.Broken) throw new McpException("setup: the toilet did not break");
-                }
-                return;
-            }
             for (int k = 0; k < 2; k++)
             {
                 Sim s = sFskrSims[k] = FskrPick(kFskrSkill[part], taken);
+                if (part != 2) TstgHold(s, true);
                 if (part == 0)
                 {
                     if (!GameUtils.IsInstalled(ProductVersion.EP7)) throw new McpException("setup: Supernatural is not installed");
                     Sim t = sFskrTargets[k] = FskrPick(SkillNames.None, taken);
-                    FskrPlace(t, s.Position);
+                    LongTermRelationship ltr = Relationship.Get(s, t, true).LTR;
+                    float liked = ltr.Liking;
+                    sFskrBack.Add(delegate { ltr.SetLiking(liked); });
+                    ltr.SetLiking(50f);  // our number: room for the loss
                     FskrPut(FskrSkill(s, SkillNames.Spellcraft), typeof(SpellcraftSkill), "mNumberOfPotionsThrownAtOthers", k == 0 ? FskrNeed(typeof(SpellcraftSkill), "kAlchemistsAnonymousRequiredNumberOfPotionsThrown") : 0);
                     AlchemyRecipe r = AlchemyRecipe.GetAlchemyRecipe("PotentMelancholyPotion");
                     AlchemyPotion p = r == null ? null : AlchemyPotion.CreatePotion(r, false, s.SimDescription.SimDescriptionId, true);
@@ -174,11 +144,11 @@ namespace Ts3Agent
                     if (trap == null) throw new McpException("setup: no floor trap (World Adventures is not installed)");
                     sFskrMade.Add(trap);
                     sFskrObjs[k] = trap;
-                    FieldInfo kind = typeof(TombTrap).GetField("mTrapType", kFskrAll), state = typeof(TombTrap).GetField("mTrapState", kFskrAll);
-                    FskrPlace(trap, s.Position);
-                    kind.SetValue(trap, Enum.Parse(kind.FieldType, "Water"));
-                    state.SetValue(trap, Enum.Parse(state.FieldType, "ArmedAndVisible"));
-                    typeof(TombTrap).GetField("mCanBeDisarmed", kFskrAll).SetValue(trap, true);
+                }
+                else if (part == 3)
+                {
+                    FskrPut(FskrSkill(s, SkillNames.Handiness), typeof(Handiness), "mPlumbingObjectsRepaired", k == 0 ? FskrNeed(typeof(Handiness), "kPlumbingObjectsForLifetimeOpp") : 0);
+                    sFskrObjs[k] = FskrToilet();
                 }
                 else
                 {
@@ -192,24 +162,68 @@ namespace Ts3Agent
                     sFskrBack.Add(delegate { foreach (PartData d in pod.PartComponent.PartDataList.Values) if (d.ContainedSim == s) pod.PartComponent.SetSimAtPart(null, d); });
                 }
             }
-            if (part == 1) FskrChances();
         }
 
-        // Every disarming fails, but never for a Sim with the reward, if the reward works. disarmskill (#1139) keeps its own copy of EA's chances.
-        static void FskrChances()
+        static float FskrFail() { return (float)typeof(TombTrap).GetNestedType("Disarm", kFskrAll).GetField("kChanceToFailDisarmingForHandinessLevel0", kFskrAll).GetValue(null); }
+
+        // SIMULATED: on the Sim's own task EA's order takes this one's place at the head of his queue while a few lines of EA's order are run.
+        public sealed class FskrNow : Interaction<Sim, Sim>
         {
-            Type dis = typeof(TombTrap).GetNestedType("Disarm", kFskrAll);
-            FskrPut(null, dis, "kChanceToFailDisarmingForHandinessLevel0", 1f);
-            FskrPut(null, dis, "kChanceToFailDisarmingForHandinessLevel10", 1f);
-            FskrPut(null, typeof(TombStatTracking), "kHazmatSimSetOffTrapMultiplier", 0f);
-            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            [DoesntRequireTuning]
+            sealed class Definition : InteractionDefinition<Sim, Sim, FskrNow>
             {
-                Type t = a.GetType("Ts3Fixes.Fixes");
-                if (t == null || t.GetField("sTb15HaveOrig", kFskrAll) == null) continue;
-                FskrPut(null, t, "sTb15Orig0", 1f);
-                FskrPut(null, t, "sTb15Orig10", 1f);
-                FskrPut(null, t, "sTb15HaveOrig", true);
+                protected override string GetInteractionName(Sim a, Sim t, InteractionObjectPair iop) { return "Ts3Agent: skill reward"; }
+                protected override bool Test(Sim a, Sim t, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return a == t; }
             }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            public InteractionInstance Ea;
+            public int Part, K;
+
+            protected override bool Run()
+            {
+                if (sFskrSims[K] != Actor || Ea == null) return false;  // undone before it began
+                List<InteractionInstance> queue = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kFskrAll).GetValue(Actor.InteractionQueue);
+                if (queue.IndexOf(this) != 0) { sFskrSaid[K] = "the test order is not the first in the queue"; return false; }
+                queue[0] = Ea;
+                try
+                {
+                    if (Actor.CurrentInteraction != Ea) sFskrSaid[K] = "EA's order does not count as the one that runs";
+                    else { FskrLines(Part, K, Ea); sFskrSaid[K] = null; }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFskrSaid[K] = "ended with " + e.GetType().Name; }
+                finally
+                {
+                    int at = queue.IndexOf(Ea);
+                    if (at >= 0) queue[at] = this;
+                }
+                return true;
+            }
+        }
+
+        // The lines of EA's order, nothing in between may pause.
+        static void FskrLines(int part, int k, InteractionInstance ea)
+        {
+            Sim s = sFskrSims[k];
+            if (part == 0)
+            {
+                AlchemyPotion.ThrowAtSim t = (AlchemyPotion.ThrowAtSim)ea;
+                Relationship rel = Relationship.Get(s, sFskrTargets[k], true);
+                float num = t.Target.TheAlchemyRecipe.BenefitValue;
+                SpellcraftSkill sp = (SpellcraftSkill)s.SkillManager.GetElement(SkillNames.Spellcraft);
+                if (sp.IsAlchemistsAnonymous()) num *= num < 0f ? sp.GetAlchemistsAnonymousHarmfulPotionLTRMultiplier() : sp.GetAlchemistsAnonymousBeneficialPotionLTRMultiplier();
+                if (num != 0f) rel.LTR.UpdateLikingAndShowLikingVFX(num, s, sFskrTargets[k]);
+            }
+            else if (part == 1)
+            {
+                Skill.GetSkillLevel(s, SkillNames.Handiness);
+                sFskrFrom[k] = FskrFail();
+                bool reward = s.SimDescription.TombStats.IsHazmatSim;
+                Skill.GetSkillLevel(s, SkillNames.Handiness);  // EA asks this before it reads the chance
+                sFskrTo[k] = FskrFail();
+                if (reward != (k == 0)) throw new McpException("setup: EA sees the reward at the wrong Sim");
+            }
+            else ((Handiness)s.SkillManager.GetElement(SkillNames.Handiness)).ObjectRepaired(sFskrObjs[k], RepairableComponent.RepairableType.Plumbing);
         }
 
         static float FskrValue(int part, int k)
@@ -218,7 +232,7 @@ namespace Ts3Agent
             switch (part)
             {
                 case 0: return Relationship.Get(s, sFskrTargets[k], true).LTR.Liking;
-                case 1: return Convert.ToSingle(typeof(TombStatTracking).GetField("mNumTrapsDisarmed", kFskrAll).GetValue(s.SimDescription.TombStats));
+                case 1: return sFskrTo[k];
                 case 2:
                     BedDreamPod.DreamPodData d = ((BedDreamPod)sFskrObjs[k]).GetPartContaining(s) as BedDreamPod.DreamPodData;
                     return d == null || d.DreamData == null ? -1f : d.DreamData.CurrentDreamScore;
@@ -228,18 +242,13 @@ namespace Ts3Agent
 
         static void FskrTrigger(int part)
         {
+            sFskrChance = FskrFail();
             for (int k = 0; k < 2; k++)
             {
                 Sim s = sFskrSims[k];
                 InteractionPriority high = new InteractionPriority(InteractionPriorityLevel.UserDirected);
                 sFskrFrom[k] = FskrValue(part, k);
-                if (part == 0) FskrQueue(s, new AlchemyPotion.ThrowAtSim.Definition(false, true, sFskrTargets[k]).CreateInstance(sFskrObjs[k], s, high, false, true));
-                else if (part == 1)
-                {
-                    InteractionDefinition d = typeof(TombTrap).GetNestedType("Disarm", kFskrAll).GetField("Singleton", kFskrAll).GetValue(null) as InteractionDefinition;
-                    FskrQueue(s, d.CreateInstance(sFskrObjs[k], s, high, false, true));
-                }
-                else if (part == 2)
+                if (part == 2)
                 {
                     DreamIdentification id = DreamIdentification.kDreamId_Invalid;
                     foreach (DreamIdentification x in BedDreamPod.sNonPersistableDreamDataList.Keys) { id = x; break; }
@@ -250,7 +259,18 @@ namespace Ts3Agent
                     try { if (!begin(id, s)) throw new McpException("setup: EA did not begin the dream"); }
                     finally { mood.SetValue(s.MoodManager, was); }
                 }
-                else FskrQueue(s, RepairableComponent.ServoBotRepair.Singleton.CreateInstance(sFskrObjs[k], s, high, false, true));
+                else
+                {
+                    InteractionDefinition d = part == 0 ? new AlchemyPotion.ThrowAtSim.Definition(false, true, sFskrTargets[k])
+                        : part == 1 ? (InteractionDefinition)typeof(TombTrap).GetNestedType("Disarm", kFskrAll).GetField("Singleton", kFskrAll).GetValue(null) : RepairableComponent.ServoBotRepair.Singleton;
+                    InteractionInstance ea = d.CreateInstance(sFskrObjs[k], s, high, false, true);
+                    AlchemyPotion.ThrowAtSim t = ea as AlchemyPotion.ThrowAtSim;
+                    if (t != null) { t.Thrower = true; t.ThrowingSim = s; t.TargetSim = sFskrTargets[k]; }
+                    FskrNow now = (FskrNow)FskrNow.Singleton.CreateInstance(s, s, high, false, true);
+                    now.Ea = ea; now.Part = part; now.K = k;
+                    sFskrSaid[k] = "the test order has not begun";
+                    FskrQueue(s, now);
+                }
             }
         }
 
@@ -262,14 +282,13 @@ namespace Ts3Agent
             switch (part)
             {
                 case 0:
-                    bool thrown = sFskrObjs[k].HasBeenDestroyed;
-                    good = thrown && Math.Abs(to - from) < 0.5f; bad = thrown && to < from - 1f;
-                    text = "elixir thrown " + thrown + ", friendship change " + (to - from).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                    good = Math.Abs(to - from) < 0.5f; bad = to < from - 1f;
+                    text = "friendship change after the harmful elixir " + (to - from).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
                     break;
                 case 1:
-                    bool scared = sFskrSims[k].BuffManager.HasElement(BuffNames.Fear);
-                    good = to > from; bad = to == from && scared;
-                    text = "trap disarmed " + good + ", frightened by it " + scared;
+                    good = to < from * 0.99f && Math.Abs(FskrFail() - sFskrChance) < 0.0001f; bad = from > 0f && Math.Abs(to - from) < 0.0001f;
+                    text = "chance to fail at a trap " + from.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " before EA asks for the reward, " + to.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)
+                        + " after, EA's number back later " + (Math.Abs(FskrFail() - sFskrChance) < 0.0001f);
                     break;
                 case 2:
                     float limit = (float)typeof(BedDreamPod).GetField("kMinScoreForGoodDreamOutcome", kFskrAll).GetValue(null);
@@ -277,9 +296,8 @@ namespace Ts3Agent
                     text = "dream starts at " + n + " of " + limit.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
                     break;
                 default:
-                    bool whole = !sFskrObjs[k].Repairable.Broken;
-                    good = whole && to > 0f; bad = whole && to == 0f;
-                    text = "toilet repaired " + whole + ", never breaks again " + (to > 0f);
+                    good = to > 0f; bad = to == 0f;
+                    text = "repaired toilet never breaks again " + good;
                     break;
             }
         }
@@ -299,6 +317,7 @@ namespace Ts3Agent
             if (sFskrBase == null) throw new McpException(sw + "_force: run op trigger first");
             int ws = kFskrWould[part];
             int would = c[ws] - sFskrBase[ws], fixd = c[ws + 1] - sFskrBase[ws + 1], err = c[ws + 2] - sFskrBase[ws + 2];
+            for (int k = 0; k < 2; k++) if (part != 2 && sFskrSaid[k] != null) throw new McpException("setup: EA's lines were not reached (" + (k == 0 ? "with" : "without") + " the reward): " + sFskrSaid[k]);
             bool good, bad, good2, bad2;
             string t1, t2;
             FskrJudge(part, 0, out good, out bad, out t1);
@@ -313,6 +332,7 @@ namespace Ts3Agent
         static void FskrUndo()
         {
             foreach (Sim s in sFskrSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            TstgBack();
             foreach (Sim s in sFskrTargets) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
             for (int i = sFskrBack.Count - 1; i >= 0; i--) try { sFskrBack[i](); } catch (Exception) { }
             sFskrBack.Clear();
@@ -323,16 +343,13 @@ namespace Ts3Agent
                 Sim s = sFskrSims[k];
                 if (s != null && !s.HasBeenDestroyed)
                 {
-                    // the picked Sims had neither the skill nor the fear before the test
+                    // the picked Sims had not the skill before the test
                     if (sFskrObjs[k] is AlchemyPotion) s.SkillManager.RemoveElement(SkillNames.Spellcraft);
                     if (sFskrObjs[k] is BedDreamPod) s.SkillManager.RemoveElement(SkillNames.Future);
-                    if (sFskrObjs[k] is TombTrap) s.BuffManager.RemoveElement(BuffNames.Fear);
-                    if (s.SimDescription.IsEP11Bot) s.Destroy();
+                    if (sFskrObjs[k] != null && sFskrObjs[k].Repairable != null && !(sFskrObjs[k] is BedDreamPod)) s.SkillManager.RemoveElement(SkillNames.Handiness);
                 }
-                sFskrSims[k] = null; sFskrTargets[k] = null; sFskrObjs[k] = null;
+                sFskrSims[k] = null; sFskrTargets[k] = null; sFskrObjs[k] = null; sFskrSaid[k] = null;
             }
-            foreach (SimDescription d in sFskrBots) if (d.IsValidDescription) { if (d.Household != null) d.Household.Remove(d); d.Dispose(); }
-            sFskrBots.Clear();
             sFskrSet = false; sFskrBase = null;
         }
     }

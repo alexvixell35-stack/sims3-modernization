@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro botplumber-force (2026-12-23): botplumber off then on (runtime switch, default on): a Plumbot with the reward and one without repair a broken toilet each; off = BROKEN (would 117270), on = FIXED (fixed 117271). Built from code, not yet run in game.",
+  "note": "Forced repro botplumber-force (2026-12-23): botplumber off then on (runtime switch, default on): SIMULATED: EA's question at the end of the Plumbot's repair order runs on the task of a human Sim who stands in for the Plumbot, with EA's order as his current one; nobody walks or repairs; off = BROKEN (would 117270), on = FIXED (fixed 117271). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-botplumber",
-      "note": "[est 16 min] botplumber off then on (runtime switch, default on): a Plumbot with the reward and one without repair a broken toilet each; off = BROKEN (would 117270), on = FIXED (fixed 117271).",
+      "note": "[est 4 min] botplumber off then on (runtime switch, default on): SIMULATED: EA's question at the end of the Plumbot's repair order runs on the task of a human Sim who stands in for the Plumbot, with EA's order as his current one; nobody walks or repairs; off = BROKEN (would 117270), on = FIXED (fixed 117271).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
