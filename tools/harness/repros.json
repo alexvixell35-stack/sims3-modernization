@@ -270720,6 +270720,14 @@
       {
         "cmd": "minifridgeline_force",
         "args": {
+          "op": "stand"
+        },
+        "waitS": 5,
+        "note": "the active Sim stops what he does and stands, needs filled, no autonomy, until undo"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
           "op": "setup"
         },
         "waitS": 2,
@@ -270783,6 +270791,14 @@
         "timeoutS": 60,
         "note": "arm on",
         "mustMatch": "\"minifridgeline\":true"
+      },
+      {
+        "cmd": "minifridgeline_force",
+        "args": {
+          "op": "stand"
+        },
+        "waitS": 5,
+        "note": "the active Sim stops what he does and stands, needs filled, no autonomy, until undo"
       },
       {
         "cmd": "minifridgeline_force",
@@ -271240,6 +271256,14 @@
       {
         "cmd": "facepainttrip_force",
         "args": {
+          "op": "stand"
+        },
+        "waitS": 5,
+        "note": "the active Sim stops what he does and stands, needs filled, no autonomy, until undo"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
           "op": "setup"
         },
         "waitS": 2,
@@ -271303,6 +271327,14 @@
         "timeoutS": 60,
         "note": "arm on",
         "mustMatch": "\"facepainttrip\":true"
+      },
+      {
+        "cmd": "facepainttrip_force",
+        "args": {
+          "op": "stand"
+        },
+        "waitS": 5,
+        "note": "the active Sim stops what he does and stands, needs filled, no autonomy, until undo"
       },
       {
         "cmd": "facepainttrip_force",

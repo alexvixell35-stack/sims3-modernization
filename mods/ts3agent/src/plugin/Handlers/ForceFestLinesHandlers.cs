@@ -65,13 +65,23 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFflhSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { r["undone"] = sFflhSet; FflhUndo(); return r; }
+            if (op == "undo") { r["undone"] = sFflhSet; FflhUndo(); TstgBack(); return r; }
+            if (op == "stand")  // the active Sim stops what he does until undo: a Sim who sits or lies gets up with the reset, a moment later
+            {
+                Sim me = Sim.ActiveActor;
+                if (me == null || !me.IsHuman || me.LotHome == null) throw new McpException("the active Sim is not a human with a home");
+                bool stood = me.Posture is Sim.StandingPosture;
+                TstgHold(me, true);
+                if (!stood) me.SetObjectToReset();
+                r["stood"] = stood;
+                return r;
+            }
             if (op == "setup")
             {
                 FflhUndo();
                 sFflhSet = true;
                 try { FflhSetup(part); }
-                catch { FflhUndo(); throw; }
+                catch { FflhUndo(); TstgBack(); throw; }
                 r["sameSims"] = sFflhSame;
                 return r;
             }
@@ -191,6 +201,7 @@ namespace Ts3Agent
         static void FflhSetup(int part)
         {
             Sim a = Sim.ActiveActor;
+            if (a != null && TstgOf(a) != null) TstgPlace(a, a.LotHome);  // op stand: in the open at home, wherever he was
             if (a == null || a.LotCurrent == null || a.LotCurrent.IsWorldLot || a.InteractionQueue == null || !a.IsHuman) throw new McpException("the active Sim is not a human on a lot");
             if (!(a.Posture is Sim.StandingPosture)) throw new McpException("the active Sim must stand");
             sFflhSim = a;
