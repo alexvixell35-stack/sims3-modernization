@@ -271091,7 +271091,7 @@
     "bug": "the NPC performer for a SimFest or for the show of the day is a townie picked at random, who takes the new career whatever job he had; townies who are performers already are not looked at first (docs/8605)",
     "fix": "ts3fixes ShowFest.cs: performerjobs (default on, logic improvement), docs/8605",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every day without a fitting resident one more townie changes to a show career, and every SimFest takes two: coworkers and bosses of the player's Sims leave their jobs one after the other. At least a quarter of the townies has a job in the test and EA's own CreateAnNPCPerformer is called up to 40 times: EA picks at random. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Every day without a fitting resident one more townie changes to a show career, and every SimFest takes two: coworkers and bosses of the player's Sims leave their jobs one after the other. SIMULATED: EA's own CreateAnNPCPerformer is called directly, up to 5 times, and has five townies to choose from each time: four with a job (given by the test, taken back) and one without; all others count as Sims with a role during the call. No show, nobody walks. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 73159 up). on: 'verdict: FIXED' (fixed 73160 up). errors 73161 = 0.",
     "switches": [
       "performerjobs"
@@ -271129,7 +271129,7 @@
           "op": "trigger"
         },
         "waitS": 20,
-        "note": "off arm: asks for NPC performers for a SimFest until a townie with a job is taken, at most 25 times"
+        "note": "off arm: EA's CreateAnNPCPerformer with four townies in work and one without, until one in work is taken, at most 5 times"
       },
       {
         "cmd": "performerjobs_force",
@@ -271181,7 +271181,7 @@
           "op": "trigger"
         },
         "waitS": 20,
-        "note": "on arm: asks for NPC performers for a SimFest until a townie with a job is taken, at most 25 times"
+        "note": "on arm: EA's CreateAnNPCPerformer with four townies in work and one without, until one in work is taken, at most 5 times"
       },
       {
         "cmd": "performerjobs_force",

@@ -142,23 +142,23 @@ namespace Ts3Agent
                     if (sFsfwStage == null) sFsfwStage = ForceShowStageMake(sFsfwMade, false, r);
                     int jobs = 0, free = 0, acts = 0;
                     foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole) { if (d.Occupation == null) free++; else if (d.Occupation is PerformanceCareer) acts++; else jobs++; }
-                    int give = (jobs + free + acts + 3) / 4;  // our number: with a quarter in work EA's 40 random picks practically cannot miss them all
-                    if (jobs < give)  // the missing ones get a job until undo
+                    // EA is asked with a small pool: these four in work and one without. Our numbers: 4 and 5 calls, so that chance misses them once in 3,000 runs.
+                    int own = 0;
                     {
                         foreach (SimDescription d in Household.AllTownieSimDescriptions())
                         {
-                            if (jobs >= give || free <= 1) break;
+                            if (own >= 4 || free <= kFsfwCalls) break;
                             if (!d.IsHuman || !d.YoungAdultOrAbove || d.HasActiveRole || d.Occupation != null) continue;
                             if (d.CreatedSim == null)  // a townie without a body: EA gives him no job. He gets one on the lot of the stage until undo
                             {
                                 if (d.Instantiate(sFsfwStage.LotCurrent) == null) continue;
                                 sFsfwBodies.Add(d);
                             }
-                            if (FsfwHire(d)) { jobs++; free--; }
+                            if (FsfwHire(d)) { own++; free--; }
                         }
                     }
-                    if (jobs < give || free == 0) throw new McpException("setup: townies with a job " + jobs + " of " + give + " wanted, without " + free);
-                    r["pool"] = "with a job " + jobs + ", without " + free + ", performers " + acts;
+                    if (own < 4 || free < kFsfwCalls) throw new McpException("setup: townies given a job " + own + " of 4 wanted, without " + free + " of " + kFsfwCalls + " wanted");
+                    r["pool"] = "with a job " + jobs + ", given one " + own + ", without " + free + ", performers " + acts;
                     break;
                 }
             }
@@ -170,6 +170,24 @@ namespace Ts3Agent
         static readonly Dictionary<SimDescription, Occupation> sFsfwHired = new Dictionary<SimDescription, Occupation>();  // jobs given by op setup
         static readonly List<SimDescription> sFsfwBodies = new List<SimDescription>();  // townies who had no body before the test
         static readonly List<SimDescription> sFsfwNew = new List<SimDescription>();  // townies without a job of their own before the test
+
+        const int kFsfwCalls = 5;
+
+        // Only marks a townie as "has a role" for EA's ValidPerformer.
+        sealed class FsfwRole : Sims3.Gameplay.Roles.Role { public FsfwRole() { mIsActive = true; } }
+
+        // EA's own pick among the townies hired by op setup and this one: all others have a role as long as the call runs.
+        static Sim FsfwAsk(SimDescription idle)
+        {
+            Dictionary<SimDescription, Sims3.Gameplay.Roles.Role> marked = new Dictionary<SimDescription, Sims3.Gameplay.Roles.Role>();
+            try
+            {
+                foreach (SimDescription d in Household.AllTownieSimDescriptions())
+                    if (d != idle && !sFsfwHired.ContainsKey(d) && !d.HasActiveRole) { marked[d] = d.AssignedRole; d.AssignedRole = new FsfwRole(); }
+                return sFsfwStage.CreateAnNPCPerformer();
+            }
+            finally { foreach (KeyValuePair<SimDescription, Sims3.Gameplay.Roles.Role> p in marked) p.Key.AssignedRole = p.Value; }
+        }
 
         static bool FsfwHire(SimDescription d)
         {
@@ -249,16 +267,19 @@ namespace Ts3Agent
                 }
                 case "performerjobs":
                 {
-                    Dictionary<SimDescription, Occupation> had = new Dictionary<SimDescription, Occupation>();
-                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.Occupation != null && !(d.Occupation is PerformanceCareer)) had[d] = d.Occupation;
                     foreach (SimDescription d in Household.AllTownieSimDescriptions()) { if (d.CreatedSim == null) sFsfwBodies.Add(d); if (d.Occupation == null || sFsfwHired.ContainsKey(d)) sFsfwNew.Add(d); }
-                    int lost = 0, made = 0;
-                    for (int n = 0; n < 40 && lost == 0; n++)
+                    int lost = 0, made = 0, inWork = 0;
+                    List<SimDescription> idle = new List<SimDescription>();
+                    foreach (SimDescription d in Household.AllTownieSimDescriptions()) if (d.IsHuman && d.YoungAdultOrAbove && !d.HasActiveRole && d.Occupation == null) idle.Add(d);
+                    for (int n = 0; n < kFsfwCalls && n < idle.Count && lost == 0; n++)
                     {
-                        sFsfwStage.CreateAnNPCPerformer();
+                        Sim came = FsfwAsk(idle[n]);
                         made++;
-                        foreach (KeyValuePair<SimDescription, Occupation> p in had) if (p.Key.Occupation != p.Value) lost++;
+                        if (came != null && sFsfwHired.ContainsKey(came.SimDescription)) inWork++;
+                        foreach (KeyValuePair<SimDescription, Occupation> p in sFsfwHired) if (p.Key.Occupation != p.Value) lost++;
                     }
+                    r["taken_from_work"] = inWork;
+                    if (made == 0 || (inWork > 0 && lost == 0)) throw new McpException("control: EA was asked " + made + " times and took " + inWork + " townies from work, but none of them lost the job");
                     sFsfwBug = lost > 0;
                     sFsfwWhat = "a townie lost a job because a performer was needed " + sFsfwBug;
                     r["made"] = made;

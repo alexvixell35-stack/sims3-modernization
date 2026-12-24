@@ -61,3 +61,8 @@ A repro that needs a show stage and finds none gets it from its agent step: made
 `ShowStage.CreateAnNPCPerformer` picks among all townies whom `ValidPerformer` lets through (adult human without a role, the job is not asked)
 and `CareerManager.AcquireOccupation` ends the old job of the one it picked without a question. Likely cause: few townies of the test save had a job, and the
 random picks missed them. The test now gives jobs until a quarter has one and makes up to 40 picks (both our numbers); the jobs are taken back.
+
+`performerjobs-force`, second game run of 2026-12-24 (40 picks, 8 of 29 townies in work): again no job lost. Chance hardly explains that and the code
+says otherwise, so why is not known. The test no longer relies on 40 picks from the whole town: EA's own method is called with five townies to
+choose from, four of them in work, up to five times (our numbers); every other townie counts as having a role during the call. The answer now also
+says how many townies in work EA took (`taken_from_work`); if EA takes one and he keeps his job, that is an error of the test and no verdict.
