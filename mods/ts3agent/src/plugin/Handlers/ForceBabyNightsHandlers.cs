@@ -407,12 +407,10 @@ namespace Ts3Agent
                 case "babywalkone":
                 {
                     FbnSet(null, typeof(Sim), "kTypicalNumHoursToSleep", 24f);  // it is bedtime for everybody during the test
-
-                    Crib crib = FbnHome<Crib>();
-                    FbnKid(CASAgeGenderFlags.Baby, crib.Position);
-                    sFbnSims[0] = FbnGrown(crib.Position, false);
-                    sFbnSims[1] = FbnGrown(crib.Position, false);
-                    FbnApart(sFbnSims[1], sFbnKids[0]);
+                    sFbnBed = FbnHome<BedSingle>();
+                    sFbnSims[0] = FbnGrown(sFbnBed.Position, false);
+                    FbnKid(CASAgeGenderFlags.Baby, sFbnBed.Position);
+                    sFbnSims[0].BuffManager.RemoveElement(BuffNames.CryingBaby);
                     break;
                 }
                 case "backtobed":
@@ -471,13 +469,57 @@ namespace Ts3Agent
                 }
                 case "backtobed":
                 {
-                    Sim s = sFbnSims[0];
-                    if (!s.IsSleeping) throw new McpException("backtobed_force: the Sim is not asleep yet");
-                    s.TraitManager.RemoveElement(TraitNames.HeavySleeper);
-                    ReactToDisturbance.NoiseBroadcastCallback(s, sFbnKids[0], false, Origin.FromCryingBaby, false);  // one cry
-                    if (!s.InteractionQueue.HasInteractionOfType(ReactToDisturbance.Singleton)) throw new McpException("backtobed_force: the cry did not wake the Sim");
+                    FbnBackToBed(sFbnSims[0]);
                     break;
                 }
+            }
+        }
+
+        delegate void FbnWakeFn(Sim s, InteractionInstance sleep);
+        static BedSingle sFbnBed;
+
+        // SIMULATED, all in one call, nobody walks or sleeps: the note our hook takes when a noise wakes a sleeper, the order to see to the
+        // baby taken back, then EA's question whether he may go to bed without being tired and one of our minutes. For the last look he
+        // only counts as asleep.
+        static void FbnBackToBed(Sim s)
+        {
+            if (s.CurrentInteraction != null || s.InteractionQueue.Count > 0) throw new McpException("backtobed_force: the Sim is not free yet");
+            Type fx = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) if ((fx = a.GetType("Ts3Fixes.Fixes", false)) != null) break;
+            if (fx == null) throw new McpException("backtobed_force: ts3fixes is not loaded");
+            FbnWakeFn wake = (FbnWakeFn)Delegate.CreateDelegate(typeof(FbnWakeFn), fx.GetMethod("BbnWake", kFbnAll));  // bind-ok: our own static method
+            FbnVoidFn minute = (FbnVoidFn)Delegate.CreateDelegate(typeof(FbnVoidFn), fx.GetMethod("BbnTick", kFbnAll));  // bind-ok: our own static method
+            s.Motives.SetValue(CommodityKind.Energy, 60f);  // EA's limit at bedtime is 50
+            s.BuffManager.RemoveElement(BuffNames.CryingBaby);
+            bool asleep = false;
+            s.Autonomy.DecrementAutonomyDisabled();
+            try
+            {
+                if (!AutonomyRestrictions.IsAnyAutonomyEnabled(s)) throw new McpException("backtobed_force: Free Will is off, the fix needs it");
+                if (!s.IsTimeForBed) throw new McpException("backtobed_force: it is not his bedtime");
+                if (s.Autonomy.ConsiderSleepingEvenWhenNotSleepy()) throw new McpException("backtobed_force: he may go to bed before the test");
+                InteractionInstance up = ReactToDisturbance.Singleton.CreateInstance(sFbnKids[0], s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                if (!s.InteractionQueue.Add(up)) throw new McpException("backtobed_force: the order to see to the baby was refused");
+                wake(s, FbnMake(typeof(BedSleep), sFbnBed, s));
+                s.InteractionQueue.RemoveInteractionByRef(up);
+                s.ClearExitReasons();
+                bool may = s.Autonomy.ConsiderSleepingEvenWhenNotSleepy();
+                minute();
+                bool ordered = false;
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i is BedSleep && i.Target == sFbnBed && i.Autonomous && !i.Cancelled) ordered = true;
+                if (ordered)
+                {
+                    FbnSet(s, typeof(Sim), "mIsSleeping", true); asleep = true;
+                    minute();
+                }
+                sFbnBug = !may && !ordered;
+                sFbnWhat = "SIMULATED: a Sim woken at bedtime with Energy 60 may go back to bed " + may + ", has the order to sleep in the same bed " + ordered;
+            }
+            finally
+            {
+                if (asleep) FbnSet(s, typeof(Sim), "mIsSleeping", false);
+                s.InteractionQueue.CancelAllInteractions();
+                s.Autonomy.IncrementAutonomyDisabled();
             }
         }
 
@@ -490,8 +532,7 @@ namespace Ts3Agent
             }
             else if (kFbnSwitch[part] == "backtobed")
             {
-                sFbnBug = !sFbnSims[0].IsSleeping;
-                sFbnWhat = "two hours after one cry the Sim is still up " + sFbnBug;
+                // both set by FbnBackToBed
             }
             bug = sFbnBug;
             return sFbnWhat;
@@ -512,7 +553,7 @@ namespace Ts3Agent
             FbnKidsAway();
             foreach (GameObject o in sFbnMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFbnMade.Clear();
-            sFbnSims[0] = sFbnSims[1] = null; sFbnWhat = null; sFbnBug = false;
+            sFbnSims[0] = sFbnSims[1] = null; sFbnBed = null; sFbnWhat = null; sFbnBug = false;
             sFbnSet = false; sFbnBase = null;
         }
     }

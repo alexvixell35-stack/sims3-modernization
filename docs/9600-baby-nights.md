@@ -61,6 +61,8 @@ Two more repros for `babyoneclaim`, each with its queue: `babyoneclaim-chair-for
 
 Game run of 2026-12-24: `babyoneclaim-force` passed. In `babyoneclaim-chair-force` the toddler never got into the chair, in `babyoneclaim-free-force` the first Sim's order was over before the next step looked, and in `babywalkone-force` the second Sim did not move, so none of them showed the case. Now the toddler is set into the chair (SIMULATED), the answer is read in the moment the order is given, and the second Sim starts where EA's own way to the baby can be planned.
 
+`backtobed-force` is SIMULATED since the run of 2026-12-24, in which the Sim never fell asleep (likely EA's refusal "not tired" at Energy 60). Now nobody sleeps or walks: a free Sim with Energy 60 at bedtime is noted as woken the way the hook on the noise does it, then EA's question "may he go to bed without being tired?" is asked and one minute of the fix is run. Off: no, and no order to sleep. On: yes, and EA's sleep order for the same bed is in his queue. That the noise wakes him and that he then falls asleep is not shown.
+
 Soak queue `tools/harness/queues/babynight-soak-1222.json`: a family of six (two adults, two teens, a child, a baby made by EA's own birth code), one night from 21:00 to 7:00, first with the four switches off, then on, from the same start. The agent step `babynight` writes one line per night: trips to the crib, grown Sims who got up and how often, hours slept per Sim, minutes the baby cried and was hungry. One night each is a sample; repeat both jobs when the difference is small.
 
 ## Looked at and left alone

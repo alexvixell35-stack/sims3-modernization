@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro backtobed-force (2026-12-22): backtobed off then on (runtime switch, default on): lets the baby cry once and waits; off = BROKEN (would 83009), on = FIXED (fixed 83010). Built from code, not yet run in game.",
+  "note": "Forced repro backtobed-force (2026-12-22): backtobed off then on (runtime switch, default on): SIMULATED: counts as just woken, may he go back to bed; off = BROKEN (would 83009), on = FIXED (fixed 83010). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-backtobed",
-      "note": "[est 8 min] backtobed off then on (runtime switch, default on): lets the baby cry once and waits; off = BROKEN (would 83009), on = FIXED (fixed 83010).",
+      "note": "[est 8 min] backtobed off then on (runtime switch, default on): SIMULATED: counts as just woken, may he go back to bed; off = BROKEN (would 83009), on = FIXED (fixed 83010).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
