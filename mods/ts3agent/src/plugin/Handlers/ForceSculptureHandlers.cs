@@ -95,7 +95,8 @@ namespace Ts3Agent
                 if (d.RewardOnly || d.TraitOnly || (d.MaterialsAllowed & SculptureComponent.SculptureMaterial.Stone) == 0) continue;
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(d.MedatorInstanceName, d.ProductVersion, null, null) as GameObject;
                 if (g == null) continue;
-                if (!(g is Sims3.Gameplay.Objects.Decorations.Sculpture) && g.ItemComp != null) { sFscMade.Add(g); return g; }
+                // no gnomes: EA makes a gnome of ice into one of stone (SculptureComponent.SetSculptureInfo)
+                if (!(g is Sims3.Gameplay.Objects.Decorations.Sculpture) && !(g is IMagicGnome) && g.ItemComp != null) { sFscMade.Add(g); return g; }
                 g.Destroy();
             }
             throw new McpException("no sculptable object of another class");
