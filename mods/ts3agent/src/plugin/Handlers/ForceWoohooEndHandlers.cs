@@ -85,7 +85,7 @@ namespace Ts3Agent
             return null;
         }
 
-        // At the cave the asking Sim lives with neighbours: the played household needs one free place only.
+        // At the cave and for a conception the asking Sim lives with neighbours: the played household needs one free place only.
         static Household WefNeighbours()
         {
             foreach (Household h in Household.sHouseholdList)
@@ -128,7 +128,7 @@ namespace Ts3Agent
                 foreach (SimDescription d in h.AllSimDescriptions) if (d.IsHuman) humans++;
                 // At the caravan the partner is the target of EA's order, and EA takes that order on a home lot from who lives there only (Tuning_LotAvailability):
                 // both live in the played household then.
-                bool both = part != 1 && part != 2;
+                bool both = part != 1 && part != 2 && part != 3;
                 if (humans > (both ? 6 : 7)) throw new McpException("setup: the household has no room for the test Sims (" + humans + " people)");
                 sWefOther = both ? h : WefNeighbours();
                 sWefWas = Sim.ActiveActor;
@@ -241,7 +241,9 @@ namespace Ts3Agent
             if (sWefRuns) { r["line"] = head + "not finished"; return r; }
             if (sWefWhy != null) { r["line"] = head + "not reached: " + sWefWhy + "; so far" + sWefWhat; return r; }
             int w = kWefWould[part], would = c[w] - sWefBase[w], fixd = c[w + 1] - sWefBase[w + 1], err = c[w + 2] - sWefBase[w + 2];
-            string verdict = err > 0 || sWefCases == 0 ? "NOBUG" : would >= sWefCases && fixd == 0 && sWefBad == sWefCases ? "BROKEN" : fixd >= sWefCases && would == 0 && sWefBad == 0 ? "FIXED" : "NOBUG";
+            // Every case is measured by the test itself; the counters say that the hook was there, not in how many of the cases: at the caravan it
+            // counts only when a Sim is still inside at the end of the order.
+            string verdict = err > 0 || sWefCases == 0 ? "NOBUG" : would > 0 && fixd == 0 && sWefBad == sWefCases ? "BROKEN" : fixd > 0 && would == 0 && sWefBad == 0 ? "FIXED" : "NOBUG";
             r["line"] = head + "cases " + sWefCases + ", wrong " + sWefBad + sWefWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -285,7 +287,7 @@ namespace Ts3Agent
             if (fx.GetValue(g) != null) throw new McpException("the caravan's effect is on before the test");
             Util.SelectGuard(sWefB, new Args(Util.Obj()));
             PlumbBob.SelectActor(sWefB);
-            foreach (Sim s in new Sim[] { sWefA, sWefB }) { s.InteractionQueue.CancelAllInteractions(); if (!WefUntil(delegate { return s.InteractionQueue.Count == 0; }, 30f)) throw new McpException(s.FirstName + " does not get free (" + s.CurrentInteraction + ")"); }
+            foreach (Sim s in new Sim[] { sWefA, sWefB }) { s.InteractionQueue.CancelAllInteractions(); if (!WefUntil(delegate { return s.InteractionQueue.Count == 0; }, 30f)) throw new McpException((s == sWefA ? "the asking Sim" : "the partner") + " does not get free (" + (s.CurrentInteraction == null ? "no order" : s.CurrentInteraction.GetType().Name) + ")"); }
             // SIMULATED: no social before it. EA's PushWooHoo gives both orders out of a social that ends for both at once; the asking Sim's order gives up
             // when the partner's is not running yet, so the partner's goes first here.
             InteractionInstance a = WefHalf("WooHooCaravanA", sWefA, sWefB, g), b = WefHalf("WooHooCaravanB", sWefB, sWefA, g);
@@ -312,17 +314,18 @@ namespace Ts3Agent
                 return;
             }
             WefClick(b);
-            bool early = false, alone = false;
+            bool early = false, alone = false, ended = false, inside = false;
             if (!WefUntil(delegate
             {
                 bool on = fx.GetValue(g) != null;
+                if (!ended && !WefHas(a)) { ended = true; inside = sWefA.Posture is InRabbitHolePosture; }
                 if (act) early |= on && !WefHas(a) && WefNow(b); else alone |= on;
                 return over();
             }, kWefLong)) throw new McpException("the orders did not end");
             Simulator.Sleep(10u);
             bool kept = sWefA.Posture is InRabbitHolePosture || sWefB.Posture is InRabbitHolePosture;
             WefNote(act ? "cancel in the act: the asking Sim's order ended before the act did " + early + ", a Sim still counts as inside " + kept
-                : "cancel before the act: the partner played it alone " + alone + ", a Sim still counts as inside " + kept, act ? early : alone || kept);
+                : "cancel before the act: the partner played it alone " + alone + ", a Sim still counts as inside " + kept + ", the asking Sim was inside when her order ended " + inside, act ? early : alone || kept);
         }
 
         // ---- cave ------------------------------------------------------------------------------------------------------------
@@ -419,10 +422,13 @@ namespace Ts3Agent
         {
             int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
             int before = c[kWefWould[3] + 1];
+            bool was = sWefA.SimDescription.Pregnancy != null;
             InteractionInstance a = new WefVisit.Definition().CreateInstance(WefPlace<RabbitHole>(), sWefA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             if (!sWefA.InteractionQueue.Add(a)) throw new McpException("the game refused the order" + WefWhy(a));
             if (!WefUntil(delegate { return !WefHas(a); }, 30f)) throw new McpException("the order did not end" + WefWhy(a));
-            if (!sWefA.SimDescription.IsPregnant) throw new McpException("EA's Pregnancy.Start gave no pregnancy");
+            if (!sWefA.SimDescription.IsPregnant) 
+                throw new McpException("EA's Pregnancy.Start gave no pregnancy (pregnant before " + was + ", home " + (sWefA.LotHome != null) + ", room for a baby " + sWefA.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human, 1, true)
+                    + ", aging now " + (sWefA.SimDescription.AgingState != null && sWefA.SimDescription.AgingState.IsAgingInProgress()) + ", PlantSim " + (sWefA.SimDescription.IsPlantSim || sWefB.SimDescription.IsPlantSim) + ")");
             bool sound = c[kWefWould[3] + 1] > before;
             WefNote("conceived in a visit, sound given " + sound, !sound);
         }
