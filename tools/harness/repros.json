@@ -270683,7 +270683,7 @@
     "bug": "Mind Control runs as a plain social: the class that creates its light effects is never made, the animation finds no effect (docs/12266)",
     "fix": "ts3fixes LostSocials.cs: mindcontrolfx (default on, EA bug fix), docs/12266",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A grown alien mind controls a visitor at home: the gestures play, the light does not. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A grown alien mind controls a visitor at home: the gestures play, the light does not. SIMULATED: the social is built as the menu builds it, given its animation, and EA's SocialInteractionA.SetupAnimationParameters is called with it in one command; nobody walks, the animation is not started. Built from code, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 115613 up). on: 'verdict: FIXED' (fixed 115614 up). errors 115615 = 0.",
     "switches": [
       "mindcontrolfx"
@@ -270710,18 +270710,10 @@
       {
         "cmd": "mindcontrolfx_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "off arm: an NPC at home becomes an alien, a second one is with him, success is certain"
-      },
-      {
-        "cmd": "mindcontrolfx_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "off arm: the alien mind controls the second Sim"
+        "waitS": 1,
+        "note": "off arm: EA's step that prepares the animation, called with a Mind Control as the menu builds it; everything is taken back in the same command"
       },
       {
         "cmd": "mindcontrolfx_force",
@@ -270748,7 +270740,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -270762,18 +270754,10 @@
       {
         "cmd": "mindcontrolfx_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "on arm: an NPC at home becomes an alien, a second one is with him, success is certain"
-      },
-      {
-        "cmd": "mindcontrolfx_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "on arm: the alien mind controls the second Sim"
+        "waitS": 1,
+        "note": "on arm: EA's step that prepares the animation, called with a Mind Control as the menu builds it; everything is taken back in the same command"
       },
       {
         "cmd": "mindcontrolfx_force",
@@ -270800,7 +270784,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -270823,26 +270807,26 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "forget the result"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, class SocialInteractionA, light effects in the animation: 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, class SocialInteractionA, light effects in the animation: 2 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, class SocialInteractionA, light effects in the animation: 0 of 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, class SocialInteractionA, light effects in the animation: 2 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, outcome Neutral, class SocialInteractionA, light effects in the animation: 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mindcontrolfx force (switch off): Mind Control, class SocialInteractionA, light effects in the animation: 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mindcontrolfx force (switch on): Mind Control, class SocialInteractionA, light effects in the animation: 2 of 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"mindcontrolfx\":false": {
@@ -270887,7 +270871,7 @@
     "bug": "Postulate Theory runs as a plain social: the answer of the listener is shown only for a class that is never made (docs/12266)",
     "fix": "ts3fixes LostSocials.cs: theoryballoon (default on, EA bug fix), docs/12266",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with the Science skill tells somebody a theory: the listener likes or dislikes it, and no balloon says so. The two meet at the played household's home: the game shows no balloons elsewhere unless they are on the screen. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A Sim with the Science skill tells somebody a theory: the listener likes or dislikes it, and no balloon says so. SIMULATED: the social is built as the menu builds it and given a speech balloon, then EA's two handlers for the answer (InstanceData.OnFriendlyPostulation, OnInsultingPostulation) are called with it in one command; nobody walks or talks. Built from code, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN' (would 115616 up). on: 'verdict: FIXED' (fixed 115617 up). errors 115618 = 0.",
     "switches": [
       "theoryballoon"
@@ -270914,18 +270898,10 @@
       {
         "cmd": "theoryballoon_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "off arm: a scientist and a listener with the Genius trait, both friends, at home"
-      },
-      {
-        "cmd": "theoryballoon_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "off arm: the scientist tells his theory"
+        "waitS": 1,
+        "note": "off arm: EA's handlers for a liked and a disliked theory, called with a social as the menu builds it; everything is taken back in the same command"
       },
       {
         "cmd": "theoryballoon_force",
@@ -270952,7 +270928,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "note": "off arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -270966,18 +270942,10 @@
       {
         "cmd": "theoryballoon_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "on arm: a scientist and a listener with the Genius trait, both friends, at home"
-      },
-      {
-        "cmd": "theoryballoon_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "on arm: the scientist tells his theory"
+        "waitS": 1,
+        "note": "on arm: EA's handlers for a liked and a disliked theory, called with a social as the menu builds it; everything is taken back in the same command"
       },
       {
         "cmd": "theoryballoon_force",
@@ -271004,7 +270972,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: undo the setup"
+        "note": "on arm: forget the result"
       },
       {
         "cmd": "patches",
@@ -271027,26 +270995,26 @@
         "args": {
           "op": "undo"
         },
-        "note": "undo the setup"
+        "note": "forget the result"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, class SocialInteractionA, answers of the listener with the speaker's topic: 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, class SocialInteractionA, answers of the listener with the speaker's topic: 2 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, class SocialInteractionA, answers of the listener with the speaker's topic: 0 of 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, class SocialInteractionA, answers of the listener with the speaker's topic: 2 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, outcome Friendly, class SocialInteractionA, listener answers with the speaker's topic: True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"theoryballoon force (switch off): Postulate Theory, class SocialInteractionA, answers of the listener with the speaker's topic: 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"theoryballoon force (switch on): Postulate Theory, class SocialInteractionA, answers of the listener with the speaker's topic: 2 of 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"theoryballoon\":false": {

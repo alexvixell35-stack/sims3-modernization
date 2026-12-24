@@ -1,23 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
-using Sims3.Gameplay.ActorSystems;
-using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.ThoughtBalloons;
-using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
-using Sims3.UI.Controller;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12266 (one agent step per switch; ops setup|trigger|read|undo; read prints
-    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Two NPCs (Mind Control: at the first one's home, theory: at the played home) play the real social, built the way the menu builds it; a task looks at it every tick.
+    // Forced repros for docs/12266 (one agent step per switch; ops trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas of the trigger).
+    // SIMULATED: the social is built the way the menu builds it and never queued. Trigger calls EA's method with it and takes everything
+    // back in the same command, so it does not matter where the two NPCs are or what they do.
     public static partial class Handlers
     {
         static void RegisterForceLostSocials()
@@ -29,189 +25,112 @@ namespace Ts3Agent
         static readonly string[] kFlsoSwitch = { "mindcontrolfx", "theoryballoon" }, kFlsoKey = { "Mind Control", "Postulate Theory" };
         static readonly int[] kFlsoWould = { 115613, 115616 };
         const BindingFlags kFlsoAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFlsoBase;
-        static bool sFlsoSet, sFlsoRan, sFlsoEnded;
-        static Sims3.Gameplay.Function sFlsoGenius;  // takes the lent trait back
-        static int sFlsoSeen, sFlsoRound;
-        static float sFlsoDna, sFlsoChance;
-        static Sim sFlsoOne, sFlsoTwo;
-        static Lot sFlsoLot;
-        static bool sFlsoGreeted;
-        static readonly List<KeyValuePair<Sim, Vector3>> sFlsoFrom = new List<KeyValuePair<Sim, Vector3>>();  // whom the test moved, and from where
-        static SocialInteractionA sFlsoSocial;
-        static string sFlsoOutcome;
-
-        // An ordinary NPC of the wanted age who is awake; with a lot: one who is on it.
-        static Sim FlsoPick(Sim not, Lot on)
-        {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsAlien
-                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null && !s.BuffManager.HasElement(BuffNames.Servitude) && (on != null ? s.LotCurrent == on : not != null || s.LotHome != null && s.LotCurrent == s.LotHome))
-                    return s;
-            return null;
-        }
-
-        // A visible trait goes in the open way only (EA's AddHiddenElement refuses it), and one that bars it, or one of a full set, steps aside
-        // until the returned undo runs. Null: refused (pack missing), and everything is as before.
-        static Sims3.Gameplay.Function FlsoTrait(TraitManager m, TraitNames t)
-        {
-            List<TraitNames> own = new List<TraitNames>();
-            Sims3.Gameplay.Function back = delegate
-            {
-                if (m.HasElement(t)) m.RemoveElement(t);
-                foreach (TraitNames o in own) if (!m.HasElement(o) && !m.AddElement(o)) m.AddHiddenElement(o);
-            };
-            while (!m.AddElement(t))
-            {
-                Trait other;
-                if (!m.IsConflictingTrait(t, out other)) foreach (Trait x in m.List) if (x.IsVisible) other = x;
-                if (other == null || own.Count == 3) { back(); return null; }
-                own.Add(other.Guid);
-                m.RemoveElement(other.Guid);
-            }
-            return back;
-        }
-
-        static void FlsoSetup(int part)
-        {
-            sFlsoOne = FlsoPick(null, null);
-            if (sFlsoOne == null) throw new McpException("setup: no idle adult NPC at home");
-            sFlsoDna = sFlsoOne.SimDescription.AlienDNAPercentage;
-            sFlsoChance = AlienUtils.kMindControlBaseChance;
-            sFlsoTwo = FlsoPick(sFlsoOne, sFlsoOne.LotCurrent);
-            if (sFlsoTwo == null) sFlsoTwo = FlsoPick(sFlsoOne, null);
-            if (sFlsoTwo == null) throw new McpException("setup: no second adult NPC");
-            // Mind Control: EA's test wants both on the alien's own home lot. Postulate Theory: EA shows no balloon over a Sim who is neither on
-            // the played household's lot nor on the screen (ThoughtBalloonManager.AddToQueue), so the two meet at the played household's home.
-            sFlsoLot = part == 0 ? sFlsoOne.LotHome : Sims3.Gameplay.CAS.Household.ActiveHousehold == null ? null : Sims3.Gameplay.CAS.Household.ActiveHousehold.LotHome;
-            if (sFlsoLot == null) throw new McpException("setup: the played household has no home lot");
-            if (part == 1)
-            {
-                sFlsoGreeted = true;
-                sFlsoOne.GreetSimOnLot(sFlsoLot);
-                sFlsoTwo.GreetSimOnLot(sFlsoLot);
-            }
-            FlsoTogether();
-            Relationship r = Relationship.Get(sFlsoOne, sFlsoTwo, true);
-            r.LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
-            if (part == 0)
-            {
-                sFlsoOne.SimDescription.SetAlienDNAPercentage(1f);
-                if (!sFlsoOne.SimDescription.IsAlienEvolved) throw new McpException("setup: the first Sim does not count as an alien (Seasons missing?)");
-                AlienUtils.kMindControlBaseChance = 1000f;
-            }
-            else
-            {
-                sFlsoOne.SkillManager.AddElement(SkillNames.Science);
-                // a Genius always likes a theory (first rule in the social's data)
-                if (!sFlsoTwo.TraitManager.HasElement(TraitNames.Genius) && (sFlsoGenius = FlsoTrait(sFlsoTwo.TraitManager, TraitNames.Genius)) == null) throw new McpException("setup: the trait was refused");
-            }
-        }
-
-        // Puts whoever is not on the test lot there, beside the other one when he is.
-        static void FlsoTogether()
-        {
-            foreach (Sim s in new Sim[] { sFlsoOne, sFlsoTwo })
-            {
-                s.InteractionQueue.CancelAllInteractions();
-                if (s.LotCurrent == sFlsoLot) continue;
-                sFlsoFrom.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
-                Sim other = s == sFlsoOne ? sFlsoTwo : sFlsoOne;
-                if ((other.LotCurrent != sFlsoLot || !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(other.Position), false) || LotManager.GetLotAtPoint(s.Position) != sFlsoLot)
-                    && !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFlsoLot.EntryPoint()), false)) throw new McpException("setup: no room for a test Sim on the lot");
-            }
-        }
+        const string kFlsoTopic = "balloon_burglar";  // any of EA's balloon pictures: the speaker's topic
+        delegate string FlsoSetupCall(bool actorIsRidingTarget, bool actorBeingRidden, bool targetBeingRidden, string exitState);
+        static readonly Dictionary<string, object>[] sFlsoResult = new Dictionary<string, object>[2];
 
         static object FlsoRun(Args a, int part)
         {
             RequireLive();
             string sw = kFlsoSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FlsoUndo(); sFlsoSet = true; FlsoSetup(part); return r; }
-            if (op == "undo") { r["undone"] = sFlsoSet; FlsoUndo(); return r; }
-            if (!sFlsoSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "undo") { r["undone"] = sFlsoResult[part] != null; sFlsoResult[part] = null; return r; }
+            if (op == "trigger") { sFlsoResult[part] = null; sFlsoResult[part] = FlsoTrigger(part); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op trigger|read|undo");
+            if (sFlsoResult[part] == null) throw new McpException(sw + "_force: run op trigger before read");
+            return sFlsoResult[part];
+        }
+
+        static FieldInfo FlsoField(Type t, string name)
+        {
+            FieldInfo f = t.GetField(name, kFlsoAll);
+            if (f == null) throw new McpException("setup: " + t.Name + "." + name + " not found");
+            return f;
+        }
+
+        static Dictionary<string, object> FlsoTrigger(int part)
+        {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115618) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFlsoBase = (int[])c.Clone(); FlsoTrigger(part); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFlsoBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (!sFlsoRan || !sFlsoEnded || sFlsoOutcome == null)
-                throw new McpException("setup: the social is not through (no verdict): started " + sFlsoRan + ", ended " + sFlsoEnded + ", outcome " + (sFlsoOutcome ?? "none"));
-            if (part == 1 && sFlsoOutcome == "Awkward") throw new McpException("setup: the theory was taken as awkward, EA has no balloon for that (no verdict)");
+            Sim one = null, two = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || s.SimDescription == null || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.SkillManager == null || s.ThoughtBalloonManager == null) continue;
+                if (one == null) one = s; else { two = s; break; }
+            }
+            if (two == null) throw new McpException("setup: fewer than two adult NPCs in the world");
+            // as SocialComponent builds every listed social
+            InteractionDefinition d = new SocialInteractionA.Definition(kFlsoKey[part], new string[0], null, false);
+            SocialInteractionA i = d.CreateInstance(two, one, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as SocialInteractionA;
+            if (i == null) throw new McpException("setup: the social cannot be built");
+            int[] was = (int[])c.Clone();
+            int seen = part == 0 ? FlsoEffects(i, one, two) : FlsoBalloons(i, one, two);
             int ws = kFlsoWould[part];
-            int would = c[ws] - sFlsoBase[ws], fixd = c[ws + 1] - sFlsoBase[ws + 1], err = c[ws + 2] - sFlsoBase[ws + 2];
-            bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFlsoSeen == 0 ? "BROKEN" : fixd > 0 && would == 0 && sFlsoSeen > 0 ? "FIXED" : "NOBUG";
-            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + kFlsoKey[part] + ", outcome " + sFlsoOutcome + ", class " + sFlsoSocial.GetType().Name
-                + (part == 0 ? ", light effects in the animation: " : ", listener answers with the speaker's topic: ") + (part == 0 ? sFlsoSeen.ToString() : (sFlsoSeen > 0).ToString())
-                + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            int would = c[ws] - was[ws], fixd = c[ws + 1] - was[ws + 1], err = c[ws + 2] - was[ws + 2];
+            bool? on = ModOn(kFlsoSwitch[part]);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && seen == 0 ? "BROKEN" : fixd > 0 && would == 0 && seen == 2 ? "FIXED" : "NOBUG";
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = kFlsoSwitch[part] + " force (switch " + (on == true ? "on" : "off") + "): " + kFlsoKey[part] + ", class " + i.GetType().Name
+                + (part == 0 ? ", light effects in the animation: " : ", answers of the listener with the speaker's topic: ") + seen + " of 2; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
-        static void FlsoTrigger(int part)
+        // EA's last step before the place where MindControl.StateMachineSetup would run. The animation is made and not started.
+        static int FlsoEffects(SocialInteractionA i, Sim one, Sim two)
         {
-            sFlsoSeen = 0; sFlsoRan = sFlsoEnded = false; sFlsoOutcome = null;
-            // as SocialComponent builds every listed social
-            InteractionDefinition d = new SocialInteractionA.Definition(kFlsoKey[part], new string[0], null, false);
-            SocialInteractionA i = d.CreateInstance(sFlsoTwo, sFlsoOne, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as SocialInteractionA;
-            sFlsoSocial = i;
-            FieldInfo speech = typeof(SocialInteractionA).GetField("mSpeechBalloon", kFlsoAll);
-            if (i == null || speech == null) throw new McpException("setup: the social cannot be built");
-            if (sFlsoOne.LotCurrent != sFlsoLot || sFlsoTwo.LotCurrent != sFlsoLot) { FlsoTogether(); throw new McpException("setup: a test Sim had left the lot, he was put back; run trigger again"); }
-            if (part == 1 && !sFlsoTwo.Autonomy.IsRunningHighLODSimulation) throw new McpException("setup: the game shows no balloons over the listener here");
-            if (!sFlsoOne.InteractionQueue.Add(i))
+            FieldInfo rule = FlsoField(typeof(SocialInteractionA), "mTargetEffect"), smc = FlsoField(typeof(SocialInteractionA), "mSmc");
+            MethodInfo m = typeof(SocialInteractionA).GetMethod("SetupAnimationParameters", kFlsoAll);
+            List<SocialRuleRHS> outcomes = SocialRuleRHS.Get(kFlsoKey[0]);
+            if (m == null || outcomes == null || outcomes.Count == 0) throw new McpException("setup: Mind Control has no outcome in the social data (Seasons missing?)");
+            StateMachineClient machine = StateMachineClient.Acquire(one, ActionData.Get(kFlsoKey[0]).GetJazzGraph(one, two));
+            if (machine == null) throw new McpException("setup: no animation for Mind Control");
+            try
             {
-                InteractionInstanceParameters ps = i.GetInteractionParameters();
-                GreyedOutTooltipCallback tip = null;
-                throw new McpException("setup: the order was not taken: " + i.InteractionDefinition.Test(ref ps, ref tip) + (tip != null ? ", " + tip() : "") + ", brain power " + sFlsoOne.Motives.GetValue(Sims3.Gameplay.Autonomy.CommodityKind.AlienBrainPower));
+                smc.SetValue(i, machine);
+                i.mCurrentStateMachine = machine;
+                rule.SetValue(i, new SocialRule(null, outcomes[0]));
+                ((FlsoSetupCall)Delegate.CreateDelegate(typeof(FlsoSetupCall), i, m))(false, false, false, outcomes[0].JazzState);  // bind-ok: concrete; hooked, so Invoke would throw
+                int n = 0;
+                foreach (string fx in new string[] { "alienMentalServantFx", "alienMentalServantFailFx" }) if (machine.GetActor(fx) is VisualEffect) n++;
+                return n;
             }
-            Sim one = sFlsoOne, two = sFlsoTwo;
-            int round = ++sFlsoRound;
-            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            finally
             {
-                while (round == sFlsoRound && !one.HasBeenDestroyed && !two.HasBeenDestroyed)
-                {
-                    bool now = one.CurrentInteraction == i;
-                    if (now) sFlsoRan = true;
-                    else if (sFlsoRan || !one.InteractionQueue.HasInteraction(i)) { sFlsoEnded = sFlsoRan; return; }
-                    if (now && i.TargetEffect != null && i.TargetEffect.RHS != null) sFlsoOutcome = i.TargetEffect.RHS.STEffectCommodity.ToString();
-                    if (now && part == 0 && i.mCurrentStateMachine != null)
-                    {
-                        int n = 0;
-                        foreach (string fx in new string[] { "alienMentalServantFx", "alienMentalServantFailFx" }) if (i.mCurrentStateMachine.GetActor(fx) is VisualEffect) n++;
-                        if (n > sFlsoSeen) sFlsoSeen = n;
-                    }
-                    if (now && part == 1)
-                    {
-                        ThoughtBalloonManager.BalloonData said = speech.GetValue(i) as ThoughtBalloonManager.BalloonData, heard = two.ThoughtBalloonManager.CurrentBalloon;
-                        if (said != null && heard != null && heard != said && !string.IsNullOrEmpty(said.Icon) && heard.Icon == said.Icon) sFlsoSeen++;
-                    }
-                    Simulator.Sleep(0u);
-                }
-            }));
+                rule.SetValue(i, null);
+                i.Cleanup();  // disposes the effects and the animation
+            }
         }
 
-        static void FlsoUndo()
+        // EA's two handlers for the answer. For the call the listener has a balloon manager of the test's own: it belongs to nobody and is blocked,
+        // so it keeps what it is given, wherever he is; a real one drops balloons over a Sim who sleeps or is far from the played household.
+        static int FlsoBalloons(SocialInteractionA i, Sim one, Sim two)
         {
-            sFlsoRound++;
-            if (sFlsoSet && sFlsoOne != null)
+            FieldInfo speech = FlsoField(typeof(SocialInteractionA), "mSpeechBalloon"), manager = FlsoField(typeof(Sim), "mThoughtBalloonManager"), pending = FlsoField(typeof(ThoughtBalloonManager), "mPendingBalloons");
+            ThoughtBalloonManager own = two.ThoughtBalloonManager, test = new ThoughtBalloonManager();
+            test.AddBlocker(two);
+            bool science = one.SkillManager.HasElement(SkillNames.Science), nerd = one.SkillManager.HasElement(SkillNames.InfluenceNerd);
+            // as SocialCallback.AddPostulationoneShots
+            InstanceData data = new InstanceData();
+            data.Actor = one; data.Target = two; data.Interaction = i;
+            try
             {
-                AlienUtils.kMindControlBaseChance = sFlsoChance;
-                if (sFlsoGreeted)
-                    foreach (Sim s in new Sim[] { sFlsoOne, sFlsoTwo }) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.RemoveSimGreetedOnLot(sFlsoLot); }
-                if (!sFlsoOne.HasBeenDestroyed) { sFlsoOne.InteractionQueue.CancelAllInteractions(); sFlsoOne.SimDescription.SetAlienDNAPercentage(sFlsoDna); }
-                if (sFlsoTwo != null && !sFlsoTwo.HasBeenDestroyed)
-                {
-                    if (sFlsoGenius != null) sFlsoGenius();
-                    sFlsoTwo.BuffManager.RemoveElement(BuffNames.Servitude);
-                }
+                speech.SetValue(i, new ThoughtBalloonManager.BalloonData(kFlsoTopic));
+                manager.SetValue(two, test);
+                data.OnFriendlyPostulation(null, null);
+                data.OnInsultingPostulation(null, null);
             }
-            for (int k = sFlsoFrom.Count - 1; k >= 0; k--) if (!sFlsoFrom[k].Key.HasBeenDestroyed) sFlsoFrom[k].Key.SetPosition(sFlsoFrom[k].Value);  // back where they came from
-            sFlsoFrom.Clear();
-            sFlsoGenius = null; sFlsoSet = sFlsoGreeted = false; sFlsoLot = null;
-            sFlsoOne = sFlsoTwo = null; sFlsoSocial = null; sFlsoBase = null;
+            finally
+            {
+                manager.SetValue(two, own);
+                speech.SetValue(i, null);
+                i.Cleanup();
+                if (!science) one.SkillManager.RemoveElement(SkillNames.Science);
+                if (!nerd) one.SkillManager.RemoveElement(SkillNames.InfluenceNerd);
+            }
+            int n = 0;
+            foreach (ThoughtBalloonManager.BalloonData b in (List<ThoughtBalloonManager.BalloonData>)pending.GetValue(test)) if (b.Icon == kFlsoTopic) n++;
+            return n;
         }
     }
 }

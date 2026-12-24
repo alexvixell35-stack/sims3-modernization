@@ -60,11 +60,15 @@ table. Roulette's missing file and missing `AddInteraction` fit together: the or
 
 ## Repros
 
-`mindcontrolfx-force`, `theoryballoon-force`, queues `force-<switch>-1223`. Two NPCs play the real social, at the first one's home (Mind Control: EA's test asks for it) or at the
-played home (theory: EA shows balloons only near the played household or on the screen), built as the menu builds it, and a task looks at it every tick.
+`mindcontrolfx-force`, `theoryballoon-force`, queues `force-<switch>-1223`. SIMULATED: the social is built as the menu builds it, with two NPCs as speaker
+and listener, and never queued. One command calls EA's method with it and takes everything back, so nobody has to walk, stay or agree.
 
-- `mindcontrolfx-force`: the first NPC becomes an alien for the test and success is certain. Off: 0 light effects in the animation; on: 2.
-- `theoryballoon-force`: the listener gets the Genius trait, so he likes the theory. Off: he does not answer with the speaker's topic; on: he does.
+- `mindcontrolfx-force`: the social gets its animation, then `SocialInteractionA.SetupAnimationParameters` is called. Off: 0 of 2 light effects in the
+  animation; on: 2 of 2. The animation is not started.
+- `theoryballoon-force`: the social gets a speech balloon, then `InstanceData.OnFriendlyPostulation` and `OnInsultingPostulation` are called. Off: 0 of 2
+  answers with the speaker's topic; on: 2 of 2. For the call the listener has a balloon manager of the test's own that only keeps what it is given.
 
-A line that starts with "setup:" is no verdict. The test makes the two NPCs friends and leaves the Science skill: don't save afterwards.
-How the light looks is not measured by the repro; it needs a look at the screen.
+The earlier form played the real social. It got a full off arm once (theory: BROKEN, with the balloon missing); the on arm showed the fix at work (fixed 1),
+but the balloon was not seen, because EA shows none over a Sim far from the played household. Later runs failed because an NPC left or was gone.
+
+A line that starts with "setup:" is no verdict. How the light looks is not measured; it needs a look at the screen.

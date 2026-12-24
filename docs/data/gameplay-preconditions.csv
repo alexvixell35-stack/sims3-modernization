@@ -343,5 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-mindcontrolfx_force,ForceLostSocialsHandlers,Live,none: an NPC is made an alien and mind controls a second NPC at home (docs/12266 repro),stress,,handler,none
-theoryballoon_force,ForceLostSocialsHandlers,Live,none: an NPC tells a second NPC a theory at home (docs/12266 repro),stress,,handler,none
+mindcontrolfx_force,ForceLostSocialsHandlers,Live,none: EA's animation step is called with a Mind Control built for the test (docs/12266 repro),stress,,handler,none
+theoryballoon_force,ForceLostSocialsHandlers,Live,none: EA's two answer handlers are called with a theory built for the test (docs/12266 repro),stress,,handler,none
