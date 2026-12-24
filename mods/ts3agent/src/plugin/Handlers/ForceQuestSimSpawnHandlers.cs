@@ -118,22 +118,47 @@ namespace Ts3Agent
             throw QtjNone(why);
         }
 
-        // A role type nobody has in this town. shift: 1 its hours are now, 0 they are not.
+        static readonly FieldInfo sQsfFrom = typeof(RoleData).GetField("mStartTime", BindingFlags.Instance | BindingFlags.NonPublic), sQsfTo = typeof(RoleData).GetField("mEndTime", BindingFlags.Instance | BindingFlags.NonPublic);
+        static RoleData sQsfHours;  // the role type whose hours the test has set
+        static object sQsfWasFrom, sQsfWasTo;
+
+        static void QsfHoursBack()
+        {
+            if (sQsfHours == null) return;
+            sQsfFrom.SetValue(sQsfHours, sQsfWasFrom);
+            sQsfTo.SetValue(sQsfHours, sQsfWasTo);
+            sQsfHours = null; sQsfWasFrom = sQsfWasTo = null;
+        }
+
+        // A role type nobody has in this town. Its hours are set for the test, until the undo: from an hour ago (shift 1) or in six hours (0),
+        // for six hours. The clock stays, so the shops of the town stay as they are.
         static void QsfRole(int shift)
         {
+            if (sQsfFrom == null || sQsfTo == null) throw new McpException("setup: the hours of EA's role data were not found");
+            Dictionary<string, int> why = new Dictionary<string, int>();
             foreach (Role.RoleType t in Role.RoleTypes)
             {
-                if (t == Role.RoleType.None || t == Role.RoleType.LocationMerchant || RoleManager.GetRolesOfType(t).Count > 0) continue;
+                if (t == Role.RoleType.None || t == Role.RoleType.LocationMerchant) continue;
+                List<Role> have = RoleManager.GetRolesOfType(t);
+                if (have != null && have.Count > 0) { QtjNo(why, "somebody has it"); continue; }
                 RoleData d = RoleData.GetDataForCurrentWorld(t, true);
-                if (d == null || d.StartTime == null || d.StartTime.Length == 0 || d.IsValidTimeForRole() != (shift == 1)) continue;
-                if (d.FillRoleFrom == Role.RoleFillFrom.CustomCreatedSim || (d.AvailableAgeSpecies & CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(CASAgeGenderFlags.Adult | CASAgeGenderFlags.Human)) == 0) continue;
+                if (d == null) { QtjNo(why, "no data"); continue; }
+                if (d.FillRoleFrom == Role.RoleFillFrom.CustomCreatedSim || (d.AvailableAgeSpecies & CASUtils.CASAGSAvailabilityFlagsFromCASAgeGenderFlags(CASAgeGenderFlags.Adult | CASAgeGenderFlags.Human)) == 0) { QtjNo(why, "not for a grown human"); continue; }
+                if (d.Number > 1) { QtjNo(why, "EA would hire more"); continue; }  // more than the one of the test
                 bool given = false;
                 foreach (IRoleGiver g in Sims3.Gameplay.Queries.GetObjects<IRoleGiver>()) if (g.RoleType == t) { given = true; break; }
-                if (given) continue;  // EA would fill it itself
+                if (given) { QtjNo(why, "an object gives it"); continue; }  // EA would fill it itself
+                float now = SimClock.HoursPassedOfDay, from = (now + (shift == 1 ? 23f : 6f)) % 24f;
+                sQsfHours = d; sQsfWasFrom = sQsfFrom.GetValue(d); sQsfWasTo = sQsfTo.GetValue(d);
+                sQsfFrom.SetValue(d, new float[] { from });
+                sQsfTo.SetValue(d, new float[] { (from + 6f) % 24f });
+                if (d.IsValidTimeForRole() != (shift == 1)) throw new McpException("setup: the hours set for the role " + t + " do not hold");
                 sQsfType = t;
                 return;
             }
-            throw new McpException("setup: no free role type " + (shift == 1 ? "in" : "outside") + " its hours at this time");
+            string no = "";
+            foreach (KeyValuePair<string, int> k in why) no += (no.Length > 0 ? ", " : "") + k.Key + " " + k.Value;
+            throw new McpException("setup: no free role type; refused: " + no);
         }
 
         static void QsfMake(bool role)
@@ -216,8 +241,9 @@ namespace Ts3Agent
             QsfPutBack();
             QsfRehire();
             SimDescription d = sQsfMade; sQsfMade = null;
+            if (d != null && d.AssignedRole != null) d.AssignedRole.RemoveSimFromRole();
+            QsfHoursBack();
             if (d == null) return;
-            if (d.AssignedRole != null) d.AssignedRole.RemoveSimFromRole();
             if (d.CreatedSim != null) d.CreatedSim.Destroy();
             ulong id = d.SimDescriptionId;
             if (d.Household != null) d.Household.Remove(d);
