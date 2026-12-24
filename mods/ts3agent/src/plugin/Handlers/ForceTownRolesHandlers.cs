@@ -201,10 +201,12 @@ namespace Ts3Agent
         {
             int at = 0, grim = 0;
             foreach (Sim s in LotManager.Actors) if (FtrNeighbour(s) && s.IsAtHome) { at++; if (FtrGrim(s)) grim++; }
-            foreach (Sim s in new List<Sim>(LotManager.Actors))
+            // Idle ones first. When they are too few, standing ones who are busy too: they are back before their order goes on.
+            for (int pass = 0; pass < 2; pass++) foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
                 if (at >= home) break;
-                if (!FtrNeighbour(s) || s.IsAtHome || !s.InWorld || s.Parent != null || s.InteractionQueue.Count > 0 || !s.LotHome.IsResidentialLot) continue;
+                if (!FtrNeighbour(s) || s.IsAtHome || !s.InWorld || s.Parent != null || !s.LotHome.IsResidentialLot) continue;
+                if (s.InteractionQueue.Count > 0 && (pass == 0 || s.IsRouting || !(s.Posture is Sim.StandingPosture))) continue;
                 sFtrMoved.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
                 s.SetPosition(s.LotHome.GetRandomPosition(false, true));
                 if (!s.IsAtHome) continue;
@@ -241,7 +243,7 @@ namespace Ts3Agent
 
         static void FtrWagon()
         {
-            try { FtrTown(14, 4); FtrWagons(); }  // our numbers
+            try { FtrTown(14, 2); FtrWagons(); }  // our numbers; two grumpy ones, so that the others can still fill EA's largest wagon
             finally { FtrTownBack(); }
         }
 
