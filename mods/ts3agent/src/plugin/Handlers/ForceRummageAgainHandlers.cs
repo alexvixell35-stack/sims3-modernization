@@ -209,11 +209,21 @@ namespace Ts3Agent
             if (c == null || c.Length <= kFrmgFirst + 14) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFrmgBase = (int[])c.Clone(); sFrmgActed = false; FrmgTrigger(part); return r; }
             if (sFrmgBase == null) throw new McpException(sw + ": run op trigger first");
-            foreach (Sim s in new Sim[] { sFrmgOne, sFrmgTwo })
-                if (s != null && s.HasBeenDestroyed) throw new McpException("setup: a test Sim has left the town");
+            if (op == "wait" && part == 2)
+            {
+                // seen: the result is kept, so a test Sim whom EA takes out of the town afterwards plays no part
+                r["done"] = sFrmgSeen != null;
+                if (sFrmgSeen == null && (sFrmgOne.HasBeenDestroyed || sFrmgTwo.HasBeenDestroyed))
+                    r["failed"] = "setup: EA has taken the " + (sFrmgOne.HasBeenDestroyed ? "pupil" : "helper") + " out of the town before the help began";
+                else if (sFrmgSeen == null) r["line"] = "he does " + FrmgDoes(sFrmgOne) + ", helper does " + FrmgDoes(sFrmgTwo) + " " + (sFrmgOne.Position - sFrmgTwo.Position).Length() + " m away";
+                return r;
+            }
+            if (part != 2 || sFrmgSeen == null)
+                foreach (Sim s in new Sim[] { sFrmgOne, sFrmgTwo })
+                    if (s != null && s.HasBeenDestroyed) throw new McpException("setup: a test Sim has left the town");
             if (op == "join" && part == 3) { FrmgJoin(); return r; }
             if (op == "act") { FrmgAct(part); sFrmgActed = true; return r; }
-            if (op != "read") throw new McpException(sw + ": op setup|trigger|join|act|read|undo");
+            if (op != "read") throw new McpException(sw + ": op setup|trigger|wait|join|act|read|undo");
             if (!sFrmgActed) throw new McpException(sw + ": run op act before read");
             bool bad;
             string line = FrmgRead(part, out bad);

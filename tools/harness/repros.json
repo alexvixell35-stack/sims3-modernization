@@ -271169,8 +271169,23 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: the pupil gets the order for homework help twice"
+        "waitS": 1,
+        "note": "off arm: the pupil gets the order for homework help twice",
+        "until": {
+          "cmd": "homeworkhelpwait_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "homeworkhelpwait_force",
@@ -271229,8 +271244,23 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: the pupil gets the order for homework help twice"
+        "waitS": 1,
+        "note": "on arm: the pupil gets the order for homework help twice",
+        "until": {
+          "cmd": "homeworkhelpwait_force",
+          "args": {
+            "op": "wait"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "failOn": "failed",
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "homeworkhelpwait_force",
