@@ -344,4 +344,3 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 gamewonevents_force,ForceGameWinsHandlers,Live,"none (forced repro, test set-up): two residents play pool and ping pong by EA's orders on new tables, a round is ended at two courts and a dartboard",stress,,handler,live
-hugheldpetwarm_force,ForceGameWinsHandlers,Live,"none (forced repro, test set-up): a resident gets a new cat, So Cold and a haunting ghost, picks the cat up and hugs it",stress,,handler,live

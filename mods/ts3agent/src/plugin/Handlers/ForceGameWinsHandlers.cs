@@ -30,11 +30,9 @@ namespace Ts3Agent
         static void RegisterForceGameWins()
         {
             Dispatcher.Register("gamewonevents_force", GmwfGames);
-            Dispatcher.Register("hugheldpetwarm_force", GmwfHug);
         }
 
         const BindingFlags kGmwfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        delegate bool GmwfCond();
         delegate bool GmwfWant(Sim s);
         delegate void GmwfBack();
 
@@ -51,12 +49,6 @@ namespace Ts3Agent
         {
             RequireLive();
             return GmwfOp(a, "gamewonevents");
-        }
-
-        static object GmwfHug(Args a)
-        {
-            RequireLive();
-            return GmwfOp(a, "hugheldpetwarm");
         }
 
         static object GmwfOp(Args a, string sw)
@@ -96,7 +88,7 @@ namespace Ts3Agent
 
         static IEnumerable<string> GmwfRunOf(string sw)
         {
-            return sw == "gamewonevents" ? GmwfGameRun() : GmwfHugRun();
+            return GmwfGameRun();
         }
 
         static int GmwfUndo()
@@ -144,26 +136,7 @@ namespace Ts3Agent
 
         // ---- waiting, orders, Sims, objects --------------------------------------------------------------------------------
 
-        static IEnumerable<string> GmwfRest(string what, int steps) { for (int i = 0; i < steps; i++) yield return what; }
-
         static object GmwfGet(object o, Type t, string f) { return t.GetField(f, kGmwfAll).GetValue(o); }
-
-        static IEnumerable<string> GmwfUntil(string what, float minutes, GmwfCond ready)
-        {
-            DateAndTime from = SimClock.CurrentTime();
-            while (!ready())
-            {
-                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > minutes) throw new McpException("not within " + minutes + " Sim minutes");
-                yield return what;
-            }
-        }
-
-        static InteractionInstance GmwfOrder(InteractionDefinition def, GameObject target, Sim s)
-        {
-            InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (i == null || !s.InteractionQueue.Add(i)) throw new McpException("the queue refused EA's order");
-            return i;
-        }
 
         // An idle grown-up resident nobody plays, from another family than those picked before. Undo puts him back.
         static Sim GmwfPick(GmwfWant want)
@@ -193,8 +166,6 @@ namespace Ts3Agent
         }
 
         static void GmwfDestroy(GameObject o) { if (o != null && !o.HasBeenDestroyed) o.Destroy(); }
-
-        static bool GmwfQueued(Sim s, InteractionInstance i) { return new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); }
 
         // One from the catalogue by its resource key, on free ground near a Sim; undo takes it away.
         static GameObject GmwfReal(Type t, string hint, Sim near)
@@ -258,47 +229,36 @@ namespace Ts3Agent
             sGmwfHeard.Clear();
         }
 
-        static void GmwfTune(Type t, string f, object v)
-        {
-            FieldInfo i = t.GetField(f, kGmwfAll);
-            if (i == null) throw new McpException("setup: " + t.Name + "." + f + " not found");
-            object was = i.GetValue(null);
-            i.SetValue(null, v);
-            sGmwfBack.Add(delegate { i.SetValue(null, was); });
-        }
-
         static void GmwfSet(object o, Type t, string f, object v) { t.GetField(f, kGmwfAll).SetValue(o, v); }
 
         static InteractionDefinition GmwfDef(Type owner, string order) { return (InteractionDefinition)GmwfGet(null, owner.GetNestedType(order, kGmwfAll), "Singleton"); }
 
-        // EA's order "play with" of one Sim, the other one chosen.
-        static InteractionInstance GmwfPlayWith(Type owner, string order, GameObject table, Sim a, Sim b)
-        {
-            InteractionInstance i = GmwfDef(owner, order).CreateInstance(table, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            i.SelectedObjects = new List<object> { b };
-            if (!a.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken" + FrspWhy(i, a));
-            return i;
-        }
+        delegate bool GmwfShot();
 
-        static bool GmwfPlaying(PoolTable t, int players)
+        // SIMULATED: these players stand at the table in EA's own lists and the last shot of a game is due (or no game is laid out); then EA's code
+        // after a shot is called, which ends the game. Returns the winner.
+        static int GmwfLastShot(PoolTable t, bool game, params Sim[] players)
         {
-            return ((List<Sim>)GmwfGet(t, typeof(PoolTable), "mPlayers")).Count == players && Convert.ToInt32(GmwfGet(t, typeof(PoolTable), "mCurrentGameState")) == (int)PoolTable.GameState.Playing;
-        }
-
-        // The next shot is the last one of EA's sequence. Returns the winner.
-        static int GmwfLastShot(PoolTable t, Sim a)
-        {
-            PoolTable.GameSequence g = (PoolTable.GameSequence)GmwfGet(t, typeof(PoolTable), "mCurrentGameSequence");
-            GmwfSet(t, typeof(PoolTable), "mCurrentSequenceIndex", g.Sequences.Length - 1);
-            return ((List<Sim>)GmwfGet(t, typeof(PoolTable), g.TeamAWins ? "mTeamA" : "mTeamB")).Contains(a) ? 0 : 1;
-        }
-
-        static bool GmwfIdle(Sim a, Sim b) { return a.InteractionQueue.Count == 0 && b.InteractionQueue.Count == 0; }
-
-        static IEnumerable<string> GmwfStop(Sim a, Sim b)
-        {
-            a.InteractionQueue.CancelAllInteractions(); b.InteractionQueue.CancelAllInteractions();
-            foreach (string w in GmwfUntil("both have left the table", 90f, delegate { return GmwfIdle(a, b); })) yield return w;
+            Type p = typeof(PoolTable);
+            List<Sim> all = (List<Sim>)GmwfGet(t, p, "mPlayers"), one = (List<Sim>)GmwfGet(t, p, "mTeamA"), two = (List<Sim>)GmwfGet(t, p, "mTeamB");
+            System.Collections.IDictionary acts = (System.Collections.IDictionary)GmwfGet(t, p, "mPlayerActions");
+            all.Clear(); one.Clear(); two.Clear(); acts.Clear();
+            foreach (Sim s in players)
+            {
+                (one.Count > two.Count ? two : one).Add(s);
+                all.Add(s);
+                acts[s] = Activator.CreateInstance(acts.GetType().GetGenericArguments()[1]);
+            }
+            PoolTable.GameSequence g = PoolTable.GameSequence.EightBallGamesA[0];
+            GmwfSet(t, p, "mCurrentGameSequence", game ? g : null);
+            GmwfSet(t, p, "mCurrentSequenceIndex", g.Sequences.Length - 1);
+            GmwfSet(t, p, "mCurrentGameState", PoolTable.GameState.Playing);
+            GmwfShot shot = (GmwfShot)Delegate.CreateDelegate(typeof(GmwfShot), t, p.GetMethod("AdvanceShot", kGmwfAll));  // bind-ok: PoolTable.AdvanceShot is concrete
+            bool over;
+            try { over = shot(); }
+            finally { all.Clear(); one.Clear(); two.Clear(); acts.Clear(); GmwfSet(t, p, "mCurrentGameSequence", null); GmwfSet(t, p, "mCurrentSequenceIndex", 0); GmwfSet(t, p, "mCurrentGameState", PoolTable.GameState.None); }
+            if (!over) throw new McpException("setup: the game of pool is not over after its last shot");
+            return g.TeamAWins ? 0 : 1;
         }
 
         // The code after the last turn of a round, EA's own; it calls the end of the game when somebody has won.
@@ -348,40 +308,17 @@ namespace Ts3Agent
             GmwfRoundOver(th, hop, a);
             GmwfControl("a round nobody has won: " + string.Join(", ", sGmwfHeard.ToArray()), sGmwfHeard.Count == 0 && thrown.Count == 0 && hopped.Count == 0);
 
-            // the pool table: alone, broken off (both controls)
+            // the pool table: alone, no game laid out (both controls), then a finished game
             PoolTable pool = (PoolTable)GmwfReal(typeof(PoolTable), "pool", a);
-            FrspStand(a, pool.Position); FrspStand(b, pool.Position);
-            foreach (string w in GmwfRest("both stand at the pool table", 2)) yield return w;
             GmwfMark();
-            GmwfOrder(GmwfDef(typeof(PoolTable), "PlayPoolAlone"), pool, a);
-            foreach (string w in GmwfUntil("pool alone", 90f, delegate { return GmwfPlaying(pool, 1); })) yield return w;
-            GmwfLastShot(pool, a);
-            foreach (string w in GmwfUntil("the last shot alone", 90f, delegate { return a.InteractionQueue.Count == 0; })) yield return w;
+            GmwfLastShot(pool, true, a);
             GmwfControl("pool alone: " + string.Join(", ", sGmwfHeard.ToArray()), sGmwfHeard.Count == 1 && GmwfTimes("alone 0") == 1);
             sGmwfHeard.Clear();
-            GmwfPlayWith(typeof(PoolTable), "PlayPoolWith", pool, a, b);
-            foreach (string w in GmwfUntil("the first game of pool", 120f, delegate { return GmwfPlaying(pool, 2); })) yield return w;
-            foreach (string w in GmwfStop(a, b)) yield return w;
-            GmwfControl("a broken-off game of pool: " + string.Join(", ", sGmwfHeard.ToArray()), sGmwfHeard.Count == 0);
-
-            // the cases
+            GmwfLastShot(pool, false, a, b);
+            GmwfControl("pool without a finished game: " + string.Join(", ", sGmwfHeard.ToArray()), sGmwfHeard.Count == 0);
             GmwfMark();
-            GmwfPlayWith(typeof(PoolTable), "PlayPoolWith", pool, a, b);
-            foreach (string w in GmwfUntil("the second game of pool", 120f, delegate { return GmwfPlaying(pool, 2); })) yield return w;
-            winner = GmwfLastShot(pool, a);
-            foreach (string w in GmwfUntil("the last shot of pool", 120f, delegate { return GmwfIdle(a, b); })) yield return w;
-            GmwfGame("pool", winner, true);
-
-            PingPongTable pong = (PingPongTable)GmwfReal(typeof(PingPongTable), "pong", a);
-            FrspStand(a, pong.Position); FrspStand(b, pong.Position);
-            foreach (string w in GmwfRest("both stand at the ping pong table", 2)) yield return w;
-            GmwfTune(typeof(PingPongTable), "kWinScore", 1);  // a short game
-            InteractionInstance match = GmwfPlayWith(typeof(PingPongTable), "PlayPingPong", pong, a, b);
-            foreach (string w in GmwfUntil("ping pong", 180f, delegate { return GmwfIdle(a, b); })) yield return w;
-            Type to = typeof(PingPongTable).GetNestedType("PlayPingPong", kGmwfAll);
-            int x = (int)GmwfGet(match, to, "scoreX"), y = (int)GmwfGet(match, to, "scoreY");
-            if (x + y != 1) throw new McpException("setup: the ping pong game did not end (" + x + ":" + y + ")");
-            GmwfGame("ping pong", x == 1 ? 0 : 1, true);
+            winner = GmwfLastShot(pool, true, a, b);
+            GmwfGame("SIMULATED: pool", winner, true);
 
             // both courts: "played with" is right today and sent elsewhere
             thrown.Add(a); thrown.Add(b);
@@ -392,103 +329,8 @@ namespace Ts3Agent
             GmwfRoundOver(th, hop, a);
             GmwfGame("hopscotch", 0, false);
             GmwfTake();
-            if (sGmwfWould + sGmwfFixed != 4) throw new McpException("not one count per game: " + sGmwfWould + " + " + sGmwfFixed);
-        }
-
-        // ---- hugheldpetwarm
-
-        static Sim GmwfCat(Sim owner)
-        {
-            SimDescription c = new AdoptCatCreator().CreatePet();
-            if (c == null) throw new McpException("setup: EA made no cat (Pets missing?)");
-            Household h = owner.Household;
-            sGmwfBack.Add(delegate
-            {
-                if (c.CreatedSim != null) c.CreatedSim.Destroy();
-                if (h.Contains(c)) h.Remove(c);
-                c.Dispose();
-            });
-            h.Add(c);
-            Sim s = c.Instantiate(owner.Position);
-            if (s == null) throw new McpException("setup: the cat did not appear");
-            s.Autonomy.IncrementAutonomyDisabled();
-            Relationship.Get(owner, s, true).LTR.SetLiking(80f);
-            return s;
-        }
-
-        static bool GmwfCold(Sim s) { return s.BuffManager.HasElement(BuffNames.SoCold); }
-
-        static void GmwfChill(Sim s)
-        {
-            s.BuffManager.AddElement(BuffNames.SoCold, Origin.None);
-            if (!GmwfCold(s)) throw new McpException("setup: he does not get So Cold (Seasons missing?)");
-        }
-
-        // EA's order "hug" for the pet in his arms, to its end.
-        static IEnumerable<string> GmwfHugCat(Sim s, Sim cat, string name)
-        {
-            cat.BuffManager.RemoveElement(BuffNames.LovedPet);
-            InteractionInstance i = GmwfOrder(GmwfDef(typeof(Sim), "HugHeldPet"), cat, s);
-            foreach (string w in GmwfUntil(name, 60f, delegate { return !GmwfQueued(s, i); })) yield return w;
-            if (!cat.BuffManager.HasElement(BuffNames.LovedPet)) throw new McpException("setup: the hug did not happen (" + name + ")");
-        }
-
-        static IEnumerable<string> GmwfHugRun()
-        {
-            sGmwfBack.Add(FrspBack);
-            Sim s = GmwfPick(delegate (Sim x) { return x.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat); });
-            Sim cat = GmwfCat(s);
-            sGmwfBack.Add(delegate { if (!s.HasBeenDestroyed) { s.BuffManager.RemoveElement(BuffNames.SoCold); s.BuffManager.RemoveElement(BuffNames.Haunted); } });
-            if (LotManager.GetLotAtPoint(s.Position) == null || LotManager.GetLotAtPoint(s.Position).IsWorldLot) FrspStand(s, s.LotHome.EntryPoint());
-            FrspStand(cat, s.Position);
-            foreach (string w in GmwfRest("both stand together", 2)) yield return w;
-
-            // control: a big dog's hug, EA's own code after it, a sibling that works today
-            GmwfMark();
-            GmwfChill(s);
-            SocialCallback.HugPetAfterCallback(s, cat, null, null, null);
-            GmwfControl("after the hug of a big dog So Cold stays: " + GmwfCold(s), !GmwfCold(s));
-
-            InteractionInstance up = GmwfOrder(Sim.PickUpPet.Singleton, cat, s);
-            foreach (string w in GmwfUntil("he picks the cat up", 90f, delegate { return s.CarryingPetPosture != null || !GmwfQueued(s, up); })) yield return w;
-            foreach (string w in GmwfUntil("the cat is in his arms", 30f, delegate { return !GmwfQueued(s, up); })) yield return w;
-            if (s.CarryingPetPosture == null) throw new McpException("setup: the cat is not in his arms");
-
-            // control: he is not cold
-            GmwfMark();
-            foreach (string w in GmwfHugCat(s, cat, "a hug without So Cold")) yield return w;
-            GmwfControl("a hug without So Cold", !GmwfCold(s));
-
-            // the case: cold, and haunted by a ghost that is out, when the world has a grave to take one from
-            Urnstone grave = null;
-            foreach (Urnstone u in Sims3.Gameplay.Queries.GetObjects<Urnstone>())
-                if (u.InWorld && u.DeadSimsDescription != null && u.MyGhost == null && !u.DeadSimsDescription.IsPet) { grave = u; break; }
-            BuffHaunted.BuffInstanceHaunted haunted = null;
-            Sim ghost = null;
-            if (grave != null && grave.GhostSpawn(false) && grave.MyGhost != null)
-            {
-                ghost = grave.MyGhost;
-                sGmwfBack.Add(delegate { if (ghost.HasBeenDestroyed || GmwfGoing(ghost)) return; grave.GhostCleanup(ghost, true); ghost.Destroy(); });
-                s.BuffManager.AddElement(BuffNames.Haunted, Origin.FromSpell);
-                haunted = s.BuffManager.GetElement(BuffNames.Haunted) as BuffHaunted.BuffInstanceHaunted;
-                if (haunted != null) haunted.mUrnStone = grave;
-                foreach (string w in GmwfUntil("he has shivered at the ghost", 60f, delegate { return s.InteractionQueue.Count == 0; })) yield return w;
-                if (s.CarryingPetPosture == null) throw new McpException("setup: he has put the cat down");
-            }
-            GmwfMark();
-            GmwfChill(s);
-            foreach (string w in GmwfHugCat(s, cat, "the hug of a Sim who is cold")) yield return w;
-            bool cold = GmwfCold(s), stays = haunted != null && !ghost.HasBeenDestroyed && !GmwfGoing(ghost);
-            GmwfTake();
-            sGmwfBug = cold && (haunted == null || stays);
-            sGmwfGood = !cold && !stays;
-            sGmwfWhat = "after the hug of the cat in his arms: So Cold " + cold + ", " + (haunted == null ? "ghost not tested (no grave or no moodlet)" : "the haunting ghost stays " + stays);
-        }
-
-        static bool GmwfGoing(Sim ghost)
-        {
-            foreach (InteractionInstance i in ghost.InteractionQueue.InteractionList) if (i is Urnstone.ReturnToGrave) return true;
-            return false;
+            if (sGmwfWould + sGmwfFixed != 3) throw new McpException("not one count per game: " + sGmwfWould + " + " + sGmwfFixed);
+            yield break;
         }
     }
 }

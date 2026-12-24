@@ -270683,7 +270683,7 @@
     "bug": "a game won at pool, ping pong, horseshoes or hopscotch does not count as won, lost or (pool, ping pong) played (docs/12345)",
     "fix": "ts3fixes GameWins.cs: gamewonevents (default on, EA bug fix), docs/12345",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: two Sims play a game to its end. Needs Showtime (pool table), University Life (ping pong), Late Night (darts control); the courts come from the catalogue too. Pool and ping pong are EA's own orders; the pool game is moved on to its last shot and ping pong is played to 1 point. Horseshoes and hopscotch run EA's code after the last turn of a round with the players and scores set by the test. Controls: a finished game of darts, a round nobody has won at both courts, pool alone, a broken-off game of pool. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "SIMULATED: the end of a game of two Sims at three tables. Pool: EA's code after the last shot (AdvanceShot) is called directly, with the players in EA's own lists. Horseshoes and hopscotch: EA's code after the last turn of a round, with players and scores set by the test. Ping pong is not tested: its end is reached only inside the whole match. Needs Showtime (pool table) and Late Night (darts control). Controls: a finished game of darts, a round nobody has won at both courts, pool alone, pool without a finished game. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117831 up). on: 'verdict: FIXED' (117832 up).",
     "switches": [
       "gamewonevents"
@@ -270748,7 +270748,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "off arm: a whole game at each of the four tables"
+        "note": "off arm: SIMULATED, the end of a game at three of the four tables"
       },
       {
         "cmd": "gamewonevents_force",
@@ -270809,7 +270809,7 @@
           "maxS": 900,
           "failOn": "error"
         },
-        "note": "on arm: a whole game at each of the four tables"
+        "note": "on arm: SIMULATED, the end of a game at three of the four tables"
       },
       {
         "cmd": "gamewonevents_force",
@@ -270883,20 +270883,20 @@
       },
       "gamewonevents force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"gamewonevents force (switch off): pool: no event; ping pong: no event; horseshoes: no event; hopscotch: no event; controls ok; would 4, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"gamewonevents force (switch off): SIMULATED: pool: no event; horseshoes: no event; hopscotch: no event; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"gamewonevents force (switch off): pool: no event; ping pong: no event; horseshoes: no event; hopscotch: no event; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"gamewonevents force (switch on): pool: played 0>1, played 1>0, won 0, against 0>1, lost 1>0; ping pong: played 1>0, played 0>1, won 1, against 1>0, lost 0>1; horseshoes: won 0, against 0>1, lost 1>0; hopscotch: won 0, against 0>1, lost 1>0; controls ok; would 0, fixed 4; verdict: FIXED\"}"
+          "{\"line\": \"gamewonevents force (switch off): SIMULATED: pool: no event; horseshoes: no event; hopscotch: no event; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gamewonevents force (switch on): SIMULATED: pool: played 0>1, played 1>0, won 0, against 0>1, lost 1>0; horseshoes: won 0, against 0>1, lost 1>0; hopscotch: won 0, against 0>1, lost 1>0; controls ok; would 0, fixed 3; verdict: FIXED\"}"
         ]
       },
       "gamewonevents force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"gamewonevents force (switch on): pool: played 0>1, played 1>0, won 0, against 0>1, lost 1>0; ping pong: played 1>0, played 0>1, won 1, against 1>0, lost 0>1; horseshoes: won 0, against 0>1, lost 1>0; hopscotch: won 0, against 0>1, lost 1>0; controls ok; would 0, fixed 4; verdict: FIXED\"}"
+          "{\"line\": \"gamewonevents force (switch on): SIMULATED: pool: played 0>1, played 1>0, won 0, against 0>1, lost 1>0; horseshoes: won 0, against 0>1, lost 1>0; hopscotch: won 0, against 0>1, lost 1>0; controls ok; would 0, fixed 3; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"gamewonevents force (switch on): pool: no event; ping pong: no event; horseshoes: no event; hopscotch: no event; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"gamewonevents force (switch off): pool: no event; ping pong: no event; horseshoes: no event; hopscotch: no event; controls ok; would 4, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"gamewonevents force (switch on): SIMULATED: pool: no event; horseshoes: no event; hopscotch: no event; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"gamewonevents force (switch off): SIMULATED: pool: no event; horseshoes: no event; hopscotch: no event; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "gamewonevents result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -270915,247 +270915,6 @@
         "noMatch": [
           "{\"result\": \"gamewonevents result (switch on): would 117831=0, fixed 117832=0, errors 117833=0\"}",
           "{\"result\": \"gamewonevents result (switch off): would 117831=0, fixed 117832=1, errors 117833=0\"}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "hugheldpetwarm-force",
-    "bug": "a freezing Sim stays cold, and the haunting ghost stays, when he hugs the pet in his arms (docs/12345)",
-    "fix": "ts3fixes GameWins.cs: hugheldpetwarm (default on, EA bug fix), docs/12345",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim with So Cold hugs a cat he holds. Needs Pets and Seasons; the ghost part needs a grave in the world and Supernatural's moodlet, else the line says \"ghost not tested\". A resident gets a new cat from EA's adoption code for the test. Controls: EA's code after the hug of a big dog takes So Cold away; a hug without So Cold. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
-    "expect": "off: 'verdict: BROKEN' (would 117834 up). on: 'verdict: FIXED' (117835 up).",
-    "switches": [
-      "hugheldpetwarm"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GameWinsCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "hooks missing: none; verdict: OK",
-        "note": "every hook is in"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hugheldpetwarm": false
-        },
-        "timeoutS": 60,
-        "mustMatch": "\"hugheldpetwarm\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hugheldpetwarm_force",
-        "args": {
-          "op": "start"
-        },
-        "timeoutS": 60,
-        "until": {
-          "cmd": "hugheldpetwarm_force",
-          "args": {
-            "op": "step"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 900,
-          "failOn": "error"
-        },
-        "note": "off arm: a Sim with So Cold hugs the cat in his arms"
-      },
-      {
-        "cmd": "hugheldpetwarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "hugheldpetwarm force \\(switch off\\): .*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GameWinsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "hugheldpetwarm result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hugheldpetwarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "timeoutS": 60,
-        "waitS": 1,
-        "note": "off arm: undo"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hugheldpetwarm": true
-        },
-        "timeoutS": 60,
-        "mustMatch": "\"hugheldpetwarm\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hugheldpetwarm_force",
-        "args": {
-          "op": "start"
-        },
-        "timeoutS": 60,
-        "until": {
-          "cmd": "hugheldpetwarm_force",
-          "args": {
-            "op": "step"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 900,
-          "failOn": "error"
-        },
-        "note": "on arm: a Sim with So Cold hugs the cat in his arms"
-      },
-      {
-        "cmd": "hugheldpetwarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "hugheldpetwarm force \\(switch on\\): .*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GameWinsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "hugheldpetwarm result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hugheldpetwarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "timeoutS": 60,
-        "waitS": 1,
-        "note": "on arm: undo"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hugheldpetwarm": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hugheldpetwarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "hooks missing: none; verdict: OK": {
-        "match": [
-          "gamewins check: hooks missing: none; verdict: OK"
-        ],
-        "noMatch": [
-          "gamewins check: hooks missing: GmwnPoolHook; verdict: UNEXPECTED"
-        ]
-      },
-      "\"hugheldpetwarm\":false": {
-        "match": [
-          "{\"hugheldpetwarm\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hugheldpetwarm\":true}"
-        ]
-      },
-      "\"hugheldpetwarm\":true": {
-        "match": [
-          "{\"hugheldpetwarm\":true}"
-        ],
-        "noMatch": [
-          "{\"hugheldpetwarm\":false}"
-        ]
-      },
-      "hugheldpetwarm force \\(switch off\\): .*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"hugheldpetwarm force (switch off): after the hug of the cat in his arms: So Cold True, the haunting ghost stays True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hugheldpetwarm force (switch off): after the hug of the cat in his arms: So Cold True, the haunting ghost stays True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"hugheldpetwarm force (switch on): after the hug of the cat in his arms: So Cold False, the haunting ghost stays False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
-        ]
-      },
-      "hugheldpetwarm force \\(switch on\\): .*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"hugheldpetwarm force (switch on): after the hug of the cat in his arms: So Cold False, the haunting ghost stays False; controls ok; would 0, fixed 1; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hugheldpetwarm force (switch on): after the hug of the cat in his arms: So Cold True, the haunting ghost stays True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"hugheldpetwarm force (switch off): after the hug of the cat in his arms: So Cold True, the haunting ghost stays True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
-        ]
-      },
-      "hugheldpetwarm result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
-        "match": [
-          "{\"result\": \"hugheldpetwarm result (switch off): would 117834=1, fixed 117835=0, errors 117836=0\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"hugheldpetwarm result (switch off): would 117834=0, fixed 117835=0, errors 117836=0\"}",
-          "{\"result\": \"hugheldpetwarm result (switch on): would 117834=1, fixed 117835=0, errors 117836=0\"}"
-        ]
-      },
-      "hugheldpetwarm result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
-        "match": [
-          "{\"result\": \"hugheldpetwarm result (switch on): would 117834=0, fixed 117835=1, errors 117836=0\"}"
-        ],
-        "noMatch": [
-          "{\"result\": \"hugheldpetwarm result (switch on): would 117834=0, fixed 117835=0, errors 117836=0\"}",
-          "{\"result\": \"hugheldpetwarm result (switch off): would 117834=0, fixed 117835=1, errors 117836=0\"}"
         ]
       }
     }

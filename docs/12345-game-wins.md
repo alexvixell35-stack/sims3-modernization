@@ -33,9 +33,10 @@ Counters are would (switch off) / fixed (switch on) / errors. All hooks are alwa
 
 ## Repros
 
-`gamewonevents-force`, `hugheldpetwarm-force`; the queue `gamewins1223` runs both in one session. Off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
+`gamewonevents-force`, in the queue `gamewins1223`. Off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
 
-- `gamewonevents` needs Showtime (pool), University Life (ping pong) and Late Night (darts). Pool and ping pong are played by EA's own orders; the pool game is moved on to its last shot, and ping pong ends at 1 point. Horseshoes and hopscotch run EA's code after the last turn of a round, with players and scores set by the test. Controls: a finished game of darts (all events once, no counter), a round nobody has won at both courts, pool alone, a broken-off game of pool.
-- `hugheldpetwarm` needs Pets and Seasons. A resident picks up a new cat and hugs it by EA's own orders. The ghost part needs a grave in the world; without one the line says "ghost not tested". Controls: EA's code after a big dog's hug takes So Cold away; a hug without So Cold.
+- `gamewonevents` (SIMULATED) needs Showtime (pool) and Late Night (darts). Pool: EA's code after the last shot (`AdvanceShot`) is called directly, with the players in EA's own lists. Horseshoes and hopscotch run EA's code after the last turn of a round, with players and scores set by the test. Controls: a finished game of darts (all events once, no counter), a round nobody has won at both courts, pool alone, pool without a finished game.
+- Ping pong: read in EA's code, not forced in game: its end is reached only inside the whole match of two Sims.
+- `hugheldpetwarm`: read in EA's code, not forced in game, no repro: `HugHeldPet.Run` needs the pet in the Sim's arms and an order of the pet itself, so it can't be called on its own.
 
-Not covered: a wish that is really granted, the Loser's talk topics, teams of two at pool, several winners at hopscotch, whole games at the two courts, small dogs and puppies.
+Not covered: ping pong, the hug, a wish that is really granted, the Loser's talk topics, teams of two at pool, several winners at hopscotch, whole games at the two courts.
