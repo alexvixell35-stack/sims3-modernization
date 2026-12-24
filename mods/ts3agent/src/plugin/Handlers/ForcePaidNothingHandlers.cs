@@ -21,6 +21,7 @@ using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 using Sims3.UI;
 using Sims3.UI.Hud;
 
@@ -305,8 +306,9 @@ namespace Ts3Agent
                 bool early = false;
                 PdnfCond look = delegate
                 {
-                    Eat e = guest.CurrentInteraction as Eat;
-                    if (e != null && sPdnfAte == null) sPdnfAte = e.Target;
+                    // beside the food EA's Eat hands over to EatHeldFood at once, faster than these looks come
+                    InteractionInstance e = guest.CurrentInteraction;
+                    if ((e is Eat || e is EatHeldFood) && sPdnfAte == null) sPdnfAte = e.Target;
                     if (PdnfQueued(waiter, bring) && !PdnfQueued(guest, wait) && sPdnfAte != dish) early = true;
                     return !PdnfQueued(waiter, bring);
                 };
@@ -369,6 +371,14 @@ namespace Ts3Agent
             return r == InteractionTestResult.Pass || r == InteractionTestResult.PassWithoutCustomTest;
         }
 
+        // EA tattoos nobody in work clothes. Undo puts them back on.
+        static void PdnfEveryday(Sim s)
+        {
+            if (s.CurrentOutfitCategory != OutfitCategories.Career) return;
+            s.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday);
+            sPdnfBack.Add(delegate { if (!s.HasBeenDestroyed) s.SwitchToOutfitWithoutSpin(OutfitCategories.Career); });
+        }
+
         // EA's linked session, from the walk to the end. Afterwards sPdnfTopic says whether it counted as a tattoo.
         static bool sPdnfTopic;
         static IEnumerable<string> PdnfSession(string name, TattooChair chair, Sim receiver, Sim giver)
@@ -402,6 +412,7 @@ namespace Ts3Agent
             PdnfSet(typeof(Tattooing), "kChanceOfFailureAtMinSkill", 0f);  // a botched tattoo is another case
             PdnfSet(typeof(Tattooing), "kChanceOfFailureAtMaxSkill", 0f);
             foreach (string w in PdnfUntil("everybody is idle", 60f, delegate { return buyer.CurrentInteraction == null && one.CurrentInteraction == null && two.CurrentInteraction == null; })) yield return w;
+            foreach (Sim s in new Sim[] { buyer, one, two }) PdnfEveryday(s);
             PdnfStand(one, chair, 3f);
             PdnfFunds(buyer, cost);
             string why;
