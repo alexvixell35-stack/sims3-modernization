@@ -355,9 +355,10 @@ namespace Ts3Agent
             p.StopLureBroadcaster();
             MsofTake();
             p.Destroy();
-            sMsofBug = seen && !ended && !ended2;
+            // whether the other Sim is noticed depends on where he stands; the lure itself says whether it is over
+            sMsofBug = !ended && !ended2;
             sMsofGood = !seen && ended && ended2;
-            sMsofWhat = "after a reset the plant without cake lures a newcomer " + seen + "; a second lure ended the first " + ended2;
+            sMsofWhat = "after a reset the old lure is over " + ended + ", the plant without cake lures a newcomer " + seen + "; a second lure ended the first " + ended2;
         }
     }
 }
