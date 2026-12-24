@@ -31,8 +31,8 @@ namespace Ts3Agent
     // gradsoundonce: the annex is told its background sounds three times.
     // movekeeproommates: the active Sim calls about a move, "yes", the window opens and is cancelled; how many roommates are left?
     // harpcolouralarm: a harp with random colours is put on and off.
-    // selfregcancel: the active Sim reads the newspaper to register as self-employed and the order is clicked away (or, with ea:true,
-    // cancelled by EA's CancelAllInteractions: control, the visit stays); is the visit to the city hall in the queue?
+    // selfregcancel: the active Sim's call to register as self-employed is his current order and is clicked away (or, with ea:true, cancelled by
+    // EA's CancelAllInteractions: control, the visit stays), then EA's OnPhoneFinished runs (SIMULATED, no call); is the visit to the city hall in the queue?
     public static partial class Handlers
     {
         static void RegisterForceGradBeds()
@@ -474,59 +474,68 @@ namespace Ts3Agent
         {
             Sim s = sFgrbSim;
             FgrbIdle(s);
-            // made here and not in setup: the paper of the run was readable there and no longer six seconds later
-            if (s.LotCurrent != s.LotHome) FrspStand(s, s.LotHome.EntryPoint());
-            Newspaper paper = GlobalFunctions.CreateObjectOutOfWorld("Newspaper") as Newspaper;
-            if (paper == null) throw new McpException("setup: no newspaper");
-            sFgrbMade.Add(paper);
-            FgrbPlace(paper, s.Position);
-            Type t = typeof(RegisterAsSelfEmployedNewspaper).GetNestedType("Definition", kFgrbAll);
+            PhoneCell phone = s.Inventory.Find<PhoneCell>();
+            if (phone == null) throw new McpException("setup: the active Sim has no mobile phone");
+            if (Sims3.Gameplay.Queries.CountObjects<CityHall>() == 0) throw new McpException("setup: this town has no city hall");
+            Type call = typeof(Phone).GetNestedType("CallRegisterAsSelfEmployed", kFgrbAll), t = call == null ? null : call.GetNestedType("Definition", kFgrbAll);
+            if (t == null) throw new McpException("setup: EA's call was not found");
             // EA's list holds only jobs the Sim has the skill for; the order itself only carries the entry, so the test makes one
-            OccupationNames[] all = SkillBasedCareer.kSkillBasedCareers;
             SkillBasedCareer.ValidSkillBasedCareerEntry job = new SkillBasedCareer.ValidSkillBasedCareerEntry();
-            foreach (OccupationNames o in all) if (s.Occupation == null || s.Occupation.Guid != o) { job.Occupation = o; break; }
+            foreach (OccupationNames o in SkillBasedCareer.kSkillBasedCareers) if (s.Occupation == null || s.Occupation.Guid != o) { job.Occupation = o; break; }
             job.SkillLevelMet = true;
             InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(t, true);
             t.GetField("OccupationEntry", kFgrbAll).SetValue(d, job);
-            InteractionInstance i = d.CreateInstance(paper, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            // asked twice: in one run the order's own test said no and the very next question to its definition, as the queue asks it, said yes
-            InteractionInstanceParameters ps = i.GetInteractionParameters();
-            GreyedOutTooltipCallback tip = null;
-            if (!i.Test() && !IUtil.IsPass(i.InteractionDefinition.Test(ref ps, ref tip))) throw new McpException("setup: EA does not let the Sim read this newspaper (old " + paper.IsOld + ", flattened " + paper.IsFlattened + ", job " + job.Occupation + ")" + FrspWhy(i, s));
-            // the queue asks that test once more and got a no as well, with a yes right after it: a few tries (5 is our own number)
-            bool taken = false;
-            for (int k = 0; k < 5 && !taken; k++) taken = s.InteractionQueue.Add(i);
-            if (!taken) throw new McpException("setup: the order was not taken" + FrspWhy(i, s));
-            sFgrbOrder = i;
-            bool ea = sFgrbEa;
-            // ended while he reads
-            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            FgrbRegisterNow go = FgrbRegisterNow.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as FgrbRegisterNow;
+            go.Call = d.CreateInstance(phone, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            go.Ea = sFgrbEa;
+            sFgrbSaid = "the test order has not begun";
+            sFgrbOrder = go.Call;
+            if (!s.InteractionQueue.Add(go)) throw new McpException("setup: the order was not taken" + FrspWhy(go, s));
+        }
+
+        // SIMULATED: nobody phones. On the Sim's own task EA's call stands in the queue as his current order, is clicked away there (or ended
+        // by the game), and then EA's step at the end of the call runs, which puts the visit behind it. The visit is taken out again at once.
+        public sealed class FgrbRegisterNow : Interaction<Sim, Sim>
+        {
+            sealed class Definition : InteractionDefinition<Sim, Sim, FgrbRegisterNow>
             {
-                for (int k = 0; k < kFgrbTicks && sFgrbOrder == i && !s.HasBeenDestroyed; k++)
+                protected override string GetInteractionName(Sim a, Sim t, InteractionObjectPair iop) { return "Ts3Agent: register"; }
+                protected override bool Test(Sim a, Sim t, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return a == t; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            public InteractionInstance Call;
+            public bool Ea;
+
+            protected override bool Run()
+            {
+                InteractionQueue q = Actor.InteractionQueue;
+                List<InteractionInstance> queue = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kFgrbAll).GetValue(q);
+                if (sFgrbOrder != Call) return false;  // undone before it began
+                int at = queue.IndexOf(this);
+                if (at != 0) { sFgrbSaid = "the test order is not the first in the queue"; return false; }
+                queue[0] = Call;
+                try
                 {
-                    if (s.CurrentInteraction == i && s.GetObjectInRightHand() == paper)
-                    {
-                        Simulator.Sleep(30u);  // our own number: he has it open by then
-                        if (sFgrbOrder != i || s.CurrentInteraction != i) return;
-                        if (ea) s.InteractionQueue.CancelAllInteractions();
-                        else ((Sims3.Gameplay.UI.HudModel)Responder.Instance.HudModel).CancelInteraction(i.Id);
-                        // looked at when he has put the paper away; then the visit is ended, or he would be gone for the next round
-                        for (; k < kFgrbTicks && sFgrbOrder == i && !s.HasBeenDestroyed; k++)
-                        {
-                            Simulator.Sleep(0u);
-                            if (FgrbQueued(s, i)) continue;
-                            Simulator.Sleep(5u);
-                            sFgrbBad = false;
-                            foreach (InteractionInstance q in s.InteractionQueue.InteractionList) if (q is CityHall.RegisterAsSelfEmployed) sFgrbBad = true;
-                            s.InteractionQueue.CancelAllInteractions();
-                            sFgrbDone = true;
-                            return;
-                        }
-                        return;
-                    }
-                    Simulator.Sleep(0u);
+                    FgrbVoidFn end = (FgrbVoidFn)Delegate.CreateDelegate(typeof(FgrbVoidFn), Call, Call.GetType().GetMethod("OnPhoneFinished", kFgrbAll));  // bind-ok: EA's concrete method
+                    if (Ea) q.CancelAllInteractions();
+                    else ((Sims3.Gameplay.UI.HudModel)Responder.Instance.HudModel).CancelInteraction(Call.Id);
+                    if (queue.IndexOf(Call) != 0) { sFgrbSaid = "the clicked away order left the queue at once"; return false; }
+                    end();
+                    List<ulong> visits = new List<ulong>();
+                    foreach (InteractionInstance v in queue) if (v is CityHall.RegisterAsSelfEmployed) visits.Add(v.Id);
+                    sFgrbBad = visits.Count > 0;
+                    foreach (ulong id in visits) q.CancelInteraction(id, ExitReason.CanceledByScript);
+                    sFgrbDone = true;
                 }
-            }));
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFgrbSaid = "ended with " + e.GetType().Name + ": " + e.Message; }
+                finally
+                {
+                    at = queue.IndexOf(Call);
+                    if (at >= 0) queue[at] = this;
+                }
+                return true;
+            }
         }
 
         static bool FgrbQueued(Sim s, InteractionInstance order)
@@ -537,8 +546,8 @@ namespace Ts3Agent
 
         static void FgrbVisit()
         {
-            if (!sFgrbDone) throw new McpException("setup: the Sim never read the newspaper, or is still putting it away");
-            sFgrbLine = "'Register as Self-Employed' was " + (sFgrbEa ? "ended by the game" : "clicked away") + " while reading: the visit to the city hall is in the queue " + sFgrbBad;
+            if (!sFgrbDone) throw new McpException("setup: EA's step was not reached: " + sFgrbSaid);
+            sFgrbLine = "'Register as Self-Employed' was " + (sFgrbEa ? "ended by the game" : "clicked away") + " (EA's step at the end of the call, SIMULATED): the visit to the city hall is in the queue " + sFgrbBad;
         }
 
         // ---- undo -----------------------------------------------------------------------------------------------------------------

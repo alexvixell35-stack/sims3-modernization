@@ -80,5 +80,6 @@ Repros `<switch>-force`, queues `force-<switch>-1223`; off `verdict: BROKEN`, on
   No window stays open when a step fails: `undo` answers EA's question with "no" and cancels the move window until the call is over; if
   nobody calls `undo`, the same happens 180 seconds (our own number, real time) after the call started.
 - `harpcolouralarm-force`: lasers on and off with random colours; read is the alarm.
-- `selfregcancel-force`: the active Sim reads, the click goes through the queue's method; read is his queue. Control: an order ended by
-  `CancelAllInteractions` keeps its visit.
+- `selfregcancel-force` is SIMULATED with the phone: EA's call stands in the active Sim's queue as his current order, the click goes through the
+  queue's method, then EA's `OnPhoneFinished` runs; read is his queue. Nobody phones. Control: an order ended by `CancelAllInteractions` keeps
+  its visit. The newspaper (its order was not taken in the game although EA's test passes; why is not known) and the computer are not tested.

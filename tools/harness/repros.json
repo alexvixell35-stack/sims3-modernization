@@ -271754,7 +271754,7 @@
     "bug": "phone, computer and newspaper push the visit to the city hall without asking whether the order was cancelled (docs/12287)",
     "fix": "ts3fixes GradBeds.cs: selfregcancel (default on, EA bug fix), docs/12287",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player lets a Sim register as self-employed by the newspaper, changes his mind and clicks the order away. The Sim puts the paper away and goes to the city hall all the same. The active Sim really reads; the click goes through the method of the queue on screen. Control: an order that the game itself ends keeps its visit. The waits of 25 s are guesses. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: The player lets a Sim register as self-employed by the newspaper, changes his mind and clicks the order away. The Sim puts the paper away and goes to the city hall all the same. SIMULATED with the phone, one of the three orders with this fault: EA's call is the current order of the active Sim without a call being made, the click goes through the method of the queue on screen, then EA's OnPhoneFinished runs. The newspaper and the computer are not tested. Control: an order that the game itself ends keeps its visit. The waits are guesses. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116238 up). on: 'verdict: FIXED' (fixed 116239 up). errors 116240 = 0.",
     "switches": [
       "selfregcancel"
@@ -271784,15 +271784,15 @@
           "op": "setup"
         },
         "waitS": 6,
-        "note": "off arm: a newspaper beside the active Sim"
+        "note": "off arm: the active Sim is made free"
       },
       {
         "cmd": "selfregcancel_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: the Sim reads to register, the order is clicked away while he reads"
+        "waitS": 8,
+        "note": "off arm: the call to register is clicked away, then EA's step at its end runs"
       },
       {
         "cmd": "selfregcancel_force",
@@ -271847,7 +271847,7 @@
           "op": "setup"
         },
         "waitS": 6,
-        "note": "control: a newspaper beside the active Sim"
+        "note": "control: the active Sim is made free"
       },
       {
         "cmd": "selfregcancel_force",
@@ -271855,8 +271855,8 @@
           "op": "trigger",
           "ea": true
         },
-        "waitS": 25,
-        "note": "control: the Sim reads to register, the game itself ends the order (CancelAllInteractions)"
+        "waitS": 8,
+        "note": "control: the game itself ends the call to register (CancelAllInteractions), then EA's step at its end runs"
       },
       {
         "cmd": "selfregcancel_force",
@@ -271880,15 +271880,15 @@
           "op": "setup"
         },
         "waitS": 6,
-        "note": "on arm: a newspaper beside the active Sim"
+        "note": "on arm: the active Sim is made free"
       },
       {
         "cmd": "selfregcancel_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: the Sim reads to register, the order is clicked away while he reads"
+        "waitS": 8,
+        "note": "on arm: the call to register is clicked away, then EA's step at its end runs"
       },
       {
         "cmd": "selfregcancel_force",
