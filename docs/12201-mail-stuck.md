@@ -36,7 +36,7 @@ otherwise.
 
 ## Overlap
 
-- simler90's core mod corrects the missing thank-you notes itself: its `Gift.OnRemovalFromMailbox` hands over the whole list before the presents are made. The list is then never shorter than ours, and `thankyoulist` changes nothing there. Its repro must therefore run without that mod. With that body the couple is asked for first, so for a couple of whom one is gone the error comes before the presents; `mailgonesender` covers this too. It changes neither `LoveLetter.OnRemovalFromMailbox` nor `WeddingGift.PostGiftTransferToSim`.
+- simler90's core mod corrects the missing thank-you notes itself: its `Gift.OnRemovalFromMailbox` hands over the whole list before the presents are made. The list is then never shorter than ours, and `thankyoulist` changes nothing there. Seen in game on 2026-12-24 with that mod: switch off, the giver of an opened gift was on the list. The repro therefore opens a gift first; when the installed core lists the giver itself, it calls EA's last line (`PostGiftTransferToSim`) with the emptied list that EA's own body leaves (SIMULATED). With that body the couple is asked for first, so for a couple of whom one is gone the error comes before the presents; `mailgonesender` covers this too. It changes neither `LoveLetter.OnRemovalFromMailbox` nor `WeddingGift.PostGiftTransferToSim`.
 - `lettermailnull` (#1294) hooks `LoveLetter.CreateLetterAndPlaceInMailbox`, and the future mail fix hooks `Mailbox.PreReturnHome` and `OnPostWorldLoad`. No method in common.
 - `fix/resorts-1215` already tests for a missing guest at both places in `ResortManager.UpdateCheckins`, which has the same fault. Nothing here.
 

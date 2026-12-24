@@ -98,6 +98,26 @@ namespace Ts3Agent
             throw new McpException("Fixes.MstSweep not found (older ts3fixes package)");
         }
 
+        // The end of EA's Gift.OnRemovalFromMailbox: the giver was noted by the fix before, the list is empty by now. Returns the Sims to thank.
+        static int FmsEmptied()
+        {
+            FieldInfo noted = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                if (t != null && noted == null) noted = t.GetField("sMstGivers", kFmsAll);
+            }
+            if (noted == null) throw new McpException("Fixes.sMstGivers not found (older ts3fixes package)");
+            WeddingGift g = (WeddingGift)FmsPackage("WeddingGift");
+            g.SimADescID = sFmsSim.SimDescription.SimDescriptionId;
+            g.SimBDescID = sFmsOther.SimDescription.SimDescriptionId;
+            sFmsRel.SimsNeedingThankyouLetters = null;
+            noted.SetValue(null, new List<ulong>(new ulong[] { sFmsGiver.SimDescription.SimDescriptionId }));
+            try { g.PostGiftTransferToSim(new List<ulong>()); }
+            finally { noted.SetValue(null, null); }
+            return sFmsRel.SimsNeedingThankyouLetters == null ? 0 : sFmsRel.SimsNeedingThankyouLetters.Count;
+        }
+
         static object FmsRun(Args a, int part)
         {
             RequireLive();
@@ -199,8 +219,15 @@ namespace Ts3Agent
                     List<ulong> list = sFmsRel.SimsNeedingThankyouLetters;
                     int n = list == null ? 0 : list.Count, gifts = sFmsStock.FindAll<IGameObject>(false).Count - sFmsHad.Count;
                     if (gifts != 1) throw new McpException("EA handed out " + gifts + " presents, 1 expected");
-                    sFmsBug = n == 0;
                     sFmsWhat = "a wedding gift from one giver is opened: presents 1, Sims to thank " + n;
+                    int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                    if (n > 0 && c[kFmsWould[part] + 1] == sFmsBase[kFmsWould[part] + 1])
+                    {
+                        // simler90's core lists the giver itself (docs/12201). Then EA's last line is called as EA's own body calls it.
+                        n = FmsEmptied();
+                        sFmsWhat += " (the installed core lists him itself); SIMULATED: EA's last line with the list its own body has emptied: Sims to thank " + n;
+                    }
+                    sFmsBug = n == 0;
                     break;
                 }
             }
