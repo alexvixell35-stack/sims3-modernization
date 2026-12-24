@@ -37,4 +37,6 @@ Queue `sleepreset-1223`, each off then on, with controls inside.
 | `hypnoreset-force` | EA's hypnotizer class on a toy's body. Starts EA's reactions in a stage trick and a command, resets the Sim, puts another Sim beside it. Then destroys the machine during a trick. | The trick's animation (needs the Store item). |
 | `tentwoohooreset-force` | EA's tent and igloo classes on a toy's body, EA's WooHoo order and start of the reaction, reset, another Sim beside it. | The WooHoo animation. |
 
+SIMULATED in `trancesleepplaces-force`: the two orders are not run; the test calls EA's sum of the Energy need for the 10 Sim minutes with the order at the head of the queue.
+
 The 10 Sim minutes for a newcomer and the room factor 1.5 in the repro are numbers of ours, for the test only.

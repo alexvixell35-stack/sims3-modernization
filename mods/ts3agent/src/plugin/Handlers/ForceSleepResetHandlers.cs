@@ -193,7 +193,7 @@ namespace Ts3Agent
             if (o != null) sSrzfBack.Add(delegate { SrzfDestroy(o); });
             T made = o as T;
             if (made == null) throw new McpException("setup: the game makes no object with the class " + typeof(T).Name);
-            if (near != null) FrspPlace(made, near.Position, false);
+            if (near != null) { FrspPlace(made, near.Position, false); if (!made.InWorld) made.AddToWorld(); }  // nobody can see what is out of the world
             return made;
         }
 
@@ -316,6 +316,17 @@ namespace Ts3Agent
         static IEnumerable<string> SrzfLook(ReactionBroadcaster b, GameObject at, Sim other)
         {
             FrspStand(other, at.Position);
+            // 2.5 m away in the open when there is room (our number): from close by the eyes look over a low object
+            float away = Math.Min(2.5f, b.BroadcasterParams.PulseRadius - 0.5f);
+            Lot ground = LotManager.GetLotAtPoint(at.Position);
+            for (int k = 0; away > 1f && k < 8; k++)
+            {
+                if (!TstgTry(other, at.Position + new Vector3(away * (float)Math.Cos(k * Math.PI / 4), 0f, away * (float)Math.Sin(k * Math.PI / 4)), ground, 0.5f)) continue;
+                Vector3 turn = at.Position - other.Position;
+                turn.y = 0f;
+                other.SetForward(turn.Normalize());
+                if (Lot.AreInSameRoom(other, at) && other.CanSeeObject(at)) break;
+            }
             float far = (other.Position - at.Position).Length();
             if (far > b.BroadcasterParams.PulseRadius || !Lot.AreInSameRoom(other, at)) throw new McpException("setup: no room for the other Sim within reach (" + far + " m)");
             // whoever came by before the reset does not count
@@ -337,7 +348,7 @@ namespace Ts3Agent
                 sSrzfSeen = SrzfGet(b, typeof(ReactionBroadcaster), "SimsAlreadyConsidered") != null && !b.IsFirstTime(other);
             }
             if (looks == 0 || !other.CanReact(b.BroadcasterParams.AutonomyLevelToReact))
-                throw new McpException("setup: the other Sim can't react (object out of sight " + blind + " times, seen " + looks + " times, posture " + (other.Posture == null ? "none" : other.Posture.GetType().Name) + ")");
+                throw new McpException("setup: the other Sim can't react (object out of sight " + blind + " times, " + far.ToString("F1") + " m away, before his face " + other.PointIsInVisionCone(at.Position) + "; when it is, something hides it from his eyes, seen " + looks + " times, posture " + (other.Posture == null ? "none" : other.Posture.GetType().Name) + ")");
         }
 
         static ReactionBroadcaster SrzfOf(GameObject o, Type t, string f)
@@ -362,6 +373,7 @@ namespace Ts3Agent
             sSrzfBack.Add(FrspBack);
             Sim s = SrzfPick(null), other = SrzfPick(null);
             Hypnotizer h = SrzfBody<Hypnotizer>(s);
+            TstgPlace(h, LotManager.GetLotAtPoint(h.Position));
             FrspStand(s, h.Position);
             yield return "he stands near it";
             InteractionDefinition def = new Hypnotizer.PerformTrick.Definition();
