@@ -149,7 +149,7 @@ namespace Ts3Agent
                 }
                 case "homeworkbed":
                 {
-                    FsdwPupil(false);  // a pupil is there; the rest needs one moment and is done by the trigger
+                    // all in the trigger, in one command
                     break;
                 }
                 case "homeworkwithcount":
@@ -277,15 +277,16 @@ namespace Ts3Agent
             HolidayManager hm = HolidayManager.Instance;
             object holiday = hm == null ? null : FsdwGet(hm, typeof(HolidayManager), "mCurrentHoliday");
             CommodityKind[] needs = { CommodityKind.Hunger, CommodityKind.Bladder, CommodityKind.Hygiene, CommodityKind.Fun, CommodityKind.Social, CommodityKind.Energy };
-            int home = 0, stressed = 0, noBed = 0;
+            Type queue = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue);
+            FieldInfo at = typeof(GameObject).GetField("mLotCurrent", kFsdwAll), asleep = typeof(Sim).GetField("mIsSleeping", kFsdwAll), orders = queue.GetField("mInteractionList", kFsdwAll), busy = queue.GetField("mIsHeadInteractionActive", kFsdwAll);
+            int pupils = 0, home = 0, stressed = 0, noBed = 0;
             foreach (Sim s in new List<Sim>(Sims3.Gameplay.Queries.GetObjects<Sim>()))
             {
-                if (!FsdwGood(s) || s.LotHome == null || s.LotCurrent != s.LotHome || s.School.IsAtWork || s.RabbitHoleCurrent != null || s.IsSleeping || s.Inventory == null || s.HasTrait(TraitNames.CouchPotato) || s.HasTrait(TraitNames.Rebellious)
-                    || s.HasTrait(TraitNames.Slob) || Sims3.Gameplay.Situations.Party.GetIsGuestOrHostAtAParty(s) != null) continue;
-                bool order = false;
-                foreach (InteractionInstance q in s.InteractionQueue.InteractionList) order |= !q.Autonomous;
-                if (order) continue;
+                if (!FsdwGood(s) || s.SimDescription.CreatedSim != s || s.Motives == null || s.InteractionQueue == null || s.LotHome == null || s.Inventory == null) continue;
+                pupils++;
+                if (s.HasTrait(TraitNames.CouchPotato) || s.HasTrait(TraitNames.Rebellious) || s.HasTrait(TraitNames.Slob) || Sims3.Gameplay.Situations.Party.GetIsGuestOrHostAtAParty(s) != null) continue;
                 home++;
+                object lotWas = at.GetValue(s), sleepWas = asleep.GetValue(s), ordersWas = orders.GetValue(s.InteractionQueue), busyWas = busy.GetValue(s.InteractionQueue);
                 float[] was = new float[needs.Length];
                 CareerLevel level = s.School.CurLevel;
                 DaysOfTheWeek days = level.DaysToWork;
@@ -295,6 +296,12 @@ namespace Ts3Agent
                 for (int i = 0; i < needs.Length; i++) was[i] = s.Motives.GetValue(needs[i]);
                 try
                 {
+                    // the pupil counts as at home, awake and with nothing to do, wherever he is and whatever he does
+                    at.SetValue(s, s.LotHome);
+                    asleep.SetValue(s, false);
+                    orders.SetValue(s.InteractionQueue, new List<InteractionInstance>());
+                    busy.SetValue(s.InteractionQueue, false);
+                    if (s.LotCurrent != s.LotHome) throw new McpException("homeworkbed_force: the pupil does not count as at home");
                     for (int i = 0; i < needs.Length; i++) s.Motives.SetValue(needs[i], needs[i] == CommodityKind.Energy ? -70f : 90f);  // -60 to -79 is EA's "Sleepy"; below that the fix leaves a tired pupil alone
                     if (!s.Motives.IsSleepy() || s.Motives.StressInteractionTest() || s.BuffManager.HasElement(BuffNames.Tired) || s.BuffManager.HasElement(BuffNames.Exhausted)) { stressed++; continue; }
                     InteractionInstance bed = null;
@@ -322,13 +329,17 @@ namespace Ts3Agent
                 }
                 finally
                 {
+                    orders.SetValue(s.InteractionQueue, ordersWas);
+                    busy.SetValue(s.InteractionQueue, busyWas);
+                    asleep.SetValue(s, sleepWas);
+                    at.SetValue(s, lotWas);
                     FsdwSet(level, typeof(CareerLevel), "DaysToWork", days);
                     if (hm != null) FsdwSet(hm, typeof(HolidayManager), "mCurrentHoliday", holiday);
                     if (had) done[id] = evening; else done.Remove(id);
                     for (int i = 0; i < needs.Length; i++) s.Motives.SetValue(needs[i], was[i]);
                 }
             }
-            throw new McpException("homeworkbed_force setup: no pupil fits (" + home + " at home and free, " + stressed + " of them cannot be made sleepy, " + noBed + " without a bed EA lets them use)");
+            throw new McpException("homeworkbed_force setup: no pupil fits (" + pupils + " NPC pupils in town, " + home + " without a trait or party that stops the homework, " + stressed + " of them cannot be made sleepy, " + noBed + " without a bed EA lets them use)");
         }
 
         static string FsdwRead(int part, out bool bug)

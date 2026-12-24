@@ -270887,7 +270887,7 @@
     "bug": "homework competes with all other things to do and does not know that the evening ends; sleep wins once the Sim is tired (docs/9702)",
     "fix": "ts3fixes SchoolDays.cs: homeworkbed (default on, improvement: EA's own homework, once an evening, by free will only), docs/9702",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The child plays all evening, goes to bed, and the homework is late in the morning, unless the player gives the order each day. SIMULATED: an NPC pupil at home gets sleepy energy, unfinished homework and a school day tomorrow for the one moment in which EA's own question before a sleep by free will (BedSleep.Test) is asked; nobody walks. In r36-big02 the energy was -20, where EA lets nobody go to bed by free will.",
+    "note": "Case trace: The child plays all evening, goes to bed, and the homework is late in the morning, unless the player gives the order each day. SIMULATED: an NPC pupil at home gets sleepy energy, unfinished homework and a school day tomorrow for the one moment in which EA's own question before a sleep by free will (BedSleep.Test) is asked; nobody walks. For that moment the pupil also counts as at home, awake and without orders. In r40-big01 the arm off was BROKEN; the arm on found no pupil who was at home and free. In r36-big02 the energy was -20, where EA lets nobody go to bed by free will.",
     "expect": "off: 'verdict: BROKEN' (would 84043 up). on: 'verdict: FIXED' (fixed 84044 up). errors 84045 = 0.",
     "switches": [
       "homeworkbed"
@@ -270917,7 +270917,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC pupil at home with unfinished homework"
+        "note": "off arm: only clears an earlier try"
       },
       {
         "cmd": "homeworkbed_force",
@@ -270925,7 +270925,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: sends the pupil to bed by free will"
+        "note": "off arm: in one command: homework, sleepy energy, then EA's question before a sleep by free will"
       },
       {
         "cmd": "homeworkbed_force",
@@ -270969,7 +270969,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC pupil at home with unfinished homework"
+        "note": "on arm: only clears an earlier try"
       },
       {
         "cmd": "homeworkbed_force",
@@ -270977,7 +270977,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: sends the pupil to bed by free will"
+        "note": "on arm: in one command: homework, sleepy energy, then EA's question before a sleep by free will"
       },
       {
         "cmd": "homeworkbed_force",
