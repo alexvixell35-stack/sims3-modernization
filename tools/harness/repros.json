@@ -270730,6 +270730,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "rows"
         },
         "mustMatch": "secondhomeorders rows \\(switch off\\): .*verdict: BROKEN",
@@ -270760,6 +270769,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "rows"
         },
         "mustMatch": "secondhomeorders rows \\(switch on\\): .*verdict: FIXED",
@@ -270785,6 +270803,13 @@
           "secondhomeorders": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {
@@ -270900,6 +270925,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "bed"
         },
         "mustMatch": "secondhomeorders bed \\(switch off\\): .*verdict: BROKEN",
@@ -270930,6 +270964,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "bed"
         },
         "mustMatch": "secondhomeorders bed \\(switch on\\): .*verdict: FIXED",
@@ -270955,6 +270998,13 @@
           "secondhomeorders": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {
@@ -271081,6 +271131,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "alarm"
         },
         "mustMatch": "secondhomeorders alarm \\(switch off\\): .*verdict: BROKEN",
@@ -271111,6 +271170,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "alarm"
         },
         "mustMatch": "secondhomeorders alarm \\(switch on\\): .*verdict: FIXED",
@@ -271136,6 +271204,13 @@
           "secondhomeorders": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {
@@ -271251,6 +271326,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "lock"
         },
         "mustMatch": "secondhomeorders lock \\(switch off\\): .*verdict: BROKEN",
@@ -271281,6 +271365,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "lock"
         },
         "mustMatch": "secondhomeorders lock \\(switch on\\): .*verdict: FIXED",
@@ -271306,6 +271399,13 @@
           "secondhomeorders": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {
@@ -271421,6 +271521,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "sale"
         },
         "mustMatch": "secondhomeorders sale \\(switch off\\): .*verdict: BROKEN",
@@ -271451,6 +271560,15 @@
       {
         "cmd": "secondhomeorders_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
           "op": "sale"
         },
         "mustMatch": "secondhomeorders sale \\(switch on\\): .*verdict: FIXED",
@@ -271476,6 +271594,13 @@
           "secondhomeorders": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondhomeorders_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {
@@ -271591,6 +271716,15 @@
       {
         "cmd": "secondhomesleep_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomesleep_force",
+        "args": {
           "op": "score"
         },
         "mustMatch": "secondhomesleep score \\(switch off\\): .*verdict: BROKEN",
@@ -271621,6 +271755,15 @@
       {
         "cmd": "secondhomesleep_force",
         "args": {
+          "op": "home"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the played Sim on the home lot; he can have gone out since the test before"
+      },
+      {
+        "cmd": "secondhomesleep_force",
+        "args": {
           "op": "score"
         },
         "mustMatch": "secondhomesleep score \\(switch on\\): .*verdict: FIXED",
@@ -271646,6 +271789,13 @@
           "secondhomesleep": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "secondhomesleep_force",
+        "args": {
+          "op": "back"
+        },
+        "note": "the Sim back where he was"
       }
     ],
     "regexCases": {

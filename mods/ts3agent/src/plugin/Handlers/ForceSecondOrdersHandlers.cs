@@ -44,12 +44,54 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "");
+            if (op == "home") return SorfHome();
+            if (op == "back") return SorfBack();
             SorfTest t = op == "rows" ? SorfRows : op == "bed" ? SorfBed : op == "alarm" ? SorfAlarm : op == "lock" ? SorfLock : op == "sale" ? (SorfTest)SorfSale : null;
             if (t == null) throw new McpException("setup: op rows, bed, alarm, lock or sale");
             return SorfRun("secondhomeorders", op, 118731, t);
         }
 
-        static object SorfSleepCmd(Args a) { RequireLive(); return SorfRun("secondhomesleep", "score", 118734, SorfSleep); }
+        static object SorfSleepCmd(Args a) { RequireLive(); string op = a.Str("op", ""); if (op == "home") return SorfHome(); if (op == "back") return SorfBack(); return SorfRun("secondhomesleep", "score", 118734, SorfSleep); }
+
+        // ---- one step before every run, op home: a teen or older of the played household stands in the open on the home lot, with nothing to do. In a load with
+        // many tests he can have gone out since the test before. Op back: the place and the played Sim as before.
+        static Sim sSorfWho, sSorfPlayed; static Vector3 sSorfFrom;
+        static object SorfHome()
+        {
+            SorfBack();
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null || h.LotHome.LotType != LotType.Residential) throw new McpException("setup: the played household needs a home, a house");
+            Sim s = Sim.ActiveActor;
+            if (s == null || !s.IsHuman || !s.SimDescription.TeenOrAbove)
+            {
+                s = null;
+                foreach (Sim x in h.Sims) if (x.IsHuman && x.SimDescription.TeenOrAbove) { s = x; break; }
+                if (s == null) throw new McpException("setup: no teen or older of the played household is in this town");
+                sSorfPlayed = Sim.ActiveActor;
+                PlumbBob.SelectActor(s);
+            }
+            sSorfWho = s; sSorfFrom = s.Position;
+            bool was = s.LotCurrent == h.LotHome;
+            if (!was)
+            {
+                s.InteractionQueue.CancelAllInteractions();
+                TstgPlace(s, h.LotHome);
+                s.SetObjectToReset();
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "the played Sim " + (was ? "was at home" : "was put on the home lot");
+            return r;
+        }
+
+        static object SorfBack()
+        {
+            Dictionary<string, object> r = Util.Obj();
+            r["undone"] = sSorfWho == null ? 0 : 1;
+            if (sSorfWho != null && !sSorfWho.HasBeenDestroyed && (sSorfWho.Position - sSorfFrom).Length() > 5f) sSorfWho.SetPosition(sSorfFrom);
+            if (sSorfPlayed != null && !sSorfPlayed.HasBeenDestroyed) PlumbBob.SelectActor(sSorfPlayed);
+            sSorfWho = null; sSorfPlayed = null;
+            return r;
+        }
 
         static object SorfRun(string sw, string op, int slot, SorfTest test)
         {
