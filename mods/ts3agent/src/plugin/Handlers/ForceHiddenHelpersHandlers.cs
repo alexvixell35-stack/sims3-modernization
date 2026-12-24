@@ -477,6 +477,7 @@ namespace Ts3Agent
             // another order it may stay (by design), which proves nothing.
             string verdict = left != 0 || (watches ? his != 1 : orders == 0 && his != 0) ? "NOT HEALED" : !watches && orders > 0 ? "UNCLEAR" : "HEALED";
             r["line"] = "after the load: helpers of the idle Sim " + left + ", of the watcher " + his + " (watches " + watches + ", orders " + orders + "); verdict: " + verdict;
+            r["done"] = verdict == "HEALED";
             return r;
         }
     }

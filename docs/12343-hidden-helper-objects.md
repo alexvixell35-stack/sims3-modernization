@@ -18,7 +18,7 @@ Before a Sim walks to a free place, EA puts an invisible object ("jig") there: i
 
 ## Old saves
 
-- **Presentations:** once after each load a helper is removed if it names a Sim who stands with an empty queue and no running order, has a hidden model and is not in use. Every registration of a Sim found in EA's code is made for an order in his own queue, so such a helper has no user there. A script mod that registers an idle Sim with the same hidden object outside any order would lose it; none is known. A busy Sim's stays; his next presentation takes it along. A helper whose Sim is gone stays.
+- **Presentations:** after each load, from the first Sim minute on, a helper is removed if it names a Sim who stands with an empty queue and no running order, has a hidden model and is not in use. Every registration of a Sim found in EA's code is made for an order in his own queue, so such a helper has no user there. A script mod that registers an idle Sim with the same hidden object outside any order would lose it; none is known. A busy Sim's stays for now: asked again every 15 Sim minutes, up to 24 times (our own numbers); his next presentation takes it along too. A check in the load event itself left every helper (seen in game, 2026-12-24), most likely because no Sim stands in his posture yet at that point. A helper whose Sim is gone stays.
 - **Wormhole:** old ones name nobody and look like the helpers of a ghost hunt or a pool edge in use. They stay.
 
 ## Read and not built

@@ -17,7 +17,7 @@ namespace Ts3Fixes
     // docs/12343: invisible helper objects ("jigs", they mark the spot a Sim walks to) that EA creates and never removes. All ON by
     // default, read per call; the hooks always go in. [verified, decompiled] Counters are would (switch off) / fixed (switch on) / errors.
     //
-    //   plannerwatchjig [117751-117753] each watcher of a business plan presentation, and once after a load the old ones of idle Sims
+    //   plannerwatchjig [117751-117753] each watcher of a business plan presentation, and after a load the old ones of idle Sims
     //   wormholejig     [117754-117756] each wormhole jump out of the Store stasis chamber
     //
     // Nothing of ours is kept in a static over a yield: the helper object itself names its Sim (SocialJig.SimA, saved with it).
@@ -52,7 +52,7 @@ namespace Ts3Fixes
                 else Patch(sHdnWatchOrder, "Run", Type.EmptyTypes, typeof(HdnWatchHook), "Hook", "Orig");
                 Patch(typeof(StasisChamber.WormholeSelf), "Run", Type.EmptyTypes, typeof(HdnWormHook), "Hook", "Orig");
                 Patch(typeof(SocialJigOnePerson), "RouteToJigA", new Type[] { typeof(Sim) }, typeof(HdnRouteHook), "Hook", "Orig");
-                World.OnWorldLoadFinishedEventHandler += delegate { HdnHeal(); };
+                World.OnWorldLoadFinishedEventHandler += delegate { sHdnTries = 0; HdnLater(1f); };
             }
         }
 
@@ -115,17 +115,35 @@ namespace Ts3Fixes
         // above). A Sim who stands with an empty queue has no order, so his helper is unused for certain.
         internal static bool HdnUnused(int orders, bool standing) { return orders == 0 && standing; }
 
-        // Once after a load. A busy Sim's helper is left; his next presentation takes it along. Returns the number removed (or that would be).
-        static int HdnHeal()
+        // Not in the load event itself: every helper was left there, most likely because no Sim stands in his posture yet. The first Sim minute is early enough.
+        // A Sim may be busy then: asked again every 15 Sim minutes, up to 24 times (our own numbers), while such a helper is left.
+        static int sHdnTries;
+
+        static void HdnLater(float minutes)
+        {
+            try { AlarmManager.Global.AddAlarm(minutes, TimeUnit.Minutes, HdnAfterLoad, "Ts3Fixes.HiddenHelpers", AlarmType.NeverPersisted, null); }
+            catch (Exception e) { HdnError("plannerwatchjig", kHdnWatch, e); }
+        }
+
+        static void HdnAfterLoad()
+        {
+            int busy;
+            HdnHeal(out busy);
+            if (busy > 0 && ++sHdnTries < 24) HdnLater(15f);
+        }
+
+        // A busy Sim's helper is left; his next presentation takes it along. Returns the number removed (or that would be).
+        static int HdnHeal(out int busy)
         {
             int n = 0;
+            busy = 0;
             try
             {
                 foreach (SocialJigOnePerson j in HdnOf(null))
                 {
                     Sim s = sHdnSimA.GetValue(j) as Sim;
-                    if (s.HasBeenDestroyed || s.InteractionQueue == null || s.InteractionQueue.RunningInteraction != null || !HdnUnused(s.InteractionQueue.Count, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing))) continue;
-                    if (!HdnPlaced(j) || j.InUse) continue;
+                    if (s.HasBeenDestroyed || s.InteractionQueue == null || !HdnPlaced(j)) continue;
+                    if (j.InUse || s.InteractionQueue.RunningInteraction != null || !HdnUnused(s.InteractionQueue.Count, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing))) { busy++; continue; }
                     n++;
                     HdnRemove("plannerwatchjig", kHdnWatch, j);
                 }
@@ -171,7 +189,8 @@ namespace Ts3Fixes
         public static object HiddenHelpersCheck(string what)
         {
             if (what == "result") return HdnLine("plannerwatchjig", kHdnWatch) + "\n" + HdnLine("wormholejig", kHdnWorm);
-            if (what == "heal") return "hiddenhelpers heal: " + HdnHeal();
+            int busy;
+            if (what == "heal") return "hiddenhelpers heal: " + HdnHeal(out busy);
             if (what != "run") return "hiddenhelpers <run|result|heal>";
             string gone = "";
             foreach (Type t in new Type[] { typeof(HdnWatchHook), typeof(HdnWormHook), typeof(HdnRouteHook) })

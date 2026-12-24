@@ -271275,6 +271275,36 @@
         "note": "popups cleared"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "the check after a load runs in the first Sim minute"
+      },
+      {
+        "cmd": "hiddenhelpers_saved",
+        "args": {
+          "op": "loaded"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "hiddenhelpers_saved",
+          "args": {
+            "op": "loaded"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "a busy Sim's helper waits for a later check, 15 Sim minutes apart"
+      },
+      {
         "cmd": "hiddenhelpers_saved",
         "args": {
           "op": "loaded"
