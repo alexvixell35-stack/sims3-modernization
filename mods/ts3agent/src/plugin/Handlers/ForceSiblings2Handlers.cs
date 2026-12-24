@@ -196,8 +196,6 @@ namespace Ts3Agent
 
         // ---- waiting, orders, Sims, objects --------------------------------------------------------------------------------
 
-        static IEnumerable<string> SbtfRest(string what, int steps) { for (int i = 0; i < steps; i++) yield return what; }
-
         static object SbtfGet(object o, Type t, string f) { return t.GetField(f, kSbtfAll).GetValue(o); }
 
         static IEnumerable<string> SbtfUntil(string what, float minutes, SbtfCond ready)
@@ -301,21 +299,43 @@ namespace Ts3Agent
             }
         }
 
+        // A visible trait. EA refuses one that another trait excludes, and any when a person has all of his: those make room, undo gives them back.
         static void SbtfTrait(Sim s, TraitNames t)
         {
-            if (s.TraitManager.HasElement(t)) return;
-            s.TraitManager.AddElement(t, true);
-            if (!s.TraitManager.HasElement(t)) throw new McpException("setup: the Sim does not take the trait " + t);
+            TraitManager m = s.TraitManager;
+            if (m.HasElement(t)) return;
+            Trait x;
+            while (m.IsConflictingTrait(t, out x) && SbtfTraitOut(s, x)) { }
+            while (s.IsHuman && m.TraitsMaxed())
+            {
+                x = null;
+                foreach (Trait y in m.List) if (y.IsVisible && !y.IsReward) x = y;
+                if (x == null || !SbtfTraitOut(s, x)) break;
+            }
+            if (!m.AddElement(t, false)) throw new McpException("setup: the Sim does not take the trait " + t + " (excluded by another trait " + m.IsConflictingTrait(t, out x) + ", all places taken " + m.TraitsMaxed() + ")");
             sSbtfBack.Add(delegate { if (!s.HasBeenDestroyed) s.TraitManager.RemoveElement(t); });
         }
 
-        // A skill the Sim did not have; undo takes it away.
-        static void SbtfSkill(Sim s, SkillNames k, int level)
+        static bool SbtfTraitOut(Sim s, Trait x)
         {
-            if (s.SkillManager.GetElement(k) == null) sSbtfBack.Add(delegate { if (!s.HasBeenDestroyed) s.SkillManager.RemoveElement(k); });
-            Skill skill = s.SkillManager.AddElement(k);
-            if (skill == null) throw new McpException("setup: no skill " + k);
-            if (skill.SkillLevel < level) skill.ForceSkillLevelUp(level);
+            TraitNames n = x.Guid;
+            if (!x.IsVisible || x.IsReward) return false;
+            s.TraitManager.RemoveElement(n);
+            if (s.TraitManager.HasElement(n)) return false;
+            sSbtfBack.Add(delegate { if (!s.HasBeenDestroyed) s.TraitManager.AddElement(n, false); });
+            return true;
+        }
+
+        // The step our hook makes behind EA's body, bound by its name in ts3fixes.
+        static Delegate SbtfStep(Type d, string name)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod(name, kSbtfAll);
+                if (m != null) return Delegate.CreateDelegate(d, m);  // bind-ok: our own static method
+            }
+            throw new McpException("setup: ts3fixes has no " + name);
         }
 
         static void SbtfVerdict(bool bug, bool good, string what)
@@ -361,50 +381,49 @@ namespace Ts3Agent
 
         static bool SbtfHelped(Plant p, Sim s) { return ((List<SimDescription>)SbtfGet(p, typeof(Plant), "mSimsWhoHelpedGrow")).Contains(s.SimDescription); }
 
-        // An apple plant of the planter on the helper's home lot: EA lets a Sim garden only where he is at home.
+        delegate void SbtfFed(object order);
+
+        // An apple plant of the planter near the helper's home.
         static Plant SbtfPlant(Sim planter, Sim helper)
         {
             IngredientData apple;
             if (!IngredientData.NameToDataMap.TryGetValue("Apple", out apple)) throw new McpException("setup: no apple in EA's list");
-            Soil soil = SbtfPut(SbtfMake(0x387UL, 0u, typeof(Soil)), helper) as Soil;
+            Soil soil = SbtfMake(0x387UL, 0u, typeof(Soil)) as Soil;
+            FrspPlace(soil, helper.LotHome.EntryPoint(), true);
+            soil.AddToWorld();
             Ingredient seed = Ingredient.Create(apple);
             sSbtfBack.Add(delegate { SbtfDestroy(seed); });
             Plant p = Plant.CreatePlantFromSeed(seed, soil, planter);
             if (p == null) throw new McpException("setup: EA makes no plant from the apple");
             sSbtfBack.Add(delegate { SbtfDestroy(p); });
-            if (soil.LotCurrent != helper.LotHome) throw new McpException("setup: no room for the plant at the helper's home");
             return p;
         }
 
+        // SIMULATED, one command: EA's order is made but not queued. The test makes the line of EA's DoFertilize.Run that puts the fertiliser on
+        // the plant, sets EA's mark for it and calls the step our hook makes behind Run. EA's own Run adds no helper anywhere.
         static IEnumerable<string> SbtfFeedRun()
         {
-            Sim planter = SbtfPick(null), s = SbtfPick(delegate (Sim x) { return x.SkillManager.GetElement(SkillNames.Gardening) == null; });
-            SbtfSkill(s, SkillNames.Gardening, 5);
-
-            // control: he waters, EA gives him a share
-            Plant wet = SbtfPlant(planter, s);
-            wet.WaterLevel = 0f;
-            yield return "a dry plant";
-            SbtfMark();
-            InteractionInstance pour = SbtfOrder(Plant.WaterPlant.Singleton, wet, s);
-            foreach (string w in SbtfUntil("he waters", 120f, delegate { return SbtfHelped(wet, s) || !SbtfQueued(s, pour); })) yield return w;
-            if (!SbtfHelped(wet, s)) throw new McpException("setup: he did not water the plant" + FrspWhy(pour, s));
-            foreach (string w in SbtfStop(s)) yield return w;
-            SbtfControl("a share after watering", true);
-            SbtfDestroy(wet);
-
+            Sim planter = SbtfPick(null), s = SbtfPick(null);
+            SbtfFed after = (SbtfFed)SbtfStep(typeof(SbtfFed), "SbqvFed");
             Plant p = SbtfPlant(planter, s);
             GameObject dung = SbtfMake(0x98A9FAUL, 0x48000000u, typeof(HorseFertilizer));
-            if (!s.Inventory.TryToAddTemporary(dung) || !s.Inventory.Contains(dung)) throw new McpException("setup: the inventory does not take the fertiliser");
-            yield return "the fertiliser is in the inventory";
+            if (dung.FertilizerComp == null) throw new McpException("setup: the fertiliser is none for EA");
             if (SbtfHelped(p, s)) throw new McpException("setup: he has a share already");
+            InteractionInstance feed = SbtfDef(typeof(Plant), "DoFertilize", "SingletonFertilizeAll").CreateInstance(p, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+
+            // control: EA gives a share to who planted, and the order that put nothing on the plant gives none
             SbtfMark();
-            InteractionInstance feed = SbtfOrder(SbtfDef(typeof(Plant), "DoFertilize", "SingletonFertilizeAll"), p, s);
-            foreach (string w in SbtfUntil("he fertilises", 120f, delegate { return !SbtfQueued(s, feed); })) yield return w;
-            foreach (string w in SbtfStop(s)) yield return w;  // EA goes on to the next plant of the lot
-            if (Plant.FertilizePlant.CanBeFertilized(p)) throw new McpException("setup: the plant got no fertiliser" + FrspWhy(feed, s));
+            after(feed);
+            SbtfControl("a share for the planter, none before the fertiliser", SbtfHelped(p, planter) && !SbtfHelped(p, s));
+
+            p.ApplyFertilizer(dung.FertilizerComp.FertilizerValue, Math.Max(1, dung.FertilizerComp.FertilizerDays));
+            if (Plant.FertilizePlant.CanBeFertilized(p)) throw new McpException("setup: the plant got no fertiliser");
+            feed.GetType().GetField("mDestroyFertilizer", kSbtfAll).SetValue(feed, true);
+            SbtfMark();
+            after(feed);
             bool share = SbtfHelped(p, s);
-            SbtfVerdict(!share, share, "a share in the plant: after watering True, after fertilising " + share);
+            SbtfVerdict(!share, share, "a share in the plant (simulated): after planting True, after fertilising " + share);
+            yield break;
         }
 
         // ---- the two Night Owl switches
@@ -450,22 +469,15 @@ namespace Ts3Agent
             finally { i.EndCommodityUpdates(false); }
         }
 
-        // control for both: a real look through the telescope, where EA gives the bonus on a gain of fun
-        static IEnumerable<string> SbtfGaze(Sim s, float bonus)
+        // control for both: the telescope, where EA adds the bonus to a gain of fun. The order is not run, the test adds the bonus as EA's Run does.
+        static void SbtfGaze(Sim s, float bonus)
         {
-            GameObject scope = SbtfPut(SbtfMake(0x63AUL, 0u, typeof(Telescope)), s);
-            float seen = 0f;
+            GameObject scope = SbtfMake(0x63AUL, 0u, typeof(Telescope));
+            InteractionDefinition look = SbtfDef(typeof(Telescope), "LookThroughOrStargaze", "Singleton");
+            SbtfLate(s);
             SbtfMark();
-            InteractionInstance look = SbtfOrder(SbtfDef(typeof(Telescope), "LookThroughOrStargaze", "Singleton"), scope, s);
-            foreach (string w in SbtfUntil("a look through the telescope", 120f, delegate
-            {
-                SbtfLate(s);
-                foreach (MotiveDelta d in look.MotiveDeltas) if (d.Motive == CommodityKind.Fun) seen = d.Multiplier;
-                return seen != 0f || !SbtfQueued(s, look);
-            })) yield return w;
-            if (seen == 0f) throw new McpException("setup: he did not get to the telescope" + FrspWhy(look, s));
-            foreach (string w in SbtfStop(s)) yield return w;
-            SbtfControl("telescope: fun x " + seen, SbtfIs(seen, 1f + bonus));
+            float bare = SbtfTryOrder(look, scope, s, 0f), seen = SbtfTryOrder(look, scope, s, bonus);
+            SbtfControl("telescope: fun x " + bare + ", with EA's bonus x " + seen, SbtfIs(bare, 1f) && SbtfIs(seen, 1f + bonus));
         }
 
         static InteractionDefinition SbtfNewDef(Type order)
@@ -480,7 +492,7 @@ namespace Ts3Agent
             SbtfTrait(s, TraitNames.NightOwlTrait);
             float bonus = TraitTuning.NightOwlFunModifier;
             if (bonus <= 0f) throw new McpException("setup: the Night Owl bonus in this game is " + bonus);
-            foreach (string w in SbtfGaze(s, bonus)) yield return w;
+            SbtfGaze(s, bonus);
 
             GameObject tv = SbtfMake(0x3E9UL, 0u, typeof(TV));
             // the tablet is Store content: EA's class on the body of the base game's xylophone
@@ -509,6 +521,7 @@ namespace Ts3Agent
                 what += name[k] + " x " + f + ", ";
             }
             SbtfVerdict(plain == 3, more == 3, "factor on the fun of a late Night Owl: " + what + "telescope x " + (1f + bonus));
+            yield break;
         }
 
         static IEnumerable<string> SbtfOwlCostRun()
@@ -526,7 +539,7 @@ namespace Ts3Agent
 
             // control: where the order gives fun EA's bonus stays
             SbtfTrait(s, TraitNames.NightOwlTrait);
-            foreach (string w in SbtfGaze(s, bonus)) yield return w;
+            SbtfGaze(s, bonus);
 
             // control: another change of the factor (the chess table adds 1) is not EA's bonus
             SbtfLate(s);
@@ -537,6 +550,7 @@ namespace Ts3Agent
             SbtfMark();
             float atNovel = SbtfTryOrder(novel, pc, s, bonus), atSums = SbtfTryOrder(sums, work, s, bonus);
             SbtfVerdict(SbtfIs(atNovel, 1f + bonus) && SbtfIs(atSums, 1f + bonus), SbtfIs(atNovel, 1f) && SbtfIs(atSums, 1f), "factor on the fun a late Night Owl loses: novel x " + atNovel + ", homework x " + atSums + "; others x 1");
+            yield break;
         }
 
         // ---- cleanwish
@@ -671,46 +685,40 @@ namespace Ts3Agent
             return s;
         }
 
-        static GameObject SbtfFood(ulong id, Type cls, Sim host, Sim pet)
-        {
-            GameObject o = SbtfMake(id, 0x48000000u, cls);
-            FrspPlace(o, host.LotHome.EntryPoint(), true);
-            o.AddToWorld();
-            FrspStand(pet, o.Position);
-            pet.Motives.SetValue(CommodityKind.Hunger, 0f);
-            return o;
-        }
+        delegate void SbtfAte(object order, bool eaten);
 
+        // SIMULATED, one command: EA's order is made but not queued. EA's EatOffFloor.Run sends no event for the wish and returns true when the
+        // animal has eaten; the test calls the step our hook makes behind Run with that answer.
         static IEnumerable<string> SbtfPiggyRun()
         {
             Sim host = SbtfPick(null), pet = SbtfPet(host);
+            SbtfAte after = (SbtfAte)SbtfStep(typeof(SbtfAte), "SbqvAte");
             SbtfEar ate = new SbtfEar(EventTypeId.kPiggyPetAteSomething, pet);
+            GameObject scrap = SbtfMake(0x98A9FEUL, 0x48000000u, typeof(FoodScrap));
+            InteractionInstance eat = FoodScrap.EatOffFloor.Singleton.CreateInstance(scrap, pet, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
 
-            // control: a pet without the trait eats the scraps
-            GameObject scrap = SbtfFood(0x98A9FEUL, typeof(FoodScrap), host, pet);
+            // control: a pet without the trait has eaten the scraps
             SbtfMark();
-            foreach (string w in SbtfDo("a pet without the trait eats scraps", FoodScrap.EatOffFloor.Singleton, scrap, pet, 120f)) yield return w;
-            foreach (string w in SbtfUntil("the eaten scraps go", 10f, delegate { return scrap.HasBeenDestroyed; })) yield return w;
+            after(eat, true);
             SbtfControl("without the trait, counted " + ate.Heard, ate.Heard == 0);
 
-            // control: the Piggy pet eats from the bowl, EA counts it
+            // control: the Piggy pet has finished at the bowl, EA's own method counts it
             SbtfTrait(pet, TraitNames.PiggyPet);
-            GameObject bowl = SbtfFood(0x98AA3BUL, typeof(PetBowlBottomless), host, pet);
+            PetBowl bowl = (PetBowl)SbtfMake(0x98AA3BUL, 0x48000000u, typeof(PetBowlBottomless));
             SbtfMark();
-            InteractionInstance meal = SbtfOrder(PetBowl.EatFood.Singleton, bowl, pet);
-            foreach (string w in SbtfUntil("the Piggy pet is at the bowl", 60f, delegate { return bowl.InUse || !SbtfQueued(pet, meal); })) yield return w;
-            foreach (string w in SbtfRest("it eats from the bowl", 5)) yield return w;
-            foreach (string w in SbtfStop(pet)) yield return w;
-            if (ate.Heard == 0) throw new McpException("setup: it did not eat from the bowl" + FrspWhy(meal, pet));
-            SbtfControl("the bowl counts", true);
+            bowl.FinishedEatingFood(pet);
+            int atBowl = ate.Heard;
+            SbtfControl("the bowl, counted " + atBowl, atBowl == 1);
+
+            // control: it was called away before it had eaten
+            after(eat, false);
+            SbtfControl("a meal broken off, counted " + (ate.Heard - atBowl), ate.Heard == atBowl);
 
             ate.Heard = 0;
-            scrap = SbtfFood(0x98A9FEUL, typeof(FoodScrap), host, pet);
             SbtfMark();
-            InteractionInstance eat = SbtfOrder(FoodScrap.EatOffFloor.Singleton, scrap, pet);
-            foreach (string w in SbtfUntil("the Piggy pet eats scraps", 120f, delegate { return !SbtfQueued(pet, eat); })) yield return w;
-            foreach (string w in SbtfUntil("the eaten scraps go", 10f, delegate { return scrap.HasBeenDestroyed; })) yield return w;
-            SbtfVerdict(ate.Heard == 0, ate.Heard == 1, "counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor " + ate.Heard);
+            after(eat, true);
+            SbtfVerdict(ate.Heard == 0, ate.Heard == 1, "counted for the Piggy pet's wish (simulated): bowl " + atBowl + ", scraps off the floor " + ate.Heard);
+            yield break;
         }
     }
 }

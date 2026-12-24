@@ -344,9 +344,9 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 wallworkout_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident trains on a new treadmill; EA's calls for a climb are made for him",stress,,handler,live
-fertilizehelped_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident gets the gardening skill for the test, waters and fertilises new plants at his home",stress,,handler,live
-nightowlfun_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident is a Night Owl for the test, looks through a new telescope; orders are begun and ended without being played",stress,,handler,live
+fertilizehelped_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a new plant near a resident's home gets fertiliser by EA's call, the order is not queued",stress,,handler,live
+nightowlfun_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident is a Night Owl for the test, orders are begun and ended without being played",stress,,handler,live
 cleanwish_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident scrubs a shower, mucks out a new stall and cleans a new bee box",stress,,handler,live
 sonicbathwish_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident takes an ordinary and two sonic showers",stress,,handler,live
-piggyeats_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a cat or dog gets the trait Piggy for the test and eats; one is made where the world has none",stress,,handler,live
-nightowlcost_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident is a Night Owl for the test, looks through a new telescope; orders are begun and ended without being played",stress,,handler,live
+piggyeats_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a cat or dog gets the trait Piggy for the test, its order to eat is not queued; one is made where the world has none",stress,,handler,live
+nightowlcost_force,ForceSiblings2Handlers,Live,"none (forced repro, test set-up): a resident is a Night Owl for the test, orders are begun and ended without being played",stress,,handler,live

@@ -76,11 +76,11 @@ Read in code, not tested in a merged build. A second hook on the same method get
 Each switch has a forced repro `<switch>-force`; the queue `siblings-1223` runs all seven in one session. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. A line with "setup:" is no verdict.
 
 - `wallworkout`: the wall is Store content and the test machine has none. EA's class stands on the body of the base game's toy xylophone, and the test makes the two calls EA's orders make at the begin and the end of a climb. The climb itself is not played. Control: a real workout on the treadmill.
-- `fertilizehelped`: EA's own order. Control: watering.
-- `nightowlfun`: EA's orders for the console, the tablet game and the tablet homework begin and end their changes of motives; nobody plays them. The tablet is Store content (EA's class on the xylophone's body). Controls: a real look through the telescope with EA's bonus; the same three orders without the moodlet.
+- `fertilizehelped`: simulated in one command. EA's order is made but not queued; the test makes EA's call that puts the fertiliser on the plant and then the step our hook makes behind EA's `Run`. Controls: EA's share for the planter; an order that put nothing on the plant.
+- `nightowlfun`: EA's orders for the console, the tablet game and the tablet homework begin and end their changes of motives; nobody plays them. The tablet is Store content (EA's class on the xylophone's body). Controls: the telescope's order with EA's bonus, also not played; the same three orders without the moodlet.
 - `nightowlcost`: EA's orders for the novel and the homework begin their changes; the test adds the bonus with the call EA's own code makes, because a real novel opens a window for the title. Controls: a Sim without the trait; the telescope, whose bonus stays; another change of the factor.
 - `cleanwish` (Pets, and the pack of the bee box): both real orders. Controls: scrubbing a shower; a stall left dirty.
 - `sonicbathwish` (Into the Future): both real orders. Controls: an ordinary shower; a cancelled sonic shower.
-- `piggyeats` (Pets): scraps off the floor, the real order. Controls: a pet without the trait; the Piggy pet at the bowl.
+- `piggyeats` (Pets): scraps off the floor, simulated in one command. EA's order is made but not queued; the test calls the step our hook makes behind EA's `Run` with EA's answer "eaten". Controls: a pet without the trait; EA's own method for a finished meal at the bowl; a meal broken off.
 
 Not covered: reading on the tablet with its nerd influence, a real Store wall or tablet, litter pile, litter box and treat, a wish on the panel that is fulfilled, the fun of a whole late evening.

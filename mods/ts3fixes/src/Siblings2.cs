@@ -118,26 +118,26 @@ namespace Ts3Fixes
 
         // ---- fertilizehelped
 
+        static void SbqvFed(object order)
+        {
+            try
+            {
+                Sim s = SbqvActor(order);
+                Plant p = ((InteractionInstance)order).Target as Plant;
+                // A plant that turned into a life fruit is gone; EA has named the Sim as the planter of the new one.
+                if (s != null && p != null && !p.HasBeenDestroyed && (bool)sSbqvUsed.GetValue(order))
+                {
+                    List<SimDescription> helped = sSbqvHelped.GetValue(p) as List<SimDescription>;
+                    if (helped != null && !helped.Contains(s.SimDescription) && SbqvCase("fertilizehelped", kSbqvFeed)) p.AddSimWhoHelpedGrow(s);
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { SbqvError("fertilizehelped", kSbqvFeed, e); }
+        }
+
         public class SbqvFeedHook
         {
-            protected bool Hook()
-            {
-                bool done = Orig();
-                try
-                {
-                    Sim s = SbqvActor(this);
-                    Plant p = ((InteractionInstance)(object)this).Target as Plant;
-                    // A plant that turned into a life fruit is gone; EA has named the Sim as the planter of the new one.
-                    if (s != null && p != null && !p.HasBeenDestroyed && (bool)sSbqvUsed.GetValue(this))
-                    {
-                        List<SimDescription> helped = sSbqvHelped.GetValue(p) as List<SimDescription>;
-                        if (helped != null && !helped.Contains(s.SimDescription) && SbqvCase("fertilizehelped", kSbqvFeed)) p.AddSimWhoHelpedGrow(s);
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception e) { SbqvError("fertilizehelped", kSbqvFeed, e); }
-                return done;
-            }
+            protected bool Hook() { bool done = Orig(); SbqvFed(this); return done; }
             protected bool Orig() { return false; }
         }
 

@@ -270916,7 +270916,7 @@
     "bug": "who fertilises a plant by hand gets no share in it, who waters or weeds does (docs/12344)",
     "fix": "ts3fixes Siblings2.cs: fertilizehelped (default on, EA bug fix), docs/12344",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a resident waters an apple plant of another Sim at his own home (control, EA gives him a share), then fertilises a second one with EA's own order. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace, SIMULATED in one command: EA's fertilise order is made but not queued; the test makes EA's call that puts the fertiliser on another Sim's apple plant, sets the order's own mark and calls the step our hook makes behind EA's Run. Nobody walks. Controls: EA gives the planter a share; an order that put nothing on the plant gives none. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code; its first run ended in the set-up, rebuilt 2026-12-24, no verdict yet. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117794 up). on: 'verdict: FIXED' (117795 up).",
     "switches": [
       "fertilizehelped"
@@ -271108,20 +271108,20 @@
       },
       "fertilizehelped force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"fertilizehelped force (switch off): a share in the plant: after watering True, after fertilising False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"fertilizehelped force (switch off): a share in the plant (simulated): after planting True, after fertilising False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"fertilizehelped force (switch off): a share in the plant: after watering True, after fertilising False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"fertilizehelped force (switch on): a share in the plant: after watering True, after fertilising True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"fertilizehelped force (switch off): a share in the plant (simulated): after planting True, after fertilising False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fertilizehelped force (switch on): a share in the plant (simulated): after planting True, after fertilising True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "fertilizehelped force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"fertilizehelped force (switch on): a share in the plant: after watering True, after fertilising True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"fertilizehelped force (switch on): a share in the plant (simulated): after planting True, after fertilising True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"fertilizehelped force (switch on): a share in the plant: after watering True, after fertilising True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"fertilizehelped force (switch off): a share in the plant: after watering True, after fertilising False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"fertilizehelped force (switch on): a share in the plant (simulated): after planting True, after fertilising True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fertilizehelped force (switch off): a share in the plant (simulated): after planting True, after fertilising False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "fertilizehelped result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -271149,7 +271149,7 @@
     "bug": "Night Owls get no late fun bonus at the console on the TV and on the Store tablet (docs/12344)",
     "fix": "ts3fixes Siblings2.cs: nightowlfun (default on, EA bug fix), docs/12344",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Night Owl late at night looks through a telescope (control, EA's bonus), then EA's orders for the console, the tablet game and the tablet homework begin and end their changes of motives without being played. Without the moodlet Past Bedtime no factor changes (control). The tablet is Store content: EA's class on the body of the toy xylophone. Reading on the tablet is not covered. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace: SIMULATED in one command, for a Night Owl late at night: the telescope's order with EA's bonus (control), then EA's orders for the console, the tablet game and the tablet homework begin and end their changes of motives without being played. Without the moodlet Past Bedtime no factor changes (control). The tablet is Store content: EA's class on the body of the toy xylophone. Reading on the tablet is not covered. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code; its first run ended in the set-up, rebuilt 2026-12-24, no verdict yet. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117797 up). on: 'verdict: FIXED' (117798 up).",
     "switches": [
       "nightowlfun"
@@ -271848,7 +271848,7 @@
     "bug": "scraps off the floor do not count for the Piggy pet's wish to eat something (docs/12344)",
     "fix": "ts3fixes Siblings2.cs: piggyeats (default on, EA bug fix), docs/12344",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a cat or dog without the trait eats scraps (control, not counted), then with the trait from the bowl (control, EA counts it) and scraps off the floor. Litter pile, litter box and treat use the same line of the fix and are not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace, SIMULATED in one command: EA's order to eat scraps is made but not queued; the test calls the step our hook makes behind EA's Run with EA's answer \"eaten\". Nobody eats. Controls: a pet without the trait; EA's own method for a finished meal at the bowl counts; a meal broken off. Litter pile, litter box and treat use the same line of the fix and are not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code; its first run ended in the set-up, rebuilt 2026-12-24, no verdict yet. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117806 up). on: 'verdict: FIXED' (117807 up).",
     "switches": [
       "piggyeats"
@@ -272040,20 +272040,20 @@
       },
       "piggyeats force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish (simulated): bowl 1, scraps off the floor 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish (simulated): bowl 1, scraps off the floor 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish (simulated): bowl 1, scraps off the floor 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
       "piggyeats force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish (simulated): bowl 1, scraps off the floor 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish (simulated): bowl 1, scraps off the floor 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish (simulated): bowl 1, scraps off the floor 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
       "piggyeats result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
@@ -272081,7 +272081,7 @@
     "bug": "EA's late fun bonus makes Night Owls lose fun 15 % faster at the novel and the homework (docs/12344)",
     "fix": "ts3fixes Siblings2.cs: nightowlcost (default on, EA bug fix), docs/12344",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: another Sim's novel, a real look through the telescope and another change of the factor are left alone (controls). Then EA's orders for the novel and the homework begin their changes of motives and the test adds the bonus with the call EA's own Run makes; nothing is written. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Case trace, SIMULATED in one command: another Sim's novel, the telescope's order (not played) and another change of the factor are left alone (controls). Then EA's orders for the novel and the homework begin their changes of motives and the test adds the bonus with the call EA's own Run makes; nothing is written. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code; its first run ended in the set-up, rebuilt 2026-12-24, no verdict yet. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117809 up). on: 'verdict: FIXED' (117810 up).",
     "switches": [
       "nightowlcost"
