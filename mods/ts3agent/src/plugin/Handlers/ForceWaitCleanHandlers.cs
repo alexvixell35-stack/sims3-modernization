@@ -36,7 +36,6 @@ namespace Ts3Agent
         static readonly string[] kFwlcSwitch = { "skeletonkeep", "samplekept" };
         static readonly int[] kFwlcWould = { 116383, 116386 };
         const BindingFlags kFwlcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kFwlcWait = 90f;  // Sim minutes one step may take before the run is void (our number)
         static readonly List<GameObject> sFwlcMade = new List<GameObject>();
         static int[] sFwlcBase;
         static bool sFwlcSet, sFwlcDone, sFwlcBug, sFwlcSame, sFwlcScience, sFwlcGaveSkill;
@@ -46,8 +45,6 @@ namespace Ts3Agent
         static int sFwlcLevel; static float sFwlcPoints;  // the Science of the first Sim before the test
         static ulong sFwlcSimId, sFwlcOtherId;  // from the arm before, so the second arm takes the same Sims
         static Vector3 sFwlcSpot;
-
-        delegate bool FwlcTest();
 
         sealed class FwlcVoid : Exception { public FwlcVoid(string m) : base(m) { } }
 
@@ -76,7 +73,7 @@ namespace Ts3Agent
                 int run = sFwlcRunNo;
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    try { if (part == 0) FwlcSkeleton(run); else FwlcSamples(run); }
+                    try { if (part == 0) FwlcSkeleton(); else FwlcSamples(run); }
                     catch (ResetException) { throw; }
                     catch (Exception e) { if (run == sFwlcRunNo) sFwlcVoid = e is FwlcVoid ? e.Message : e.ToString(); }
                     if (run == sFwlcRunNo) sFwlcDone = true;
@@ -97,33 +94,6 @@ namespace Ts3Agent
             return r;
         }
 
-        // Waits for a state, not for a time; void when it does not come.
-        static void FwlcUntil(int run, string what, FwlcTest there)
-        {
-            DateAndTime from = SimClock.CurrentTime();
-            while (!there())
-            {
-                if (SimClock.ElapsedTime(TimeUnit.Minutes, from) > kFwlcWait) throw new FwlcVoid("this did not happen: " + what);
-                Simulator.Sleep(0u);
-                if (run != sFwlcRunNo) throw new FwlcVoid("a newer run took over");
-            }
-        }
-
-        static InteractionInstance FwlcOrder(Type t, GameObject target, Sim actor)
-        {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFwlcAll | BindingFlags.DeclaredOnly).GetValue(null);
-            InteractionInstance i = d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!actor.InteractionQueue.Add(i)) throw new FwlcVoid("the order was not taken: " + t.Name + FwlcWhy(i, actor));
-            return i;
-        }
-
-        static string FwlcWhy(InteractionInstance i, Sim actor)
-        {
-            InteractionInstanceParameters p = i.GetInteractionParameters();
-            GreyedOutTooltipCallback tip = null;
-            return " (EA's test: " + i.InteractionDefinition.Test(ref p, ref tip) + (tip == null ? "" : ", " + tip()) + "; Science " + actor.SkillManager.GetSkillLevel(SkillNames.Science) + ")";
-        }
-
         static void FwlcPocket(GameObject o)
         {
             if (!sFwlcSim.Inventory.TryToAddTemporary(o) || !sFwlcSim.Inventory.Contains(o)) throw new McpException("the test object does not go into the pocket");
@@ -132,7 +102,12 @@ namespace Ts3Agent
         static void FwlcSetup(int part)
         {
             Sim a = Sim.ActiveActor;
-            if (a == null || a.LotCurrent == null || a.LotCurrent.IsWorldLot || a.Inventory == null || a.InteractionQueue == null) throw new McpException("the active Sim is not on a lot");
+            if (a == null || a.Inventory == null || a.InteractionQueue == null) throw new McpException("setup: no active Sim");
+            if (a.LotCurrent == null || a.LotCurrent.IsWorldLot)  // on his way somewhere: he is put at home
+            {
+                TstgHold(a, true);
+                TstgPlace(a, a.LotHome);
+            }
             sFwlcSim = a;
             a.InteractionQueue.CancelAllInteractions();
             sFwlcSame = a.SimDescription.SimDescriptionId == sFwlcSimId;
@@ -148,7 +123,7 @@ namespace Ts3Agent
                 AnatomySkeleton g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98DC81, 0x319E4F1D, 0x88000000)) as AnatomySkeleton;  // by its key: the catalogue does not list it
                 if (g == null) throw new McpException("no anatomy skeleton by its key (University Life missing?)");
                 sFwlcMade.Add(g);
-                FwlcPocket(sFwlcMade[0]);
+                TstgPlace(g, a.LotHome);
                 Sim other = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
@@ -193,25 +168,57 @@ namespace Ts3Agent
             }
         }
 
-        // The Sim takes the skeleton out of his pocket; while he works EA's Cleanup of a second Sim's order runs.
-        // SIMULATED: the second Sim never stands in line. EA's Cleanup, which clears the mark, is called on his order directly, as the game does when it is called off.
-        static void FwlcSkeleton(int run)
+        // SIMULATED, in one step: nobody walks, stands in line or studies. The skeleton stands on the lot with EA's mark 'came out of the pocket', the first
+        // Sim's order for it is the one that runs, and our list has it as EA's RunFromInventory would leave it. Then EA's Cleanup of a second Sim's order is
+        // called, as the game does when it is called off, and after it the lines at the end of EA's order: with the mark the skeleton goes into the pocket.
+        static void FwlcSkeleton()
         {
             AnatomySkeleton o = (AnatomySkeleton)sFwlcMade[0];
             Type t = typeof(AnatomySkeleton).GetNestedType("BoneUp", kFwlcAll);
             FieldInfo mark = typeof(AnatomySkeleton).GetField("mRunFromInventory", kFwlcAll);
-            InteractionInstance work = FwlcOrder(t, o, sFwlcSim);
-            FwlcUntil(run, "the Sim takes the skeleton out and is in line for it", delegate { return !o.InInventory && o.InWorld && (bool)mark.GetValue(o) && o.SimLine.MemberCount() == 1; });
-            FwlcUntil(run, "the first Sim works with it", delegate { return work.StandardEntryCalled; });
-            InteractionInstance waits = ((InteractionDefinition)t.GetField("Singleton", kFwlcAll | BindingFlags.DeclaredOnly).GetValue(null)).CreateInstance(o, sFwlcOther, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            bool before = (bool)mark.GetValue(o);
-            FwlcAlone("turnqueued", waits.Cleanup);
-            bool lost = before && !(bool)mark.GetValue(o);
-            if (sFwlcSim.CurrentInteraction != work || work.StandardExitCalled) throw new FwlcVoid("the first Sim was done before the second one gave up");
-            // studyitemback (docs/8502) puts everything back that a Sim took out of his pocket for this work, with the mark or without it
-            FwlcAlone("studyitemback", delegate { FwlcUntil(run, "the first Sim ends", delegate { return !sFwlcSim.InteractionQueue.HasInteraction(work); }); });
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFwlcAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionInstance work = d.CreateInstance(o, sFwlcSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance waits = d.CreateInstance(o, sFwlcOther, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FieldInfo active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kFwlcAll);
+            List<InteractionInstance> queue = (List<InteractionInstance>)typeof(InteractionQueue).GetField("mInteractionList", kFwlcAll).GetValue(sFwlcSim.InteractionQueue);
+            List<InteractionInstance> ours = FwlcOut();
+            bool was = (bool)active.GetValue(sFwlcSim.InteractionQueue), lost;
+            queue.Insert(0, work);
+            try
+            {
+                active.SetValue(sFwlcSim.InteractionQueue, true);
+                if (sFwlcSim.CurrentInteraction != work) throw new FwlcVoid("the first Sim's order does not count as the one that runs");
+                ours.Add(work);
+                mark.SetValue(o, true);
+                // turnqueued (docs/8303) and studyitemback (docs/8502) cover the same case
+                FwlcAlone("turnqueued", delegate { FwlcAlone("studyitemback", waits.Cleanup); });
+                lost = !(bool)mark.GetValue(o);
+                if (!lost)
+                {
+                    sFwlcSim.TryAddObjectToInventory(o);
+                    mark.SetValue(o, false);
+                }
+            }
+            finally
+            {
+                ours.Remove(work);
+                queue.Remove(work);
+                active.SetValue(sFwlcSim.InteractionQueue, was);
+            }
             sFwlcBug = !sFwlcSim.Inventory.Contains(o);
             sFwlcWhat = (sFwlcBug ? "the skeleton is left on the lot" : "the skeleton is back in the pocket") + " (mark lost " + lost + ")";
+        }
+
+        // The orders that have a skeleton out of the pocket, as ts3fixes notes them (the agent has no reference to it).
+        static List<InteractionInstance> FwlcOut()
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                FieldInfo f = t == null ? null : t.GetField("sWclOut", kFwlcAll);
+                if (f != null) return (List<InteractionInstance>)f.GetValue(null);
+            }
+            throw new FwlcVoid("ts3fixes has no list of skeletons out of the pocket (not loaded, or an older package)");
         }
 
         // SIMULATED: nobody walks to a station or works there. Three prepared orders, each with its sample out of the pocket and begun, get EA's own end:

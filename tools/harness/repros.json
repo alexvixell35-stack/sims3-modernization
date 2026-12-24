@@ -270683,7 +270683,7 @@
     "bug": "EA's code for a Sim who gives up in line for an anatomy skeleton (and its Cleanup) clears the mark 'came out of the pocket' of the skeleton another Sim is working with (docs/12295)",
     "fix": "ts3fixes WaitClean.cs: skeletonkeep (default on, EA bug fix), docs/12295",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: A Sim takes his anatomy skeleton out of the pocket and studies it, a second Sim gives up: the owner leaves the skeleton on the lot. SIMULATED: the second Sim does not stand in line, EA's Cleanup of his order (which clears the mark) is called directly while the first Sim works. The first Sim's order is a real one; same Sims and spot in both arms. While that Cleanup runs the test switches turnqueued (docs/8303) off, which would skip it. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A Sim takes his anatomy skeleton out of the pocket and studies it, a second Sim gives up: the owner leaves the skeleton on the lot. SIMULATED in one step: nobody walks, stands in line or studies; the first Sim's order counts as the one that runs and the skeleton has EA's mark, then EA's Cleanup of the second Sim's order is called, then the lines at the end of EA's order. For that call the test switches turnqueued (docs/8303) and studyitemback (docs/8502) off, which cover the same case. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 116383 up). on: 'verdict: FIXED' (fixed 116384 up). errors 116385 = 0. 'setup:' in the line = no verdict.",
     "switches": [
       "skeletonkeep"
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "off arm: a skeleton in the pocket of the active Sim; a townie is chosen"
+        "note": "off arm: a skeleton on the active Sim's home lot; a townie is chosen"
       },
       {
         "cmd": "skeletonkeep_force",
@@ -270734,7 +270734,7 @@
           "everyS": 3,
           "maxS": 600
         },
-        "note": "off arm: the active Sim studies a skeleton from his pocket; EA's Cleanup of a townie's order for it is called (SIMULATED)"
+        "note": "off arm: SIMULATED: the active Sim's order for a skeleton from his pocket counts as running; EA's Cleanup of a townie's order for it is called"
       },
       {
         "cmd": "skeletonkeep_force",
@@ -270778,7 +270778,7 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "on arm: a skeleton in the pocket of the active Sim, a townie next to him",
+        "note": "on arm: a skeleton on the active Sim's home lot, a townie next to him",
         "mustMatch": "\"sameSims\":true"
       },
       {
@@ -270800,7 +270800,7 @@
           "everyS": 3,
           "maxS": 600
         },
-        "note": "on arm: the active Sim studies a skeleton from his pocket; EA's Cleanup of a townie's order for it is called (SIMULATED)"
+        "note": "on arm: SIMULATED: the active Sim's order for a skeleton from his pocket counts as running; EA's Cleanup of a townie's order for it is called"
       },
       {
         "cmd": "skeletonkeep_force",

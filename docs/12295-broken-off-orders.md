@@ -46,8 +46,8 @@ Known limits:
 ## Test
 
 `skeletonkeep-force` and `samplekept-force` (queues `force-<switch>-1223`, University Life needed): SIMULATED in part, off and on with the
-same Sims. Skeleton: the owner's order is real; EA's `Cleanup` of a second Sim's order is called directly, with `turnqueued` off for that moment,
-because it skips this `Cleanup` (that is why the first run in a build with both fixes showed no bug). `studyitemback` is off until
-the owner is done: it puts his skeleton back at the end of his work whether the mark is there or not, so it covers this case too. Samples: three prepared orders get EA's own
+same Sims. Skeleton: all in one step, nobody walks, stands in line or studies. The owner's order counts as the one that runs, the skeleton
+stands on the lot with EA's mark, and our list has the order as after the real way out of the pocket. Then EA's `Cleanup` of a second Sim's order
+is called, and after it the lines at the end of EA's order. `turnqueued` and `studyitemback` are off for that call, because they cover this case too. Samples: three prepared orders get EA's own
 end directly, with the exit reason of a call-off or of a finished analysis; nobody works at a station and the message is not measured.
 A line with `setup:` is no verdict.

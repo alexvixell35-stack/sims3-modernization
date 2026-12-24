@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro skeletonkeep-force (2026-12-23): skeletonkeep off then on (runtime switch, default on): the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off; off = BROKEN (would 116383), on = FIXED (fixed 116384). Built from code, not yet run in game.",
+  "note": "Forced repro skeletonkeep-force (2026-12-23): skeletonkeep off then on (runtime switch, default on): SIMULATED: EA's Cleanup of a townie's order for the skeleton the active Sim took out of his pocket is called; off = BROKEN (would 116383), on = FIXED (fixed 116384). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-skeletonkeep",
-      "note": "[est 8 min] skeletonkeep off then on (runtime switch, default on): the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off; off = BROKEN (would 116383), on = FIXED (fixed 116384).",
+      "note": "[est 8 min] skeletonkeep off then on (runtime switch, default on): SIMULATED: EA's Cleanup of a townie's order for the skeleton the active Sim took out of his pocket is called; off = BROKEN (would 116383), on = FIXED (fixed 116384).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
