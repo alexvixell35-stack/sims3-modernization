@@ -1257,6 +1257,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPhoneFixUp value="True" />
     <kPhoneGive value="True" />
     <kWildHerdMother value="True" />
+    <kEmigrateMarriage value="True" />
+    <kEmigrateKin value="True" />
     <kSplitPartner value="True" />
     <kMovingFlag value="True" />
     <kSandsCoins value="True" />

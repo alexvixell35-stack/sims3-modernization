@@ -1447,6 +1447,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPhoneFixUp = true;    // phonefixup (docs/573 §10): a Sim given objects after load keeps an old basic cell phone instead of the smartphone
         [Tunable] public static bool kPhoneGive = true;    // phonegive (docs/573 §11): replacing a phone keeps the wrong one with two phones, leaks a refused phone and drops ringtone and skins
         [Tunable] public static bool kWildHerdMother = true;    // wildherdmother (docs/574 §1): taming or adopting a wild herd mother with foals throws and aborts
+        [Tunable] public static bool kEmigrateMarriage = true;    // ON by default (EA bug fix); emigratemarriage (docs/12397): a couple that leaves town together stays a couple in the family tree
+        [Tunable] public static bool kEmigrateKin = true;    // ON by default (better choice for NPCs); emigratekin (docs/12397): blood relatives of the played family leave town as rarely as its friends
         [Tunable] public static bool kSplitPartner = true;    // splitpartner (docs/574 §2): a story-progression split leaves the stayer with a one-sided partner and can move a teen out alone
         [Tunable] public static bool kMovingFlag = true;    // movingflag (docs/574 §3): a stale move-in-progress flag blocks every move after load
         [Tunable] public static bool kSandsCoins = true;    // sandscoins (docs/574 §4): Sands of Understanding bonus coins are never given
