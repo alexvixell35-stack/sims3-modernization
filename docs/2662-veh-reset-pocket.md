@@ -19,7 +19,7 @@ Get-in:
 
 - [verified, `GetInVehicleRouteAction.PerformAction`] The catch destroys only `DestroyOnRelease` vehicles. A throw or Terminate after `PlaceAt` and before the seat leaves the vehicle placed, flagged and not reserved.
 
-Effect [inferred from code; frequency not measured]: after a reset while driving, the car, bike or broom sits in the road. No household Sim can use it (they take a taxi or another vehicle) and the player cannot pick it up. It heals only if the same Sim reaches the home lot while it is still the reserved vehicle. Otherwise it is orphaned and survives saves.
+Effect [inferred from code; frequency not measured]: after a reset while driving, the car, bike or broom sits in the road. No household Sim can use it (they take a taxi or another vehicle) and the player cannot pick it up. EA heals it when the same Sim arrives on the home lot, the car stands elsewhere and is still the reserved vehicle (getting in reserves it): the arrive-home code then parks it. A reset that sends the Sim home does this at once. Until then, and for good once the reservation is gone, it is stuck and survives saves.
 
 Age-up (A5):
 
@@ -46,7 +46,7 @@ Default ON (user rule 2026-12-22: car, taxi and vehicle logic improvements ship 
 
 Forced repros, queue `tools/harness/queues/force-vehresetpocket-1222.json` (Baseline-SV-Spring). Built 2026-12-22 from code, not yet run in game. Agent step `vehreset_force`.
 
-- `vehresetpockethh-force`: a household adult, a car owned by the home placed at the Sim and flagged as `GetVehicle` flags it; EA's `PutInDriver`, then the Sim is reset. Off: still flagged, loose, 29523 (would) +1. On: flag clear, in the inventory, 29528 (fixed) +1.
+- `vehresetpockethh-force`: simulated, one command: a household adult, a car owned by the home placed at the Sim and flagged as `GetVehicle` flags it; EA's `PutInDriver`, then EA's `SittingInVehicle.OnReset` called directly and the car read at once. The first form read the car 8 s after a full reset and found it put away with the switch off too (three runs; read in code: EA's arrive-home parking above). The new form has not run in game. Off: still flagged, loose, 29523 (would) +1. On: flag clear, in the inventory, 29528 (fixed) +1.
 - `vehresetpocket-force`: the same with a resident NPC and a real car of its home. 29522 / 29521.
 - `ageupvehkeep-force`: an adult household Sim reserves a child's bike standing at a community lot; EA's `SetReservedVehicle(null)`. Off: the bike stays there, 29531 +1. On: brought home, 29530 +1. Needs a child in the household or a bike rack at home, and Generations.
 - Errors 29525 stay 0.

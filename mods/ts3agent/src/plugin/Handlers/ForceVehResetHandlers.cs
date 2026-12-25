@@ -16,6 +16,9 @@ namespace Ts3Agent
     //     at a community lot's entry, reserved by the Sim (the state of a child that rode there and then aged up).
     //   {op: "trigger"}: hh / npc: EA's PutInDriver seats the Sim, then the Sim is reset (EA's SittingInVehicle.OnReset, the
     //     fix's hook when on at load). ageup: EA's Sim.SetReservedVehicle(null), the call AgingState makes for a new teen.
+    //   {op: "run", case: "hh"}: SIMULATED, one command: the hh set-up, PutInDriver, then EA's Posture.OnReset(sim) called directly
+    //     (the line Sim's reset runs, with the fix's hook), the line below read at once, and everything removed again. Read later, the
+    //     state is another one: getting in reserves the car, and when the Sim arrives on the home lot EA parks a reserved car.
     //   {op: "read"}: the line: the flag, where the vehicle is, counter deltas; then what was made here is removed.
     public static partial class Handlers
     {
@@ -34,73 +37,21 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup")
+            if (op == "run")
             {
-                FvrUndo();
-                sFvrCase = a.Str("case", "hh");
-                if (sFvrCase != "hh" && sFvrCase != "npc" && sFvrCase != "ageup") throw new McpException("vehreset_force setup: case must be hh, npc or ageup");
-                Household active = Household.ActiveHousehold;
-                if (active == null || active.LotHome == null) throw new McpException("vehreset_force setup: no active household with a home lot");
-                sFvrSim = null;
-                if (sFvrCase == "npc")
+                if (a.Str("case", "hh") != "hh") throw new McpException("vehreset_force run: only case hh");
+                try
                 {
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    {
-                        if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.IsPet || s.IsSelectable || s.Household == null || s.Household == active) continue;
-                        if (s.LotHome == null || s.Household.IsServiceNpcHousehold || !s.SimDescription.YoungAdultOrAdult || s.Parent != null || s.Inventory == null) continue;
-                        sFvrSim = s;
-                        break;
-                    }
+                    FvrSetup(a, r);
+                    sFvrVeh.PutInDriver(sFvrSim);
+                    if (sFvrVeh.Driver != sFvrSim || !(sFvrSim.Posture is SittingInVehicle)) throw new McpException("vehreset_force run: EA's PutInDriver did not seat the Sim");
+                    sFvrSim.Posture = sFvrSim.Posture.OnReset(sFvrSim);  // EA's Sim reset does the same; OnReset also asks for the Sim's full reset
+                    sFvrRan = true;
+                    return FvrRead(r);
                 }
-                else
-                {
-                    foreach (Sim s in active.Sims)
-                    {
-                        if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.Inventory == null || s.Parent != null) continue;
-                        if (!s.SimDescription.YoungAdultOrAdult) continue;
-                        sFvrSim = s;
-                        break;
-                    }
-                }
-                if (sFvrSim == null) throw new McpException("vehreset_force setup: no " + (sFvrCase == "npc" ? "instantiated resident NPC adult" : "adult household Sim") + " on foot");
-                Lot home = sFvrSim.LotHome;
-                Vector3 pos = sFvrSim.Position;
-                if (sFvrCase == "ageup")
-                {
-                    sFvrVeh = GlobalFunctions.CreateObjectOutOfWorld("BicycleChildStreet", ProductVersion.EP4) as Vehicle;
-                    // a place at home must exist for the bike: a rack, or a household Sim whose inventory takes a child's bike
-                    bool place = Sims3.Gameplay.Queries.GetObjects<BikeRack>(home).Length > 0;
-                    foreach (Sim m in active.Sims) if (m != null && m.SimDescription != null && m.SimDescription.Child) place = true;
-                    if (!place) { FvrUndo(); throw new McpException("vehreset_force setup: the household has no child and no bike rack at home, so no place can take a child's bike"); }
-                    Lot away = null;
-                    foreach (Lot l in LotManager.AllLots) { if (l != null && l.IsCommunityLot && l != home) { away = l; break; } }
-                    if (away == null) { FvrUndo(); throw new McpException("vehreset_force setup: no community lot"); }
-                    pos = away.EntryPoint();
-                }
-                else sFvrVeh = GlobalFunctions.CreateObjectOutOfWorld("CarSedan", ProductVersion.BaseGame) as Vehicle;
-                IOwnableVehicle ov = sFvrVeh as IOwnableVehicle;
-                if (ov == null) { FvrUndo(); throw new McpException("vehreset_force setup: EA's vehicle could not be made"); }
-                sFvrVeh.SetOwnerLot(home);
-                sFvrVeh.SetPosition(pos);
-                sFvrVeh.AddToWorld();
-                if (sFvrCase == "ageup")
-                {
-                    if (ov.CanBeUsedBy(sFvrSim, true)) { FvrUndo(); throw new McpException("vehreset_force setup: the adult can use the child's bike"); }
-                    if (sFvrVeh.LotCurrent == home) { FvrUndo(); throw new McpException("vehreset_force setup: the bike is on the home lot"); }
-                    if (sFvrSim.GetReservedVehicle() != null) { FvrUndo(); throw new McpException("vehreset_force setup: the Sim already has a reserved vehicle"); }
-                    sFvrSim.SetReservedVehicle(sFvrVeh);
-                    if (sFvrSim.GetReservedVehicle() != sFvrVeh) { FvrUndo(); throw new McpException("vehreset_force setup: the reservation did not take"); }
-                }
-                else ov.PendingUse = true;
-                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-                if (c == null || c.Length <= 29532) { FvrUndo(); throw new McpException("vehreset_force setup: ts3fixes counters missing or too short"); }
-                sFvrBase = new int[kFvrSlots.Length];
-                for (int i = 0; i < kFvrSlots.Length; i++) sFvrBase[i] = c[kFvrSlots[i]];
-                sFvrRan = false;
-                r["case"] = sFvrCase;
-                r["sim"] = sFvrSim.FullName;
-                return r;
+                finally { FvrUndo(); }
             }
+            if (op == "setup") return FvrSetup(a, r);
             if (op == "trigger")
             {
                 if (sFvrSim == null || sFvrVeh == null) throw new McpException("vehreset_force trigger: no setup");
@@ -114,7 +65,80 @@ namespace Ts3Agent
                 sFvrRan = true;
                 return r;
             }
-            if (op != "read") throw new McpException("vehreset_force: op must be setup, trigger or read");
+            if (op != "read") throw new McpException("vehreset_force: op must be run, setup, trigger or read");
+            return FvrRead(r);
+        }
+
+        static object FvrSetup(Args a, Dictionary<string, object> r)
+        {
+            FvrUndo();
+            sFvrCase = a.Str("case", "hh");
+            if (sFvrCase != "hh" && sFvrCase != "npc" && sFvrCase != "ageup") throw new McpException("vehreset_force setup: case must be hh, npc or ageup");
+            Household active = Household.ActiveHousehold;
+            if (active == null || active.LotHome == null) throw new McpException("vehreset_force setup: no active household with a home lot");
+            sFvrSim = null;
+            if (sFvrCase == "npc")
+            {
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.IsPet || s.IsSelectable || s.Household == null || s.Household == active) continue;
+                    if (s.LotHome == null || s.Household.IsServiceNpcHousehold || !s.SimDescription.YoungAdultOrAdult || s.Parent != null || s.Inventory == null) continue;
+                    sFvrSim = s;
+                    break;
+                }
+            }
+            else
+            {
+                foreach (Sim s in active.Sims)
+                {
+                    if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.Inventory == null || s.Parent != null) continue;
+                    if (!s.SimDescription.YoungAdultOrAdult) continue;
+                    if (sFvrCase == "hh" && s.GetReservedVehicle() != null) continue;  // getting in would replace it
+                    sFvrSim = s;
+                    break;
+                }
+            }
+            if (sFvrSim == null) throw new McpException("vehreset_force setup: no " + (sFvrCase == "npc" ? "instantiated resident NPC adult" : "adult household Sim") + " on foot");
+            Lot home = sFvrSim.LotHome;
+            Vector3 pos = sFvrSim.Position;
+            if (sFvrCase == "ageup")
+            {
+                sFvrVeh = GlobalFunctions.CreateObjectOutOfWorld("BicycleChildStreet", ProductVersion.EP4) as Vehicle;
+                // a place at home must exist for the bike: a rack, or a household Sim whose inventory takes a child's bike
+                bool place = Sims3.Gameplay.Queries.GetObjects<BikeRack>(home).Length > 0;
+                foreach (Sim m in active.Sims) if (m != null && m.SimDescription != null && m.SimDescription.Child) place = true;
+                if (!place) { FvrUndo(); throw new McpException("vehreset_force setup: the household has no child and no bike rack at home, so no place can take a child's bike"); }
+                Lot away = null;
+                foreach (Lot l in LotManager.AllLots) { if (l != null && l.IsCommunityLot && l != home) { away = l; break; } }
+                if (away == null) { FvrUndo(); throw new McpException("vehreset_force setup: no community lot"); }
+                pos = away.EntryPoint();
+            }
+            else sFvrVeh = GlobalFunctions.CreateObjectOutOfWorld("CarSedan", ProductVersion.BaseGame) as Vehicle;
+            IOwnableVehicle ov = sFvrVeh as IOwnableVehicle;
+            if (ov == null) { FvrUndo(); throw new McpException("vehreset_force setup: EA's vehicle could not be made"); }
+            sFvrVeh.SetOwnerLot(home);
+            sFvrVeh.SetPosition(pos);
+            sFvrVeh.AddToWorld();
+            if (sFvrCase == "ageup")
+            {
+                if (ov.CanBeUsedBy(sFvrSim, true)) { FvrUndo(); throw new McpException("vehreset_force setup: the adult can use the child's bike"); }
+                if (sFvrVeh.LotCurrent == home) { FvrUndo(); throw new McpException("vehreset_force setup: the bike is on the home lot"); }
+                if (sFvrSim.GetReservedVehicle() != null) { FvrUndo(); throw new McpException("vehreset_force setup: the Sim already has a reserved vehicle"); }
+                sFvrSim.SetReservedVehicle(sFvrVeh);
+                if (sFvrSim.GetReservedVehicle() != sFvrVeh) { FvrUndo(); throw new McpException("vehreset_force setup: the reservation did not take"); }
+            }
+            else ov.PendingUse = true;
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 29532) { FvrUndo(); throw new McpException("vehreset_force setup: ts3fixes counters missing or too short"); }
+            sFvrBase = new int[kFvrSlots.Length];
+            for (int i = 0; i < kFvrSlots.Length; i++) sFvrBase[i] = c[kFvrSlots[i]];
+            sFvrRan = false;
+            r["case"] = sFvrCase;
+            return r;
+        }
+
+        static object FvrRead(Dictionary<string, object> r)
+        {
             if (!sFvrRan || sFvrBase == null) throw new McpException("vehreset_force read: no trigger since setup");
             string sw = sFvrCase == "hh" ? "vehresetpockethh" : sFvrCase == "npc" ? "vehresetpocket" : "ageupvehkeep";
             bool? on = ModOn(sw);

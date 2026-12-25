@@ -270683,7 +270683,7 @@
     "bug": "Sim.GetVehicle sets PendingUse on the owned vehicle it picks and only Park clears it; SittingInVehicle.OnReset takes a reset driver out and pockets only a homeless NPC's generated car, so an owned car stays loose where it stood with the flag on: CanUseVehicleRightNow refuses it for every Sim and the hand tool cannot pick it up (docs/2662)",
     "fix": "ts3fixes VehResetPocket.cs (switch vehresetpockethh, tuning kVehResetPocketHousehold, default on): after EA's OnReset a household or selected driver's owned vehicle has its flag cleared and, when loose with nobody in it, goes to the driver's inventory; counters 29523 would, 29528 fixed, 29525 errors",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace: the handler places the car at the Sim and sets PendingUse as GetVehicle(bAddPending) does, seats the Sim with EA's PutInDriver and resets the Sim; EA's SittingInVehicle.OnReset runs GetOut(bOnReset) and its inventory line only matches GeneratedOwnableForNpc with LotHome null. The read waits for the reset.",
+    "note": "SIMULATED, one command per arm: the handler places a home-owned car at the Sim and sets PendingUse as GetVehicle(bAddPending) does, seats the Sim with EA's PutInDriver, calls EA's SittingInVehicle.OnReset directly (the line the Sim's reset runs, with the fix's hook) and reads the car at once. Case trace: EA's inventory line only matches GeneratedOwnableForNpc with LotHome null. Reading 8 s later (r43-ip21 and two earlier runs) showed the car put away with the switch off: getting in reserves the car (CarOwnable.OnCarEntered) and EA parks a reserved car when that Sim arrives on the home lot.",
     "expect": "off: 'verdict: BROKEN' (still flagged, loose), household would (29523) +1. on: 'verdict: FIXED' (flag clear, in the inventory), household fixed (29528) +1. errors 0.",
     "switches": [
       "vehresetpockethh"
@@ -270711,27 +270711,11 @@
       {
         "cmd": "vehreset_force",
         "args": {
-          "op": "setup",
+          "op": "run",
           "case": "hh"
         },
         "waitS": 1,
-        "note": "off arm: the case is set up"
-      },
-      {
-        "cmd": "vehreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 8,
-        "note": "off arm: EA's own call"
-      },
-      {
-        "cmd": "vehreset_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's bug shows",
+        "note": "off arm: set-up, EA's own reset of the posture, reading and clean-up in one command; EA's bug shows",
         "mustMatch": "\\(switch off\\).*verdict: BROKEN"
       },
       {
@@ -270758,27 +270742,11 @@
       {
         "cmd": "vehreset_force",
         "args": {
-          "op": "setup",
+          "op": "run",
           "case": "hh"
         },
         "waitS": 1,
-        "note": "on arm: the case is set up"
-      },
-      {
-        "cmd": "vehreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 8,
-        "note": "on arm: EA's own call"
-      },
-      {
-        "cmd": "vehreset_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: the fix acted",
+        "note": "on arm: set-up, EA's own reset of the posture, reading and clean-up in one command; the fix acted",
         "mustMatch": "\\(switch on\\).*verdict: FIXED"
       },
       {
