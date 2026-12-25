@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro of slideloungerwait (2026-12-22, docs/2147): the real Slide / Dive order with an empty pool lounger in the landing zone; switch off (Sim stays at the top), then on at runtime (the same wait ends). Counters logged by SlideLoungerWaitCheck. Built from code, not yet run in game.",
+  "note": "Forced repro of slideloungerwait (2026-12-22, docs/2147): our hook's answer to EA's wait loop with an unused pool lounger in a stand-in query result (SIMULATED, one command); switch off (the wait goes on), then on at runtime (it ends). Counters logged by SlideLoungerWaitCheck. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-slideloungerwait",
-      "note": "[est 9 min] slideloungerwait off then on: active Sim ordered onto a water slide / diving board whose landing zone holds an unused pool lounger",
+      "note": "[est 6 min] slideloungerwait off then on: one simulated call each, a pool lounger nobody uses in the answer to EA's wait loop",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

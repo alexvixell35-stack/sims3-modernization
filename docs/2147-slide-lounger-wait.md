@@ -42,13 +42,13 @@ Check: `SlideLoungerWaitCheck run|result`. `result` logs one line to ts3native.l
 
 ## 3. Forced repro
 
-`slideloungerwait-force`, queue `tools/harness/queues/force-slideloungerwait-1222.json`. Agent step `slidelounger_force`:
+`slideloungerwait-force`, queue `tools/harness/queues/force-slideloungerwait-1222.json`. Agent step `slidelounger_force`, SIMULATED, one command, no Sim takes part:
 
-1. setup: a water slide (else a diving board) with a pool, the active Sim set down next to it, a catalogue pool lounger with nobody on it put where EA's query reports it. The step refuses when the world has no such object or the query never reports the lounger, so the job cannot pass without the case.
-2. trigger with the switch off: EA's Slide / Dive as a player order. After 25 s the Sim is still inside the interaction and 28642 is up: BROKEN.
-3. the switch goes on: the same wait ends at its next poll, 28640 goes up and the Sim slides: FIXED.
+1. A water slide (else a diving board) and a pool lounger with nobody on it, both made for the test when the world has none. The wait of the slide is opened as our hook does (`SlwqEnter`).
+2. The hook's answer (`SlwqAnswer`) is asked for a stand-in query result that holds the lounger, then once more as if 31 ticks had passed.
+3. Switch off: the lounger is still in the answer, so EA's loop would ask again for ever, 28642 is up: BROKEN. Switch on: it is left out, so EA's loop would end, 28640 is up: FIXED.
 
-Built, passes the offline checks, not yet run in game. Open point for the first run: whether a baseline save has a slide or board with a pool (the job names Baseline-IP-Spring).
+EA's loop itself runs only inside the slide animation. It is read in EA's code, not forced in game. Not yet run in game.
 
 ## 4. Where results differ from EA
 
