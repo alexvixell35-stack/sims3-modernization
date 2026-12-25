@@ -270679,6 +270679,248 @@
     ]
   },
   {
+    "id": "aptpushedout-force",
+    "bug": "part of a family moves into an apartment that would then hold more than 8: AddSelectableSimsToApartmentHousehold takes random residents out of their household and gives them no new one, and the next load deletes them (docs/12500)",
+    "fix": "ts3fixes AptMove.cs: aptpushedout (default on), docs/12500",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any home town with a free house or lot. One command makes two stand-in families (six residents, three movers), lets a free lot count as an apartment, and calls EA's AddSelectableSimsToApartmentHousehold for one mover and then for two. Control in both arms: with 7 nobody is pushed out, the apartment ends with 8, nobody lands in a family with a home, the households of the town are as before. Not covered: the move dialog, a save and a load. Test Sims are removed: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 120351 up). on: 'verdict: FIXED' (fixed 120352 up). Errors 120353 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "aptpushedout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AptPushedOutCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aptpushedout": false
+        },
+        "mustMatch": "\"aptpushedout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "aptpushedout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "aptpushedout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AptPushedOutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aptpushedout": true
+        },
+        "mustMatch": "\"aptpushedout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "aptpushedout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "aptpushedout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AptPushedOutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "aptpushedout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "aptpushedout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "aptfamilywarn-force",
+    "bug": "a whole family moves into an apartment where a family the player has played lives: MoveSelectableIntoRoommateLot dissolves that household and nothing in the dialog says so (docs/12500)",
+    "fix": "ts3fixes AptMove.cs: aptfamilywarn (default on), docs/12500",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any home town with a free house or lot. One command makes a stand-in family of two, lets a free lot count as its apartment and calls our step behind EA's MoveConfirmDialog with the answers No and Yes given by the test. Nobody moves and no household is dissolved. Control in both arms: no question for a family never played, for a part of the family, for an ordinary house. Not covered: the dialog on screen, the click, the real move. Test Sims are removed: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 120361 up). on: 'verdict: FIXED' (fixed 120362 up). Errors 120363 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "aptfamilywarn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AptFamilyWarnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aptfamilywarn": false
+        },
+        "mustMatch": "\"aptfamilywarn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "aptfamilywarn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "aptfamilywarn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AptFamilyWarnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aptfamilywarn": true
+        },
+        "mustMatch": "\"aptfamilywarn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "aptfamilywarn_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "aptfamilywarn_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AptFamilyWarnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "aptfamilywarn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "aptfamilywarn_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

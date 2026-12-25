@@ -1446,6 +1446,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPortalBoarding = false;    // portalboarding (docs/2052): the time portal's final boarding check covers the Sim who travels, as EA's car and van checks do
         [Tunable] public static bool kPhoneFixUp = true;    // phonefixup (docs/573 §10): a Sim given objects after load keeps an old basic cell phone instead of the smartphone
         [Tunable] public static bool kPhoneGive = true;    // phonegive (docs/573 §11): replacing a phone keeps the wrong one with two phones, leaks a refused phone and drops ringtone and skins
+        [Tunable] public static bool kAptPushedOut = true;    // ON by default (EA bug fix); aptpushedout (docs/12500): residents pushed out of a full apartment go into the townie pool instead of being left without a household
+        [Tunable] public static bool kAptFamilyWarn = true;    // ON by default; aptfamilywarn (docs/12500): the game asks before a move into an apartment dissolves a family the player has played
         [Tunable] public static bool kWildHerdMother = true;    // wildherdmother (docs/574 §1): taming or adopting a wild herd mother with foals throws and aborts
         [Tunable] public static bool kSplitPartner = true;    // splitpartner (docs/574 §2): a story-progression split leaves the stayer with a one-sided partner and can move a teen out alone
         [Tunable] public static bool kMovingFlag = true;    // movingflag (docs/574 §3): a stale move-in-progress flag blocks every move after load

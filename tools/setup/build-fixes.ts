@@ -1256,6 +1256,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortalBoarding value="False" />
     <kPhoneFixUp value="True" />
     <kPhoneGive value="True" />
+    <kAptPushedOut value="True" />
+    <kAptFamilyWarn value="True" />
     <kWildHerdMother value="True" />
     <kSplitPartner value="True" />
     <kMovingFlag value="True" />

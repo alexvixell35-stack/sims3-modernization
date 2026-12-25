@@ -1,0 +1,133 @@
+{
+  "note": "docs/12500. Any home town with a free house or lot. Both make and remove test Sims: don't save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-aptpushedout",
+      "note": "[est 3 min] aptpushedout off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "aptpushedout-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAptPushedOut(, |$)": 1,
+        "^ts3fixes: aptpushedout result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: aptpushedout result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: aptpushedout result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAptPushedOut(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAptPushedOut, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAptPushedOutX"
+          ]
+        },
+        "^ts3fixes: aptpushedout result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aptpushedout result (switch off): would 120351=3, fixed 120352=0, errors 120353=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aptpushedout result (switch off): would 120351=0, fixed 120352=0, errors 120353=0"
+          ]
+        },
+        "^ts3fixes: aptpushedout result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aptpushedout result (switch on): would 120351=0, fixed 120352=3, errors 120353=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aptpushedout result (switch on): would 120351=0, fixed 120352=0, errors 120353=0"
+          ]
+        },
+        "^ts3fixes: aptpushedout result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aptpushedout result (switch on): would 120351=0, fixed 120352=3, errors 120353=2"
+          ],
+          "noMatch": [
+            "ts3fixes: aptpushedout result (switch on): would 120351=0, fixed 120352=3, errors 120353=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-aptfamilywarn",
+      "note": "[est 3 min] aptfamilywarn off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "aptfamilywarn-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAptFamilyWarn(, |$)": 1,
+        "^ts3fixes: aptfamilywarn result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: aptfamilywarn result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: aptfamilywarn result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAptFamilyWarn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAptFamilyWarn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAptFamilyWarnX"
+          ]
+        },
+        "^ts3fixes: aptfamilywarn result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aptfamilywarn result (switch off): would 120361=3, fixed 120362=0, errors 120363=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aptfamilywarn result (switch off): would 120361=0, fixed 120362=0, errors 120363=0"
+          ]
+        },
+        "^ts3fixes: aptfamilywarn result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aptfamilywarn result (switch on): would 120361=0, fixed 120362=3, errors 120363=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aptfamilywarn result (switch on): would 120361=0, fixed 120362=0, errors 120363=0"
+          ]
+        },
+        "^ts3fixes: aptfamilywarn result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aptfamilywarn result (switch on): would 120361=0, fixed 120362=3, errors 120363=2"
+          ],
+          "noMatch": [
+            "ts3fixes: aptfamilywarn result (switch on): would 120361=0, fixed 120362=3, errors 120363=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
