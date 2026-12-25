@@ -85,13 +85,16 @@ namespace Ts3Agent
         }
         static Sim sWtpSim, sWtpB;
         static GameObject sWtpObj;
+        static PushableStatue sWtpStatue;
+        delegate bool WtpMovedFn(Vector3 at, Sim s);
         static bool sWtpBug;
         static string sWtpWhat;
 
         static void WtpPlace(GameObject g, Sim s)
         {
             Vector3 pos, fwd;
-            if (!GlobalFunctions.FindGoodLocation(g, new World.FindGoodLocationParams(s.Position), out pos, out fwd)) throw new McpException("no room for the test object");
+            // no free spot: on the Sim's own place, nobody uses the object and undo takes it away
+            if (!GlobalFunctions.FindGoodLocation(g, new World.FindGoodLocationParams(s.Position), out pos, out fwd)) { pos = s.Position; fwd = s.ForwardVector; }
             g.SetPosition(pos);
             g.SetForward(fwd);
             g.AddToWorld();
@@ -106,16 +109,33 @@ namespace Ts3Agent
             return t;
         }
 
-        static int WtpPanics(Sim s)
+        static int WtpPanics(Sim s) { return WtpPanics(s, false); }
+
+        // How many panic broadcasters of BuffTorched this Sim has; end = they end (EA's bug leaves one behind when the switch is off).
+        static int WtpPanics(Sim s, bool end)
         {
-            int n = 0;
+            List<ReactionBroadcaster> found = new List<ReactionBroadcaster>();
             foreach (Lot lot in LotManager.AllLots)
             {
                 object data = WtpGet(lot, typeof(Lot), "mSavedData");
                 foreach (ReactionBroadcaster b in (System.Collections.IEnumerable)WtpGet(data, data.GetType(), "mReactions"))
-                    if (b != null && b.BroadcastingObject == s && b.OnEnterCallback != null && b.OnEnterCallback.Method.DeclaringType == typeof(BuffTorched)) n++;
+                    if (b != null && b.BroadcastingObject == s && b.OnEnterCallback != null && b.OnEnterCallback.Method.DeclaringType == typeof(BuffTorched)) found.Add(b);
             }
-            return n;
+            if (end) foreach (ReactionBroadcaster b in found) b.Dispose();
+            return found.Count;
+        }
+
+        // A statue beside the switch. The engine's object search finds it only after the step that placed it, so setup places it.
+        static void WtpStatue(float metres)
+        {
+            sWtpStatue = WtpNew<PushableStatue>(sWtpSim, false, "PushableStatue");
+            sWtpStatue.SetPosition(sWtpObj.Position + new Vector3(metres, 0f, 0f));
+            sWtpStatue.AddToWorld();
+        }
+
+        static void WtpNeedStatue(string sw)
+        {
+            if (Array.IndexOf(Sims3.Gameplay.Queries.GetObjects<PushableStatue>(sWtpObj.Position, 1.2f), sWtpStatue) < 0) throw new McpException(sw + "_force: the object search does not find the test statue");
         }
 
         static bool WtpFireproof(Sim s) { return s.TraitManager.HasElement(TraitNames.ImmuneToFire) || s.TraitManager.HasElement(TraitNames.TimeTravelerHiddenTrait) || s.OccultManager.HasAnyOccultType(); }
@@ -153,7 +173,12 @@ namespace Ts3Agent
             switch (kWtpSwitch[part])
             {
                 case "traploadkeep": sWtpObj = WtpNew<FloorTrap>(sWtpSim, true, "TrapFloor"); break;
-                case "hiddenswitchcount": case "switchresetnear": sWtpObj = WtpNew<FloorSwitch>(sWtpSim, true, "SwitchFloor"); break;
+                case "hiddenswitchcount":
+                    sWtpObj = WtpNew<FloorSwitch>(sWtpSim, true, "SwitchFloor");
+                    WtpSet(sWtpObj, typeof(HideableTombObject), "mIsVisible", false);
+                    WtpStatue(0f);
+                    break;
+                case "switchresetnear": sWtpObj = WtpNew<FloorSwitch>(sWtpSim, true, "SwitchFloor"); WtpStatue(1f); break;
                 case "shelldoorsting": sWtpObj = WtpNew<ShellDoor>(sWtpSim, true, "shellDoorEgypt"); break;
                 case "statuehoveronce": sWtpObj = WtpNew<PushableStatue>(sWtpSim, true, "PushableStatue"); break;
             }
@@ -165,6 +190,8 @@ namespace Ts3Agent
             switch (kWtpSwitch[part])
             {
                 case "torchedshared":
+                    WtpPanics(s, true);
+                    WtpPanics(sWtpB, true);
                     s.BuffManager.AddElement(BuffNames.Torched, Origin.FromTombTrap);
                     sWtpB.BuffManager.AddElement(BuffNames.Torched, Origin.FromTombTrap);
                     if (!s.BuffManager.HasElement(BuffNames.Torched) || !sWtpB.BuffManager.HasElement(BuffNames.Torched)) throw new McpException("torchedshared_force: an NPC does not burn");
@@ -186,10 +213,10 @@ namespace Ts3Agent
                 }
                 case "hiddenswitchcount":
                 {
-                    WtpSet(sWtpObj, typeof(HideableTombObject), "mIsVisible", false);
-                    PushableStatue st = WtpNew<PushableStatue>(s, false, "PushableStatue");
-                    st.SetPosition(sWtpObj.Position);
-                    st.AddToWorld();  // EA: CheckForEffectsNewPosition
+                    // SIMULATED: EA's own check at the end of a push, with the statue on the hidden switch, then EA's OnShow
+                    WtpNeedStatue("hiddenswitchcount");
+                    WtpSet(sWtpObj, typeof(FloorSwitch), "mNumPresses", 0);
+                    ((WtpMovedFn)WtpFn(typeof(WtpMovedFn), sWtpStatue, typeof(PushableStatue), "CheckForEffectsNewPosition"))(sWtpStatue.Position, null);
                     WtpSet(sWtpObj, typeof(HideableTombObject), "mIsVisible", true);
                     ((WtpVoidFn)WtpFn(typeof(WtpVoidFn), sWtpObj, typeof(FloorSwitch), "OnShow"))();
                     sWtpBug = WtpGet(sWtpObj, typeof(FloorSwitch), "mSwitchActiveVFX") == null;
@@ -198,9 +225,7 @@ namespace Ts3Agent
                 }
                 case "switchresetnear":
                 {
-                    PushableStatue st = WtpNew<PushableStatue>(s, false, "PushableStatue");
-                    st.SetPosition(sWtpObj.Position + new Vector3(1f, 0f, 0f));
-                    st.AddToWorld();
+                    WtpNeedStatue("switchresetnear");
                     ((FloorSwitch)sWtpObj).ResetSwitchState();
                     sWtpBug = (int)WtpGet(sWtpObj, typeof(FloorSwitch), "mNumPresses") > 0;
                     sWtpWhat = "a reset switch is pressed by a statue one metre away " + sWtpBug;
@@ -243,10 +268,10 @@ namespace Ts3Agent
         static void WtpUndo()
         {
             foreach (Sim s in new Sim[] { sWtpSim, sWtpB })
-                if (s != null && !s.HasBeenDestroyed) { s.BuffManager.RemoveElement(BuffNames.Torched); s.BuffManager.RemoveElement(BuffNames.Singed); s.InteractionQueue.CancelAllInteractions(); }
+                if (s != null && !s.HasBeenDestroyed) { s.BuffManager.RemoveElement(BuffNames.Torched); s.BuffManager.RemoveElement(BuffNames.Singed); WtpPanics(s, true); s.InteractionQueue.CancelAllInteractions(); }
             foreach (GameObject g in sWtpMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sWtpMade.Clear();
-            sWtpSim = null; sWtpB = null; sWtpObj = null; sWtpBug = false; sWtpWhat = null;
+            sWtpSim = null; sWtpB = null; sWtpObj = null; sWtpStatue = null; sWtpBug = false; sWtpWhat = null;
             sWtpSet = false; sWtpBase = null;
         }
     }
