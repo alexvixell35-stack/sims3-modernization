@@ -10,8 +10,8 @@ otherwise.
 | `fetchjigroom` | on | 89033 / 89034 / 89035 | a game of fetch that finds no room leaves no invisible object behind, and the werewolf versions say why |
 | `botfavfood` | on | 89036 / 89037 / 89038 | a Plumbot asked to cook, or cooking by itself, makes the favourite food instead of something random |
 | `practiceskill` | on | 89039 / 89040 / 89041 | "Practice Your Skills" takes a random skill and not always the first one |
-| `daresims` | on | 89042 / 89043 / 89044 | a dare offers people only, and those for whom the dared social can happen |
-| `inviteallguests` | on | 89045 / 89046 / 89047 | "Invite Everyone In" leaves out photographers, imaginary friends and daycare children, and only greets pets |
+| `daresims` | on | 89042 / 89043 / 89044 | a dare offers only those for whom the dared social can happen |
+| `inviteallguests` | on | 89045 / 89046 / 89047 | "Invite Everyone In" leaves out photographers, imaginary friends and daycare children |
 | `darerefuse` | on | 89048 / 89049 / 89050 | refusing to rant about death shows a balloon with a picture |
 | `darerant` | off | 89051 / 89052 / 89053 | the dare to rant about death leads to EA's rant with a megaphone |
 
@@ -43,15 +43,16 @@ otherwise.
 
 ## daresims
 
-- Cause: the list of Sims for a dare takes everybody on the lot and never asks for a person.
-- When: A dog can be picked for "Imply Mother is a Llama"; the social then fails without a word.
-- Fix: animals are taken off the list. Then the test of the dared social is asked for each Sim, and only those who pass are offered. When nobody passes, all people stay on the list as before, so a dare never loses its choice. The keg stand has no social and keeps all people.
+- Cause: the list of Sims for a dare takes everybody on the lot and never asks whether the dared social is possible with him.
+- When: A Sim can be picked with whom the dared social is not possible; it then fails without a word.
+- Animals never were on the list: `Lot.GetSims` returns people only (an earlier version of this page said otherwise).
+- Fix: the test of the dared social is asked for each Sim, and only those who pass are offered. When nobody passes, everybody stays on the list as before, so a dare never loses its choice. The keg stand has no social and keeps everybody.
 
 ## inviteallguests
 
-- Cause: "Invite In" does not send pets in to talk and "Ask Everyone to Leave" passes over photographers, imaginary friends and daycare children; "Invite Everyone In" does neither.
-- When: The paparazzi outside are asked in with the guests, and a dog is sent in to talk.
-- Fix: those three groups are passed over. Pets are greeted, as "Invite In" does, and stay where they are. When none of them is there, EA's own code runs.
+- Cause: "Ask Everyone to Leave" passes over photographers, imaginary friends and daycare children; "Invite Everyone In" does not.
+- When: The paparazzi outside are asked in with the guests. Animals are not: `Lot.GetSims` returns people only (an earlier version of this page said otherwise).
+- Fix: those three groups are passed over. When none of them is there, EA's own code runs.
 
 ## darerefuse
 

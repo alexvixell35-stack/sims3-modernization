@@ -271129,7 +271129,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: asks for a meal"
+        "note": "off arm: asks for a meal twelve times"
       },
       {
         "cmd": "botfavfood_force",
@@ -271181,7 +271181,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: asks for a meal"
+        "note": "on arm: asks for a meal twelve times"
       },
       {
         "cmd": "botfavfood_force",
@@ -271237,20 +271237,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, the cook makes it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, asked twelve times the cook makes something else 9 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, the cook makes it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, the cook makes it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, asked twelve times the cook makes something else 9 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, asked twelve times the cook makes something else 9 times; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, the cook makes it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, asked twelve times the cook makes something else 9 times; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, the cook makes it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, the cook makes it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, asked twelve times the cook makes something else 9 times; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, asked twelve times the cook makes something else 9 times; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"botfavfood\":false": {
@@ -271496,10 +271496,10 @@
   },
   {
     "id": "daresims-force",
-    "bug": "the list of Sims for a dare takes everybody on the lot and never asks for a person (docs/10201)",
+    "bug": "the list of Sims for a dare takes everybody on the lot and never asks whether the dared social is possible with him (docs/10201)",
     "fix": "ts3fixes SocialActs.cs: daresims (default on, better logic; nobody the dare could work with is taken off), docs/10201",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A dog can be picked for \"Imply Mother is a Llama\"; the social then fails without a word. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Sim can be picked with whom the dared social is not possible; it then fails without a word. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 89042 up). on: 'verdict: FIXED' (fixed 89043 up). errors 89044 = 0.",
     "switches": [
       "daresims"
@@ -271529,7 +271529,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: two adult NPCs and an animal beside them"
+        "note": "off arm: nothing to prepare"
       },
       {
         "cmd": "daresims_force",
@@ -271537,7 +271537,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: lists the Sims for a dare to insult somebody"
+        "note": "off arm: finds a lot where a dare is possible with some and not with others, and lists the Sims for it (SIMULATED)"
       },
       {
         "cmd": "daresims_force",
@@ -271581,7 +271581,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: two adult NPCs and an animal beside them"
+        "note": "on arm: nothing to prepare"
       },
       {
         "cmd": "daresims_force",
@@ -271589,7 +271589,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: lists the Sims for a dare to insult somebody"
+        "note": "on arm: finds a lot where a dare is possible with some and not with others, and lists the Sims for it (SIMULATED)"
       },
       {
         "cmd": "daresims_force",
@@ -271645,20 +271645,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"daresims force (switch off): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"daresims force (switch off): \\\"Dare To Kiss\\\", Sims on the list with whom the dared social is not possible 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"daresims force (switch on): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"daresims force (switch off): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"daresims force (switch on): \\\"Dare To Kiss\\\", Sims on the list with whom the dared social is not possible 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"daresims force (switch off): \\\"Dare To Kiss\\\", Sims on the list with whom the dared social is not possible 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"daresims force (switch on): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"daresims force (switch on): \\\"Dare To Kiss\\\", Sims on the list with whom the dared social is not possible 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"daresims force (switch off): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"daresims force (switch on): a dare to insult somebody on a lot with an animal, the animal can be picked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"daresims force (switch off): \\\"Dare To Kiss\\\", Sims on the list with whom the dared social is not possible 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"daresims force (switch on): \\\"Dare To Kiss\\\", Sims on the list with whom the dared social is not possible 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"daresims\":false": {
@@ -271700,10 +271700,10 @@
   },
   {
     "id": "inviteallguests-force",
-    "bug": "\"Invite In\" does not send pets in to talk and \"Ask Everyone to Leave\" passes over photographers, imaginary friends and daycare children; \"Invite Everyone In\" does neither (docs/10201)",
+    "bug": "\"Ask Everyone to Leave\" passes over photographers, imaginary friends and daycare children; \"Invite Everyone In\" does not (docs/10201)",
     "fix": "ts3fixes SocialActs.cs: inviteallguests (default on, the same exclusions as EA's sibling socials), docs/10201",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The paparazzi outside are asked in with the guests, and a dog is sent in to talk. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The paparazzi outside are asked in with the guests. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 89045 up). on: 'verdict: FIXED' (fixed 89046 up). errors 89047 = 0.",
     "switches": [
       "inviteallguests"
@@ -271733,7 +271733,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an adult NPC at home and an animal at the door"
+        "note": "off arm: nothing to prepare"
       },
       {
         "cmd": "inviteallguests_force",
@@ -271741,7 +271741,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: invites everyone in"
+        "note": "off arm: puts a guest with the role of a photographer on the list of the lot and invites everyone in (SIMULATED)"
       },
       {
         "cmd": "inviteallguests_force",
@@ -271785,7 +271785,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an adult NPC at home and an animal at the door"
+        "note": "on arm: nothing to prepare"
       },
       {
         "cmd": "inviteallguests_force",
@@ -271793,7 +271793,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: invites everyone in"
+        "note": "on arm: puts a guest with the role of a photographer on the list of the lot and invites everyone in (SIMULATED)"
       },
       {
         "cmd": "inviteallguests_force",
@@ -271849,20 +271849,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, an animal is sent in to talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, a photographer is sent in to talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, an animal is sent in to talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, an animal is sent in to talk True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, a photographer is sent in to talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, a photographer is sent in to talk True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, an animal is sent in to talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, a photographer is sent in to talk True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, an animal is sent in to talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, an animal is sent in to talk True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"inviteallguests force (switch off): everyone was invited in, a photographer is sent in to talk True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"inviteallguests force (switch on): everyone was invited in, a photographer is sent in to talk True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"inviteallguests\":false": {

@@ -14,6 +14,8 @@ using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Roles;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.Gameplay.Objects.Miscellaneous;
@@ -99,8 +101,6 @@ namespace Ts3Agent
         }
         static readonly Sim[] sFcsqSims = new Sim[2];
         static readonly List<SkillNames> sFcsqNew = new List<SkillNames>();
-        static Sim sFcsqPet;
-        static Vector3 sFcsqBack;
         static GameObject sFcsqThing;
         static FavoriteFoodType sFcsqFood;
         static bool sFcsqFoodSet;
@@ -221,34 +221,8 @@ namespace Ts3Agent
                     break;
                 }
                 case "daresims":
-                {
-                    sFcsqSims[0] = FcsqPick(); sFcsqSims[1] = FcsqPick(sFcsqSims);
-
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s.IsPet && s.InWorld && !s.IsSelectable && !s.SimDescription.IsGhost && s.LotHome != sFcsqSims[0].LotHome && s.Service == null && s.Parent == null) { sFcsqPet = s; break; }
-                    if (sFcsqPet == null) throw new McpException("no animal of another house in town");
-                    sFcsqPet.InteractionQueue.CancelAllInteractions();
-                    sFcsqBack = sFcsqPet.Position;
-                    Vector3 p = sFcsqSims[0].Position;
-                    p.x += 1.5f;
-                    sFcsqPet.SetPosition(p);
-                    break;
-                }
                 case "inviteallguests":
-                {
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s.InWorld && s.IsHuman && !s.IsSelectable && s.IsAtHome && s.SimDescription.YoungAdultOrAbove && s.Service == null && !s.IsSleeping) { sFcsqSims[0] = s; break; }
-                    if (sFcsqSims[0] == null) throw new McpException("no adult NPC at home");
-                    sFcsqSims[0].InteractionQueue.CancelAllInteractions();
-
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s.IsPet && s.InWorld && !s.IsSelectable && !s.SimDescription.IsGhost && s.LotHome != sFcsqSims[0].LotHome && s.Service == null && s.Parent == null) { sFcsqPet = s; break; }
-                    if (sFcsqPet == null) throw new McpException("no animal of another house in town");
-                    sFcsqPet.InteractionQueue.CancelAllInteractions();
-                    sFcsqBack = sFcsqPet.Position;
-                    Vector3 p = sFcsqSims[0].Position;
-                    p.x += 1.5f;
-                    sFcsqPet.SetPosition(p);
-                    break;
-                }
+                    break;  // the trigger does it all in one command
                 case "darerefuse":
                 {
                     sFcsqSims[0] = FcsqPick(); sFcsqSims[1] = FcsqPick(sFcsqSims);
@@ -266,6 +240,76 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        static readonly string[] kFcsqDares = { "Dare To Imply Mother Is A Llama", "Dare To Kiss", "Dare To Lets Go On A Date", "Dare To Watch A Gross Video" };
+        static string sFcsqDare;
+        static SimDescription sFcsqShy;
+
+        delegate bool FcsqCanFn(InteractionDefinition d, Sim dared, Sim other);
+        delegate InteractionDefinition FcsqSocialFn(string dare);
+        delegate List<PhoneSimPicker.SimPickerInfo> FcsqListFn(Sim actor, Sim target, string dare);
+        // EA's own list, past our hook, so that both arms look at the same Sims and only the real call counts.
+        static List<PhoneSimPicker.SimPickerInfo> FcsqAsk(Sim actor, Sim dared, string dare)
+        {
+            Type t = FcsqMod("sSacTestFirst").DeclaringType.GetNestedType("SacDareHook", kFcsqAll);
+            List<PhoneSimPicker.SimPickerInfo> l = ((FcsqListFn)Delegate.CreateDelegate(typeof(FcsqListFn), t.GetMethod("WhoOrig", kFcsqAll)))(actor, dared, dare);  // bind-ok: static, the kept EA body
+            if (l == null) throw new McpException("the hook of daresims is not in");
+            return l;
+        }
+
+        // EA's own test of the dared social, with the name of the social as the fix has it.
+        static bool FcsqCan(string dare, Sim dared, Sim other)
+        {
+            Type t = FcsqMod("sSacTestFirst").DeclaringType;
+            FcsqSocialFn social = (FcsqSocialFn)Delegate.CreateDelegate(typeof(FcsqSocialFn), t.GetMethod("SacDared", kFcsqAll));  // bind-ok: static, ours
+            FcsqCanFn can = (FcsqCanFn)Delegate.CreateDelegate(typeof(FcsqCanFn), t.GetMethod("SacCan", kFcsqAll));  // bind-ok: static, ours
+            return can(social(dare), dared, other);
+        }
+
+        // A lot, two of its Sims and a dare that is possible with some of the others and not with all. shy: one of them gets EA's mark "no socials with him" for the call.
+        static bool FcsqDare(bool shy)
+        {
+            Dictionary<Lot, List<Sim>> lots = new Dictionary<Lot, List<Sim>>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!s.InWorld || !s.IsHuman || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.SimDescription.HasActiveRole || s.SimDescription.IsZombie || s.SimDescription.Baby) continue;
+                List<Sim> l;
+                if (!lots.TryGetValue(s.LotCurrent, out l)) lots[s.LotCurrent] = l = new List<Sim>();
+                l.Add(s);
+            }
+            foreach (List<Sim> l in lots.Values)
+                for (int b = 0; b < l.Count && b < 4 && l.Count >= 4; b++)
+                {
+                    Sim dared = l[b], actor = l[b == 0 ? 1 : 0];
+                    if (!dared.SimDescription.YoungAdultOrAbove || dared.IsSelectable) continue;
+                    foreach (string dare in kFcsqDares)
+                    {
+                        if (dare != kFcsqDares[0] && shy) break;
+                        List<Sim> fit = new List<Sim>();
+                        int not = 0;
+                        foreach (PhoneSimPicker.SimPickerInfo i in FcsqAsk(actor, dared, dare))
+                        {
+                            Sim o = ((SimDescription)i.SimDescription).CreatedSim;
+                            if (FcsqCan(dare, dared, o)) fit.Add(o); else not++;
+                        }
+                        if (shy && fit.Count > 1)
+                        {
+                            sFcsqShy = fit[0].SimDescription;
+                            sFcsqShy.ShowSocialsOnSim = false;
+                            if (!FcsqCan(dare, dared, fit[0])) not++;
+                        }
+                        if (fit.Count > 0 && not > 0) { sFcsqSims[0] = actor; sFcsqSims[1] = dared; sFcsqDare = dare; return true; }
+                        if (sFcsqShy != null) { sFcsqShy.ShowSocialsOnSim = true; sFcsqShy = null; }
+                    }
+                }
+            return false;
+        }
+
+        static bool FcsqNoGuests(Lot lot)
+        {
+            foreach (Sim s in lot.GetSims()) if (!s.IsAtHome && s.Service == null) return false;
+            return true;
         }
 
         static void FcsqTrigger(int part, Dictionary<string, object> r)
@@ -297,19 +341,27 @@ namespace Ts3Agent
                 }
                 case "botfavfood":
                 {
+                    // EA's random dish may be the favourite by chance (the test taught it to the cook): asked twelve times, each order is dropped at once
                     Sim cook = sFcsqSims[0];
-                    FcsqCall("OnRequestCookMeal", sFcsqSims[1], cook, "Ask to Cook Meal", null);
+                    int other = 0;
                     string got = "nothing";
-                    foreach (InteractionInstance i in cook.InteractionQueue.InteractionList)
+                    for (int n = 0; n < 12; n++)
                     {
-                        FieldInfo f = i.InteractionDefinition.GetType().GetField("ChosenRecipe", kFcsqAll | BindingFlags.FlattenHierarchy);
-                        Recipe m = f != null ? f.GetValue(i.InteractionDefinition) as Recipe : null;
-                        if (m != null) got = m.Key;
+                        string now = "nothing";
+                        cook.InteractionQueue.CancelAllInteractions();
+                        FcsqCall("OnRequestCookMeal", sFcsqSims[1], cook, "Ask to Cook Meal", null);
+                        foreach (InteractionInstance i in cook.InteractionQueue.InteractionList)
+                        {
+                            FieldInfo f = i.InteractionDefinition.GetType().GetField("ChosenRecipe", kFcsqAll | BindingFlags.FlattenHierarchy);
+                            Recipe m = f != null ? f.GetValue(i.InteractionDefinition) as Recipe : null;
+                            if (m != null) now = m.Key;
+                        }
+                        if (now != sFcsqWant.ToString()) { other++; got = now; }
                     }
                     cook.InteractionQueue.CancelAllInteractions();
-                    sFcsqBug = got != sFcsqWant.ToString();
-                    sFcsqWhat = "the favourite food is " + sFcsqWant + ", the cook makes it " + !sFcsqBug;
-                    r["cooks"] = got;
+                    sFcsqBug = other > 0;
+                    sFcsqWhat = "the favourite food is " + sFcsqWant + ", asked twelve times the cook makes something else " + other + " times";
+                    r["cooks"] = other > 0 ? got : sFcsqWant.ToString();
                     break;
                 }
                 case "practiceskill":
@@ -330,23 +382,47 @@ namespace Ts3Agent
                 }
                 case "daresims":
                 {
-                    Sim a = sFcsqSims[0];
-                    bool animal = false;
-                    foreach (PhoneSimPicker.SimPickerInfo s in SocialCallback.GetDareCandidates(a, sFcsqSims[1], "Dare To Imply Mother Is A Llama")) if (((SimDescription)s.SimDescription).IsPet) animal = true;
-                    sFcsqBug = animal;
-                    sFcsqWhat = "a dare to insult somebody on a lot with an animal, the animal can be picked " + animal;
+                    // SIMULATED: a lot in town is looked for on which the dared social is possible with some and not with others; EA's list is asked for these Sims
+                    if (!FcsqDare(false) && !FcsqDare(true)) throw new McpException("no lot with four people for a dare");
+                    int misfits = 0;
+                    foreach (PhoneSimPicker.SimPickerInfo s in SocialCallback.GetDareCandidates(sFcsqSims[0], sFcsqSims[1], sFcsqDare)) if (!FcsqCan(sFcsqDare, sFcsqSims[1], ((SimDescription)s.SimDescription).CreatedSim)) misfits++;
+                    if (sFcsqShy != null) { sFcsqShy.ShowSocialsOnSim = true; sFcsqShy = null; }
+                    sFcsqBug = misfits > 0;
+                    sFcsqWhat = "\"" + sFcsqDare + "\", Sims on the list with whom the dared social is not possible " + misfits;
                     break;
                 }
                 case "inviteallguests":
                 {
-                    Sim a = sFcsqSims[0];
-                    FcsqCall("InviteEveryoneIn", a, a, "Invite Everyone In", null);
+                    // SIMULATED: a guest stands on EA's list of the Sims on the lot and has the role of a photographer, for this one call
+                    Sim host = null, guest = null;
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        if (!s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.Service != null || s.IsSleeping || s.LotHome == null || s.LotCurrent == null) continue;
+                        if (s.IsAtHome) { if (host == null && FcsqNoGuests(s.LotHome)) host = s; }
+                        else if (guest == null && s.SimDescription.AssignedRole == null && !s.SimDescription.IsImaginaryFriend && VisitSituation.FindVisitSituationInvolvingGuest(s) == null) guest = s;
+                    }
+                    if (host == null || guest == null) throw new McpException(host == null ? "no adult NPC at home without guests" : "no adult NPC away from home");
+                    List<Sim> here = (List<Sim>)FcsqGet(host.LotHome, typeof(Lot), "mSims");
+                    host.InteractionQueue.CancelAllInteractions();
+                    guest.InteractionQueue.CancelAllInteractions();
                     bool sent = false;
-                    foreach (InteractionInstance i in sFcsqPet.InteractionQueue.InteractionList) if (i is GoInsideLotAndSocialize) sent = true;
-                    a.InteractionQueue.CancelAllInteractions();
-                    sFcsqPet.InteractionQueue.CancelAllInteractions();
+                    here.Add(guest);
+                    try
+                    {
+                        guest.SimDescription.AssignedRole = (Role)Activator.CreateInstance(typeof(RolePaparazzi), true);
+                        if (!RolePaparazzi.IsSimPaparazzi(guest)) throw new McpException("the guest is no photographer");
+                        FcsqCall("InviteEveryoneIn", host, host, "Invite Everyone In", null);
+                        foreach (InteractionInstance i in guest.InteractionQueue.InteractionList) if (i is GoInsideLotAndSocialize) sent = true;
+                    }
+                    finally
+                    {
+                        guest.SimDescription.AssignedRole = null;
+                        here.Remove(guest);
+                        host.InteractionQueue.CancelAllInteractions();
+                        guest.InteractionQueue.CancelAllInteractions();
+                    }
                     sFcsqBug = sent;
-                    sFcsqWhat = "everyone was invited in, an animal is sent in to talk " + sent;
+                    sFcsqWhat = "everyone was invited in, a photographer is sent in to talk " + sent;
                     break;
                 }
                 case "darerefuse":
@@ -387,7 +463,7 @@ namespace Ts3Agent
 
         static void FcsqUndo()
         {
-            if (sFcsqPet != null && !sFcsqPet.HasBeenDestroyed) { sFcsqPet.InteractionQueue.CancelAllInteractions(); sFcsqPet.SetPosition(sFcsqBack); }
+            if (sFcsqShy != null) { sFcsqShy.ShowSocialsOnSim = true; sFcsqShy = null; }
             if (sFcsqFoodSet && sFcsqSims[1] != null) sFcsqSims[1].SimDescription.FavoriteFood = sFcsqFood;
             if (sFcsqSims[0] != null && !sFcsqSims[0].HasBeenDestroyed) foreach (SkillNames k in sFcsqNew) sFcsqSims[0].SkillManager.RemoveElement(k);
             sFcsqNew.Clear();
@@ -395,7 +471,7 @@ namespace Ts3Agent
             sFcsqCook = null; sFcsqLearned = null;
             foreach (GameObject g in sFcsqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFcsqMade.Clear();
-            sFcsqPet = null; sFcsqThing = null; sFcsqFoodSet = false;
+            sFcsqThing = null; sFcsqFoodSet = false;
             sFcsqSims[0] = null; sFcsqSims[1] = null;
             sFcsqWhat = null; sFcsqBug = false;
             sFcsqSet = false; sFcsqBase = null;

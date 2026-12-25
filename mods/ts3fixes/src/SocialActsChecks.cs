@@ -27,8 +27,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = SacWho(new bool[] { true, false, true }, new bool[] { false, false, true }).Count == 1 && SacWho(new bool[] { true, false, true }, new bool[] { false, false, false }).Count == 2
-                && SacWho(new bool[] { false }, new bool[] { true }).Count == 0 && SacPassed(true, false, false) && SacPassed(false, true, false) && SacPassed(false, false, true) && !SacPassed(false, false, false);
+            bool rows = SacWho(new bool[] { false, false, true }).Count == 1 && SacWho(new bool[] { false, false }).Count == 2
+                && SacWho(new bool[0]).Count == 0 && SacPassed(true, false, false) && SacPassed(false, true, false) && SacPassed(false, false, true) && !SacPassed(false, false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

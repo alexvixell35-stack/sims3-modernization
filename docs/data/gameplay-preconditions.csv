@@ -255,8 +255,8 @@ sketchbookback_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-
 fetchjigroom_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): two adult NPCs; starts a game of fetch that finds no room",stress,,handler,none
 botfavfood_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): a cook who knows hot dogs and an owner who loves them; asks for a meal",stress,,handler,none
 practiceskill_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): an adult NPC with four skills; asks eight times to practice",stress,,handler,none
-daresims_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): two adult NPCs and an animal beside them; lists the Sims for a dare to insult somebody",stress,,handler,none
-inviteallguests_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): an adult NPC at home and an animal at the door; invites everyone in",stress,,handler,none
+daresims_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): lists the Sims for a dare on a lot where it is possible with some and not with others",stress,,handler,none
+inviteallguests_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): a guest with the role of a photographer is put on the list of the lot; invites everyone in",stress,,handler,none
 darerefuse_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): two adult NPCs; refuses the dare to rant about death",stress,,handler,none
 darerant_force,ForceSocialActsHandlers,Live,"none (forced repro, test set-up): two adult NPCs, one with a megaphone; takes the dare to rant about death",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none

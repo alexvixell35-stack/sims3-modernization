@@ -99,20 +99,19 @@ namespace Ts3Fixes
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
-        // Who may be named in a dare: people. When the dared social can happen with some of them, only those; else all people, as EA lists them.
-        internal static List<int> SacWho(bool[] people, bool[] can)
+        // Who may be named in a dare: when the dared social can happen with some of them, only those; else all, as EA lists them.
+        internal static List<int> SacWho(bool[] can)
         {
             List<int> all = new List<int>(), fit = new List<int>();
-            for (int n = 0; n < people.Length; n++)
+            for (int n = 0; n < can.Length; n++)
             {
-                if (!people[n]) continue;
                 all.Add(n);
                 if (can[n]) fit.Add(n);
             }
             return fit.Count > 0 ? fit : all;
         }
 
-        // Is he passed over when everyone is invited in? A pet is greeted, but not sent in to talk.
+        // Is he passed over when everyone is invited in?
         internal static bool SacPassed(bool paparazzi, bool toy, bool daycare) { return paparazzi || toy || daycare; }
 
         // ---- sketchbookback ----------------------------------------------------------------------------------------------
@@ -373,14 +372,13 @@ namespace Ts3Fixes
                 {
                     if (l == null || l.Count == 0) return l;
                     InteractionDefinition d = SacDared(interactionName);
-                    bool[] people = new bool[l.Count], can = new bool[l.Count];
+                    bool[] can = new bool[l.Count];  // people only: EA keeps the animals of a lot in another list
                     for (int n = 0; n < l.Count; n++)
                     {
                         SimDescription s = l[n].SimDescription as SimDescription;
-                        people[n] = s != null && s.IsHuman;
-                        can[n] = people[n] && SacCan(d, target, s.CreatedSim);
+                        can[n] = s != null && SacCan(d, target, s.CreatedSim);
                     }
-                    List<int> keep = SacWho(people, can);
+                    List<int> keep = SacWho(can);
                     if (keep.Count == l.Count || !SacTry("daresims", kSacDare)) return l;
                     List<PhoneSimPicker.SimPickerInfo> fit = new List<PhoneSimPicker.SimPickerInfo>();
                     foreach (int n in keep) fit.Add(l[n]);
@@ -414,7 +412,6 @@ namespace Ts3Fixes
                     {
                         if (s.IsAtHome || s.Service != null) continue;  // EA's
                         if (SacOut(s)) { differs = true; continue; }
-                        if (!s.IsHuman && !s.IsSelectable) differs = true;
                         guests.Add(s);
                     }
                 }
@@ -425,7 +422,7 @@ namespace Ts3Fixes
                 foreach (Sim s in guests)
                 {
                     VisitSituation.OnInvitedIn(s);
-                    if (s.IsSelectable || !s.IsHuman) continue;
+                    if (s.IsSelectable) continue;
                     GoInsideLotAndSocialize go = GoInsideLotAndSocialize.Singleton.CreateInstance(actor, s, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior), true, true) as GoInsideLotAndSocialize;
                     go.Delay = turn++;
                     s.InteractionQueue.Add(go);
