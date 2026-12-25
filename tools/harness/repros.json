@@ -270679,6 +270679,507 @@
     ]
   },
   {
+    "id": "uniqueobjectback-force",
+    "bug": "A household that lost Pangu's Axe never gets a new one: Household.UniqueObjectsObtained keeps the mark, so UniqueObjectSpawner.CheckSpawnedObject stays empty, also for the buydebug spawner (docs/12402)",
+    "fix": "ts3fixes UniqueObjectBack.cs: uniqueobjectback (default on), docs/12402",
+    "save": "Baseline-BP-Spring (any home town with an active human Sim, World Adventures installed, every member in town)",
+    "note": "SIMULATED: one command makes a spawner and an axe. Control in both arms: with the axe in the active Sim's inventory the mark stays and the spawner shows nothing. Then the axe is destroyed, the mark set again (the state of a lost axe), Route.OnExitBuildBuy (our hook's place) and the spawner's own OnExitBuildBuyMode are called. If the game makes no spawner by name, only the mark is judged and the line says so. Not covered: buy mode itself, the check after loading, a tomb. Objects removed, marks put back: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119641 up). on: 'verdict: FIXED' (fixed 119642 up). Errors 119643 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "uniqueobjectback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectBackCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectback": false
+        },
+        "mustMatch": "\"uniqueobjectback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "uniqueobjectback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "uniqueobjectback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectback": true
+        },
+        "mustMatch": "\"uniqueobjectback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "uniqueobjectback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "uniqueobjectback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "uniqueobjectback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "uniqueobjectback check (switch on): rows True, hooks True, verdict: OK; would"
+        ],
+        "noMatch": [
+          "uniqueobjectback check (switch on): rows True, hooks True, verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"uniqueobjectback force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjectback force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"uniqueobjectback force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"uniqueobjectback force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjectback force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"uniqueobjectback force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniqueobjectback result (switch off): would 119641=3, fixed 119642=0, errors 119643=0"
+        ],
+        "noMatch": [
+          "uniqueobjectback result (switch off): would 119641=0, fixed 119642=0, errors 119643=0",
+          "uniqueobjectback result (switch off): would 119641=3, fixed 119642=0, errors 119643=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniqueobjectback result (switch on): would 119641=0, fixed 119642=3, errors 119643=0"
+        ],
+        "noMatch": [
+          "uniqueobjectback result (switch on): would 119641=0, fixed 119642=0, errors 119643=0",
+          "uniqueobjectback result (switch on): would 119641=0, fixed 119642=3, errors 119643=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "uniqueobjecthome-force",
+    "bug": "At the end of a trip UniqueObject.MoveToInventory gives the object to its claimant; one who left the trip early has no household, the inventory destroys it and the mark stays; a claimant without a Sim throws (docs/12402)",
+    "fix": "ts3fixes UniqueObjectBack.cs: uniqueobjecthome (default on), docs/12402",
+    "save": "Baseline-BP-Spring (any home town with an active human Sim, World Adventures installed, every member in town)",
+    "note": "SIMULATED in the home town: one command calls EA's MoveToInventory on three axes. Control in both arms: owner there, axe in his inventory. Then an owner without a household (a test Sim, as EA's ReturnHome leaves him) and an owner who does not exist. Not covered: a real trip. All removed, marks put back: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119651 up). on: 'verdict: FIXED' (fixed 119652 up). Errors 119653 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "uniqueobjecthome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectHomeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjecthome": false
+        },
+        "mustMatch": "\"uniqueobjecthome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "uniqueobjecthome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "uniqueobjecthome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjecthome": true
+        },
+        "mustMatch": "\"uniqueobjecthome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "uniqueobjecthome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "uniqueobjecthome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjecthome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "uniqueobjecthome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "uniqueobjecthome check (switch on): rows True, hooks True, verdict: OK; would"
+        ],
+        "noMatch": [
+          "uniqueobjecthome check (switch on): rows True, hooks True, verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"uniqueobjecthome force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjecthome force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"uniqueobjecthome force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"uniqueobjecthome force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjecthome force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"uniqueobjecthome force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniqueobjecthome result (switch off): would 119651=3, fixed 119652=0, errors 119653=0"
+        ],
+        "noMatch": [
+          "uniqueobjecthome result (switch off): would 119651=0, fixed 119652=0, errors 119653=0",
+          "uniqueobjecthome result (switch off): would 119651=3, fixed 119652=0, errors 119653=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniqueobjecthome result (switch on): would 119651=0, fixed 119652=3, errors 119653=0"
+        ],
+        "noMatch": [
+          "uniqueobjecthome result (switch on): would 119651=0, fixed 119652=0, errors 119653=0",
+          "uniqueobjecthome result (switch on): would 119651=0, fixed 119652=3, errors 119653=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "uniqueobjectfamily-force",
+    "bug": "On a second trip to the same world the family inventory is unpacked while the household has no Sims: the axe in it loses its owner and is not packed for the trip home (docs/12402)",
+    "fix": "ts3fixes UniqueObjectBack.cs: uniqueobjectfamily (default on), docs/12402",
+    "save": "Baseline-BP-Spring (any home town with an active human Sim, World Adventures installed, every member in town)",
+    "note": "SIMULATED in the home town: one command adds an owned axe to the family inventory of an empty household with GameStates.sIsChangingWorlds set for that call only, then asks EA's ExportContent whether it would be packed. Control in both arms: the same with the family's own inventory. Not covered: a real trip, EA's file format. All removed, marks put back: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119656 up). on: 'verdict: FIXED' (fixed 119657 up). Errors 119658 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "uniqueobjectfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectFamilyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectfamily": false
+        },
+        "mustMatch": "\"uniqueobjectfamily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "uniqueobjectfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "uniqueobjectfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectFamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectfamily": true
+        },
+        "mustMatch": "\"uniqueobjectfamily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "uniqueobjectfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "uniqueobjectfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectFamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectfamily": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "uniqueobjectfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "uniqueobjectfamily check (switch on): rows True, hooks True, verdict: OK; would"
+        ],
+        "noMatch": [
+          "uniqueobjectfamily check (switch on): rows True, hooks True, verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"uniqueobjectfamily force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjectfamily force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"uniqueobjectfamily force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"uniqueobjectfamily force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjectfamily force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"uniqueobjectfamily force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniqueobjectfamily result (switch off): would 119656=3, fixed 119657=0, errors 119658=0"
+        ],
+        "noMatch": [
+          "uniqueobjectfamily result (switch off): would 119656=0, fixed 119657=0, errors 119658=0",
+          "uniqueobjectfamily result (switch off): would 119656=3, fixed 119657=0, errors 119658=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniqueobjectfamily result (switch on): would 119656=0, fixed 119657=3, errors 119658=0"
+        ],
+        "noMatch": [
+          "uniqueobjectfamily result (switch on): would 119656=0, fixed 119657=0, errors 119658=0",
+          "uniqueobjectfamily result (switch on): would 119656=0, fixed 119657=3, errors 119658=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

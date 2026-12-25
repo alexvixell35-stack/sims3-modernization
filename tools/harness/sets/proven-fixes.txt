@@ -365,5 +365,6 @@ reachmemofirehh
 #   inlawmarriedonlyhh newbornparentltr newbornparentltrhh paparazzizeroweight paparazzizeroweighthh boardingmovein boardingmoveinhh automovelotpick
 #   movefinish socialruleties socialruletieshh socialdesiretarget socialdesiretargethh traitlearnempty traitlearnemptyhh mausoleumghostguard
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
+# uniqueobjectback, uniqueobjecthome, uniqueobjectfamily (docs/12402), built 2026-12-25: default ON, so not listed.
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh

@@ -1445,6 +1445,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kDyingTripEnd = false;    // dyingtripend (docs/2052): the trip-over night with a dying household member is left to EA's next midnight check (EA adds the days spent again each night and shows 'trip over' without returning)
         [Tunable] public static bool kPortalBoarding = false;    // portalboarding (docs/2052): the time portal's final boarding check covers the Sim who travels, as EA's car and van checks do
         [Tunable] public static bool kPhoneFixUp = true;    // phonefixup (docs/573 §10): a Sim given objects after load keeps an old basic cell phone instead of the smartphone
+        [Tunable] public static bool kUniqueObjectBack = true;    // ON by default (EA bug fix); uniqueobjectback (docs/12402): a household that lost Pangu's Axe or an Eye of Horus can get a new one
+        [Tunable] public static bool kUniqueObjectFamily = true;    // ON by default (EA bug fix); uniqueobjectfamily (docs/12402): the same objects in the family inventory keep their owner on a second trip to the same world, so they come home again
+        [Tunable] public static bool kUniqueObjectHome = true;    // ON by default (EA bug fix); uniqueobjecthome (docs/12402): the same objects are not lost at the end of a trip when their owner went home early
         [Tunable] public static bool kPhoneGive = true;    // phonegive (docs/573 §11): replacing a phone keeps the wrong one with two phones, leaks a refused phone and drops ringtone and skins
         [Tunable] public static bool kWildHerdMother = true;    // wildherdmother (docs/574 §1): taming or adopting a wild herd mother with foals throws and aborts
         [Tunable] public static bool kSplitPartner = true;    // splitpartner (docs/574 §2): a story-progression split leaves the stayer with a one-sided partner and can move a teen out alone

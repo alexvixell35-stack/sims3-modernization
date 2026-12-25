@@ -1,0 +1,196 @@
+{
+  "note": "docs/12402. The forced repros need a home town with an active human Sim and World Adventures. Everything made is removed: don't save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-uniqueobjectback",
+      "note": "[est 3 min] uniqueobjectback off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "uniqueobjectback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUniqueObjectBack(, |$)": 1,
+        "^ts3fixes: uniqueobjectback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: uniqueobjectback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: uniqueobjectback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUniqueObjectBack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUniqueObjectBack, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kUniqueObjectBackX"
+          ]
+        },
+        "^ts3fixes: uniqueobjectback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjectback result (switch off): would 119641=3, fixed 119642=0, errors 119643=0"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjectback result (switch off): would 119641=0, fixed 119642=0, errors 119643=0"
+          ]
+        },
+        "^ts3fixes: uniqueobjectback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjectback result (switch on): would 119641=0, fixed 119642=3, errors 119643=0"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjectback result (switch on): would 119641=0, fixed 119642=0, errors 119643=0"
+          ]
+        },
+        "^ts3fixes: uniqueobjectback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjectback result (switch on): would 119641=0, fixed 119642=3, errors 119643=2"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjectback result (switch on): would 119641=0, fixed 119642=3, errors 119643=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-uniqueobjecthome",
+      "note": "[est 3 min] uniqueobjecthome off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "uniqueobjecthome-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUniqueObjectHome(, |$)": 1,
+        "^ts3fixes: uniqueobjecthome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: uniqueobjecthome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: uniqueobjecthome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUniqueObjectHome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUniqueObjectHome, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kUniqueObjectHomeX"
+          ]
+        },
+        "^ts3fixes: uniqueobjecthome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjecthome result (switch off): would 119651=3, fixed 119652=0, errors 119653=0"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjecthome result (switch off): would 119651=0, fixed 119652=0, errors 119653=0"
+          ]
+        },
+        "^ts3fixes: uniqueobjecthome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjecthome result (switch on): would 119651=0, fixed 119652=3, errors 119653=0"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjecthome result (switch on): would 119651=0, fixed 119652=0, errors 119653=0"
+          ]
+        },
+        "^ts3fixes: uniqueobjecthome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjecthome result (switch on): would 119651=0, fixed 119652=3, errors 119653=2"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjecthome result (switch on): would 119651=0, fixed 119652=3, errors 119653=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-uniqueobjectfamily",
+      "note": "[est 3 min] uniqueobjectfamily off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "uniqueobjectfamily-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUniqueObjectFamily(, |$)": 1,
+        "^ts3fixes: uniqueobjectfamily result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: uniqueobjectfamily result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: uniqueobjectfamily result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUniqueObjectFamily(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUniqueObjectFamily, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kUniqueObjectFamilyX"
+          ]
+        },
+        "^ts3fixes: uniqueobjectfamily result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjectfamily result (switch off): would 119656=3, fixed 119657=0, errors 119658=0"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjectfamily result (switch off): would 119656=0, fixed 119657=0, errors 119658=0"
+          ]
+        },
+        "^ts3fixes: uniqueobjectfamily result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjectfamily result (switch on): would 119656=0, fixed 119657=3, errors 119658=0"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjectfamily result (switch on): would 119656=0, fixed 119657=0, errors 119658=0"
+          ]
+        },
+        "^ts3fixes: uniqueobjectfamily result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: uniqueobjectfamily result (switch on): would 119656=0, fixed 119657=3, errors 119658=2"
+          ],
+          "noMatch": [
+            "ts3fixes: uniqueobjectfamily result (switch on): would 119656=0, fixed 119657=3, errors 119658=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

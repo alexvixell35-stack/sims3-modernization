@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+uniqueobjectback_force,ForceUniqueObjectHandlers,Live,"none (forced repro): makes an axe and its spawner, calls EA's code for leaving buy mode; objects removed, the household's marks put back",stress,,handler,live
+uniqueobjecthome_force,ForceUniqueObjectHandlers,Live,"none (forced repro): makes axes and one test Sim without a household, calls EA's move before the trip home; all removed, the household's marks put back",stress,,handler,live
+uniqueobjectfamily_force,ForceUniqueObjectHandlers,Live,"none (forced repro): adds an axe to the family inventory of a household without Sims with the travel flag set for that call; all removed, the household's marks put back",stress,,handler,live
