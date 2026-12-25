@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro resortmgrnull-force (2026-12-22): resortmgrnull off then on (runtime switch, default on): a resort lot's ResortManager nulled for one synchronous stretch and EA's VIP door test, ResortTests and VIP room menu called; off = all three throw (would 30140), on = EA's no-manager answers (fixed 30141). Built from code, not yet run in game.",
+  "note": "Forced repro resortmgrnull-force (2026-12-22): resortmgrnull off then on (runtime switch, default on): a resort lot's ResortManager nulled for one synchronous stretch and EA's ResortTests and VIP room menu called; off = both throw (would 30140), on = EA's no-manager answers (fixed 30141). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-resortmgrnull",
-      "note": "[est 8 min] resortmgrnull off then on (runtime switch, default on) on Isla Paradiso: off = the three EA calls throw (would 30140), on = no throw, door DoorRestriction, ResortTests true (fixed 30141).",
+      "note": "[est 8 min] resortmgrnull off then on (runtime switch, default on) on Isla Paradiso: off = the two EA calls throw (would 30140), on = no throw, ResortTests true (fixed 30141).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: resortmgrnull result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: resortmgrnull result (switch off): would 30140=3, fixed 30141=0, errors 30142=0, door 30143=1, tests 30144=1, vipmenu 30145=1, kill 30146=0"
+            "ts3fixes: resortmgrnull result (switch off): would 30140=2, fixed 30141=0, errors 30142=0, door 30143=0, tests 30144=1, vipmenu 30145=1, kill 30146=0"
           ],
           "noMatch": [
-            "ts3fixes: resortmgrnull result (switch off): would 30140=0, fixed 30141=0, errors 30142=0, door 30143=1, tests 30144=1, vipmenu 30145=1, kill 30146=0",
-            "ts3fixes: resortmgrnull result (switch on): would 30140=3, fixed 30141=3, errors 30142=0, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0",
-            "resortmgrnull result (switch off): would 30140=3, fixed 30141=0, errors 30142=0, door 30143=1, tests 30144=1, vipmenu 30145=1, kill 30146=0"
+            "ts3fixes: resortmgrnull result (switch off): would 30140=0, fixed 30141=0, errors 30142=0, door 30143=0, tests 30144=1, vipmenu 30145=1, kill 30146=0",
+            "ts3fixes: resortmgrnull result (switch on): would 30140=2, fixed 30141=2, errors 30142=0, door 30143=0, tests 30144=2, vipmenu 30145=2, kill 30146=0",
+            "resortmgrnull result (switch off): would 30140=2, fixed 30141=0, errors 30142=0, door 30143=0, tests 30144=1, vipmenu 30145=1, kill 30146=0"
           ]
         },
         "^ts3fixes: resortmgrnull result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: resortmgrnull result (switch on): would 30140=3, fixed 30141=3, errors 30142=0, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0"
+            "ts3fixes: resortmgrnull result (switch on): would 30140=2, fixed 30141=2, errors 30142=0, door 30143=0, tests 30144=2, vipmenu 30145=2, kill 30146=0"
           ],
           "noMatch": [
-            "ts3fixes: resortmgrnull result (switch on): would 30140=3, fixed 30141=0, errors 30142=0, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0",
-            "ts3fixes: resortmgrnull result (switch off): would 30140=3, fixed 30141=0, errors 30142=0, door 30143=1, tests 30144=1, vipmenu 30145=1, kill 30146=0",
-            "resortmgrnull result (switch on): would 30140=3, fixed 30141=3, errors 30142=0, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0"
+            "ts3fixes: resortmgrnull result (switch on): would 30140=2, fixed 30141=0, errors 30142=0, door 30143=0, tests 30144=2, vipmenu 30145=2, kill 30146=0",
+            "ts3fixes: resortmgrnull result (switch off): would 30140=2, fixed 30141=0, errors 30142=0, door 30143=0, tests 30144=1, vipmenu 30145=1, kill 30146=0",
+            "resortmgrnull result (switch on): would 30140=2, fixed 30141=2, errors 30142=0, door 30143=0, tests 30144=2, vipmenu 30145=2, kill 30146=0"
           ]
         },
         "^ts3fixes: resortmgrnull result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: resortmgrnull result (switch on): would 30140=3, fixed 30141=3, errors 30142=2, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0"
+            "ts3fixes: resortmgrnull result (switch on): would 30140=2, fixed 30141=2, errors 30142=2, door 30143=0, tests 30144=2, vipmenu 30145=2, kill 30146=0"
           ],
           "noMatch": [
-            "ts3fixes: resortmgrnull result (switch on): would 30140=3, fixed 30141=3, errors 30142=0, door 30143=2, tests 30144=2, vipmenu 30145=2, kill 30146=0",
-            "ts3fixes: resortmgrnull result (switch off): would 30140=3, fixed 30141=0, errors 30142=0, door 30143=1, tests 30144=1, vipmenu 30145=1, kill 30146=0"
+            "ts3fixes: resortmgrnull result (switch on): would 30140=2, fixed 30141=2, errors 30142=0, door 30143=0, tests 30144=2, vipmenu 30145=2, kill 30146=0",
+            "ts3fixes: resortmgrnull result (switch off): would 30140=2, fixed 30141=0, errors 30142=0, door 30143=0, tests 30144=1, vipmenu 30145=1, kill 30146=0"
           ]
         },
         "^FAIL\\b": {

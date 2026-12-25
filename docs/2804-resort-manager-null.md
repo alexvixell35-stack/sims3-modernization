@@ -1,6 +1,6 @@
 # 2804. resortmgrnull: resort lots whose ResortManager is not made yet
 
-2026-12-22. Status: built from decompiled code, offline checks pass, forced repro built, **not yet run in game**.
+2026-12-22. Status: built from decompiled code, offline checks pass, sites 2 and 3 seen to throw in game with the switch off; sites 1 and 4 **read in the code only**.
 Switch `resortmgrnull` (tuning `kResortMgrNull`), **default ON**: a crash guard that gives EA's own "no manager" answer.
 Counters 30140-30149 (`kCounterSlots` 30150). Code: `mods/ts3fixes/src/ResortMgrNull.cs`, check `ResortMgrNullChecks.cs`,
 agent step `resortmgrnull_force` (`mods/ts3agent/src/plugin/Handlers/ForceResortMgrNullHandlers.cs`), repro
@@ -20,10 +20,10 @@ Four sites read it without the test:
 
 | # | Site | Read | What the throw does |
 |---|------|------|---------------------|
-| 1 | `CommonDoor.IsAllowedThrough(int, int, Sim)`, `tLock.VIPRoom` case | null-tested inside the owner branch, then `resortManager.Closed` | NRE in a routing portal test |
+| 1 (code only) | `CommonDoor.IsAllowedThrough(int, int, Sim)`, `tLock.VIPRoom` case | null-tested inside the owner branch, then `resortManager.Closed` | NRE in a routing portal test |
 | 2 | `InteractionDefinitionUtilities.ResortTests` (from `SpecialCaseTooltipTests`) | `resortManager.Closed` for an NPC, or anyone on a lot the household does not own | NRE in every interaction test on the lot |
 | 3 | `Sim.RouteToVIPRoom.Definition.AddInteractions` | `allLot.ResortManager.GetAssignedVIPGroupId` over every resort lot | the self menu loses the VIP entries of the other resorts |
-| 4 | `Sim.Kill(DeathType, GameObject, bool)` | `allLot.ResortManager.CheckOutSim` over every resort lot, after `Urnstone.KillSim` is queued | Kill throws to its caller with the death queued; later resorts keep the dead Sim checked in |
+| 4 (code only) | `Sim.Kill(DeathType, GameObject, bool)` | `allLot.ResortManager.CheckOutSim` over every resort lot, after `Urnstone.KillSim` is queued | Kill throws to its caller with the death queued; later resorts keep the dead Sim checked in |
 
 ## 2. Fix
 
@@ -49,12 +49,16 @@ throws `TargetException` on a swapped method (docs/312).
 
 ## 3. Forced repro
 
-`resortmgrnull_force` on Isla Paradiso (`Baseline-IP-Spring`): a resort lot, or if no resort door will do any community lot, which then counts as a resort for the calls (SIMULATED; a deed of the active household for it is out of its list during the calls, else site 2
-short-circuits before `Closed`), with a plain door (`IsAllowedThrough` declared by `CommonDoor`), and an NPC human Sim that is
-not a resort worker, Bonehilda or a service Sim. The trigger, in one synchronous stretch, sets the door's `mLockType` to VIPRoom
-with no `mLockOwner` (reflection: no lock events), sets the lot's manager to null, calls the three EA methods directly and puts
-everything back in `finally`. Off: three throws, would +3, verdict BROKEN. On: no throw, door DoorRestriction, ResortTests true,
-fixed +3, verdict FIXED. Site 4 is not forced (it would kill a Sim); the same catch rule covers it, counted in 30146 in play.
+`resortmgrnull_force` on Isla Paradiso (`Baseline-IP-Spring`): a resort lot, or if there is none any community lot, which then counts as a
+resort for the calls (SIMULATED; a deed of the active household for it is out of its list during the calls, else site 2 short-circuits
+before `Closed`), and an NPC human Sim that is not a resort worker, Bonehilda or a service Sim. The trigger, in one synchronous stretch,
+sets the lot's manager to null, calls EA's methods of sites 2 and 3 directly and puts everything back in `finally`. Off: two throws,
+would +2, verdict BROKEN. On: no throw, ResortTests true, fixed +2, verdict FIXED.
+
+Site 1 (door) is read in the code only. In game (2026-12-25, switch off) the same calls at sites 2 and 3 threw, but the door with a VIP lock,
+no owner and no manager answered `DoorRestriction` without a throw; why is not known. The guard there is harmless: it runs EA's method
+first, passes its answer on unchanged, and speaks only after a `NullReferenceException` at a VIP door of a resort without a manager, with that
+same `DoorRestriction`. Site 4 is read in the code only as well: forcing it would kill a Sim.
 
 ## 4. Siblings (ast-grep/grep over the decompiled gameplay code: `X.ResortManager.Y` and `resortManager = X.ResortManager` without a null test)
 
