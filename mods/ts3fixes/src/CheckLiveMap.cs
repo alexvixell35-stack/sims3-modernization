@@ -68,7 +68,7 @@ namespace Ts3Fixes
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
                 case "birthdayagers": return EpJoin(EpLive(typeof(BirthdayAgeHook), 0), EpLive(typeof(BirthdayCleanHook), 0, "sBaListeners", sBaListeners, null));
-                case "birthdaykeepview": return EpJoin(EpJoin(EpLive(typeof(CbdCameraHook), 0), EpLive(typeof(CbdSelectHook), 0)), EpLive(typeof(CbdWallsHook), 0));
+                case "birthdaykeepview": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CbdCameraHook), 0), EpLive(typeof(CbdRunHook), 1)), EpLive(typeof(CbdSelectHook), 0)), EpLive(typeof(CbdWallsHook), 0));
                 case "birthroute": return EpJoin(EpLive(typeof(BrHospitalHook), 0), EpLive(typeof(BrPregnancyHook), 0));
                 case "blanktns": return EpLive(typeof(BtnHook), 1, "sBtnFormat", sBtnFormat, null);
                 case "blogorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
@@ -125,7 +125,6 @@ namespace Ts3Fixes
                 case "buyclearrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyiconleak": return EpLive(typeof(BilHook), 1);
                 case "cachedreflection": return EpJoin(EpJoin(EpLive(typeof(ClassDBHook), 0), EpLive(typeof(PersistedClassHook), 0)), EpLive(typeof(TypeCodeHook), 0));
-                case "cakecarrier": return EpLive(typeof(CcRunHook), 1);
                 case "callcensus": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CcActionData), 1), EpLive(typeof(CcAutonomy), 1)), EpLive(typeof(CcBar), 1)), EpLive(typeof(CcBuffs), 1)), EpLive(typeof(CcQueue), 1)), EpLive(typeof(CcSinging), 1)), EpLive(typeof(CcSocial), 2)), EpLive(typeof(CcStatic), 12)), EpLive(typeof(CcTraits), 1)), EpLive(typeof(CcTv), 1));
                 case "cancelposturedef": return EpLive(typeof(BCpHook), 1);
                 case "caneearly": return EpLive(typeof(CaneEarlyOutHook), 0);

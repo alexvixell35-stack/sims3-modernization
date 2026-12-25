@@ -99768,61 +99768,6 @@
     ]
   },
   {
-    "id": "cakecarrier-check",
-    "bug": "docs/2091: Cake+HaveBirthdayFor picks the highest-liking TeenOrAbove Sim on the lot as the baby or toddler's carrier, any species, so an adult pet can be picked and the birthday silently does nothing",
-    "fix": "ts3fixes CakeCarrier.cs: cakecarrier (default off) makes the same choice among human teen-or-above Sims when EA's pick cannot carry",
-    "save": "any world (arm and status check)",
-    "note": "Arms the switch and reads the hook and counters back. The live case: a household with a toddler, one adult and an adult dog whose liking toward the toddler beats the adult's; Have Birthday For on the toddler: off, the dog walks to the cake and nothing happens (would +1); on, the adult carries the toddler and the toddler ages up (replaced +1).",
-    "expect": "status lines: hooks=1/1 errors=0; switch=0 then switch=1. 0 script errors.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cakecarrier": false
-        },
-        "note": "off first",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CakeCarrierCheck",
-          "args": [
-            "off"
-          ]
-        },
-        "waitS": 1,
-        "note": "off: switch=0"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cakecarrier": true
-        },
-        "note": "on",
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CakeCarrierCheck",
-          "args": [
-            "on"
-          ]
-        },
-        "note": "on: switch=1"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cakecarrier": false
-        }
-      }
-    ]
-  },
-  {
     "id": "spoilbroadcast-check",
     "bug": "PreparedFood.ForceSpoil re-arms itself at each spoilage stage and assigns a new disgust ReactionBroadcaster each time without disposing the old one: leftovers carry 2-4 live broadcasters ticked by Lot.UpdateReactions (docs/615 §1)",
     "fix": "ts3fixes Scan85.cs: spoilbroadcast (default off), docs/615 §1",

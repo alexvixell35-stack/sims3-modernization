@@ -1,7 +1,7 @@
 # 10401. Birthdays of babies and toddlers (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CakeBirthday.cs`, checks in `CakeBirthdayChecks.cs`. A swap is installed, with an
-original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CakeBirthday.cs`, checks in `CakeBirthdayChecks.cs`. The hook of `cakecarrierawake` is always in; `birthdaykeepview`: a swap is installed, with an
+original stub, only when the switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
@@ -25,7 +25,6 @@ otherwise.
 
 ## Overlap
 
-- `cakecarrier` (docs/2091, #1183) was meant to keep pets from being chosen. EA's list of the Sims on a lot (`Lot.GetSims`) has no animals, so that never happens and the switch has nothing to do; its forced repro is removed. `cakecarrierawake` uses the same hook and does not depend on it.
 - Another open branch hooks `Camera.FocusOnSim` too; the hooks stack in any order.
 - simler90's core mod replaces none of the methods swapped here.
 

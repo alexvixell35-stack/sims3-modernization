@@ -10,7 +10,9 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.UI;
 
 namespace Ts3Fixes
 {
@@ -41,9 +43,10 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        // cakecarrierawake has no hook of its own: it refines the pick in the hook of cakecarrier (CakeCarrier.cs), which is always in.
+        // The hook of cakecarrierawake is always in; the switch is read at every call.
         static void ApplyCakeBirthday()
         {
+            Patch(typeof(Cake).GetNestedType("HaveBirthdayFor", BindingFlags.NonPublic | BindingFlags.Public), "Run", new Type[0], typeof(CbdRunHook), "RunHook", "RunOrig");
             if (ShortcutOn("birthdaykeepview"))
             {
                 Patch(typeof(PlumbBob), "DoSelectActor", new Type[] { typeof(Sim), typeof(bool) }, typeof(CbdSelectHook), "SelectHook", "SelectOrig");
@@ -62,7 +65,7 @@ namespace Ts3Fixes
         // Human, teen or older, and EA's own test for picking this child up (friendly enough, a Plumbot with the Robo-Nanny Chip).
         static bool CbdCan(Sim s, Sim child, Cake cake)
         {
-            if (!CcCarries(s) || s == child || s.HasBeenDestroyed || !s.InWorld || s.LotCurrent != cake.LotCurrent || s.InteractionQueue == null) return false;
+            if (s == null || s.SimDescription == null || !s.SimDescription.IsHuman || !s.SimDescription.TeenOrAbove || s == child || s.HasBeenDestroyed || !s.InWorld || s.LotCurrent != cake.LotCurrent || s.InteractionQueue == null) return false;
             InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(PickUpChild.Singleton, child), s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
             return PickUpChild.Definition.CanPickUpBabyOrToddlerObjectInteraction(child, ref p);
         }
@@ -73,7 +76,57 @@ namespace Ts3Fixes
             return !s.IsSleeping && (s.Occupation == null || !s.Occupation.IsAtWork) && (s.Service == null || s.IsPerformingAnyServiceOfType(ServiceType.ChildCareServices)) && s.RabbitHoleCurrent == null;
         }
 
-        // Called from CcRun. usual: whom EA (or cakecarrier) takes. null = that one is right, or the switch is off.
+        // EA's choice [verified, decompiled: Cake+HaveBirthdayFor.Run]: highest liking toward the child among the teen-or-above Sims
+        // on the cake's lot, the first one on a tie.
+        static Sim CbdEaPick(Sim child, Cake cake)
+        {
+            Sim best = null;
+            float top = float.MinValue;
+            if (cake.LotCurrent == null) return null;
+            foreach (Sim s in cake.LotCurrent.GetSims())
+            {
+                if (s == child || s.SimDescription == null || !s.SimDescription.TeenOrAbove) continue;
+                Relationship r = Relationship.Get(s, child, false);
+                float liking = r != null ? r.LTR.Liking : 0f;
+                if (top < liking) { top = liking; best = s; }
+            }
+            return best;
+        }
+
+        // true: the birthday was started here (EA's body skipped); false: EA's body runs.
+        static bool CbdRun(InteractionInstance ii)
+        {
+            try
+            {
+                Cake cake = ii != null ? ii.Target as Cake : null;
+                List<object> sel = ii != null ? ii.SelectedObjects : null;
+                Sim child = sel != null && sel.Count == 1 ? sel[0] as Sim : null;
+                if (cake == null || child == null || child.SimDescription == null || !child.SimDescription.ToddlerOrBelow) return false;
+                Sim usual = CbdEaPick(child, cake), carrier = usual == null ? null : CbdBetter(ii, child, cake, usual);
+                if (carrier == null) return false;
+                // EA's body for a baby or toddler, with the other carrier (EA creates the relationship it reads).
+                ActiveTopic.AddToSim(child, "Birthday");
+                Relationship.Get(carrier, child, true);
+                Cake.PickBabyOrToddlerForBirthday pick = Cake.PickBabyOrToddlerForBirthday.Singleton.CreateInstance(child, carrier, new InteractionPriority(InteractionPriorityLevel.High), false, true) as Cake.PickBabyOrToddlerForBirthday;
+                if (pick == null) { PatchCounters()[kCbdAwake + 2]++; return false; }
+                pick.TargetCake = cake;
+                carrier.InteractionQueue.AddNext(pick);
+                StyledNotification.Format format = new StyledNotification.Format(Localization.LocalizeString("Gameplay/Objects/CookingObjects/Cake:CelebratingBday", child), ObjectGuid.InvalidObjectGuid, child.ObjectId, StyledNotification.NotificationStyle.kGameMessagePositive);
+                StyledNotification.Show(format);
+                PatchCounters()[kCbdAwake + 1]++;
+                return true;
+            }
+            catch (Exception) { PatchCounters()[kCbdAwake + 2]++; return false; }
+        }
+
+        // Swapped onto Cake+HaveBirthdayFor.Run: `this` is EA's interaction.
+        public class CbdRunHook
+        {
+            public bool RunHook() { if (CbdRun((InteractionInstance)(object)this)) return true; return RunOrig(); }
+            public bool RunOrig() { return false; } // receives Cake+HaveBirthdayFor.Run
+        }
+
+        // usual: whom EA takes. null = that one is right, or the switch is off.
         static Sim CbdBetter(InteractionInstance ii, Sim child, Cake cake, Sim usual)
         {
             try
