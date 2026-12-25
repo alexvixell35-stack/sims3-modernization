@@ -57,6 +57,7 @@ namespace Ts3Fixes
             public bool Observe = true;       // the first fire (1 sim-minute after EA's push) only looks
             public bool WouldCounted, FixedCounted;
             public InteractionInstance Seen;  // the last work interaction seen queued, to tell a player's cancel
+            public WprAct Did;                // what the last fire did (read by the check)
         }
 
         static void ApplyWorkPushRetry()
@@ -203,6 +204,7 @@ namespace Ts3Fixes
                     !gone && w.Career.IsDayOff, userCancelled, inst, queued != null, w.Observe, inst && WprPlayerOrder(s, def),
                     !gone && (w.Career.IsAllowedToWork() || w.Career.ShouldBeAtWork()), inst && WprEaConditions(s), ShortcutOn("workpushretry"));
                 w.Observe = false;
+                w.Did = act;
                 if (queued != null) w.Seen = queued;
                 switch (act)
                 {

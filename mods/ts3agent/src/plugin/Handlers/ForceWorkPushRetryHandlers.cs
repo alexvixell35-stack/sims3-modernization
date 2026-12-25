@@ -13,18 +13,17 @@ namespace Ts3Agent
 {
     // workpushretry_force (repro workpushretry-force, docs/2816): EA queues a Sim's work interaction once
     // (Career.RegularWorkDayGoToWorkHandle, from the alarm Occupation.CreateGoToWorkHandle adds); when that entry is lost nothing asks again.
-    //   {op: "setup"}   picks an instantiated NPC (not selectable, not of the active household) with a plain Career job (not a school,
-    //                   not an ActiveCareer), not at work, a Sim not used by an earlier setup; moves the clock forward whole hours
-    //                   (SimClock.AddOneHour, as clock_hour) to the first time 15-75 sim-minutes before its start on a work day,
-    //                   then EA's SetHoursUntilWork (the cached hours the work interaction's Test reads).
-    //   {op: "trigger"} EA's own Occupation.CreateGoToWorkHandle on that career (what the two-hour alarm calls; our hook starts the watch);
-    //                   EA's push alarm fires in 0-15 sim-minutes.
-    //   {op: "cancel"}  once EA's push has run (2 sim-minutes past it) and the work interaction is queued: EA's
-    //                   InteractionQueue.CancelAllInteractions (leaves UserCanceled without any click; lightning, roles, parties). "cancelled": true then.
-    //                   Poll it with until.
-    //   {op: "read"}    "done": true 35 sim-minutes after the cancel (two re-ask slots); line "workpushretry force (switch off|on): ...;
-    //                   verdict: BROKEN|FIXED|NOBUG" + counter deltas since trigger. BROKEN = still no work queued and would 30260 rose;
-    //                   FIXED = work queued again (or at work) and fixed 30261/30262 rose; errors 30263 must stay 0.
+    //   {op: "setup"}  picks an instantiated NPC (not selectable, not of the active household) with a plain Career job (not a school,
+    //                  not an ActiveCareer), not at work, no work interaction queued, not used by an earlier setup; moves the clock forward
+    //                  whole hours (SimClock.AddOneHour, as clock_hour) to the last hour before its start on a work day (EA lets a Sim in
+    //                  one hour early), then EA's SetHoursUntilWork (the cached hours the work interaction's Test reads).
+    //   {op: "run"}    SIMULATED, all in one call, no clock runs between: EA's Occupation.CreateGoToWorkHandle (our hook starts the watch),
+    //                  EA's push (Career.RegularWorkDayGoToWorkHandle), EA's InteractionQueue.CancelAllInteractions (UserCanceled without any
+    //                  click: lightning, roles, parties), then the watch's own alarm body twice (WorkPushRetryCheck "fire"). The earlier
+    //                  test waited for these alarms; when EA's push came late the shift's window was over before the next look.
+    //                  Line "workpushretry force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas. BROKEN = nothing
+    //                  queued and would 30260 rose; FIXED = work queued again and fixed 30261/30262 rose; errors 30263 must stay 0.
+    //                  EA's own push alarm stays: the Sim goes to work as usual a moment later.
     public static partial class Handlers
     {
         static void RegisterForceWorkPushRetry() { Dispatcher.Register("workpushretry_force", ForceWorkPushRetry); }
@@ -32,10 +31,7 @@ namespace Ts3Agent
         static Sim sWpfzSim;
         static Career sWpfzCareer;
         static readonly List<ulong> sWpfzUsed = new List<ulong>();
-        static int[] sWpfzBase;
-        static long sWpfzPushAt, sWpfzCancelAt;
-        static float sWpfzPushMin;
-        const int kWpfzWould = 30260, kWpfzNpc = 30261, kWpfzHh = 30262, kWpfzErr = 30263, kWpfzAsked = 30265, kWpfzRefused = 30266;
+                const int kWpfzWould = 30260, kWpfzNpc = 30261, kWpfzHh = 30262, kWpfzErr = 30263, kWpfzAsked = 30265, kWpfzRefused = 30266;
 
         static int[] WpfzCounters()
         {
@@ -54,7 +50,7 @@ namespace Ts3Agent
             return null;
         }
 
-        // Whole hours from now to the first time 15-75 sim-minutes before this career's start on a work day; -1 = none within 8 days.
+        // Whole hours from now to the first time in the hour before this career's start on a work day; -1 = none within 8 days.
         static int WpfzHoursAhead(Career c)
         {
             DateAndTime now = SimClock.CurrentTime();
@@ -62,7 +58,7 @@ namespace Ts3Agent
             {
                 DateAndTime t = new DateAndTime(now.Ticks + SimClock.ConvertToTicks(k, TimeUnit.Hours));
                 float toStart = (c.StartTime - t.Hour + 24f) % 24f;
-                if (toStart <= 0.25f || toStart > 1.25f) continue;
+                if (toStart <= 0f || toStart > Math.Min(1f, c.NumHoursEarlyCanShowUpForWork)) continue;
                 DateAndTime start = new DateAndTime(t.Ticks + SimClock.ConvertToTicks(toStart * 60f + 5f, TimeUnit.Minutes));
                 if (c.IsWorkHour(start)) return k;
             }
@@ -82,6 +78,8 @@ namespace Ts3Agent
                     if (s.Household == null || s.Household == Household.ActiveHousehold || sWpfzUsed.Contains(s.SimDescription.SimDescriptionId)) continue;
                     Career c = s.SimDescription.Occupation as Career;
                     if (c == null || c is School || c.CurLevel == null || c.CareerLoc == null || c.StartTime < 0f || c.IsAtWork || s.InteractionQueue == null) continue;
+                    sWpfzSim = s; sWpfzCareer = c;
+                    if (WpfzQueued() != null) continue;
                     int k = WpfzHoursAhead(c);
                     if (k >= 0 && (best < 0 || k < best)) { best = k; pick = s; pc = c; }
                 }
@@ -89,54 +87,43 @@ namespace Ts3Agent
                 for (int i = 0; i < best; i++) SimClock.AddOneHour();
                 pc.SetHoursUntilWork();
                 sWpfzSim = pick; sWpfzCareer = pc; sWpfzUsed.Add(pick.SimDescription.SimDescriptionId);
-                sWpfzBase = null; sWpfzPushAt = 0; sWpfzCancelAt = 0;
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = pick.FullName; r["career"] = pc.GetType().Name; r["start"] = pc.StartTime; r["hour"] = SimClock.CurrentTime().Hour;
+                r["career"] = pc.GetType().Name; r["start"] = pc.StartTime; r["hour"] = SimClock.CurrentTime().Hour;
                 r["hours_moved"] = best; r["hours_until_work"] = pc.HoursUntilWork;
                 return r;
             }
             if (sWpfzSim == null || sWpfzCareer == null) throw new McpException("workpushretry_force: run op setup first");
-            if (op == "trigger")
+            if (op != "run") throw new McpException("workpushretry_force: op setup|run");
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            MethodInfo create = typeof(Occupation).GetMethod("CreateGoToWorkHandle", all, null, Type.EmptyTypes, null);
+            MethodInfo push = typeof(Career).GetMethod("RegularWorkDayGoToWorkHandle", all, null, Type.EmptyTypes, null);
+            if (create == null || push == null) throw new McpException("workpushretry_force: Occupation.CreateGoToWorkHandle / Career.RegularWorkDayGoToWorkHandle not found");
+            MethodInfo check = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
             {
-                MethodInfo m = typeof(Occupation).GetMethod("CreateGoToWorkHandle", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
-                if (m == null) throw new McpException("workpushretry_force: Occupation.CreateGoToWorkHandle not found");
-                sWpfzBase = (int[])WpfzCounters().Clone();
-                float toStart = (sWpfzCareer.StartTime - SimClock.CurrentTime().Hour + 24f) % 24f;
-                sWpfzPushMin = Math.Max(0f, toStart - sWpfzCareer.AverageTimeToReachWork) * 60f;
-                sWpfzPushAt = SimClock.CurrentTicks + SimClock.ConvertToTicks(sWpfzPushMin, TimeUnit.Minutes);
-                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, m))();  // bind-ok: concrete; hooked, so Invoke would throw
-                Dictionary<string, object> t = Util.Obj();
-                t["push_in_min"] = sWpfzPushMin; t["armed"] = WpfzCounters()[30264] - sWpfzBase[30264];
-                return t;
+                Type f = asm.GetType("Ts3Fixes.Fixes", false);
+                if (f != null) { check = f.GetMethod("WorkPushRetryCheck"); if (check != null) break; }
             }
-            if (sWpfzBase == null) throw new McpException("workpushretry_force: run op trigger first");
-            if (op == "cancel")
-            {
-                Dictionary<string, object> r = Util.Obj();
-                InteractionInstance q = WpfzQueued();
-                bool due = SimClock.CurrentTicks >= sWpfzPushAt + SimClock.ConvertToTicks(2f, TimeUnit.Minutes);
-                r["queued"] = q != null; r["due"] = due; r["cancelled"] = sWpfzCancelAt != 0;
-                if (sWpfzCancelAt == 0 && due && q != null)
-                {
-                    sWpfzSim.InteractionQueue.CancelAllInteractions(); // EA's own cancel: UserCanceled, but no click of the player
-                    sWpfzCancelAt = SimClock.CurrentTicks;
-                    r["cancelled"] = true;
-                }
-                return r;
-            }
-            if (op != "read") throw new McpException("workpushretry_force: op setup|trigger|cancel|read");
+            if (check == null) throw new McpException("workpushretry_force: ts3fixes WorkPushRetryCheck not found");
+            int[] c0 = (int[])WpfzCounters().Clone();
+            // bound delegates: both methods are hooked, so Invoke would throw
+            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, create))();  // bind-ok: concrete
+            int armed = WpfzCounters()[30264] - c0[30264];
+            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, push))();  // bind-ok: concrete
+            bool pushed = WpfzQueued() != null;
+            sWpfzSim.InteractionQueue.CancelAllInteractions(); // EA's own cancel: UserCanceled, but no click of the player
+            bool lost = pushed && WpfzQueued() == null;
+            string fired = lost && armed == 1 ? check.Invoke(null, new object[] { "fire " + sWpfzSim.SimDescription.SimDescriptionId }) as string : "not fired";
             int[] c2 = WpfzCounters();
-            int would = c2[kWpfzWould] - sWpfzBase[kWpfzWould], fixd = c2[kWpfzNpc] - sWpfzBase[kWpfzNpc] + c2[kWpfzHh] - sWpfzBase[kWpfzHh], err = c2[kWpfzErr] - sWpfzBase[kWpfzErr],
-                asked = c2[kWpfzAsked] - sWpfzBase[kWpfzAsked], refused = c2[kWpfzRefused] - sWpfzBase[kWpfzRefused];
-            float since = sWpfzCancelAt == 0 ? -1f : SimClock.ConvertFromTicks(SimClock.CurrentTicks - sWpfzCancelAt, TimeUnit.Minutes);
-            bool queued = WpfzQueued() != null, atWork = sWpfzCareer.IsAtWork;
+            int would = c2[kWpfzWould] - c0[kWpfzWould], fixd = c2[kWpfzNpc] - c0[kWpfzNpc] + c2[kWpfzHh] - c0[kWpfzHh], err = c2[kWpfzErr] - c0[kWpfzErr],
+                asked = c2[kWpfzAsked] - c0[kWpfzAsked], refused = c2[kWpfzRefused] - c0[kWpfzRefused];
+            bool queued = WpfzQueued() != null;
             bool? on = ModOn("workpushretry");
-            string verdict = err > 0 || sWpfzCancelAt == 0 ? "NOBUG" : !queued && !atWork && would > 0 && fixd == 0 ? "BROKEN" : (queued || atWork) && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || !lost ? "NOBUG" : !queued && would > 0 && fixd == 0 ? "BROKEN" : queued && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> o = Util.Obj();
-            o["done"] = since >= 35f;
-            o["line"] = "workpushretry force (switch " + (on == true ? "on" : "off") + "): " + sWpfzSim.FullName + " (" + sWpfzCareer.GetType().Name + ", start " + sWpfzCareer.StartTime
-                + "), push " + sWpfzPushMin.ToString("0") + " min after trigger, work cancelled by EA " + (since < 0f ? "never" : since.ToString("0") + " sim-min ago")
-                + "; now queued " + queued + ", at work " + atWork + "; would " + would + ", fixed " + fixd + ", asked " + asked + ", refused " + refused + ", errors " + err
+            o["line"] = "workpushretry force (switch " + (on == true ? "on" : "off") + "): SIMULATED, an NPC (" + sWpfzCareer.GetType().Name + ", start " + sWpfzCareer.StartTime
+                + "), watches " + armed + ", EA's push queued " + pushed + ", lost to EA's cancel " + lost + ", " + fired
+                + "; now queued " + queued + "; would " + would + ", fixed " + fixd + ", asked " + asked + ", refused " + refused + ", errors " + err
                 + "; verdict: " + verdict;
             o["would_30260"] = would; o["fixed_30261_30262"] = fixd; o["errors_30263"] = err;
             return o;

@@ -6,6 +6,8 @@ namespace Ts3Fixes
         // WorkPushRetryCheck run: the pure window and decision rules (rows), whether the hook is in, and how many watches run.
         //   result  one line "workpushretry result (switch on|off): would 30260=, fixed 30261=, fixed hh 30262=, errors 30263=, armed 30264=,
         //           asked 30265=, refused 30266=, player 30267=, user cancel 30268=, ended 30269=" (also to ts3native.log for the queue)
+        //   fire <sim description id>  test only: the watch's own alarm body now instead of at its next alarm (WprFire, twice when the first
+        //           look is still open), "fire: <what each fire did>" or "fire: no watch"
         public static object WorkPushRetryCheck(string what)
         {
             int[] c = PatchCounters();
@@ -19,7 +21,21 @@ namespace Ts3Fixes
                 DiagLine(line);
                 return line;
             }
-            if (what != "run") return "workpushretry <run|result>";
+            if (what.StartsWith("fire ", System.StringComparison.Ordinal))
+            {
+                WprWatch w;
+                if (!sWpr.TryGetValue(ulong.Parse(what.Substring(5)), out w)) return "fire: no watch";
+                string did = "fire:";
+                bool look = w.Observe;
+                for (int n = look ? 2 : 1; n > 0; n--)
+                {
+                    WprRemoveAlarm(w);
+                    WprFire(w);
+                    did += " " + w.Did;
+                }
+                return did;
+            }
+            if (what != "run") return "workpushretry <run|result|fire id>";
             float p, e;
             WprWindow(7f, 9f, 1f, 30f, out p, out e);        // 2 h before a 9:00 start, 1 h travel: push in 60 min, window to 150 min
             bool rows = p == 60f && e == 150f;

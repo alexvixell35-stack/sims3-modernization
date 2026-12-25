@@ -343,4 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-workpushretry_force,ForceWorkPushRetryHandlers,Live,"none: moves the clock whole hours to just before an NPC's shift (as clock_hour), calls EA's Occupation.CreateGoToWorkHandle and cancels the queued work interaction by script (test set-up, docs/2816)",cheat,,handler,live
+workpushretry_force,ForceWorkPushRetryHandlers,Live,"none: moves the clock whole hours to just before an NPC's shift (as clock_hour), calls EA's Occupation.CreateGoToWorkHandle and push, cancels the work interaction as EA does and runs the watch's alarm body (test set-up, docs/2816)",cheat,,handler,live

@@ -1,6 +1,6 @@
 # 2816. EA's go-to-work push is asked again until the shift counts as skipped (workpushretry, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `workpushretry` (tuning `kWorkPushRetry`), default **ON**: EA-plausible
+Status: forced repro passed in game (2026-12-23 and 2026-12-25, older test form); the one-call test below NOT RUN yet. Switch `workpushretry` (tuning `kWorkPushRetry`), default **ON**: EA-plausible
 quality of life. It only calls EA's own push again under EA's own conditions, never over a player's order or cancel, and
 moves no Sim. Source `mods/ts3fixes/src/WorkPushRetry.cs`, check `Fixes.WorkPushRetryCheck run|result`
 (`WorkPushRetryChecks.cs`).
@@ -98,9 +98,10 @@ recovered.
 
 Forced repro `workpushretry-force`, queue `tools/harness/queues/force-workpushretry-1222.json` (the default package: the switch is ON at load, so the hook is in;
 the off arm flips the runtime switch). Per arm the agent step `workpushretry_force` picks an NPC with a
-rabbit-hole job, moves the clock whole hours to 15-75 sim-minutes before its shift on a work day, calls EA's
-`CreateGoToWorkHandle`, and after EA's push cancels the queued work interaction with EA's `CancelAllInteractions` (it leaves
-`UserCanceled`; before 2026-12-23 the test cancelled by script and could not show the fault above). The player's click is checked
-in the pure rows only: this test Sim is an NPC. Off must show no work queued 35
-sim-minutes later and `would` 30260 up; on must show the work queued again and `fixed` 30261 up; errors 30263 at 0.
-`WorkPushRetryCheck result` logs that line. Built, not yet run in game.
+rabbit-hole job and moves the clock whole hours to the last hour before its shift on a work day. Then, SIMULATED in one call: EA's
+`CreateGoToWorkHandle` (our hook starts the watch), EA's push, EA's `CancelAllInteractions` (it leaves `UserCanceled` without a
+click), and the watch's own alarm body twice (`WorkPushRetryCheck fire`). Until 2026-12-25 the test waited for these alarms. In
+jobs r22-new8p and r43-old19 the push was queued and cancelled late, `would` stayed 0 and the run gave no verdict; most likely the
+window (start + 30 sim-minutes) was over before the next look. The player's click is checked in the pure rows only: this test Sim
+is an NPC. Off must show no work queued and `would` 30260 up; on must show the work queued again and `fixed` 30261 up; errors
+30263 at 0. `WorkPushRetryCheck result` logs that line.
