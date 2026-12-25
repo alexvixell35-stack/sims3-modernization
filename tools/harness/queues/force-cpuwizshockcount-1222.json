@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro cpuwizshockcount-force (2026-12-22): cpuwizshockcount off then on (runtime switch, default on): a Computer Whiz repairs a computer at 100% shock chance; off = a phantom shock counted (would 46649), on = taken back (fixed 46650). Built from code, not yet run in game.",
+  "note": "Forced repro cpuwizshockcount-force (2026-12-22): cpuwizshockcount off then on (runtime switch, default on): EA's StartRepair called once as for a Computer Whiz at 100% shock chance (simulated); off = a phantom shock counted (would 46649), on = taken back (fixed 46650). One-command form (2026-12-25), not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-cpuwizshockcount",
-      "note": "[est 10 min] cpuwizshockcount off then on (runtime switch, default on): a Computer Whiz repairs a computer at 100% shock chance; off = a phantom shock counted (would 46649), on = taken back (fixed 46650).",
+      "note": "[est 4 min] cpuwizshockcount off then on (runtime switch, default on): EA's StartRepair called once as for a Computer Whiz at 100% shock chance (simulated); off = a phantom shock counted (would 46649), on = taken back (fixed 46650).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

@@ -271317,7 +271317,7 @@
     "bug": "RepairableComponent.StartRepair rolls Handiness.ShouldElectrocute (which counts mTimesElectrocuted) before it clears the shock for isCpuWiz, so a Computer Whiz's Handiness journal counts shocks that never happen (docs/5503)",
     "fix": "ts3fixes ElecMisc.cs: cpuwizshockcount (default on, EA bug fix), docs/5503",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: RepairComputer passes isCpuWiz = HasElement(ComputerWhiz); StartRepair sets flag = false for it after ShouldElectrocute already counted. Built 2026-12-22 from code, not yet run in game.",
+    "note": "SIMULATED, one command per arm: EA's RepairableComponent.StartRepair is called directly with isCpuWiz = true, as RepairComputer does for a Computer Whiz, for a town Sim and a free computer with the electrocution chance at 100. EA's roll is tried first on the Sim. Nobody walks or gets an order; chance, repair time, journal and skill are put back in the same command. Earlier form (a queued repair) showed the phantom shock with the switch off in r22-abasegame12; this form has not run in game yet.",
     "expect": "off: 'verdict: BROKEN' (journal +1, would 46649 up). on: 'verdict: FIXED' (journal unchanged, fixed 46650 up). errors 46651 = 0.",
     "switches": [
       "cpuwizshockcount"
@@ -271344,26 +271344,10 @@
       {
         "cmd": "cpuwizshockcount_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC Computer Whiz (trait added for the test) at a computer EA's BreakObject broke; the computer's electrocution chance set to 100 for the test"
-      },
-      {
-        "cmd": "cpuwizshockcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "off arm: queues EA's Computer.RepairComputer for the Sim"
-      },
-      {
-        "cmd": "cpuwizshockcount_force",
-        "args": {
-          "op": "read"
+          "op": "run"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "note": "off arm: one command, EA's StartRepair called as for a Computer Whiz with the shock chance at 100, then the verdict; everything put back"
       },
       {
         "cmd": "reflect_call",
@@ -271377,14 +271361,6 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "cpuwizshockcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
         "cmd": "patches",
         "args": {
           "cpuwizshockcount": true
@@ -271396,26 +271372,10 @@
       {
         "cmd": "cpuwizshockcount_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC Computer Whiz (trait added for the test) at a computer EA's BreakObject broke; the computer's electrocution chance set to 100 for the test"
-      },
-      {
-        "cmd": "cpuwizshockcount_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "on arm: queues EA's Computer.RepairComputer for the Sim"
-      },
-      {
-        "cmd": "cpuwizshockcount_force",
-        "args": {
-          "op": "read"
+          "op": "run"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "note": "on arm: one command, EA's StartRepair called as for a Computer Whiz with the shock chance at 100, then the verdict; everything put back"
       },
       {
         "cmd": "reflect_call",
@@ -271427,14 +271387,6 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cpuwizshockcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
       },
       {
         "cmd": "patches",
@@ -271451,32 +271403,25 @@
           "cpuwizshockcount": true
         },
         "note": "switch back to the default"
-      },
-      {
-        "cmd": "cpuwizshockcount_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"cpuwizshockcount force (switch off): Ann Lee on ComputerCheap, journal shocks added 1, singed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"cpuwizshockcount force (switch off): simulated, a town Sim on ComputerCheap, shock happens False, journal shocks added 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"cpuwizshockcount force (switch on): Ann Lee on ComputerCheap, journal shocks added 0, singed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cpuwizshockcount force (switch off): Ann Lee on ComputerCheap, journal shocks added 1, singed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"cpuwizshockcount force (switch on): simulated, a town Sim on ComputerCheap, shock happens False, journal shocks added 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cpuwizshockcount force (switch off): simulated, a town Sim on ComputerCheap, shock happens False, journal shocks added 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"cpuwizshockcount force (switch on): Ann Lee on ComputerCheap, journal shocks added 0, singed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"cpuwizshockcount force (switch on): simulated, a town Sim on ComputerCheap, shock happens False, journal shocks added 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"cpuwizshockcount force (switch off): Ann Lee on ComputerCheap, journal shocks added 1, singed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cpuwizshockcount force (switch on): Ann Lee on ComputerCheap, journal shocks added 0, singed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"cpuwizshockcount force (switch off): simulated, a town Sim on ComputerCheap, shock happens False, journal shocks added 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cpuwizshockcount force (switch on): simulated, a town Sim on ComputerCheap, shock happens False, journal shocks added 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"cpuwizshockcount\":false": {

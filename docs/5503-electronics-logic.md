@@ -72,7 +72,7 @@ Forced repros, each with queue `force-<switch>-1222` and agent step `<switch>_fo
 | `tvromancecry-force` | Sets the TV fields so the last channel is romantic and the playing channel is not. Adds Dramatic for the test if needed. Calls `PostLoopTraitAndBuffSpecificStuff` on EA's `WatchTV`. |
 | `stereorankties-force` | Buys two stereos of the same product. Gives both the same ranking for the test. Calls `CompareQuality` both ways. |
 | `tvbrokenrecheck-force` | Adds Technophobe for the test. Queues EA's `SabotageTV` about 10 m away. Breaks the TV with EA's `BreakObject` during the walk. |
-| `cpuwizshockcount-force` | Adds Computer Whiz for the test. Breaks a computer and sets its electrocution chance to 100 for the test. Queues EA's `RepairComputer`. |
+| `cpuwizshockcount-force` | Simulated, one command per arm. Calls EA's `StartRepair` as for a Computer Whiz, with the electrocution chance at 100. Nobody walks; everything is put back in the same command. |
 
 Expected results:
 - Off: `verdict: BROKEN`, with `would` counting up.

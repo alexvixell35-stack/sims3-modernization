@@ -27,10 +27,12 @@ namespace Ts3Agent
     //   tvbrokenrecheck_force:  an NPC (Technophobe/AntiTV added for the test) about 10 m from a working TV; trigger queues EA's
     //                           TV+SabotageTV and breaks the TV with EA's BreakObject once the Run has started (the walk).
     //                           BROKEN = the walk ends in a sabotage of the broken TV (would up); FIXED = the Run stops (fixed up).
-    //   cpuwizshockcount_force: an NPC Computer Whiz (trait added for the test) and a broken computer whose electrocution chance
-    //                           is 100 for the test; trigger queues EA's Computer.RepairComputer. BROKEN = the Handiness journal
-    //                           counts a shock that does not happen (would up); FIXED = taken back (fixed up).
-    // undo restores every field, trait, tuning value and object state changed for the test and cancels the Sim's queue.
+    //   cpuwizshockcount_force: SIMULATED, op run only, one command per arm: EA's RepairableComponent.StartRepair called directly,
+    //                           as for a Computer Whiz, for a town Sim and a free computer with the electrocution chance at 100.
+    //                           The Sim is not moved or ordered, the computer is not broken, everything is put back in the same
+    //                           command. BROKEN = the Handiness journal counts a shock that does not happen (would up); FIXED =
+    //                           taken back (fixed up).
+    // undo restores every field, trait and object state changed for the test and cancels the Sim's queue.
     public static partial class Handlers
     {
         delegate void EmfPostFn();
@@ -49,12 +51,13 @@ namespace Ts3Agent
         static readonly FieldInfo sEmfPlaying = typeof(TV).GetField("mPlayingChannel", kEmfAll);
         static readonly FieldInfo sEmfRank = typeof(Stereo).GetField("mCurrentLotStereoRanking", kEmfAll);
         static readonly FieldInfo sEmfTuning = typeof(RepairableComponent).GetField("mTuning", kEmfAll);
+        static readonly FieldInfo sEmfTime = typeof(RepairableComponent).GetField("mRepairTime", kEmfAll);
+        static readonly FieldInfo sEmfStart = typeof(RepairableComponent).GetField("mRepairStartTime", kEmfAll);
         static Sim sEmfSim;
         static GameObject sEmfObj, sEmfObj2;
         static TraitNames sEmfTrait = TraitNames.Unknown, sEmfOut = TraitNames.Unknown;
         static string sEmfLastOld, sEmfPlayingOld;
-        static int sEmfRankA = -1, sEmfRankB = -1, sEmfMin = -1, sEmfMax = -1, sEmfR1, sEmfR2, sEmfShocks0;
-        static RepairableComponent.Tuning sEmfTun;
+        static int sEmfRankA = -1, sEmfRankB = -1, sEmfR1, sEmfR2;
         static AlarmHandle sEmfAlarm = AlarmHandle.kInvalidHandle;
         static InteractionInstance sEmfIi;
         static bool sEmfBroke;
@@ -67,11 +70,11 @@ namespace Ts3Agent
             return c;
         }
 
-        static Sim EmfPickSim(bool notHandy)
+        static Sim EmfPickSim()
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.TeenOrAbove && !s.IsSelectable
-                    && !s.SimDescription.IsRobot && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && (!notHandy || !s.HasTrait(TraitNames.Handy))) return s;
+                    && !s.SimDescription.IsRobot && s.LotCurrent != null && !s.LotCurrent.IsWorldLot) return s;
             return null;
         }
 
@@ -96,6 +99,11 @@ namespace Ts3Agent
         {
             RequireLive();
             string sw = kEmfSwitch[part], op = a.Str("op", "read");
+            if (part == 3)
+            {
+                if (op != "run") throw new McpException(sw + "_force: op run");
+                return EmfCpuWizRun();
+            }
             if (op == "setup")
             {
                 EmfUndo();
@@ -113,7 +121,7 @@ namespace Ts3Agent
                     r["a"] = sEmfObj.GetType().Name; r["b"] = sEmfObj2.GetType().Name;
                     return r;
                 }
-                sEmfSim = EmfPickSim(part == 3);
+                sEmfSim = EmfPickSim();
                 if (sEmfSim == null) throw new McpException(sw + "_force: no teen or older NPC on a lot");
                 sEmfSim.InteractionQueue.CancelAllInteractions();
                 if (part == 0 || part == 2)
@@ -138,27 +146,12 @@ namespace Ts3Agent
                     sEmfLast.SetValue(sEmfObj, rom); sEmfPlaying.SetValue(sEmfObj, other);
                     r["last"] = rom; r["playing"] = other;
                 }
-                else if (part == 2)
+                else
                 {
                     EmfAddTrait(TraitNames.AntiTV);
                     Vector3 p = sEmfObj.Position + sEmfObj.ForwardVector * 10f, fwd = sEmfObj.ForwardVector;
                     GlobalFunctions.FindGoodLocationNearby(sEmfSim, ref p, ref fwd);
                     sEmfSim.SetPosition(p);
-                }
-                else
-                {
-                    foreach (Computer pc in Sims3.Gameplay.Queries.GetObjects<Computer>())
-                        if (pc != null && pc.InWorld && pc.UseCount == 0 && pc.Repairable != null && pc.LotCurrent != null && !pc.LotCurrent.IsWorldLot) { sEmfObj = pc; break; }
-                    if (sEmfObj == null) throw new McpException("cpuwizshockcount_force: no free computer on a lot");
-                    EmfAddTrait(TraitNames.ComputerWhiz);
-                    sEmfSim.BuffManager.RemoveElement(BuffNames.SingedElectricity);
-                    Computer pc2 = (Computer)sEmfObj;
-                    if (!pc2.Repairable.Broken) pc2.Repairable.BreakObject(sEmfSim, false);
-                    sEmfTun = sEmfTuning.GetValue(pc2.Repairable) as RepairableComponent.Tuning;
-                    if (sEmfTun == null) throw new McpException("cpuwizshockcount_force: RepairableComponent.mTuning not found");
-                    sEmfMin = sEmfTun.MinChanceOfElectrocution; sEmfMax = sEmfTun.MaxChanceOfElectrocution;
-                    sEmfTun.MinChanceOfElectrocution = 100; sEmfTun.MaxChanceOfElectrocution = 100;
-                    sEmfSim.SetPosition(pc2.Position);
                 }
                 r["sim"] = sEmfSim.FullName; r["object"] = sEmfObj.GetType().Name; r["traitAdded"] = sEmfTrait.ToString();
                 return r;
@@ -183,7 +176,7 @@ namespace Ts3Agent
                     sEmfR2 = Stereo.CompareQuality((Stereo)sEmfObj2, (Stereo)sEmfObj);
                     t["ab"] = sEmfR1; t["ba"] = sEmfR2;
                 }
-                else if (part == 2)
+                else
                 {
                     Type st = typeof(TV).GetNestedType("SabotageTV", BindingFlags.Public | BindingFlags.NonPublic);
                     FieldInfo sf = st != null ? st.GetField("Singleton", kEmfAll) : null;
@@ -193,13 +186,6 @@ namespace Ts3Agent
                     t["queued"] = sEmfSim.InteractionQueue.Add(sEmfIi);
                     sEmfBroke = false;
                     sEmfAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, EmfBreakWhenWalking, 1f, TimeUnit.Minutes, "ts3agent tvbrokenrecheck force", AlarmType.NeverPersisted, null);
-                }
-                else
-                {
-                    Handiness h = sEmfSim.SkillManager.GetElement(SkillNames.Handiness) as Handiness;
-                    sEmfShocks0 = h != null ? h.GetNumberTimesElectrocuted() : 0;
-                    InteractionInstance ii = Computer.RepairComputer.Singleton.CreateInstance(sEmfObj, sEmfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    t["queued"] = sEmfSim.InteractionQueue.Add(ii);
                 }
                 return t;
             }
@@ -215,13 +201,6 @@ namespace Ts3Agent
                 detail = "CompareQuality(a,b) " + sEmfR1 + ", (b,a) " + sEmfR2;
                 brokenSeen = sEmfR1 == sEmfR2; fixedSeen = sEmfR1 == -sEmfR2 && sEmfR1 != 0;
             }
-            else if (part == 3)
-            {
-                Handiness h = sEmfSim.SkillManager.GetElement(SkillNames.Handiness) as Handiness;
-                int added = (h != null ? h.GetNumberTimesElectrocuted() : 0) - sEmfShocks0;
-                detail = "journal shocks added " + added + ", singed " + sEmfSim.BuffManager.HasElement(BuffNames.SingedElectricity);
-                brokenSeen = added > 0; fixedSeen = added == 0;
-            }
             else
             {
                 detail = part == 0 ? "last channel romantic, playing channel not" : "TV broken during the walk " + sEmfBroke;
@@ -234,6 +213,72 @@ namespace Ts3Agent
                 + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would"] = would; res["fixed"] = fixd; res["errors"] = err;
             return res;
+        }
+
+        // One arm of cpuwizshockcount. EA's own roll is tried first (and taken back), so a Sim it never shocks (pregnant, lifetime
+        // opportunity done) is passed over and a missing count can only come from the fix.
+        static object EmfCpuWizRun()
+        {
+            if (sEmfTuning == null || sEmfTime == null || sEmfStart == null) throw new McpException("cpuwizshockcount_force: RepairableComponent fields not found");
+            int[] c = EmfCounters();
+            Computer pc = null;
+            foreach (Computer o in Sims3.Gameplay.Queries.GetObjects<Computer>())
+                if (o != null && !o.HasBeenDestroyed && o.InWorld && o.UseCount == 0 && o.Repairable != null && o.Repairable.ObjectRepairableType == RepairableComponent.RepairableType.Electrical) { pc = o; break; }
+            if (pc == null) throw new McpException("cpuwizshockcount_force: no free computer in the world");
+            RepairableComponent rep = pc.Repairable;
+            RepairableComponent.Tuning tun = sEmfTuning.GetValue(rep) as RepairableComponent.Tuning;
+            if (tun == null) throw new McpException("cpuwizshockcount_force: the computer has no repair tuning");
+            object time = sEmfTime.GetValue(rep), start = sEmfStart.GetValue(rep);
+            int min = tun.MinChanceOfElectrocution, max = tun.MaxChanceOfElectrocution;
+            Sim sim = null;
+            Handiness h = null;
+            bool skillAdded = false;
+            int before = 0;
+            try
+            {
+                tun.MinChanceOfElectrocution = 100; tun.MaxChanceOfElectrocution = 100;
+                // first a town Sim that has the skill, else one that gets it for this command
+                for (int pass = 0; pass < 2 && sim == null; pass++)
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        if (s == null || s.HasBeenDestroyed || !s.InWorld || s.IsSelectable || s.SimDescription == null || !s.SimDescription.TeenOrAbove || !s.IsHuman || s.SimDescription.IsRobot
+                            || s.ProgressMeter != null || s.HasTrait(TraitNames.Handy) || s.HasTrait(TraitNames.AbsentMinded) || s.BuffManager.HasElement(BuffNames.InstantHandiness)) continue;
+                        Handiness has = s.SkillManager.GetElement(SkillNames.Handiness) as Handiness;
+                        if (has == null && pass == 0) continue;
+                        bool add = has == null;
+                        if (add) has = s.SkillManager.AddElement(SkillNames.Handiness) as Handiness;
+                        if (has == null) continue;
+                        int n = has.GetNumberTimesElectrocuted();
+                        bool shock = has.ShouldElectrocute(100f, 100f, tun.RepairComplexity);
+                        has.FakeElectrocutions(n - has.GetNumberTimesElectrocuted());
+                        if (shock) { sim = s; h = has; skillAdded = add; before = n; break; }
+                        if (add) s.SkillManager.RemoveElement(SkillNames.Handiness);
+                    }
+                if (sim == null) throw new McpException("cpuwizshockcount_force: no town Sim EA's roll shocks at 100 percent");
+                int w0 = c[kEmfWould[3]], f0 = c[kEmfWould[3] + 1], e0 = c[kEmfWould[3] + 2];
+                InteractionInstance ii = Computer.RepairComputer.Singleton.CreateInstance(pc, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                bool noShock = rep.StartRepair(ii, true);
+                int added = h.GetNumberTimesElectrocuted() - before;
+                int would = c[kEmfWould[3]] - w0, fixd = c[kEmfWould[3] + 1] - f0, err = c[kEmfWould[3] + 2] - e0;
+                bool? on = ModOn(kEmfSwitch[3]);
+                string verdict = err > 0 || !noShock ? "NOBUG" : on != true && would > 0 && fixd == 0 && added > 0 ? "BROKEN" : on == true && fixd > 0 && would == 0 && added == 0 ? "FIXED" : "NOBUG";
+                Dictionary<string, object> res = Util.Obj();
+                res["line"] = "cpuwizshockcount force (switch " + (on == true ? "on" : "off") + "): simulated, a town Sim on " + pc.GetType().Name + ", shock happens " + !noShock
+                    + ", journal shocks added " + added + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+                res["would"] = would; res["fixed"] = fixd; res["errors"] = err;
+                return res;
+            }
+            finally
+            {
+                tun.MinChanceOfElectrocution = min; tun.MaxChanceOfElectrocution = max;
+                sEmfTime.SetValue(rep, time); sEmfStart.SetValue(rep, start);
+                if (sim != null)
+                {
+                    Sims3.Gameplay.Core.ProgressMeter.HideProgressMeter(sim, false);
+                    if (skillAdded) sim.SkillManager.RemoveElement(SkillNames.Handiness);
+                    else h.FakeElectrocutions(before - h.GetNumberTimesElectrocuted());
+                }
+            }
         }
 
         static void EmfBreakWhenWalking()
@@ -259,17 +304,16 @@ namespace Ts3Agent
             if (sEmfObj is TV && sEmfLast != null && sEmfPlaying != null && (sEmfLastOld != null || sEmfPlayingOld != null))
             { sEmfLast.SetValue(sEmfObj, sEmfLastOld); sEmfPlaying.SetValue(sEmfObj, sEmfPlayingOld); }
             if (sEmfObj2 != null && sEmfRank != null) { sEmfRank.SetValue(sEmfObj, sEmfRankA); sEmfRank.SetValue(sEmfObj2, sEmfRankB); }
-            if (sEmfTun != null && sEmfMin >= 0) { sEmfTun.MinChanceOfElectrocution = sEmfMin; sEmfTun.MaxChanceOfElectrocution = sEmfMax; }
             if (sEmfSim != null && !sEmfSim.HasBeenDestroyed)
             {
                 sEmfSim.InteractionQueue.CancelAllInteractions();
                 if (sEmfTrait != TraitNames.Unknown) sEmfSim.TraitManager.RemoveElement(sEmfTrait);
                 if (sEmfOut != TraitNames.Unknown) sEmfSim.TraitManager.AddElement(sEmfOut, false);
             }
-            if (sEmfObj != null && !sEmfObj.HasBeenDestroyed && sEmfObj.Repairable != null && sEmfObj.Repairable.Broken && (sEmfTun != null || sEmfBroke))
+            if (sEmfObj != null && !sEmfObj.HasBeenDestroyed && sEmfObj.Repairable != null && sEmfObj.Repairable.Broken && sEmfBroke)
                 sEmfObj.Repairable.ForceRepaired(sEmfSim);
             sEmfSim = null; sEmfObj = null; sEmfObj2 = null; sEmfTrait = TraitNames.Unknown; sEmfOut = TraitNames.Unknown; sEmfLastOld = null; sEmfPlayingOld = null;
-            sEmfRankA = -1; sEmfRankB = -1; sEmfTun = null; sEmfMin = -1; sEmfMax = -1; sEmfIi = null; sEmfBroke = false; sEmfBase = null;
+            sEmfRankA = -1; sEmfRankB = -1; sEmfIi = null; sEmfBroke = false; sEmfBase = null;
         }
     }
 }
