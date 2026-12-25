@@ -666,6 +666,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kVisitGreetAlarm = true;    // visitgreetalarm (docs/565 §1): leaked "waiting to be greeted" alarm sends a let-in guest home / reroutes an ended visit
         [Tunable] public static bool kFieldTripAdult = true;    // fieldtripadult (docs/565 §2): field-trip chaperone search hangs with no candidate; pets / on-duty service NPCs as chaperone; deleted-chaperone NRE
         [Tunable] public static bool kAutonomyFailBlock = true;    // autonomyfailblock (docs/565 §3): autonomous action failing on an unreachable posture leaves no failure block (object re-picked)
+        [Tunable] public static bool kLoveletterbars = true;  // ON by default; loveletterbars (docs/12398): an admirer whom EA bars from writing love letters of his own accord (Coward, Unflirty) sends none, ON (EA stopped halfway)
+        [Tunable] public static bool kDatecallvenue = true;  // ON by default; datecallvenue (docs/12398): an admirer's date call names one of the caller's own preferred venues, ON
+        [Tunable] public static bool kWeddinggiftdead = true;  // ON by default; weddinggiftdead (docs/12398): a dead friend sends no wedding gift, ON (EA bug fix)
         [Tunable] public static bool kVisitTooLate = true;    // visittoolate (docs/565 §5): NPC visitors told to leave late at night stand in the yard all night
         [Tunable] public static bool kSpoonReset = true;    // spoonreset (docs/565 §6): spooning Sim kept in the pair (spoon pose, skipped wake checks) after its partner was reset
         [Tunable] public static bool kGroupTalkStale = true;    // grouptalkstale (docs/566 §1): Sims keep group-talking (relationship, events) with group members who left the lot

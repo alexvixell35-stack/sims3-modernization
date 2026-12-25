@@ -6,6 +6,7 @@
 # One switch per line; `node tools/harness/proven-fixes.ts` checks the file and prints it for EARLYFIX / `ag patches`.
 # Built 2026-11-15 from the 207 default-off switches (Fixes.cs ShortcutOn names -> Instantiator k* = false).
 
+# loveletterbars, datecallvenue, weddinggiftdead (docs/12398), built 2026-12-25: default ON, so not listed.
 # +1 2026-12-09: reachmemofirehh, s2606 reachmemo-fire 3 off/on cycles, medians EA plan calls 80 -> 17, planner ms 5,971 -> 1,487, every reachable fire put out, 0 errors (docs/721 §4).
 reachmemofirehh
 

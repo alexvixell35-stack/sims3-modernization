@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+loveletterbars_force,ForceTownHeartHandlers,Live,none: one letter alarm of an admirer is run (docs/12398 repro),stress,,handler,none
+datecallvenue_force,ForceTownHeartHandlers,Live,none: a date call is made ready and not placed (docs/12398 repro),stress,,handler,none
+weddinggiftdead_force,ForceTownHeartHandlers,Live,none: EA is asked for the givers of wedding gifts (docs/12398 repro),stress,,handler,none

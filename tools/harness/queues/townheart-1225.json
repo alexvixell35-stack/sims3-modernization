@@ -1,0 +1,229 @@
+{
+  "note": "Forced repros of docs/12398 (2026-12-25), any order: loveletterbars, datecallvenue, weddinggiftdead. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-loveletterbars",
+      "note": "[est 5 min] loveletterbars off then on (default on): an admirer with a trait EA bars from writing of his own accord gets his letter alarm at full luck; control: without the trait the letter comes; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "loveletterbars-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLoveletterbars(, |$)": 1,
+        "^ts3fixes: loveletterbars result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: loveletterbars result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: loveletterbars result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLoveletterbars(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLoveletterbars, kZzz",
+            "ts3fixes: settings on: kLoveletterbars"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLoveletterbarsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: loveletterbars result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loveletterbars result (switch off): would 119531=1, fixed 119532=0, errors 119533=0"
+          ],
+          "noMatch": [
+            "ts3fixes: loveletterbars result (switch off): would 119531=0, fixed 119532=0, errors 119533=0",
+            "ts3fixes: loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=0",
+            "loveletterbars result (switch off): would 119531=1, fixed 119532=0, errors 119533=0"
+          ]
+        },
+        "^ts3fixes: loveletterbars result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=0"
+          ],
+          "noMatch": [
+            "ts3fixes: loveletterbars result (switch on): would 119531=1, fixed 119532=0, errors 119533=0",
+            "ts3fixes: loveletterbars result (switch off): would 119531=1, fixed 119532=0, errors 119533=0",
+            "loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=0"
+          ]
+        },
+        "^ts3fixes: loveletterbars result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=2"
+          ],
+          "noMatch": [
+            "ts3fixes: loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=0",
+            "ts3fixes: loveletterbars result (switch off): would 119531=1, fixed 119532=0, errors 119533=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-datecallvenue",
+      "note": "[est 5 min] datecallvenue off then on (default on): a date call whose drawn lot the caller does not like; control: a caller who likes no place keeps EA's draw; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "datecallvenue-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDatecallvenue(, |$)": 1,
+        "^ts3fixes: datecallvenue result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: datecallvenue result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: datecallvenue result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDatecallvenue(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDatecallvenue, kZzz",
+            "ts3fixes: settings on: kDatecallvenue"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDatecallvenueX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: datecallvenue result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datecallvenue result (switch off): would 119534=1, fixed 119535=0, errors 119536=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datecallvenue result (switch off): would 119534=0, fixed 119535=0, errors 119536=0",
+            "ts3fixes: datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=0",
+            "datecallvenue result (switch off): would 119534=1, fixed 119535=0, errors 119536=0"
+          ]
+        },
+        "^ts3fixes: datecallvenue result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datecallvenue result (switch on): would 119534=1, fixed 119535=0, errors 119536=0",
+            "ts3fixes: datecallvenue result (switch off): would 119534=1, fixed 119535=0, errors 119536=0",
+            "datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=0"
+          ]
+        },
+        "^ts3fixes: datecallvenue result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=2"
+          ],
+          "noMatch": [
+            "ts3fixes: datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=0",
+            "ts3fixes: datecallvenue result (switch off): would 119534=1, fixed 119535=0, errors 119536=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-weddinggiftdead",
+      "note": "[est 5 min] weddinggiftdead off then on (default on): EA picks the day's givers of wedding gifts with one dead and one living friend; control: the living friend gives; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "weddinggiftdead-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWeddinggiftdead(, |$)": 1,
+        "^ts3fixes: weddinggiftdead result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: weddinggiftdead result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: weddinggiftdead result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWeddinggiftdead(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWeddinggiftdead, kZzz",
+            "ts3fixes: settings on: kWeddinggiftdead"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWeddinggiftdeadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: weddinggiftdead result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddinggiftdead result (switch off): would 119537=1, fixed 119538=0, errors 119539=0"
+          ],
+          "noMatch": [
+            "ts3fixes: weddinggiftdead result (switch off): would 119537=0, fixed 119538=0, errors 119539=0",
+            "ts3fixes: weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=0",
+            "weddinggiftdead result (switch off): would 119537=1, fixed 119538=0, errors 119539=0"
+          ]
+        },
+        "^ts3fixes: weddinggiftdead result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=0"
+          ],
+          "noMatch": [
+            "ts3fixes: weddinggiftdead result (switch on): would 119537=1, fixed 119538=0, errors 119539=0",
+            "ts3fixes: weddinggiftdead result (switch off): would 119537=1, fixed 119538=0, errors 119539=0",
+            "weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=0"
+          ]
+        },
+        "^ts3fixes: weddinggiftdead result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=2"
+          ],
+          "noMatch": [
+            "ts3fixes: weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=0",
+            "ts3fixes: weddinggiftdead result (switch off): would 119537=1, fixed 119538=0, errors 119539=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

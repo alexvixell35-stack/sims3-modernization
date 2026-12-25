@@ -270679,6 +270679,627 @@
     ]
   },
   {
+    "id": "loveletterbars-force",
+    "bug": "an admirer whom EA bars from writing love letters of his own accord sends them all the same (docs/12398)",
+    "fix": "ts3fixes TownHeart.cs: loveletterbars (default on), docs/12398",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: an admirer with a trait EA bars from writing of his own accord gets his letter alarm at full luck; control: without the trait the letter comes. SIMULATED: everything is prepared, asked and put back in the one trigger command; nobody walks, writes or phones.",
+    "expect": "off: 'verdict: BROKEN' (would 119531 up). on: 'verdict: FIXED' (fixed 119532 up). errors 119533 = 0.",
+    "switches": [
+      "loveletterbars"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoveletterbarsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows True, hooks in; verdict: OK",
+        "note": "EA's row and hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loveletterbars": false
+        },
+        "mustMatch": "\"loveletterbars\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "loveletterbars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: an admirer with a trait EA bars from writing of his own accord gets his letter alarm at full luck; control: without the trait the letter comes"
+      },
+      {
+        "cmd": "loveletterbars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoveletterbarsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loveletterbars_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loveletterbars": true
+        },
+        "mustMatch": "\"loveletterbars\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "loveletterbars_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: an admirer with a trait EA bars from writing of his own accord gets his letter alarm at full luck; control: without the trait the letter comes"
+      },
+      {
+        "cmd": "loveletterbars_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoveletterbarsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loveletterbars_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loveletterbars": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loveletterbars": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "loveletterbars_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"loveletterbars force (switch off): letters of one admirer: without a barred trait 1, with Coward 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loveletterbars force (switch on): letters of one admirer: without a barred trait 1, with Coward 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"loveletterbars force (switch off): letters of one admirer: without a barred trait 1, with Coward 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"loveletterbars force (switch on): letters of one admirer: without a barred trait 1, with Coward 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loveletterbars force (switch off): letters of one admirer: without a barred trait 1, with Coward 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"loveletterbars force (switch on): letters of one admirer: without a barred trait 1, with Coward 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"loveletterbars\":false": {
+        "match": [
+          "{\"loveletterbars\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loveletterbars\":true}"
+        ]
+      },
+      "\"loveletterbars\":true": {
+        "match": [
+          "{\"loveletterbars\":true}"
+        ],
+        "noMatch": [
+          "{\"loveletterbars\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "loveletterbars result (switch off): would 119531=1, fixed 119532=0, errors 119533=0"
+        ],
+        "noMatch": [
+          "loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=0",
+          "loveletterbars result (switch off): would 119531=0, fixed 119532=0, errors 119533=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=0"
+        ],
+        "noMatch": [
+          "loveletterbars result (switch off): would 119531=1, fixed 119532=0, errors 119533=0",
+          "loveletterbars result (switch on): would 119531=1, fixed 119532=1, errors 119533=2",
+          "loveletterbars result (switch on): would 119531=1, fixed 119532=0, errors 119533=0"
+        ]
+      },
+      "rows True, hooks in; verdict: OK": {
+        "match": [
+          "loveletterbars check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "loveletterbars check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "datecallvenue-force",
+    "bug": "the date call of an admirer names any community lot, not one he likes (docs/12398)",
+    "fix": "ts3fixes TownHeart.cs: datecallvenue (default on), docs/12398",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a date call whose drawn lot the caller does not like; control: a caller who likes no place keeps EA's draw. SIMULATED: everything is prepared, asked and put back in the one trigger command; nobody walks, writes or phones.",
+    "expect": "off: 'verdict: BROKEN' (would 119534 up). on: 'verdict: FIXED' (fixed 119535 up). errors 119536 = 0.",
+    "switches": [
+      "datecallvenue"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatecallvenueCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows True, hooks in; verdict: OK",
+        "note": "EA's row and hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datecallvenue": false
+        },
+        "mustMatch": "\"datecallvenue\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "datecallvenue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: a date call whose drawn lot the caller does not like; control: a caller who likes no place keeps EA's draw"
+      },
+      {
+        "cmd": "datecallvenue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatecallvenueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datecallvenue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datecallvenue": true
+        },
+        "mustMatch": "\"datecallvenue\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "datecallvenue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: a date call whose drawn lot the caller does not like; control: a caller who likes no place keeps EA's draw"
+      },
+      {
+        "cmd": "datecallvenue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatecallvenueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datecallvenue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datecallvenue": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datecallvenue": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "datecallvenue_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datecallvenue force (switch off): caller who likes one place: the call names another place, text written anew False; caller who likes none keeps EA's draw True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datecallvenue force (switch on): caller who likes one place: the call names that place, text written anew True; caller who likes none keeps EA's draw True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"datecallvenue force (switch off): caller who likes one place: the call names that place, text written anew True; caller who likes none keeps EA's draw True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datecallvenue force (switch on): caller who likes one place: the call names that place, text written anew True; caller who likes none keeps EA's draw True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datecallvenue force (switch off): caller who likes one place: the call names another place, text written anew False; caller who likes none keeps EA's draw True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"datecallvenue force (switch on): caller who likes one place: the call names another place, text written anew False; caller who likes none keeps EA's draw True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"datecallvenue\":false": {
+        "match": [
+          "{\"datecallvenue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"datecallvenue\":true}"
+        ]
+      },
+      "\"datecallvenue\":true": {
+        "match": [
+          "{\"datecallvenue\":true}"
+        ],
+        "noMatch": [
+          "{\"datecallvenue\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datecallvenue result (switch off): would 119534=1, fixed 119535=0, errors 119536=0"
+        ],
+        "noMatch": [
+          "datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=0",
+          "datecallvenue result (switch off): would 119534=0, fixed 119535=0, errors 119536=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=0"
+        ],
+        "noMatch": [
+          "datecallvenue result (switch off): would 119534=1, fixed 119535=0, errors 119536=0",
+          "datecallvenue result (switch on): would 119534=1, fixed 119535=1, errors 119536=2",
+          "datecallvenue result (switch on): would 119534=1, fixed 119535=0, errors 119536=0"
+        ]
+      },
+      "rows True, hooks in; verdict: OK": {
+        "match": [
+          "datecallvenue check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "datecallvenue check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "weddinggiftdead-force",
+    "bug": "a dead friend sends a wedding gift (docs/12398)",
+    "fix": "ts3fixes TownHeart.cs: weddinggiftdead (default on), docs/12398",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA picks the day's givers of wedding gifts with one dead and one living friend; control: the living friend gives. SIMULATED: everything is prepared, asked and put back in the one trigger command; nobody walks, writes or phones.",
+    "expect": "off: 'verdict: BROKEN' (would 119537 up). on: 'verdict: FIXED' (fixed 119538 up). errors 119539 = 0.",
+    "switches": [
+      "weddinggiftdead"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddinggiftdeadCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows True, hooks in; verdict: OK",
+        "note": "EA's row and hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggiftdead": false
+        },
+        "mustMatch": "\"weddinggiftdead\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "weddinggiftdead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA picks the day's givers of wedding gifts with one dead and one living friend; control: the living friend gives"
+      },
+      {
+        "cmd": "weddinggiftdead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddinggiftdeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddinggiftdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggiftdead": true
+        },
+        "mustMatch": "\"weddinggiftdead\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "weddinggiftdead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA picks the day's givers of wedding gifts with one dead and one living friend; control: the living friend gives"
+      },
+      {
+        "cmd": "weddinggiftdead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddinggiftdeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddinggiftdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggiftdead": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddinggiftdead": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "weddinggiftdead_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"weddinggiftdead force (switch off): givers of the day: a dead friend True, a living friend True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddinggiftdead force (switch on): givers of the day: a dead friend False, a living friend True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"weddinggiftdead force (switch off): givers of the day: a dead friend False, a living friend True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"weddinggiftdead force (switch on): givers of the day: a dead friend False, a living friend True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddinggiftdead force (switch off): givers of the day: a dead friend True, a living friend True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"weddinggiftdead force (switch on): givers of the day: a dead friend True, a living friend True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"weddinggiftdead\":false": {
+        "match": [
+          "{\"weddinggiftdead\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"weddinggiftdead\":true}"
+        ]
+      },
+      "\"weddinggiftdead\":true": {
+        "match": [
+          "{\"weddinggiftdead\":true}"
+        ],
+        "noMatch": [
+          "{\"weddinggiftdead\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "weddinggiftdead result (switch off): would 119537=1, fixed 119538=0, errors 119539=0"
+        ],
+        "noMatch": [
+          "weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=0",
+          "weddinggiftdead result (switch off): would 119537=0, fixed 119538=0, errors 119539=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=0"
+        ],
+        "noMatch": [
+          "weddinggiftdead result (switch off): would 119537=1, fixed 119538=0, errors 119539=0",
+          "weddinggiftdead result (switch on): would 119537=1, fixed 119538=1, errors 119539=2",
+          "weddinggiftdead result (switch on): would 119537=1, fixed 119538=0, errors 119539=0"
+        ]
+      },
+      "rows True, hooks in; verdict: OK": {
+        "match": [
+          "weddinggiftdead check (switch on): rows True, hooks in; verdict: OK"
+        ],
+        "noMatch": [
+          "weddinggiftdead check (switch on): rows False, hooks in; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
