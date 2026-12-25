@@ -10,6 +10,7 @@ namespace Ts3Agent
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
+            RegisterForceOutdoorWatch(); // ForceOutdoorWatchHandlers.cs, docs/12310
             RegisterReflect();
             RegisterSims();
             RegisterControl();

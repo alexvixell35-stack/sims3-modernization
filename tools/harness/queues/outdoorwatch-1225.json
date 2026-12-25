@@ -1,0 +1,47 @@
+{
+  "note": "docs/12310 outdoorwatch, off then on (runtime switch), simulated in one command. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "outdoorwatch",
+      "note": "[est 3 min] outdoorwatch off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "outdoorwatch-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: outdoorwatch result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: outdoorwatch result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: outdoorwatch result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: outdoorwatch result (switch on): would 119986=1, fixed 119987=1, errors 119988=0"
+          ],
+          "noMatch": [
+            "ts3fixes: outdoorwatch result (switch off): would 119986=1, fixed 119987=0, errors 119988=0",
+            "ts3fixes: outdoorwatch result (switch on): would 119986=1, fixed 119987=0, errors 119988=0"
+          ]
+        },
+        "^ts3fixes: outdoorwatch result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: outdoorwatch result (switch on): would 119986=1, fixed 119987=1, errors 119988=2"
+          ],
+          "noMatch": [
+            "ts3fixes: outdoorwatch result (switch on): would 119986=1, fixed 119987=1, errors 119988=0"
+          ]
+        }
+      }
+    }
+  ]
+}
