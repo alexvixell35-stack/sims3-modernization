@@ -1,13 +1,12 @@
 namespace Ts3Fixes
 {
-    // tvromancecry / stereorankties / tvbrokenrecheck / cpuwizshockcount harness checks (docs/5503). Read-only.
+    // tvromancecry / stereorankties / cpuwizshockcount harness checks (docs/5503). Read-only.
     public static partial class Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
         public static object TvRomanceCryCheck(string what) { return EmCheck("tvromancecry", what, kTrcWould, kTrcFixed, kTrcErrors); }
         public static object StereoRankTiesCheck(string what) { return EmCheck("stereorankties", what, kSrtWould, kSrtFixed, kSrtErrors); }
-        public static object TvBrokenRecheckCheck(string what) { return EmCheck("tvbrokenrecheck", what, kTbrWould, kTbrFixed, kTbrErrors); }
         public static object CpuWizShockCountCheck(string what) { return EmCheck("cpuwizshockcount", what, kCwsWould, kCwsFixed, kCwsErrors); }
 
         static object EmCheck(string sw, string what, int would, int fixd, int err)

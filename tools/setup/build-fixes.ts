@@ -1531,7 +1531,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBothLog value="False" />
     <kTvRomanceCry value="True" />
     <kStereoRankTies value="True" />
-    <kTvBrokenRecheck value="True" />
     <kCpuWizShockCount value="True" />
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />

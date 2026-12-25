@@ -14168,7 +14168,7 @@
       "from": 5503,
       "to": 5503,
       "by": "elec-build-1222",
-      "what": "tvromancecry, stereorankties, tvbrokenrecheck, cpuwizshockcount: electronics logic fixes",
+      "what": "tvromancecry, stereorankties, cpuwizshockcount: electronics logic fixes",
       "at": "2026-12-22T10:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 46640,
       "to": 46659,
       "by": "elec-build-1222",
-      "what": "tvromancecry 46640-46642, stereorankties 46643-46645, tvbrokenrecheck 46646-46648, cpuwizshockcount 46649-46651, 46652-46659 spare",
+      "what": "tvromancecry 46640-46642, stereorankties 46643-46645, cpuwizshockcount 46649-46651, 46646-46648 and 46652-46659 spare",
       "at": "2026-12-22T10:00:00.000Z",
       "worktree": "<worktree>"
     }

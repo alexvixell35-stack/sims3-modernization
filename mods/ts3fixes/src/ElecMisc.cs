@@ -12,7 +12,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Four small electronics logic fixes (docs/5503), each behind its own switch, all ON by default (EA bug fixes, EA intent):
+    // Three small electronics logic fixes (docs/5503), each behind its own switch, all ON by default (EA bug fixes, EA intent):
     //
     // tvromancecry (kTvRomanceCry) [verified, decompiled]: TV.WatchTV.PostLoopTraitAndBuffSpecificStuff gives a Dramatic or
     //   Over-Emotional watcher the JoyousCrying reaction when TVChannelData.sTVChannelDictionary[Target.mLastPlayedChannel] is
@@ -26,29 +26,20 @@ namespace Ts3Fixes
     //   RankStereosInLot can give the StereoMaster role (speaker boost, the ranking-0 disturb test) to a different stereo on
     //   each re-rank. Fix: on a full tie only, order by ObjectId (a consistent total order); every other case is EA's.
     //   Counters [46643] would, [46644] fixed (tie broken), [46645] errors.
-    // tvbrokenrecheck (kTvBrokenRecheck) [verified]: TV+SabotageTV, TV+UpgradeMakeUnbreakable and TV+UpgradeBoostChannels Tests
-    //   reject a broken TV, but their Runs do not check Broken again after RouteToSlotAndCheckInUse (RepairTV does), so a TV
-    //   that broke during the walk is sabotaged again (kTVBroke again, FightThePower again) or upgraded while broken. Fix:
-    //   SimRoutingComponent.RouteToSlotAndCheckInUse(IGameObject, Slot, bool) (chained with showertogether's swap) returns
-    //   false after a successful walk when the walker's current interaction is one of the three on that TV and it is broken,
-    //   which is what each Run does for an in-use TV. Counters [46646] would, [46647] fixed, [46648] errors.
     // cpuwizshockcount (kCpuWizShockCount) [verified]: RepairableComponent.StartRepair rolls Handiness.ShouldElectrocute (which
     //   counts mTimesElectrocuted, the skill journal's "Times Electrocuted") and then clears the shock for isCpuWiz (only
     //   Computer.RepairComputer passes it), so a Computer Whiz's journal counts shocks that never happen. Fix: for isCpuWiz,
     //   EA's Handiness.FakeElectrocutions takes back what that call added. Counters [46649] would, [46650] fixed, [46651] errors.
     //
-    // No tuning value changes; no player order is touched (tvbrokenrecheck ends an interaction whose target became invalid, as
-    // EA's own in-use test after the same walk does). Applies to all Sims (EA bug fixes, docs/1024). Checks: ElecMiscChecks.cs.
+    // No tuning value changes; no player order is touched. Applies to all Sims (EA bug fixes, docs/1024). Checks: ElecMiscChecks.cs.
     public static partial class Fixes
     {
         const int kTrcWould = 46640, kTrcFixed = 46641, kTrcErrors = 46642;
         const int kSrtWould = 46643, kSrtFixed = 46644, kSrtErrors = 46645;
-        const int kTbrWould = 46646, kTbrFixed = 46647, kTbrErrors = 46648;
         const int kCwsWould = 46649, kCwsFixed = 46650, kCwsErrors = 46651;
         static readonly FieldInfo sTrcLast = typeof(TV).GetField("mLastPlayedChannel", kInstAll);
         static readonly FieldInfo sTrcPlaying = typeof(TV).GetField("mPlayingChannel", kInstAll);
         static readonly FieldInfo sSrtRank = typeof(Stereo).GetField("mCurrentLotStereoRanking", kInstAll);
-        static Type[] sTbrTypes;
 
         static void ApplyElecMisc()
         {
@@ -62,14 +53,6 @@ namespace Ts3Fixes
             {
                 if (sSrtRank == null) AppliedLog().Add("stereorankties: not found: Stereo.mCurrentLotStereoRanking");
                 else Patch(typeof(Stereo), "CompareQuality", new Type[] { typeof(Stereo), typeof(Stereo) }, typeof(SrtHook), "CompareHook", "CompareOrig");
-            }
-            if (ShortcutOn("tvbrokenrecheck"))
-            {
-                BindingFlags nb = BindingFlags.Public | BindingFlags.NonPublic;
-                sTbrTypes = new Type[] { typeof(TV).GetNestedType("SabotageTV", nb), typeof(TV).GetNestedType("UpgradeMakeUnbreakable", nb), typeof(TV).GetNestedType("UpgradeBoostChannels", nb) };
-                string miss = SpNames("TV+SabotageTV", sTbrTypes[0], "TV+UpgradeMakeUnbreakable", sTbrTypes[1], "TV+UpgradeBoostChannels", sTbrTypes[2]);
-                if (miss.Length > 0) AppliedLog().Add("tvbrokenrecheck: not found (those left to EA): " + miss);
-                Patch(typeof(SimRoutingComponent), "RouteToSlotAndCheckInUse", new Type[] { typeof(IGameObject), typeof(Slot), typeof(bool) }, typeof(TbrHook), "InUseHook", "InUseOrig");
             }
             if (ShortcutOn("cpuwizshockcount"))
                 Patch(typeof(RepairableComponent), "StartRepair", new Type[] { typeof(InteractionInstance), typeof(bool) }, typeof(CwsHook), "StartHook", "StartOrig");
@@ -158,39 +141,6 @@ namespace Ts3Fixes
                 return CompareOrig(a, b);
             }
             public static int CompareOrig(Stereo a, Stereo b) { return 0; }
-        }
-
-        // `this` is the game's SimRoutingComponent.
-        public class TbrHook : SimRoutingComponent
-        {
-            public bool InUseHook(IGameObject destObj, Slot slotName, bool ignorePetFaceCheck)
-            {
-                bool ok = InUseOrig(destObj, slotName, ignorePetFaceCheck);
-                TV tv = destObj as TV;
-                if (!ok || tv == null) return ok;
-                int[] c = PatchCounters();
-                try
-                {
-                    Sim s = OwnerSim;
-                    InteractionInstance cur = s != null ? s.CurrentInteraction : null;
-                    if (cur != null && cur.Target == tv && tv.Repairable != null && tv.Repairable.Broken && TbrIsOneOf(cur.GetType()))
-                    {
-                        if (ShortcutOn("tvbrokenrecheck")) { c[kTbrFixed]++; return false; }
-                        c[kTbrWould]++;
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { c[kTbrErrors]++; }
-                return true;
-            }
-            public bool InUseOrig(IGameObject destObj, Slot slotName, bool ignorePetFaceCheck) { return false; }  // receives the original body (or showertogether's swap)
-        }
-
-        static bool TbrIsOneOf(Type t)
-        {
-            if (sTbrTypes == null) return false;
-            foreach (Type x in sTbrTypes) if (x != null && x == t) return true;
-            return false;
         }
 
         public class CwsHook

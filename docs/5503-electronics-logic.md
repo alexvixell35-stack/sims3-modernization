@@ -1,4 +1,4 @@
-# 5503. Four electronics logic fixes (tvromancecry, stereorankties, tvbrokenrecheck, cpuwizshockcount, 2026-12-22)
+# 5503. Three electronics logic fixes (tvromancecry, stereorankties, cpuwizshockcount, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/ElecMisc.cs`, checks in `ElecMiscChecks.cs`. Each
 fix has its own switch, all default ON because they are EA bug fixes or restore EA intent. Each swap is installed, with an
@@ -9,10 +9,9 @@ all Sims (docs/1024).
 |---|---|---|
 | `tvromancecry` | `kTvRomanceCry` | 46640 / 46641 / 46642 |
 | `stereorankties` | `kStereoRankTies` | 46643 / 46644 / 46645 |
-| `tvbrokenrecheck` | `kTvBrokenRecheck` | 46646 / 46647 / 46648 |
 | `cpuwizshockcount` | `kCpuWizShockCount` | 46649 / 46650 / 46651 |
 
-46652-46659 are spare.
+46646-46648 and 46652-46659 are spare.
 
 ## tvromancecry
 
@@ -39,21 +38,6 @@ ranking-0 sleep-disturb test.
 Fix: on a full tie only, the swap orders the two by `ObjectId`, which gives a consistent total order. EA's ranking
 direction is kept.
 
-## tvbrokenrecheck
-
-[verified] The Tests of `TV+SabotageTV`, `TV+UpgradeMakeUnbreakable` and `TV+UpgradeBoostChannels` reject a broken TV, but
-their Runs do not check `Repairable.Broken` again after `RouteToSlotAndCheckInUse`. `RepairTV` does. So a TV that breaks
-during the walk gets one of these:
-- it is sabotaged again, which sends `kTVBroke` again and re-adds FightThePower;
-- it is upgraded while broken.
-
-Fix: `SimRoutingComponent.RouteToSlotAndCheckInUse(IGameObject, Slot, bool)` returns false after a successful walk when
-the walker's current interaction is one of the three, on that TV, and the TV is broken. That is what each Run already
-does for a TV in use.
-- `ApplyElecMisc` runs after `ApplyShowerShare`, so this swap wraps showertogether's swap of the same method. That swap
-  does not call its stub when it is on.
-- The cost on other walks is one type test of `destObj`.
-
 ## cpuwizshockcount
 
 [verified] `RepairableComponent.StartRepair` first rolls `Handiness.ShouldElectrocute`, which increments
@@ -63,6 +47,13 @@ happen.
 
 Fix: for `isCpuWiz`, EA's `Handiness.FakeElectrocutions` takes back what that call added.
 
+## Not needed: a TV that breaks during the walk
+
+A fourth switch stopped Sabotage and two upgrades when the TV broke while the Sim walked to it. It was removed on 2026-12-25: EA
+does this itself. `RepairableComponent.BreakObject` calls `GameObject.ObjectStateChanged`, which gives every Sim whose current
+interaction has this TV, and who is not using it yet, the exit reason `ObjectStateChanged`. `SimRoutingComponent.DoRoute` then counts
+the walk as failed, and the Run ends. [verified for Sabotage, decompiled]
+
 ## Proof status
 
 Forced repros, each with queue `force-<switch>-1222` and agent step `<switch>_force`:
@@ -71,7 +62,6 @@ Forced repros, each with queue `force-<switch>-1222` and agent step `<switch>_fo
 |---|---|
 | `tvromancecry-force` | Sets the TV fields so the last channel is romantic and the playing channel is not. Adds Dramatic for the test if needed. Calls `PostLoopTraitAndBuffSpecificStuff` on EA's `WatchTV`. |
 | `stereorankties-force` | Buys two stereos of the same product. Gives both the same ranking for the test. Calls `CompareQuality` both ways. |
-| `tvbrokenrecheck-force` | Adds Technophobe for the test. Queues EA's `SabotageTV` about 10 m away. Breaks the TV with EA's `BreakObject` during the walk. |
 | `cpuwizshockcount-force` | Simulated, one command per arm. Calls EA's `StartRepair` as for a Computer Whiz, with the electrocution chance at 100. Nobody walks; everything is put back in the same command. |
 
 Expected results:

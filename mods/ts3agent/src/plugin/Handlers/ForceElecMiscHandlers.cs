@@ -24,9 +24,6 @@ namespace Ts3Agent
     //   stereorankties_force:   two stereos on one lot with the same cost and wired state (the repro buys two), both given the
     //                           same ranking for the test; trigger calls Stereo.CompareQuality both ways. BROKEN = -1 both
     //                           ways (would up); FIXED = opposite signs (fixed up).
-    //   tvbrokenrecheck_force:  an NPC (Technophobe/AntiTV added for the test) about 10 m from a working TV; trigger queues EA's
-    //                           TV+SabotageTV and breaks the TV with EA's BreakObject once the Run has started (the walk).
-    //                           BROKEN = the walk ends in a sabotage of the broken TV (would up); FIXED = the Run stops (fixed up).
     //   cpuwizshockcount_force: SIMULATED, op run only, one command per arm: EA's RepairableComponent.StartRepair called directly,
     //                           as for a Computer Whiz, for a town Sim and a free computer with the electrocution chance at 100.
     //                           The Sim is not moved or ordered, the computer is not broken, everything is put back in the same
@@ -40,12 +37,11 @@ namespace Ts3Agent
         {
             Dispatcher.Register("tvromancecry_force", delegate (Args a) { return ForceEm(a, 0); });
             Dispatcher.Register("stereorankties_force", delegate (Args a) { return ForceEm(a, 1); });
-            Dispatcher.Register("tvbrokenrecheck_force", delegate (Args a) { return ForceEm(a, 2); });
-            Dispatcher.Register("cpuwizshockcount_force", delegate (Args a) { return ForceEm(a, 3); });
+            Dispatcher.Register("cpuwizshockcount_force", delegate (Args a) { return ForceEm(a, 2); });
         }
 
-        static readonly string[] kEmfSwitch = { "tvromancecry", "stereorankties", "tvbrokenrecheck", "cpuwizshockcount" };
-        static readonly int[] kEmfWould = { 46640, 46643, 46646, 46649 };
+        static readonly string[] kEmfSwitch = { "tvromancecry", "stereorankties", "cpuwizshockcount" };
+        static readonly int[] kEmfWould = { 46640, 46643, 46649 };
         const BindingFlags kEmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sEmfLast = typeof(TV).GetField("mLastPlayedChannel", kEmfAll);
         static readonly FieldInfo sEmfPlaying = typeof(TV).GetField("mPlayingChannel", kEmfAll);
@@ -58,9 +54,6 @@ namespace Ts3Agent
         static TraitNames sEmfTrait = TraitNames.Unknown, sEmfOut = TraitNames.Unknown;
         static string sEmfLastOld, sEmfPlayingOld;
         static int sEmfRankA = -1, sEmfRankB = -1, sEmfR1, sEmfR2;
-        static AlarmHandle sEmfAlarm = AlarmHandle.kInvalidHandle;
-        static InteractionInstance sEmfIi;
-        static bool sEmfBroke;
         static int[] sEmfBase;
 
         static int[] EmfCounters()
@@ -99,7 +92,7 @@ namespace Ts3Agent
         {
             RequireLive();
             string sw = kEmfSwitch[part], op = a.Str("op", "read");
-            if (part == 3)
+            if (part == 2)
             {
                 if (op != "run") throw new McpException(sw + "_force: op run");
                 return EmfCpuWizRun();
@@ -124,11 +117,10 @@ namespace Ts3Agent
                 sEmfSim = EmfPickSim();
                 if (sEmfSim == null) throw new McpException(sw + "_force: no teen or older NPC on a lot");
                 sEmfSim.InteractionQueue.CancelAllInteractions();
-                if (part == 0 || part == 2)
+                if (part == 0)
                 {
                     foreach (TV tv in Sims3.Gameplay.Queries.GetObjects<TV>())
-                        if (tv != null && tv.InWorld && tv.LotCurrent != null && !tv.LotCurrent.IsWorldLot && tv.UseCount == 0 && tv.Repairable != null && !tv.Repairable.Broken
-                            && (part == 0 || (tv.Upgradable != null && !tv.Upgradable.Unbreakable))) { sEmfObj = tv; break; }
+                        if (tv != null && tv.InWorld && tv.LotCurrent != null && !tv.LotCurrent.IsWorldLot && tv.UseCount == 0 && tv.Repairable != null && !tv.Repairable.Broken) { sEmfObj = tv; break; }
                     if (sEmfObj == null) throw new McpException(sw + "_force: no free working TV on a lot");
                 }
                 if (part == 0)
@@ -176,17 +168,6 @@ namespace Ts3Agent
                     sEmfR2 = Stereo.CompareQuality((Stereo)sEmfObj2, (Stereo)sEmfObj);
                     t["ab"] = sEmfR1; t["ba"] = sEmfR2;
                 }
-                else
-                {
-                    Type st = typeof(TV).GetNestedType("SabotageTV", BindingFlags.Public | BindingFlags.NonPublic);
-                    FieldInfo sf = st != null ? st.GetField("Singleton", kEmfAll) : null;
-                    InteractionDefinition def = sf != null ? sf.GetValue(null) as InteractionDefinition : null;
-                    if (def == null) throw new McpException("tvbrokenrecheck_force: TV+SabotageTV.Singleton not found");
-                    sEmfIi = def.CreateInstance(sEmfObj, sEmfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    t["queued"] = sEmfSim.InteractionQueue.Add(sEmfIi);
-                    sEmfBroke = false;
-                    sEmfAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, EmfBreakWhenWalking, 1f, TimeUnit.Minutes, "ts3agent tvbrokenrecheck force", AlarmType.NeverPersisted, null);
-                }
                 return t;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
@@ -203,7 +184,7 @@ namespace Ts3Agent
             }
             else
             {
-                detail = part == 0 ? "last channel romantic, playing channel not" : "TV broken during the walk " + sEmfBroke;
+                detail = "last channel romantic, playing channel not";
                 brokenSeen = true; fixedSeen = true;
             }
             bool? on = ModOn(sw);
@@ -281,26 +262,8 @@ namespace Ts3Agent
             }
         }
 
-        static void EmfBreakWhenWalking()
-        {
-            TV tv = sEmfObj as TV;
-            if (sEmfSim == null || tv == null || sEmfIi == null) { EmfStopAlarm(); return; }
-            if (sEmfSim.CurrentInteraction == sEmfIi && !tv.Repairable.Broken)
-            {
-                tv.Repairable.BreakObject(sEmfSim, false);
-                sEmfBroke = true;
-                EmfStopAlarm();
-            }
-        }
-
-        static void EmfStopAlarm()
-        {
-            if (sEmfAlarm != AlarmHandle.kInvalidHandle) { AlarmManager.Global.RemoveAlarm(sEmfAlarm); sEmfAlarm = AlarmHandle.kInvalidHandle; }
-        }
-
         static void EmfUndo()
         {
-            EmfStopAlarm();
             if (sEmfObj is TV && sEmfLast != null && sEmfPlaying != null && (sEmfLastOld != null || sEmfPlayingOld != null))
             { sEmfLast.SetValue(sEmfObj, sEmfLastOld); sEmfPlaying.SetValue(sEmfObj, sEmfPlayingOld); }
             if (sEmfObj2 != null && sEmfRank != null) { sEmfRank.SetValue(sEmfObj, sEmfRankA); sEmfRank.SetValue(sEmfObj2, sEmfRankB); }
@@ -310,10 +273,8 @@ namespace Ts3Agent
                 if (sEmfTrait != TraitNames.Unknown) sEmfSim.TraitManager.RemoveElement(sEmfTrait);
                 if (sEmfOut != TraitNames.Unknown) sEmfSim.TraitManager.AddElement(sEmfOut, false);
             }
-            if (sEmfObj != null && !sEmfObj.HasBeenDestroyed && sEmfObj.Repairable != null && sEmfObj.Repairable.Broken && sEmfBroke)
-                sEmfObj.Repairable.ForceRepaired(sEmfSim);
             sEmfSim = null; sEmfObj = null; sEmfObj2 = null; sEmfTrait = TraitNames.Unknown; sEmfOut = TraitNames.Unknown; sEmfLastOld = null; sEmfPlayingOld = null;
-            sEmfRankA = -1; sEmfRankB = -1; sEmfIi = null; sEmfBroke = false; sEmfBase = null;
+            sEmfRankA = -1; sEmfRankB = -1; sEmfBase = null;
         }
     }
 }
