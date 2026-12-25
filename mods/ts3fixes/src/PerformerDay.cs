@@ -396,7 +396,7 @@ namespace Ts3Fixes
         // Is the show all this Sim has in his queue? EA asks the same before it picks an act.
         static bool GdyPicks(InteractionInstance show, Sim s) { return s.InteractionQueue.GetHeadInteraction() == show && s.InteractionQueue.Count <= 1; }
 
-        // EA picks "engage the audience" at 25 % (kChanceToEngageTheAudience), and that act's own test refuses every singer. Nothing is
+        // EA picks "engage the audience" at 5 % (kChanceToEngageTheAudience, shipped tuning), and that act's own test refuses every singer. Nothing is
         // queued then, and EA plans no further pick. A song is the only other act a singer has, so he sings.
         public class GdyPickHook
         {

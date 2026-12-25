@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro singercarryon-force (2026-12-22): singercarryon off then on (runtime switch, default on): SIMULATED: asks EA's pick of the next act 60 times for a singer in a show, nobody walks; off = BROKEN (would 93015), on = FIXED (fixed 93016). Built from code, not yet run in game.",
+  "note": "Forced repro singercarryon-force (2026-12-22): singercarryon off then on (runtime switch, default on): SIMULATED: asks EA's pick of the next act 20 times for a singer in a show, nobody walks; off = BROKEN (would 93015), on = FIXED (fixed 93016). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-singercarryon",
-      "note": "[est 8 min] singercarryon off then on (runtime switch, default on): SIMULATED: asks EA's pick of the next act 60 times for a singer in a show, nobody walks; off = BROKEN (would 93015), on = FIXED (fixed 93016).",
+      "note": "[est 8 min] singercarryon off then on (runtime switch, default on): SIMULATED: asks EA's pick of the next act 20 times for a singer in a show, nobody walks; off = BROKEN (would 93015), on = FIXED (fixed 93016).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

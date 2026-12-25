@@ -271496,10 +271496,10 @@
   },
   {
     "id": "singercarryon-force",
-    "bug": "a quarter of EA's picks of a singer's next act is one that EA's own test refuses for singers: nothing is queued and no further pick is planned (docs/10600)",
+    "bug": "one in twenty of EA's picks of a singer's next act is one that EA's own test refuses for singers: nothing is queued and no further pick is planned (docs/10600)",
     "fix": "ts3fixes PerformerDay.cs: singercarryon (default on, less waiting), docs/10600",
     "save": "Baseline-BP-Spring",
-    "note": "SIMULATED: one command makes an NPC a singer on a stage of the test, lays his queue aside and asks EA's pick 60 times. The other half of the switch (no wait after a song) is read in EA's code only. Built 2026-12-24 from code, not yet run in game.",
+    "note": "SIMULATED: one command makes an NPC a singer on a stage of the test, lays his queue aside and asks EA's pick 20 times, ten with EA's chance for the refused act at 0 and ten at 100 (put back at once). The other half of the switch (no wait after a song) is read in EA's code only. With EA's own chance of 5 %: r41-big01 (12-24) off 1 of 60 without an act, on 3 fixed; r42-big01 off 3 of 60, on none came up, so no verdict. This form has not run yet.",
     "expect": "off: 'verdict: BROKEN' (would 93015 up). on: 'verdict: FIXED' (fixed 93016 up). errors 93017 = 0.",
     "switches": [
       "singercarryon"

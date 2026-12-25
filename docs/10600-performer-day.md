@@ -53,10 +53,10 @@ otherwise.
 - Cause: after an act the performer chose himself the show loop picks the next one at once, but not for singers: they go through the wait before the first act again (15 minutes).
 - When: A singer left alone on stage stands idle for a quarter of an hour after every song.
 - Fix: when an act of his own is over and nothing else waits, the show's own next pick is made at once. EA leaves singers out by name; no reason for it can be seen in the code. The pause of three minutes after a song (EA) stays.
-- Cause 2: EA's pick of the next act (`PerformTheShow.QueueAutonomousStageInteraction`) takes `EngageTheAudience` at 25 % (`kChanceToEngageTheAudience`, code default), and EA's own test of that act refuses every singer. Nothing is queued then. The pick has cleared its alarm, and the show loop sets a new one only when the idling begins, which it has already.
-- When 2: One pick in four finds no act: the singer stands idle and chooses nothing more on his own until something else breaks the idling (an order, a request, a Sim on the stage) or the show ends.
+- Cause 2: EA's pick of the next act (`PerformTheShow.QueueAutonomousStageInteraction`) takes `EngageTheAudience` at 5 % (`kChanceToEngageTheAudience`, shipped tuning; the code default is 25), and EA's own test of that act refuses every singer. Nothing is queued then. The pick has cleared its alarm, and the show loop sets a new one only when the idling begins, which it has already.
+- When 2: One pick in twenty finds no act: the singer stands idle and chooses nothing more on his own until something else breaks the idling (an order, a request, a Sim on the stage) or the show ends.
 - Fix 2: when the pick for a singer ended without an act, a song is chosen at once, the only other act EA's pick has. Orders, requests of the crowd, acrobats and magicians are untouched.
-- Test: SIMULATED, one command: EA's pick is asked 60 times for an NPC singer in a show, with his queue laid aside. Off: some picks give no act; on: none. Cause 1 is read in EA's code, not forced in game: the loop runs the act itself and then walks the singer back to his place.
+- Test: SIMULATED, one command: EA's pick is asked 20 times for an NPC singer in a show, with his queue laid aside, ten times with EA's chance for the refused act at 0 and ten times at 100. Off: ten picks give no act; on: none. Cause 1 is read in EA's code, not forced in game: the loop runs the act itself and then walks the singer back to his place.
 
 ## savedstagego
 

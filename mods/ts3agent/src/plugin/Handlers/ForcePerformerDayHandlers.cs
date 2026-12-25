@@ -206,7 +206,7 @@ namespace Ts3Agent
             }
         }
 
-        const int kFgdPicks = 60;  // a quarter of them picks the act that is refused; none of 60 would be 3 in 100 million
+        const int kFgdPicks = 20;  // half of them with EA's chance for the refused act at 0, half at 100 (the shipped tuning has 5: too rare to wait for)
         static readonly string[] kFgdQueue = { "mInteractionList", "mRunningInteractions", "mCurrentTransitionInteraction", "mBabyOrToddlerTransitionTargetInteraction", "mIsHeadInteractionLocked", "mIsHeadInteractionActive" };
 
         // SIMULATED: EA's pick of the next act, asked many times for a singer who idles in a show. His queue is laid aside for the
@@ -232,10 +232,14 @@ namespace Ts3Agent
                 had[i] = f[i].GetValue(q);
             }
             int none = 0, end = 0, songs = 0;
+            FieldInfo chance = typeof(ShowStage).GetField("kChanceToEngageTheAudience", kFgdAll);
+            if (chance == null) throw new McpException("setup: ShowStage.kChanceToEngageTheAudience not found");
+            object chanceWas = chance.GetValue(null);
             try
             {
                 for (int n = 0; n < kFgdPicks; n++)
                 {
+                    chance.SetValue(null, n < kFgdPicks / 2 ? 0 : 100);
                     List<InteractionInstance> list = new List<InteractionInstance>();
                     list.Add(show);
                     f[0].SetValue(q, list); f[1].SetValue(q, new Stack<InteractionInstance>()); f[2].SetValue(q, null); f[3].SetValue(q, null); f[4].SetValue(q, true); f[5].SetValue(q, true);
@@ -249,13 +253,14 @@ namespace Ts3Agent
             }
             finally
             {
+                chance.SetValue(null, chanceWas);
                 for (int i = 0; i < f.Length; i++) f[i].SetValue(q, had[i]);
                 FgdSet(sFgdStage, typeof(ShowStage), "mShowAutonomyAlarm", AlarmHandle.kInvalidHandle);
                 q.FireQueueChanged();
             }
             if (songs == 0) throw new McpException("setup: not one of " + kFgdPicks + " picks gave the singer a song (no verdict)");
             sFgdBug = none > 0;
-            sFgdWhat = "SIMULATED, EA's pick asked " + kFgdPicks + " times: " + songs + " songs, " + none + " times no act for the singer, " + end + " of these without a further pick planned";
+            sFgdWhat = "SIMULATED, EA's pick asked " + kFgdPicks + " times, half of them at the act singers are refused (EA's chance " + chanceWas + " %): " + songs + " songs, " + none + " times no act for the singer, " + end + " of these without a further pick planned";
         }
 
         static object FgdRun(Args a, int part)
