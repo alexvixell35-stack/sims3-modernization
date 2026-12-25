@@ -53,6 +53,7 @@ namespace Ts3Agent
                     && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && s.Occupation == null && !s.SkillManager.HasElement(SkillNames.Entertainer))
                 {
                     s.InteractionQueue.CancelAllInteractions();
+                    if (s.HasBeenDestroyed || s.Motives == null || !s.InWorld) continue;  // the cancelled order was his way out of town
                     return s;
                 }
             throw new McpException("no idle adult NPC without a job on a lot");
@@ -237,6 +238,7 @@ namespace Ts3Agent
                 sFsnkSims[0] = FsnkPick(null);
                 sFsnkSims[1] = FsnkPick(sFsnkSims[0]);
                 if (part == 0) FsnkCareer(sFsnkSims[1]);
+                for (int k = 0; k < 2; k++) if (sFsnkSims[k].HasBeenDestroyed || sFsnkSims[k].Motives == null) throw new McpException(sw + "_force: the game took test Sim " + (k + 1) + " out of the town during the set-up");
                 FsnkStage();
                 return r;
             }
