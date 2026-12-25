@@ -109,13 +109,24 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "");
             Dictionary<string, object> res = Util.Obj();
-            if (op == "holiday") res["line"] = NpaHolidayTest();
-            else if (op == "declined") res["line"] = NpaDeclinedTest();
-            else if (op == "host") res["line"] = NpaHostTest();
-            else if (op == "place") res["line"] = NpaPlaceTest();
-            else if (op == "tired") res["line"] = NpaTiredTest();
-            else if (op == "undo") res["line"] = "nothing left to undo: each test puts everything back itself";
-            else throw new McpException("setup: op holiday | declined | host | place | tired | undo");
+            // EA has one place for a neighbour's party. The one the town has planned itself (EA rolls it in the morning) is set aside for the call and put back after it.
+            string[] names = { "sNpcParty", "sNpcPartyType", "sPendingRequestHighestCelebrityLevelForForcedNpcParty", "sHighestCelebrityLevelForForcedNpcParty" };
+            FieldInfo[] slots = new FieldInfo[names.Length];
+            object[] own = new object[names.Length];
+            for (int i = 0; i < names.Length; i++) { slots[i] = NpaField(typeof(NpcParty), names[i]); own[i] = slots[i].GetValue(null); }
+            try
+            {
+                slots[0].SetValue(null, null);
+                if (op == "holiday") res["line"] = NpaHolidayTest();
+                else if (op == "declined") res["line"] = NpaDeclinedTest();
+                else if (op == "host") res["line"] = NpaHostTest();
+                else if (op == "place") res["line"] = NpaPlaceTest();
+                else if (op == "tired") res["line"] = NpaTiredTest();
+                else if (op == "undo") res["line"] = "nothing left to undo: each test puts everything back itself";
+                else throw new McpException("setup: op holiday | declined | host | place | tired | undo");
+            }
+            finally { for (int i = 0; i < names.Length; i++) slots[i].SetValue(null, own[i]); }
+            if (own[0] != null) res["set_aside"] = "the town's own party, put back";
             return res;
         }
 

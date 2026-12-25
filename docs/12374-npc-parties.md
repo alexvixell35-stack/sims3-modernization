@@ -1,6 +1,6 @@
 # 12374: parties the neighbours give
 
-Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/NpcParties.cs`. All five switches are ON. No tuning value changes, nothing of ours is saved.
+Status 2026-12-25: decompiled, built. The bug of `holidayparty` was shown in game with the switch off (2026-12-25); nothing else is run yet. Code: `mods/ts3fixes/src/NpcParties.cs`. All five switches are ON. No tuning value changes, nothing of ours is saved.
 
 | Switch | EA | Now |
 |---|---|---|
@@ -43,4 +43,4 @@ Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/NpcParti
 
 ## Tests
 
-Queue `npcparties-1225`, SIMULATED, one command per arm: `npcparties-holiday`, `-declined`, `-host`, `-place`, `-tired`. No save test: only EA's own saved fields are used (`mNumRouteFailures`, an order in the host's queue).
+Queue `npcparties-1225`, SIMULATED, one command per arm: `npcparties-holiday`, `-declined`, `-host`, `-place`, `-tired`. A party the town has planned itself is set aside for the call and put back. No save test: only EA's own saved fields are used (`mNumRouteFailures`, an order in the host's queue).
