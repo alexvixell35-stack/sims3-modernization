@@ -3,8 +3,7 @@
 2026-12-22. Built from decompiled code, self-checks and builds pass, NOT RUN in game. Switch `boatdriverhandoff`
 (tuning `kBoatDriverHandoff`, ts3fixes, default ON: improvement under the water / boats rule of 12-22, "clipping is ok if
 smooth and they can be turned on by default"). Counters 29150-29156 (block `fixes-29150`, 29157-29159 spare). Source:
-`mods/ts3fixes/src/BoatDriverHandoff.cs`, check `BoatDriverHandoffChecks.cs`, forced repro `boatdriverhandoff-force`
-(`tools/harness/queues/force-boatdriverhandoff-1222.json`).
+`mods/ts3fixes/src/BoatDriverHandoff.cs`, check `BoatDriverHandoffChecks.cs`.
 
 ## 1. What EA does [verified, decompiled SwimmingInPool.OnExitPosture]
 
@@ -57,8 +56,6 @@ of the passengers during a dive is changed by `diveboatwait` (docs/11100, own br
 ## 4. Proof
 
 - Offline: `BoatDriverHandoffCheck run` rows; builds, fix-repro-check, swap-stack-audit, queue dry-run.
-- Forced repro `boatdriverhandoff-force`: two NPCs of one home lot get the helm and a seat of a fresh speedboat (EA's
-  `PutInDriver` and `PutInPassenger`); the driver jumps in (EA's get-out); once it swims with the claim, a script task ends its swim posture
-  (EA's `OnExitPosture`). Off: passenger sent into the water (`verdict: BROKEN`, would 29152 up). On: passenger drives
-  (`verdict: FIXED`, fixed 29150 up). Errors 0. Not yet run in game.
+- Read in EA's code, not forced in game: two Sims must be aboard one boat and its driver must swim ashore; in two runs they were
+  never seated, in a third the driver kept the wheel.
 - Worlds: per-event check only; no world-size assumption.
