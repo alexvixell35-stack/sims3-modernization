@@ -82,7 +82,7 @@ namespace Ts3Agent
                 if (sHdfBlocker == null) throw new McpException("hbdockretry_force: no NPC to stand on the gangway");
                 sHdfBase = (int[])HdfCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
-                r["driver"] = sHdfDriver.FullName; r["blocker"] = sHdfBlocker.FullName;
+                r["ready"] = true;
                 return r;
             }
             if (sHdfBoat == null || sHdfBase == null) throw new McpException("hbdockretry_force: run op setup first");
@@ -145,8 +145,7 @@ namespace Ts3Agent
             bool? sw = ModOn("hbdockretry");
             string verdict = err > 0 ? "NOBUG" : would > 0 && left == 0 && tries == 0 ? "BROKEN" : left > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "hbdockretry force (switch " + (sw == true ? "on" : "off") + "): driver " + sHdfDriver.FullName + ", blocker " + sHdfBlocker.FullName
-                + "; would " + would + ", cleared after retry " + left + ", retries " + tries + ", gave up " + gaveUp + ", errors " + err + "; verdict: " + verdict;
+            res["line"] = "hbdockretry force (switch " + (sw == true ? "on" : "off") + "): would " + would + ", cleared after retry " + left + ", retries " + tries + ", gave up " + gaveUp + ", errors " + err + "; verdict: " + verdict;
             res["would_28722"] = would; res["fixed_28720_28721"] = left; res["errors_28723"] = err;
             return res;
         }

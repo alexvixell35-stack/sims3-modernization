@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 2,
-        "mustMatch": "\"blocker_on_footprint\":true,\"pushed\":true",
+        "mustMatch": "^(?=.*\"blocker_on_footprint\":true).*\"pushed\":true",
         "note": "off arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
       },
       {
@@ -270790,7 +270790,7 @@
           "op": "trigger"
         },
         "waitS": 2,
-        "mustMatch": "\"blocker_on_footprint\":true,\"pushed\":true",
+        "mustMatch": "^(?=.*\"blocker_on_footprint\":true).*\"pushed\":true",
         "note": "on arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
       },
       {
@@ -270877,9 +270877,10 @@
           "{\"hbdockretry\":false}"
         ]
       },
-      "\"blocker_on_footprint\":true,\"pushed\":true": {
+      "^(?=.*\"blocker_on_footprint\":true).*\"pushed\":true": {
         "match": [
-          "{\"blocker_on_footprint\":true,\"pushed\":true}"
+          "{\"blocker_on_footprint\":true,\"pushed\":true}",
+          "{\"pushed\":true,\"blocker_on_footprint\":true}"
         ],
         "noMatch": [
           "{\"blocker_on_footprint\":false,\"pushed\":true}",
@@ -270888,20 +270889,20 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\":\"hbdockretry force (switch off): would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: NOBUG\"}"
+          "{\"line\":\"hbdockretry force (switch on): would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"hbdockretry force (switch off): would 0, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"hbdockretry force (switch on): would 0, cleared after retry 1, retries 1, gave up 0, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\":\"hbdockretry force (switch off): driver Ann Lee, blocker Bo Kim; would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"hbdockretry force (switch on): driver Ann Lee, blocker Bo Kim; would 0, cleared after retry 0, retries 3, gave up 1, errors 0; verdict: NOBUG\"}"
+          "{\"line\":\"hbdockretry force (switch off): would 1, cleared after retry 0, retries 0, gave up 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"hbdockretry force (switch on): would 0, cleared after retry 0, retries 3, gave up 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
