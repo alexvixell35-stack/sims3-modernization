@@ -183,9 +183,9 @@ namespace Ts3Agent
                     for (int pass = 0; pass < 2; pass++)  // those in the world first
                     foreach (Household h in (IEnumerable<Household>)FzaGet(null, typeof(Household), "sHouseholdList"))
                     {
-                        if (n >= 4 || h == null || h == Household.ActiveHousehold || h.IsSpecialHousehold) continue;
+                        if (n >= 4 || h == null || h == Household.ActiveHousehold || h.IsSpecialHousehold || FzaGet(h, typeof(Household), "mMembers") == null) continue;
                         List<SimDescription> all = h.AllSimDescriptions;
-                        if (!all.TrueForAll(delegate (SimDescription d) { return d.IsValidDescription; })) continue;  // EA has no relationship for a disposed one and stops there
+                        if (all == null || !all.TrueForAll(delegate (SimDescription d) { return d != null && d.IsValidDescription && d.Genealogy != null && d.Household != null; })) continue;  // EA has no relationship for a disposed one and stops there
                         foreach (SimDescription s in all)
                         {
                             if (n >= 4 || !s.IsHuman || !s.YoungAdultOrAbove || s.IsPregnant || s.IsGhost || s.Partner != null || s.HasActiveRole || s.IsServicePerson || s.Genealogy == null) continue;
@@ -197,7 +197,9 @@ namespace Ts3Agent
                     }
                     if (n < 4) throw new McpException("resortweddingpair_force: only " + n + " single unrelated adults outside the played household in this world");
                     for (int i = 0; i < 4; i++) sFzaIn[i] = sFzaFour[i].CreatedSim != null;
-                    sFzaFour[0].SetPartner(sFzaFour[1]);  // the couple; the other two stay single
+                    // The couple, by the field only: EA's SetPartner also moves preferences, bits and events, and stops with a null for Sims who were never in the world. The other two stay single.
+                    FzaSet(sFzaFour[0], typeof(SimDescription), "mPartner", sFzaFour[1]);
+                    FzaSet(sFzaFour[1], typeof(SimDescription), "mPartner", sFzaFour[0]);
                     break;
                 }
                 case "resortcrewnotice":
@@ -269,7 +271,7 @@ namespace Ts3Agent
                             sFzaBug = sFzaFour[0].Partner != sFzaFour[1] || sFzaFour[1].Partner != sFzaFour[0];
                             sFzaWhat = "after " + tries + " weddings among a couple and two single townies, the couple was broken up " + sFzaBug;
                         }
-                        catch (Exception e) { sFzaBug = false; sFzaWhat = "stopped with " + e.GetType().Name; }
+                        catch (Exception e) { sFzaBug = false; sFzaWhat = "stopped with " + e.GetType().Name + (e.StackTrace != null ? " in" + e.StackTrace.Split('\n')[0].Trim() : ""); }
                     }));
                     break;
                 }
