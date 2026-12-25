@@ -2,6 +2,26 @@
   "note": "written by tools/registry.ts; see docs/registry.md",
   "reservations": [
     {
+      "id": "doc-12465",
+      "kind": "doc",
+      "from": 12465,
+      "to": 12465,
+      "by": "venuetalk1225",
+      "what": "venuetalk, mingle: talks at venues",
+      "at": "2026-12-25T21:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120141",
+      "kind": "fixes",
+      "from": 120141,
+      "to": 120170,
+      "by": "venuetalk1225",
+      "what": "VenueTalk.cs, docs/12465; written by hand",
+      "at": "2026-12-25T21:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
       "id": "native-v113",
       "kind": "native",
       "version": 113,

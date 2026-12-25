@@ -561,6 +561,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStcDecayOffenderHh value="False" />
     <kContextSwitchFun value="False" />
     <kContextSwitchFunHh value="False" />
+    <kVenueTalk value="True" />
+    <kVenueTalkHh value="False" />
+    <kMingle value="True" />
+    <kMingleAcquaintance value="0.5" />
+    <kMingleStranger value="0.25" />
     <kPetBonusHuman value="False" />
     <kPetBonusHumanHh value="False" />
     <kDislikesChildrenVisit value="False" />

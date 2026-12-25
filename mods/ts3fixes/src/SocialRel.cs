@@ -353,6 +353,7 @@ namespace Ts3Fixes
         // ---- 7. dislikeschildrenvisit ------------------------------------------------------------------------------
         static float SreDislikes(SocialComponent sc, Sim other, Relationship r, float ea)
         {
+            ea = VntWeight(sc, other, r, ea);  // mingle, and the weight for venuetalk (VenueTalk.cs, docs/12465)
             if (other == null || other.HasBeenDestroyed || !other.IsHuman || other.SimDescription == null || !other.SimDescription.ChildOrBelow) return ea;
             if (!ShortcutOn("dislikeschildrenvisit")) return ea;
             Sim me = sSreScSim.GetValue(sc) as Sim;
@@ -363,6 +364,7 @@ namespace Ts3Fixes
             if (want == ea) return ea;
             if (!SocialRelCore.Applies(ShortcutOn("dislikeschildrenvisit"), ShortcutOn("dislikeschildrenvisithh"), IsPlayerSim(me) || IsPlayerSim(other))) return ea;
             sSreDislikes++;
+            sVntWeight = want;  // for venuetalk: 0 is a refusal
             return want;
         }
 

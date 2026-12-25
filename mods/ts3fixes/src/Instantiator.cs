@@ -349,6 +349,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kStcDecayOffenderHh = false;   // stcdecayoffenderhh: stcdecayoffender for household and selected Sims too (with stcdecayoffender)
         [Tunable] public static bool kContextSwitchFun = false;  // contextswitchfun (docs/2026): EA's Fun gain / loss for a context switch is given (EA compares the context with itself); never household, selected or unknown-scope Sims
         [Tunable] public static bool kContextSwitchFunHh = false;   // contextswitchfunhh: contextswitchfun for household and selected Sims too (with contextswitchfun)
+        [Tunable] public static bool kVenueTalk = true;    // ON by default (EA data that is never read); venuetalk (docs/12465): the points EA's data gives to a talk in a lounge, at a picnic, party or funeral count
+        [Tunable] public static bool kVenueTalkHh = false;  // venuetalkhh: venuetalk for the free will of household and selected Sims too (with venuetalk)
+        [Tunable] public static bool kMingle = true;    // ON by default (beyond EA, our numbers); mingle (docs/12465): on community lots townspeople talk more with acquaintances and strangers; False = EA's weights
+        [Tunable] public static float kMingleAcquaintance = 0.5f;  // mingle: least weight of a talk with an acquaintance (ours; EA .2, own household 1)
+        [Tunable] public static float kMingleStranger = 0.25f;  // mingle: least weight of a talk with a stranger (ours; EA .05)
         [Tunable] public static bool kPetBonusHuman = false;  // petbonushuman (docs/2026): the Animal Lover / Raised By Wolves pet acceptance bonus is not given for human targets; never household, selected or unknown-scope Sims
         [Tunable] public static bool kPetBonusHumanHh = false;   // petbonushumanhh: petbonushuman for household and selected Sims too (with petbonushuman)
         [Tunable] public static bool kDislikesChildrenVisit = false;  // dislikeschildrenvisit (docs/2026, default OFF: EA intent unclear): the Dislikes Children zero for children of another home is not overwritten on visits and at parties; never household, selected or unknown-scope Sims

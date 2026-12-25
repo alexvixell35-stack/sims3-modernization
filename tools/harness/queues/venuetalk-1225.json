@@ -1,0 +1,133 @@
+{
+  "note": "docs/12465. Two simulated repros, any home town, about 4 minutes: test Sims, EA's own methods called directly, all removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-venuetalk",
+      "note": "[est 2 min] venuetalk off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venuetalk-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueTalk(, |$)": 1,
+        "^ts3fixes: venuetalk result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: venuetalk result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venuetalk result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueTalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueTalk, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kVenueTalkX"
+          ]
+        },
+        "^ts3fixes: venuetalk result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuetalk result (switch off): would 120141=3, fixed 120142=0, errors 120144=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuetalk result (switch off): would 120141=0, fixed 120142=0, errors 120144=0"
+          ]
+        },
+        "^ts3fixes: venuetalk result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuetalk result (switch on): would 120141=0, fixed 120142=3, errors 120144=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuetalk result (switch on): would 120141=0, fixed 120142=0, errors 120144=0"
+          ]
+        },
+        "^ts3fixes: venuetalk result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuetalk result (switch on): would 120141=0, fixed 120142=3, errors 120144=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venuetalk result (switch on): would 120141=0, fixed 120142=3, errors 120144=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-mingle",
+      "note": "[est 2 min] mingle off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mingle-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMingle(, |$)": 1,
+        "^ts3fixes: mingle result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mingle result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mingle result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMingle(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMingle, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMingleX"
+          ]
+        },
+        "^ts3fixes: mingle result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mingle result (switch off): would 120151=3, fixed 120152=0, errors 120154=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mingle result (switch off): would 120151=0, fixed 120152=0, errors 120154=0"
+          ]
+        },
+        "^ts3fixes: mingle result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mingle result (switch on): would 120151=0, fixed 120152=3, errors 120154=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mingle result (switch on): would 120151=0, fixed 120152=0, errors 120154=0"
+          ]
+        },
+        "^ts3fixes: mingle result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mingle result (switch on): would 120151=0, fixed 120152=3, errors 120154=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mingle result (switch on): would 120151=0, fixed 120152=3, errors 120154=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
