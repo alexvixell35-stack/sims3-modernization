@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+anytraitanswer_force,ForceAnyTraitAnswerHandlers,Live,"none (forced repro): EA's choice of an answer is asked for two townies with traits, mood and liking set for the call, everything put back in the same call",stress,,handler,live

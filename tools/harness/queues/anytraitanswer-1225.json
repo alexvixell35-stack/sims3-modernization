@@ -1,0 +1,133 @@
+{
+ "note": "docs/12435. Two short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "force-anytraitanswer-answer",
+   "note": "[est 3 min] anytraitanswer off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "anytraitanswer-answer"
+   },
+   "timeoutMin": 18,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kAnyTraitAnswer(, |$)": 1,
+    "^ts3fixes: anytraitanswer result \\(switch off\\): would \\d+=[1-9]": 1,
+    "^ts3fixes: anytraitanswer result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: anytraitanswer result .*errors \\d+=[1-9]": 0,
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kAnyTraitAnswer(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kAnyTraitAnswer, kZzz"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAnyTraitAnswerX"
+     ]
+    },
+    "^ts3fixes: anytraitanswer result \\(switch off\\): would \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: anytraitanswer result (switch off): would 120061=7, fixed 120062=7, errors 120063=0"
+     ],
+     "noMatch": [
+      "ts3fixes: anytraitanswer result (switch off): would 120061=0, fixed 120062=7, errors 120063=0"
+     ]
+    },
+    "^ts3fixes: anytraitanswer result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: anytraitanswer result (switch on): would 120061=7, fixed 120062=14, errors 120063=0"
+     ],
+     "noMatch": [
+      "ts3fixes: anytraitanswer result (switch on): would 120061=7, fixed 120062=0, errors 120063=0"
+     ]
+    },
+    "^ts3fixes: anytraitanswer result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: anytraitanswer result (switch on): would 120061=7, fixed 120062=14, errors 120063=3"
+     ],
+     "noMatch": [
+      "ts3fixes: anytraitanswer result (switch on): would 120061=7, fixed 120062=14, errors 120063=0"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL x"
+     ],
+     "noMatch": [
+      "FAILED x"
+     ]
+    }
+   }
+  },
+  {
+   "id": "force-anytraitanswer-flirt",
+   "note": "[est 3 min] reputationflirt off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "anytraitanswer-flirt"
+   },
+   "timeoutMin": 18,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kReputationFlirt(, |$)": 1,
+    "^ts3fixes: reputationflirt result \\(switch off\\): would \\d+=[1-9]": 1,
+    "^ts3fixes: reputationflirt result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: reputationflirt result .*errors \\d+=[1-9]": 0,
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kReputationFlirt(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kReputationFlirt, kZzz"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kReputationFlirtX"
+     ]
+    },
+    "^ts3fixes: reputationflirt result \\(switch off\\): would \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: reputationflirt result (switch off): would 120064=41, fixed 120065=41, errors 120066=0"
+     ],
+     "noMatch": [
+      "ts3fixes: reputationflirt result (switch off): would 120064=0, fixed 120065=41, errors 120066=0"
+     ]
+    },
+    "^ts3fixes: reputationflirt result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: reputationflirt result (switch on): would 120064=41, fixed 120065=82, errors 120066=0"
+     ],
+     "noMatch": [
+      "ts3fixes: reputationflirt result (switch on): would 120064=41, fixed 120065=0, errors 120066=0"
+     ]
+    },
+    "^ts3fixes: reputationflirt result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: reputationflirt result (switch on): would 120064=41, fixed 120065=82, errors 120066=3"
+     ],
+     "noMatch": [
+      "ts3fixes: reputationflirt result (switch on): would 120064=41, fixed 120065=82, errors 120066=0"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL x"
+     ],
+     "noMatch": [
+      "FAILED x"
+     ]
+    }
+   }
+  }
+ ]
+}

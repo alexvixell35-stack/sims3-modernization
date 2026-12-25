@@ -270679,6 +270679,296 @@
     ]
   },
   {
+    "id": "anytraitanswer-answer",
+    "bug": "A Hot-Headed Sim who is told of a betrayal, or a Shy one who is accused of cheating, answers like anyone else: the rule for such Sims asks for four or five traits at once (docs/12435)",
+    "fix": "ts3fixes AnyTraitAnswer.cs: anytraitanswer (default on), docs/12435",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own choice of an answer (Conversation.FindMostSuitableRule) for two townies who know each other; traits, mood, liking and social strengths exist only for the call. Asked: Tell About Betrayers at liking 20 and 50, Accuse of Cheating at mood -80, Name Drink After. Controls: no trait, a trait of no rule, all four traits (EA's own rule), the accusation in an ordinary mood (rule left alone). Not covered: the social itself with its animation. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120061 up). on: 'verdict: FIXED' (fixed 120062 up). Errors 120063 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "anytraitanswer"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnyTraitAnswerCheck",
+          "args": [
+            "run",
+            "anytraitanswer"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "rules found, copies in EA's lists, lists sorted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "anytraitanswer": false
+        },
+        "mustMatch": "\"anytraitanswer\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnyTraitAnswerCheck",
+          "args": [
+            "result",
+            "anytraitanswer"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "brings EA's lists in line with the switch; off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "anytraitanswer_force",
+        "args": {
+          "op": "answer"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "anytraitanswer": true
+        },
+        "mustMatch": "\"anytraitanswer\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnyTraitAnswerCheck",
+          "args": [
+            "result",
+            "anytraitanswer"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "brings EA's lists in line with the switch; on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "anytraitanswer_force",
+        "args": {
+          "op": "answer"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "anytraitanswer": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "anytraitanswer_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: OK"
+        ],
+        "noMatch": [
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"anytraitanswer answer (switch off): SIMULATED choice of the answer; no trait: Neutral/Neutral/Insulting/Friendly; one of the traits: Neutral/Neutral/Insulting/Friendly; accused, Shy: Steamed; another trait: Neutral, all four: Steamed, ordinary mood: Insulting; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"anytraitanswer answer (switch off): SIMULATED choice of the answer; no trait: Neutral/Neutral/Insulting/Friendly; one of the traits: Neutral/Neutral/Insulting/Friendly; accused, Shy: Steamed; another trait: Neutral, all four: Steamed, ordinary mood: Insulting; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"anytraitanswer answer (switch on): SIMULATED choice of the answer; no trait: Neutral/Neutral/Insulting/Friendly; one of the traits: Steamed/Boring/Steamed/Boring; accused, Shy: Insulting; another trait: Neutral, all four: Steamed, ordinary mood: Insulting; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"anytraitanswer answer (switch on): SIMULATED choice of the answer; no trait: Neutral/Neutral/Insulting/Friendly; one of the traits: Steamed/Boring/Steamed/Boring; accused, Shy: Insulting; another trait: Neutral, all four: Steamed, ordinary mood: Insulting; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"anytraitanswer answer (switch on): SIMULATED choice of the answer; no trait: Neutral/Neutral/Insulting/Friendly; one of the traits: Steamed/Boring/Steamed/Boring; accused, Shy: Insulting; another trait: Neutral, all four: Steamed, ordinary mood: Insulting; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"anytraitanswer answer (switch off): SIMULATED choice of the answer; no trait: Neutral/Neutral/Insulting/Friendly; one of the traits: Neutral/Neutral/Insulting/Friendly; accused, Shy: Steamed; another trait: Neutral, all four: Steamed, ordinary mood: Insulting; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "anytraitanswer result (switch off): would 120061=7, fixed 120062=7, errors 120063=0"
+        ],
+        "noMatch": [
+          "anytraitanswer result (switch off): would 120061=0, fixed 120062=7, errors 120063=0",
+          "anytraitanswer result (switch off): would 120061=7, fixed 120062=7, errors 120063=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "anytraitanswer result (switch on): would 120061=7, fixed 120062=14, errors 120063=0"
+        ],
+        "noMatch": [
+          "anytraitanswer result (switch on): would 120061=7, fixed 120062=0, errors 120063=0",
+          "anytraitanswer result (switch on): would 120061=7, fixed 120062=14, errors 120063=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "anytraitanswer-flirt",
+    "bug": "The Player and Don Juan reputations bring nothing in flirting: their bonus asks that the other Sim is Hopeless Romantic, Flirty and Easily Impressed at once (docs/12435)",
+    "fix": "ts3fixes AnyTraitAnswer.cs: reputationflirt (default on), docs/12435",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own choice of the answer to Write Love Letter (Conversation.FindMostSuitableRule) at liking 35 for two townies who know each other; the reputation's strength, traits, mood and liking exist only for the call. Controls: no reputation, none of the three traits, liking 25, all three traits (EA's own rule). Not covered: how the reputation is earned. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120064 up). on: 'verdict: FIXED' (fixed 120065 up). Errors 120066 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "reputationflirt"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnyTraitAnswerCheck",
+          "args": [
+            "run",
+            "reputationflirt"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "rules found, copies in EA's lists, lists sorted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reputationflirt": false
+        },
+        "mustMatch": "\"reputationflirt\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnyTraitAnswerCheck",
+          "args": [
+            "result",
+            "reputationflirt"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "brings EA's lists in line with the switch; off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "anytraitanswer_force",
+        "args": {
+          "op": "flirt"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reputationflirt": true
+        },
+        "mustMatch": "\"reputationflirt\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnyTraitAnswerCheck",
+          "args": [
+            "result",
+            "reputationflirt"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "brings EA's lists in line with the switch; on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "anytraitanswer_force",
+        "args": {
+          "op": "flirt"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reputationflirt": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "anytraitanswer_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: OK"
+        ],
+        "noMatch": [
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"anytraitanswer flirt (switch off): SIMULATED choice of the answer to a love letter; with the reputation, target Easily Impressed: Neutral; without the reputation: Neutral, target without the traits: Neutral, liking too low: Neutral, all three traits: Amorous; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"anytraitanswer flirt (switch off): SIMULATED choice of the answer to a love letter; with the reputation, target Easily Impressed: Neutral; without the reputation: Neutral, target without the traits: Neutral, liking too low: Neutral, all three traits: Amorous; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"anytraitanswer flirt (switch on): SIMULATED choice of the answer to a love letter; with the reputation, target Easily Impressed: Amorous; without the reputation: Neutral, target without the traits: Neutral, liking too low: Neutral, all three traits: Amorous; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"anytraitanswer flirt (switch on): SIMULATED choice of the answer to a love letter; with the reputation, target Easily Impressed: Amorous; without the reputation: Neutral, target without the traits: Neutral, liking too low: Neutral, all three traits: Amorous; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"anytraitanswer flirt (switch on): SIMULATED choice of the answer to a love letter; with the reputation, target Easily Impressed: Amorous; without the reputation: Neutral, target without the traits: Neutral, liking too low: Neutral, all three traits: Amorous; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"anytraitanswer flirt (switch off): SIMULATED choice of the answer to a love letter; with the reputation, target Easily Impressed: Neutral; without the reputation: Neutral, target without the traits: Neutral, liking too low: Neutral, all three traits: Amorous; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reputationflirt result (switch off): would 120064=41, fixed 120065=41, errors 120066=0"
+        ],
+        "noMatch": [
+          "reputationflirt result (switch off): would 120064=0, fixed 120065=41, errors 120066=0",
+          "reputationflirt result (switch off): would 120064=41, fixed 120065=41, errors 120066=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reputationflirt result (switch on): would 120064=41, fixed 120065=82, errors 120066=0"
+        ],
+        "noMatch": [
+          "reputationflirt result (switch on): would 120064=41, fixed 120065=0, errors 120066=0",
+          "reputationflirt result (switch on): would 120064=41, fixed 120065=82, errors 120066=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

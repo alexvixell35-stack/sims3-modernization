@@ -1667,6 +1667,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWishLearnSkillHh value="True" />
     <kWishNoListHh value="True" />
     <kWishGolfRange value="True" />
+    <kAnyTraitAnswer value="True" />
+    <kReputationFlirt value="True" />
     <kWishLifetimeLoad value="False" />
     <kWishMealSubject value="True" />
     <kEnumCmpNoBox value="True" />
