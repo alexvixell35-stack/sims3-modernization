@@ -60,8 +60,10 @@ namespace Ts3Fixes
                 && WprDecide(false, false, false, false, false, false, true, false, false, false, true, true, true) == WprAct.Ask;
             rows = rows && PlcRows();
             bool bound = WprBind();
-            string verdict = !rows || !bound ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
-            return "workpushretry check (switch " + (on ? "on" : "off") + "): rows=" + rows + " bound=" + bound + " hook=" + EpSwapCount(typeof(WprHook))
+            // the career's own push, not Occupation's empty one (docs/2816)
+            bool own = bound && BodyOn(typeof(Sims3.Gameplay.Careers.Career), sWprPush).MethodHandle.Value != sWprPush.MethodHandle.Value;
+            string verdict = !rows || !own ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
+            return "workpushretry check (switch " + (on ? "on" : "off") + "): rows=" + rows + " bound=" + bound + " own push=" + own + " hook=" + EpSwapCount(typeof(WprHook))
                 + " " + PlcState() + " watches=" + WprCount() + "; verdict: " + verdict + "; " + counters;
         }
     }

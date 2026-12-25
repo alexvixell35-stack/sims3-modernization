@@ -32,7 +32,10 @@ namespace Ts3Fixes
                 MethodInfo o = c.GetMethod(m.Name, inst, null, sig, null);
                 if (o == null && iface) o = c.GetMethod(m.DeclaringType.FullName.Replace('+', '.') + "." + m.Name, inst, null, sig, null);  // explicit implementation
                 if (o == null || o.IsAbstract) continue;
-                if (iface || o.GetBaseDefinition() == root) return o;  // same vtable slot, not a `new` method that hides it
+                // A body that Patch swapped names the hook's class as its declarer, and GetBaseDefinition walks from that class: it never
+                // finds root, so the walk went on to the base body (docs/2816). The swap keeps the flags of a virtual method: read those.
+                bool swapped = !iface && o.DeclaringType != c && o.IsVirtual && ((o.Attributes & MethodAttributes.NewSlot) == 0 || o.MethodHandle.Value == m.MethodHandle.Value);
+                if (iface || swapped || o.GetBaseDefinition() == root) return o;  // same vtable slot, not a `new` method that hides it
             }
             throw new InvalidOperationException("no body for " + m.DeclaringType.Name + "." + m.Name + " on " + t.Name);
         }

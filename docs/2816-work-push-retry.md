@@ -65,6 +65,10 @@ switch.
   watch here too (wanted: the same push). No double push: both stop when a work interaction is queued.
 - Sibling lead A4 (`fix/workleadclamp`, doc 2815): a push lead of 2 h or more makes the first push fail its `Test`. With A4
   off, this fix's re-asks pick that Sim up once the test passes (within 15 sim-minutes); A4 fixes the lead itself.
+- The switch `gotoworkstale` broke this fix from 2026-12-23 (commit 91ea0c4bc) to 2026-12-25: `Fixes.BodyOn` did not recognise the
+  override that the swap had changed and answered `Occupation.RegularWorkDayGoToWorkHandle`, which is empty. Every re-ask was a
+  call of an empty method: job r44-new01 counted 177 asked, 177 "refused", no error. EA's own push was not affected (the test's
+  direct push was queued in the same run). `BodyOn` now takes a swapped override; `WorkPushRetryCheck run` prints `own push=`.
 - simler90's core mod was not checked for `CreateGoToWorkHandle`.
 
 ## Sibling leads (not fixed)
