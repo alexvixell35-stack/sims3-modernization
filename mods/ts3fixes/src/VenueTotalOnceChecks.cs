@@ -36,7 +36,7 @@ namespace Ts3Fixes
                 if (mine[i] != ea[i]) { diff++; if (first.Length == 0) first = " (first at hour " + i + ": EA " + ea[i] + ", hook " + mine[i] + ")"; }
             }
             c[kVtoMismatch] += diff;
-            return "venuetotalonce check (switch " + (on ? "on" : "off") + "): 24 hourly totals, EA's at 10h " + ea[10] + ", " + diff + " differ" + first
+            return "venuetotalonce compared (switch " + (on ? "on" : "off") + "): 24 hourly totals, EA's at 10h " + ea[10] + ", " + diff + " differ" + first
                 + "; comparison: " + (diff > 0 ? "MISMATCH" : "SAME") + "; " + counters;
         }
     }
