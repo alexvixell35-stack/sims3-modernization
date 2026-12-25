@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kHolidayParty = true;    // ON by default; holidayparty (docs/12374): on a holiday the day's ordinary NPC party waits for the holiday party
+        [Tunable] public static bool kPartyDeclined = true;    // ON by default; partydeclined (docs/12374): who declined an NPC party is not called about its start or about missing it
+        [Tunable] public static bool kPartyHostHome = true;    // ON by default; partyhosthome (docs/12374): the host of an NPC party who is away goes home for it
+        [Tunable] public static bool kPartyPlace = true;    // ON by default; partyplace (docs/12374): an NPC who is with a played Sim is not taken away to a party
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

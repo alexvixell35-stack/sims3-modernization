@@ -28,6 +28,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kInstantiator value="True" />
+    <kHolidayParty value="True" />
+    <kPartyDeclined value="True" />
+    <kPartyHostHome value="True" />
+    <kPartyPlace value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />
