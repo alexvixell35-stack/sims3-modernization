@@ -14168,7 +14168,7 @@
       "from": 12485,
       "to": 12485,
       "by": "movesafe1225",
-      "what": "moving and Edit Town: moveboardpockets, moveroommate, moveownedlot, evictbulldozecheck, cancelplacetype, canceldormmove",
+      "what": "moving and Edit Town: moveboardpockets, moveroommate, moveownedlot, evictbulldozecheck, cancelplacetype, canceldormmove, movegravewarn",
       "at": "2026-12-25T20:00:00.000Z",
       "worktree": "<worktree>"
     },

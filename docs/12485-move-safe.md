@@ -1,6 +1,6 @@
 # 12485: moving and Edit Town without losses
 
-Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/MoveSafe.cs`. All six are EA bugs, each with its own switch, default ON.
+Status 2026-12-25: decompiled, built. The forced tests of `moveownedlot`, `evictbulldozecheck`, `cancelplacetype` and `canceldormmove` showed the fault with the switch off and the repair with it on (run r48-new01). `moveboardpockets`, `moveroommate` and `movegravewarn` HAVE NO RESULT YET. Code: `mods/ts3fixes/src/MoveSafe.cs`. Six EA bugs and one missing question (`movegravewarn`), each with its own switch, default ON.
 
 | Switch | EA | Now |
 |---|---|---|
@@ -31,9 +31,15 @@ Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/MoveSafe
 
 The test is the one EA uses for the move targets: a property of any household on this lot. `IsLotOwned` (Build tool) asks only the played household. A move of an owned lot with a sale is no longer possible; sell the property first.
 
-## Open question: graves on the home lot (`movegravewarn`)
+## movegravewarn: graves on the home lot
 
-"Pack" of a move asks `Lot.CanObjBePackedOrSold`, which decides by the catalogue flags. The flags of the graves are not in the code. `movegravewarn-check` makes each grave model, reads its flags and asks EA's test. No fix is built.
+"Pack" of a move asks `Lot.CanObjBePackedOrSold`, which decides by the catalogue flags. `movegravewarn-check` made the grave models in the game (run r48-new01): not packed. So the graves stay in the old town, and the dead Sims with them, and EA says nothing.
+
+Now the game asks before the move starts, at the end of `MovingWorldUtil.VerifyWorldMove` and before the question about roommates. "No" starts no move. It asks only if a grave with a Sim in it stands on the home lot; the grave of a ghost the player plays does not count. The text is ours, in English in every language. A move in town is not asked about: the graves stay in the same town.
+
+A grave in a Sim's inventory comes along (read in EA's code, not seen in a game): `HouseholdContents.CreateInventories` stores the pockets of every Sim with a body, `Urnstone.ExportContent` and `ImportContent` carry the dead Sim, and `BinCommon.UpdateImportedUrnstones` gives him a new id in the new town. EA's own "Pick Up" on the grave puts it there; it needs a Sim who knew the dead one well enough, and no ghost out of the grave.
+
+Not covered: graves inside a mausoleum on the home lot.
 
 ## Save
 
@@ -45,6 +51,6 @@ No type or field of ours is stored. For the last two switches the lot gets the t
 
 What the move writes: `Bin.ExportHousehold` makes one package in the player's `Library` folder, and EA deletes it when the family has moved in (`PlayBinHouseholdScreenMaskedFunc`). The step `library_guard` (`tools/harness/library-guard.ts`) writes a manifest with the SHA-256 of every Library file before the move, notes the new package with its hash, deletes only that one if it is left, and fails if any other file changed. If the game dies in the seconds between the export and the note, one package stays; the step reports it and does not delete it.
 
-The other tests of queue `movesafe-1225`: `<switch>-force` for each switch and `movegravewarn-check`. All of these are simulated: nobody moves, no lot is moved, placed or bulldozed. `cancelplacetype-force` and `canceldormmove-force` make EA's type changes themselves, because EA's cancel would bulldoze a lot of the town.
+The other tests of queue `movesafe-1225`: `<switch>-force` for each switch and `movegravewarn-check`, which only reads. All of these are simulated: nobody moves, no lot is moved, placed or bulldozed. `cancelplacetype-force` and `canceldormmove-force` make EA's type changes themselves, because EA's cancel would bulldoze a lot of the town.
 
 `docs/data/mod-method-diff.csv` lists none of the hooked methods for simler90's core mod. It lists `RemoveRoommateInternal` and `PutRoommateInTowniePool`, which `KickRoommate` calls: its versions are used when it is there.

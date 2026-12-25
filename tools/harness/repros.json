@@ -270720,6 +270720,7 @@
       },
       {
         "cmd": "moveboardpockets_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270728,6 +270729,7 @@
       },
       {
         "cmd": "moveboardpockets_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270756,6 +270758,7 @@
       },
       {
         "cmd": "moveboardpockets_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270764,6 +270767,7 @@
       },
       {
         "cmd": "moveboardpockets_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270792,6 +270796,7 @@
       },
       {
         "cmd": "moveboardpockets_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -270841,6 +270846,7 @@
       },
       {
         "cmd": "moveroommate_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270849,6 +270855,7 @@
       },
       {
         "cmd": "moveroommate_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270877,6 +270884,7 @@
       },
       {
         "cmd": "moveroommate_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270885,6 +270893,7 @@
       },
       {
         "cmd": "moveroommate_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270913,6 +270922,7 @@
       },
       {
         "cmd": "moveroommate_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -270962,6 +270972,7 @@
       },
       {
         "cmd": "moveownedlot_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270970,6 +270981,7 @@
       },
       {
         "cmd": "moveownedlot_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270998,6 +271010,7 @@
       },
       {
         "cmd": "moveownedlot_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271006,6 +271019,7 @@
       },
       {
         "cmd": "moveownedlot_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271034,6 +271048,7 @@
       },
       {
         "cmd": "moveownedlot_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271083,6 +271098,7 @@
       },
       {
         "cmd": "evictbulldozecheck_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271091,6 +271107,7 @@
       },
       {
         "cmd": "evictbulldozecheck_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271119,6 +271136,7 @@
       },
       {
         "cmd": "evictbulldozecheck_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271127,6 +271145,7 @@
       },
       {
         "cmd": "evictbulldozecheck_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271155,6 +271174,7 @@
       },
       {
         "cmd": "evictbulldozecheck_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271204,6 +271224,7 @@
       },
       {
         "cmd": "cancelplacetype_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271212,6 +271233,7 @@
       },
       {
         "cmd": "cancelplacetype_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271240,6 +271262,7 @@
       },
       {
         "cmd": "cancelplacetype_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271248,6 +271271,7 @@
       },
       {
         "cmd": "cancelplacetype_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271276,6 +271300,7 @@
       },
       {
         "cmd": "cancelplacetype_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271325,6 +271350,7 @@
       },
       {
         "cmd": "canceldormmove_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271333,6 +271359,7 @@
       },
       {
         "cmd": "canceldormmove_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271361,6 +271388,7 @@
       },
       {
         "cmd": "canceldormmove_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271369,6 +271397,7 @@
       },
       {
         "cmd": "canceldormmove_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271397,6 +271426,133 @@
       },
       {
         "cmd": "canceldormmove_force",
+        "max": 1200,
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "movegravewarn-force",
+    "bug": "a move to another town leaves the graves on the home lot behind, also with 'Pack', and with them the dead Sims; nothing says so (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: movegravewarn (default on), docs/12485",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any home town with an empty house. One command puts a grave with a dead test Sim beside the mailbox of an empty house and calls our step behind EA's MovingWorldUtil.VerifyWorldMove for that lot, with the answers No and Yes given by the test. Control in both arms: no question without a grave, for a grave without a Sim, and for a grave that was picked up. Nobody moves. Not covered: the question on screen, the click, the real move. Grave and test Sim are removed: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 120284 up). on: 'verdict: FIXED' (fixed 120285 up). Errors 120286 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "movegravewarn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveGraveWarnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movegravewarn": false
+        },
+        "mustMatch": "\"movegravewarn\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "movegravewarn_force",
+        "max": 1200,
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "movegravewarn_force",
+        "max": 1200,
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveGraveWarnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movegravewarn": true
+        },
+        "mustMatch": "\"movegravewarn\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "movegravewarn_force",
+        "max": 1200,
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "movegravewarn_force",
+        "max": 1200,
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveGraveWarnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movegravewarn": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "movegravewarn_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271406,8 +271562,8 @@
   },
   {
     "id": "movegravewarn-check",
-    "bug": "QUESTION, no fix: do graves on the home lot come along when a family moves with 'Pack'? GameplayMovingModel.PackFurniture asks Lot.CanObjBePackedOrSold, which decides by the catalogue flags of the grave (docs/12485)",
-    "fix": "none: reads only",
+    "bug": "Reads only: do graves on the home lot come along when a family moves with 'Pack'? GameplayMovingModel.PackFurniture asks Lot.CanObjBePackedOrSold, which decides by the catalogue flags of the grave (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: movegravewarn (default on), docs/12485; this one only reads",
     "save": "Baseline-BP-Spring (or any home town)",
     "note": "One command makes each of the three grave models, reads its flags, asks EA's test and removes it; then the same for the graves standing in town. Nobody moves.",
     "expect": "one line with 'verdict: PACKED' (graves come along, the lead falls), 'verdict: LEFT BEHIND' or 'verdict: MIXED'.",

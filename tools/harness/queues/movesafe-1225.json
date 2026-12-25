@@ -382,6 +382,69 @@
       }
     },
     {
+      "id": "force-movegravewarn",
+      "note": "[est 3 min] movegravewarn off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movegravewarn-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveGraveWarn(, |$)": 1,
+        "^ts3fixes: movegravewarn result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: movegravewarn result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: movegravewarn result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveGraveWarn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveGraveWarn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveGraveWarnX"
+          ]
+        },
+        "^ts3fixes: movegravewarn result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movegravewarn result (switch off): would 120284=3, fixed 120285=0, errors 120286=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movegravewarn result (switch off): would 120284=0, fixed 120285=0, errors 120286=0"
+          ]
+        },
+        "^ts3fixes: movegravewarn result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movegravewarn result (switch on): would 120284=0, fixed 120285=3, errors 120286=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movegravewarn result (switch on): would 120284=0, fixed 120285=0, errors 120286=0"
+          ]
+        },
+        "^ts3fixes: movegravewarn result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: movegravewarn result (switch on): would 120284=0, fixed 120285=3, errors 120286=2"
+          ],
+          "noMatch": [
+            "ts3fixes: movegravewarn result (switch on): would 120284=0, fixed 120285=3, errors 120286=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
       "id": "check-movegravewarn",
       "note": "[est 2 min] question only: would Pack take the graves of the home lot along?",
       "asi": "tested",

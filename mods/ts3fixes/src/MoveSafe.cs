@@ -7,6 +7,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.ChildAndTeenUpdates;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.RealEstate;
 using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Visa;
@@ -16,8 +17,8 @@ using Sims3.UI.GameEntry;
 
 namespace Ts3Fixes
 {
-    // moveboardpockets, moveroommate, moveownedlot, evictbulldozecheck, cancelplacetype, canceldormmove (EA bug fixes): tunings
-    // kMoveBoardPockets, kMoveRoommate, kMoveOwnedLot, kEvictBulldozeCheck, kCancelPlaceType, kCancelDormMove, all ON by default; docs/12485.
+    // moveboardpockets, moveroommate, moveownedlot, evictbulldozecheck, cancelplacetype, canceldormmove (EA bug fixes), movegravewarn (a
+    // question EA does not ask): tunings kMoveGraveWarn, kMoveBoardPockets, kMoveRoommate, kMoveOwnedLot, kEvictBulldozeCheck, kCancelPlaceType, kCancelDormMove, all ON by default; docs/12485.
     // [verified, decompiled]: the EA lines are quoted in the doc.
     //
     // moveboardpockets: a pupil at boarding school has no body, his things are in BoardingSchoolInfo, and the export for a move to
@@ -28,6 +29,11 @@ namespace Ts3Fixes
     // the roommate list knows them no more: members for good whom EA's IsNeverSelectable flag still keeps from being played. EA's move
     // in town asks and lets them go first. Fix: the same question at the end of VerifyWorldMove ("No" starts no move), EA's own
     // dismissal in MoveToNewWorld. Not from an apartment, as in EA's move in town.
+    //
+    // movegravewarn: "Pack" of a move to another town leaves the graves on the home lot behind (their catalogue flags fail
+    // CanObjBePackedOrSold), and with them the dead Sims, without a word. A grave in a Sim's inventory is exported with its Sim
+    // (HouseholdContents, Urnstone.ExportContent). Fix: a question of ours in VerifyWorldMove, before the one about roommates, only if
+    // a grave stands on the home lot. "No" starts no move. Nothing is packed or moved by us.
     //
     // moveownedlot: Edit Town's Move tool lets the player pick a lot that a household owns; the end of the move bulldozes the old
     // lot and that sells the property. Fix: such a lot is refused with the message EA's Build tool shows.
@@ -41,12 +47,13 @@ namespace Ts3Fixes
     // Counters (would = switch off): [120231-120233] moveboardpockets would, pupils brought home, errors; [120241-120243]
     // moveownedlot would, refused, errors; [120251-120253] evictbulldozecheck would, stopped, errors; [120261-120263]
     // cancelplacetype would, lots put back, errors; [120271-120273] canceldormmove the same; [120281-120283] moveroommate would,
-    // roommates let go, errors.
+    // roommates let go, errors; [120284-120286] movegravewarn would, questions asked, errors.
     public static partial class Fixes
     {
         const int kMbpWould = 120231, kMbpFixed = 120232, kMbpErrors = 120233, kMolWould = 120241, kMolFixed = 120242, kMolErrors = 120243,
             kEbcWould = 120251, kEbcFixed = 120252, kEbcErrors = 120253, kCptWould = 120261, kCptFixed = 120262, kCptErrors = 120263,
-            kCdmWould = 120271, kCdmFixed = 120272, kCdmErrors = 120273, kMrmWould = 120281, kMrmFixed = 120282, kMrmErrors = 120283;
+            kCdmWould = 120271, kCdmFixed = 120272, kCdmErrors = 120273, kMrmWould = 120281, kMrmFixed = 120282, kMrmErrors = 120283,
+            kMgwWould = 120284, kMgwFixed = 120285, kMgwErrors = 120286;
         const BindingFlags kMsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type sMsfTown = typeof(Lot).Assembly.GetType("Sims3.Gameplay.EditTownModel");  // not public
         static readonly Type sMsfMoveTool = typeof(UIBinInfo).Assembly.GetType("Sims3.UI.GameEntry.EditTownMoveRotateTool");  // not public
@@ -132,9 +139,42 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kMrmErrors]++; }  // the move goes on as in EA
         }
 
+        // ---- movegravewarn ----
+
+        internal static int sMgwAnswer = -1;  // forced repro only: 0 = No, 1 = Yes, without the dialog
+
+        // Graves that stand on the lot with a Sim in them. A ghost the player plays is a member of the family and comes along.
+        static int MgwGraves(Lot home)
+        {
+            int n = 0;
+            if (home != null)
+                foreach (Urnstone u in home.GetObjects<Urnstone>())
+                    if (u.InWorld && !u.InInventory && u.DeadSimsDescription != null && !u.DeadSimsDescription.IsPlayableGhost) n++;
+            return n;
+        }
+
+        // After EA's "yes": may the move start?
+        internal static bool MgwAllow(Lot home)
+        {
+            try
+            {
+                int n = MgwGraves(home);
+                if (n == 0) return true;
+                if (!ShortcutOn("movegravewarn")) { PatchCounters()[kMgwWould]++; return true; }
+                PatchCounters()[kMgwFixed]++;
+                if (sMgwAnswer >= 0) return sMgwAnswer == 1;
+                return TwoButtonDialog.Show((n == 1 ? "There is a grave" : "There are " + n + " graves") + " on your home lot. Graves are not packed: they stay behind, and the Sims buried here are lost to your family. "
+                    + "To take a grave along, first put it into the inventory of a Sim who moves.\n\nMove anyway?", LocalizationHelper.Yes, LocalizationHelper.No);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMgwErrors]++; return true; }  // the move goes on as in EA
+        }
+
+        static bool MgwAsk() { Household h = Household.ActiveHousehold; return h == null || MgwAllow(h.LotHome); }
+
         public static class MrmHook
         {
-            public static bool AskHook() { return AskOrig() && MrmAsk(); }
+            public static bool AskHook() { return AskOrig() && MgwAsk() && MrmAsk(); }
             public static bool AskOrig() { return false; }
         }
 

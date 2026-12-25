@@ -38,6 +38,7 @@ namespace Ts3Agent
             Dispatcher.Register("evictbulldozecheck_force", ForceEvictBulldozeCheck);
             Dispatcher.Register("cancelplacetype_force", ForceCancelPlaceType);
             Dispatcher.Register("canceldormmove_force", ForceCancelDormMove);
+            Dispatcher.Register("movegravewarn_force", ForceMoveGraveWarn);
             Dispatcher.Register("movegravewarn_check", MoveGraveWarnCheck);
             Dispatcher.Register("movesafe_move", MoveSafeMove);
             Dispatcher.Register("movesafe_arrive", MoveSafeArrive);
@@ -45,6 +46,7 @@ namespace Ts3Agent
 
         static object ForceMoveBoardPockets(Args a) { RequireLive(); return MsftRun(a, "moveboardpockets", 120231, MsftPockets); }
         static object ForceMoveRoommate(Args a) { RequireLive(); return MsftRun(a, "moveroommate", 120281, MsftRoommate); }
+        static object ForceMoveGraveWarn(Args a) { RequireLive(); return MsftRun(a, "movegravewarn", 120284, MsftGrave); }
         static object ForceMoveOwnedLot(Args a) { RequireLive(); return MsftRun(a, "moveownedlot", 120241, MsftOwned); }
         static object ForceEvictBulldozeCheck(Args a) { RequireLive(); return MsftRun(a, "evictbulldozecheck", 120251, MsftDying); }
         static object ForceCancelPlaceType(Args a) { RequireLive(); return MsftRun(a, "cancelplacetype", 120261, MsftPlaceType); }
@@ -73,7 +75,7 @@ namespace Ts3Agent
             try { text = body(out control, out good, out bad); }
             finally { MsftUndo(); }
             int would = c[wouldAt] - w0, done = c[wouldAt + 1] - f0, errors = c[wouldAt + 2] - e0;
-            line = name + " force (switch " + (on ? "on" : "off") + "): " + text + "; control " + (control ? "ok" : "failed") + "; would " + would + ", fixed " + done + ", errors " + errors
+            line = name + " force (switch " + (on ? "on" : "off") + "): control " + (control ? "ok" : "failed") + "; " + text + "; would " + would + ", fixed " + done + ", errors " + errors
                 + "; verdict: " + (!control || errors > 0 ? "BAD" : bad && done == 0 ? "BROKEN" : good && done > 0 ? "FIXED" : "NOBUG");
             sMsftLines[name] = line;
             res["line"] = line;
@@ -132,8 +134,14 @@ namespace Ts3Agent
         static void MsftBodyWithGuitar(SimDescription d)
         {
             Sim sim = d.InstantiateOffScreen(null);
+            if (sim == null || sim.Inventory == null) throw new McpException("setup: no body");
+            MsftGuitarFor(sim);
+        }
+
+        static void MsftGuitarFor(Sim sim)
+        {
             IGameObject guitar = GlobalFunctions.CreateObjectOutOfWorld("musicalInstrumentGuitar", ProductVersion.BaseGame);
-            if (sim == null || sim.Inventory == null || guitar == null || !sim.Inventory.TryToAdd(guitar)) throw new McpException("setup: no body with a guitar");
+            if (guitar == null || !sim.Inventory.TryToAdd(guitar)) throw new McpException("setup: no guitar in the pocket");
         }
 
         static int MsftGuitars(Inventory inv)
@@ -156,12 +164,14 @@ namespace Ts3Agent
             Household h = Household.Create();
             h.Name = "Msf";
             h.Add(parent); h.Add(pupil);
+            FieldInfo record = typeof(BoardingSchool.BoardingSchoolInfo).GetField("mInventoryItems", kMsftAll);
+            if (record == null) throw new McpException("setup: BoardingSchoolInfo.mInventoryItems not found");
             MsftBodyWithGuitar(parent);
-            MsftBodyWithGuitar(pupil);
-            // sent away as EA's pick-up does: the pocket goes into the school record, the body goes
+            // At school as after EA's pick-up: no body, the things in the school record. A destroyed body is gone only at the game's next
+            // step, so the pupil never gets one: the guitar for the record comes out of the parent's pocket in EA's own form.
             pupil.BoardingSchool = new BoardingSchool.BoardingSchoolInfo(pupil, school);
-            pupil.BoardingSchool.RemoveInventoryItems();
-            pupil.CreatedSim.Destroy();
+            record.SetValue(pupil.BoardingSchool, parent.CreatedSim.Inventory.DestroyInventoryAndStoreInList());
+            MsftGuitarFor(parent.CreatedSim);
             if (pupil.CreatedSim != null || !pupil.IsEnrolledInBoardingSchool()) throw new McpException("setup: the pupil is not away at school");
             int members = h.AllSimDescriptions.Count;
             // a move that EA calls off ends here, before our step: a traveller of another household
@@ -204,6 +214,7 @@ namespace Ts3Agent
             try
             {
                 m.SetMaxRoommateNumber(100);
+                if (mate.InstantiateOffScreen(null) == null) throw new McpException("setup: the roommate has no body");  // EA's Household.OnMemberChanged needs one
                 if (!m.AddRoommate(mate, h) || mate.Household != h || !m.IsNPCRoommate(mate)) throw new McpException("setup: EA did not take the test Sim as a roommate");
                 int before = new List<SimDescription>(h.CurrentMembers.AllSimDescriptionList).Count;
                 MsftFix("MrmLetGo", h);  // our step at the start of GameStates.MoveToNewWorld
@@ -279,8 +290,8 @@ namespace Ts3Agent
             pupil.CreatedSim.Destroy();
             RoommateManager m = Household.RoommateManager;
             m.SetMaxRoommateNumber(100);
+            if (mate.Instantiate(Util.ActiveSim().Position) == null) throw new McpException("setup: the roommate has no body");  // first: EA's Household.OnMemberChanged needs it
             if (!m.AddRoommate(mate, h) || mate.Household != h || !m.IsNPCRoommate(mate)) throw new McpException("setup: EA did not take the test Sim as a roommate");
-            if (mate.Instantiate(Util.ActiveSim().Position) == null) throw new McpException("setup: the roommate has no body");
             IGameObject guitar = GlobalFunctions.CreateObjectOutOfWorld("musicalInstrumentGuitar", ProductVersion.BaseGame);
             if (guitar == null || !h.SharedFamilyInventory.Inventory.TryToAdd(guitar)) throw new McpException("setup: no guitar in the family inventory");
             sMsftFamilyGuitars = MsftGuitars(h.SharedFamilyInventory.Inventory);
@@ -489,7 +500,50 @@ namespace Ts3Agent
             finally { lot.CommercialLotSubType = was; }
         }
 
-        // ---- movegravewarn: a question only, no fix ----
+        // ---- movegravewarn: our step after EA's "yes", with the answer given by the test ----
+
+        static string MsftGrave(out bool control, out bool good, out bool bad)
+        {
+            FieldInfo answer = MsftFixes().GetField("sMgwAnswer", kMsftAll);
+            if (answer == null) throw new McpException("setup: Ts3Fixes.Fixes.sMgwAnswer not found");
+            Lot lot = null;
+            foreach (Lot l in LotManager.AllLots)
+                if (l.LotType == LotType.Residential && l.Household == null && l.FindMailbox() != null && l.GetObjects<Urnstone>().Length == 0) { lot = l; break; }
+            if (lot == null) throw new McpException("setup: no empty house without graves in town");
+            SimDescription dead = MsftMake(CASAgeGenderFlags.Elder);
+            if (!dead.IsValidDescription) throw new McpException("setup: the game disposed a test Sim");
+            dead.SetDeathStyle(SimDescription.DeathType.Drown, false);
+            Urnstone grave = null;
+            try
+            {
+                answer.SetValue(null, 0);  // every question is answered with No: a move that goes on was not asked about
+                bool none = (bool)MsftFix("MgwAllow", lot);
+                grave = GlobalFunctions.CreateObjectOutOfWorld("UrnstoneHuman") as Urnstone;
+                if (grave == null) throw new McpException("setup: the game made no grave");
+                grave.SetPosition(lot.FindMailbox().Position);
+                grave.AddToWorld();
+                if (Array.IndexOf(lot.GetObjects<Urnstone>(), grave) < 0) throw new McpException("setup: the grave does not stand on the lot");
+                bool empty = (bool)MsftFix("MgwAllow", lot);
+                grave.SetDeadSimDescription(dead);
+                bool no = (bool)MsftFix("MgwAllow", lot);
+                answer.SetValue(null, 1);
+                bool yes = (bool)MsftFix("MgwAllow", lot);
+                answer.SetValue(null, 0);
+                grave.RemoveFromWorld();  // EA's PickUpGrave, before the grave goes into the pocket
+                bool taken = (bool)MsftFix("MgwAllow", lot);
+                control = none && empty && taken && yes;
+                good = !no;
+                bad = no;
+                return "a grave on the home lot, answer No: move goes on " + no + ", answer Yes: " + yes + "; not asked: no grave " + none + ", a grave without a Sim " + empty + ", the grave picked up " + taken;
+            }
+            finally
+            {
+                answer.SetValue(null, -1);
+                if (grave != null) { grave.DeadSimsDescription = null; grave.Destroy(); }
+            }
+        }
+
+        // ---- movegravewarn_check: reads only ----
 
         static bool MsftPacked(Urnstone u, out string text)
         {
