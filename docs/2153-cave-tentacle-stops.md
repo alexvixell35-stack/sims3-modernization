@@ -22,4 +22,4 @@ Counters 10910-10913 (10914 spare): alarms added again / actors dropped / left t
 
 ## 3. Repro
 
-b) Two linked caves on an Isla Paradiso dive lot; Explore the first and decline the first-time tunnel dialog. Switch off: the destination cave never waves again (watch 1-2 sim days). Switch on: it keeps waving. a) The acquire failure cannot be forced from script; the rule is covered by the check. Overlap: none found in NRaas, simler90 or zoezoe (ErrorTrap's `DerefUnderwaterCave` only drops destroyed Sims from the list).
+b) Two linked caves on an Isla Paradiso dive lot; Explore the first and decline the first-time tunnel dialog. Switch off: the destination cave never waves again (watch 1-2 sim days). Switch on: it keeps waving. Forced in one command by `cavetentacle-forced` (SIMULATED: EA's `AttemptToWarpDestinations` on two linked caves, its dialogs switched off, so the question answers itself with No). a) The acquire failure cannot be forced from script; the rule is covered by the check. Overlap: none found in NRaas, simler90 or zoezoe (ErrorTrap's `DerefUnderwaterCave` only drops destroyed Sims from the list).

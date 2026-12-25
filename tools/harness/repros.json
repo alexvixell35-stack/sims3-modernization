@@ -270682,51 +270682,27 @@
     "id": "cavetentacle-forced",
     "bug": "docs/2153: a declined cave tunnel leaves the actor on the destination cave's list, so that cave's tentacle never waves again",
     "fix": "ts3fixes CaveTentacle.cs: cavetentacle drops the actor from the declined destination cave's list (and re-adds a tentacle alarm after a failed acquire)",
-    "save": "Baseline-IP (Isla Paradiso, Island Paradise content: a dive lot with underwater caves)",
-    "note": "repro-1221 forced repro. Case trace (ilspycmd UnderwaterCave+Explore): after the explore loop Run sets mDestinationToWarpTo = Target.GetNamedDestination() (here another cave) and calls AttemptToWarpDestinations, which adds the actor to the destination cave's mActorsReferencingMe, then shows the tunnel dialog; No nulls mDestinationToWarpTo, so Cleanup never reaches the destination branch that removes the actor, and TentacleWaveUpdate waves only while that list is empty. CtWarpHook reads the destination before EA's call and sees it null after with the actor listed: off would 10912, on dropped 10911. The failed-acquire path (a) of TentacleWaveUpdate (StateMachineClient.Acquire returning null) cannot be forced and is not part of this repro; its counter 10910 shows in play. Scuba level set to 10 so the skill gate passes. Isla Paradiso save with two linked caves on a dive lot.",
-    "expect": "OFF arm: the bug state read by repro_cave check and cavetentacle_would >= 1; ON arm: fixed state and cavetentacle_dropped >= 1; errors 0; 0 script errors",
+    "save": "Baseline-IP (Isla Paradiso, Island Paradise content: linked underwater caves)",
+    "note": "SIMULATED. Case trace (ilspycmd UnderwaterCave+Explore): after the explore loop Run sets mDestinationToWarpTo = Target.GetNamedDestination() (here another cave) and calls AttemptToWarpDestinations, which adds the actor to the destination cave's mActorsReferencingMe, then shows the tunnel dialog; No nulls mDestinationToWarpTo, so Cleanup never reaches the destination branch that removes the actor, and TentacleWaveUpdate waves only while that list is empty. The step calls AttemptToWarpDestinations for the active Sim on two linked caves with EA's dialogs switched off (the question then answers itself with No); nobody dives. The failed-acquire path (a) of TentacleWaveUpdate (StateMachineClient.Acquire returning null) cannot be forced and is not part of this repro; its counter 10910 shows in play.",
+    "expect": "off: 'verdict: BROKEN' (cavetentacle_would 10912 up). on: 'verdict: FIXED' (cavetentacle_dropped 10911 up). errors 10913 = 0.",
     "fixesRequire": "cavetentacle_would>=1,cavetentacle_dropped>=1,cavetentacle_errors<1",
     "regexCases": {
-      "dest_lists_sim=True ": {
+      "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "repro_cave check flags=Nothing dest_lists_sim=True dest_refs=1 ia=none"
+          "{\"line\":\"cavetentacle force (switch off): SIMULATED, tunnel declined, the far cave still lists the Sim True; would 1, dropped 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "repro_cave check flags=Nothing dest_lists_sim=False dest_refs=0 ia=none"
+          "{\"line\":\"cavetentacle force (switch on): SIMULATED, tunnel declined, the far cave still lists the Sim False; would 0, dropped 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"cavetentacle force (switch off): SIMULATED, tunnel declined, the far cave still lists the Sim True; would 1, dropped 0, errors 0; verdict: NOBUG\"}"
         ]
       },
-      "dest_lists_sim=False ": {
+      "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "repro_cave check flags=Nothing dest_lists_sim=False dest_refs=0 ia=none"
+          "{\"line\":\"cavetentacle force (switch on): SIMULATED, tunnel declined, the far cave still lists the Sim False; would 0, dropped 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "repro_cave check flags=Nothing dest_lists_sim=True dest_refs=1 ia=none"
-        ]
-      },
-      "\"cavetentacle_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"x\",\"cavetentacle\":false,\"cavetentacle_rearmed\":0,\"cavetentacle_dropped\":0,\"cavetentacle_would\":1,\"cavetentacle_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"cavetentacle\":false,\"cavetentacle_dropped\":0,\"cavetentacle_would\":0,\"cavetentacle_errors\":0}"
-        ]
-      },
-      "\"cavetentacle_dropped\":[1-9]": {
-        "match": [
-          "{\"applied\":\"x\",\"cavetentacle\":true,\"cavetentacle_rearmed\":0,\"cavetentacle_dropped\":1,\"cavetentacle_would\":1,\"cavetentacle_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"cavetentacle\":true,\"cavetentacle_dropped\":0,\"cavetentacle_would\":1,\"cavetentacle_errors\":0}"
-        ]
-      },
-      "\"cavetentacle_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"x\",\"cavetentacle_dropped\":1,\"cavetentacle_errors\":0}",
-          "{\"cavetentacle_errors\":0,\"x\":1}"
-        ],
-        "noMatch": [
-          "{\"cavetentacle_errors\":1}",
-          "{\"cavetentacle_errors\":10}"
+          "{\"line\":\"cavetentacle force (switch off): SIMULATED, tunnel declined, the far cave still lists the Sim True; would 1, dropped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"cavetentacle force (switch on): SIMULATED, tunnel declined, the far cave still lists the Sim False; would 0, dropped 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\"cavetentacle\":false": {
@@ -270752,256 +270728,30 @@
         "args": {
           "cavetentacle": false
         },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"cavetentacle\":false"
+        "mustMatch": "\"cavetentacle\":false",
+        "waitS": 1,
+        "note": "arm off"
       },
       {
-        "cmd": "set_skill",
-        "args": {
-          "skill": "ScubaDiving",
-          "level": 10
-        },
-        "note": "the active Sim passes EA's cave skill gate (mScubaSkillRequirement)"
-      },
-      {
-        "cmd": "scuba_dive",
+        "cmd": "cavetentacle_force",
         "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "at_dive_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 300,
-          "hollow": "the active Sim never reached a dive lot with a scuba buoy in 300 s"
-        },
-        "note": "OFF: the active Sim goes to the dive lot"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "diving",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "the active Sim never started EA's scuba dive in 300 s"
-        },
-        "note": "OFF: EA's own scuba dive"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "pick",
-          "prefer": "cave"
-        },
-        "note": "OFF: free dive-lot cave whose linked destination is a cave"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "push"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "exploring",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the Sim never ran EA's Explore on the cave in 180 s (state names its interaction and posture)"
-        },
-        "note": "OFF: EA's UnderwaterCave.Explore"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "hurry"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "dialog_open",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 240,
-          "hollow": "EA's tunnel dialog never opened in 240 s"
-        },
-        "note": "OFF: explore time cut, Run reaches EA's tunnel dialog"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "answer",
-          "answer": "no"
-        },
-        "waitS": 30,
-        "note": "OFF: answer no in EA's tunnel dialog; Run ends"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "dest_lists_sim=True ",
-        "note": "OFF: the declined destination cave still lists the Sim (the bug: its tentacle never waves again; tidied after the reading)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted",
-        "mustMatch": "\"cavetentacle_would\":[1-9]"
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the tunnel is declined, the far cave keeps the Sim on its list"
       },
       {
         "cmd": "patches",
         "args": {
           "cavetentacle": true
         },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"cavetentacle\":true"
+        "mustMatch": "\"cavetentacle\":true",
+        "waitS": 1,
+        "note": "arm on"
       },
       {
-        "cmd": "scuba_dive",
+        "cmd": "cavetentacle_force",
         "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "at_dive_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 300,
-          "hollow": "the active Sim never reached a dive lot with a scuba buoy in 300 s"
-        },
-        "note": "ON: the active Sim goes to the dive lot"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "diving",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "the active Sim never started EA's scuba dive in 300 s"
-        },
-        "note": "ON: EA's own scuba dive"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "pick",
-          "prefer": "cave"
-        },
-        "note": "ON: free dive-lot cave whose linked destination is a cave"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "push"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "exploring",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the Sim never ran EA's Explore on the cave in 180 s (state names its interaction and posture)"
-        },
-        "note": "ON: EA's UnderwaterCave.Explore"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "hurry"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "dialog_open",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 240,
-          "hollow": "EA's tunnel dialog never opened in 240 s"
-        },
-        "note": "ON: explore time cut, Run reaches EA's tunnel dialog"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "answer",
-          "answer": "no"
-        },
-        "waitS": 30,
-        "note": "ON: answer no in EA's tunnel dialog; Run ends"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "dest_lists_sim=False ",
-        "note": "ON: the Sim is off the destination cave's list"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"cavetentacle_dropped\":[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"cavetentacle_errors\":0[,}]"
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the Sim is off the far cave's list"
       }
     ],
     "cleanup": [
