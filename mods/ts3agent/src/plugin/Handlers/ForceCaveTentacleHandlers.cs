@@ -20,9 +20,9 @@ namespace Ts3Agent
     {
         static void RegisterForceCaveTentacle() { Dispatcher.Register("cavetentacle_force", ForceCaveTentacle); }
 
-        const BindingFlags kFctAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
-        delegate bool FctWarpFn();
-        delegate IUnderwaterCaveDestination FctFarFn();
+        const BindingFlags kFcvtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        delegate bool FcvtWarpFn();
+        delegate IUnderwaterCaveDestination FcvtFarFn();
 
         static object ForceCaveTentacle(Args a)
         {
@@ -31,22 +31,22 @@ namespace Ts3Agent
             if (sim == null) throw new McpException("cavetentacle_force: no active Sim");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 10913) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            Type explore = typeof(UnderwaterCave).GetNestedType("Explore", kFctAll);
-            FieldInfo to = explore.GetField("mDestinationToWarpTo", kFctAll), listed = typeof(UnderwaterCave).GetField("mActorsReferencingMe", kFctAll);
-            MethodInfo linked = typeof(UnderwaterCave).GetMethod("GetNamedDestination", kFctAll);
+            Type explore = typeof(UnderwaterCave).GetNestedType("Explore", kFcvtAll);
+            FieldInfo to = explore.GetField("mDestinationToWarpTo", kFcvtAll), listed = typeof(UnderwaterCave).GetField("mActorsReferencingMe", kFcvtAll);
+            MethodInfo linked = typeof(UnderwaterCave).GetMethod("GetNamedDestination", kFcvtAll);
             UnderwaterCave here = null, far = null;
             int caves = 0;
             foreach (UnderwaterCave u in Sims3.Gameplay.Queries.GetObjects<UnderwaterCave>())
             {
                 if (u == null || !u.InWorld || u.InUse) continue;
                 caves++;
-                UnderwaterCave d = ((FctFarFn)Delegate.CreateDelegate(typeof(FctFarFn), u, linked))() as UnderwaterCave;  // bind-ok: EA's concrete method
+                UnderwaterCave d = ((FcvtFarFn)Delegate.CreateDelegate(typeof(FcvtFarFn), u, linked))() as UnderwaterCave;  // bind-ok: EA's concrete method
                 if (d == null || d == u || d.InUse || ((List<Sim>)listed.GetValue(d)).Contains(sim)) continue;
                 here = u; far = d;
                 break;
             }
             if (far == null) throw new McpException("cavetentacle_force: no free cave with a tunnel to another free cave among " + caves + " (Isla Paradiso needed)");
-            InteractionDefinition def = (InteractionDefinition)explore.GetField("Singleton", kFctAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition def = (InteractionDefinition)explore.GetField("Singleton", kFcvtAll | BindingFlags.DeclaredOnly).GetValue(null);
             InteractionInstance i = def.CreateInstance(here, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             to.SetValue(i, far);
             List<Sim> list = (List<Sim>)listed.GetValue(far);
@@ -55,7 +55,7 @@ namespace Ts3Agent
             try
             {
                 ModalDialog.EnableModalDialogs = false;
-                asked = ((FctWarpFn)Delegate.CreateDelegate(typeof(FctWarpFn), i, explore.GetMethod("AttemptToWarpDestinations", kFctAll)))();  // bind-ok: EA's concrete method, hooked
+                asked = ((FcvtWarpFn)Delegate.CreateDelegate(typeof(FcvtWarpFn), i, explore.GetMethod("AttemptToWarpDestinations", kFcvtAll)))();  // bind-ok: EA's concrete method, hooked
                 declined = to.GetValue(i) == null;
                 still = list.Contains(sim);
             }
