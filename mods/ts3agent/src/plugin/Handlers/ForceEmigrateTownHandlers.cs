@@ -23,31 +23,31 @@ namespace Ts3Agent
             Dispatcher.Register("emigratekin_force", ForceEmigrateKin);
         }
 
-        static object ForceEmigrateMarriage(Args a) { RequireLive(); return EmfRun(a, "emigratemarriage", 119511, EmfMarriage); }
-        static object ForceEmigrateKin(Args a) { RequireLive(); return EmfRun(a, "emigratekin", 119521, EmfKin); }
+        static object ForceEmigrateMarriage(Args a) { RequireLive(); return EmgtRun(a, "emigratemarriage", 119511, EmgtMarriage); }
+        static object ForceEmigrateKin(Args a) { RequireLive(); return EmgtRun(a, "emigratekin", 119521, EmgtKin); }
 
-        const BindingFlags kEmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        const BindingFlags kEmgtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly List<SimDescription> sEmfSims = new List<SimDescription>();
         static readonly Dictionary<string, string> sEmfLines = new Dictionary<string, string>();
         static Genealogy sEmfParent, sEmfChild;  // the test child in a played Sim's family tree, until undone
 
         // The text of a trigger: what happened, whether the control held, and the verdict.
-        delegate string EmfBody(out bool control, out bool good, out bool bad);
+        delegate string EmgtBody(out bool control, out bool good, out bool bad);
 
-        static object EmfRun(Args a, string name, int wouldAt, EmfBody body)
+        static object EmgtRun(Args a, string name, int wouldAt, EmgtBody body)
         {
             string op = a.Str("op", "read"), line;
             Dictionary<string, object> res = Util.Obj();
-            if (op == "undo") { EmfUndo(); res["undone"] = true; return res; }
+            if (op == "undo") { EmgtUndo(); res["undone"] = true; return res; }
             if (op == "read") { res["line"] = sEmfLines.TryGetValue(name, out line) ? line : name + " force: setup: no trigger ran"; return res; }
             sEmfLines.Remove(name);  // a trigger that throws leaves no old verdict
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 119530) throw new McpException("setup: ts3fixes counters missing or too short");
             int w0 = c[wouldAt], f0 = c[wouldAt + 1], e0 = c[wouldAt + 2];
-            bool control, good, bad, on = EmfSwitch(name);
+            bool control, good, bad, on = EmgtSwitch(name);
             string text;
             try { text = body(out control, out good, out bad); }
-            finally { EmfUndo(); }
+            finally { EmgtUndo(); }
             int would = c[wouldAt] - w0, done = c[wouldAt + 1] - f0, errors = c[wouldAt + 2] - e0;
             line = name + " force (switch " + (on ? "on" : "off") + "): " + text + "; control " + (control ? "ok" : "failed") + "; would " + would + ", fixed " + done + ", errors " + errors
                 + "; verdict: " + (!control || errors > 0 ? "BAD" : bad && done == 0 ? "BROKEN" : good && done > 0 ? "FIXED" : "NOBUG");
@@ -56,19 +56,19 @@ namespace Ts3Agent
             return res;
         }
 
-        static bool EmfSwitch(string name)
+        static bool EmgtSwitch(string name)
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = a.GetType("Ts3Fixes.Fixes", false);
-                MethodInfo m = t == null ? null : t.GetMethod("ShortcutOn", kEmfAll);
+                MethodInfo m = t == null ? null : t.GetMethod("ShortcutOn", kEmgtAll);
                 if (m != null) return (bool)m.Invoke(null, new object[] { name });
             }
             throw new McpException("setup: Ts3Fixes.Fixes.ShortcutOn not found");
         }
 
         // Test Sims, their travel records and the test child's place in the played family tree: all gone.
-        static void EmfUndo()
+        static void EmgtUndo()
         {
             if (sEmfChild != null)
             {
@@ -88,9 +88,9 @@ namespace Ts3Agent
             sEmfSims.Clear();
         }
 
-        static Household EmfHouse() { Household h = Household.Create(); h.Name = "Emf"; return h; }
+        static Household EmgtHouse() { Household h = Household.Create(); h.Name = "Emf"; return h; }
 
-        static SimDescription EmfMake(Household h, bool male)
+        static SimDescription EmgtMake(Household h, bool male)
         {
             SimUtils.SimCreationSpec s = new SimUtils.SimCreationSpec();
             s.Age = CASAgeGenderFlags.Adult; s.Gender = male ? CASAgeGenderFlags.Male : CASAgeGenderFlags.Female;
@@ -103,7 +103,7 @@ namespace Ts3Agent
             return d;
         }
 
-        static void EmfMarry(SimDescription a, SimDescription b)
+        static void EmgtMarry(SimDescription a, SimDescription b)
         {
             a.SetPartner(b);
             Relationship.Get(a, b, true).LTR.ForceChangeState(LongTermRelationshipTypes.Spouse);
@@ -111,24 +111,24 @@ namespace Ts3Agent
         }
 
         // EA's Emigrate Household action for this house instead of the one it drew.
-        static StoryAction EmfAction(Household h)
+        static StoryAction EmgtAction(Household h)
         {
             StoryAction a = StoryProgressionService.CreateAction(new StoryProgressionService.StoryActionCreationParams("Emigrate Household"));
-            FieldInfo house = a == null ? null : a.GetType().GetField("mHouseholdId", kEmfAll);
+            FieldInfo house = a == null ? null : a.GetType().GetField("mHouseholdId", kEmgtAll);
             if (house == null) throw new McpException("setup: this world has no story action Emigrate Household");
             house.SetValue(a, h.HouseholdId);
             return a;
         }
 
-        static string EmfMarriage(out bool control, out bool good, out bool bad)
+        static string EmgtMarriage(out bool control, out bool good, out bool bad)
         {
-            Household h = EmfHouse(), h2 = EmfHouse();
-            SimDescription he = EmfMake(h, true), she = EmfMake(h, false), leaver = EmfMake(h, true), stayer = EmfMake(h2, false);
-            EmfMarry(he, she);
-            EmfMarry(leaver, stayer);
+            Household h = EmgtHouse(), h2 = EmgtHouse();
+            SimDescription he = EmgtMake(h, true), she = EmgtMake(h, false), leaver = EmgtMake(h, true), stayer = EmgtMake(h2, false);
+            EmgtMarry(he, she);
+            EmgtMarry(leaver, stayer);
             Genealogy a = he.Genealogy, b = she.Genealogy, c = leaver.Genealogy, d = stayer.Genealogy;  // disposal takes them off the Sims
             if (a.Spouse != b || b.Spouse != a || c.Spouse != d || d.Spouse != c) throw new McpException("setup: the test couples are not married");
-            EmfAction(h).Execute();  // a virtual call: MethodInfo.Invoke on a swapped method throws
+            EmgtAction(h).Execute();  // a virtual call: MethodInfo.Invoke on a swapped method throws
             bool gone = !he.IsValidDescription && !she.IsValidDescription && !leaver.IsValidDescription
                 && MiniSimDescription.Find(he.SimDescriptionId) != null && MiniSimDescription.Find(she.SimDescriptionId) != null;
             bool kept = a.Spouse == b && b.Spouse == a && a.PartnerType == PartnerType.Marriage && b.PartnerType == PartnerType.Marriage, cut = c.Spouse == null && d.Spouse == null;
@@ -138,18 +138,18 @@ namespace Ts3Agent
             return "couple left town " + gone + ", still a couple in the family tree " + kept + "; pair with one staying is cut " + cut;
         }
 
-        static string EmfKin(out bool control, out bool good, out bool bad)
+        static string EmgtKin(out bool control, out bool good, out bool bad)
         {
             Sim player = Sim.ActiveActor;
             SimDescription parent = null;
             if (player != null && player.Household != null)
                 foreach (SimDescription d in player.Household.SimDescriptions) if (d.IsHuman && d.Genealogy != null) { parent = d; break; }
             if (parent == null) throw new McpException("setup: no human in the played family");
-            Household kin = EmfHouse(), strangers = EmfHouse();
-            SimDescription child = EmfMake(kin, false);
-            EmfMake(strangers, true);
-            StoryAction ofKin = EmfAction(kin), ofStrangers = EmfAction(strangers);
-            float factor = (float)ofKin.GetType().GetField("kMultiplierForEmigratingKnownHousehold", kEmfAll).GetValue(null);
+            Household kin = EmgtHouse(), strangers = EmgtHouse();
+            SimDescription child = EmgtMake(kin, false);
+            EmgtMake(strangers, true);
+            StoryAction ofKin = EmgtAction(kin), ofStrangers = EmgtAction(strangers);
+            float factor = (float)ofKin.GetType().GetField("kMultiplierForEmigratingKnownHousehold", kEmgtAll).GetValue(null);
             if (factor <= 0f || factor >= 0.99f) throw new McpException("setup: the factor for known households is " + factor + " in this game");
             // the lists directly: AddChild would send the played Sim a birth event
             sEmfParent = parent.Genealogy; sEmfChild = child.Genealogy;
