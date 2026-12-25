@@ -89,24 +89,84 @@ namespace Ts3Agent
         delegate void FfrqNearFn(Sim actor, ReactionBroadcaster broadcaster);
 
         // [0] counts as a Sim of the player; [1], a stranger from another household, stands beside him.
-        static void FfrqPair()
+        static void FfrqPair(params Sim[] not) { FfrqPair(new List<Sim>(not)); }
+        static void FfrqPair(List<Sim> not)
         {
-            sFfrqSims[0] = FfrqPick();
+            if (sFfrqSims[0] == null) sFfrqSims[0] = FfrqPick();
             sFfrqBack = Vector3.Invalid;
-            List<Sim> no = new List<Sim>();
+            List<Sim> no = new List<Sim>(not);
             no.Add(sFfrqSims[0]);
             while (sFfrqSims[1] == null)
             {
                 Sim s = FfrqPick(no.ToArray());  // throws when there is none left
                 no.Add(s);
                 Relationship rel = Relationship.Get(s, sFfrqSims[0], false);
-                if (s.Household != sFfrqSims[0].Household && (rel == null || !rel.AreFriendsOrRomantic()) && !s.HasTrait(TraitNames.Shy)) sFfrqSims[1] = s;
+                if (s.Household != sFfrqSims[0].Household && (rel == null || !rel.AreFriendsOrRomantic()) && !s.HasTrait(TraitNames.Shy) && s.LotHome != sFfrqSims[0].LotCurrent) sFfrqSims[1] = s;
             }
             sFfrqBack = sFfrqSims[1].Position;
             Vector3 p = sFfrqSims[0].Position;
             p.x += 2f;
             sFfrqSims[1].SetPosition(p);
             FfrqMod().GetField("sOrdTest", kFfrqAll).SetValue(null, sFfrqSims[0]);
+        }
+
+        // For fanwaits: a star and a fan whom EA's own test of the autograph lets through; the fan is found by asking that test.
+        static void FfrqStar()
+        {
+            List<Sim> no = new List<Sim>();
+            string why = "nobody was asked";
+            for (int n = 0; n < 12; n++)
+            {
+                FfrqPair(no);
+                Sim star = sFfrqSims[0], fan = sFfrqSims[1];
+                if (sFfrqLevel < 0) { sFfrqLevel = (int)star.CelebrityManager.Level; star.CelebrityManager.ForceSetLevel(5); }
+                Relationship rel = Relationship.Get(fan, star, true);
+                DateAndTime was = rel.WhenLastTriedToAskAutograph;
+                rel.WhenLastTriedToAskAutograph = new DateAndTime(0L);
+                InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(Sims3.Gameplay.CelebritySystem.AskForAutograph.SingletonForBroadcaster, star), fan, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                GreyedOutTooltipCallback tip = null;
+                InteractionTestResult t = p.InteractionDefinition.Test(ref p, ref tip);
+                rel.WhenLastTriedToAskAutograph = was;
+                if (t == InteractionTestResult.Pass) { sFfrqCeleb = new Celebrity(star); return; }
+                why = t.ToString();
+                fan.SetPosition(sFfrqBack);
+                no.Add(fan);
+                sFfrqSims[1] = null;
+            }
+            throw new McpException("fanwaits_force: EA's test refuses twelve fans, the last one: " + why);
+        }
+
+        static readonly string[] kFfrqQueue = { "mIsHeadInteractionLocked", "mIsHeadInteractionActive", "mCurrentTransitionInteraction", "mRunningInteractions" };
+
+        // What the NPC does now is set aside for one call, so his queue is empty.
+        static object[] FfrqAside(Sim s)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            object[] own = new object[kFfrqQueue.Length + 1];
+            for (int i = 0; i < kFfrqQueue.Length; i++) own[i] = FfrqGet(q, typeof(InteractionQueue), kFfrqQueue[i]);
+            List<InteractionInstance> l = (List<InteractionInstance>)FfrqGet(q, typeof(InteractionQueue), "mInteractionList");
+            own[kFfrqQueue.Length] = new List<InteractionInstance>(l);
+            l.Clear();
+            FfrqSet(q, typeof(InteractionQueue), kFfrqQueue[0], false);
+            FfrqSet(q, typeof(InteractionQueue), kFfrqQueue[1], false);
+            FfrqSet(q, typeof(InteractionQueue), kFfrqQueue[2], null);
+            FfrqSet(q, typeof(InteractionQueue), kFfrqQueue[3], new Stack<InteractionInstance>());
+            return own;
+        }
+
+        // The test's entries go, his own come back.
+        static void FfrqBack(Sim s, object[] own)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            try { q.CancelAllInteractions(); }
+            finally
+            {
+                List<InteractionInstance> l = (List<InteractionInstance>)FfrqGet(q, typeof(InteractionQueue), "mInteractionList");
+                l.Clear();
+                l.AddRange((List<InteractionInstance>)own[kFfrqQueue.Length]);
+                for (int i = 0; i < kFfrqQueue.Length; i++) FfrqSet(q, typeof(InteractionQueue), kFfrqQueue[i], own[i]);
+                q.FireQueueChanged();
+            }
         }
 
         static InteractionInstance FfrqOrder(Sim s)
@@ -164,27 +224,9 @@ namespace Ts3Agent
             switch (sw)
             {
                 case "fanwaits":
-                {
-                    FfrqPair();
-                    Sim star = sFfrqSims[0];
-                    sFfrqLevel = (int)star.CelebrityManager.Level;
-                    star.CelebrityManager.ForceSetLevel(5);
-                    sFfrqCeleb = new Celebrity(star);
-                    break;
-                }
                 case "fanagain":
-                {
-                    FfrqPair();
-                    sFfrqCeleb = new Celebrity(sFfrqSims[0]);
-                    break;
-                }
                 case "ropesgroup":
-                {
-                    FfrqPair();
-                    sFfrqGroup = new GroupingSituation(sFfrqSims[0], sFfrqSims[1], false);
-                    if (sFfrqSims[1].GetSituationOfType<GroupingSituation>() == null) throw new McpException("ropesgroup_force: no group");
-                    break;
-                }
+                    break;  // the trigger does it all in one command: a star's surroundings react by themselves in between
             }
         }
 
@@ -195,6 +237,7 @@ namespace Ts3Agent
             {
                 case "fanwaits":  // SIMULATED: the fan asks through EA's own method, op after ends the order and does what our alarm does
                 {
+                    FfrqStar();
                     Sim star = sFfrqSims[0], fan = sFfrqSims[1];
                     sFfrqRel = Relationship.Get(fan, star, true);
                     sFfrqAsked = sFfrqRel.WhenLastTriedToAskAutograph;
@@ -211,23 +254,49 @@ namespace Ts3Agent
                 }
                 case "fanagain":
                 {
+                    FfrqPair();
                     Sim fan = sFfrqSims[1];
+                    sFfrqCeleb = new Celebrity(sFfrqSims[0]);
                     List<Sim> list = (List<Sim>)FfrqGet(sFfrqCeleb, typeof(Celebrity), "mWaitingToReact");
-                    list.Add(fan);  // left there by an earlier try that did not come to anything
-                    ((FfrqNearFn)FfrqFn(typeof(FfrqNearFn), sFfrqCeleb, typeof(Celebrity), "OnEntered"))(fan, null);
-                    bool reacts = false;
-                    foreach (InteractionInstance i in fan.InteractionQueue.InteractionList) if (i is ReactionInteraction || i.Target == sFfrqSims[0]) reacts = true;
-                    sFfrqBug = list.Contains(fan) && !reacts;
+                    object[] own = FfrqAside(fan);
+                    try
+                    {
+                        list.Add(fan);  // left there by an earlier try that did not come to anything
+                        ((FfrqNearFn)FfrqFn(typeof(FfrqNearFn), sFfrqCeleb, typeof(Celebrity), "OnEntered"))(fan, null);
+                        bool reacts = false;
+                        foreach (InteractionInstance i in fan.InteractionQueue.InteractionList) if (i is ReactionInteraction || i.Target == sFfrqSims[0]) reacts = true;
+                        sFfrqBug = list.Contains(fan) && !reacts;
+                    }
+                    finally
+                    {
+                        FfrqBack(fan, own);
+                        sFfrqCeleb.Dispose(); sFfrqCeleb = null;  // else the people around react to the star before the read
+                    }
                     sFfrqWhat = "a Sim on the list from an earlier time comes near again, he is stuck on it " + sFfrqBug;
                     break;
                 }
                 case "ropesgroup":
                 {
+                    FfrqPair();
                     Sim player = sFfrqSims[0], friend = sFfrqSims[1];
-                    friend.InteractionQueue.CancelAllInteractions();
+                    sFfrqGroup = new GroupingSituation(player, friend, false);
+                    if (friend.GetSituationOfType<GroupingSituation>() == null) throw new McpException("ropesgroup_force: no group");
                     SocialInteractionA ask = new SocialInteractionA.Definition("Bouncer Ask To Get In", null, null, false).CreateInstance(player, friend, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as SocialInteractionA;
-                    SocialCallback.BouncerAskToGetInFailure(friend, player, null, null, ask);  // the bouncer says no to the friend
-                    bool leaves = friend.InteractionQueue.Count > 0;
+                    ask.ActorWinsFight = false;  // EA's mark for "the actor is the one who is refused"
+                    object lotWas = FfrqGet(friend, typeof(GameObject), "mLotCurrent");
+                    object[] own = FfrqAside(friend);
+                    bool leaves = false;
+                    try
+                    {
+                        FfrqSet(friend, typeof(GameObject), "mLotCurrent", player.LotCurrent);  // the engine tells the game about the new place only later
+                        SocialCallback.BouncerAskToGetInFailure(friend, player, null, null, ask);  // the bouncer says no to the friend
+                        leaves = friend.InteractionQueue.Count > 0;
+                    }
+                    finally
+                    {
+                        FfrqBack(friend, own);
+                        FfrqSet(friend, typeof(GameObject), "mLotCurrent", lotWas);
+                    }
                     sFfrqBug = leaves;
                     sFfrqWhat = "the friend of the player is refused at the ropes and goes home " + leaves;
                     break;
