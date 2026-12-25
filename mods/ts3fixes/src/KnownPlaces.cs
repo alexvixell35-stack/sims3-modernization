@@ -33,12 +33,15 @@ namespace Ts3Fixes
         const float kKnpMost = 1900f;      // ours: his own places never pull as hard as that
         const float kKnpCrowdMin = 10f;    // ours: sim minutes for which the look at who is where counts
         const int kKnpSlots = 4096;
+        const int kKnpUsual = 1, kKnpUsualTown = 5;  // EA's VenuePopulationCurveType (internal): ActiveHouseholdNotAround and its _Downtown
 
         sealed class KnpStamp { public int Day = -1, Round = -1; }
         sealed class KnpPick { public ulong Sim; public int Day; public IMetaObject A, B, C; }          // never changed once it is in the table
         sealed class KnpCrowd { public long Until; public Dictionary<ulong, List<Sim>> At; }            // the same
 
+        delegate bool KnpReasonFn(IMetaObject where);
         static FieldInfo sKnpLots, sKnpIds;
+        static MethodInfo sKnpReason;
         static Dictionary<ulong, KnpStamp> sKnpStamps = new Dictionary<ulong, KnpStamp>();
         static readonly List<ulong> sKnpNow = new List<ulong>(), sKnpMet = new List<ulong>();
         static readonly List<Lot> sKnpGood = new List<Lot>();
@@ -53,13 +56,20 @@ namespace Ts3Fixes
             const BindingFlags f = BindingFlags.Instance | BindingFlags.NonPublic;
             sKnpLots = typeof(Autonomy).GetField("mLotsKnownAbout", f);
             sKnpIds = typeof(Autonomy).GetField("mLotIDsKnownAbout", f);
+            sKnpReason = typeof(Sim).GetMethod("HasReasonToGoToVenue", f, null, new Type[] { typeof(IMetaObject) }, null);
+            if (sKnpReason == null) AppliedLog().Add("regularplace: Sim.HasReasonToGoToVenue not found, off");
             if (sKnpLots == null || sKnpIds == null) AppliedLog().Add("knownhomes, newneighbours: Autonomy's lists not found, off");
             Patch(typeof(AutonomyRestrictions), "IsMetaAutonomyEnabled", new Type[] { typeof(Sim) }, typeof(KnpSearchHook), "SearchHook", "SearchOrig");
             Patch(typeof(Lot), "UpdatePlayerNeighbors", Type.EmptyTypes, typeof(KnpNextHook), "NextHook", "NextOrig");
             Patch(typeof(MetaAutonomyTuning), "GetIntensity", new Type[] { typeof(IMetaObject), typeof(Sim) }, typeof(KnpPullHook), "PullHook", "PullOrig");
-            Patch(typeof(Food), "GetInterestInPreparedFood", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(KnpFoodHook), "FoodHook", "FoodOrig");
             World.OnWorldQuitEventHandler += delegate { KnpClear(); };
             World.OnWorldLoadFinishedEventHandler += delegate { KnpClear(); };
+        }
+
+        // From Apply: by the time of ApplyTuned the game has already compiled this one and the hook is refused.
+        static void ApplyFavFoodPick()
+        {
+            Patch(typeof(Food), "GetInterestInPreparedFood", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(KnpFoodHook), "FoodHook", "FoodOrig");
         }
 
         static void KnpClear()
@@ -312,13 +322,15 @@ namespace Ts3Fixes
         }
 
         // His two or three places, worked out once a day (sim thread only). All but one are, if there are such, places EA's own table holds for his
-        // traits, skills and job (Autonomy.PreferredVenues); the last one is any other. Only places of this world that want guests at some
-        // usual hour and that EA's table does not keep him away from. The ids decide, so the answer stays the same while he and the town do.
+        // traits, skills and job (Sim.HasReasonToGoToVenue, asked now: Autonomy.PreferredVenues is only as new as his last new skill or trait);
+        // the last one is any other. Only places of this world that EA's table wants guests at on a usual day and does not keep him away from.
+        // The ids decide, so the answer stays the same while he and the town do.
         static KnpPick KnpPicksOf(Sim s, int day)
         {
             KnpPick p = KnpPickReady(s);
             if (p != null && p.Day == day) return p;
-            if (!KnpGuest(s) || s.Autonomy == null) return null;
+            if (!KnpGuest(s) || s.Autonomy == null || sKnpReason == null) return null;
+            KnpReasonFn reason = (KnpReasonFn)Bind(typeof(KnpReasonFn), s, sKnpReason);
             ulong id = s.SimDescription.SimDescriptionId;
             bool young = !s.SimDescription.TeenOrAbove;
             int fits = 1 + (int)(KnpMix(id, 1) % 2);
@@ -331,9 +343,9 @@ namespace Ts3Fixes
                 int kind = KnpKind(type);
                 if (kind == 0 || kind == 2 && young) continue;
                 MetaAutonomyTuning t = MetaAutonomyManager.GetTuning(type);
-                if (t == null || KnpKeptAway(t, s) || !KnpOpenSometime(t, m)) continue;
+                if (t == null || KnpKeptAway(t, s) || !KnpOpenSometime(t)) continue;
                 ulong h = KnpMix(id, KnpId(m, type));
-                if (s.Autonomy.PreferredVenues.ContainsKey(m))
+                if (reason(m))
                 {
                     if (h > ha) { b = a; hb = ha; a = m; ha = h; }
                     else if (h > hb) { b = m; hb = h; }
@@ -360,9 +372,14 @@ namespace Ts3Fixes
             return false;
         }
 
-        static bool KnpOpenSometime(MetaAutonomyTuning t, IMetaObject m)
+        // Asked in the table itself, for a day without anything special: MetaAutonomyTuning.DesiredNumSims also looks at today's hot spots and dead
+        // zones, at where the played Sims are and at the moon, and his places would change with them.
+        static bool KnpOpenSometime(MetaAutonomyTuning t)
         {
-            for (float h = 12.5f; h < 24f; h += 3f) if (t.DesiredNumSims(m, h, false) > 0f) return true;
+            bool town = GameUtils.IsDowntownWorld();
+            if (t.DesiredSimFunction != null) return (town ? t.DowntownDesiredSimsCountWhenActiveHouseholdIsNotHere : t.DesiredSimsCountWhenActiveHouseholdIsNotHere) > 0f;
+            DesireCurve c = t.Curve[town ? kKnpUsualTown : kKnpUsual];
+            for (float h = 12.5f; c != null && h < 24f; h += 3f) if (c.GetYFromX(h) > 0f) return true;
             return false;
         }
 
@@ -467,7 +484,7 @@ namespace Ts3Fixes
             string on = "(switch " + (ShortcutOn(sw) ? "on" : "off") + ")", line = sw + " result " + on + ": would " + w + "=" + c[w] + ", fixed " + (w + 1) + "=" + c[w + 1] + ", errors " + (w + 2) + "=" + c[w + 2];
             if (what != "result")
             {
-                bool ok = EpSwapCount(hook) == 1 && EpSwapCount(typeof(KnpSearchHook)) == 1 && sKnpLots != null && sKnpIds != null;
+                bool ok = EpSwapCount(hook) == 1 && EpSwapCount(typeof(KnpSearchHook)) == 1 && sKnpLots != null && sKnpIds != null && sKnpReason != null;
                 return sw + " check " + on + ": hooks and lists " + ok + "; homes added " + c[kKnpAdded] + ", taken off " + c[kKnpTaken] + "; neighbours now " + Lot.PlayerNeighbors.Count
                     + "; pulls held below 2000 " + c[kKnpHeld] + ", looks at the town " + c[kKnpLooks] + "; verdict: " + (ok ? "OK" : "UNEXPECTED");
             }

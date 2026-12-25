@@ -227,6 +227,7 @@ namespace Ts3Agent
                 foreach (Sim s in FkpTownies(false))
                 {
                     if (sims == 30) break;
+                    FkpAgain(s);  // what was worked out before the test may be from before he learned a skill today
                     IMetaObject[] his = new IMetaObject[3];
                     string set = "";
                     int count = 0;
@@ -234,8 +235,18 @@ namespace Ts3Agent
                     if (count == 0) continue;
                     sims++;
                     sets[set] = true;
-                    FkpAgain(s);
-                    for (int i = 0; i < 3; i++) if ((IMetaObject)pick.Invoke(null, new object[] { s, i }) != his[i]) changed++;
+                    // asked again on a day on which his places are EA's dead zones, and with EA's list of preferred places out of date
+                    PairedListDictionary<IMetaObject, HotSpotNotification> dead = MetaAutonomyManager.sDeadZones;
+                    Dictionary<IMetaObject, bool> liked = s.Autonomy.PreferredVenues;
+                    try
+                    {
+                        MetaAutonomyManager.sDeadZones = new PairedListDictionary<IMetaObject, HotSpotNotification>();
+                        for (int i = 0; i < 3; i++) if (his[i] != null && !MetaAutonomyManager.sDeadZones.ContainsKey(his[i])) MetaAutonomyManager.sDeadZones.Add(his[i], HotSpotNotification.None);
+                        s.Autonomy.PreferredVenues = new Dictionary<IMetaObject, bool>();
+                        FkpAgain(s);
+                        for (int i = 0; i < 3; i++) if ((IMetaObject)pick.Invoke(null, new object[] { s, i }) != his[i]) changed++;
+                    }
+                    finally { MetaAutonomyManager.sDeadZones = dead; s.Autonomy.PreferredVenues = liked; }
                     foreach (IMetaObject m in Autonomy.PublicMetaObjects)
                     {
                         if (!FkpPlace(m)) continue;
@@ -255,7 +266,7 @@ namespace Ts3Agent
             sFkpGood = raised == places;
             sFkpCtl = moved == 0 && others > 0 && changed == 0 && (sims < 5 || sets.Count > sims / 2);
             sFkpWhat = "SIMULATED: " + sims + " townies, " + places + " places of their own: " + same + " pull like before, " + raised + " twice as hard; " + moved + " of " + others + " other places changed; "
-                + sets.Count + " different choices, " + changed + " changed when asked again";
+                + sets.Count + " different choices, " + changed + " changed when asked again with his places as dead zones";
         }
 
         // Somebody at a public place is a stranger, a friend, disliked: the pull of that place for a townie. regularplace off for the call.
@@ -360,6 +371,25 @@ namespace Ts3Agent
             sFkpWhat = "SIMULATED: " + recipe.Key + ": interest " + plain + ", as his favourite " + favourite + ", the favourite spoiled " + spoiled;
         }
 
+        // A home on his list that the daily step puts back when it is missing (a friend, partner or relative lives there); any other home goes back as it was.
+        static bool FkpHomeAgain(Sim s)
+        {
+            List<ulong> ids = FkpIds(s);
+            List<IMetaObject> lots = FkpLots(s);
+            foreach (ulong id in ids.ToArray())
+            {
+                Lot l = LotManager.GetLot(id);
+                if (l == null || l == s.LotHome || !l.IsResidentialLot) continue;
+                List<ulong> idsWas = new List<ulong>(ids);
+                List<IMetaObject> lotsWas = new List<IMetaObject>(lots);
+                ids.Remove(id); lots.Remove(l);
+                FkpAgain(s);
+                if (ids.Contains(id) && lots.Contains(l)) return true;
+                FkpBack(ids, idsWas); FkpBack(lots, lotsWas);
+            }
+            return false;
+        }
+
         // op prepare: every townie's list brought up to date, then remembered; op compare (after save and load): are EA's saved lists the same and usable?
         static object FkpSave(Args a)
         {
@@ -371,9 +401,15 @@ namespace Ts3Agent
                 if (c == null || c.Length <= 119745) throw new McpException("setup: ts3fixes counters missing or too short");
                 int added = c[119744], taken = c[119745], err = c[119743];
                 sFkpLists = new Dictionary<ulong, ulong[]>();
-                foreach (Sim s in FkpTownies(false)) { FkpAgain(s); sFkpLists[s.SimDescription.SimDescriptionId] = FkpIds(s).ToArray(); }
-                r["line"] = "knownhomes save prepare: " + sFkpLists.Count + " townies, homes added " + (c[119744] - added) + ", taken off " + (c[119745] - taken) + ", errors " + (c[119743] - err) + "; verdict: "
-                    + (c[119743] == err && c[119744] - added + c[119745] - taken > 0 ? "READY" : "NOTHING CHANGED");
+                int back = 0;
+                foreach (Sim s in FkpTownies(false))
+                {
+                    FkpAgain(s);
+                    if (back < 5 && FkpHomeAgain(s)) back++;  // the lists may be right already: the daily step has run since the load, or the save was made with it
+                    sFkpLists[s.SimDescription.SimDescriptionId] = FkpIds(s).ToArray();
+                }
+                r["line"] = "knownhomes save prepare: " + sFkpLists.Count + " townies, SIMULATED: a friend's home taken off the list of " + back + " of them and put back by the step; homes added " + (c[119744] - added) + ", taken off " + (c[119745] - taken) + ", errors " + (c[119743] - err) + "; verdict: "
+                    + (c[119743] == err && back > 0 && c[119744] - added >= back ? "READY" : "NOTHING CHANGED");
                 return r;
             }
             if (sFkpLists == null) throw new McpException("setup: op prepare first, in the same session");

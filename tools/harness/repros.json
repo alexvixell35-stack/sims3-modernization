@@ -271672,10 +271672,10 @@
     "regexCases": {
       "errors 0; verdict: READY": {
         "match": [
-          "knownhomes save prepare: 60 townies, homes added 12, taken off 3, errors 0; verdict: READY"
+          "knownhomes save prepare: 60 townies, SIMULATED: a friend's home taken off the list of 5 of them and put back by the step; homes added 12, taken off 3, errors 0; verdict: READY"
         ],
         "noMatch": [
-          "knownhomes save prepare: 60 townies, homes added 0, taken off 0, errors 0; verdict: NOTHING CHANGED"
+          "knownhomes save prepare: 60 townies, SIMULATED: a friend's home taken off the list of 0 of them and put back by the step; homes added 0, taken off 0, errors 0; verdict: NOTHING CHANGED"
         ]
       },
       "verdict: KEPT": {

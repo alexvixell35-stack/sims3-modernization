@@ -85,6 +85,7 @@ namespace Ts3Fixes
             ApplyMotiveBuf();  // motivebuf (MotiveBuf.cs): pass-through while off
             ApplySocialStc();  // stcsocials (SocialStc.cs): pass-through while off
             ApplyCallCensus();  // callcensus (CallCensus.cs): pass-through, counts only while on
+            ApplyFavFoodPick();  // favfoodpick (KnownPlaces.cs, docs/12406): read per call; here, not with ApplyKnownPlaces, which is too late for it
             ApplyUnseenVisitTrip();  // visitcar (UnseenVisitTrip.cs): the visit's driving chance, pass-through unless a Run asked
             // No tuning gate here: Apply runs in Instantiator's static constructor, before the tuning loader sets the [Tunable]
             // fields, so every tuning reads its C# default (docs/124 §17.8). Hooks read their tuning per call; patches that must
