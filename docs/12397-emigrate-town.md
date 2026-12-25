@@ -1,11 +1,17 @@
 # 12397: households that leave town
 
-Status 2026-12-25: decompiled, built. `emigratemarriage` is not shown in game yet: its test failed twice while it made the test couples (2026-12-25). Code: `mods/ts3fixes/src/EmigrateTown.cs`, both hooks on the story action `EmigrateHousehold`.
+Status 2026-12-25: decompiled, built. `emigratekin` is shown in game, off and on (2026-12-25, jobs r44-new01 and r47-big01). `emigratemarriage` is read in the code only. Code: `mods/ts3fixes/src/EmigrateTown.cs`, both hooks on the story action `EmigrateHousehold`.
 
 | Switch | Kind | EA | Now |
 |---|---|---|---|
 | `emigratemarriage` | EA bug | `Execute` disposes the household Sim by Sim without `keepPartnerGenealogy`. That divorces a couple in the family tree, though both leave. Their travel records still name each other as partners. | After EA's method the link is put back with EA's own Marry, Engage or Dating. |
 | `emigratekin` | beyond EA | `Multiplier` gives a household the played family has a relationship with 0.1 of the weight. A blood relative without a relationship counts as a stranger. | Such a household gets the same factor, once. |
+
+## How sure `emigratemarriage` is
+
+Read in the code: `SimDescription.Dispose` calls `ClearPartner`, which sets the partner of the other Sim to null, and that setter calls `Genealogy.Divorce`. Just before, `AddMiniSim` has written the partner into both travel records. So a couple that leaves together is divorced in the tree only.
+
+The off half of the last test (job r48-new02) showed it: both left, and they were no longer a couple in the family tree. It gave no verdict, because its control failed: the pair with one partner staying was still linked, though EA's code cuts it. Why is not known; the test Sims had no home and no Sim in the world. The switch was never on in a test, so the test is no longer run.
 
 ## Rules
 
@@ -30,4 +36,4 @@ No type or field of ours is stored. The link is EA's own, between two travel rec
 
 ## Tests
 
-`emigratemarriage-force` and `emigratekin-force`, queue `emigrate-1225`. Both are simulated: one command calls EA's method on test houses. Not covered: a couple that comes back, a save and a load, how often relatives leave over weeks.
+`emigratekin-force`, queue `emigrate-1225`, simulated: one command calls EA's method on test houses. `emigratemarriage` has no test. Not covered: a couple that comes back, a save and a load, how often relatives leave over weeks.

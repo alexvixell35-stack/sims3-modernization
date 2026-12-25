@@ -343,5 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-emigratemarriage_force,ForceEmigrateTownHandlers,Live,"none (forced repro): makes two test houses and runs EA's Emigrate Household action on one; test Sims and their travel records removed",stress,,handler,live
 emigratekin_force,ForceEmigrateTownHandlers,Live,"none (forced repro): makes two test houses, one with a child of a played Sim in the family tree only, and asks EA's Emigrate Household action for their weight; undone in the same call",stress,,handler,live

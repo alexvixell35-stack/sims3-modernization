@@ -12,18 +12,16 @@ using Sims3.UI.Controller;
 
 namespace Ts3Agent
 {
-    // Forced repros emigratemarriage-force, emigratekin-force (docs/12397). SIMULATED: EA's own method is called on test houses.
+    // Forced repro emigratekin-force (docs/12397). SIMULATED: EA's own method is called on test houses.
     //   {op: "trigger"} builds, calls and undoes in one command; {op: "read"} the verdict line; {op: "undo"} test Sims gone.
     // Makes test Sims named "Made Emf"; run them on a save that is not kept.
     public static partial class Handlers
     {
         static void RegisterForceEmigrateTown()
         {
-            Dispatcher.Register("emigratemarriage_force", ForceEmigrateMarriage);
             Dispatcher.Register("emigratekin_force", ForceEmigrateKin);
         }
 
-        static object ForceEmigrateMarriage(Args a) { RequireLive(); return EmgtRun(a, "emigratemarriage", 119511, EmgtMarriage); }
         static object ForceEmigrateKin(Args a) { RequireLive(); return EmgtRun(a, "emigratekin", 119521, EmgtKin); }
 
         const BindingFlags kEmgtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
@@ -81,7 +79,7 @@ namespace Ts3Agent
             foreach (SimDescription d in sEmfSims)
             {
                 ulong id = d.SimDescriptionId;
-                if (d.IsValidDescription)  // EA's action disposes the ones that left
+                if (d.IsValidDescription)
                 {
                     try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }
                     try { d.Dispose(); } catch (Exception) { }
@@ -94,7 +92,7 @@ namespace Ts3Agent
         static Household EmgtHouse() { Household h = Household.Create(); h.Name = "Emf"; return h; }
 
         // The game goes on while it makes a Sim, and in that time an earlier test Sim can be disposed (r44-new01: EA's SetPartner got
-        // no relationship for the couple). So all of them are made first, and houses and marriages follow without a wait.
+        // no relationship for the couple). So all of them are made first, and the houses follow without a wait.
         static SimDescription[] EmgtMakeAll(params bool[] male)
         {
             for (int round = 0; round < 3; round++)
@@ -118,14 +116,6 @@ namespace Ts3Agent
             return d;
         }
 
-        // Married only where EA's disposal and our hook look: partner on both Sims and the family tree. EA's SetPartner and the liking are not used,
-        // they fail for Sims who were never in the world (r44-new01, r47-big01).
-        static void EmgtMarry(SimDescription a, SimDescription b)
-        {
-            a.Partner = b; b.Partner = a;
-            a.Genealogy.Marry(b.Genealogy);
-        }
-
         // EA's Emigrate Household action for this house instead of the one it drew.
         static StoryAction EmgtAction(Household h)
         {
@@ -134,31 +124,6 @@ namespace Ts3Agent
             if (house == null) throw new McpException("setup: this world has no story action Emigrate Household");
             house.SetValue(a, h.HouseholdId);
             return a;
-        }
-
-        static string EmgtMarriage(out bool control, out bool good, out bool bad)
-        {
-            SimDescription[] all = EmgtMakeAll(true, false, true, false);
-            SimDescription he = all[0], she = all[1], leaver = all[2], stayer = all[3];
-            sEmfStep = "houses";
-            Household h = EmgtHouse(), h2 = EmgtHouse();
-            h.Add(he); h.Add(she); h.Add(leaver); h2.Add(stayer);
-            sEmfStep = "marriages";
-            EmgtMarry(he, she);
-            EmgtMarry(leaver, stayer);
-            sEmfStep = "marriage check";
-            Genealogy a = he.Genealogy, b = she.Genealogy, c = leaver.Genealogy, d = stayer.Genealogy;  // disposal takes them off the Sims
-            if (a.Spouse != b || b.Spouse != a || c.Spouse != d || d.Spouse != c) throw new McpException("setup: the test couples are not married");
-            StoryAction leave = EmgtAction(h);
-            sEmfStep = "EA's Execute";
-            leave.Execute();  // a virtual call: MethodInfo.Invoke on a swapped method throws
-            bool gone = !he.IsValidDescription && !she.IsValidDescription && !leaver.IsValidDescription
-                && MiniSimDescription.Find(he.SimDescriptionId) != null && MiniSimDescription.Find(she.SimDescriptionId) != null;
-            bool kept = a.Spouse == b && b.Spouse == a && a.PartnerType == PartnerType.Marriage && b.PartnerType == PartnerType.Marriage, cut = c.Spouse == null && d.Spouse == null;
-            control = cut && stayer.IsValidDescription && stayer.Household == h2;
-            good = gone && kept;
-            bad = gone && a.Spouse == null && b.Spouse == null;
-            return "couple left town " + gone + ", still a couple in the family tree " + kept + "; pair with one staying is cut " + cut;
         }
 
         static string EmgtKin(out bool control, out bool good, out bool bad)

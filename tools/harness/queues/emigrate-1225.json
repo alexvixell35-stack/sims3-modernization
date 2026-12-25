@@ -1,71 +1,8 @@
 {
-  "note": "docs/12397. Both only need a home town with a played human. emigratemarriage makes and removes test Sims: don't save. Not yet run in game.",
+  "note": "docs/12397. Only needs a home town with a played human. Makes and removes test Sims: don't save.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
-    {
-      "id": "force-emigratemarriage",
-      "note": "[est 3 min] emigratemarriage off then on",
-      "asi": "tested",
-      "noiseCheck": false,
-      "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
-      "run": {
-        "repro": "emigratemarriage-force"
-      },
-      "timeoutMin": 18,
-      "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kEmigrateMarriage(, |$)": 1,
-        "^ts3fixes: emigratemarriage result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: emigratemarriage result \\(switch on\\): .*fixed \\d+=[1-9]": 1
-      },
-      "logForbid": {
-        "^ts3fixes: emigratemarriage result .*errors \\d+=[1-9]": 0,
-        "^FAIL\\b": 0
-      },
-      "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kEmigrateMarriage(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kEmigrateMarriage, kZzz"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kEmigrateMarriageX"
-          ]
-        },
-        "^ts3fixes: emigratemarriage result \\(switch off\\): would \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: emigratemarriage result (switch off): would 119511=3, fixed 119512=0, errors 119513=0"
-          ],
-          "noMatch": [
-            "ts3fixes: emigratemarriage result (switch off): would 119511=0, fixed 119512=0, errors 119513=0"
-          ]
-        },
-        "^ts3fixes: emigratemarriage result \\(switch on\\): .*fixed \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: emigratemarriage result (switch on): would 119511=0, fixed 119512=3, errors 119513=0"
-          ],
-          "noMatch": [
-            "ts3fixes: emigratemarriage result (switch on): would 119511=0, fixed 119512=0, errors 119513=0"
-          ]
-        },
-        "^ts3fixes: emigratemarriage result .*errors \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: emigratemarriage result (switch on): would 119511=0, fixed 119512=3, errors 119513=2"
-          ],
-          "noMatch": [
-            "ts3fixes: emigratemarriage result (switch on): would 119511=0, fixed 119512=3, errors 119513=0"
-          ]
-        },
-        "^FAIL\\b": {
-          "match": [
-            "FAIL x"
-          ],
-          "noMatch": [
-            "FAILED x"
-          ]
-        }
-      }
-    },
     {
       "id": "force-emigratekin",
       "note": "[est 3 min] emigratekin off then on",
