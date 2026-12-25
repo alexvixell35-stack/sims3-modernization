@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/Reported.cs`
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-**Whose code runs.** simler90's core queues the right order for online play itself: `consoleonline` compares the order with what was chosen and does nothing there. It changes neither the vampire's callbacks nor the import of the gem. So `consoleonline-force` does not run EA's `Run`: it repeats that method's own last lines (the TV's plain order, the TV set to online, the order queued) and then calls the hook's part after `Run` (`RptOrder`), SIMULATED. For the call the console stands at the TV with a wide reach, and EA's tuning of the order allows every lot and every mood: the test Sim is an NPC who has not been let into this home, and EA's general test (`CheckAvailabilityOnLot`) refuses such a Sim before the TV is asked (read in the code; the likely reason why the test stopped in job r41-big01). It runs with and without his core.
+**Whose code runs.** simler90's core queues the right order for online play itself: `consoleonline` compares the order with what was chosen and does nothing there. It changes neither the vampire's callbacks nor the import of the gem. So on an install with his core this fix has nothing to do.
 
 **What the repros do not cover.** `gemcutempty-force` proves the repair that a load runs. The hook on the import itself is built but no repro sends a gem through a real export and import. The repair of a TV that was left on online play has no repro either.
 
@@ -46,9 +46,11 @@ otherwise.
 
 ## Repros
 
-`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
+`huntedsource-force` and `gemcutempty-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
 `hunted-saveload` (queue `hunted-saveload-1222`) is a real save and two loads of it: a Sim of the household is hunted by a vampire that does not
 exist any more. Expected: `verdict: BROKEN` after the load with the switch off, `verdict: FIXED` after the load with it on.
-`consoleonline-force` is SIMULATED, see "Whose code runs".
+`consoleonline` has no forced repro: read in EA's code, not forced in game. The order to play passes EA's general tests for a Sim, a lot and
+a room before the TV is asked, and the old repro stopped in its set-up in four runs (`r36-big02`, `r40-big01`, `r41-big01`, `r42-big01`; in the
+last one the new TV stood in a room of a tomb that nobody had opened yet). Neither the fault nor the fix has given a result in the game.

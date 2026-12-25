@@ -384,6 +384,7 @@ export const EXEMPT: Record<string, string> = {
   skipworkstale: 'docs/978 section 4: needs a teen leaving a part-time job or school in the 30 sim-minutes after the shift start (no agent step drives the quit yet); rule SkipWorkStaleCore.Fire offline in tools/selftest/career2, handle and swap by SkipWorkStaleCheck',
   medalarmnull: 'docs/979: needs a doctor of emergency level (Ambitions) with a rolled emergency alarm whose description is disposed with no Sim object; EA path is a NullReferenceException read in the decompile; rule MedAlarmNullCore.Remove offline in tools/selftest/career2, census by MedAlarmNullCheck',
   moveapplyguard: 'docs/2022: acts only when EA\'s GameplayMovingModel.Apply throws; the throwing statement is not known and no harness step can inject an exception into EA\'s method. move_active_household reports state threw when the guard caught one; format self-test and swap check by MoveApplyGuardCheck; repro move-apartment-bp runs with it on (no change for a move that works)',
+  consoleonline: 'docs/12210: read in EA\'s code, not forced in game; the order passes EA\'s general tests for Sim, lot and room before the TV is asked, and the repro stopped in its set-up in four runs (r36-big02, r40-big01, r41-big01, r42-big01)',
 };
 
 // Every ts3fixes switch (a ShortcutOn("x") call or a SwDefault case in mods/ts3fixes/src) must be in the agent's names list,

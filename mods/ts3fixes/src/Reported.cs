@@ -227,7 +227,7 @@ namespace Ts3Fixes
         }
 
         // After EA's Run: the queue has refused EA's order (for offline play, on a TV set to online play), so the right one is queued,
-        // as the TV's own "Play online" does. Also called by the repro.
+        // as the TV's own "Play online" does.
         public static void RptOrder(InteractionInstance me, TV tv)
         {
             try
