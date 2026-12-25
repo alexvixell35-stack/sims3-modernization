@@ -270679,6 +270679,153 @@
     ]
   },
   {
+    "id": "visittoddlerkeep-force",
+    "bug": "A Sim visits a family with his baby or toddler. The last teen or adult of that family leaves, and the visiting child vanishes with the family's own little ones, although his parent stands beside him: CaregiverRoutingMonitor.DematerializeChildren never asks whose child it is (docs/12414)",
+    "fix": "ts3fixes VisitToddlerKeep.cs: visittoddlerkeep (default on), docs/12414",
+    "save": "any home town with a lot nobody lives on",
+    "note": "SIMULATED: an empty lot is lent to a test family as its home; on it stand the family's toddler, a toddler without family there, and a visiting toddler with his mother. EA's own DematerializeChildren runs in a task of its own, as EA starts it, and the test looks who was put away. The game must not be paused. Control in both arms: the family's own toddler and the one without family there are put away, the mother is still there. Not covered: a real visit, the leaving, the alarm that calls the step, a carried child, the way back. All test Sims, stand-ins and the loan of the lot are undone in the same call.",
+    "expect": "off: 'verdict: BROKEN' (would 120001 up). on: 'verdict: FIXED' (fixed 120002 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "visittoddlerkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitToddlerKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visittoddlerkeep": false
+        },
+        "mustMatch": "\"visittoddlerkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "visittoddler_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own step on prepared test Sims"
+      },
+      {
+        "cmd": "visittoddler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitToddlerKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visittoddlerkeep": true
+        },
+        "mustMatch": "\"visittoddlerkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "visittoddler_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own step on prepared test Sims"
+      },
+      {
+        "cmd": "visittoddler_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitToddlerKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "visittoddlerkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "visittoddlerkeep check (switch on): rules True, hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "visittoddlerkeep check (switch on): rules True, hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "visittoddlerkeep force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "visittoddlerkeep force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visittoddlerkeep result (switch off): would 120001=3, fixed 120002=0, errors 120003=0"
+        ],
+        "noMatch": [
+          "visittoddlerkeep result (switch off): would 120001=3, fixed 120002=0, errors 120003=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "visittoddlerkeep force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "visittoddlerkeep force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visittoddlerkeep result (switch on): would 120001=0, fixed 120002=3, errors 120003=0"
+        ],
+        "noMatch": [
+          "visittoddlerkeep result (switch on): would 120001=0, fixed 120002=3, errors 120003=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

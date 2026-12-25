@@ -1432,6 +1432,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPhoneCallRearm = true;    // phonecallrearm (docs/573 §3): random phone calls stop for the session after the prom-call branch throws
         [Tunable] public static bool kWooHootyWait = true;     // woohootywait (docs/573 §4, ON 11-18: EA hang fix, the 400-poll cap is a long hard ceiling for every Sim, docs/289): the WooHooty-text invitee can wait forever for the texter
         [Tunable] public static bool kInviteCallReply = true;    // invitecallreply (docs/573 §5): declining a random invitation call plays the accept reply; a household-less caller throws
+        [Tunable] public static bool kVisitToddlerKeep = true;    // ON by default (EA bug); visittoddlerkeep (docs/12414): a visiting baby or toddler stays beside his own family when the hosts go out
         [Tunable] public static bool kGradVisitors = true;    // gradvisitors (docs/573 §6): the graduation visitor list offers dead Sims, toddlers and pets
         [Tunable] public static bool kResumeTns = true;    // resumetns (docs/573 §7): the upload-resume phone notice never shows for return-home graduates
         [Tunable] public static bool kUniTravelFlag = true;    // unitravelflag (docs/573 §8): an enrolment that queues no moving van leaves saving and travel blocked

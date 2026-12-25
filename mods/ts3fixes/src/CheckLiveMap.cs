@@ -1030,6 +1030,7 @@ namespace Ts3Fixes
                 case "visitcar": return EpLive(typeof(VisitCarHook), 1);
                 case "visitgreetalarm": return EpJoin(EpLive(typeof(VgaInitHook), 1, "sVgaWait", sVgaWait, null), EpLive(typeof(VgaWaitHook), 1));
                 case "visitlisteners": return EpLive(typeof(B12VlHook), 1, "sVlMap", sVlMap, null);
+                case "visittoddlerkeep": return EpLive(typeof(VtkHook), 0);
                 case "visittoolate": return EpLive(typeof(VtlHook), 1);
                 case "visitwalkfinish": return EpLive(typeof(VisitCarHook), 1);
                 case "voodoobindwait": return EpLive(typeof(E500BindHook), 1);

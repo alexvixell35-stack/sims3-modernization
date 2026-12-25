@@ -1,0 +1,70 @@
+{
+  "note": "docs/12414. One simulated repro, any home town with a lot nobody lives on, about 2 minutes; the game must run, not pause. Test Sims on an empty lot, all removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-visittoddlerkeep",
+      "note": "[est 2 min] visittoddlerkeep off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "visittoddlerkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVisitToddlerKeep(, |$)": 1,
+        "^ts3fixes: visittoddlerkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: visittoddlerkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: visittoddlerkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVisitToddlerKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVisitToddlerKeep, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kVisitToddlerKeepX"
+          ]
+        },
+        "^ts3fixes: visittoddlerkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visittoddlerkeep result (switch off): would 120001=3, fixed 120002=0, errors 120003=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visittoddlerkeep result (switch off): would 120001=0, fixed 120002=0, errors 120003=0"
+          ]
+        },
+        "^ts3fixes: visittoddlerkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visittoddlerkeep result (switch on): would 120001=0, fixed 120002=3, errors 120003=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visittoddlerkeep result (switch on): would 120001=0, fixed 120002=0, errors 120003=0"
+          ]
+        },
+        "^ts3fixes: visittoddlerkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visittoddlerkeep result (switch on): would 120001=0, fixed 120002=3, errors 120003=2"
+          ],
+          "noMatch": [
+            "ts3fixes: visittoddlerkeep result (switch on): would 120001=0, fixed 120002=3, errors 120003=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
