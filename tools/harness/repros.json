@@ -271091,7 +271091,7 @@
     "bug": "the closing of a venue (VenueFlowUtility and BartendingVenueHelper) and the way back out through the velvet ropes cancel every action of every Sim inside (docs/9000)",
     "fix": "ts3fixes QueueOrders.cs: venueorders (default on, EA bug fix: orders of the player are never cleared; NPCs unchanged), docs/9000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: It is closing time and the Sim has \"go home, then sleep\" or a visit elsewhere queued: the orders are gone and he stands in the street. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: It is closing time and the Sim has \"go home, then sleep\" or a visit elsewhere queued: the orders are gone and he stands in the street. SIMULATED: the trigger picks an NPC indoors in a venue, sets aside what he does, queues two orders and calls EA's Close in one command; nobody walks. This form has not run in game yet.",
     "expect": "off: 'verdict: BROKEN' (would 77006 up). on: 'verdict: FIXED' (fixed 77007 up). errors 77008 = 0.",
     "switches": [
       "venueorders"

@@ -166,7 +166,7 @@ namespace Ts3Agent
                 if (last != null) return i;
                 sFoqFirst = last = i;
             }
-            throw new McpException("two orders for a community lot elsewhere could not be given to " + s.FullName + " (EA lets him visit " + FoqMayVisit(s) + ", last answer " + sFoqWhy + ")");
+            throw new McpException("two orders for a community lot elsewhere could not be given to the NPC (EA lets him visit " + FoqMayVisit(s) + ", last answer " + sFoqWhy + ")");
         }
 
         // An action that is no order of the player; it never runs, undo takes it out.
@@ -206,6 +206,39 @@ namespace Ts3Agent
         }
 
         // ---- showorders: EA's start and end of a show, and a reset, called one after the other; nobody walks or performs -----
+
+        static readonly string[] kFoqQueue = { "mIsHeadInteractionLocked", "mIsHeadInteractionActive", "mCurrentTransitionInteraction", "mRunningInteractions" };
+
+        // What the NPC does now is set aside for one call, so his queue is empty as at the end of the action that starts the event.
+        static object[] FoqAside(Sim s)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            object[] own = new object[kFoqQueue.Length + 1];
+            for (int i = 0; i < kFoqQueue.Length; i++) own[i] = FoqGet(q, typeof(InteractionQueue), kFoqQueue[i]);
+            List<InteractionInstance> l = (List<InteractionInstance>)FoqGet(q, typeof(InteractionQueue), "mInteractionList");
+            own[kFoqQueue.Length] = new List<InteractionInstance>(l);
+            l.Clear();
+            FoqSet(q, typeof(InteractionQueue), kFoqQueue[0], false);
+            FoqSet(q, typeof(InteractionQueue), kFoqQueue[1], false);
+            FoqSet(q, typeof(InteractionQueue), kFoqQueue[2], null);
+            FoqSet(q, typeof(InteractionQueue), kFoqQueue[3], new Stack<InteractionInstance>());
+            return own;
+        }
+
+        // The test's entries go, his own come back.
+        static void FoqBack(Sim s, object[] own)
+        {
+            InteractionQueue q = s.InteractionQueue;
+            try { q.CancelAllInteractions(); }
+            finally
+            {
+                List<InteractionInstance> l = (List<InteractionInstance>)FoqGet(q, typeof(InteractionQueue), "mInteractionList");
+                l.Clear();
+                l.AddRange((List<InteractionInstance>)own[kFoqQueue.Length]);
+                for (int i = 0; i < kFoqQueue.Length; i++) FoqSet(q, typeof(InteractionQueue), kFoqQueue[i], own[i]);
+                q.FireQueueChanged();
+            }
+        }
 
         delegate bool FoqBoolFn();
         static ShowStage sFoqStage;
@@ -250,9 +283,10 @@ namespace Ts3Agent
         {
             Sim s = sFoqSims[0];
             InteractionQueue q = s.InteractionQueue;
-            InteractionInstance last = FoqOrders(s), first = sFoqFirst;
+            object[] own = FoqAside(s);
             try
             {
+                InteractionInstance last = FoqOrders(s), first = sFoqFirst;
                 InteractionInstance show = FoqStart(s);
                 if (show == null) throw new McpException("showorders_force: EA refuses to start the show");
                 bool head = q.GetHeadInteraction() == show, kept = FoqThere(s, first) && FoqThere(s, last), hidden = q.GetNextInteraction() == null;
@@ -266,8 +300,8 @@ namespace Ts3Agent
             }
             finally
             {
-                q.CancelAllInteractions();  // nobody performs
-                FoqShowUndo();
+                try { FoqBack(s, own); }  // nobody performs
+                finally { FoqShowUndo(); }
             }
         }
 
@@ -330,9 +364,7 @@ namespace Ts3Agent
                 }
                 case "venueorders":
                 {
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsCommunityLot && !s.IsOutside && s.RabbitHoleCurrent == null) { sFoqSims[0] = s; break; }
-                    if (sFoqSims[0] == null) throw new McpException("venueorders_force: no NPC indoors on a community lot");
-                    break;
+                    break;  // the trigger picks the NPC: until then he could walk out of the venue
                 }
                 case "guestorders":
                 {
@@ -434,11 +466,18 @@ namespace Ts3Agent
                 case "ropesresume": FoqRopes(); break;
                 case "venueorders":
                 {
+                    foreach (Sim n in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(n) && n.LotCurrent.IsCommunityLot && !n.IsOutside && n.RabbitHoleCurrent == null && new List<Sim>(n.LotCurrent.GetSims()).Contains(n) && FoqMayVisit(n) == 2) { sFoqSims[0] = n; break; }
                     Sim s = sFoqSims[0];
+                    if (s == null) throw new McpException("venueorders_force: setup: no NPC indoors on a community lot who may go to two others");
                     VenueFlowUtility v = (VenueFlowUtility)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(VenueFlowUtility));
-                    InteractionInstance last = FoqOrders(s);
-                    ((FoqCloseFn)FoqFn(typeof(FoqCloseFn), v, typeof(VenueFlowUtility), "Close"))(s.LotCurrent, true, "VenueClosing");
-                    FoqJudge(s, last, null);
+                    object[] own = FoqAside(s);
+                    try
+                    {
+                        InteractionInstance last = FoqOrders(s);
+                        ((FoqCloseFn)FoqFn(typeof(FoqCloseFn), v, typeof(VenueFlowUtility), "Close"))(s.LotCurrent, true, "VenueClosing");
+                        FoqJudge(s, last, null);
+                    }
+                    finally { FoqBack(s, own); }
                     break;
                 }
                 case "guestorders":
