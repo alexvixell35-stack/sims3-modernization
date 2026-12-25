@@ -271091,7 +271091,7 @@
     "bug": "the release reads the result right after the call; when the boat has to be moved, the attack comes later (docs/8301)",
     "fix": "ts3fixes DiveFixes.cs: krakencooldownlate (default on, EA bug fix), docs/8301",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: Near other boats or in tight water the interaction ends as failed, the attack still comes, and no 12-hour wait begins: boat after boat can be sunk. When the move fails, the hidden Kraken object is never removed. Built 2026-12-22 from code, not yet run in game.",
+    "note": "SIMULATED, no driver and nothing sails (the first form needed an NPC at the wheel and stopped there, r43-ip21). Case trace: when the boat must be moved first, KrakenAttackOneShot returns with AttackSucceeded false, so RewardReleaseTheKraken.Run starts no cooldown; DoKrakenAttack comes later and nothing in EA's code looks at the result again. The step prepares that state for a boat of its own on deep water (the fix's note of the release included) and runs EA's real DoKrakenAttack through the hooked body. Not covered: the fix's note taken on EA's Run, and the case where the move fails.",
     "expect": "off: 'verdict: BROKEN' (would 70036 up). on: 'verdict: FIXED' (fixed 70037 up). errors 70038 = 0.",
     "switches": [
       "krakencooldownlate"
@@ -271120,8 +271120,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 8,
-        "note": "off arm: two speedboats side by side on deep water, one with an NPC driver, and an NPC who releases the Kraken"
+        "waitS": 1,
+        "note": "off arm: a speedboat on deep water and an NPC who released the Kraken"
       },
       {
         "cmd": "krakencooldownlate_force",
@@ -271129,7 +271129,7 @@
           "op": "trigger"
         },
         "waitS": 75,
-        "note": "off arm: releases the Kraken on a boat whose place is not free, so the driver first moves it"
+        "note": "off arm: EA's DoKrakenAttack on that boat, as it comes after the boat was moved; the wait is for its animation"
       },
       {
         "cmd": "krakencooldownlate_force",
@@ -271172,8 +271172,8 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 8,
-        "note": "on arm: two speedboats side by side on deep water, one with an NPC driver, and an NPC who releases the Kraken"
+        "waitS": 1,
+        "note": "on arm: a speedboat on deep water and an NPC who released the Kraken"
       },
       {
         "cmd": "krakencooldownlate_force",
@@ -271181,7 +271181,7 @@
           "op": "trigger"
         },
         "waitS": 75,
-        "note": "on arm: releases the Kraken on a boat whose place is not free, so the driver first moves it"
+        "note": "on arm: EA's DoKrakenAttack on that boat, as it comes after the boat was moved; the wait is for its animation"
       },
       {
         "cmd": "krakencooldownlate_force",
@@ -271237,20 +271237,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"krakencooldownlate force (switch off): the Kraken took the moved boat True, a second release is possible at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"krakencooldownlate force (switch off): SIMULATED, the Kraken took the moved boat True, a second release is possible at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"krakencooldownlate force (switch on): the Kraken took the moved boat True, a second release is possible at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"krakencooldownlate force (switch off): the Kraken took the moved boat True, a second release is possible at once True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"krakencooldownlate force (switch on): SIMULATED, the Kraken took the moved boat True, a second release is possible at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"krakencooldownlate force (switch off): SIMULATED, the Kraken took the moved boat True, a second release is possible at once True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"krakencooldownlate force (switch on): the Kraken took the moved boat True, a second release is possible at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"krakencooldownlate force (switch on): SIMULATED, the Kraken took the moved boat True, a second release is possible at once True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"krakencooldownlate force (switch off): the Kraken took the moved boat True, a second release is possible at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"krakencooldownlate force (switch on): the Kraken took the moved boat True, a second release is possible at once True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"krakencooldownlate force (switch off): SIMULATED, the Kraken took the moved boat True, a second release is possible at once True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"krakencooldownlate force (switch on): SIMULATED, the Kraken took the moved boat True, a second release is possible at once True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"krakencooldownlate\":false": {

@@ -6,6 +6,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Controllers;
 using Sims3.SimIFace;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -115,6 +116,9 @@ namespace Ts3Agent
             throw new McpException("Ts3Fixes.Fixes." + name + " not found");
         }
 
+        delegate void FdvAttackFn(Sim s, float x);
+        static KrakenAttackParams sFdvAttack;
+
         static object FdvRun(Args a, int part)
         {
             RequireLive();
@@ -156,21 +160,13 @@ namespace Ts3Agent
                 }
                 case "krakencooldownlate":
                 {
-                    sFdvSims[0] = FdvPick(); sFdvSims[1] = FdvPick(sFdvSims);
+                    sFdvSims[0] = FdvPick();
                     sFdvSims[0].TraitManager.RemoveElement(TraitNames.KrakenCooldownHiddenTrait);
-                    Vector3 sea = FdvSea(sFdvSims[0].Position);
-                    sFdvWas = sFdvSims[1].Position;
-                    for (int n = 0; n < 2; n++)
-                    {
-                        Boat b = GlobalFunctions.CreateObjectOutOfWorld("BoatSpeedBoat", ProductVersion.EP10) as Boat;
-                        if (b == null) throw new McpException("krakencooldownlate_force: no speedboat (Island Paradise missing?)");
-                        b.SetPosition(sea + new Vector3(n * 1f, 0f, 0f));  // the second boat takes the place, so the Kraken's spot is somewhere else
-                        b.AddToWorld();
-                        if (n == 0) sFdvBoat = b; else sFdvMade.Add(b);
-                    }
-                    sFdvSims[1].SetPosition(sea);
-                    Boat bb = sFdvBoat; Sim dr = sFdvSims[1];
-                    Simulator.AddObject(new OneShotFunctionTask(delegate { bb.PutInDriver(dr); }));
+                    Boat b = GlobalFunctions.CreateObjectOutOfWorld("BoatSpeedBoat", ProductVersion.EP10) as Boat;
+                    if (b == null) throw new McpException("krakencooldownlate_force: no speedboat (Island Paradise missing?)");
+                    sFdvBoat = b;
+                    b.SetPosition(FdvSea(sFdvSims[0].Position));
+                    b.AddToWorld();
                     break;
                 }
                 case "sharkcallbackleak":
@@ -217,11 +213,24 @@ namespace Ts3Agent
                 }
                 case "krakencooldownlate":
                 {
-                    if (sFdvBoat.Driver != sFdvSims[1]) throw new McpException("krakencooldownlate_force: the test driver is not at the wheel");
-                    Type t = typeof(Boat).GetNestedType("RewardReleaseTheKraken", kFdvAll);
-                    InteractionInstance i = FdvMake(t, sFdvBoat, sFdvSims[0]);
-                    bool now = ((FdvAskFn)FdvFn(typeof(FdvAskFn), i, t, "Run"))();
-                    if (now) throw new McpException("krakencooldownlate_force: the boat did not have to be moved");
+                    // SIMULATED: the state after a release whose boat had to be moved first. EA's Run has answered "failed" and the
+                    // attack waits for the driver; the fix has noted the release for this boat. No driver is needed: EA's own
+                    // DoKrakenAttack, the call made when the boat has arrived, runs in a task (it waits for its animations).
+                    Type t = typeof(Boat).GetNestedType("RewardReleaseTheKraken", kFdvAll), h = typeof(KrakenManager).GetNestedType("KrakenHelper", kFdvAll);
+                    Type fx = FindType("Ts3Fixes.Fixes");
+                    FieldInfo nf = fx == null ? null : fx.GetField("sDvfReleased", kFdvAll);
+                    Dictionary<ulong, InteractionInstance> notes = nf == null ? null : nf.GetValue(null) as Dictionary<ulong, InteractionInstance>;
+                    if (h == null || notes == null) throw new McpException("krakencooldownlate_force: KrakenHelper or the fix's table of releases was not found");
+                    Jig jig = GlobalFunctions.CreateObjectOutOfWorld("kraken_jig", ProductVersion.EP10) as Jig;
+                    GameObject kraken = GlobalFunctions.CreateObjectOutOfWorld("Kraken", ProductVersion.EP10) as GameObject;
+                    if (jig != null) sFdvMade.Add(jig);
+                    if (kraken != null) sFdvMade.Add(kraken);
+                    if (jig == null || kraken == null) throw new McpException("krakencooldownlate_force: no Kraken (Island Paradise missing?)");
+                    sFdvAttack = new KrakenAttackParams(sFdvBoat);
+                    object helper = h.GetConstructor(kFdvAll, null, new Type[] { typeof(GameObject), typeof(Boat), typeof(Jig), typeof(KrakenAttackParams) }, null).Invoke(new object[] { kraken, sFdvBoat, jig, sFdvAttack });
+                    notes[sFdvBoat.ObjectId.Value] = FdvMake(t, sFdvBoat, sFdvSims[0]);
+                    FdvAttackFn attack = (FdvAttackFn)FdvFn(typeof(FdvAttackFn), helper, h, "DoKrakenAttack");
+                    Simulator.AddObject(new OneShotFunctionTask(delegate { attack(null, 0f); }));
                     break;
                 }
                 case "sharkcallbackleak":
@@ -245,9 +254,10 @@ namespace Ts3Agent
         {
             if (kFdvSwitch[part] == "krakencooldownlate")
             {
-                bool sunk = sFdvBoat == null || sFdvBoat.HasBeenDestroyed || sFdvBoat.Driver == null;
+                bool sunk = sFdvAttack != null && sFdvAttack.AttackSucceeded;
+                if (!sunk) throw new McpException("krakencooldownlate_force: EA's attack has not come to its end");
                 sFdvBug = !sFdvSims[0].TraitManager.HasElement(TraitNames.KrakenCooldownHiddenTrait);
-                sFdvWhat = "the Kraken took the moved boat " + sunk + ", a second release is possible at once " + sFdvBug;
+                sFdvWhat = "SIMULATED, the Kraken took the moved boat " + sunk + ", a second release is possible at once " + sFdvBug;
             }
             bug = sFdvBug;
             return sFdvWhat;
@@ -260,6 +270,7 @@ namespace Ts3Agent
                 if (Route.PostPlanCallback != null) foreach (Delegate d in Route.PostPlanCallback.GetInvocationList()) if (d.Target == sFdvState) Route.PostPlanCallback = (Route.PostPlanDelegate)Delegate.Remove(Route.PostPlanCallback, d);
                 sFdvState = null;
             }
+            sFdvAttack = null;
             if (sFdvBoat != null)
             {
                 if (sFdvSims[0] != null) sFdvSims[0].TraitManager.RemoveElement(TraitNames.KrakenCooldownHiddenTrait);

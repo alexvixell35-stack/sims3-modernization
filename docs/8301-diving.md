@@ -31,6 +31,10 @@ otherwise.
 - When: Near other boats or in tight water the interaction ends as failed, the attack still comes, and no 12-hour wait begins: boat after boat can be sunk. When the move fails, the hidden Kraken object is never removed.
 - Fix: the release is remembered until the boat has been moved; when the attack then succeeds, EA's own cooldown is set for the Sim who called it. When the move fails, nothing is set and the unused Kraken object is destroyed. A release that still waits is forgotten when the world is left, so it cannot reach another save (read in the code, not tried in the game).
 
+Forced repro `krakencooldownlate-force`, simulated: a boat without a driver, the fix's note of the release, and EA's own `DoKrakenAttack`. The
+first form needed an NPC at the wheel and stopped there in the game (r43-ip21); the new form has not run. It does not cover the note taken on
+EA's `Run` or a move that fails.
+
 ## sharkcallbackleak
 
 - Cause: the attack hooks itself into Route.PostPlanCallback before its route and leaves before the line that takes it out when the route fails.
