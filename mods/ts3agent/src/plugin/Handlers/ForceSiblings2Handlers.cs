@@ -406,7 +406,11 @@ namespace Ts3Agent
             Sim planter = SbtfPick(null), s = SbtfPick(null);
             SbtfFed after = (SbtfFed)SbtfStep(typeof(SbtfFed), "SbqvFed");
             Plant p = SbtfPlant(planter, s);
-            GameObject dung = SbtfMake(0x98A9FAUL, 0x48000000u, typeof(HorseFertilizer));
+            IngredientData manure;
+            if (!IngredientData.NameToDataMap.TryGetValue("horseFertilizer", out manure)) throw new McpException("setup: no horse fertiliser in EA's list (Pets missing?)");
+            GameObject dung = Ingredient.Create(manure);  // as EA's stall does; the bare object has no ingredient data and so no fertiliser part
+            if (dung == null) throw new McpException("setup: EA makes no horse fertiliser");
+            sSbtfBack.Add(delegate { SbtfDestroy(dung); });
             if (dung.FertilizerComp == null) throw new McpException("setup: the fertiliser is none for EA");
             if (SbtfHelped(p, s)) throw new McpException("setup: he has a share already");
             InteractionInstance feed = SbtfDef(typeof(Plant), "DoFertilize", "SingletonFertilizeAll").CreateInstance(p, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -593,6 +597,9 @@ namespace Ts3Agent
             if (stall.DirtyPoints == 0) throw new McpException("setup: the stall was clean before the cancel");
             SbtfControl("a stall left dirty, counted " + cleaned.Heard, cleaned.Heard == 0);
 
+            // One dirty point: four take 12 of EA's 15 minutes, animations at three spots included, and one can be left over (r42-big01).
+            foreach (string f in new string[] { "mPeeCountTrait", "mPeeCountUnicorn" }) typeof(BoxStall).GetField(f, kSbtfAll).SetValue(stall, 0);
+            typeof(BoxStall).GetField("mPeeCountNormal", kSbtfAll).SetValue(stall, 1);
             SbtfMark();
             foreach (string w in SbtfDo("he mucks out the stall", muck, stall, s, 400f)) yield return w;
             if (stall.DirtyPoints != 0) throw new McpException("setup: the stall is still dirty: " + stall.DirtyPoints);
