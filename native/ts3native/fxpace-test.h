@@ -36,7 +36,8 @@ static void TestFxPace() {
     assert(g_fxpTestRuns == 9);  // in view a long step never waits: the sum would be over the game's longest step
     g_fxpTestTime = 0, g_fxpTestRuns = 0;
     for (int f = 0; f < 16; f++) g_fxpFrame++, FxpUpdate(fx[3] + 4, FXP_FROM[1], group, 0.39f, 1, &stats);
-    assert(g_fxpTestRuns == 2 && fabsf(g_fxpTestTime - 0.8f) < 1e-4f);  // out of view it waits, and the sum stops at the longest step
+    // out of view it waits, and the sum stops at the longest step; its address picks the frame, so the first run may hold one step only (0.39)
+    assert(g_fxpTestRuns == 2 && g_fxpTestTime > 0.7899f && g_fxpTestTime < 0.8001f);
     g_fxpTestRuns = 2;
     // the naked hook hands the arguments on and cleans up its three
     u8* const self = fx[2] + 4; LONG* const ps = &stats; u8* const grp = group; DWORD sp0, sp1; const float dt = 0.5f, detail = 0.25f;
