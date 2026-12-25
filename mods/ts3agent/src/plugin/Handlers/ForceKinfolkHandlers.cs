@@ -5,7 +5,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.EventSystem;
-using Sims3.Gameplay.Services;
+using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.StoryProgression;
 using Sims3.Gameplay.UI;
@@ -38,6 +38,7 @@ namespace Ts3Agent
 
         delegate string KfkBody(out bool control, out bool good, out bool bad);
         delegate ListenerAction KfkHandlerFn(Event e);
+        delegate void KfkClearFn();
 
         static object KfkRun(Args a, string name, int slot, KfkBody body)
         {
@@ -81,8 +82,8 @@ namespace Ts3Agent
             parents.Remove(sKfkParent);
             if (link) { children.Add(sKfkChild); parents.Add(sKfkParent); }
             MethodInfo clear = typeof(Genealogy).GetMethod("ClearDerivedData", kKfkAll);
-            clear.Invoke(sKfkParent, null);
-            clear.Invoke(sKfkChild, null);
+            foreach (Genealogy g in new Genealogy[] { sKfkParent, sKfkChild })
+                ((KfkClearFn)Delegate.CreateDelegate(typeof(KfkClearFn), g, clear))(); // bind-ok: private instance method of a concrete class, with its target (hooked, so no Invoke)
             if (!link) sKfkParent = sKfkChild = null;
         }
 
