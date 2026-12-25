@@ -132,6 +132,12 @@ namespace Ts3Agent
                 if (!s.BuffManager.HasElement(BuffNames.Repressurizing)) throw new McpException("diveagain_force: the pause for breath did not begin");
                 DmfqFixes("DvmBreathe").Invoke(null, new object[] { s, false });
                 s.BuffManager.RemoveElement(BuffNames.Repressurizing);  // the pause is over
+                // The fix hands the order to EA's queue, which asks this test. It refused in the first game run: then the stand-in is not good enough, and that says nothing about the fix.
+                InteractionInstance ask = Sims3.Gameplay.Scuba.ScubaDive.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                InteractionInstanceParameters asked = ask.GetInteractionParameters();
+                GreyedOutTooltipCallback why = null;
+                InteractionTestResult answer = Sims3.Gameplay.Scuba.ScubaDive.Singleton.Test(ref asked, ref why);
+                if (!InteractionDefinitionUtilities.IsPass(answer)) throw new McpException("setup: EA refuses the dive in the simulated state: " + answer);
                 DmfqFixes("DvmLook").Invoke(null, null);
                 bool again = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Scuba.ScubaDive.Singleton);
                 sDmfqBug = !again;
