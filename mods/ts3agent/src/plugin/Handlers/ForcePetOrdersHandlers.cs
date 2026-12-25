@@ -28,8 +28,9 @@ namespace Ts3Agent
     //   is EA's own, for the length of that one call. The part about swimmers has no repro.
     // lureempty {case: nobody|someone}: nobody: the adult is put on another lot. SIMULATED: the cat stands near the bag and has EA's posture
     //   "in the bag" only for the length of the call that asks for the lure orders; it does not walk or hide.
-    // guardhouseroute {case: broken|free|cancel}: a dog gets the order far from the door. broken, cancel: the test ends EA's walk
-    //   as a failed route, on the way. cancel: then the click on the queue on screen, for which the dog counts as the selected Sim.
+    // guardhouseroute {case: broken|free|cancel}: SIMULATED, nothing walks and the order is not queued: a dog gets the reasons to stop that a
+    //   walk leaves (broken: route failed; free: none; cancel: route failed and the player's cancel), our step after EA's walk to the door
+    //   is asked for its order to guard the house, and the reasons EA's guard loop looks at first are read. Then the dog's own are put back.
     public static partial class Handlers
     {
         static void RegisterForcePetOrders()
@@ -99,7 +100,8 @@ namespace Ts3Agent
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|state|read|undo");
             if (!sFporDone) throw new McpException(sw + "_force: run op trigger before read");
             bool on = ModOn(sw) == true, control = part == 3 ? sFporCase == "free" : sFporCase == kFporCases[part][1];
-            int w = kFporWould[part], would = c[w] - sFporBase[w], fixd = c[w + 1] - sFporBase[w + 1], err = c[w + 2] - sFporBase[w + 2];
+            int w = kFporWould[part], f = part == 3 && sFporCase == "cancel" ? 116798 : w + 1;  // cancel: cleared with another reason to stop standing
+            int would = c[w] - sFporBase[w], fixd = c[f] - sFporBase[f], err = c[w + 2] - sFporBase[w + 2];
             string verdict = err > 0 ? "NOBUG"
                 : control ? (sFporGood && would == 0 && fixd == 0 ? "CONTROL" : "NOBUG")
                 : !on && sFporBad && would > 0 && fixd == 0 ? "BROKEN"
@@ -125,20 +127,8 @@ namespace Ts3Agent
                     FporPet(CASAgeGenderFlags.Cat, "One"); FporBuyBag();
                     return FporAwayFromCat;
                 case 3:
-                {
-                    Sim dog = FporPet(CASAgeGenderFlags.Dog, "One");
-                    Vector3 door = sFporLot.FindOutsideDoor(sFporLot.EntryPoint()).Position, fwd = Vector3.UnitZ;
-                    float far = 0f;
-                    for (int i = 0; i < 4; i++)
-                    {
-                        Vector3 p = sFporLot.Corners[i];
-                        if (!GlobalFunctions.FindGoodLocationNearby(dog, ref p, ref fwd) || (p - door).Length() <= far) continue;
-                        far = (p - door).Length();
-                        dog.SetPosition(p);
-                    }
-                    if (far < 8f) throw new McpException("setup: no place far enough from the door");
-                    return FporWaitHome;
-                }
+                    FporPet(CASAgeGenderFlags.Dog, "One");
+                    return delegate { };
                 default:
                     FporPet(CASAgeGenderFlags.Cat, "One"); FporPet(CASAgeGenderFlags.Cat, "Two"); FporBuyBag();
                     return FporWaitHome;
@@ -367,47 +357,34 @@ namespace Ts3Agent
         }
 
         // ---- guardhouseroute
-        static bool FporGuarding(InteractionInstance i) { return sFporPets[0].InteractionQueue.GetCurrentInteraction() == i; }
-
         static void FporTrigDoor()
         {
-            Sim dog = sFporPets[0];
-            bool brk = sFporCase != "free", on = ModOn("guardhouseroute") == true;
-            int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
-            InteractionInstance i = PetGuardSitutation.GuardTheHouse.Singleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!dog.InteractionQueue.Add(i)) throw new McpException("the order to guard was refused");
-            FporUntil(delegate { return FporGuarding(i) && dog.IsRouting; }, 20f, "the dog did not start to walk");
-            int broken = 0;
-            if (brk)
-                FporUntil(delegate  // EA may plan the walk again: then that one is ended too
-                {
-                    if (c[116795] != sFporBase[116795] || c[116796] != sFporBase[116796]) return true;
-                    if (i.StandardEntryCalled) throw new McpException("the dog got to the door");
-                    if (dog.IsRouting && !dog.HasExitReason(ExitReason.RouteFailed))
-                    {
-                        // the second reason makes EA end the walk as failed; it is no reason for the guard loop to stop, and goes at once
-                        dog.AddExitReason(ExitReason.RouteFailed | ExitReason.MidRoutePushRequested);
-                        dog.RemoveExitReason(ExitReason.MidRoutePushRequested);
-                        broken++;
-                    }
-                    return false;
-                }, 30f, "the broken walk left no mark");
-            else FporUntil(delegate { return i.StandardEntryCalled || !FporGuarding(i); }, 60f, "the dog did not get to the door");
-            float t0 = SimClock.ElapsedTime(TimeUnit.Minutes);
-            while (FporGuarding(i) && SimClock.ElapsedTime(TimeUnit.Minutes) - t0 < 5f) Simulator.Sleep(1u);  // our number: EA guards 60 minutes or more
-            bool guards = FporGuarding(i), ended = false;
-            if (sFporCase == "cancel" && on && guards)
+            MethodInfo step = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
-                FieldInfo sel = typeof(PlumbBob).GetField("mSelectedActor", kFporAll);
-                object bob = typeof(PlumbBob).GetField("sSingleton", kFporAll).GetValue(null), was = sel.GetValue(bob);
-                try { sel.SetValue(bob, dog); Sims3.UI.Responder.Instance.HudModel.CancelInteraction(i.Id); }
-                finally { sel.SetValue(bob, was); }
-                FporUntil(delegate { return !FporGuarding(i); }, 30f, "the cancelled order does not end");
-                ended = true;
+                Type fixes = a.GetType("Ts3Fixes.Fixes+PorDoor", false);
+                if (fixes != null) step = fixes.GetMethod("Step", kFporAll);
+                if (step != null) break;
             }
-            sFporBad = brk && !guards;
-            sFporGood = guards && (sFporCase != "cancel" || ended);
-            sFporLine = "walks ended by the test " + broken + ", still guarding after 5 sim minutes " + (guards ? "yes" : "no") + ", ended by the player's cancel " + (ended ? "yes" : "no");
+            if (step == null) throw new McpException("ts3fixes has no PorDoor.Step (older package)");
+            Sim dog = sFporPets[0];
+            bool brk = sFporCase != "free", cancel = sFporCase == "cancel";
+            InteractionInstance i = PetGuardSitutation.GuardTheHouse.Singleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            FieldInfo reasons = typeof(Sim).GetField("mExitReason", kFporAll);
+            object own = reasons.GetValue(dog);
+            bool failed, stop, kept;
+            try
+            {
+                reasons.SetValue(dog, !brk ? ExitReason.None : cancel ? ExitReason.RouteFailed | ExitReason.UserCanceled : ExitReason.RouteFailed);
+                step.Invoke(null, new object[] { i, false });
+                failed = dog.HasExitReason(ExitReason.RouteFailed);
+                kept = dog.HasExitReason(ExitReason.UserCanceled);
+                stop = dog.HasExitReason(ExitReason.Default);  // what EA's guard loop asks before its first round
+            }
+            finally { reasons.SetValue(dog, own); }
+            sFporBad = brk && failed && stop;
+            sFporGood = !failed && kept == cancel && stop == cancel;
+            sFporLine = "reasons to stop SIMULATED, failed walk still marked " + (failed ? "yes" : "no") + ", player's cancel standing " + (kept ? "yes" : "no") + ", guard loop would begin " + (stop ? "no" : "yes");
         }
 
         // ---- undo

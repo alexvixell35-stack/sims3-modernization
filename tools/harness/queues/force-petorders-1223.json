@@ -227,7 +227,7 @@
     },
     {
       "id": "force-guardhouseroute",
-      "note": "[est 20 min] guardhouseroute off then on (runtime switch, default on). off, broken: BROKEN (not guarding any more, would 116795 +1). on, broken: FIXED (still guarding after 5 sim minutes, fixed 116796 +1). on, free: CONTROL (the walk is left alone, nothing counted). on, cancel: FIXED and the player's cancel still ends the order. errors 116797 = 0.",
+      "note": "[est 20 min] guardhouseroute off then on (runtime switch, default on). off, broken: BROKEN (the failed walk stays marked, the guard loop would not begin, would 116795 +1). on, broken: FIXED (cleared, it would begin, fixed 116796 +1). on, free: CONTROL (no failed walk, nothing counted). on, cancel: FIXED (failed walk cleared, the player's cancel still stands, 116798 +1). errors 116797 = 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

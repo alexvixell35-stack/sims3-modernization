@@ -346,4 +346,4 @@ presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved t
 guardasleep_force,ForcePetOrdersHandlers,Live,"none: EA's list of pets that can guard a kitty bag, for a family made for the test (docs/12316 repro)",stress,,handler,live
 borrowhorse_force,ForcePetOrdersHandlers,Live,"none: EA's test of the order to ask for a ride, on the horse of a family made for the test (docs/12316 repro)",stress,,handler,live
 lureempty_force,ForcePetOrdersHandlers,Live,"none: a test family's cat in a kitty bag, EA's list of lure orders (docs/12316 repro)",stress,,handler,live
-guardhouseroute_force,ForcePetOrdersHandlers,Live,"none: a test family's dog guards its house, the test breaks its walk to the door (docs/12316 repro)",stress,,handler,live
+guardhouseroute_force,ForcePetOrdersHandlers,Live,"none: a test family's dog gets the reasons to stop of a failed walk for one call, nothing walks (docs/12316 repro)",stress,,handler,live

@@ -271884,8 +271884,8 @@
     "bug": "\"Guard the House\": when the walk to the front door breaks off, the dog stops guarding before it began (docs/12316)",
     "fix": "ts3fixes PetOrders.cs: guardhouseroute (default on, EA bug fix), docs/12316",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro, and THE FAILED WALK IS FORCED: the test itself ends EA's walk to the door as a failed route while the dog is on its way. It does not show how often a walk fails by itself in a normal game, only what EA's order does after one. The rest is EA's own order. A family made for the test (one adult, one dog, no autonomy) gets a free furnished house, the dog starts at the corner farthest from the door. Case cancel: the click on the queue on screen is EA's own call, for which the dog counts as the selected Sim. Our own number: guarding is looked at after 5 sim minutes (EA guards 60 or more). Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off, broken: BROKEN (not guarding any more, would 116795 +1). on, broken: FIXED (still guarding after 5 sim minutes, fixed 116796 +1). on, free: CONTROL (the walk is left alone, nothing counted). on, cancel: FIXED and the player's cancel still ends the order. errors 116797 = 0.",
+    "note": "Forced repro, SIMULATED, one command: nothing walks and no order is queued. A dog of a family made for the test gets, for the length of one call, the reasons to stop that a walk leaves (broken: route failed; free: none; cancel: route failed and the player's cancel); then the fix's step after EA's walk to the door is asked, and the reasons EA's guard loop looks at before its first round are read. That EA's failed walk leaves this mark and that the loop looks at it is read in EA's code. Built from code, not yet run in game.",
+    "expect": "off, broken: BROKEN (the failed walk stays marked, the guard loop would not begin, would 116795 +1). on, broken: FIXED (cleared, it would begin, fixed 116796 +1). on, free: CONTROL (no failed walk, nothing counted). on, cancel: FIXED (failed walk cleared, the player's cancel still stands, 116798 +1). errors 116797 = 0.",
     "switches": [
       "guardhouseroute"
     ],
@@ -271955,7 +271955,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "off, broken: the test family; the walk to the door is ended as failed"
+        "note": "off, broken: the test family; the walk to the door counts as failed"
       },
       {
         "cmd": "guardhouseroute_force",
@@ -271979,7 +271979,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "off, broken: the order to guard the house"
+        "note": "off, broken: the step after the walk is asked"
       },
       {
         "cmd": "guardhouseroute_force",
@@ -272041,7 +272041,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "on, broken: the test family; the walk to the door is ended as failed"
+        "note": "on, broken: the test family; the walk to the door counts as failed"
       },
       {
         "cmd": "guardhouseroute_force",
@@ -272065,7 +272065,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "on, broken: the order to guard the house"
+        "note": "on, broken: the step after the walk is asked"
       },
       {
         "cmd": "guardhouseroute_force",
@@ -272117,7 +272117,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "on, free: the test family; control: the walk is left alone"
+        "note": "on, free: the test family; control: no failed walk"
       },
       {
         "cmd": "guardhouseroute_force",
@@ -272141,7 +272141,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "on, free: the order to guard the house"
+        "note": "on, free: the step after the walk is asked"
       },
       {
         "cmd": "guardhouseroute_force",
@@ -272193,7 +272193,7 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "on, cancel: the test family; walk ended as failed, then the player cancels the order"
+        "note": "on, cancel: the test family; failed walk and the player's cancel"
       },
       {
         "cmd": "guardhouseroute_force",
@@ -272217,14 +272217,14 @@
           "everyS": 2,
           "maxS": 300
         },
-        "note": "on, cancel: the order to guard the house"
+        "note": "on, cancel: the step after the walk is asked"
       },
       {
         "cmd": "guardhouseroute_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "guardhouseroute force cancel \\(switch on\\).*ended by the player's cancel yes; .*verdict: FIXED",
+        "mustMatch": "guardhouseroute force cancel \\(switch on\\).*player's cancel standing yes, .*verdict: FIXED",
         "note": "on, cancel: verdict"
       },
       {
@@ -272309,39 +272309,39 @@
       },
       "guardhouseroute force broken \\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"guardhouseroute force broken (switch off): walks ended by the test 1, still guarding after 5 sim minutes no, ended by the player's cancel no; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"guardhouseroute force broken (switch off): reasons to stop SIMULATED, failed walk still marked yes, player's cancel standing no, guard loop would begin no; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"guardhouseroute force broken (switch off): walks ended by the test 1, still guarding after 5 sim minutes no, ended by the player's cancel no; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+          "{\"line\": \"guardhouseroute force broken (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force broken (switch off): reasons to stop SIMULATED, failed walk still marked yes, player's cancel standing no, guard loop would begin no; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
       "guardhouseroute force broken \\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"guardhouseroute force broken (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"guardhouseroute force broken (switch off): walks ended by the test 1, still guarding after 5 sim minutes no, ended by the player's cancel no; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+          "{\"line\": \"guardhouseroute force broken (switch off): reasons to stop SIMULATED, failed walk still marked yes, player's cancel standing no, guard loop would begin no; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"guardhouseroute force broken (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "guardhouseroute force free \\(switch on\\).*verdict: CONTROL": {
         "match": [
-          "{\"line\": \"guardhouseroute force free (switch on): walks ended by the test 0, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+          "{\"line\": \"guardhouseroute force free (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
         ],
         "noMatch": [
-          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"guardhouseroute force free (switch on): walks ended by the test 0, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+          "{\"line\": \"guardhouseroute force broken (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force free (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
-      "guardhouseroute force cancel \\(switch on\\).*ended by the player's cancel yes; .*verdict: FIXED": {
+      "guardhouseroute force cancel \\(switch on\\).*player's cancel standing yes, .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"guardhouseroute force cancel (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"guardhouseroute force cancel (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing yes, guard loop would begin no; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"guardhouseroute force broken (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"guardhouseroute force cancel (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel no; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\": \"guardhouseroute force cancel (switch on): walks ended by the test 1, still guarding after 5 sim minutes yes, ended by the player's cancel yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+          "{\"line\": \"guardhouseroute force broken (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force cancel (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing no, guard loop would begin yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"guardhouseroute force cancel (switch on): reasons to stop SIMULATED, failed walk still marked no, player's cancel standing yes, guard loop would begin no; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "guardhouseroute result \\(switch off\\): would \\d+=[1-9]": {

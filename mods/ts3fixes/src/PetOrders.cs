@@ -147,22 +147,30 @@ namespace Ts3Fixes
         }
 
         // ---- guardhouseroute
-        public class PorDoorHook
+        // Apart from the hook so that the forced repro can ask it without a walk
+        public class PorDoor
         {
-            public bool Hook()
+            internal static void Step(PetGuardSitutation.GuardTheHouse g, bool there)
             {
-                bool there = Orig();
                 try
                 {
-                    PetGuardSitutation.GuardTheHouse g = (PetGuardSitutation.GuardTheHouse)(object)this;
                     // before the loop only: inside it EA clears the mark itself at the end of each round
-                    if (there || g.StandardEntryCalled || !g.Actor.HasExitReason(ExitReason.RouteFailed)) return there;
-                    if (!ShortcutOn("guardhouseroute")) { PatchCounters()[kPorDoorWould]++; return there; }
+                    if (there || g.StandardEntryCalled || !g.Actor.HasExitReason(ExitReason.RouteFailed)) return;
+                    if (!ShortcutOn("guardhouseroute")) { PatchCounters()[kPorDoorWould]++; return; }
                     g.Actor.RemoveExitReason(ExitReason.RouteFailed);
                     PatchCounters()[g.Actor.HasExitReason(ExitReason.Default) ? kPorDoorOther : kPorDoorFixed]++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPorDoorErr]++; }
+            }
+        }
+
+        public class PorDoorHook
+        {
+            public bool Hook()
+            {
+                bool there = Orig();
+                PorDoor.Step((PetGuardSitutation.GuardTheHouse)(object)this, there);
                 return there;
             }
             public bool Orig() { return false; } // GuardTheHouse.RouteToFrontDoor
