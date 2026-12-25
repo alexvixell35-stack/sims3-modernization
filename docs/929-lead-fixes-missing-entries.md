@@ -56,10 +56,10 @@ remove-by-reference never touches the pad; it is removed in a finally. If EA has
 Site 7 beside a gameplay core mod: a widely used one (simler90's Gameplay Core Mod) replaces `FutureDescendantService.UpdateHouseholdHomeLot`. It moves the family out of the old home before the new one, and its pick from the empty list throws like EA's. The hook runs the installed body and finishes it only after that throw; its ending frees the old home too, so nothing of the mod's is lost.
 
 Site 3, corrected 2026-12-23: the ending was EA's `OnAdoptionDialogFailure`. That goes to `Leave`, whose first step is
-`ChargeForService`: the played family paid the fee (with too little money the worker took an object instead), got no child and
+`ChargeForService`: with a fee the played family would pay it (EA's shipped tuning has 0, so only a changed tuning costs money), got no child and
 saw no message. Now nothing is charged and EA's notice says why. The guard runs before the child is made, so no child is lost or
 left without a family; the visit ends as after EA's "no child picked", so the adoption has to be ordered again. It is the only one of the eight sites with a
-service fee. Pet adoption is another class (`SocialWorkerPetAdoptionSituation`) and is not touched here. `petadoptcaller` (#1982)
+service (shipped fee 0). Pet adoption is another class (`SocialWorkerPetAdoptionSituation`) and is not touched here. `petadoptcaller` (#1982)
 hooks the same adult test but changes its answer only for pet adoptions. Built from code; this ending has not run in game yet
 (forced repro: par. 6).
 
@@ -90,11 +90,12 @@ Forced repros (2026-12-21, built from code, not yet run in game), queue `tools/h
 - `emptylistguard-force`: Telescope.GetReacionIndex with a 20/20/20/20 table and a roll of 80 or more (off: index 20).
 - `emptypickend-force`: a ghost hunter job with an empty jig list, NPC and household owner (off: "The list is empty.").
 Each arm reads `MissingEntryCheck <switch> result`, which now logs `<switch> result (switch on|off): would .., fixed .., errors ..`.
-- `emptypickadopt-force` (2026-12-23, not yet run in game): site 3. A family of one adult made for the test, who is on another lot; EA's service makes the
-  worker and the visit; the answer to the adoption window is written in and EA's next step is called. Off: "The list is empty.", no
-  notice, the visit still open after 30 s and the next adoption blocked. On: EA's notice, nothing paid, no child, the worker gone,
-  the next adoption possible. A paid fee gives NOBUG, so the old ending can't pass. Our own numbers: 10,000 funds, 30 s and 300 s
-  waits. Not shown: the window itself, and what the game does with the worker after the error (the test step catches it).
+- `emptypickadopt-force` (2026-12-23, rebuilt 2026-12-25; the new form has not run in game yet): site 3. A family of one adult made for the test, who is on another lot; EA's service makes the
+  worker and the visit; the answer to the adoption window is written in and EA's next step is called. All results are
+  taken in that command (SIMULATED). Off: "The list is empty.", no notice, no child, the worker not sent away. On: EA's notice, no
+  child, her drive away ordered. Our own number: 10,000 funds. Not shown: the window itself, the drive away to its end, and what the
+  game does with the worker after the error (the test step catches it). r24-sv01 (2026-12-24), arm off: EA's error came, no notice,
+  the visit still open after 30 s, the next adoption blocked; the old test said NOBUG only because it asked for a fee over 0.
 
 `emptypickend-force` gave no valid result on 2026-12-21: the test call ended in `ExecutionEngineException` with both counters at 0.
 Two faults of ours, both repaired: the look at the list inside the `catch` spoiled EA's exception (par. 4, rethrow), and the look

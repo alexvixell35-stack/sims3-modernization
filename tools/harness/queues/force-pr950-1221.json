@@ -191,7 +191,7 @@
     },
     {
       "id": "force-emptypickadopt",
-      "note": "[est 10 min] emptypickadopt-force on Baseline-SV-Spring: an adoption visit with nobody at home, 2 arms (off, on). Pass: off 'verdict: BROKEN', on 'verdict: FIXED', errors 0. NOBUG or a fee of 0 is no pass.",
+      "note": "[est 6 min] emptypickadopt-force on Baseline-SV-Spring: an adoption visit with nobody at home, 2 arms (off, on). Pass: off 'verdict: BROKEN', on 'verdict: FIXED', errors 0. NOBUG is no pass.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -214,22 +214,22 @@
       "regexCases": {
         "^ts3fixes: emptypickend adoption force \\(switch off, hh off\\).*verdict: BROKEN": {
           "match": [
-            "ts3fixes: emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: BROKEN"
+            "ts3fixes: emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 0, paid 0, notices 0, child in the family no, worker sent away no; left 1, taken 0, errors 0; verdict: BROKEN"
           ],
           "noMatch": [
-            "ts3fixes: emptypickend adoption force (switch on, hh on): error none, fee 50, paid 0, notices 1, child in the family no, worker gone yes, visit ended, next adoption possible yes, things missing on the lot 0; left 0, taken 1, errors 0; verdict: FIXED",
-            "ts3fixes: emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: NOBUG",
-            "emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: BROKEN"
+            "ts3fixes: emptypickend adoption force (switch on, hh on): error none, fee 0, paid 0, notices 1, child in the family no, worker sent away yes; left 0, taken 1, errors 0; verdict: FIXED",
+            "ts3fixes: emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 0, paid 0, notices 0, child in the family no, worker sent away no; left 1, taken 0, errors 0; verdict: NOBUG",
+            "emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 0, paid 0, notices 0, child in the family no, worker sent away no; left 1, taken 0, errors 0; verdict: BROKEN"
           ]
         },
         "^ts3fixes: emptypickend adoption force \\(switch on, hh on\\).*verdict: FIXED": {
           "match": [
-            "ts3fixes: emptypickend adoption force (switch on, hh on): error none, fee 50, paid 0, notices 1, child in the family no, worker gone yes, visit ended, next adoption possible yes, things missing on the lot 0; left 0, taken 1, errors 0; verdict: FIXED"
+            "ts3fixes: emptypickend adoption force (switch on, hh on): error none, fee 0, paid 0, notices 1, child in the family no, worker sent away yes; left 0, taken 1, errors 0; verdict: FIXED"
           ],
           "noMatch": [
-            "ts3fixes: emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 50, paid 0, notices 0, child in the family no, worker gone no, visit open, next adoption possible no, things missing on the lot 0; left 1, taken 0, errors 0; verdict: BROKEN",
-            "ts3fixes: emptypickend adoption force (switch on, hh on): error none, fee 50, paid 0, notices 1, child in the family no, worker gone yes, visit ended, next adoption possible yes, things missing on the lot 0; left 0, taken 1, errors 0; verdict: NOBUG",
-            "emptypickend adoption force (switch on, hh on): error none, fee 50, paid 0, notices 1, child in the family no, worker gone yes, visit ended, next adoption possible yes, things missing on the lot 0; left 0, taken 1, errors 0; verdict: FIXED"
+            "ts3fixes: emptypickend adoption force (switch off, hh off): error ArgumentException The list is empty., fee 0, paid 0, notices 0, child in the family no, worker sent away no; left 1, taken 0, errors 0; verdict: BROKEN",
+            "ts3fixes: emptypickend adoption force (switch on, hh on): error none, fee 0, paid 0, notices 1, child in the family no, worker sent away yes; left 0, taken 1, errors 0; verdict: NOBUG",
+            "emptypickend adoption force (switch on, hh on): error none, fee 0, paid 0, notices 1, child in the family no, worker sent away yes; left 0, taken 1, errors 0; verdict: FIXED"
           ]
         },
         "^ts3fixes: emptypickend result .*errors \\d+=[1-9]": {

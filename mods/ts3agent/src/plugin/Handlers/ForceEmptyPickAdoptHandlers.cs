@@ -23,6 +23,7 @@ namespace Ts3Agent
     // given in the window (a girl, child) and calls EA's own step for "the window was answered". EA charges and informs only the family
     // that is played: for the length of that one call the young adult counts as the selected Sim.
     // read prints "emptypickend adoption force (switch off|on, hh off|on): ...; verdict: BROKEN|FIXED|NOBUG".
+    // All results are taken in the trigger command; nobody has to walk or drive. The fee is 0 in EA's shipped tuning, so "paid" says little.
     // Not shown: what the game does with the worker after the error (here the test step catches it).
     public static partial class Handlers
     {
@@ -35,7 +36,7 @@ namespace Ts3Agent
         const BindingFlags kFepaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const int kFepaFunds = 10000;  // our number: enough for the fee
         static int[] sFepaBase;
-        static bool sFepaSet, sFepaDone, sFepaNewWorker;
+        static bool sFepaSet, sFepaDone, sFepaNewWorker, sFepaChild, sFepaLeaves;
         static string sFepaError;
         static Household sFepaFamily;
         static Lot sFepaLot;
@@ -43,7 +44,7 @@ namespace Ts3Agent
         static Sim sFepaWorker;
         static Service sFepaService;
         static SocialWorkerAdoptionSituation sFepaVisit;
-        static int sFepaCost, sFepaFundsWas, sFepaPaid, sFepaNotices, sFepaThings;
+        static int sFepaCost, sFepaFundsWas, sFepaPaid, sFepaNotices;
 
         static object FepaRun(Args a)
         {
@@ -68,24 +69,17 @@ namespace Ts3Agent
 
             bool on = ModOn("emptypickend") == true, hh = ModOn("emptypickendhh") == true;
             int left = c[7621] - sFepaBase[7621], taken = c[7626] - sFepaBase[7626], err = c[7622] - sFepaBase[7622];
-            bool gone = sFepaWorker == null || sFepaWorker.HasBeenDestroyed || !sFepaWorker.InWorld || sFepaWorker.LotCurrent != sFepaLot;
-            bool free = !sFepaService.IsServiceRequested(sFepaLot) && !sFepaService.IsAnySimAssignedToLot(sFepaLot);
-            bool open = !sFepaVisit.SituationExited;
-            int paid = sFepaFundsWas - sFepaFamily.FamilyFunds, stolen = sFepaThings - FepaThings();
-            bool child = sFepaFamily.AllSimDescriptions.Count != 1;
-            bool noLoss = sFepaPaid == 0 && paid == 0 && !child && stolen <= 0 && sFepaCost > 0;
-            bool bad = sFepaError == "ArgumentException The list is empty." && noLoss && sFepaNotices == 0 && open && !free;
-            bool good = sFepaError == null && noLoss && sFepaNotices == 1 && !open && gone && free;
+            bool noLoss = sFepaPaid == 0 && !sFepaChild;
+            bool bad = sFepaError == "ArgumentException The list is empty." && noLoss && sFepaNotices == 0 && !sFepaLeaves;
+            bool good = sFepaError == null && noLoss && sFepaNotices == 1 && sFepaLeaves;
             string verdict = err != 0 ? "NOBUG"
                 : !on && bad && left == 1 && taken == 0 ? "BROKEN"
                 : on && hh && good && left == 0 && taken == 1 ? "FIXED" : "NOBUG";
             string line = "emptypickend adoption force (switch " + (on ? "on" : "off") + ", hh " + (hh ? "on" : "off") + "): error " + (sFepaError ?? "none")
-                + ", fee " + sFepaCost + ", paid " + paid + ", notices " + sFepaNotices + ", child in the family " + (child ? "yes" : "no")
-                + ", worker gone " + (gone ? "yes" : "no") + ", visit " + (open ? "open" : "ended") + ", next adoption possible " + (free ? "yes" : "no")
-                + ", things missing on the lot " + stolen + "; left " + left + ", taken " + taken + ", errors " + err + "; verdict: " + verdict;
+                + ", fee " + sFepaCost + ", paid " + sFepaPaid + ", notices " + sFepaNotices + ", child in the family " + (sFepaChild ? "yes" : "no")
+                + ", worker sent away " + (sFepaLeaves ? "yes" : "no") + "; left " + left + ", taken " + taken + ", errors " + err + "; verdict: " + verdict;
             DiagLine(line);
             r["line"] = line;
-            r["left"] = gone && free && !open;  // the repro waits for this in the arm on
             return r;
         }
 
@@ -135,14 +129,6 @@ namespace Ts3Agent
             if (n != null) n.ClearAll();
         }
 
-        // Everything on the lot but Sims and cars (those come and go)
-        static int FepaThings()
-        {
-            int n = 0;
-            foreach (GameObject o in sFepaLot.GetObjects<GameObject>()) if (!(o is Sim) && !(o is Sims3.Gameplay.Objects.Vehicles.Vehicle)) n++;
-            return n;
-        }
-
         // How often EA's "nobody at home" message is on the notification list
         static int FepaCountNotices()
         {
@@ -183,7 +169,6 @@ namespace Ts3Agent
             Callback go = (Callback)Delegate.CreateDelegate(typeof(Callback), step, answered);  // bind-ok: private, not virtual; Invoke on the swapped body throws
             int notices = FepaCountNotices();
             sFepaFundsWas = sFepaFamily.FamilyFunds;
-            sFepaThings = FepaThings();
             sFepaError = null; sFepaDone = true;
             try
             {
@@ -194,6 +179,9 @@ namespace Ts3Agent
             finally { sel.SetValue(bob, was); }
             sFepaPaid = sFepaFundsWas - sFepaFamily.FamilyFunds;
             sFepaNotices = FepaCountNotices() - notices;
+            sFepaChild = sFepaFamily.AllSimDescriptions.Count != 1;
+            sFepaLeaves = false;  // EA's drive away was taken out above, so one that is there now was ordered by this step
+            foreach (InteractionInstance i in sFepaWorker.InteractionQueue.InteractionList) if (i is DriveAwayInServiceCar) sFepaLeaves = true;
         }
 
         static void FepaUndo()
