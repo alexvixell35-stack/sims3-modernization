@@ -270798,7 +270798,7 @@
         "note": "off arm; read-back",
         "waitS": 1,
         "max": 300,
-        "mustMatch": "\"dognospot\":false.*\"dognospothh\":false"
+        "mustMatch": "^(?=.*\"dognospot\":false)(?=.*\"dognospothh\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -270835,7 +270835,7 @@
         "note": "on arm; read-back",
         "waitS": 1,
         "max": 300,
-        "mustMatch": "\"dognospot\":true.*\"dognospothh\":true"
+        "mustMatch": "^(?=.*\"dognospot\":true)(?=.*\"dognospothh\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -270925,17 +270925,19 @@
           "dognospot result (switch on): would 4257=0, fixed 4255=2, errors 4258=10, offers refused 4256=2 | dognospot: x"
         ]
       },
-      "\"dognospot\":false.*\"dognospothh\":false": {
+      "^(?=.*\"dognospot\":false)(?=.*\"dognospothh\":false)": {
         "match": [
-          "{\"applied\":\"x\",\"dognospot\":false,\"dognospothh\":false,\"zz\":false}"
+          "{\"applied\":\"x\",\"dognospot\":false,\"dognospothh\":false,\"zz\":false}",
+          "{\"applied\":\"x\",\"dognospothh\":false,\"dognospot\":false,\"zz\":false}"
         ],
         "noMatch": [
           "{\"applied\":\"x\",\"dognospot\":true,\"dognospothh\":true,\"zz\":false}"
         ]
       },
-      "\"dognospot\":true.*\"dognospothh\":true": {
+      "^(?=.*\"dognospot\":true)(?=.*\"dognospothh\":true)": {
         "match": [
-          "{\"applied\":\"x\",\"dognospot\":true,\"dognospothh\":true,\"zz\":false}"
+          "{\"applied\":\"x\",\"dognospot\":true,\"dognospothh\":true,\"zz\":false}",
+          "{\"applied\":\"x\",\"dognospothh\":true,\"dognospot\":true,\"zz\":false}"
         ],
         "noMatch": [
           "{\"applied\":\"x\",\"dognospot\":false,\"dognospothh\":false,\"zz\":false}"
