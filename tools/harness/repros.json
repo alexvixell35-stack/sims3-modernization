@@ -271237,20 +271237,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"botfavfood force (switch off): the favourite food is hot dogs, the cook makes them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, the cook makes it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"botfavfood force (switch on): the favourite food is hot dogs, the cook makes them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"botfavfood force (switch off): the favourite food is hot dogs, the cook makes them False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, the cook makes it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, the cook makes it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"botfavfood force (switch on): the favourite food is hot dogs, the cook makes them False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, the cook makes it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"botfavfood force (switch off): the favourite food is hot dogs, the cook makes them False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"botfavfood force (switch on): the favourite food is hot dogs, the cook makes them False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"botfavfood force (switch off): the favourite food is HotDog, the cook makes it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botfavfood force (switch on): the favourite food is HotDog, the cook makes it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"botfavfood\":false": {

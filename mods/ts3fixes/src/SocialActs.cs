@@ -158,7 +158,7 @@ namespace Ts3Fixes
                 jig.Destroy();
                 // the dog version says so itself, the werewolf ones have the text but say nothing
                 if (wolf) a.ShowTNSIfSelectable(Localization.LocalizeString(WerewolfPlayFetchJig.kTNSNotEnoughSpaceKey), StyledNotification.NotificationStyle.kSimTalking, a.ObjectId);
-                SacDone(jig.HasBeenDestroyed, kSacFetch);
+                SacDone(true, kSacFetch);  // HasBeenDestroyed turns true only at the end of the tick
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSacFetch + 2]++; }
@@ -256,11 +256,12 @@ namespace Ts3Fixes
                 {
                     if (SacMisses(target, actor) && SacTry("botfavfood", kSacFood))
                     {
-                        own = true;
                         Recipe r = SacFavourite(actor);
                         InteractionInstance meal = SacMeal(target, r != null ? r.Key : null);
-                        if (meal != null) target.InteractionQueue.Add(meal);
-                        SacDone(true, kSacFood);
+                        // the queue refuses a dish this kitchen cannot make (no stove, no grill): then EA's own call, any dish
+                        bool taken = meal != null && target.InteractionQueue.Add(meal);
+                        own = taken || r == null;  // without a recipe EA's call stops with an error
+                        if (taken) SacDone(true, kSacFood);
                     }
                 }
                 catch (ResetException) { throw; }
@@ -285,12 +286,12 @@ namespace Ts3Fixes
                         Recipe r = SacFavourite(eater);
                         InteractionInstance meal = SacMeal(cook, r != null ? r.Key : null);
                         bool ok = meal != null && cook.InteractionQueue.AddAfterCheckingForDuplicates(meal);
+                        if (ok) SacDone(true, kSacFood);
                         if (!ok && meal != null && r != null)  // EA's second try: anything
                         {
                             meal = SacMeal(cook, null);
                             ok = meal != null && cook.InteractionQueue.AddAfterCheckingForDuplicates(meal);
                         }
-                        SacDone(true, kSacFood);
                         return ok;
                     }
                 }

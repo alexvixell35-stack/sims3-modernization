@@ -104,6 +104,35 @@ namespace Ts3Agent
         static GameObject sFcsqThing;
         static FavoriteFoodType sFcsqFood;
         static bool sFcsqFoodSet;
+        static FavoriteFoodType sFcsqWant;
+        static Cooking sFcsqCook;
+        static string sFcsqLearned;
+
+        // Finds a favourite food this Sim can cook where he stands and teaches it to him; the undo takes it away again.
+        static bool FcsqDish(Sim s)
+        {
+            bool had = s.SkillManager.GetElement(SkillNames.Cooking) != null;
+            Cooking k = s.SkillManager.AddElement(SkillNames.Cooking) as Cooking;
+            if (k == null) return false;
+            IFoodPrepObject at = GlobalFunctions.GetClosestObject(new List<IFoodPrepObject>(s.LotCurrent.GetObjects<IFoodPrepObject>()), s);
+            foreach (FavoriteFoodType f in Enum.GetValues(typeof(FavoriteFoodType)))
+            {
+                Recipe m;
+                if (at == null || !Recipe.NameToRecipeHash.TryGetValue(f.ToString(), out m) || m.ToString() == m.Key) continue;
+                bool knew = k.KnownRecipes.Contains(m.Key);
+                if (!knew) k.KnownRecipes.Add(m.Key);
+                InteractionInstance i = at.CreatePrepareFoodInteraction(s, m.Key, true, Recipe.MealQuantity.Group, Recipe.MealDestination.SurfaceOnly);
+                if (i != null && i.Test())
+                {
+                    sFcsqWant = f; sFcsqCook = k; sFcsqLearned = knew ? null : m.Key;
+                    if (!had) { sFcsqNew.Add(SkillNames.Cooking); }
+                    return true;
+                }
+                if (!knew) k.KnownRecipes.Remove(m.Key);
+            }
+            if (!had) s.SkillManager.RemoveElement(SkillNames.Cooking);
+            return false;
+        }
         static bool sFcsqBug;
         static string sFcsqWhat;
 
@@ -166,19 +195,15 @@ namespace Ts3Agent
                 }
                 case "botfavfood":
                 {
+                    // a cook whose kitchen can make somebody's favourite: the fridge and the queue are asked the way EA does it
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Service == null && s.Household != null && s.LotCurrent.GetObjects<IFoodPrepObject>().Length > 0) { sFcsqSims[0] = s; break; }
-                    if (sFcsqSims[0] == null) throw new McpException("no adult NPC on a lot with a fridge");
+                        if (s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Service == null && s.Household != null && s.LotCurrent.GetObjects<IFoodPrepObject>().Length > 0 && FcsqDish(s)) { sFcsqSims[0] = s; break; }
+                    if (sFcsqSims[0] == null) throw new McpException("no adult NPC on a lot with a kitchen for a favourite food");
                     sFcsqSims[0].InteractionQueue.CancelAllInteractions();
                     sFcsqSims[1] = FcsqPick(sFcsqSims);
                     sFcsqFood = sFcsqSims[1].SimDescription.FavoriteFood;
                     sFcsqFoodSet = true;
-                    sFcsqSims[1].SimDescription.FavoriteFood = FavoriteFoodType.HotDog;
-                    Cooking k = sFcsqSims[0].SkillManager.AddElement(SkillNames.Cooking) as Cooking;
-                    if (k == null) throw new McpException("no Cooking skill");
-                    Recipe dog;
-                    if (!Recipe.NameToRecipeHash.TryGetValue("HotDog", out dog)) throw new McpException("no recipe HotDog");
-                    if (!k.KnownRecipes.Contains("HotDog")) k.KnownRecipes.Add("HotDog");
+                    sFcsqSims[1].SimDescription.FavoriteFood = sFcsqWant;
                     break;
                 }
                 case "practiceskill":
@@ -268,8 +293,6 @@ namespace Ts3Agent
                     GameObject j = (GameObject)FcsqMod("sSacTestJig").GetValue(null);
                     if (j == null) throw new McpException("no helper object was made");
                     sFcsqMade.Add(j);
-                    sFcsqBug = !j.HasBeenDestroyed;
-                    sFcsqWhat = "there was no room for a game of fetch, the helper object is left behind " + sFcsqBug;
                     break;
                 }
                 case "botfavfood":
@@ -284,8 +307,8 @@ namespace Ts3Agent
                         if (m != null) got = m.Key;
                     }
                     cook.InteractionQueue.CancelAllInteractions();
-                    sFcsqBug = got != "HotDog";
-                    sFcsqWhat = "the favourite food is hot dogs, the cook makes them " + !sFcsqBug;
+                    sFcsqBug = got != sFcsqWant.ToString();
+                    sFcsqWhat = "the favourite food is " + sFcsqWant + ", the cook makes it " + !sFcsqBug;
                     r["cooks"] = got;
                     break;
                 }
@@ -353,6 +376,11 @@ namespace Ts3Agent
 
         static string FcsqRead(int part, out bool bug)
         {
+            if (kFcsqSwitch[part] == "fetchjigroom")  // asked here: HasBeenDestroyed turns true only at the end of the tick
+            {
+                sFcsqBug = !sFcsqMade[0].HasBeenDestroyed;
+                sFcsqWhat = "there was no room for a game of fetch, the helper object is left behind " + sFcsqBug;
+            }
             bug = sFcsqBug;
             return sFcsqWhat;
         }
@@ -363,6 +391,8 @@ namespace Ts3Agent
             if (sFcsqFoodSet && sFcsqSims[1] != null) sFcsqSims[1].SimDescription.FavoriteFood = sFcsqFood;
             if (sFcsqSims[0] != null && !sFcsqSims[0].HasBeenDestroyed) foreach (SkillNames k in sFcsqNew) sFcsqSims[0].SkillManager.RemoveElement(k);
             sFcsqNew.Clear();
+            if (sFcsqCook != null && sFcsqLearned != null) sFcsqCook.KnownRecipes.Remove(sFcsqLearned);
+            sFcsqCook = null; sFcsqLearned = null;
             foreach (GameObject g in sFcsqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFcsqMade.Clear();
             sFcsqPet = null; sFcsqThing = null; sFcsqFoodSet = false;
