@@ -15,7 +15,8 @@ namespace Ts3Agent
 {
     // travel_car and trip_watch: setup and read-outs for repros that run a real trip (travel-newcar, docs/2217).
     //   travel_car {op: "add", label, days, family?, sim?}  a car of a type the household has no car of yet (the game's
-    //       purchasable list, cheapest first), owner lot = home, into the Sim's inventory (default the active Sim) or the
+    //       purchasable list, cheapest first), owner lot = home, into the Sim's inventory (default the active Sim, or an adult
+    //       of the household when the active Sim is a child: EA lets only teens and older carry a car) or the
     //       family inventory; TimeOfPurchase = now - days. The label is kept per car type: a trip creates every packed car
     //       again (new object id), so the type is what finds the car on the other side.
     //   travel_car {op: "age"}  every labelled car of the household back to its days (the next trip of the same load).
@@ -43,7 +44,7 @@ namespace Ts3Agent
             if (hh == null) return list;
             foreach (Sim s in hh.AllActors)
                 if (s.Inventory != null)
-                    foreach (CarOwnable c in s.Inventory.FindAll<CarOwnable>(false)) list.Add(new KeyValuePair<CarOwnable, string>(c, "inventory of " + s.FullName));
+                    foreach (CarOwnable c in s.Inventory.FindAll<CarOwnable>(false)) list.Add(new KeyValuePair<CarOwnable, string>(c, "a Sim's inventory"));
             if (hh.SharedFamilyInventory != null && hh.SharedFamilyInventory.Inventory != null)
                 foreach (CarOwnable c in hh.SharedFamilyInventory.Inventory.FindAll<CarOwnable>(false)) list.Add(new KeyValuePair<CarOwnable, string>(c, "family inventory"));
             if (hh.LotHome != null)
@@ -76,12 +77,22 @@ namespace Ts3Agent
             return TcCheck(a.Str("arm", "?"), hh);
         }
 
+        // CarOwnable.CanAddToInventory takes only the inventory of a teen or older.
+        static Sim TcCarrier(Household hh)
+        {
+            Sim s = Util.ActiveSim();
+            if (s.SimDescription.TeenOrAbove) return s;
+            foreach (Sim o in hh.AllActors)
+                if (o.SimDescription.IsHuman && o.SimDescription.YoungAdultOrAbove && o.Inventory != null) return o;
+            throw new McpException("no Sim of the household may carry a car (teen or older)");
+        }
+
         static object TcAdd(Args a, Household hh)
         {
             string label = a.Str("label");
             float days = (float)a.Double("days");
-            Sim s = a.Has("sim") ? Util.FindSim(a, "sim") : Util.ActiveSim();
-            if (s.LotHome == null) throw new McpException(s.FullName + " has no home lot");
+            Sim s = a.Has("sim") ? Util.FindSim(a, "sim") : TcCarrier(hh);
+            if (s.LotHome == null) throw new McpException("the Sim has no home lot");
             Dictionary<string, bool> have = new Dictionary<string, bool>();
             foreach (KeyValuePair<CarOwnable, string> kv in TcCars(hh)) have[kv.Key.GetType().FullName] = true;
             List<Vehicle.VehicleInfo> infos = new List<Vehicle.VehicleInfo>(ParkingSpace.sPurchasableVehicleInfo);
@@ -103,14 +114,14 @@ namespace Ts3Agent
             car.SetOwnerLot(s.LotHome);
             bool family = a.Bool("family", false);
             Inventory inv = family ? (hh.SharedFamilyInventory != null ? hh.SharedFamilyInventory.Inventory : null) : s.Inventory;
-            if (inv == null || !inv.TryToAdd(car)) { car.Destroy(); throw new McpException("the " + (family ? "family" : s.FullName + "'s") + " inventory refused the car"); }
+            if (inv == null || !inv.TryToAdd(car)) { car.Destroy(); throw new McpException("the " + (family ? "family" : "Sim's") + " inventory refused the car (Sim a teen or older " + s.SimDescription.TeenOrAbove + ")"); }
             car.TimeOfPurchase = SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Days, days);
             sTcLabel[car.GetType().FullName] = label;
             sTcDays[label] = days;
             Dictionary<string, object> r = Util.Obj();
             r["label"] = label;
             r["type"] = car.GetType().Name;
-            r["where"] = family ? "family inventory" : "inventory of " + s.FullName;
+            r["where"] = family ? "family inventory" : "a Sim's inventory";
             r["age_days"] = Math.Round(TcAge(car), 2);
             r["is_new"] = car.IsNewCar;
             return r;
@@ -167,7 +178,7 @@ namespace Ts3Agent
                     if (s.BuffManager.HasElement(BuffNames.NewStuff)) stuff++;
                 }
                 d["moodlets"] = BuffList(s);
-                sims[s.FullName] = d;
+                sims["Sim " + (sims.Count + 1) + ", " + s.SimDescription.Age] = d;
             }
             r["new_car_smell"] = smell;
             r["new_stuff"] = stuff;

@@ -270683,7 +270683,7 @@
     "bug": "Every car that travels with the household (Sim or family inventory) is created again on arrival and on the return; CarOwnable.OnCreation sets TimeOfPurchase = now, so the car counts as new for 4 days and gives New Car Smell to anyone who gets in, after every trip, with nothing bought (player report 1219)",
     "fix": "ts3fixes TravelNewCar.cs (switches travelnewcar + travelnewcarhh, docs/2217): StoreBuffsForTravel records each car's age, a car created while GameStates.IsTravelling takes it back; counters 12050 recorded, 12051 restored, 12052 no record, 12053 errors, 16254 would",
     "save": "any home world with a household that can travel (needs World Adventures; run 12-19: Sunset Valley new-world household)",
-    "note": "Two round trips to France in one load, switch off then on. Setup puts the case in place: a car 10 days old in the active Sim's inventory and a control car bought 2 days ago in the family inventory, each of a type the household owns no other car of (travel_car add); the trip creates both again and the label follows the type. Off arm: TncRecord only counts the cars (would), EA's OnCreation gives both cars now as purchase time, so the old car counts as new (BROKEN). On arm: the old car keeps 10 days, the control keeps its 2 days (FIXED). Every trip waits for in_travel false before the next world switch (12-19: the trip home was refused while the first switch still ran, because job steps have no until). trip_watch records each Sim's moodlets with minutes left, Energy, New Car Smell / New Stuff and the bills before leaving, on arrival and after the return (raw data; Power Nap + Energy 20 shows travelbuffsideeffects on a real trip).",
+    "note": "Two round trips to France in one load, switch off then on. Setup puts the case in place: a car 10 days old in the active Sim's inventory (an adult's when the active Sim is a child, who may not carry a car) and a control car bought 2 days ago in the family inventory, each of a type the household owns no other car of (travel_car add); the trip creates both again and the label follows the type. Off arm: TncRecord only counts the cars (would), EA's OnCreation gives both cars now as purchase time, so the old car counts as new (BROKEN). On arm: the old car keeps 10 days, the control keeps its 2 days (FIXED). Every trip waits for in_travel false before the next world switch (12-19: the trip home was refused while the first switch still ran, because job steps have no until). trip_watch records each Sim's moodlets with minutes left, Energy, New Car Smell / New Stuff and the bills before leaving, on arrival and after the return (raw data; Power Nap + Energy 20 shows travelbuffsideeffects on a real trip).",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm travelnewcar_would (16254) up; on arm travelnewcar_restored (12051) up, travelnewcar_errors (12053) 0.",
     "switches": [
       "travelnewcar",
@@ -270718,7 +270718,7 @@
         },
         "max": 600,
         "setup": true,
-        "note": "a 10-day-old car in the active Sim's inventory (EA: not new)"
+        "note": "a 10-day-old car in the inventory of the active Sim, or of an adult when he is a child (EA: not new)"
       },
       {
         "cmd": "travel_car",
@@ -271203,18 +271203,18 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "travel_car (switch off): old car CarSedan (inventory of A B) age 0.01 d, new True; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world France, travelling False; verdict: BROKEN"
+          "travel_car (switch off): old car CarSedan (a Sim's inventory) age 0.01 d, new True; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world France, travelling False; verdict: BROKEN"
         ],
         "noMatch": [
-          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world France, travelling False; verdict: FIXED"
+          "travel_car (switch on): old car CarSedan (a Sim's inventory) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world France, travelling False; verdict: FIXED"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: FIXED"
+          "travel_car (switch on): old car CarSedan (a Sim's inventory) age 10.00 d, new False; fresh car CarHatch (family inventory) age 2.00 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: FIXED"
         ],
         "noMatch": [
-          "travel_car (switch on): old car CarSedan (inventory of A B) age 10.00 d, new False; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: WRONG (control: the fresh car lost its remaining new days)"
+          "travel_car (switch on): old car CarSedan (a Sim's inventory) age 10.00 d, new False; fresh car CarHatch (family inventory) age 0.01 d, new True; other cars 1, new 0; world SunsetValley, travelling False; verdict: WRONG (control: the fresh car lost its remaining new days)"
         ]
       },
       "\"travelnewcar_would\":[1-9]": {
