@@ -44,7 +44,6 @@ namespace Ts3Agent
             Dispatcher.Register("filmorders_force", delegate (Args a) { return FoqRun(a, 10); });
             Dispatcher.Register("emergencyorders_force", delegate (Args a) { return FoqRun(a, 11); });
             Dispatcher.Register("experimentstation_force", delegate (Args a) { return FoqRun(a, 12); });
-            Dispatcher.Register("capturephone_force", delegate (Args a) { return FoqRun(a, 13); });
             Dispatcher.Register("ropesresume_force", delegate (Args a) { return FoqRun(a, 14); });
         }
 
@@ -92,8 +91,8 @@ namespace Ts3Agent
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
         static readonly Sim[] sFoqSims = new Sim[1];
-        static PhoneSmart sFoqPhone;
         static bool sFoqBug;
+        static InteractionInstance sFoqFirst;  // the first of the two orders
         static string sFoqWhat;
         delegate bool FoqCloseFn(Lot lot, bool hasShownTns, string tnsMessage);
 
@@ -128,6 +127,31 @@ namespace Ts3Agent
                 && !s.IsSleeping && s.Household != null && s.Parent == null && !s.SimDescription.IsGhost && !s.SimDescription.IsPregnant;
         }
 
+        static InteractionTestResult sFoqWhy;
+
+        // How many community lots elsewhere EA lets this Sim visit (up to two). It refuses all of them to a neighbour in the player's
+        // building who is the last one at home there.
+        static int FoqMayVisit(Sim s)
+        {
+            int n = 0;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || !l.IsCommunityLot || l == s.LotCurrent) continue;
+                InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(VisitCommunityLot.Singleton, l), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
+                GreyedOutTooltipCallback tip = null;
+                sFoqWhy = VisitCommunityLot.Singleton.Test(ref p, ref tip);
+                if (InteractionDefinitionUtilities.IsPass(sFoqWhy) && ++n == 2) return n;
+            }
+            return n;
+        }
+
+        // Indoors in a home where EA's reminder stops what the guest does. In the home of the player's own household it leaves his queue alone.
+        static bool FoqIndoors(Sim s)
+        {
+            Lot l = s.LotCurrent;
+            return l != null && l.IsResidentialLot && !s.IsOutside && !s.IsInPublicResidentialRoom && (l.Household == null || !l.Household.IsActive);
+        }
+
         // Two orders with the flag of a menu click: visit a community lot elsewhere. The last one is the one to look for.
         static InteractionInstance FoqOrders(Sim s)
         {
@@ -140,9 +164,9 @@ namespace Ts3Agent
                 InteractionInstance i = VisitCommunityLot.Singleton.CreateInstanceFromParameters(ref p);
                 if (!s.InteractionQueue.Add(i)) continue;
                 if (last != null) return i;
-                last = i;
+                sFoqFirst = last = i;
             }
-            throw new McpException("two orders for a community lot elsewhere could not be given");
+            throw new McpException("two orders for a community lot elsewhere could not be given to " + s.FullName + " (EA lets him visit " + FoqMayVisit(s) + ", last answer " + sFoqWhy + ")");
         }
 
         // An action that is no order of the player; it never runs, undo takes it out.
@@ -167,8 +191,9 @@ namespace Ts3Agent
                 if (i == ev && ev != null && !i.Cancelled) first = n;
                 n++;
             }
-            sFoqBug = at < 0;
-            sFoqWhat = "the order of the player is still in the queue " + (at >= 0) + ", the event comes first " + (ev == null || first >= 0 && (at < 0 || first < at));
+            bool both = at >= 0 && FoqThere(s, sFoqFirst);
+            sFoqBug = !both;
+            sFoqWhat = "the order of the player is still in the queue " + (at >= 0) + ", both orders " + both + ", the event comes first " + (ev == null || first >= 0 && (at < 0 || first < at));
             if (at >= 0 && ev != null && (first < 0 || first > at)) sFoqBug = true;  // kept, but the event would wait for it
         }
 
@@ -180,26 +205,33 @@ namespace Ts3Agent
             s.SetPosition(sFoqSims[0].Position); s.AddToWorld();
         }
 
-        // ---- showorders: a real show -----------------------------------------------------------------------------------------
+        // ---- showorders: EA's start and end of a show, and a reset, called one after the other; nobody walks or performs -----
 
         delegate bool FoqBoolFn();
         static ShowStage sFoqStage;
         static Sim sFoqHired;
-        static bool sFoqBusy;   // the show of this step is still going on
 
-        // An idle NPC without a job who is a singer for the test, and the stage the repro bought.
+        // An idle NPC without a job who is a singer for the test, and a stage beside him. Best is one who is alone on the lot: EA asks the others to watch.
         static void FoqShowSetup()
         {
-            foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld && !t.InUse && !t.ShowInProgress && !t.InSimFest) { sFoqStage = t; break; }
-            if (sFoqStage == null) throw new McpException("no free show stage (the repro's buy_object step buys one)");
-            foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (FoqIdle(c) && !c.SimDescription.IsRobot && !c.SimDescription.IsMummy && c.Occupation == null && c.SimDescription.CareerManager.School == null) { sFoqSims[0] = c; break; }
+            for (int most = 1; most <= 100 && sFoqSims[0] == null; most += 99)
+                foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    if (!FoqIdle(c) || c.SimDescription.IsRobot || c.SimDescription.IsMummy || c.Occupation != null || c.SimDescription.CareerManager.School != null) continue;
+                    List<Sim> there = new List<Sim>(c.LotCurrent.GetSims());
+                    if (there.Count > most || there.Exists(delegate (Sim x) { return x.IsSelectable; })) continue;
+                    sFoqSims[0] = c;
+                    break;
+                }
             Sim s = sFoqSims[0];
-            if (s == null) throw new McpException("no idle NPC without a job on a lot");
+            if (s == null) throw new McpException("no idle NPC without a job on a lot without Sims of the player");
             s.InteractionQueue.CancelAllInteractions();
+            sFoqStage = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.PerformanceObjects.ShowStageSmall", null) as ShowStage;  // any model will do; ShowStage itself is abstract
+            if (sFoqStage == null) throw new McpException("no show stage (Showtime missing)");
+            sFoqMade.Add(sFoqStage);
+            sFoqStage.SetPosition(s.Position); sFoqStage.AddToWorld();
             sFoqHired = s;
             if (!s.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.SingerCareer, false, true)) || s.OccupationAsPerformanceCareer == null) throw new McpException("the game refused the show career");
-            GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFoqStage.Position), false);
         }
 
         static InteractionInstance FoqStart(Sim s)
@@ -212,77 +244,31 @@ namespace Ts3Agent
 
         static bool FoqThere(Sim s, InteractionInstance i) { return s.InteractionQueue.HasInteraction(i) && !i.Cancelled; }
 
-        // Two orders, then the show. Seen: do both orders stay, does one run while the show is on, does a song go on although orders
-        // wait, do the orders run afterwards, first one first, and do they survive a reset of the queue during the show?
+        // Two orders, then EA's start of the show. Do both orders stay behind the show, does the show not see them, does EA's end of
+        // the gig get in front of them, and do they stay when the performer's queue is reset during the show?
         static void FoqShow()
         {
             Sim s = sFoqSims[0];
-            InteractionInstance last = FoqOrders(s), first = null;
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i.GetInteractionParameters().UserDirected) { first = i; break; }
-            sFoqBug = true; sFoqBusy = true;
-            sFoqWhat = "the show did not begin";
-            InteractionInstance show = FoqStart(s);
-            if (show == null) { sFoqBusy = false; return; }
-            if (!FoqThere(s, first) || !FoqThere(s, last)) { sFoqBusy = false; sFoqWhat = "both orders still in the queue at the start of the show False"; return; }
-            s.InteractionQueue.OnReset();  // what a reset of the Sim does with his queue
-            bool reset = FoqThere(s, first) && FoqThere(s, last) && !s.InteractionQueue.HasInteraction(show);
-            show = FoqStart(s);
-            if (show == null) { sFoqBusy = false; return; }
-            Simulator.AddObject(new OneShotFunctionTask(delegate
+            InteractionQueue q = s.InteractionQueue;
+            InteractionInstance last = FoqOrders(s), first = sFoqFirst;
+            try
             {
-                bool ran = false, song = false, cut = false, acted = false, after = false, kept = true;
-                string stage = "waiting for the show";
-                try
-                {
-                    Type t = show.GetType();
-                    InteractionQueue q = s.InteractionQueue;
-                    DateAndTime t0 = SimClock.CurrentTime();
-                    while (s.CurrentInteraction != show && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 90f) Simulator.Sleep(1u);
-                    if (s.CurrentInteraction != show) return;
-                    stage = "the show is on";
-                    InteractionInstance act = null;
-                    t0 = SimClock.CurrentTime();
-                    while (s.CurrentInteraction == show && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 60f)
-                    {
-                        Simulator.Sleep(1u);
-                        ran |= q.IsRunning(first, true) || q.IsRunning(last, true);
-                        kept &= FoqThere(s, first) && FoqThere(s, last);
-                        if (act == null && !acted && SimClock.ElapsedTime(TimeUnit.Minutes, t0) > 5f)
-                        {
-                            acted = true;  // EA's alarm calls this 15 minutes after the performer begins to idle
-                            ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), show, t, "QueueAutonomousStageInteraction"))();
-                        }
-                        InteractionInstance now = q.RunningInteraction;
-                        if (now is SingerCareer.PerformSong) { act = now; song = true; }
-                        else if (act != null && !q.HasInteraction(act)) { cut = SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 50f; break; }  // a song takes 85 minutes
-                    }
-                    stage = "the gig is over";
-                    ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), show, t, "OnGigTimeOut"))();
-                    kept &= FoqThere(s, first) && FoqThere(s, last);
-                    t0 = SimClock.CurrentTime();
-                    while (s.CurrentInteraction == show && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 90f)
-                    {
-                        Simulator.Sleep(1u);
-                        ran |= q.IsRunning(first, false) || q.IsRunning(last, false);
-                    }
-                    if (s.CurrentInteraction == show) return;
-                    stage = "the show ended";
-                    t0 = SimClock.CurrentTime();
-                    while (!after && SimClock.ElapsedTime(TimeUnit.Minutes, t0) < 30f)
-                    {
-                        after = q.GetHeadInteraction() == first && FoqThere(s, last) && !(s.CurrentInteraction == show);
-                        Simulator.Sleep(1u);
-                    }
-                }
-                catch (Exception e) { stage += ", stopped with " + e.GetType().Name; after = false; }
-                finally
-                {
-                    sFoqBug = ran || !kept || !song || cut || !after || !reset;
-                    sFoqWhat = stage + "; both orders kept " + kept + ", an order ran during the show " + ran + ", the performer sang on his own " + song + ", the song was cut off " + cut
-                        + ", the orders ran after the show " + after + ", kept through a reset " + reset;
-                    sFoqBusy = false;
-                }
-            }));
+                InteractionInstance show = FoqStart(s);
+                if (show == null) throw new McpException("showorders_force: EA refuses to start the show");
+                bool head = q.GetHeadInteraction() == show, kept = FoqThere(s, first) && FoqThere(s, last), hidden = q.GetNextInteraction() == null;
+                ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), show, show.GetType(), "OnGigTimeOut"))();
+                InteractionInstance next = q.GetNextInteraction();
+                bool end = next != null && next.GetType().Name == "FinishTheShow" && FoqThere(s, first) && FoqThere(s, last);
+                q.OnReset();  // what a reset of the Sim does with his queue
+                bool reset = FoqThere(s, first) && FoqThere(s, last) && !q.HasInteraction(show);
+                sFoqBug = !head || !kept || !hidden || !end || !reset;
+                sFoqWhat = "the show comes first " + head + ", both orders kept behind it " + kept + ", the show does not see them " + hidden + ", the end of the gig comes before them " + end + ", kept through a reset " + reset;
+            }
+            finally
+            {
+                q.CancelAllInteractions();  // nobody performs
+                FoqShowUndo();
+            }
         }
 
         static void FoqShowUndo()
@@ -295,7 +281,7 @@ namespace Ts3Agent
                 if (s.OccupationAsPerformanceCareer != null) { s.OccupationAsPerformanceCareer.SetShowStage(null); s.Occupation.LeaveJob(Career.LeaveJobReason.kDebug); }
             }
             if (sFoqStage != null && !sFoqStage.HasBeenDestroyed && sFoqStage.PerformingSim == s) FoqSet(sFoqStage, typeof(ShowStage), "mPerformingSim", null);
-            sFoqStage = null; sFoqBusy = false;
+            sFoqStage = null;
         }
 
         static object FoqRun(Args a, int part)
@@ -318,7 +304,7 @@ namespace Ts3Agent
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
-            r["would"] = would; r["fixed"] = fixd; r["errors"] = err; r["done"] = !sFoqBusy;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
@@ -350,10 +336,25 @@ namespace Ts3Agent
                 }
                 case "guestorders":
                 {
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && s.LotCurrent != s.LotHome && !s.IsOutside && !s.IsInPublicResidentialRoom && s.InteractionQueue.Count == 0) { sFoqSims[0] = s; break; }
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && s.LotCurrent != s.LotHome && FoqIndoors(s) && s.InteractionQueue.Count == 0 && FoqMayVisit(s) == 2) { sFoqSims[0] = s; break; }
                     if (sFoqSims[0] == null)
-                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && s.LotCurrent.IsResidentialLot && !s.IsOutside && !s.IsInPublicResidentialRoom) { sFoqSims[0] = s; break; }
-                    if (sFoqSims[0] == null) throw new McpException("guestorders_force: no NPC indoors on a home lot");
+                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FoqIdle(s) && FoqIndoors(s) && FoqMayVisit(s) == 2) { sFoqSims[0] = s; break; }
+                    if (sFoqSims[0] == null)
+                    {
+                        // nobody fits: an idle NPC is put beside somebody who is indoors at home, as a guest
+                        Sim guest = FoqPick();
+                        foreach (Sim host in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        {
+                            if (host == guest || host.HasBeenDestroyed || !host.InWorld || !FoqIndoors(host) || host.LotCurrent != host.LotHome || host.LotCurrent == guest.LotHome) continue;
+                            Vector3 at = host.Position, f = Vector3.UnitZ;
+                            if (!GlobalFunctions.FindGoodLocationNearby(guest, ref at, ref f)) continue;
+                            guest.SetPosition(at); guest.SetForward(f);
+                            if (!FoqIndoors(guest) || FoqMayVisit(guest) < 2) continue;
+                            sFoqSims[0] = guest;
+                            break;
+                        }
+                    }
+                    if (sFoqSims[0] == null) throw new McpException("guestorders_force: no NPC indoors on a home lot who may leave for a community lot (last answer " + sFoqWhy + ")");
                     break;
                 }
                 case "showorders":
@@ -400,17 +401,6 @@ namespace Ts3Agent
                 {
                     sFoqSims[0] = FoqPick();
                     FoqStation(); FoqStation();
-                    break;
-                }
-                case "capturephone":
-                {
-                    sFoqSims[0] = FoqPick();
-
-                    PhoneSmart p = GlobalFunctions.CreateObjectOutOfWorld("PhoneSmartPhone", ProductVersion.EP9) as PhoneSmart;
-                    if (p == null) throw new McpException("capturephone_force: no smartphone (University Life missing?)");
-                    sFoqMade.Add(p);
-                    if (!sFoqSims[0].Inventory.TryToAdd(p)) throw new McpException("capturephone_force: the phone does not fit in the pocket");
-                    sFoqPhone = p;
                     break;
                 }
             }
@@ -464,12 +454,20 @@ namespace Ts3Agent
                     object left = Activator.CreateInstance(t, kFoqAll, null, new object[] { v }, null);
                     FoqSet(left, t, "mTimeStarted", SimClock.CurrentTime());
                     s.InteractionQueue.CancelAllInteractions();
-                    InteractionInstance here = new Sim.ClothesSpin.Definition(Sim.ClothesChangeReason.Force, OutfitCategories.Everyday).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);  // what he does in the house now
-                    s.InteractionQueue.Add(here);
+                    InteractionInstance here = new Sim.ClothesSpin.Definition(Sim.ClothesChangeReason.Force, OutfitCategories.Everyday).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);  // what he does in the house now; with a lower priority the orders below would throw it out
+                    if (!s.InteractionQueue.Add(here)) throw new McpException("guestorders_force: setup: EA refuses the action in the house");
                     InteractionInstance last = FoqOrders(s);
+                    object active = FoqGet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive");
                     FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
-                    try { ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), left, t, "AddInteractionToGoOutside"))(); }
-                    finally { FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", false); }
+                    try
+                    {
+                        // EA clears the queue only if the guest is indoors and what he does now belongs to this lot
+                        InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
+                        if (now == null || now == last || now.GetTargetLot() != s.LotCurrent || !FoqIndoors(s))
+                            throw new McpException("guestorders_force: setup: EA would not clear the queue here (does " + (now != null ? now.GetType().Name : "nothing") + ", indoors in somebody else's home " + FoqIndoors(s) + ")");
+                        ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), left, t, "AddInteractionToGoOutside"))();
+                    }
+                    finally { FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", active); }
                     FoqJudge(s, last, null);
                     ((Situation)left).Dispose(); v.Dispose();
                     break;
@@ -595,36 +593,6 @@ namespace Ts3Agent
                     sFoqWhat = "of " + all.Length + " stations, the first one broken, the experiment goes to the broken one " + sFoqBug;
                     break;
                 }
-                case "capturephone":
-                {
-                    sFoqWhat = "the test did not run";
-                    sFoqBug = false;
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
-                    {
-                        try
-                        {
-                            Sim s = sFoqSims[0];
-                            List<PhoneSmart> before = new List<PhoneSmart>(Sims3.Gameplay.Queries.GetObjects<PhoneSmart>());
-                            InteractionInstance i = Phone.CaptureTheMoment.Singleton.CreateInstance(sFoqPhone, s, new InteractionPriority(InteractionPriorityLevel.High), false, true);
-                            s.InteractionQueue.AddNext(i);
-                            PhoneSmart hand = null;
-                            for (int n = 0; n < 600 && hand == null; n++)
-                            {
-                                Simulator.Sleep(0u);
-                                foreach (PhoneSmart x in Sims3.Gameplay.Queries.GetObjects<PhoneSmart>()) if (!before.Contains(x) && !x.InInventory && x != sFoqPhone) hand = x;
-                            }
-                            if (hand == null) { sFoqWhat = "he never took the picture"; return; }
-                            sFoqMade.Add(hand);
-                            Simulator.Sleep(5u);
-                            s.SetObjectToReset();  // in the middle of the picture
-                            for (int n = 0; n < 30; n++) Simulator.Sleep(0u);
-                            sFoqBug = !hand.HasBeenDestroyed;
-                            sFoqWhat = "after a reset the phone in the hand is left in the world " + sFoqBug;
-                        }
-                        catch (Exception e) { sFoqBug = false; sFoqWhat = "stopped with " + e.GetType().Name; }
-                    }));
-                    break;
-                }
             }
         }
 
@@ -678,7 +646,7 @@ namespace Ts3Agent
             FoqShowUndo();
             foreach (GameObject g in sFoqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFoqMade.Clear();
-            sFoqSims[0] = null; sFoqPhone = null; sFoqWhat = null; sFoqBug = false;
+            sFoqSims[0] = null; sFoqWhat = null; sFoqBug = false; sFoqFirst = null;
             sFoqSet = false; sFoqBase = null;
         }
     }

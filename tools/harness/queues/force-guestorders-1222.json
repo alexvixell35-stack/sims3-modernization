@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro guestorders-force (2026-12-22): guestorders off then on (runtime switch, default on): runs the reminder for a guest who is alone in the house while he has two orders for other places; off = BROKEN (would 77009), on = FIXED (fixed 77010). Built from code, not yet run in game.",
+  "note": "Forced repro guestorders-force (2026-12-22): guestorders off then on (runtime switch, default on): runs the reminder for a guest who is alone in the house while he has two orders for other places; off = BROKEN (would 77009), on = FIXED (fixed 77010). Run in game 2026-12-23 without a verdict (fault of the test, repaired since); not run in this form yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

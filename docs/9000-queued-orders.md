@@ -24,7 +24,7 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 | `ordersfirst` | on | 77000 / 77001 / 77002 | a reaction or an urgent action goes in front of the orders in the queue, it does not throw them out |
 | `protestorders` | on | 77003 / 77004 / 77005 | a protest that starts, is broken up or ends keeps the orders the player gave |
 | `venueorders` | on | 77006 / 77007 / 77008 | a bar or venue that closes only cancels what the Sim was going to do there |
-| `guestorders` | on | 77009 / 77010 / 77011 | a guest whose host has left, who may not be in a resort room or who leaves a group keeps his orders for elsewhere |
+| `guestorders` | on | 77009 / 77010 / 77011 | a guest whose host has left, or who may not be in a resort room keeps his orders for elsewhere |
 | `showorders` | on | 77012 / 77013 / 77014 | a performer keeps what the player queued for after the show |
 | `bandorders` | on | 77015 / 77016 / 77017 | a Sim who is asked to a jam session or a gig, or a robot who is called to the arena, keeps the orders |
 | `thieforders` | on | 77018 / 77019 / 77020 | a Sim who catches a laundry thief deals with him first and then goes on with his orders |
@@ -38,6 +38,8 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 | `ropesresume` | on | 77042 / 77043 / 77044 | a Sim who was stopped at the velvet ropes does what he was told as soon as he is inside |
 
 77045-77059 are spare.
+
+Correction (2026-12-25): the rule took the first entry of the queue for running even when its action had not begun, because EA's `IsRunning(entry, true)` says yes to any first entry. An event that came just before a Sim began his first order cancelled that order, came after the remaining ones or threw them out. Now EA's own lock on the first entry decides. The test runs of 2026-12-24 and 2026-12-25 showed it for `bandorders`, `thieforders` and `filmorders`.
 
 ## ordersfirst
 
@@ -66,9 +68,9 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 
 ## guestorders
 
-- Cause: GuestLeftAlone.AddInteractionToGoOutside, ResortManager.ForceSimToLeaveInaccessibleRoom, GroupingSituation.ScoreNPCParticipant and ShooNeighborPet cancel everything before they send the Sim or pet away.
-- When: The host goes to work while the guest of the player has a next stop queued: the guest forgets it and goes home. In a resort: a VIP room is given to someone else. A loner of the household drops out of a large group, or two members quarrel.
-- Fix: for the guest and the shooed pet the running action is cancelled as before, and with it the orders for this lot. Orders for other lots stay and take him away; EA's own "go home" waits behind them, with the low priority EA gives it for household Sims. In the resort the way out goes first. Who leaves a group keeps all orders, also the one that runs; "go home" follows after them.
+- Cause: GuestLeftAlone.AddInteractionToGoOutside (when the guest is indoors in a home that is not his household's and his running action belongs to that lot), ResortManager.ForceSimToLeaveInaccessibleRoom and ShooNeighborPet cancel everything before they send the Sim or pet away.
+- When: The host goes to work while the guest of the player has a next stop queued: the guest forgets it and goes home. In a resort: a VIP room is given to someone else. A neighbour turns the household's pet away.
+- Fix: for the guest and the shooed pet the running action is cancelled as before, and with it the orders for this lot. Orders for other lots stay and take him away; EA's own "go home" waits behind them, with the low priority EA gives it for household Sims. In the resort the way out goes first. Not covered: leaving a group. GroupingSituation.ScoreNPCParticipant returns before its cancel for every Sim of the household (`IsNPC` is `!IsSelectable`), so no order of the player is lost there; an earlier version hooked it for nothing.
 
 ## showorders
 
@@ -97,7 +99,7 @@ The actions that go first in the other switches were read for the same fault (`G
 
 - Cause: ten accidents (lightning, short circuit, empty battery, daze, herb nausea, a failed group experiment, an explosion nearby, a ghost hunter's fight, a cowardly Sim at the time portal, the end of being a werewolf) cancel everything although their own action goes first anyway.
 - When: A SimBot short-circuits, a robot runs out of power, a storm hits a Sim: he recovers and has forgotten everything the player told him.
-- Fix: the accident goes first, the orders follow. When a werewolf is cured, his running action is cancelled as before and the orders stay.
+- Fix: the accident goes first, the orders follow. A Plumbot whose battery was empty charges before he takes them up again, as long as he has EA's moodlet for a low battery (-30 and below in the shipped tuning): at the nearest free charging station of the lot, else with what EA's own search finds there. If one of the orders is to charge, he just follows them. When a werewolf is cured, his running action is cancelled as before and the orders stay.
 
 ## petcallorders
 
@@ -132,8 +134,9 @@ The actions that go first in the other switches were read for the same fault (`G
 ## capturephone
 
 - Cause: CaptureTheMoment keeps the phone it makes for the hand in a local variable and destroys it at the normal end only.
-- When: A Sim is reset while he takes a picture: a phone is left floating in the world for good.
+- When: A Sim is reset while he takes a picture: the extra phone is not removed. EA's reset takes it out of the hand and puts it into the pocket of the Sim, where a second phone stays, or in a safe place; it is destroyed only if neither works. (Corrected 2026-12-25: the first text said that it always floats in the world.)
 - Fix: the phone made for the hand is remembered while the action runs. When the action does not reach its end, the phone is removed.
+- Not forced in the game: read in EA's code (`Phone.CaptureTheMoment.Run`, `GameObject.ResetParentingHierarchy`). A test with an NPC showed no phone left after the reset, and the test must not use a Sim of the player's household. The counters 77039-77041 show it in play.
 
 ## Overlap
 

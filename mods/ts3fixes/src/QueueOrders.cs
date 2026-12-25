@@ -14,6 +14,7 @@ using Sims3.Gameplay.InteractionsShared;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Appliances;
+using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
@@ -122,7 +123,6 @@ namespace Ts3Fixes
             {
                 Patch(OrdNested(typeof(VisitSituation), "GuestLeftAlone"), "AddInteractionToGoOutside", Type.EmptyTypes, typeof(OrdGstAlone), "Hook", "Orig");
                 Patch(typeof(ResortManager), "ForceSimToLeaveInaccessibleRoom", new Type[] { typeof(Sim) }, typeof(OrdGstRoom), "Hook", "Orig");
-                Patch(typeof(GroupingSituation), "ScoreNPCParticipant", new Type[] { typeof(Sim), typeof(GroupingSituation.LeavingReasons), typeof(bool) }, typeof(OrdGstGroup), "Hook", "Orig");
                 Patch(typeof(ShooNeighborPet), "PostShoo", Type.EmptyTypes, typeof(OrdGstPet), "Hook", "Orig");
             }
             if (ShortcutOn("showorders") && OrdHave("showorders", sOrdInsert, "InteractionQueue.InsertInteraction") && OrdHave("showorders", sOrdShow, "ShowStage.PerformTheShow"))
@@ -153,6 +153,7 @@ namespace Ts3Fixes
                 Patch(typeof(OccultFrankenstein), "PushFrankensteinShortOut", new Type[] { typeof(Sim) }, typeof(OrdMisShort), "Hook", "Orig");
                 Patch(typeof(BuffDazed), "OnAddition", new Type[] { typeof(BuffManager), typeof(BuffInstance), typeof(bool) }, typeof(OrdMisDazed), "Hook", "Orig");
                 Patch(typeof(BuffBatteriesDepleted), "OnAddition", new Type[] { typeof(BuffManager), typeof(BuffInstance), typeof(bool) }, typeof(OrdMisPower), "Hook", "Orig");
+                Patch(typeof(BuffBatteriesDepleted.ForcedPowerDown), "Run", Type.EmptyTypes, typeof(OrdMisWake), "RunHook", "RunOrig");
                 Patch(typeof(BuffHerbNausea.BuffInstanceHerbNausea), "AlarmCallback", Type.EmptyTypes, typeof(OrdMisSick), "Hook", "Orig");
                 Patch(typeof(GhostHunter.GhostHunterJob), "OnReactToFight", new Type[] { typeof(Sim), typeof(ReactionBroadcaster) }, typeof(OrdMisFight), "Hook", "Orig");
                 Patch(typeof(TimePortal), "MakeNearbySimsReact", new Type[] { typeof(List<Sim>) }, typeof(OrdMisPortal), "Hook", "Orig");
@@ -251,6 +252,11 @@ namespace Ts3Fixes
             return i.GetTargetLot() == f.Lot;
         }
 
+        static readonly FieldInfo sOrdLocked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kOrdAll);
+
+        // Has the first entry begun (walking there counts)? EA's IsRunning(entry, true) is no answer: it says yes to any first entry.
+        static bool OrdBegun(InteractionQueue q) { return (bool)sOrdLocked.GetValue(q); }
+
         static int OrdFind(List<InteractionInstance> l, List<ulong> ids)
         {
             int n = 0;
@@ -267,7 +273,7 @@ namespace Ts3Fixes
             Sim s = l[0].InstanceActor;
             if (!OrdPlayer(s)) return false;
             if (f.Ropes != null) foreach (InteractionInstance i in l) if (OrdIs(i) && OrdPart(f, i, s)) OrdPark(f.Ropes, s, i);
-            bool runs = q.IsRunning(l[0], true);
+            bool runs = OrdBegun(q);
             ulong group = l[0].GroupId;
             bool headStays = runs && OrdKeep(f.Mode, OrdIs(l[0]), OrdPart(f, l[0], s), true);
             List<ulong> keep = new List<ulong>();
@@ -298,7 +304,7 @@ namespace Ts3Fixes
             if (!first) { Type o = OrdOuter(e); if (o == typeof(SimArrestSituation) || o == typeof(CaughtSituation) || o == typeof(PoliceSituation)) return -1; }
             int at = -1;
             InteractionPriority top = p;
-            for (int i = q.IsRunning(l[0], true) ? 1 : 0; i < l.Count; i++)
+            for (int i = OrdBegun(q) ? 1 : 0; i < l.Count; i++)
             {
                 InteractionInstance x = l[i];
                 if (!OrdIs(x) || x.MustRun || x.GroupId == e.GroupId) continue;
@@ -744,17 +750,6 @@ namespace Ts3Fixes
             public void Orig(Sim sim) { }
         }
 
-        public class OrdGstGroup
-        {
-            public void Hook(Sim participant, GroupingSituation.LeavingReasons reason, bool showGroupResult)
-            {
-                OrdFrame f = OrdIn(kOrdNGuest, kOrdModeEnded, null, typeof(GroupingSituation));
-                try { Orig(participant, reason, showGroupResult); }
-                finally { OrdOut(f); }
-            }
-            public void Orig(Sim participant, GroupingSituation.LeavingReasons reason, bool showGroupResult) { }
-        }
-
         public class OrdGstPet
         {
             public void Hook()
@@ -896,6 +891,56 @@ namespace Ts3Fixes
                 finally { OrdOut(f); }
             }
             public void Orig(BuffManager bm, BuffInstance bi, bool travelReaddition) { }
+        }
+
+        // A Plumbot who gets up after his battery was empty. EA's queue is empty then and he looks for power; with kept orders he
+        // would work on and fall down again. So while EA's own moodlet says that the battery is low, charging comes first.
+        internal static bool OrdPower(bool low, int orders, bool oneCharges) { return low && orders > 0 && !oneCharges; }
+
+        static void OrdChargeFirst(Sim s)
+        {
+            List<InteractionInstance> l = OrdPlayer(s) && s.InteractionQueue != null ? s.InteractionQueue.InteractionList as List<InteractionInstance> : null;
+            if (l == null) return;
+            InteractionInstance order = null;
+            int orders = 0;
+            bool charges = false;
+            for (int i = 1; i < l.Count; i++)
+            {
+                if (!OrdIs(l[i])) continue;
+                if (orders++ == 0) order = l[i];
+                charges |= l[i].SatisfiesCommodity(CommodityKind.BatteryPower);
+            }
+            if (!OrdPower(s.BuffManager.HasElement(BuffNames.BatteriesRunningLow) || s.BuffManager.HasElement(BuffNames.BatteriesDepleted), orders, charges)) return;
+            InteractionInstance best = null;
+            float near = float.MaxValue;
+            foreach (BotChargingStation b in s.LotCurrent == null || s.LotCurrent.IsWorldLot ? new BotChargingStation[0] : s.LotCurrent.GetObjects<BotChargingStation>())
+            {
+                float d = b.InUse ? float.MaxValue : b.GetDistanceToObject(s);
+                if (d >= near) continue;
+                InteractionInstance i = BotChargingStation.Recharge.Singleton.CreateInstance(b, s, order.GetPriority(), true, true);
+                if (i == null || !i.Test()) continue;  // EA's test: another bot's station is not for him
+                best = i; near = d;
+            }
+            if (best == null)  // no free station here: what EA's own search finds
+            {
+                best = s.Autonomy.FindBestActionForCommodityOnLot(CommodityKind.BatteryPower, s.LotCurrent, AutonomySearchType.BuffAutoSolve);
+                if (best == null || best.Target is BotChargingStation && best.Target.InUse) return;
+                best.SetPriority(order.GetPriority());
+            }
+            OrdDone(s.InteractionQueue.AddNext(best) && s.InteractionQueue.HasInteraction(order), kOrdMishap);
+        }
+
+        public class OrdMisWake
+        {
+            public bool RunHook()
+            {
+                bool r = RunOrig();
+                try { OrdChargeFirst(((InteractionInstance)(object)this).InstanceActor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kOrdMishap + 2]++; }
+                return r;
+            }
+            public bool RunOrig() { return false; }
         }
 
         public class OrdMisSick
