@@ -10,6 +10,7 @@ namespace Ts3Fixes
         {
             switch (sw)
             {
+                case "accusetraitswap": return EpJoin(EpJoin(EpLive(typeof(JldChanceHook), 0), EpLive(typeof(JldRegisterHook), 0, "sJldAtoB", sJldAtoB, null, "sJldBtoA", sJldBtoA, null)), EpLive(typeof(JldTextHook), 0));
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
                 case "ageupabort": return EpLive(typeof(AgeUpAbortHook), 1, "sAuTask", sAuTask, null, "sAuDeferred", sAuDeferred, typeof(bool), "sAuDesc", sAuDesc, null);
                 case "ageupdupinst": return EpLive(typeof(AgeUpDupInstHook), 1);
@@ -194,6 +195,7 @@ namespace Ts3Fixes
                 case "dancetargetexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "dancetargetexithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
                 case "datadiscputback": return EpJoin(EpLive(typeof(DdpAddHook), 1), EpLive(typeof(DdpDumpHook), 1));
+                case "datecallatwork": return EpJoin(EpLive(typeof(JldCallHook), 0, "sJldChance", sJldChance, null, "sJldChance", sJldChance, "static"), EpLive(typeof(JldTextHook), 0));
                 case "datenpcask": return EpLive(typeof(DfStartHook), 1);
                 case "datenpcaskhh": return EpLive(typeof(DfStartHook), 1);
                 case "dateresult": return EpLive(typeof(DfScoreHook), 1, "sDfShowResult", sDfShowResult, 3);
@@ -616,6 +618,7 @@ namespace Ts3Fixes
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
                 case "partymotive": return EpLive(typeof(PfRemoveHook), 1, "sPfMotives", sPfMotives, null);
                 case "partyoutcome": return EpLive(typeof(PfOutcomeHook), 2);
+                case "pdaaccuse": return EpJoin(EpLive(typeof(JldPdaHook), 0), EpLive(typeof(JldTextHook), 0));
                 case "penwait": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "penwaithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PenPickHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenPick1", sPenPick1, null), EpLive(typeof(PenPlayingHook), 1, "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenSocialHook), 1, "sPenPick1", sPenPick1, typeof(ulong), "sPenStartIdle", sPenStartIdle, 1)), EpLive(typeof(PenWkPickHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTakeOutHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null)), EpLive(typeof(PenWkTestHook), 1, "sPenWkPicked", sPenWkPicked, typeof(bool), "sPenWkPicked", sPenWkPicked, null));
                 case "perfjobmissedlistener": return EpLive(typeof(PjmHook), 1);
@@ -913,6 +916,7 @@ namespace Ts3Fixes
                 case "tendskip": return EpLive(typeof(TsRouteHook), 0);
                 case "tendskiphh": return EpLive(typeof(TsRouteHook), 0);
                 case "termlenguard": return EpLive(typeof(TlCourseHook), 2);
+                case "textbreakforeign": return EpLive(typeof(JldTextHook), 0);
                 case "tileguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);

@@ -1,0 +1,70 @@
+{
+  "note": "docs/12475. One short test in a home town, one command per arm. jealousdate-swap, -pda and -text are not in here: with simler90's gameplay core mod those three fixes stand down, so they need a load without it. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-jealousdate-date",
+      "note": "[est 3 min] datecallatwork off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "jealousdate-date"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDateCallAtWork(, |$)": 1,
+        "^ts3fixes: datecallatwork result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: datecallatwork result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: datecallatwork result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDateCallAtWork(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDateCallAtWork, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kDateCallAtWorkX"
+          ]
+        },
+        "^ts3fixes: datecallatwork result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datecallatwork result (switch off): would 120191=1, fixed 120192=1, errors 120193=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datecallatwork result (switch off): would 120191=0, fixed 120192=1, errors 120193=0"
+          ]
+        },
+        "^ts3fixes: datecallatwork result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datecallatwork result (switch on): would 120191=1, fixed 120192=2, errors 120193=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datecallatwork result (switch on): would 120191=1, fixed 120192=0, errors 120193=0"
+          ]
+        },
+        "^ts3fixes: datecallatwork result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datecallatwork result (switch on): would 120191=1, fixed 120192=2, errors 120193=3"
+          ],
+          "noMatch": [
+            "ts3fixes: datecallatwork result (switch on): would 120191=1, fixed 120192=2, errors 120193=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -270679,6 +270679,570 @@
     ]
   },
   {
+    "id": "jealousdate-date",
+    "bug": "An admirer who is at work, on service duty or in a role phones for a date and walks off the job on a yes (docs/12475)",
+    "fix": "ts3fixes JealousDate.cs: datecallatwork (default on), docs/12475",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own date alarm of an admirer made for the call, chance 100 %, every hour one to phone at, phone service away so that nothing rings. Control: an admirer with time phones in both arms.",
+    "expect": "off: 'verdict: BROKEN' (would 120191 up). on: 'verdict: FIXED' (fixed 120192 up). Errors 120193 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "datecallatwork"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datecallatwork": false
+        },
+        "mustMatch": "\"datecallatwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "date"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "datecallatwork"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datecallatwork": true
+        },
+        "mustMatch": "\"datecallatwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "date"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "datecallatwork"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datecallatwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"datecallatwork\":false": {
+        "match": [
+          "{\"datecallatwork\":false}"
+        ],
+        "noMatch": [
+          "{\"datecallatwork\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datecallatwork (switch off): phones for a date: the one at work True, the one with time True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datecallatwork (switch off): phones for a date: the one at work True, the one with time True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"datecallatwork (switch on): phones for a date: the one at work False, the one with time True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datecallatwork result (switch off): would 120191=1, fixed 120192=0, errors 120193=0"
+        ],
+        "noMatch": [
+          "datecallatwork result (switch off): would 120191=0, fixed 120192=0, errors 120193=0",
+          "datecallatwork result (switch off): would 120191=1, fixed 120192=0, errors 120193=3"
+        ]
+      },
+      "\"datecallatwork\":true": {
+        "match": [
+          "{\"datecallatwork\":true}"
+        ],
+        "noMatch": [
+          "{\"datecallatwork\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datecallatwork (switch on): phones for a date: the one at work False, the one with time True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datecallatwork (switch on): phones for a date: the one at work False, the one with time True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"datecallatwork (switch off): phones for a date: the one at work True, the one with time True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datecallatwork result (switch on): would 120191=1, fixed 120192=1, errors 120193=0"
+        ],
+        "noMatch": [
+          "datecallatwork result (switch on): would 120191=1, fixed 120192=0, errors 120193=0",
+          "datecallatwork result (switch on): would 120191=1, fixed 120192=1, errors 120193=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jealousdate-swap",
+    "bug": "A cheater with the reward No Jealousy is still accused when the couple meets, a cheater whose partner has it never is (docs/12475)",
+    "fix": "ts3fixes JealousDate.cs: accusetraitswap (default on), docs/12475",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own registration of the accusation listener for a couple of neighbours, with one marked as cheating and No Jealousy given to one, then to the other. Control: with neither having it the listener is there. Stone Hearted takes the same path and is not tested by itself. Needs EA's own body: with the gameplay core mod the fix stands down (no FIXED, switch off reads as that mod does it).",
+    "expect": "off: 'verdict: BROKEN' (would 120194 up). on: 'verdict: FIXED' (fixed 120195 up). Errors 120196 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "accusetraitswap"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "accusetraitswap": false
+        },
+        "mustMatch": "\"accusetraitswap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "swap"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "accusetraitswap"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "accusetraitswap": true
+        },
+        "mustMatch": "\"accusetraitswap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "swap"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "accusetraitswap"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "accusetraitswap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"accusetraitswap\":false": {
+        "match": [
+          "{\"accusetraitswap\":false}"
+        ],
+        "noMatch": [
+          "{\"accusetraitswap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"accusetraitswap (switch off): A cheats, accusation armed: nobody has No Jealousy True, only the cheater True (chance 0.10), only the partner False; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"accusetraitswap (switch off): A cheats, accusation armed: nobody has No Jealousy True, only the cheater True (chance 0.10), only the partner False; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"accusetraitswap (switch on): A cheats, accusation armed: nobody has No Jealousy True, only the cheater False (chance 0.00), only the partner True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "accusetraitswap result (switch off): would 120194=1, fixed 120195=0, errors 120196=0"
+        ],
+        "noMatch": [
+          "accusetraitswap result (switch off): would 120194=0, fixed 120195=0, errors 120196=0",
+          "accusetraitswap result (switch off): would 120194=1, fixed 120195=0, errors 120196=3"
+        ]
+      },
+      "\"accusetraitswap\":true": {
+        "match": [
+          "{\"accusetraitswap\":true}"
+        ],
+        "noMatch": [
+          "{\"accusetraitswap\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"accusetraitswap (switch on): A cheats, accusation armed: nobody has No Jealousy True, only the cheater False (chance 0.00), only the partner True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"accusetraitswap (switch on): A cheats, accusation armed: nobody has No Jealousy True, only the cheater False (chance 0.00), only the partner True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"accusetraitswap (switch off): A cheats, accusation armed: nobody has No Jealousy True, only the cheater True (chance 0.10), only the partner False; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "accusetraitswap result (switch on): would 120194=1, fixed 120195=1, errors 120196=0"
+        ],
+        "noMatch": [
+          "accusetraitswap result (switch on): would 120194=1, fixed 120195=0, errors 120196=0",
+          "accusetraitswap result (switch on): would 120194=1, fixed 120195=1, errors 120196=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jealousdate-pda",
+    "bug": "A partner in the room accuses a Sim with No Jealousy, or one who refused the kiss (docs/12475)",
+    "fix": "ts3fixes JealousDate.cs: pdaaccuse (default on), docs/12475",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own second look at a kiss (AccuseSimForPda) for three neighbours; the orders to accuse are taken out before one starts, the refused kiss is put into the queue for the call only. Control: with neither exception both are accused, and the other one always is. Needs EA's own body: with the gameplay core mod the fix stands down.",
+    "expect": "off: 'verdict: BROKEN' (would 120197 up). on: 'verdict: FIXED' (fixed 120198 up). Errors 120199 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "pdaaccuse"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pdaaccuse": false
+        },
+        "mustMatch": "\"pdaaccuse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "pda"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "pdaaccuse"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pdaaccuse": true
+        },
+        "mustMatch": "\"pdaaccuse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "pda"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "pdaaccuse"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pdaaccuse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"pdaaccuse\":false": {
+        "match": [
+          "{\"pdaaccuse\":false}"
+        ],
+        "noMatch": [
+          "{\"pdaaccuse\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pdaaccuse (switch off): accused after a kiss of A and B: A True, B True; A has No Jealousy: A True, B True; A refused B's kiss: A True, B True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pdaaccuse (switch off): accused after a kiss of A and B: A True, B True; A has No Jealousy: A True, B True; A refused B's kiss: A True, B True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"pdaaccuse (switch on): accused after a kiss of A and B: A True, B True; A has No Jealousy: A False, B True; A refused B's kiss: A False, B True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pdaaccuse result (switch off): would 120197=1, fixed 120198=0, errors 120199=0"
+        ],
+        "noMatch": [
+          "pdaaccuse result (switch off): would 120197=0, fixed 120198=0, errors 120199=0",
+          "pdaaccuse result (switch off): would 120197=1, fixed 120198=0, errors 120199=3"
+        ]
+      },
+      "\"pdaaccuse\":true": {
+        "match": [
+          "{\"pdaaccuse\":true}"
+        ],
+        "noMatch": [
+          "{\"pdaaccuse\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pdaaccuse (switch on): accused after a kiss of A and B: A True, B True; A has No Jealousy: A False, B True; A refused B's kiss: A False, B True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pdaaccuse (switch on): accused after a kiss of A and B: A True, B True; A has No Jealousy: A False, B True; A refused B's kiss: A False, B True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"pdaaccuse (switch off): accused after a kiss of A and B: A True, B True; A has No Jealousy: A True, B True; A refused B's kiss: A True, B True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pdaaccuse result (switch on): would 120197=1, fixed 120198=1, errors 120199=0"
+        ],
+        "noMatch": [
+          "pdaaccuse result (switch on): would 120197=1, fixed 120198=0, errors 120199=0",
+          "pdaaccuse result (switch on): would 120197=1, fixed 120198=1, errors 120199=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "jealousdate-text",
+    "bug": "A partner in another world stays listed as partner after a break-up by text (docs/12475)",
+    "fix": "ts3fixes JealousDate.cs: textbreakforeign (default on), docs/12475",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: the end of EA's break-up text for two neighbours who are strangers, the receiver as an entry from another world. Control: somebody else as partner is left alone. Needs EA's own body: with the gameplay core mod the fix stands down and the off arm reads NOBUG.",
+    "expect": "off: 'verdict: BROKEN' (would 120200 up). on: 'verdict: FIXED' (fixed 120201 up). Errors 120202 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "textbreakforeign"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "textbreakforeign": false
+        },
+        "mustMatch": "\"textbreakforeign\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "text"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "textbreakforeign"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "textbreakforeign": true
+        },
+        "mustMatch": "\"textbreakforeign\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "text"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.JealousDateCheck",
+          "args": [
+            "result",
+            "textbreakforeign"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "textbreakforeign": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "jealousdate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"textbreakforeign\":false": {
+        "match": [
+          "{\"textbreakforeign\":false}"
+        ],
+        "noMatch": [
+          "{\"textbreakforeign\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"textbreakforeign (switch off): after the text: still listed as partner by the sender True, by the one abroad True; another partner left alone True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"textbreakforeign (switch off): after the text: still listed as partner by the sender True, by the one abroad True; another partner left alone True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"textbreakforeign (switch on): after the text: still listed as partner by the sender False, by the one abroad False; another partner left alone True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "textbreakforeign result (switch off): would 120200=1, fixed 120201=0, errors 120202=0"
+        ],
+        "noMatch": [
+          "textbreakforeign result (switch off): would 120200=0, fixed 120201=0, errors 120202=0",
+          "textbreakforeign result (switch off): would 120200=1, fixed 120201=0, errors 120202=3"
+        ]
+      },
+      "\"textbreakforeign\":true": {
+        "match": [
+          "{\"textbreakforeign\":true}"
+        ],
+        "noMatch": [
+          "{\"textbreakforeign\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"textbreakforeign (switch on): after the text: still listed as partner by the sender False, by the one abroad False; another partner left alone True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"textbreakforeign (switch on): after the text: still listed as partner by the sender False, by the one abroad False; another partner left alone True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"textbreakforeign (switch off): after the text: still listed as partner by the sender True, by the one abroad True; another partner left alone True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "textbreakforeign result (switch on): would 120200=1, fixed 120201=1, errors 120202=0"
+        ],
+        "noMatch": [
+          "textbreakforeign result (switch on): would 120200=1, fixed 120201=0, errors 120202=0",
+          "textbreakforeign result (switch on): would 120200=1, fixed 120201=1, errors 120202=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
