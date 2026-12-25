@@ -17,7 +17,7 @@ namespace Ts3Agent
     //   {op: "setup"}   the active Sim gets EA's Exhausted buff when it has none of Fatigued / Exhausted / ExhaustedPet
     //                   (removed by undo); one diving board, water slide and pool ladder each: one in the world, else a
     //                   catalogue one kept out of the world (the three tests never read their target) and destroyed by undo.
-    //   {op: "trigger"} the counters taken, then each Definition.Test(sim, target, autonomous: true) once through a bind-ok
+    //   {op: "trigger"} the buff given again when the game has taken it off meanwhile, the counters taken, then each Definition.Test(sim, target, autonomous: true) once through a bind-ok
     //                   delegate (the hooked bodies), Snorkeling's with the Sim's posture container (or no target).
     //   {op: "read"}    line "poolswimtired force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the deltas.
     //                   BROKEN = every test passed and would (98074) went up once per test; FIXED = every test refused and
@@ -104,14 +104,20 @@ namespace Ts3Agent
                 sFgfLadder = FgfObject(typeof(PoolLadder), new string[] { "ladder" }, sim.LotCurrent, ref facts) as PoolLadder;
                 sFgfFacts = facts + "Exhausted " + (sFgfAddedBuff ? "added" : "already there");
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sim.FullName; r0["facts"] = sFgfFacts;
+                r0["facts"] = sFgfFacts;
                 return r0;
             }
             if (sFgfSim == null || sFgfSim.HasBeenDestroyed) throw new McpException("poolswimtired_force: run op setup first");
             if (op == "trigger")
             {
                 Sim sim = sFgfSim;
-                if (!sim.BuffManager.HasAnyElement(BuffNames.Fatigued, BuffNames.Exhausted, BuffNames.ExhaustedPet)) throw new McpException("poolswimtired_force: the Sim lost its tired buff before the tests");
+                // SIMULATED: a rested Sim loses the buff again within seconds (r43-ip22), so it is given in the same command as the tests.
+                if (!sim.BuffManager.HasAnyElement(BuffNames.Fatigued, BuffNames.Exhausted, BuffNames.ExhaustedPet))
+                {
+                    sim.BuffManager.AddElement(BuffNames.Exhausted, Origin.None);
+                    if (!sim.BuffManager.HasElement(BuffNames.Exhausted)) throw new McpException("poolswimtired_force: the game refused the Exhausted buff");
+                    sFgfAddedBuff = true;
+                }
                 Type snorkel = typeof(GetInPool).Assembly.GetType("Sims3.Gameplay.Pools.Snorkeling");
                 FgfSnorkelFn fSnorkel = (FgfSnorkelFn)FgfBind(snorkel, typeof(ISwimLocation), typeof(FgfSnorkelFn));
                 FgfBoardFn fBoard = sFgfBoard == null ? null : (FgfBoardFn)FgfBind(typeof(DivingBoard.Dive), typeof(DivingBoard), typeof(FgfBoardFn));
@@ -138,7 +144,7 @@ namespace Ts3Agent
             bool? on = ModOn("poolswimtired");
             string verdict = err > 0 ? "NOBUG" : would == sFgfTests && fixd == 0 && sFgfPasses == sFgfTests ? "BROKEN" : fixd == sFgfTests && would == 0 && sFgfPasses == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "poolswimtired force (switch " + (on == true ? "on" : "off") + "): " + sFgfSim.FullName + ", " + sFgfFacts + "; autonomous tests " + sFgfTests + " (" + sFgfAnswers
+            res["line"] = "poolswimtired force (switch " + (on == true ? "on" : "off") + "): the active Sim, " + sFgfFacts + "; autonomous tests " + sFgfTests + " (" + sFgfAnswers
                 + "); passed " + sFgfPasses + ", would refuse " + would + ", refused " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would_" + kFgfWould] = would; res["fixed_" + kFgfDive + "_" + kFgfLadder] = fixd; res["errors_" + kFgfErr] = err;
             return res;
