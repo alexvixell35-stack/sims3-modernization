@@ -37,7 +37,7 @@ namespace Ts3Fixes
             }
             c[kVtoMismatch] += diff;
             return "venuetotalonce check (switch " + (on ? "on" : "off") + "): 24 hourly totals, EA's at 10h " + ea[10] + ", " + diff + " differ" + first
-                + "; verdict: " + (diff > 0 ? "MISMATCH" : "SAME") + "; " + counters;
+                + "; comparison: " + (diff > 0 ? "MISMATCH" : "SAME") + "; " + counters;
         }
     }
 }

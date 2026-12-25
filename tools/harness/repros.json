@@ -270684,7 +270684,7 @@
     "fix": "ts3fixes VenueTotalOnce.cs: venuetotalonce (default on, exact efficiency), docs/3022",
     "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
     "note": "Case trace: the method is public, synchronous and runs in every world with public venues, so calling it is the case. Off: EA's 24-pass loop (would 31780). On: the hook's body (fixed 31781). The on arm then runs VenueTotalOnceCheck run, which rebuilds the curve with EA's method and with the hook's body back to back and compares the 24 hourly totals (mismatches 31783); it refuses inside the sunrise and sunset hours, so the clock is set to 10:00.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' and the check 'verdict: SAME'. errors 0. Counters: off would 31780 up; on fixed 31781 up; errors 31782 = 0.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' and the check 'comparison: SAME'. errors 0. Counters: off would 31780 up; on fixed 31781 up; errors 31782 = 0.",
     "switches": [
       "venuetotalonce"
     ],
@@ -270785,7 +270785,7 @@
             "run"
           ]
         },
-        "mustMatch": "verdict: SAME;",
+        "mustMatch": "comparison: SAME;",
         "note": "on arm: EA's curve and the hook's, rebuilt back to back, compared hour by hour"
       },
       {
@@ -270870,13 +270870,13 @@
           "venuetotalonce result (switch on): would 31780=0, fixed 31781=0, errors 31782=0"
         ]
       },
-      "verdict: SAME;": {
+      "comparison: SAME;": {
         "match": [
-          "venuetotalonce check (switch on): 24 hourly totals, EA's at 10h 61.5, 0 differ; verdict: SAME; would 31780=3, fixed 31781=4, errors 31782=0, mismatches 31783=0"
+          "venuetotalonce check (switch on): 24 hourly totals, EA's at 10h 61.5, 0 differ; comparison: SAME; would 31780=3, fixed 31781=4, errors 31782=0, mismatches 31783=0"
         ],
         "noMatch": [
-          "venuetotalonce check (switch on): 24 hourly totals, EA's at 10h 61.5, 1 differ (first at hour 3: EA 2, hook 3); verdict: MISMATCH; would 31780=3, fixed 31781=4, errors 31782=0, mismatches 31783=1",
-          "venuetotalonce check: sunrise or sunset hour, not run; verdict: SKIP"
+          "venuetotalonce check (switch on): 24 hourly totals, EA's at 10h 61.5, 1 differ (first at hour 3: EA 2, hook 3); comparison: MISMATCH; would 31780=3, fixed 31781=4, errors 31782=0, mismatches 31783=1",
+          "venuetotalonce check: sunrise or sunset hour, not run; comparison: SKIP"
         ]
       }
     }
