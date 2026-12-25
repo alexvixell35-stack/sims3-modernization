@@ -12,6 +12,8 @@ namespace Ts3Fixes
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
+        [Tunable] public static bool kNpcChildTrait = true;    // ON by default (beyond EA); npcchildtrait (docs/12411): a town toddler without toddler skills may grow up with any kind of trait
+        [Tunable] public static bool kRetiredStay = true;    // ON by default (beyond EA); retiredstay (docs/12411): story progression leaves retired townspeople retired
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
         [Tunable] public static bool kBroadcasterThrottle = true;  // off-screen reaction broadcasters pulse less often
         [Tunable] public static bool kWalkStyleComparer = true;    // faster walk-style lookups (same result)

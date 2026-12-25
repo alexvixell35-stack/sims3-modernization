@@ -1,0 +1,133 @@
+{
+  "note": "docs/12411. Both make and remove their own test Sims and need any home town. retiredstay-force needs a load without simler90's core. No save test: nothing of ours is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcchildtrait",
+      "note": "[est 3 min] npcchildtrait off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcchildtrait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcChildTrait(, |$)": 1,
+        "^ts3fixes: npcchildtrait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: npcchildtrait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npcchildtrait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcChildTrait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcChildTrait, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcChildTraitX"
+          ]
+        },
+        "^ts3fixes: npcchildtrait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcchildtrait result (switch off): would 119891=10, fixed 119892=0, errors 119893=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcchildtrait result (switch off): would 119891=0, fixed 119892=0, errors 119893=0"
+          ]
+        },
+        "^ts3fixes: npcchildtrait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcchildtrait result (switch on): would 119891=0, fixed 119892=10, errors 119893=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcchildtrait result (switch on): would 119891=0, fixed 119892=0, errors 119893=0"
+          ]
+        },
+        "^ts3fixes: npcchildtrait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcchildtrait result (switch on): would 119891=0, fixed 119892=10, errors 119893=2"
+          ],
+          "noMatch": [
+            "ts3fixes: npcchildtrait result (switch on): would 119891=0, fixed 119892=10, errors 119893=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-retiredstay",
+      "note": "[est 3 min] retiredstay off then on; without simler90's core",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "retiredstay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRetiredStay(, |$)": 1,
+        "^ts3fixes: retiredstay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: retiredstay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: retiredstay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRetiredStay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRetiredStay, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kRetiredStayX"
+          ]
+        },
+        "^ts3fixes: retiredstay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: retiredstay result (switch off): would 119894=10, fixed 119895=0, errors 119897=0"
+          ],
+          "noMatch": [
+            "ts3fixes: retiredstay result (switch off): would 119894=0, fixed 119895=0, errors 119897=0"
+          ]
+        },
+        "^ts3fixes: retiredstay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: retiredstay result (switch on): would 119894=0, fixed 119895=10, errors 119897=0"
+          ],
+          "noMatch": [
+            "ts3fixes: retiredstay result (switch on): would 119894=0, fixed 119895=0, errors 119897=0"
+          ]
+        },
+        "^ts3fixes: retiredstay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: retiredstay result (switch on): would 119894=0, fixed 119895=10, errors 119897=2"
+          ],
+          "noMatch": [
+            "ts3fixes: retiredstay result (switch on): would 119894=0, fixed 119895=10, errors 119897=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

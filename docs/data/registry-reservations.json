@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12411",
+      "kind": "doc",
+      "from": 12411,
+      "to": 12411,
+      "by": "npclifecourse1225",
+      "what": "npcchildtrait, retiredstay: townspeople birthdays and retirement",
+      "at": "2026-12-25T22:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-119891",
+      "kind": "fixes",
+      "from": 119891,
+      "to": 119920,
+      "by": "npclifecourse1225",
+      "what": "NpcLifeCourse.cs, docs/12411; written by hand",
+      "at": "2026-12-25T22:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -47,6 +47,7 @@ namespace Ts3Agent
             RegisterDishCensus(); // DishCensusHandlers.cs, docs/652
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
+            RegisterForceNpcLifeCourse(); // ForceNpcLifeCourseHandlers.cs, repros npcchildtrait-force, retiredstay-force (docs/12411)
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
         }
