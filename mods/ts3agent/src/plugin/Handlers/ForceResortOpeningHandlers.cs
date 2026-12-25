@@ -134,6 +134,50 @@ namespace Ts3Agent
         delegate bool FzcRunFn();
         delegate string FzcNameFn(Sim a, ResortFrontDesk target, InteractionObjectPair iop);
 
+        // For one call: this Sim is the only one on the lists of Sims of all resorts, on this lot; Back() puts everything back.
+        class FzcHere
+        {
+            readonly Sim sim;
+            readonly Lot was;
+            readonly List<Lot> lots = new List<Lot>();
+            readonly List<object> lists = new List<object>();
+            readonly List<InteractionInstance> before = new List<InteractionInstance>();
+
+            public FzcHere(Sim s, Lot at)
+            {
+                sim = s;
+                was = (Lot)FzcGet(s, typeof(GameObject), "mLotCurrent");
+                foreach (InteractionInstance i in s.InteractionQueue.InteractionList) before.Add(i);
+                foreach (Lot l in LotManager.GetCommercialLots(CommercialLotSubType.kEP10_Resort) ?? new List<Lot>())
+                {
+                    lots.Add(l); lists.Add(FzcGet(l, typeof(Lot), "mSims"));
+                    List<Sim> only = new List<Sim>();
+                    if (l == at) only.Add(s);
+                    FzcSet(l, typeof(Lot), "mSims", only);
+                }
+                FzcSet(s, typeof(GameObject), "mLotCurrent", at);
+            }
+
+            // How many orders the call gave this Sim (with a class: only those aimed at an object of it); they are taken back.
+            public int TakeNewOrders(Type target)
+            {
+                int n = 0;
+                foreach (InteractionInstance i in new List<InteractionInstance>(sim.InteractionQueue.InteractionList))
+                {
+                    if (before.Contains(i)) continue;
+                    if (target == null || i.Target != null && target.IsInstanceOfType(i.Target)) n++;
+                    sim.InteractionQueue.RemoveInteractionByRef(i);
+                }
+                return n;
+            }
+
+            public void Back()
+            {
+                for (int i = 0; i < lots.Count; i++) FzcSet(lots[i], typeof(Lot), "mSims", lists[i]);
+                FzcSet(sim, typeof(GameObject), "mLotCurrent", was);
+            }
+        }
+
         static object FzcRun(Args a, int part)
         {
             RequireLive();
@@ -168,9 +212,6 @@ namespace Ts3Agent
                     sFzcLot = FzcResort(true);
                     sFzcSims[0] = Sim.ActiveActor;
                     if (sFzcSims[0] == null) throw new McpException("resortcloseowner_force: no active Sim");
-                    sFzcAt = sFzcSims[0].Position;
-                    sFzcSims[0].InteractionQueue.CancelAllInteractions();
-                    sFzcSims[0].SetPosition(Service.GetPositionInRandomLot(sFzcLot));
                     break;
                 }
                 case "resortreopen":
@@ -210,12 +251,32 @@ namespace Ts3Agent
                 }
                 case "resortbuffetserved":
                 {
-                    sFzcLot = FzcResort(false);
-                    if (Sims3.Gameplay.Queries.GetObjects<ResortBuffetTable>().Length == 0) throw new McpException("resortbuffetserved_force: no buffet table in town");
-                    sFzcSims[0] = FzcPick();
-                    sFzcLot = Sims3.Gameplay.Queries.GetObjects<ResortBuffetTable>()[0].LotCurrent;
-                    sFzcAt = sFzcSims[0].Position;
-                    sFzcSims[0].SetPosition(Service.GetPositionInRandomLot(sFzcLot));
+                    int most = 0;
+                    foreach (Lot l in LotManager.GetCommercialLots(CommercialLotSubType.kEP10_Resort) ?? new List<Lot>())
+                    {
+                        int n = l.GetObjects<ResortBuffetTable>().Length;
+                        if (n > most) { most = n; sFzcLot = l; }
+                    }
+                    if (most == 0) throw new McpException("resortbuffetserved_force: no resort with a buffet table");
+                    if (most == 1)  // the case needs two tables: a second one of the same kind beside the first, taken away by undo
+                    {
+                        ResortBuffetTable first = sFzcLot.GetObjects<ResortBuffetTable>()[0];
+                        GameObject second = first.Copy() as GameObject;
+                        if (!(second is ResortBuffetTable)) throw new McpException("resortbuffetserved_force: no second buffet table could be made");
+                        sFzcMade.Add(second);
+                        second.SetPosition(first.Position);
+                        second.AddToWorld();
+                    }
+                    Sim any = null;
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        if (s == null || s.HasBeenDestroyed || !s.InWorld || s.IsSelectable || !s.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.Household == null || s.Service != null || s.IsSleeping || s.Motives == null || !s.Motives.HasMotive(CommodityKind.Hunger)) continue;
+                        any = s;
+                        if (s.InteractionQueue.Count == 0) break;
+                    }
+                    if (any == null) throw new McpException("resortbuffetserved_force: no NPC who can be hungry");
+                    sFzcSims[0] = any;
+                    r["tables"] = most;
                     break;
                 }
                 case "towerpetals":
@@ -233,13 +294,27 @@ namespace Ts3Agent
             {
                 case "resortcloseowner":
                 {
-                    if (sFzcSims[0].LotCurrent != sFzcLot) throw new McpException("resortcloseowner_force: the owner is not at the resort");
-                    sFzcLot.ResortManager.Closed = true;
-                    sFzcBug = false;
-                    foreach (InteractionInstance i in sFzcSims[0].InteractionQueue.InteractionList) if (i.InteractionDefinition == GoHome.Singleton && !i.Cancelled) sFzcBug = true;
-                    sFzcWhat = "the owner who closes the resort is sent home " + sFzcBug;
-                    sFzcSims[0].InteractionQueue.CancelAllInteractions();
-                    sFzcLot.ResortManager.Closed = false;
+                    // SIMULATED: nobody walks. For this one call the owner is the only one on the resort's list of Sims and has it as his
+                    // lot, and the lists of guests are set aside, so closing sends no real guest away.
+                    Type t = typeof(ResortManager);
+                    ResortManager m = sFzcLot.ResortManager;
+                    System.Collections.IDictionary guests = (System.Collections.IDictionary)FzcGet(m, t, "mCheckedInSims");
+                    Sim owner = sFzcSims[0];
+                    FzcHere here = new FzcHere(owner, sFzcLot);
+                    try
+                    {
+                        FzcSet(m, t, "mCheckedInSims", Activator.CreateInstance(guests.GetType()));
+                        m.Closed = true;
+                        sFzcBug = here.TakeNewOrders(null) > 0;
+                    }
+                    finally
+                    {
+                        here.TakeNewOrders(null);
+                        here.Back();
+                        FzcSet(m, t, "mClosed", false);
+                        FzcSet(m, t, "mCheckedInSims", guests);
+                    }
+                    sFzcWhat = "SIMULATED, the owner who closes the resort is sent home " + sFzcBug;
                     break;
                 }
                 case "resortreopen":
@@ -272,7 +347,7 @@ namespace Ts3Agent
                     if (desks.Length == 0) throw new McpException("resortextendprice_force: no front desk");
                     Type t = typeof(ResortFrontDesk).GetNestedType("AskToCheckInOffLot", kFzcAll).GetNestedType("Definition", kFzcAll);
                     object d = Activator.CreateInstance(t, kFzcAll, null, new object[] { 1, 123, false, true, true }, null);  // one more day, 123 for one Sim
-                    string name = ((FzcNameFn)FzcFn(typeof(FzcNameFn), d, t, "GetInteractionName"))(sFzcSims[0], desks[0], null);
+                    string name = ((FzcNameFn)Delegate.CreateDelegate(typeof(FzcNameFn), d, t.GetMethod("GetInteractionName", kFzcAll, null, new Type[] { typeof(Sim), typeof(ResortFrontDesk), typeof(InteractionObjectPair) }, null)))(sFzcSims[0], desks[0], null);  // bind-ok: EA's concrete method
                     sFzcBug = !name.Contains("246");
                     sFzcWhat = "the menu shows the price of one Sim for two " + sFzcBug;
                     break;
@@ -294,19 +369,35 @@ namespace Ts3Agent
                 }
                 case "resortbuffetserved":
                 {
-                    if (sFzcSims[0].LotCurrent != sFzcLot) throw new McpException("resortbuffetserved_force: the guest is not at the resort");
+                    // SIMULATED: nobody walks. For this one call the picked NPC is the only guest of any resort, one table has breakfast and
+                    // the others have no menu. EA mixes the tables, so its meal call is repeated until the guest falls to a table without one.
                     Type t = typeof(ResortBuffetTable);
-                    ResortBuffetTable[] tables = Sims3.Gameplay.Queries.GetObjects<ResortBuffetTable>();
-                    object[] was = new object[tables.Length];
+                    ResortBuffetTable[] tables = sFzcLot.GetObjects<ResortBuffetTable>();
+                    if (tables.Length < 2) throw new McpException("resortbuffetserved_force: the second table is not on the lot");
                     int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                    object[] was = new object[tables.Length];
+                    FzcHere here = new FzcHere(sFzcSims[0], sFzcLot);
+                    int calls = 0, orders = 0;
                     try
                     {
-                        for (int i = 0; i < tables.Length; i++) { was[i] = FzcGet(tables[i], t, "mFoodType"); FzcSet(tables[i], t, "mFoodType", Enum.ToObject(was[i].GetType(), 0)); }  // no menu set anywhere
-                        ((FzcVoidFn)FzcFn(typeof(FzcVoidFn), null, typeof(ResortManager), "SendNPCsToFeed"))();  // breakfast time
+                        for (int i = 0; i < tables.Length; i++) { was[i] = FzcGet(tables[i], t, "mFoodType"); FzcSet(tables[i], t, "mFoodType", Enum.ToObject(was[i].GetType(), i == 0 ? 1 : 0)); }
+                        FzcVoidFn call = (FzcVoidFn)FzcFn(typeof(FzcVoidFn), null, typeof(ResortManager), "SendNPCsToFeed");
+                        while (calls < 40 && c[85075] == sFzcBase[85075] && c[85076] == sFzcBase[85076])
+                        {
+                            calls++;
+                            call();
+                            orders = here.TakeNewOrders(t);
+                        }
+                        sFzcBug = orders == 0;
                     }
-                    finally { for (int i = 0; i < tables.Length; i++) if (was[i] != null) FzcSet(tables[i], t, "mFoodType", was[i]); }
-                    sFzcBug = c[85076] == sFzcBase[85076];
-                    sFzcWhat = "guests are sent to a table without a menu " + sFzcBug;
+                    finally
+                    {
+                        here.TakeNewOrders(null);
+                        here.Back();
+                        for (int i = 0; i < tables.Length; i++) if (was[i] != null) FzcSet(tables[i], t, "mFoodType", was[i]);
+                    }
+                    r["calls"] = calls;
+                    sFzcWhat = "SIMULATED, breakfast is on one table, the only guest falls to the other and gets none " + sFzcBug;
                     break;
                 }
                 case "towerpetals":

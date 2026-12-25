@@ -48,8 +48,8 @@ otherwise.
 
 ## resortbuffetserved
 
-- Cause: ResortManager.SendNPCsToFeed gives one household to every table on the lot, also to those with no menu set; the guests drop what they do and the meal fails its test.
-- When: A resort with two tables, one still without a menu: at each of the three calls a household stands up for nothing, and the good table may get nobody.
+- Cause: ResortManager.SendNPCsToFeed gives one household to every table on the lot, also to those with no menu set; that order fails its test at once, so those guests get nothing and stay where they are.
+- When: A resort with two tables, one still without a menu: at each of the three calls the household that falls to it is not sent to eat, and the good table may get nobody.
 - Fix: guests of a table without a menu stay where they are; if a table with a menu on the same lot got nobody, they go there.
 
 ## towerpetals
