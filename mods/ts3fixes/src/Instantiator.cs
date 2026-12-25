@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPlantSpecialOutfits = true;  // ON by default (EA bug fix); plantspecialoutfits (docs/7101): a Sim that turns into a PlantSim or a genie, or is cured, keeps every special outfit
         [Tunable] public static bool kPlantCurePays = true;  // ON by default (EA bug fix); plantcurepays (docs/7101): the science lab's PlantSim cure takes the price that EA's menu shows
         [Tunable] public static bool kPlantCureHair = true;  // ON by default (EA bug fix); plantcurehair (docs/7101): a cured PlantSim gets its old hairstyle back in every outfit instead of a random one for each
         [Tunable] public static bool kPlantCureBorn = true;  // ON by default (EA bug fix); plantcureborn (docs/7101): a PlantSim born from a fruit or a sample is cured to a parent's skin and hair colour, and the leaf clothes are found and removed

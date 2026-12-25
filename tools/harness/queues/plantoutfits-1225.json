@@ -1,0 +1,82 @@
+{
+  "note": "docs/7101. Two short tests in a home town, one command each per arm, nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-plantspecialoutfits",
+      "note": "[est 3 min] plantspecialoutfits off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "plantspecialoutfits-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPlantSpecialOutfits(, |$)": 1,
+        "^ts3fixes: plantspecialoutfits result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: plantspecialoutfits result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: plantspecialoutfits result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPlantSpecialOutfits(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPlantSpecialOutfits, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPlantSpecialOutfitsX"
+          ]
+        },
+        "^ts3fixes: plantspecialoutfits result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plantspecialoutfits result (switch off): would 120411=1, fixed 120412=1, errors 120413=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plantspecialoutfits result (switch off): would 120411=0, fixed 120412=1, errors 120413=0"
+          ]
+        },
+        "^ts3fixes: plantspecialoutfits result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plantspecialoutfits result (switch on): would 120411=1, fixed 120412=2, errors 120413=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plantspecialoutfits result (switch on): would 120411=1, fixed 120412=0, errors 120413=0"
+          ]
+        },
+        "^ts3fixes: plantspecialoutfits result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plantspecialoutfits result (switch on): would 120411=1, fixed 120412=2, errors 120413=3"
+          ],
+          "noMatch": [
+            "ts3fixes: plantspecialoutfits result (switch on): would 120411=1, fixed 120412=2, errors 120413=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "read-handedness",
+      "note": "[est 2 min] one call, kept or lost",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "handedness-read"
+      },
+      "timeoutMin": 18
+    }
+  ]
+}

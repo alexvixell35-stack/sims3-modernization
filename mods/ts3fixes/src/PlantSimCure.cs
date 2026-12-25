@@ -60,7 +60,9 @@ namespace Ts3Fixes
             if (hair && sPcHairStyle == null) { AppliedLog().Add("plantcurehair: not found: OccultPlantSim.mOldHairStyle"); hair = false; }
             if (born && (sPcSkinKey == null || sPcSkinIndex == null || sPcHairColor == null || sPcLeafKey == null || sPcLeafName == null))
             { AppliedLog().Add("plantcureborn: not found: OccultPlantSim.mOldSkinToneKey / mOldSkinIndex / mOldHairColor / mOccultOutfitKey / CreateUniformName"); born = false; }
-            if (hair) Patch(typeof(SimDescriptionCore), "SetSkinAndHairForAllOutfits", new Type[] { typeof(CASAgeGenderFlags), typeof(ResourceKey), typeof(float), typeof(ResourceKey), typeof(bool), typeof(Color[]) }, typeof(PcHairHook), "HairHook", "HairOrig");
+            bool outfits = ShortcutOn("plantspecialoutfits");
+            if (hair || outfits) Patch(typeof(SimDescriptionCore), "SetSkinAndHairForAllOutfits", new Type[] { typeof(CASAgeGenderFlags), typeof(ResourceKey), typeof(float), typeof(ResourceKey), typeof(bool), typeof(Color[]) }, typeof(PcHairHook), "HairHook", "HairOrig");
+            if (outfits) ApplyPlantSpecialOutfits();  // PlantSpecialOutfits.cs
             if (hair || born) Patch(typeof(OccultPlantSim), "OnRemoval", new Type[] { typeof(SimDescription) }, typeof(PcRemHook), "RemHook", "RemOrig");
             if (born) Patch(typeof(OccultPlantSim), "OnAddition", new Type[] { typeof(SimDescription), typeof(bool), typeof(bool), typeof(bool) }, typeof(PcAddHook), "AddHook", "AddOrig");
             if (ShortcutOn("cureplant"))
@@ -151,7 +153,10 @@ namespace Ts3Fixes
                     }
                     catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kPchErrors]++; }
-                HairOrig(simsAge, skinToneKey, skinToneIndex, hairKey, randomHair, hairColors);
+                SimDescriptionCore me = (SimDescriptionCore)(object)this;
+                bool places = PloBegin(me);  // plantspecialoutfits
+                try { HairOrig(simsAge, skinToneKey, skinToneIndex, hairKey, randomHair, hairColors); }
+                finally { if (places) PloEnd(me); }
             }
             public void HairOrig(CASAgeGenderFlags simsAge, ResourceKey skinToneKey, float skinToneIndex, ResourceKey hairKey, bool randomHair, Color[] hairColors) { }
         }

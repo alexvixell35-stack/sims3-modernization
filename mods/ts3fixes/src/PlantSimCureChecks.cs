@@ -9,6 +9,7 @@ namespace Ts3Fixes
         public static object PlantCureHairCheck(string what) { return PccCheck("plantcurehair", what, kPchWould); }
         public static object PlantCureBornCheck(string what) { return PccCheck("plantcureborn", what, kPcbWould); }
         public static object CurePlantCheck(string what) { return PccCheck("cureplant", what, kCupWould); }
+        public static object PlantSpecialOutfitsCheck(string what) { return PccCheck("plantspecialoutfits", what, kPloWould); }
 
         // would / fixed / errors are three slots in a row
         static object PccCheck(string sw, string what, int would)

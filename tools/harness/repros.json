@@ -271495,6 +271495,172 @@
     }
   },
   {
+    "id": "plantspecialoutfits-force",
+    "bug": "A Sim that turns into a PlantSim or a genie, or is cured, loses special outfits, and one can get the clothes of another (docs/7101)",
+    "fix": "ts3fixes PlantSpecialOutfits.cs: plantspecialoutfits (default on), docs/7101",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: an adult made for the test gets three special outfits, then EA's own method that gives all outfits a new skin is called with the values of the turn, and again with those of the cure. Control: one special outfit alone and the ordinary outfits stay right in both arms.",
+    "expect": "off: 'verdict: BROKEN' (would 120411 up). on: 'verdict: FIXED' (fixed 120412 up). Errors 120413 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "plantspecialoutfits"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantspecialoutfits": false
+        },
+        "mustMatch": "\"plantspecialoutfits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantspecialoutfits_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantSpecialOutfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantspecialoutfits": true
+        },
+        "mustMatch": "\"plantspecialoutfits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantspecialoutfits_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantSpecialOutfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantspecialoutfits": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantspecialoutfits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"plantspecialoutfits\":false": {
+        "match": [
+          "{\"plantspecialoutfits\":false}"
+        ],
+        "noMatch": [
+          "{\"plantspecialoutfits\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantspecialoutfits (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantspecialoutfits (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"plantspecialoutfits (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantspecialoutfits result (switch off): would 120411=1, fixed 120412=0, errors 120413=0"
+        ],
+        "noMatch": [
+          "plantspecialoutfits result (switch off): would 120411=0, fixed 120412=0, errors 120413=0",
+          "plantspecialoutfits result (switch off): would 120411=1, fixed 120412=0, errors 120413=3"
+        ]
+      },
+      "\"plantspecialoutfits\":true": {
+        "match": [
+          "{\"plantspecialoutfits\":true}"
+        ],
+        "noMatch": [
+          "{\"plantspecialoutfits\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantspecialoutfits (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantspecialoutfits (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"plantspecialoutfits (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantspecialoutfits result (switch on): would 120411=1, fixed 120412=1, errors 120413=0"
+        ],
+        "noMatch": [
+          "plantspecialoutfits result (switch on): would 120411=1, fixed 120412=0, errors 120413=0",
+          "plantspecialoutfits result (switch on): would 120411=1, fixed 120412=1, errors 120413=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "handedness-read",
+    "bug": "Not known yet: a left-handed Sim may lose that in an accepted Create-a-Sim (docs/7101, measurement)",
+    "fix": "measurement only: there is no fix. One call says kept or lost",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: a Sim made for the call is set left-handed, then EA's SimDescription.UpdateFromOutfit is called, the last step of an accepted Create-a-Sim.",
+    "expect": "'kept' = the lead is dropped. 'lost' = EA's code clears it. 'setup:' = no answer.",
+    "steps": [
+      {
+        "cmd": "handedness_read",
+        "args": {},
+        "mustMatch": "Create-a-Sim: (kept|lost)\\b",
+        "note": "one call, everything put back by the same call"
+      }
+    ],
+    "regexCases": {
+      "Create-a-Sim: (kept|lost)\\b": {
+        "match": [
+          "{\"line\": \"handedness after an accepted Create-a-Sim: kept (set LeftHanded, now LeftHanded)\"}",
+          "{\"line\": \"handedness after an accepted Create-a-Sim: lost (set LeftHanded, now None)\"}"
+        ],
+        "noMatch": [
+          "{\"error\": \"setup: the Sim did not become left-handed\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

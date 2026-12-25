@@ -10,6 +10,7 @@ touched. They apply to all Sims (docs/1024).
 | `plantcurehair` | `kPlantCureHair` | on (EA bug fix) | 60023 / 60024 / 60025 |
 | `plantcureborn` | `kPlantCureBorn` | on (EA bug fix) | 60026 / 60027 / 60028 |
 | `cureplant` | `kCurePlant` | on (EA bug fix) | 60029 / 60030 / 60031 |
+| `plantspecialoutfits` | `kPlantSpecialOutfits` | on (EA bug fix) | 120411 / 120412 / 120413 |
 
 60032-60039 are spare. All code claims below are [verified, decompiled, shipped tuning and shipped English text].
 
@@ -51,6 +52,25 @@ Fix:
   look from before. Without a parent it is human skin with a random shade, EA's rule for new Sims;
 - the leaf outfit is found by its clothes. If it is the only everyday outfit, EA's `AddMissingParts` picks clothes for a new one first.
 
+## plantspecialoutfits
+
+Special outfits are the costumes, skating boots, mascot suit and so on. The game finds each by a name that points to a place in a list. When a
+Sim turns or is cured, `SetSkinAndHairForAllOutfits` rebuilds every outfit with the new skin. It takes a special outfit away by its place and
+puts the new one at the end, but the places noted for the others are not moved. With two or more special outfits only one name is left. With
+three it shows its own clothes, with two or four those of another outfit. Some outfits are skipped and keep the old skin. The genie calls the
+same method when it turns and when it is freed.
+
+Fix (`PlantSpecialOutfits.cs`): the new outfit goes to the place of the old one, as EA does for all other outfits. No name and no place changes.
+`surgeryspecial` (docs/12505) cures the same fault in the face surgery, which goes by the names; both leave each name with its own clothes.
+
+Not covered: a pregnant Sim (EA's method reads one list and changes the other), and lists that a saved game already has in disorder.
+
+Siblings, all loops over the game code that take outfits away by their place: the other rebuilds put the new outfit back at the same place or
+go by the names, so they are right. Three loops for resort uniforms (`ResortWorker`, `ResortMaintenance`, `Sim.SpinSimIntoOutfit`) count up
+while they remove, so they leave every second old uniform when there are two or more. The worn uniform is right, so they are left alone.
+
+`handedness-read` is a measurement and no fix: it says whether EA's last step of an accepted Create-a-Sim keeps a left-handed Sim left-handed.
+
 ## cureplant
 
 - `BuffFeelingCured.CureTheSim` (the Cure elixir) removes occults, zombie, toad, plague and sickness, but not the PlantSim infection. The Sim
@@ -78,6 +98,7 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 | `plantcurehair-force` | cures an NPC PlantSim whose old hairstyle is stored | other hair in the outfits | the old hair in all |
 | `plantcureborn-force` | cures an NPC with green skin and no stored look | human skin, shade 0 | a parent's or a random shade |
 | `cureplant-force` | gives an infected NPC EA's Feeling Cured moodlet | still infected | not infected |
+| `plantspecialoutfits-force` (queue `plantoutfits-1225`, SIMULATED) | EA's method on a Sim made for the call, with three special outfits, values of the turn and of the cure | outfits lost or mixed up | six of six right |
 
 Not forced: the unpaid bill, the leaf outfit and the alchemist's count.
 
