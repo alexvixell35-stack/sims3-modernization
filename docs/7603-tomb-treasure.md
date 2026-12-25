@@ -59,5 +59,6 @@ does with a chest's treasure.
 ## Proof status
 
 Forced repros `<switch>-force`, queues `force-<switch>-1222`, agent steps `<switch>_force` (World Adventures needed).
+`pedestalextras-force` is SIMULATED: the shown food is put into a played Sim's inventory, nobody walks or picks it up.
 
 Repro built, not yet run in game.

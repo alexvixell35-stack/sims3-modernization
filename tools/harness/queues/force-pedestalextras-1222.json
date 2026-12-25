@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro pedestalextras-force (2026-12-22): pedestalextras off then on (runtime switch, default on): fills the pedestal and puts the food into his inventory; off = BROKEN (would 65076), on = FIXED (fixed 65077). Built from code, not yet run in game.",
+  "note": "Forced repro pedestalextras-force (2026-12-22): pedestalextras off then on (runtime switch, default on): SIMULATED, fills a pedestal and puts the shown food into a played Sim's inventory; off = BROKEN (would 65076), on = FIXED (fixed 65077). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-pedestalextras",
-      "note": "[est 8 min] pedestalextras off then on (runtime switch, default on): fills the pedestal and puts the food into his inventory; off = BROKEN (would 65076), on = FIXED (fixed 65077).",
+      "note": "[est 8 min] pedestalextras off then on (runtime switch, default on): SIMULATED, fills a pedestal and puts the shown food into a played Sim's inventory; off = BROKEN (would 65076), on = FIXED (fixed 65077).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

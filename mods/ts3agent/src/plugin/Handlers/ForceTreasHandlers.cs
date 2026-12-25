@@ -24,7 +24,8 @@ namespace Ts3Agent
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     //   keystonelock_force:   the "open" step that follows a keystone insert, on a chest that is still locked; BROKEN = EA goes on and opens it.
     //   coinpilecredit_force: a coin pile that is not the first treasure is handed over; BROKEN = the household gets nothing.
-    //   pedestalextras_force: a pedestal with the row "DriedFoodLots" (4) is filled and the food taken; BROKEN = one piece only.
+    //   pedestalextras_force: SIMULATED: a pedestal with the row "DriedFoodLots" (4) is filled and its food put into a played Sim's inventory (an NPC's destroys it);
+    //                         the extras follow a tick later, so op read is a command of its own. BROKEN = one new piece, FIXED = four, else NOBUG with WRONG.
     //   driedfoodtrait_force: 500 picks of one dried food for a Sim without Learned Relic Hunter; BROKEN = the best grade comes as often as with it.
     //   hoardernorelic_force: a Historical Hoarder finds a relic of a home town, where none exists; BROKEN = script error.
     // undo removes the objects and gives the relic counts back.
@@ -85,7 +86,7 @@ namespace Ts3Agent
         static Sim sWtrSim;
         static GameObject sWtrObj;
         static InteractionInstance sWtrInst;
-        static bool sWtrBug;
+        static bool sWtrBug, sWtrWrong;
         static string sWtrWhat;
         static int[] sWtrFound, sWtrFoundWas;
 
@@ -107,7 +108,36 @@ namespace Ts3Agent
             return t;
         }
 
-        static List<DriedFood> WtrFood() { return new List<DriedFood>(sWtrSim.Inventory.FindAll<DriedFood>(false)); }
+        // An adult human of the played household: his inventory keeps what it is given.
+        static Sim WtrPlayed()
+        {
+            foreach (Sim s in Household.ActiveHousehold.Sims)
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsNPC && s.SimDescription.YoungAdultOrAbove && s.Inventory != null) return s;
+            throw new McpException("no adult human of the played household in the world");
+        }
+
+        static readonly List<ObjectGuid> sWtrOld = new List<ObjectGuid>();
+        // All dried food the game lists, in the world and out of it.
+        static List<DriedFood> WtrAllFood()
+        {
+            List<DriedFood> l = new List<DriedFood>(Sims3.Gameplay.Queries.GetObjects<DriedFood>());
+            foreach (DriedFood d in Sims3.SimIFace.Queries.GetGlobalObjects(typeof(DriedFood))) if (!l.Contains(d)) l.Add(d);
+            return l;
+        }
+        // The dried food in his inventory that was not there at setup.
+        static List<DriedFood> WtrFood()
+        {
+            List<DriedFood> l = new List<DriedFood>();
+            foreach (DriedFood d in sWtrSim.Inventory.FindAll<DriedFood>(false)) if (!sWtrOld.Contains(d.ObjectId)) l.Add(d);
+            return l;
+        }
+        // New pieces without a place or an owner: what EA's pedestal forgets.
+        static List<DriedFood> WtrLostFood()
+        {
+            List<DriedFood> l = new List<DriedFood>();
+            foreach (DriedFood d in WtrAllFood()) if (d != null && !d.HasBeenDestroyed && !d.InWorld && !d.InInventory && !sWtrOld.Contains(d.ObjectId)) l.Add(d);
+            return l;
+        }
 
         static bool WtrQueued(Sim s, InteractionInstance i)
         {
@@ -133,7 +163,7 @@ namespace Ts3Agent
             bool bug;
             string detail = WtrRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || sWtrWrong ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -142,8 +172,8 @@ namespace Ts3Agent
         static void WtrSetup(int part, Dictionary<string, object> r)
         {
             List<Sim> no = new List<Sim>();
-            for (sWtrSim = WtrPick(); sWtrSim.HasTrait(TraitNames.LearnedRelicHunter); sWtrSim = WtrPick(no.ToArray())) no.Add(sWtrSim);
-            r["sim"] = sWtrSim.FullName;
+            if (kWtrSwitch[part] == "pedestalextras") sWtrSim = WtrPlayed();
+            else for (sWtrSim = WtrPick(); sWtrSim.HasTrait(TraitNames.LearnedRelicHunter); sWtrSim = WtrPick(no.ToArray())) no.Add(sWtrSim);
             if (kWtrSwitch[part] == "keystonelock")
             {
                 sWtrObj = WtrNew<TreasureChest>("treasureChestEgypt");
@@ -154,7 +184,9 @@ namespace Ts3Agent
             {
                 sWtrObj = WtrNew<TreasureSpawnPoint>("TreasureSpawnPoint");
                 WtrSet(sWtrObj.TreasureComponent, typeof(TreasureComponent), "mRegularTreasureInfoKey", "DriedFoodLots");
-                foreach (DriedFood d in WtrFood()) d.Destroy();
+                foreach (DriedFood d in WtrAllFood()) sWtrOld.Add(d.ObjectId);
+                foreach (DriedFood d in sWtrSim.Inventory.FindAll<DriedFood>(false)) sWtrOld.Add(d.ObjectId);
+                r["before"] = sWtrOld.Count;
             }
         }
 
@@ -235,8 +267,9 @@ namespace Ts3Agent
             else if (kWtrSwitch[part] == "pedestalextras")
             {
                 int n = WtrFood().Count;
-                sWtrBug = n < 4;
-                sWtrWhat = "dried food taken from a pedestal with four: " + n;
+                sWtrBug = n == 1;
+                sWtrWrong = n != 1 && n != 4;
+                sWtrWhat = "new dried food in the inventory from a pedestal with four: " + n + (sWtrWrong ? " WRONG, one or four expected" : "") + ", outside the world and in no inventory: " + WtrLostFood().Count;
             }
             bug = sWtrBug;
             return sWtrWhat;
@@ -248,11 +281,12 @@ namespace Ts3Agent
             if (sWtrSim != null && !sWtrSim.HasBeenDestroyed)
             {
                 if (sWtrInst != null) sWtrSim.InteractionQueue.CancelAllInteractions();
-                if (sWtrObj is TreasureSpawnPoint) foreach (DriedFood d in WtrFood()) d.Destroy();
+                if (sWtrObj is TreasureSpawnPoint) { foreach (DriedFood d in WtrFood()) d.Destroy(); foreach (DriedFood d in WtrLostFood()) d.Destroy(); }
             }
             foreach (GameObject g in sWtrMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sWtrMade.Clear();
-            sWtrSim = null; sWtrObj = null; sWtrInst = null; sWtrBug = false; sWtrWhat = null; sWtrFound = null; sWtrFoundWas = null;
+            sWtrOld.Clear();
+            sWtrSim = null; sWtrObj = null; sWtrInst = null; sWtrBug = false; sWtrWrong = false; sWtrWhat = null; sWtrFound = null; sWtrFoundWas = null;
             sWtrSet = false; sWtrBase = null;
         }
     }

@@ -253,7 +253,7 @@ footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the sl
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
 keystonelock_force,ForceTreasHandlers,Live,"none (forced repro, test set-up): a locked chest next to an NPC; gives him the open step that follows an insert, while the chest is still locked",stress,,handler,none
 coinpilecredit_force,ForceTreasHandlers,Live,"none (forced repro, test set-up): an NPC with a household; hands over a coin pile that was not the first treasure of the find",stress,,handler,none
-pedestalextras_force,ForceTreasHandlers,Live,"none (forced repro, test set-up): a pedestal with the row DriedFoodLots next to an NPC; fills the pedestal and puts the food into his inventory",stress,,handler,none
+pedestalextras_force,ForceTreasHandlers,Live,"none (forced repro, test set-up): SIMULATED: a pedestal with the row DriedFoodLots beside a played Sim; fills it and puts the shown food into his inventory",stress,,handler,none
 driedfoodtrait_force,ForceTreasHandlers,Live,"none (forced repro, test set-up): an NPC without Learned Relic Hunter; picks dried food 500 times",stress,,handler,none
 hoardernorelic_force,ForceTreasHandlers,Live,"none (forced repro, test set-up): an NPC in a home town; makes him a Historical Hoarder and looks for a relic of this world",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
