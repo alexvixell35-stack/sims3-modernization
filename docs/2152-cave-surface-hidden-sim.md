@@ -17,3 +17,5 @@ Counters 10900-10903 (10904 spare): shown / left to EA (switch off for this Sim)
 ## 3. Repro
 
 Isla Paradiso dive lot with a cave linked to a surface marker; a Sim with the cave's scuba level runs Explore and accepts the tunnel. Switch off: the Sim surfaces invisible. Switch on: visible. Overlap: none found in NRaas, simler90 or zoezoe (ErrorTrap's `DerefUnderwaterCave` only drops destroyed Sims from the cave's list).
+
+Forced repro `cavesurfaceshow-forced` (2026-12-25, SIMULATED, one command `cavesurfaceshow_force`): the end of the tunnel is prepared on EA's Explore and its Run is called for the active Sim on land. It tests the fix at that end; EA's dive, dialog and warp are read in the code, not run. Not yet run in game.

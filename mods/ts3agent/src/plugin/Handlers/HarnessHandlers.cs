@@ -27,7 +27,7 @@ namespace Ts3Agent
             Dispatcher.Register("world_households", WorldHouseholds);
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
-            RegisterReproCave(); // ReproCaveHandlers.cs: repro_cave (cavesurfaceshow / cavetentacle forced repros)
+            RegisterForceCaveSurface(); // ForceCaveSurfaceHandlers.cs: cavesurfaceshow_force (docs/2152)
             RegisterRare();
             RegisterRareVehicles();
             RegisterVehicleCensus(); // VehicleCensusHandlers.cs, docs/544
