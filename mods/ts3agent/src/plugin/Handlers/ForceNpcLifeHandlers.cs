@@ -5,6 +5,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
@@ -17,8 +18,8 @@ namespace Ts3Agent
     // Forced repros npcgrades-force, npccareerbranch-force, npcgrades-save (docs/12405).
     //   npcgrades_force {op: "trigger"}: ten school days end for one NPC pupil (EA's School.FinishWorking), once as he is and once
     //     with the Ambitious trait; {op: "read"} the verdict line; {op: "undo"} everything back.
-    //   npccareerbranch_force: a test Sim without a body is promoted at the fork of the Film career, 20 times without a skill
-    //     and 20 times with Writing.
+    //   npccareerbranch_force: EA's choice of the branch at the fork of the Film career for one NPC, 20 times without a skill and 20 times
+    //     with Writing.
     //   npcgrades_save {op: "plant" | "check" | "undo"}: the grade of an NPC pupil before and after a save and a load.
     public static partial class Handlers
     {
@@ -186,55 +187,77 @@ namespace Ts3Agent
             foreach (Dictionary<int, CareerLevel> levels in film.CareerLevels.Values)
                 foreach (CareerLevel l in levels.Values) if (l.NextLevels.Count == 2) fork = l;
             if (fork == null) throw new McpException("setup: the Film career has no fork");
-            SimDescription d = null;
-            Household h = Household.Create();
-            Career job = null;
-            try
-            {
-                SimUtils.SimCreationSpec spec = new SimUtils.SimCreationSpec();
-                spec.Age = CASAgeGenderFlags.Adult; spec.Gender = CASAgeGenderFlags.Female; spec.GivenName = "Made"; spec.FamilyName = "Npl";
-                d = spec.Instantiate(GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Everyday);
-                if (d == null) throw new McpException("setup: the game made no Sim");
-                h.Add(d);
-                if (d.SkillManager.GetSkillLevel(SkillNames.Writing) > 0 || d.SkillManager.GetSkillLevel(SkillNames.Charisma) > 0) throw new McpException("setup: the test Sim already has one of the skills");
-                MethodInfo setLevel = typeof(Career).GetMethod("SetLevelBasic", kNplAll);
-                if (setLevel == null) throw new McpException("setup: SetLevelBasic not found");
-                // which branch asks for Writing
-                int writing = -1;
-                for (int i = 0; i < 2; i++) foreach (PerfMetric m in fork.NextLevels[i].Metrics) if (m is MetricSkillX && ((MetricSkillX)m).SkillGuid == SkillNames.Writing) writing = i;
-                if (writing < 0) throw new McpException("setup: no branch asks for Writing");
-                int none0 = 0, none1 = 0, with = 0;
-                // a promotion gives an NPC the skills of the new level, so each one starts without them
-                for (int i = 0; i < kNplForks; i++)
-                    for (int skilled = 0; skilled < 2; skilled++)
-                    {
-                        d.SkillManager.RemoveElement(SkillNames.Writing);
-                        d.SkillManager.RemoveElement(SkillNames.Charisma);
-                        if (skilled == 1) d.SkillManager.AddElement(SkillNames.Writing).ForceSkillLevelUp(5);
-                        job = (Career)film.Clone();
-                        job.OwnerDescription = d;
-                        setLevel.Invoke(job, new object[] { fork });
-                        job.HighestCareerLevelAchieved = fork.NextLevels[0];  // no bonus and no reward object
-                        job.PromoteSim();
-                        int at = job.CurLevel == fork.NextLevels[writing] ? 1 : job.CurLevel == fork.NextLevels[1 - writing] ? 0 : -1;
-                        job.Cleanup();  // EA's own: the promotion set the seven work day alarms of a job nobody holds
-                        job = null;
-                        if (at < 0) throw new McpException("setup: the promotion did not reach a branch");
-                        if (skilled == 1) with += at; else if (at == 1) none1++; else none0++;
-                    }
-                control = none0 > 0 && none1 > 0 && fork.NextLevels[0] != fork.NextLevels[1];
-                good = with == kNplForks;
-                bad = with < kNplForks;
-                return "SIMULATED promotions at the fork of the Film career; Writing 5: " + with + " of " + kNplForks + " to the writing branch; no skill: " + none1 + " and " + none0;
-            }
-            finally
-            {
-                if (job != null) try { job.Cleanup(); } catch (Exception) { }
-                try { h.Remove(d); } catch (Exception) { }
-                try { if (d != null) d.Dispose(); } catch (Exception) { }
-            }
+            // which branch asks for Writing
+            int writing = -1;
+            for (int i = 0; i < 2; i++) foreach (PerfMetric m in fork.NextLevels[i].Metrics) if (m is MetricSkillX && ((MetricSkillX)m).SkillGuid == SkillNames.Writing) writing = i;
+            if (writing < 0) throw new McpException("setup: no branch asks for Writing");
+            Skill skill = SkillManager.GetStaticSkill(SkillNames.Writing);
+            SimDescription d = NplUnskilled(fork);
+            if (skill == null || d == null) throw new McpException("setup: no NPC without the skills of the two branches");
+            System.Collections.IDictionary values = NplField(d.SkillManager.GetType(), "mValues").GetValue(d.SkillManager) as System.Collections.IDictionary;
+            if (values == null) throw new McpException("setup: the list of skills was not found");
+            skill = skill.Clone(d);
+            skill.SkillLevel = 5;
+            NplFork job = new NplFork();
+            // EA's constructor notes every job for the work after a load; this one belongs to nobody
+            List<Occupation> loaded = NplField(typeof(Occupation), "sLoadedOccupations").GetValue(null) as List<Occupation>;
+            if (loaded != null) loaded.Remove(job);
+            job.OwnerDescription = d;
+            int none0 = 0, none1 = 0, with = 0;
+            for (int i = 0; i < kNplForks; i++)
+                for (int skilled = 0; skilled < 2; skilled++)
+                {
+                    int at;
+                    // straight into EA's list and out again: no event, no wish, no message
+                    if (skilled == 1) values.Add((ulong)SkillNames.Writing, skill);
+                    try { at = job.Choose(fork) == fork.NextLevels[writing] ? 1 : job.Chosen == fork.NextLevels[1 - writing] ? 0 : -1; }
+                    finally { if (skilled == 1) values.Remove((ulong)SkillNames.Writing); }
+                    if (at < 0) throw new McpException("setup: the promotion did not reach a branch");
+                    if (skilled == 1) with += at; else if (at == 1) none1++; else none0++;
+                }
+            control = none0 > 0 && none1 > 0 && fork.NextLevels[0] != fork.NextLevels[1];
+            good = with == kNplForks;
+            bad = with < kNplForks;
+            return "SIMULATED promotions of one NPC at the fork of the Film career; Writing 5: " + with + " of " + kNplForks + " to the writing branch; no skill: " + none1 + " and " + none0;
         }
 
+        // A job nobody holds. EA's Career.PromoteIfShould runs as it is and chooses the branch; what comes after the choice (bonus, reward
+        // object, clothes, work day alarms, events) needs a real job with a work place and is left out.
+        class NplFork : Film
+        {
+            public CareerLevel Chosen;
+            public CareerLevel Choose(CareerLevel fork)
+            {
+                SetLevelBasic(fork);
+                Chosen = null;
+                PromoteSim();
+                return Chosen;
+            }
+            protected override int GivePromotionBonus() { return 0; }
+            public override void GivePromotionRewardObjectsIfShould(CareerLevel newLevel) { }
+            protected override void SetLevel(CareerLevel level) { Chosen = level; }
+            protected override void OnPromoteDemote(CareerLevel oldLevel, CareerLevel newLevel) { }
+            public override void SetTones(InteractionInstance inter) { }
+        }
+
+        // A grown-up NPC in town who has none of the skills the two branches ask for.
+        static SimDescription NplUnskilled(CareerLevel fork)
+        {
+            foreach (Household h in Household.sHouseholdList)
+            {
+                if (h == null || h.IsActive || h.IsSpecialHousehold) continue;
+                foreach (SimDescription d in h.SimDescriptions)
+                {
+                    if (d.CreatedSim == null || !d.IsHuman || !d.YoungAdultOrAbove || !d.CreatedSim.IsNPC || d.CreatedSim.IsSelectable || d.SkillManager == null) continue;
+                    bool any = d.SkillManager.HasElement(SkillNames.Writing);
+                    for (int i = 0; i < 2 && !any; i++)
+                        for (CareerLevel l = fork.NextLevels[i]; l != null && !any; l = l.NextLevels.Count == 1 ? l.NextLevels[0] : null)
+                            foreach (PerfMetric m in l.Metrics) if (m is MetricSkillX && d.SkillManager.GetSkillLevel(((MetricSkillX)m).SkillGuid) > 0) any = true;
+                    if (!any) return d;
+                }
+            }
+            return null;
+        }
 
         // ---- npcgrades_save ----
 

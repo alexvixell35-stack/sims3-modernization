@@ -37,4 +37,4 @@ Neighbours asleep in bed when the player arrives at night. EA has no call that p
 
 ## Tests
 
-`npcgrades-force`, `npccareerbranch-force`, then alone `npcgrades-save` (save and load in one session), queue `npclife-1225`. SIMULATED: EA's `FinishWorking` and `PromoteSim` are called directly. Not covered: a school day lived in town, the birthday, graduation, a promotion of a Sim with a job in town, the town after weeks.
+`npcgrades-force`, `npccareerbranch-force`, then alone `npcgrades-save` (save and load in one session), queue `npclife-1225`. SIMULATED: EA's `FinishWorking` and `PromoteSim` are called directly, the second on a job nobody holds that keeps only EA's choice of the branch. Not covered: a school day lived in town, the birthday, graduation, a promotion of a Sim with a job in town, the town after weeks.

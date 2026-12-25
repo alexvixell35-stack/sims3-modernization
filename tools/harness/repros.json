@@ -270850,7 +270850,7 @@
     "bug": "Career.PromoteIfShould tosses a coin for the career branch of an NPC, whatever he is good at (docs/12405)",
     "fix": "ts3fixes NpcLife.cs: npccareerbranch (default on), docs/12405",
     "save": "Baseline-BP-Spring (any home town with NPC households)",
-    "note": "SIMULATED: nobody goes to work. The force step makes one test Sim without a body, puts a copy of the Film career at the level before the fork and calls EA's PromoteSim, 20 times without a skill and 20 times with Writing 5. Control in both arms: without a skill both branches come up (chance of a false alarm 1 in 500000). In the off arm all 20 with Writing on the right branch by chance: 1 in a million. EA's own Cleanup takes the work day alarms of each copy away; the test Sim is removed. Not covered: a promotion of a Sim with a job in town. Not yet run in game.",
+    "note": "SIMULATED: nobody goes to work. The force step puts a Film job that nobody holds at the level before the fork, for one NPC without the skills of the two branches, and calls EA's PromoteSim, 20 times without a skill and 20 times with Writing 5. Control in both arms: without a skill both branches come up (chance of a false alarm 1 in 500000). In the off arm all 20 with Writing on the right branch by chance: 1 in a million. Only the choice is EA's: what follows it (bonus, reward object, clothes, alarms) is left out of the test job. The skill is in EA's list for the call only. Not covered: a promotion of a Sim with a job in town. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 119721 up). on: 'verdict: FIXED' (fixed 119722 up). Errors 119724 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
     "switches": [
       "npccareerbranch"
