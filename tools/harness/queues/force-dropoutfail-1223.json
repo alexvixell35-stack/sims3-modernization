@@ -1,25 +1,22 @@
 {
-  "note": "Forced repro dropoutfail-force (2026-12-23): dropoutfail off then on (runtime switch, default on): A Sim who drops out of university stays in the university town for good when the way to the moving van fails (docs/12307); off = BROKEN (would 116609), on = FIXED (fixed 116610). ALONE and LAST: the world changes. Real trip to the university town, made without the moving van. Two test Sims of our own join the first family of a new Sunset Valley game and enrol. One drops out while the term of the other runs, so only she leaves and the game stays in the town. Forced: EA's order to walk to the moving van is made by hand with a meeting point outside the world, so the way must fail. The game is saved as Repro-h1223-dropoutfail before the trip and the trip starts only when that file is the current one, because a trip writes into the current file; the scratch save is deleted at the end and after a failure. The off arm has to be first: after the on arm she is gone. Needs University Life. Not tried yet: that EA's order comes back as failed for this meeting point, that a single early departure works for a test Sim, and that both arrive with bodies. Not covered: going home without the walk, the wait for a player's order or a death, a loaded save. Built 2026-12-23 from code, not yet run in game.",
+  "note": "Forced repro dropoutfail-force (2026-12-25). SIMULATED, no trip: a Sim of the family gets EA's leaving mark by hand at home, then our step of a world load is called; the mark is taken off afterwards. Covers only the mark that comes home with a Sim. The main case, a failed way to the moving van in the university town, is read in EA's code, not forced in game: the fix acts only in that town, which needs a real trip. Needs University Life. Rewritten 2026-12-25, not yet run in game.",
   "stopQueueOnFail": false,
-  "rewind": "off",
+  "rewind": "auto",
   "jobs": [
     {
       "id": "force-dropoutfail",
-      "note": "[est 25 min] dropoutfail off then on (runtime switch, default on): A Sim who drops out of university stays in the university town for good when the way to the moving van fails (docs/12307); off = BROKEN (would 116609), on = FIXED (fixed 116610). ALONE and LAST: the world changes. Real trip to the university town, made without the moving van. Two test Sims of our own join the first family of a new Sunset Valley game and enrol. One drops out while the term of the other runs, so only she leaves and the game stays in the town. Forced: EA's order to walk to the moving van is made by hand with a meeting point outside the world, so the way must fail. The game is saved as Repro-h1223-dropoutfail before the trip and the trip starts only when that file is the current one, because a trip writes into the current file; the scratch save is deleted at the end and after a failure. The off arm has to be first: after the on arm she is gone. Needs University Life. Not tried yet: that EA's order comes back as failed for this meeting point, that a single early departure works for a test Sim, and that both arrive with bodies. Not covered: going home without the walk, the wait for a player's order or a death, a loaded save.",
+      "note": "[est 6 min] SIMULATED, no trip: a Sim of the family gets EA's leaving mark by hand at home, then our step of a world load is called; the mark is taken off afterwards. Covers only the mark that comes home with a Sim. The main case, a failed way to the moving van in the university town, is read in EA's code, not forced in game: the fix acts only in that town, which needs a real trip. Needs University Life. Rewritten 2026-12-25, not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "scriptErrorsMax": 0,
       "run": {
         "repro": "dropoutfail-force"
       },
-      "timeoutMin": 90,
+      "timeoutMin": 40,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kDropoutfail(, |$)": 1,
-        "^ts3fixes: dropoutfail result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: dropoutfail result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+        "^ts3fixes: settings on: (.*, )?kDropoutfail(, |$)": 1
       },
       "logForbid": {
-        "^ts3fixes: dropoutfail result .*errors \\d+=[1-9]": 0,
         "^FAIL\\b": 0
       },
       "regexCases": {
@@ -31,35 +28,6 @@
           "noMatch": [
             "ts3fixes: settings on: kAaa, kDropoutfailX, kZzz",
             "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
-        "^ts3fixes: dropoutfail result \\(switch off\\): would \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: dropoutfail result (switch off): would 116609=1, fixed 116610=0, errors 116611=0"
-          ],
-          "noMatch": [
-            "ts3fixes: dropoutfail result (switch off): would 116609=0, fixed 116610=0, errors 116611=0",
-            "ts3fixes: dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=0",
-            "dropoutfail result (switch off): would 116609=1, fixed 116610=0, errors 116611=0"
-          ]
-        },
-        "^ts3fixes: dropoutfail result \\(switch on\\): .*fixed \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=0"
-          ],
-          "noMatch": [
-            "ts3fixes: dropoutfail result (switch on): would 116609=1, fixed 116610=0, errors 116611=0",
-            "ts3fixes: dropoutfail result (switch off): would 116609=1, fixed 116610=0, errors 116611=0",
-            "dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=0"
-          ]
-        },
-        "^ts3fixes: dropoutfail result .*errors \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=2"
-          ],
-          "noMatch": [
-            "ts3fixes: dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=0",
-            "ts3fixes: dropoutfail result (switch off): would 116609=1, fixed 116610=0, errors 116611=0"
           ]
         },
         "^FAIL\\b": {

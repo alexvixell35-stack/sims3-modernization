@@ -64,16 +64,10 @@ All code claims are [verified, decompiled].
     enrolment, but made in the home world. Forced: the hour of the exam, the day of the exams, the course's days and the kind of aid are set for
     the call and put back after it; the household's money is put back. A test Sim of our own joins the family and leaves afterwards. Controls: another exam
     still to come, a day without exams; for termdonefee leaving in a running term, which must still cost the money.
-  - `dropoutfail-force` (about 25 min, estimate; ALONE and LAST, rewind off): a real trip to the university town. Two test Sims join the family and enrol.
-    One drops out while the other's term runs, so only she leaves and the game stays in town. Forced: EA's order to walk to the moving van is made by
-    hand with a meeting point outside the world, so the way must fail. The game is saved as `Repro-h1223-dropoutfail` first and the trip starts only
-    when that file is the current one (a trip writes into the current file); the scratch save is deleted at the end and after a failed step.
-    The off arm is first: after the on arm she is gone. `dialog_expect` takes at most 900 s, so it is set again before the trip, on arrival and before each arm.
-- Not tried (say so in any result): that EA's order comes back as failed for a meeting point outside the world; that a single early departure
-  works for a test Sim of ours; that both Sims arrive with bodies; that a save-as makes the scratch save the current file (`load_file`, the same open point as
-  `departguard-trip`); `uni_move_in` inside a repro.
-- Not covered by the repros: the last resort without the walk, the wait for a player's order or a death, taking nobody home twice, the load case
-  (a mark taken back at a world load).
+  - `dropoutfail-force` (simulated, no trip): a Sim of the family gets EA's leaving mark by hand at home, our step of a world load runs. Off: the
+    mark stays. On: it is gone. The main case, a failed way to the moving van, is read in EA's code, not forced in game: the fix acts only in the
+    university town, which needs a real trip.
+- Not covered by the repros: the new try after a failed way, the last resort without the walk, the wait for a player's order or a death, taking nobody home twice.
 - A second case, a consignment or relic of an early leaver (`earlyconsign`, `earlyrelic`, PR #1191) needs both branches in one build and a
   new agent step; NOT built.
 - Test tool changed: `tools/harness/repro.ts` (`delete_scratch` now also works in "cleanup", same lines as `fix/departguard1223`).

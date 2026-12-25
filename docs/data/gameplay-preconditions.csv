@@ -345,4 +345,4 @@ save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 examcheatfreeze_force,ForceUniEndHandlers,Live,none: EA's end of a course for a test Sim with EA's enrolment (docs/12307 repro),stress,,handler,none
 termdonefee_force,ForceUniEndHandlers,Live,none: EA's leaving of the university for a test Sim (docs/12307 repro),stress,,handler,none
-dropoutfail_force,ForceUniEndVanHandlers,Live,none: EA's van order for a test Sim who dropped out; its meeting point cannot be reached (docs/12307 repro; scratch save only),stress,University Life; ops setup to undo in the university town,handler,live
+dropoutfail_force,ForceUniEndVanHandlers,Live,none: EA's leaving mark set on a Sim of the family for one call of our world-load step and taken off again (docs/12307 repro),stress,University Life; home world,handler,live
