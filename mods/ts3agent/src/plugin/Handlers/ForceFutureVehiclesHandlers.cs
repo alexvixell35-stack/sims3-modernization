@@ -50,20 +50,6 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
-        // An object of this class: a new one out of the world, else one that is in town already.
-        static T FfvObj<T>(params string[] names) where T : GameObject
-        {
-            foreach (string n in names)
-            {
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
-                T t = g as T;
-                if (t != null) { sFfvMade.Add(t); return t; }
-                if (g != null) g.Destroy();
-            }
-            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
-            throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
-        }
-
         static readonly List<GameObject> sFfvMade = new List<GameObject>();
         delegate void FfvVoidFn();
         static object FfvGet(object o, Type t, string f) { return t.GetField(f, kFfvAll).GetValue(o); }
@@ -110,7 +96,9 @@ namespace Ts3Agent
                 case "hoverboardlotmode":
                 {
                     sFfvSims[0] = FfvPick();
-                    Hoverboard b = FfvObj<Hoverboard>("hoverboard");
+                    Hoverboard b = GlobalFunctions.CreateObjectOutOfWorld("hoverboard", ProductVersion.EP11) as Hoverboard;  // without the pack EA looks in the base game only
+                    if (b == null) throw new McpException("hoverboardlotmode_force: no hoverboard made (Into the Future needed)");
+                    sFfvMade.Add(b);
                     b.UsingHoverboardOnLot = true;  // as Sim.GrantFutureObjects gives it to an NPC
                     if (!sFfvSims[0].Inventory.TryToAdd(b)) throw new McpException("hoverboardlotmode_force: the board does not fit the inventory");
                     break;
