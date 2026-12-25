@@ -270724,7 +270724,7 @@
         "note": "off arm: reachcensus (read-only) + reachskip/reachskiphh off; read-back",
         "waitS": 1,
         "max": 300,
-        "mustMatch": "\"reachskip\":false.*\"reachskiphh\":false"
+        "mustMatch": "^(?=.*\"reachskip\":false)(?=.*\"reachskiphh\":false)"
       },
       {
         "cmd": "reflect_call",
@@ -270787,7 +270787,7 @@
         "note": "on arm: reachcensus (read-only) + reachskip/reachskiphh on; read-back",
         "waitS": 1,
         "max": 300,
-        "mustMatch": "\"reachskip\":true.*\"reachskiphh\":true"
+        "mustMatch": "^(?=.*\"reachskip\":true)(?=.*\"reachskiphh\":true)"
       },
       {
         "cmd": "reflect_call",
@@ -270924,17 +270924,19 @@
           "reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 97921=10, predicted 97912=6, right locked 97916=6, WRONG 97917=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40"
         ]
       },
-      "\"reachskip\":false.*\"reachskiphh\":false": {
+      "^(?=.*\"reachskip\":false)(?=.*\"reachskiphh\":false)": {
         "match": [
-          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":false,\"reachskiphh\":false,\"cartrip\":false}"
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":false,\"reachskiphh\":false,\"cartrip\":false}",
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskiphh\":false,\"reachskip\":false,\"cartrip\":false}"
         ],
         "noMatch": [
           "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":true,\"reachskiphh\":true,\"cartrip\":false}"
         ]
       },
-      "\"reachskip\":true.*\"reachskiphh\":true": {
+      "^(?=.*\"reachskip\":true)(?=.*\"reachskiphh\":true)": {
         "match": [
-          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":true,\"reachskiphh\":true,\"cartrip\":false}"
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":true,\"reachskiphh\":true,\"cartrip\":false}",
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskiphh\":true,\"reachskip\":true,\"cartrip\":false}"
         ],
         "noMatch": [
           "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":false,\"reachskiphh\":false,\"cartrip\":false}"
