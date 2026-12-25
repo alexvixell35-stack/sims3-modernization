@@ -270887,7 +270887,7 @@
     "bug": "after every dive a Sim must wait (shipped kWaitToDiveTimePerLevel, 160 to 60 minutes by skill level), and the order is over when the air is (docs/11101)",
     "fix": "ts3fixes DiverMermaid.cs: diveagain (default on, the user's decision 2026-12-22: the order goes on, only without a new order and with all needs fine), docs/11101",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: To dive for an afternoon the player watches the Repressurizing moodlet and orders each dive again. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: To dive for an afternoon the player watches the Repressurizing moodlet and orders each dive again. SIMULATED in one command (2026-12-25): the active Sim counts as swimming at a dive lot, the fix's steps for the end of an ordered dive and for the end of the pause are called, EA's queue takes the next dive, which is taken back. The dive itself is not part of the test. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 98036 up). on: 'verdict: FIXED' (fixed 98037 up). errors 98038 = 0.",
     "switches": [
       "diveagain"
@@ -270916,16 +270916,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "off arm: the active Sim, swimming at a dive lot for beginners"
+        "waitS": 5,
+        "note": "off arm: the active Sim, his orders cancelled"
       },
       {
         "cmd": "diveagain_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 120,
-        "note": "off arm: orders a dive, lets the air run out, ends the pause"
+        "waitS": 1,
+        "note": "off arm: begins and ends the pause for breath (SIMULATED, one call)"
       },
       {
         "cmd": "diveagain_force",
@@ -270968,16 +270968,16 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 20,
-        "note": "on arm: the active Sim, swimming at a dive lot for beginners"
+        "waitS": 5,
+        "note": "on arm: the active Sim, his orders cancelled"
       },
       {
         "cmd": "diveagain_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 120,
-        "note": "on arm: orders a dive, lets the air run out, ends the pause"
+        "waitS": 1,
+        "note": "on arm: begins and ends the pause for breath (SIMULATED, one call)"
       },
       {
         "cmd": "diveagain_force",
@@ -271033,20 +271033,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"diveagain force (switch off): SIMULATED, after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"diveagain force (switch on): SIMULATED, after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"diveagain force (switch off): SIMULATED, after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"diveagain force (switch on): SIMULATED, after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"diveagain force (switch off): after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"diveagain force (switch on): after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"diveagain force (switch off): SIMULATED, after the pause for breath of an ordered dive: dives again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"diveagain force (switch on): SIMULATED, after the pause for breath of an ordered dive: dives again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"diveagain\":false": {

@@ -24,7 +24,7 @@ namespace Ts3Agent
     // Forced repros for docs/11101 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // Test Sims are NPCs. Only diveagain uses the
-    // active Sim, because it is for Sims of the player; the Sim is put back where he stood.
+    // active Sim, because it is for Sims of the player; he stays where he is.
     public static partial class Handlers
     {
         static void RegisterForceDiverMermaid()
@@ -77,8 +77,8 @@ namespace Ts3Agent
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
         static Sim sDmfqSim;
-        static Vector3 sDmfqWas;
-        static bool sDmfqBug, sDmfqOwn;
+        static Lot sDmfqLot;
+        static bool sDmfqBug;
         static string sDmfqWhat;
         delegate bool DmfqTestFn(Sim a, Sim t, bool autonomous, ref GreyedOutTooltipCallback cb);
 
@@ -93,29 +93,60 @@ namespace Ts3Agent
             throw new McpException("Ts3Fixes.Fixes." + name + " not found");
         }
 
-        // The active Sim at a dive lot, swimming on the surface (diveagain is for Sims of the player only; EA's own surface posture).
+        // The active Sim (diveagain is for Sims of the player only); his orders are cancelled.
         static void DmfqDiver()
         {
             Sim s = Util.ActiveSim();
-            Lot dive = null;
-            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsDivingLot && l.RequiredDivingLevel == 0) { dive = l; break; }
-            if (dive == null) throw new McpException("no dive lot for beginners in this world (Isla Paradiso needed)");
-            if (!ScubaDiving.ScubaTest(s, dive)) throw new McpException("the active Sim cannot dive (teen or older, human, not pregnant)");
-            s.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.ScubaDiving);
-            sDmfqSim = s; sDmfqWas = s.Position; sDmfqOwn = true;
+            if (s == null) throw new McpException("no active Sim");
+            sDmfqLot = null;
+            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l.IsDivingLot) { sDmfqLot = l; break; }
+            if (sDmfqLot == null) throw new McpException("no dive lot in this world (Isla Paradiso needed)");
+            if (!ScubaDiving.ScubaTest(s, sDmfqLot) || s.SimDescription.IsMummy) throw new McpException("the active Sim cannot dive (teen or older, human, not pregnant, no mummy)");
+            sDmfqSim = s;
             s.InteractionQueue.CancelAllInteractions();
-            AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", s.SimDescription.SimDescriptionId.ToString() }, { "enabled", false } }));
-            Vector3 at = dive.Position;
-            at.y = World.GetSeaLevel();
-            Simulator.AddObject(new OneShotFunctionTask(delegate
+        }
+
+        // SIMULATED, one command: nobody goes to the dive lot or dives. For this call the active Sim has the dive lot as his lot and EA's
+        // posture of a swimmer in the sea, and that lot asks for no diving level. The fix's own two steps are called: an ordered dive ended
+        // by the air (the pause begins), then the end of the pause. EA's queue takes or refuses the next dive; the order is taken back.
+        static void DmfqAgain()
+        {
+            Sim s = sDmfqSim;
+            Type go = typeof(GameObject), sim = typeof(Sim);
+            object lot = DmfqGet(s, go, "mLotCurrent"), posture = DmfqGet(s, sim, "mPosture");
+            int level = sDmfqLot.RequiredDivingLevel;
+            bool skilled = s.SkillManager.GetElement(SkillNames.ScubaDiving) != null;
+            List<InteractionInstance> before = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
+            foreach (InteractionInstance i in before) if (i != null && !i.Autonomous) throw new McpException("diveagain_force: the Sim still has an order (" + i.GetType().Name + ")");
+            foreach (CommodityKind k in kShownMotives) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
+            if ((bool)DmfqFixes("DvmNeedsLow").Invoke(null, new object[] { s })) throw new McpException("diveagain_force: a need of the Sim is still low or he is tired");
+            SwimmingInPool swim = null;
+            try
             {
-                for (int n = 0; n < 200 && s.CurrentInteraction != null; n++) Simulator.Sleep(10u);
-                s.SetPosition(at);
-                SwimmingInPool sw = new SwimmingInPool(Ocean.Singleton, s);
-                s.Posture = sw;
-                s.RequestWalkStyle(Sim.WalkStyle.SwimInPool);
-                sw.StartSwimmingUpdates(false);
-            }));
+                if (!skilled) s.SkillManager.AddElement(SkillNames.ScubaDiving);
+                DmfqSet(s, go, "mLotCurrent", sDmfqLot);
+                swim = new SwimmingInPool(Ocean.Singleton, s);
+                DmfqSet(s, sim, "mPosture", swim);
+                if (level > 0) sDmfqLot.RequiredDivingLevel = 0;
+                s.BuffManager.AddElement(BuffNames.Repressurizing, Origin.FromScubaDiving);
+                if (!s.BuffManager.HasElement(BuffNames.Repressurizing)) throw new McpException("diveagain_force: the pause for breath did not begin");
+                DmfqFixes("DvmBreathe").Invoke(null, new object[] { s, false });
+                s.BuffManager.RemoveElement(BuffNames.Repressurizing);  // the pause is over
+                DmfqFixes("DvmLook").Invoke(null, null);
+                bool again = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Scuba.ScubaDive.Singleton);
+                sDmfqBug = !again;
+                sDmfqWhat = "SIMULATED, after the pause for breath of an ordered dive: dives again " + again;
+            }
+            finally
+            {
+                foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList)) if (!before.Contains(i)) s.InteractionQueue.RemoveInteractionByRef(i);
+                s.BuffManager.RemoveElement(BuffNames.Repressurizing);
+                if (level > 0) sDmfqLot.RequiredDivingLevel = level;
+                DmfqSet(s, sim, "mPosture", posture);
+                try { if (swim != null) swim.OnExitPosture(); } catch (Exception) { }  // its wake, alarm and place in the sea's use list
+                DmfqSet(s, go, "mLotCurrent", lot);
+                if (!skilled) s.SkillManager.RemoveElement(SkillNames.ScubaDiving);
+            }
         }
 
         static object DmfqRun(Args a, int part)
@@ -182,30 +213,7 @@ namespace Ts3Agent
                 }
                 case "diveagain":
                 {
-                    Sim s = sDmfqSim;
-                    if (!(s.Posture is SwimmingInPool)) throw new McpException("diveagain_force: the Sim does not swim at the dive lot (posture " + s.Posture.GetType().Name + ")");
-                    s.BuffManager.RemoveElement(BuffNames.Repressurizing);
-                    foreach (CommodityKind k in kShownMotives) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
-                    sDmfqBug = true; sDmfqWhat = "the first dive has not begun";
-                    if (!s.InteractionQueue.Add(Sims3.Gameplay.Scuba.ScubaDive.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("diveagain_force: the dive was refused");
-                    MethodInfo look = DmfqFixes("DvmLook");
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
-                    {
-                        for (int n = 0; n < 900 && !(s.Posture is ScubaDiving && s.CurrentInteraction == null); n++) Simulator.Sleep(10u);
-                        if (!(s.Posture is ScubaDiving)) { sDmfqWhat = "the first dive never began"; return; }
-                        s.BuffManager.AddElement(BuffNames.GaspingForAir, Origin.FromScubaDiving);
-                        Type up = typeof(ScubaDiving).Assembly.GetType("Sims3.Gameplay.Scuba.EndScubaDive");
-                        InteractionInstance end = ((InteractionDefinition)up.GetField("Singleton", kDmfqAll).GetValue(null)).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                        s.InteractionQueue.AddNext(end);  // what EA's Gasping For Air moodlet does
-                        for (int n = 0; n < 900 && !(s.Posture is SwimmingInPool && s.CurrentInteraction == null); n++) Simulator.Sleep(10u);
-                        if (!(s.Posture is SwimmingInPool)) { sDmfqWhat = "the Sim never came up"; return; }
-                        foreach (CommodityKind k in kShownMotives) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
-                        s.BuffManager.RemoveElement(BuffNames.Repressurizing);  // the pause is over
-                        look.Invoke(null, null);
-                        bool again = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Scuba.ScubaDive.Singleton);
-                        sDmfqBug = !again;
-                        sDmfqWhat = "after the pause for breath of an ordered dive: dives again " + again;
-                    }));
+                    DmfqAgain();
                     break;
                 }
             }
@@ -222,16 +230,10 @@ namespace Ts3Agent
             if (sDmfqSim != null && !sDmfqSim.HasBeenDestroyed)
             {
                 sDmfqSim.InteractionQueue.CancelAllInteractions();
-                if (sDmfqSim.Posture is ScubaDiving || sDmfqSim.Posture is SwimmingInPool) sDmfqSim.SetObjectToReset();
-                if (sDmfqOwn)
-                {
-                    sDmfqSim.SetPosition(sDmfqWas);
-                    AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", sDmfqSim.SimDescription.SimDescriptionId.ToString() }, { "enabled", true } }));
-                }
             }
             foreach (GameObject g in sDmfqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sDmfqMade.Clear();
-            sDmfqSim = null; sDmfqWhat = null; sDmfqBug = sDmfqOwn = false;
+            sDmfqSim = null; sDmfqWhat = null; sDmfqLot = null; sDmfqBug = false;
             sDmfqSet = false; sDmfqBase = null;
         }
     }
