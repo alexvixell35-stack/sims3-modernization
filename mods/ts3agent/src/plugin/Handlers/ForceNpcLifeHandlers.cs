@@ -113,6 +113,30 @@ namespace Ts3Agent
             }
         }
 
+        // The same with the Ambitious trait for these days. EA's AddElement refuses a visible trait as hidden and a pupil whose traits
+        // are full, so the entry goes straight into EA's list, with EA's own skill modifiers and without events. NplPupil: he has it not.
+        static void NplDaysAmbitious(School s)
+        {
+            const TraitNames trait = TraitNames.Ambitious;
+            SimDescription d = s.OwnerDescription;
+            TraitManager t = d.TraitManager;
+            System.Collections.IDictionary values = NplField(t.GetType(), "mValues").GetValue(t) as System.Collections.IDictionary;
+            Trait data = TraitManager.GetTraitFromDictionary(trait);
+            if (values == null || data == null) throw new McpException("setup: the list of traits or the trait was not found");
+            values.Add((ulong)trait, data);
+            t.AddTraitSkillGainModifiers(d, trait);
+            try
+            {
+                if (!t.HasElement(trait)) throw new McpException("setup: the trait was not added");
+                NplDays(s);
+            }
+            finally
+            {
+                values.Remove((ulong)trait);
+                t.RemoveTraitSkillGainModifiers(d, trait);
+            }
+        }
+
         static string NplGrades(out bool control, out bool good, out bool bad)
         {
             School s = NplPupil();
@@ -122,7 +146,7 @@ namespace Ts3Agent
             float bonus0 = s.PerformanceBonusPerHour;
             Homework hw = s.OwnersHomework;
             float done0 = hw == null ? 0f : hw.PercentComplete;
-            bool cheated0 = hw != null && hw.Cheated, honor0 = d.CreatedSim.BuffManager.HasElement(BuffNames.HonorStudent), added = false,
+            bool cheated0 = hw != null && hw.Cheated, honor0 = d.CreatedSim.BuffManager.HasElement(BuffNames.HonorStudent),
                 club0 = s.DidHomeworkInStudyClubToday, topic0 = ActiveTopic.HasTopic(d.CreatedSim, kNplTopic);
             try
             {
@@ -132,10 +156,8 @@ namespace Ts3Agent
                 NplDays(s);
                 float plain = s.Performance;
                 School.Grade plainGrade = s.CurrentGrade();
-                added = d.TraitManager.AddHiddenElement(TraitNames.Ambitious);
-                if (!d.TraitManager.HasElement(TraitNames.Ambitious)) throw new McpException("setup: the trait was not added");
                 perf.SetValue(s, 0f);
-                NplDays(s);
+                NplDaysAmbitious(s);
                 float gifted = s.Performance;
                 School.Grade grade = s.CurrentGrade();
                 control = plain == 0f && plainGrade == School.Grade.C;
@@ -145,7 +167,6 @@ namespace Ts3Agent
             }
             finally
             {
-                if (added) d.TraitManager.RemoveElement(TraitNames.Ambitious);
                 perf.SetValue(s, perf0); days.SetValue(s, days0); started.SetValue(s, started0);
                 s.PerformanceBonusPerHour = bonus0;
                 s.IsAtWork = false;
@@ -238,9 +259,7 @@ namespace Ts3Agent
                 int[] c = NplCounters();
                 int fixed0 = c[119712], errors0 = c[119714];
                 sNplPerf0 = perf.GetValue(s); sNplDays0 = days.GetValue(s); sNplId = d.SimDescriptionId; sNplBefore = d;
-                bool added = d.TraitManager.AddHiddenElement(TraitNames.Ambitious);
-                try { NplDays(s); }
-                finally { if (added) d.TraitManager.RemoveElement(TraitNames.Ambitious); }
+                NplDaysAmbitious(s);
                 sNplPerf = s.Performance;
                 ok = sNplPerf >= 30f && c[119712] > fixed0 && c[119714] == errors0;
                 text = "performance " + (int)sNplPerf + ", grade " + s.CurrentGrade();
