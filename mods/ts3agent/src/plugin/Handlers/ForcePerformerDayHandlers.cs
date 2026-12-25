@@ -363,7 +363,8 @@ namespace Ts3Agent
                     AlarmManager.Global.RemoveAlarm((AlarmHandle)FgdGet(sFgdJob, typeof(PerformanceCareer), "mStartGigAlarm"));  // the look of the fix is called here, not waited for
                     FgdTimes(sFgdGig, 10f, -170f);
                     FgdTo(s, sFgdStage.Position);
-                    if (s.LotCurrent != sFgdVenue) throw new McpException("giglatestart_force: the singer did not get to the venue");
+                    if (s.LotCurrent != sFgdVenue) s.SetPosition(sFgdStage.Position);  // no free place near the stage: only the lot counts here
+                    if (s.LotCurrent != sFgdVenue) throw new McpException("giglatestart_force: the singer did not get to the venue (in the world " + s.InWorld + ", held by an object " + (s.Parent != null) + ")");
                     sFgdJob.ForceStartGig();  // SIMULATED: the look of the fix ten minutes after the start. EA has none; with the switch off the hook looks, counts and starts nothing
                     sFgdBug = !s.InteractionQueue.HasInteractionOfType(ShowStage.SetupStage.Singleton);
                     sFgdWhat = "SIMULATED, the look called: the performer was not there at EA's one look, came ten minutes late, and no show starts " + sFgdBug;
