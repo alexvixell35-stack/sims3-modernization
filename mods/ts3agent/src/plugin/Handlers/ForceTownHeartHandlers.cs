@@ -115,6 +115,11 @@ namespace Ts3Agent
             if (writer == null) throw new McpException("setup: no townsperson for a writer");
             FieldInfo max = FthrField(typeof(AttractionNPCBehaviorController), "kAttractionGiftLetterMaxChancePerDay"), ends = FthrField(typeof(AttractionNPCBehaviorController), "kAttractionLTRThresholds");
             object wasMax = max.GetValue(null), wasEnds = ends.GetValue(null);
+            // SIMULATED: the trait stands in his list for the one call; EA's AddElement refuses it without a word (full slots, or a trait that is not a hidden one)
+            FieldInfo own = FthrField(typeof(TraitManager), "mValues");
+            System.Collections.IDictionary traits = own.GetValue(writer.TraitManager) as System.Collections.IDictionary;
+            Trait data = TraitManager.GetTraitFromDictionary(bars[0]);
+            if (traits == null || data == null) throw new McpException("setup: the list of traits or the trait was not found");
             bool added = false;
             int plain, held;
             try
@@ -123,7 +128,8 @@ namespace Ts3Agent
                 max.SetValue(null, 1000000f);
                 ends.SetValue(null, new float[] { -1000f, 100f });
                 plain = FthrLetter(played, writer, box);
-                added = writer.TraitManager.AddHiddenElement(bars[0]);
+                traits.Add((ulong)bars[0], data);
+                added = true;
                 if (!writer.HasTrait(bars[0])) throw new McpException("setup: the writer cannot get the trait " + bars[0]);
                 held = FthrLetter(played, writer, box);
             }
@@ -131,7 +137,7 @@ namespace Ts3Agent
             {
                 max.SetValue(null, wasMax);
                 ends.SetValue(null, wasEnds);
-                if (added) writer.TraitManager.RemoveElement(bars[0]);
+                if (added) traits.Remove((ulong)bars[0]);
             }
             sFthrControl = plain == 1;
             sFthrBad = held > 0;
