@@ -42,9 +42,10 @@
 30173 bound hit, 30174 errors; 30360 validate would (switch off), 30361 validate skipped, 30362 errors.
 
 ## Repro `resortstaffall-force` (queue `tools/harness/queues/force-resortstaffall-1222.json`)
-Isla Paradiso (`Baseline-IP-Spring`), 10:00 (day shift). Agent step `resortstaffall_force`: set-up moves the active Sim onto the open resort
-with the most objects staffed in this shift and ends their service with EA's `EndService`; trigger runs one EA service pass
-(`Service.CheckForAssignment`). Off: one hire, `verdict: BROKEN`, would 30170 up. On: all staffed, `verdict: FIXED`, extra 30171 and
+Isla Paradiso (`Baseline-IP-Spring`), 10:00 (day shift). Agent step `resortstaffall_force`: set-up picks the open resort with the
+most objects staffed in this shift. Trigger, simulated in one call: ends their service with EA's `EndService`, puts the active Sim on the
+objects' lists of using Sims (EA then takes the resort as visited; nobody is moved) and runs one EA service pass
+(`Service.CheckForAssignment`). In r43-ip22 the older form put the Sim on the road beside the resort, and EA rightly hired nobody. Off: one hire, `verdict: BROKEN`, would 30170 up. On: all staffed, `verdict: FIXED`, extra 30171 and
 validate skipped 30361 up. Errors 0. Check `Ts3Fixes.Fixes.ResortStaffAllCheck run|result`.
 
 ## Overlap

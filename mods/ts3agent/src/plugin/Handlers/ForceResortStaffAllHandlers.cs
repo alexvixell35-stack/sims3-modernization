@@ -15,11 +15,13 @@ namespace Ts3Agent
 {
     // resortstaffall_force (repro resortstaffall-force, docs/2807): EA's ResortWorker hires one worker per service pass.
     //   {op: "setup"}   picks the resort lot (Isla Paradiso) with the most objects the ResortWorker service staffs in the
-    //                   current shift (at least 2), moves the active Sim there (cancels its queue; the lot then counts as
-    //                   visited, as EA's FindAssignmentForObject asks) and ends the service of each of those objects with
-    //                   EA's own ResortWorker.EndService (the workers leave, as at a shift end).
-    //   {op: "trigger"} runs one EA service pass for ResortWorker (Service.CheckForAssignment, the call Service.Simulate makes)
-    //                   and counts the lot's objects that have a worker before and after. Counters taken right before.
+    //                   current shift (at least 2). Changes nothing.
+    //   {op: "trigger"} SIMULATED, one call: ends the service of each of those objects with EA's own ResortWorker.EndService
+    //                   (the workers leave, as at a shift end), puts the active Sim on each object's list of using Sims (EA's
+    //                   FindAssignmentForObject then takes the resort as visited; nobody is moved), clears the desired worker
+    //                   (it is still walking off; #1438 would wait a pass for it) and runs one EA service pass
+    //                   (Service.CheckForAssignment, the call Service.Simulate makes). Lists and desired workers are put back.
+    //                   In r43-ip22 the active Sim was moved to the road beside the resort, so EA rightly hired nobody.
     //   {op: "read"}    line "resortstaffall force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
     //                   BROKEN = one pass left objects unstaffed (would up); FIXED = one pass staffed all (extra up).
     public static partial class Handlers
@@ -29,7 +31,7 @@ namespace Ts3Agent
         const BindingFlags kRsalAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static Lot sRsalLot;
         static List<ObjectGuid> sRsalObjs;
-        static int sRsalBefore, sRsalAfter, sRsalHires;
+        static int sRsalBefore, sRsalAfter;
         static int[] sRsalBase, sRsalEnd;
         static readonly int[] kRsalSlots = { 30170, 30171, 30172, 30173, 30174, 30360, 30361, 30362 };
 
@@ -81,30 +83,28 @@ namespace Ts3Agent
             return n;
         }
 
+        static void RsalPass(MethodInfo cfa)
+        {
+            sRsalBefore = RsalStaffed();
+            sRsalBase = (int[])RsalCounters().Clone();
+            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), ResortWorker.Instance, cfa))();  // bind-ok: concrete; hooked, so Invoke would throw
+            sRsalEnd = (int[])RsalCounters().Clone();
+            sRsalAfter = RsalStaffed();
+        }
+
         static object ForceResortStaffAll(Args a)
         {
             RequireLive();
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                Sim aa = Sim.ActiveActor;
-                if (aa == null) throw new McpException("resortstaffall_force: no active Sim");
                 sRsalLot = null; sRsalObjs = null;
                 foreach (KeyValuePair<Lot, List<ObjectGuid>> kv in RsalByLot())
                     if (kv.Value.Count >= 2 && (sRsalObjs == null || kv.Value.Count > sRsalObjs.Count)) { sRsalLot = kv.Key; sRsalObjs = kv.Value; }
                 if (sRsalLot == null) throw new McpException("resortstaffall_force: no open resort with 2+ objects staffed by ResortWorker in this shift (needs Island Paradise's world)");
-                if (aa.LotCurrent != sRsalLot)
-                {
-                    aa.InteractionQueue.CancelAllInteractions();
-                    aa.SetPosition(Service.GetPositionInRandomLot(sRsalLot));
-                }
-                MethodInfo end = typeof(ResortWorker).GetMethod("EndService", kRsalAll);
-                if (end == null) throw new McpException("resortstaffall_force: ResortWorker.EndService not found");
-                Dictionary<ObjectGuid, ResortWorker.WorkerInfo> d = RsalInfo();
-                foreach (ObjectGuid id in sRsalObjs) end.Invoke(ResortWorker.Instance, new object[] { d[id] });
                 sRsalBase = null; sRsalEnd = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["lot"] = sRsalLot.Name; r["objects"] = sRsalObjs.Count; r["staffed_after_end"] = RsalStaffed(); r["active_on_lot"] = aa.LotCurrent == sRsalLot;
+                r["lot"] = sRsalLot.Name; r["objects"] = sRsalObjs.Count; r["staffed"] = RsalStaffed();
                 return r;
             }
             if (sRsalLot == null || sRsalObjs == null) throw new McpException("resortstaffall_force: run op setup first");
@@ -112,12 +112,32 @@ namespace Ts3Agent
             {
                 MethodInfo cfa = typeof(Service).GetMethod("CheckForAssignment", kRsalAll);
                 if (cfa == null) throw new McpException("resortstaffall_force: Service.CheckForAssignment not found");
-                sRsalBefore = RsalStaffed();
-                sRsalBase = (int[])RsalCounters().Clone();
-                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), ResortWorker.Instance, cfa))();  // bind-ok: concrete; hooked, so Invoke would throw
-                sRsalEnd = (int[])RsalCounters().Clone();
-                sRsalAfter = RsalStaffed();
-                sRsalHires = sRsalAfter - sRsalBefore;
+                MethodInfo end = typeof(ResortWorker).GetMethod("EndService", kRsalAll);
+                if (end == null) throw new McpException("resortstaffall_force: ResortWorker.EndService not found");
+                Sim aa = Sim.ActiveActor;
+                if (aa == null) throw new McpException("resortstaffall_force: no active Sim");
+                Dictionary<ObjectGuid, ResortWorker.WorkerInfo> d = RsalInfo();
+                List<GameObject> marked = new List<GameObject>();
+                Dictionary<ResortWorker.WorkerInfo, ulong> desired = new Dictionary<ResortWorker.WorkerInfo, ulong>();
+                try
+                {
+                    foreach (ObjectGuid id in sRsalObjs)
+                    {
+                        ResortWorker.WorkerInfo i;
+                        GameObject go = GameObject.GetObject(id);
+                        if (go == null || !d.TryGetValue(id, out i) || i == null) throw new McpException("resortstaffall_force: a staffed object is gone, run op setup again");
+                        end.Invoke(ResortWorker.Instance, new object[] { i });
+                        desired[i] = i.DesiredSimDescriptionID;
+                        i.DesiredSimDescriptionID = 0;
+                        if (!go.ReferenceList.Contains(aa)) { go.ReferenceList.Add(aa); marked.Add(go); }
+                    }
+                    RsalPass(cfa);
+                }
+                finally
+                {
+                    foreach (GameObject go in marked) go.ReferenceList.Remove(aa);
+                    foreach (KeyValuePair<ResortWorker.WorkerInfo, ulong> kv in desired) kv.Key.DesiredSimDescriptionID = kv.Value;
+                }
                 Dictionary<string, object> t = Util.Obj();
                 t["before"] = sRsalBefore; t["after"] = sRsalAfter; t["objects"] = sRsalObjs.Count;
                 return t;
