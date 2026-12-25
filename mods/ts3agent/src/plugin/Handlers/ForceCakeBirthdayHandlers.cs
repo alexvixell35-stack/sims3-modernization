@@ -166,8 +166,8 @@ namespace Ts3Agent
                     sFcbSims[0] = FcbGrown();
                     sFcbSims[1] = FcbGrown();
                     sFcbCake = FcbObj<Cake>("FoodBirthdayCake");
+                    sFcbCake.SetPosition(sFcbKids[0].Position);  // EA asks only for the lot of the cake; nobody walks to it
                     sFcbCake.AddToWorld();
-                    TstgPlace(sFcbCake, lot);
                     break;
                 }
                 case "birthdaykeepview":

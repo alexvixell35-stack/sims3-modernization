@@ -20,10 +20,10 @@ namespace Ts3Agent
     //   to 100 (EA's LTR.SetLiking) and every human teen-or-above on that lot with liking 100 is set to 99, so EA's pick (highest
     //   liking among TeenOrAbove Sims on the cake's lot) is the pet. A birthday cake ("FoodBirthdayCake", EA's
     //   CreateObjectOutOfWorld) is put 1 m from the child. Answer: child, pet, actor, lot.
-    // {op: "trigger"} (a second later, so the pet counts on the lot): EA's Cake+HaveBirthdayFor interaction is made for the
+    // {op: "trigger"} (a second later): the pet is put at the cake, EA's Cake+HaveBirthdayFor interaction is made for the
     //   NPC actor on the cake with SelectedObjects = [child], and its Run (the ts3fixes hook wraps it) is called. Then the Sim
     //   whose queue got EA's PickBabyOrToddlerForBirthday is read, that queue is cancelled (NPCs only) and the cake destroyed.
-    //   Answer line "cakecarrier force (switch off|on): carrier <name> (pet|human|none); verdict: BROKEN (pet) | FIXED (human)".
+    //   Answer line "cakecarrier force (switch off|on): SIMULATED, carrier (pet|human|none); verdict: BROKEN (pet) | FIXED (human)".
     public static partial class Handlers
     {
         static void RegisterReproCakeCarrier() { Dispatcher.Register("repro_cakecarrier", ReproCakeCarrier); }
@@ -84,7 +84,7 @@ namespace Ts3Agent
                 cake.SetForward(Vector3.UnitZ);
                 cake.AddToWorld();
                 CreatedObjects().Add(cake.ObjectId.Value);
-                if (cake.LotCurrent != child.LotCurrent) { cake.Destroy(); throw new McpException("repro_cakecarrier setup: the cake landed off " + child.FullName + "'s lot"); }
+                if (cake.LotCurrent != child.LotCurrent) { cake.Destroy(); throw new McpException("repro_cakecarrier setup: the cake landed off the child's lot"); }
                 sRccChild = child;
                 sRccPet = pet;
                 sRccActor = actor;
@@ -93,7 +93,7 @@ namespace Ts3Agent
                 r["pet"] = pet.FullName;
                 r["actor"] = actor.FullName;
                 r["lot"] = child.LotCurrent.Name;
-                r["line"] = "cakecarrier force setup: child " + child.FullName + ", pet " + pet.FullName + " (liking 100), actor " + actor.FullName + " on " + child.LotCurrent.Name;
+                r["line"] = "cakecarrier force setup: a child, a pet (liking 100) and a grown Sim who gives the order, on " + child.LotCurrent.Name;
                 return r;
             }
             if (op != "trigger") throw new McpException("repro_cakecarrier: op must be setup or trigger");
@@ -103,9 +103,11 @@ namespace Ts3Agent
             sRccCake = null;
             try
             {
+                p.InteractionQueue.CancelAllInteractions();
+                p.SetPosition(c.Position);  // SIMULATED: in the same command as the order, so that it cannot walk off the lot; EA asks only who is on the lot
                 bool petOnLot = false;
                 foreach (Sim o in c.LotCurrent.GetSims()) if (o == p) { petOnLot = true; break; }
-                if (!petOnLot) throw new McpException("repro_cakecarrier trigger: the pet " + p.FullName + " is not on the cake's lot (EA's pick would not see it)");
+                if (!petOnLot) throw new McpException("repro_cakecarrier trigger: the pet is not on the cake's lot (in the world " + p.InWorld + ", held by an object " + (p.Parent != null) + ")");
                 Type t = typeof(Cake).GetNestedType("HaveBirthdayFor", BindingFlags.NonPublic | BindingFlags.Public);
                 FieldInfo sf = t != null ? t.GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) : null;
                 MethodInfo run = t != null ? t.GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null) : null;
@@ -127,7 +129,7 @@ namespace Ts3Agent
                 bool? on = ModOn("cakecarrier");
                 r["carrier"] = carrier != null ? carrier.FullName : "";
                 r["kind"] = kind;
-                r["line"] = "cakecarrier force (switch " + (on == true ? "on" : "off") + "): child " + kid.FullName + ", carrier " + (carrier != null ? carrier.FullName : "-") + " (" + kind + ")"
+                r["line"] = "cakecarrier force (switch " + (on == true ? "on" : "off") + "): SIMULATED, carrier (" + kind + ")"
                     + "; verdict: " + (kind == "pet" ? "BROKEN" : kind == "human" ? "FIXED" : "NONE");
                 return r;
             }
