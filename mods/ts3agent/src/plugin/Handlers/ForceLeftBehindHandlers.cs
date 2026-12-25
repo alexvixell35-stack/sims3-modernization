@@ -368,9 +368,6 @@ namespace Ts3Agent
         static IEnumerable<string> LbhfKidRun()
         {
             Sim me = LbhfPlayed(null), child = LbhfSchoolChild(me);
-            Vector3 was = child.Position;
-            Vector3 gate = me.LotHome.EntryPoint();
-            sLbhfBack.Add(delegate { if (!child.HasBeenDestroyed) child.SetPosition(was); });
             // his own job waits outside for the test, untouched, and comes back after the daycare is gone (undo runs the newest first)
             FieldInfo job = typeof(CareerManager).GetField("mJob", kLbhfAll);
             Occupation own = me.Occupation;
@@ -389,36 +386,34 @@ namespace Ts3Agent
             if (!kids.Contains(id)) kids.Add(id, new DaycareChildManager(child.SimDescription, d));
             int stuck = 0, sent = 0;
             string what = "";
+            // SIMULATED, in one command: the two calls EA's reset makes, in its order (the emptied queue reports the failed order, then the trip
+            // hears of the reset). Nobody walks and nothing is waited for; afterwards only EA's alarm for the next try can send the child on.
+            // Both trips stand until undo: EA's end of a trip resets the child and sends him home, an order that looks like a new try.
             for (int home = 0; home < 2; home++)
             {
-                child.InteractionQueue.CancelAllInteractions();
-                if (home == 1) child.SetPosition(gate);
-                yield return "the child is ready";
                 DaycareTransportSituation t = home == 0 ? (DaycareTransportSituation)DaycareChildArriveSituation.CreateSituation(d, child.SimDescription) : DaycareChildLeaveSituation.CreateSituation(d, child.SimDescription);
-                sLbhfBack.Add(delegate { if (!t.SituationExited) t.TerminateSituation(); });
-                foreach (string w in LbhfUntil("the child sets off", 20f, delegate { return child.InteractionQueue.GetCurrentInteraction() != null; })) yield return w;
-
-                // control: the order fails without a reset; EA sets its retry itself
+                sLbhfBack.Add(delegate
+                {
+                    FieldInfo alarm = typeof(DaycareTransportSituation).GetField("mRetryFailAlarmHandle", kLbhfAll);
+                    if (!child.HasBeenDestroyed) child.RemoveAlarm((AlarmHandle)alarm.GetValue(t));
+                    alarm.SetValue(t, AlarmHandle.kInvalidHandle);
+                    if (!t.SituationExited) t.TerminateSituation();
+                });
                 LbhfMark();
-                child.InteractionQueue.CancelAllInteractions();
-                foreach (string w in LbhfUntil("control: the order fails", 20f, delegate { return LbhfAlarm(t) || t.SituationExited; })) yield return w;
-                LbhfControl("a failed order is tried again by EA", !t.SituationExited);
-                foreach (string w in LbhfUntil("control: EA sends the child again", 15f, delegate { return child.InteractionQueue.GetCurrentInteraction() != null; })) yield return w;
-
-                child.SetObjectToReset();
-                foreach (string w in LbhfRest("after the reset", 2)) yield return w;
+                LbhfControl("a new trip has no alarm yet", !t.SituationExited && !LbhfAlarm(t));
+                t.OnAttemptFailed();
+                LbhfControl("a failed order is tried again by EA", !t.SituationExited && LbhfAlarm(t));
+                t.OnReset(child);
                 if (t.SituationExited) throw new McpException("setup: the reset ended the trip");
-                DateAndTime from = SimClock.CurrentTime();
-                bool again = false;
-                foreach (string w in LbhfUntil("does anybody send the child on?", 30f, delegate { again |= child.InteractionQueue.Count > 0; return again || SimClock.ElapsedTime(TimeUnit.Minutes, from) > 15f; })) yield return w;
+                bool again = LbhfAlarm(t);
                 if (again) sent++; else stuck++;
-                what += (home == 0 ? "reset on the way in: sent on " : ", on the way home: sent on ") + again;
+                what += (home == 0 ? "reset on the way in: next try set " : ", on the way home: next try set ") + again;
                 LbhfTakeMore();
-                if (!t.SituationExited) t.TerminateSituation();
             }
             sLbhfBug = stuck == 2;
             sLbhfGood = sent == 2;
             sLbhfWhat = what;
+            yield break;
         }
 
         // As LbhfTake, for a run whose controls stand between its cases.
