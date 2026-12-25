@@ -220,6 +220,37 @@ namespace Ts3Agent
             }
         }
 
+        // Orders a pizza at the bar at full price and lets the order fail, as when the bartender goes away.
+        static void WbaPizza(BarAdvanced bar)
+        {
+            int price = Bartending.GetCostForPizza(bar.LotCurrent.GetMetaAutonomyType);
+            if (price <= 0) throw new McpException("barrefund_force: a pizza costs nothing at this bar");
+            Type pizza = typeof(BarAdvanced).GetNestedType("OrderPizza", kWbaAll);
+            InteractionInstance i = WbaMake(pizza, bar, sWbaSim);
+            int first = sWbaSim.FamilyFunds;
+            sWbaSim.ModifyFunds(1000);
+            int was = sWbaSim.FamilyFunds;
+            if (was != first + 1000) throw new McpException("barrefund_force: the money of this household cannot be changed");
+            // without EA's celebrity table there is no discount and no free pizza: the full price is taken
+            FieldInfo stars = typeof(Sims3.Gameplay.CelebritySystem.CelebrityManager).Assembly.GetType("Sims3.Gameplay.CelebritySystem.CelebrityUtil", true).GetField("sCelebrityLevelData", kWbaAll);
+            object table = stars.GetValue(null);
+            bool ok;
+            stars.SetValue(null, null);
+            try { ok = ((WbaBoolFn)WbaFn(typeof(WbaBoolFn), i, pizza, "RunOrderBehavior"))(); }
+            finally { stars.SetValue(null, table); }
+            if (!ok || was - sWbaSim.FamilyFunds != price)
+            {
+                string got = "order " + (ok ? "taken" : "refused") + ", price " + price + ", paid " + (was - sWbaSim.FamilyFunds);
+                sWbaSim.ModifyFunds(first - sWbaSim.FamilyFunds);
+                throw new McpException("barrefund_force: the pizza was not paid in full (" + got + ")");
+            }
+            ((WbaSimFn)WbaFn(typeof(WbaSimFn), i, typeof(BarAdvanced.BarInteraction), "RunFailureBehaviorBase"))(null);
+            int lost = was - sWbaSim.FamilyFunds;
+            sWbaSim.ModifyFunds(first - sWbaSim.FamilyFunds);
+            sWbaBug = lost > 0;
+            sWbaWhat = "a pizza that is never made is paid for " + sWbaBug + " (" + lost + " of " + price + ")";
+        }
+
         static void WbaTrigger(int part, Dictionary<string, object> r)
         {
             string sw = kWbaSwitch[part];
@@ -297,32 +328,18 @@ namespace Ts3Agent
                 case "barrefund":
                 {
                     BarAdvanced bar = WbaBar(sWbaSim);
-                    int price = Bartending.GetCostForPizza(bar.LotCurrent.GetMetaAutonomyType);
-                    if (price <= 0) throw new McpException("barrefund_force: a pizza costs nothing on this lot");
-                    Type pizza = typeof(BarAdvanced).GetNestedType("OrderPizza", kWbaAll);
-                    InteractionInstance i = WbaMake(pizza, bar, sWbaSim);
-                    int first = sWbaSim.FamilyFunds;
-                    sWbaSim.ModifyFunds(1000);
-                    int was = sWbaSim.FamilyFunds;
-                    if (was != first + 1000) throw new McpException("barrefund_force: the money of this household cannot be changed");
-                    // without EA's celebrity table there is no discount and no free pizza: the full price is taken
-                    FieldInfo stars = typeof(Sims3.Gameplay.CelebritySystem.CelebrityManager).Assembly.GetType("Sims3.Gameplay.CelebritySystem.CelebrityUtil", true).GetField("sCelebrityLevelData", kWbaAll);
-                    object table = stars.GetValue(null);
-                    bool ok;
-                    stars.SetValue(null, null);
-                    try { ok = ((WbaBoolFn)WbaFn(typeof(WbaBoolFn), i, pizza, "RunOrderBehavior"))(); }
-                    finally { stars.SetValue(null, table); }
-                    if (!ok || was - sWbaSim.FamilyFunds != price)
+                    // a home has no bar prices of its own: EA's price factors are 1 for the call
+                    Bartending.BarData prices;
+                    if (!Bartending.TryGetBarData(bar.LotCurrent.GetMetaAutonomyType, out prices)) throw new McpException("barrefund_force: EA has no bar data (Late Night is not installed)");
+                    object usual = WbaGet(prices, typeof(Bartending.BarData), "mPriceMultiplier"), happy = WbaGet(prices, typeof(Bartending.BarData), "mHappyHourPriceMultiplier");
+                    WbaSet(prices, typeof(Bartending.BarData), "mPriceMultiplier", 1f);
+                    WbaSet(prices, typeof(Bartending.BarData), "mHappyHourPriceMultiplier", 1f);
+                    try { WbaPizza(bar); }
+                    finally
                     {
-                        string got = "order " + (ok ? "taken" : "refused") + ", price " + price + ", paid " + (was - sWbaSim.FamilyFunds);
-                        sWbaSim.ModifyFunds(first - sWbaSim.FamilyFunds);
-                        throw new McpException("barrefund_force: the pizza was not paid in full (" + got + ")");
+                        WbaSet(prices, typeof(Bartending.BarData), "mPriceMultiplier", usual);
+                        WbaSet(prices, typeof(Bartending.BarData), "mHappyHourPriceMultiplier", happy);
                     }
-                    ((WbaSimFn)WbaFn(typeof(WbaSimFn), i, typeof(BarAdvanced.BarInteraction), "RunFailureBehaviorBase"))(null);
-                    int lost = was - sWbaSim.FamilyFunds;
-                    sWbaSim.ModifyFunds(first - sWbaSim.FamilyFunds);
-                    sWbaBug = lost > 0;
-                    sWbaWhat = "a pizza that is never made is paid for " + sWbaBug + " (" + lost + " of " + price + ")";
                     break;
                 }
                 case "bribepaid":

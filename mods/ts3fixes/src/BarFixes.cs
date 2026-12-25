@@ -368,7 +368,8 @@ namespace Ts3Fixes
                 Role role = target.SimDescription.AssignedRole;
                 VelvetRopes ropes = role != null && role.Type == Role.RoleType.Bouncer && role.IsActive ? role.RoleGivingObject as VelvetRopes : null;
                 System.Collections.IDictionary bribes = ropes == null ? null : (System.Collections.IDictionary)sLnbBribes.GetValue(ropes);
-                object level = bribes == null ? null : bribes[actor.SimDescription.SimDescriptionId];
+                ulong id = actor.SimDescription.SimDescriptionId;
+                object level = bribes == null || !bribes.Contains(id) ? null : bribes[id];  // the game's Mono throws for a missing key
                 if (bribes != null && (level == null || actor.FamilyFunds < LnbBribePrice(Convert.ToInt32(level))) && LnbAct("bribepaid", kLnbBribe))
                 {
                     // EA's branch for "no money", without the event of a bribe that worked
