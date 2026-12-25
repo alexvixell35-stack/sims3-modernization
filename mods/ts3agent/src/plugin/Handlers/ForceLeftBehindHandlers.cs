@@ -388,22 +388,25 @@ namespace Ts3Agent
             string what = "";
             // SIMULATED, in one command: the two calls EA's reset makes, in its order (the emptied queue reports the failed order, then the trip
             // hears of the reset). Nobody walks and nothing is waited for; afterwards only EA's alarm for the next try can send the child on.
-            // Both trips stand until undo: EA's end of a trip resets the child and sends him home, an order that looks like a new try.
+            // Both trips stand until undo; the child is never sent anywhere.
             for (int home = 0; home < 2; home++)
             {
-                DaycareTransportSituation t = home == 0 ? (DaycareTransportSituation)DaycareChildArriveSituation.CreateSituation(d, child.SimDescription) : DaycareChildLeaveSituation.CreateSituation(d, child.SimDescription);
+                // EA's trip without its start: no order goes into the child's queue, where it could fail before the test begins
+                Type trip = home == 0 ? typeof(DaycareChildArriveSituation) : typeof(DaycareChildLeaveSituation);
+                DaycareTransportSituation t = (DaycareTransportSituation)trip.GetConstructor(kLbhfAll, null, new Type[] { typeof(Daycare), typeof(SimDescription) }, null).Invoke(new object[] { d, child.SimDescription });
                 sLbhfBack.Add(delegate
                 {
                     FieldInfo alarm = typeof(DaycareTransportSituation).GetField("mRetryFailAlarmHandle", kLbhfAll);
                     if (!child.HasBeenDestroyed) child.RemoveAlarm((AlarmHandle)alarm.GetValue(t));
                     alarm.SetValue(t, AlarmHandle.kInvalidHandle);
-                    if (!t.SituationExited) t.TerminateSituation();
+                    if (!t.SituationExited) t.Exit();
                 });
                 LbhfMark();
                 LbhfControl("a new trip has no alarm yet", !t.SituationExited && !LbhfAlarm(t));
                 t.OnAttemptFailed();
                 LbhfControl("a failed order is tried again by EA", !t.SituationExited && LbhfAlarm(t));
                 t.OnReset(child);
+                child.EnableAutonomousInteractions();  // EA's reset turned them off
                 if (t.SituationExited) throw new McpException("setup: the reset ended the trip");
                 bool again = LbhfAlarm(t);
                 if (again) sent++; else stuck++;
