@@ -54,7 +54,7 @@ namespace Ts3Fixes
             foreach (SocialRuleLHS r in list)
             {
                 if (r.STContext.First != ShortTermContextTypes.Creepy || r.STContext.Second) continue;
-                if (r.STEffectCommodity == CommodityTypes.Creepy && r.TargetTraits == null && r.ActorTraits == null && r.TargetMood == -101 && r.LTRMin == -100 && r.LTRMax == 100) no = r;
+                if (r.STEffectCommodity == CommodityTypes.Creepy && SlipNoTrait(r.TargetTraits) && SlipNoTrait(r.ActorTraits) && r.TargetMood == -101 && r.LTRMin == -100 && r.LTRMax == 100) no = r;
                 else if (r.STEffectCommodity == CommodityTypes.Friendly && r.SpecificityOverride < lowest) lowest = r.SpecificityOverride;
             }
             if (no == null || lowest == float.MaxValue || lowest >= no.SpecificityOverride) return;
@@ -62,6 +62,9 @@ namespace Ts3Fixes
             sSlipOurWeight = lowest - 1f;  // still heavier than every general rule that a kiss can meet (EA's end at 38.9)
             sSlipRule = no;
         }
+
+        // EA's reader leaves an empty list, not null, where a rule names no trait.
+        static bool SlipNoTrait(ICollection traits) { return traits == null || traits.Count == 0; }
 
         static void SlipKissSync(int[] c)
         {

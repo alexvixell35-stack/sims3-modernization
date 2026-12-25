@@ -1,6 +1,6 @@
 # 12445: three slips in the social data
 
-Status 2026-12-25: decompiled and read in the shipped data, built, NOT RUN. Code: `mods/ts3fixes/src/SocialSlips.cs`. All three switches are ON. EA's files are untouched, nothing of ours is saved. The decompiled code is simler90's core.
+Status 2026-12-25: decompiled and read in the shipped data, built. First game run (2026-12-25): `reboundkiss` never changed anything, because its search for EA's rule expected no trait list where EA's reader leaves an empty one. Repaired, not run again. Code: `mods/ts3fixes/src/SocialSlips.cs`. All three switches are ON. EA's files are untouched, nothing of ours is saved. The decompiled code is simler90's core.
 
 | Switch | EA | Now |
 |---|---|---|
@@ -14,11 +14,12 @@ The first rule that fits gives the answer, the heaviest first:
 
 | Weight | Answer | Asks |
 |---|---|---|
+| 87 | Creepy | the other is a robot without the Capacity to Love chip (not touched) |
 | 86 | Creepy | mood is not Creepy |
 | 85 / 83 | Friendly | the same, and the kisser is Irresistible / Flirty |
 | 81 | Friendly | the same, other Sim's mood -30 or worse, liking 0 or more |
 
-86 always comes before the others, so none of them can ever count.
+86 always comes before the three below it, so none of them can ever count.
 
 - The refusal now weighs 80 and has no mood condition: it is the answer when no accepting rule fits.
 - Only turning the condition round ("the mood is Creepy") would be too much: EA's last general rule for friendly socials accepts from anybody, so an enemy would accept the kiss too, and it makes the two romantic interests.
