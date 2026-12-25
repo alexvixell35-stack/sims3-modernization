@@ -27,7 +27,7 @@ namespace Ts3Agent
     //   active household; hh: one of the active household), teleports it next to the object (autonomy off), snapshots the
     //   counters. list also picks a second human, the walker.
     // {op: "trigger"}: queues the case's walk (hide: EA's HideUnderObject, autonomous). {op: "state"}: done true when the walk
-    //   ended. {op: "read"}: "line" = "<sw> force (switch off|on): <facts>; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
+    //   ended. {op: "read"}: "line" = "<sw> force (switch off|on): <facts>; verdict: BROKEN|FIXED|LEFT ALONE|NOBUG" + counter deltas.
     public static partial class Handlers
     {
         static void RegisterForceRouteSlot() { Dispatcher.Register("rslot_force", ForceRouteSlot); }
@@ -196,7 +196,9 @@ namespace Ts3Agent
                 bool broken = sRsfVerdictHint == "BROKEN", fixd = sRsfVerdictHint == "FIXED";
                 if (sRsfCase == "hide") { broken = true; fixd = true; }  // EA's per-part loop vs one plan: told by the counters
                 if (sRsfCase == "claim") broken = broken && dSelf > 0;
-                if ((dWould > 0 || dExempt > 0) && dFixed == 0 && broken) verdict = "BROKEN";  // exempt: a household Sim with only the base switch on
+                // a household Sim with only the base switch on: the fix leaves it to EA's code on purpose
+                if (on && dExempt > 0 && dWould == 0 && dFixed == 0 && sRsfWho == "household" && ModOn(sw + "hh") != true && broken) verdict = "LEFT ALONE";
+                else if (dWould > 0 && dFixed == 0 && broken) verdict = "BROKEN";
                 else if (dFixed > 0 && dWould == 0 && fixd) verdict = "FIXED";
             }
             string line = sw + " force (switch " + (on ? "on" : "off") + "): " + sRsfWho + ", hh " + (ModOn(sw + "hh") == true ? "on" : "off") + ", "

@@ -103,8 +103,11 @@ a storm A/B with `rslotlog` on (counters show how many cases each switch meets),
 
 ## 6. Repro plan (not built)
 
-Forced repros (built 2026-12-21 from code, not yet run in game): `rslotfull-force`, `rslotclaim-force`, `rslotnear-force`,
-`rslotlist-force`, `rslothide-force`, `rslotdust-force`, queue `tools/harness/queues/force-pr921-1221.json` (one job each).
+Forced repros: `rslotfull-force` and `rslotnear-force`, queue `tools/harness/queues/force-pr921-1221.json` (one job each;
+NPC off BROKEN and NPC on FIXED in the run of 2026-12-25; a household Sim with the hh switch off reads LEFT ALONE).
+`rslotclaim-force`, `rslotlist-force`, `rslotdust-force` and `rslothide-force` are out of the queue: read in EA's code, not
+forced in game. The first three need a real walk (the Sim's own, another Sim's, the detective's); the game refused the hide
+order and crashed in its own memory code after it, with the switch off and before the fix's code ran.
 The agent step `rslot_force` runs EA's own walk on the Sim's thread from an autonomous action, on the household lot's bed or
 sofa: NPC off and on, household with the hh switch off and on. `RouteSlotCheck result` logs one line per switch:
 `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors 6610=n, ...`. The counter dump names every slot

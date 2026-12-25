@@ -270734,7 +270734,7 @@
     "bug": "EA's 'another Sim walks to this part' test counts the walker's own walk in the segment-complete re-plan: its target side drops to 250 and any other free side (500) wins, so a Sim coming through a door switches bed side (docs/981)",
     "fix": "ts3fixes RouteSlot.cs: rslotclaim (NPCs) / rslotclaimhh (household and selected Sims), default off; docs/981",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled PlanToUnusedPart): the first plan registers RouteToUnusedPartLastSegmentCallback (SegmentComplete, once); DoRoute has filed the Sim under the bed's RoutingReferenceList, so in the re-plan the Sim's own FollowSubPathRouteAction plan ends on its target side's slot and that side weighs 250 against 500 for the other free side. The force step starts the Sim 6-12 m away, in another room when one is reachable (a portal gives the walk a completed segment), records the side of a probe plan (PlanToUnusedPart with lastSegment true: no callback), then runs EA's RouteToUnusedPart; a side switch with the own-walk counter (6591) up is the bug. If no segment completes the re-plan never runs and the read says NOBUG (job FAIL: no case). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (BROKEN, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "note": "NOT IN THE FORCED QUEUE, read in EA's code, not forced in game: the case needs a walk of the Sim that is already under way when EA plans again at a door; one command cannot make that state, and the run of 2026-12-25 never met it (own walk +0). Case trace (decompiled PlanToUnusedPart): the first plan registers RouteToUnusedPartLastSegmentCallback (SegmentComplete, once); DoRoute has filed the Sim under the bed's RoutingReferenceList, so in the re-plan the Sim's own FollowSubPathRouteAction plan ends on its target side's slot and that side weighs 250 against 500 for the other free side. The force step starts the Sim 6-12 m away, in another room when one is reachable (a portal gives the walk a completed segment), records the side of a probe plan (PlanToUnusedPart with lastSegment true: no callback), then runs EA's RouteToUnusedPart; a side switch with the own-walk counter (6591) up is the bug. If no segment completes the re-plan never runs and the read says NOBUG (job FAIL: no case). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslotclaim_would >= 1, rslotclaim_fixed >= 2 (NPC + household), rslotclaim_exempt >= 1 (household with rslotclaimhh off)",
     "switches": [
       "rslotclaim",
@@ -270874,7 +270874,7 @@
           "who": "hh"
         },
         "waitS": 10,
-        "note": "household, hh off (exempt: EA runs): pick the object and the Sim (hh), teleport next to it, counters snapshot"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): pick the object and the Sim (hh), teleport next to it, counters snapshot"
       },
       {
         "cmd": "rslot_force",
@@ -270895,15 +270895,15 @@
           "maxS": 120,
           "hollow": "the claim walk never finished"
         },
-        "note": "household, hh off (exempt: EA runs): EA's walk on the Sim's own thread (autonomous action)"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): EA's walk on the Sim's own thread (autonomous action)"
       },
       {
         "cmd": "rslot_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: BROKEN",
-        "note": "household, hh off (exempt: EA runs): verdict line (also in ts3native.log)"
+        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE",
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): verdict line (also in ts3native.log)"
       },
       {
         "cmd": "reflect_call",
@@ -271016,9 +271016,9 @@
           "rslotclaim force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 1, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\): household, hh off, .*verdict: BROKEN": {
+      "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE": {
         "match": [
-          "rslotclaim force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 1, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN"
+          "rslotclaim force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 1, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE"
         ],
         "noMatch": [
           "rslotclaim force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 1, counters would +1 fixed +0 cases +1 exempt +0 errors +0; verdict: BROKEN",
@@ -271030,7 +271030,7 @@
           "rslotclaim force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 0, counters would +0 fixed +1 cases +1 exempt +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "rslotclaim force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 1, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN",
+          "rslotclaim force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 1, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE",
           "rslotclaim force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), from another room: first plan side 0, result True, walked to side 1, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
@@ -271103,7 +271103,7 @@
     "bug": "Private Eye 'dust for fingerprints' on a sofa or picnic table passes RoutingSlot_0 as the preferred seat, so the detective always walks to the first seat (docs/981)",
     "fix": "ts3fixes RouteSlot.cs: rslotdust (NPCs) / rslotdusthh (household and selected Sims), default off; docs/981",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled MultiSeatObject / PicnicTable.RouteToObjectForDusting): RouteToForSitting(actor, Slot.RoutingSlot_0) makes the seat holding RoutingSlot_0 weigh 1000 against 500 for every other free seat, so the walk ends there whatever the distance. The force step stands the Sim 0.9 m in front of the seat farthest from that first seat and calls EA's RouteToObjectForDusting from an autonomous action (no career needed: the method only reads ii.InstanceActor); walking to the first seat is the bug. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (BROKEN, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "note": "NOT IN THE FORCED QUEUE, read in EA's code, not forced in game: EA's dusting method is one long walk to the seat; what it picks shows only at the end of that walk, and one command cannot make it. Case trace (decompiled MultiSeatObject / PicnicTable.RouteToObjectForDusting): RouteToForSitting(actor, Slot.RoutingSlot_0) makes the seat holding RoutingSlot_0 weigh 1000 against 500 for every other free seat, so the walk ends there whatever the distance. The force step stands the Sim 0.9 m in front of the seat farthest from that first seat and calls EA's RouteToObjectForDusting from an autonomous action (no career needed: the method only reads ii.InstanceActor); walking to the first seat is the bug. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslotdust_would >= 1, rslotdust_fixed >= 2 (NPC + household), rslotdust_exempt >= 1 (household with rslotdusthh off)",
     "switches": [
       "rslotdust",
@@ -271243,7 +271243,7 @@
           "who": "hh"
         },
         "waitS": 10,
-        "note": "household, hh off (exempt: EA runs): pick the object and the Sim (hh), teleport next to it, counters snapshot"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): pick the object and the Sim (hh), teleport next to it, counters snapshot"
       },
       {
         "cmd": "rslot_force",
@@ -271264,15 +271264,15 @@
           "maxS": 120,
           "hollow": "the dust walk never finished"
         },
-        "note": "household, hh off (exempt: EA runs): EA's walk on the Sim's own thread (autonomous action)"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): EA's walk on the Sim's own thread (autonomous action)"
       },
       {
         "cmd": "rslot_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: BROKEN",
-        "note": "household, hh off (exempt: EA runs): verdict line (also in ts3native.log)"
+        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE",
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): verdict line (also in ts3native.log)"
       },
       {
         "cmd": "reflect_call",
@@ -271385,9 +271385,9 @@
           "rslotdust force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 0, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\): household, hh off, .*verdict: BROKEN": {
+      "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE": {
         "match": [
-          "rslotdust force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN"
+          "rslotdust force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE"
         ],
         "noMatch": [
           "rslotdust force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 0, counters would +1 fixed +0 cases +1 exempt +0 errors +0; verdict: BROKEN",
@@ -271399,7 +271399,7 @@
           "rslotdust force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 2, counters would +0 fixed +1 cases +1 exempt +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "rslotdust force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN",
+          "rslotdust force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE",
           "rslotdust force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), first seat 0, Sim in front of seat 2: result True, walked to seat 0, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
@@ -271472,7 +271472,7 @@
     "bug": "A Sim's own pick of a bed whose sides are all taken: SimRoutingComponent.PlanToUnusedPart computes 'some part is free' and never reads it, so the Sim walks there (to the near-the-object ring) and fails (docs/981)",
     "fix": "ts3fixes RouteSlot.cs: rslotfull (NPCs) / rslotfullhh (household and selected Sims), default off; docs/981",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled SimRoutingComponent.RouteToUnusedPart / PlanToUnusedPart): every part InUse weighs 0 and, with the Sim farther than max(3 m, half the bed's size + 1), the RadialRangeDestination ring (weight 0.001) is still added, so route.Plan succeeds and DoRoute walks; only after the walk does the slot loop find the part taken and the do-loop re-plan with lastSegment (taken parts skipped) end false. The force step holds every side of a double bed on the household lot with another Sim (PartData.SetContainedSim, put back after) and runs EA's Sim.RouteToUnusedPart from a start 6-12 m away on the Sim's own thread from an autonomous action (the fix's player-order rule keeps a directed walk). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (BROKEN, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace (decompiled SimRoutingComponent.RouteToUnusedPart / PlanToUnusedPart): every part InUse weighs 0 and, with the Sim farther than max(3 m, half the bed's size + 1), the RadialRangeDestination ring (weight 0.001) is still added, so route.Plan succeeds and DoRoute walks; only after the walk does the slot loop find the part taken and the do-loop re-plan with lastSegment (taken parts skipped) end false. The force step holds every side of a double bed on the household lot with another Sim (PartData.SetContainedSim, put back after) and runs EA's Sim.RouteToUnusedPart from a start 6-12 m away on the Sim's own thread from an autonomous action (the fix's player-order rule keeps a directed walk). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Run 2026-12-25: NPC arms BROKEN / FIXED on the same code; the household step then failed on its wording only (now LEFT ALONE).",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslotfull_would >= 1, rslotfull_fixed >= 2 (NPC + household), rslotfull_exempt >= 1 (household with rslotfullhh off)",
     "switches": [
       "rslotfull",
@@ -271614,7 +271614,7 @@
           "who": "hh"
         },
         "waitS": 10,
-        "note": "household, hh off (exempt: EA runs): pick the object and the Sim (hh), teleport next to it, counters snapshot"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): pick the object and the Sim (hh), teleport next to it, counters snapshot"
       },
       {
         "cmd": "rslot_force",
@@ -271635,15 +271635,15 @@
           "maxS": 120,
           "hollow": "the full walk never finished"
         },
-        "note": "household, hh off (exempt: EA runs): EA's walk on the Sim's own thread (autonomous action)"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): EA's walk on the Sim's own thread (autonomous action)"
       },
       {
         "cmd": "rslot_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: BROKEN",
-        "note": "household, hh off (exempt: EA runs): verdict line (also in ts3native.log)"
+        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE",
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): verdict line (also in ts3native.log)"
       },
       {
         "cmd": "reflect_call",
@@ -271758,9 +271758,9 @@
           "rslotfull force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 9.1 m, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\): household, hh off, .*verdict: BROKEN": {
+      "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE": {
         "match": [
-          "rslotfull force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 9.1 m, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN"
+          "rslotfull force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 9.1 m, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE"
         ],
         "noMatch": [
           "rslotfull force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 9.1 m, counters would +1 fixed +0 cases +1 exempt +0 errors +0; verdict: BROKEN",
@@ -271772,7 +271772,7 @@
           "rslotfull force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 0.0 m, counters would +0 fixed +1 cases +1 exempt +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "rslotfull force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 9.1 m, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN",
+          "rslotfull force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 9.1 m, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE",
           "rslotfull force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), every part held by another Sim: result False, walked 9.1 m, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
@@ -271845,7 +271845,7 @@
     "bug": "Pet Hide Under Object plans and walks to the nearest part and, after a failed walk, plans the next: one full plan and one route-fail reaction per part (docs/981)",
     "fix": "ts3fixes RouteSlot.cs: rslothide (NPCs) / rslothidehh (household and selected pets), default off; docs/981",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled Sim.HideUnderObject.Run): while parts are left it takes PartComponent.GetNearestPart, routes to that one slot (RouteToSlot) and on a failure removes the part and plans again; with two or more free parts the fix plans once to one slot of each. The force step adopts pets (pet_adopt: one townie household and the active household), teleports the pet beside a seat or bed with two or more free parts on the household lot and queues EA's own HideUnderObject (autonomous). The verdict is told by the counters (EA's per-part loop entered vs the one plan): the extra plans themselves need the nearest part blocked, which this job does not build. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (BROKEN, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "note": "NOT IN THE FORCED QUEUE, read in EA's code, not forced in game: the game refused the pet's hide order in the run of 2026-12-25 and crashed in its own memory code after it (switch off, the fix's code had not run). Case trace (decompiled Sim.HideUnderObject.Run): while parts are left it takes PartComponent.GetNearestPart, routes to that one slot (RouteToSlot) and on a failure removes the part and plans again; with two or more free parts the fix plans once to one slot of each. The force step adopts pets (pet_adopt: one townie household and the active household), teleports the pet beside a seat or bed with two or more free parts on the household lot and queues EA's own HideUnderObject (autonomous). The verdict is told by the counters (EA's per-part loop entered vs the one plan): the extra plans themselves need the nearest part blocked, which this job does not build. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslothide_would >= 1, rslothide_fixed >= 2 (NPC + household), rslothide_exempt >= 1 (household with rslothidehh off)",
     "switches": [
       "rslothide",
@@ -272005,7 +272005,7 @@
           "who": "hh"
         },
         "waitS": 10,
-        "note": "household, hh off (exempt: EA runs): pick the object and the pet (hh), teleport next to it, counters snapshot"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): pick the object and the pet (hh), teleport next to it, counters snapshot"
       },
       {
         "cmd": "rslot_force",
@@ -272026,15 +272026,15 @@
           "maxS": 120,
           "hollow": "the hide walk never finished"
         },
-        "note": "household, hh off (exempt: EA runs): EA's walk on the Sim's own thread (autonomous action)"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): EA's walk on the Sim's own thread (autonomous action)"
       },
       {
         "cmd": "rslot_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: BROKEN",
-        "note": "household, hh off (exempt: EA runs): verdict line (also in ts3native.log)"
+        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE",
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): verdict line (also in ts3native.log)"
       },
       {
         "cmd": "reflect_call",
@@ -272147,9 +272147,9 @@
           "rslothide force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), under a part, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\): household, hh off, .*verdict: BROKEN": {
+      "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE": {
         "match": [
-          "rslothide force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), under a part, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN"
+          "rslothide force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), under a part, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE"
         ],
         "noMatch": [
           "rslothide force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), under a part, counters would +1 fixed +0 cases +1 exempt +0 errors +0; verdict: BROKEN",
@@ -272161,7 +272161,7 @@
           "rslothide force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), under a part, counters would +0 fixed +1 cases +1 exempt +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "rslothide force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), under a part, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN",
+          "rslothide force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), under a part, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE",
           "rslothide force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), under a part, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
@@ -272234,7 +272234,7 @@
     "bug": "Slot-list walks (RoutingComponent.RouteToSlot with a Slot[]) plan every slot at weight 1 with no 'another Sim walks to it' test, so a second Sim heads for the slot a first one is walking to (docs/981)",
     "fix": "ts3fixes RouteSlot.cs: rslotlist (NPCs) / rslotlisthh (household and selected Sims), default off; docs/981",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled RoutingComponent.RouteToSlot Slot[] core): with no preferred slot every slot is a weight-1 SlotArrayDestination and the planner takes the cheapest; DoRoute files each walker under the object's RoutingReferenceList but nothing reads it. The force step sends a walker from 6-12 m away to the first slot of the bed's first side (EA's RouteToSlot), stands the tested Sim 0.8 m from that slot, waits until the walker is filed and walking, then runs EA's slot-list RouteToSlot over every routing slot of the bed: taking the walker's slot is the bug. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (BROKEN, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "note": "NOT IN THE FORCED QUEUE, read in EA's code, not forced in game: the case needs a second Sim who is walking to the slot at that moment; one command cannot make that state. Case trace (decompiled RoutingComponent.RouteToSlot Slot[] core): with no preferred slot every slot is a weight-1 SlotArrayDestination and the planner takes the cheapest; DoRoute files each walker under the object's RoutingReferenceList but nothing reads it. The force step sends a walker from 6-12 m away to the first slot of the bed's first side (EA's RouteToSlot), stands the tested Sim 0.8 m from that slot, waits until the walker is filed and walking, then runs EA's slot-list RouteToSlot over every routing slot of the bed: taking the walker's slot is the bug. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslotlist_would >= 1, rslotlist_fixed >= 2 (NPC + household), rslotlist_exempt >= 1 (household with rslotlisthh off)",
     "switches": [
       "rslotlist",
@@ -272374,7 +272374,7 @@
           "who": "hh"
         },
         "waitS": 10,
-        "note": "household, hh off (exempt: EA runs): pick the object and the Sim (hh), teleport next to it, counters snapshot"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): pick the object and the Sim (hh), teleport next to it, counters snapshot"
       },
       {
         "cmd": "rslot_force",
@@ -272395,15 +272395,15 @@
           "maxS": 120,
           "hollow": "the list walk never finished"
         },
-        "note": "household, hh off (exempt: EA runs): EA's walk on the Sim's own thread (autonomous action)"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): EA's walk on the Sim's own thread (autonomous action)"
       },
       {
         "cmd": "rslot_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: BROKEN",
-        "note": "household, hh off (exempt: EA runs): verdict line (also in ts3native.log)"
+        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE",
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): verdict line (also in ts3native.log)"
       },
       {
         "cmd": "reflect_call",
@@ -272516,9 +272516,9 @@
           "rslotlist force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_0, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\): household, hh off, .*verdict: BROKEN": {
+      "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE": {
         "match": [
-          "rslotlist force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN"
+          "rslotlist force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE"
         ],
         "noMatch": [
           "rslotlist force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_0, counters would +1 fixed +0 cases +1 exempt +0 errors +0; verdict: BROKEN",
@@ -272530,7 +272530,7 @@
           "rslotlist force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_1, counters would +0 fixed +1 cases +1 exempt +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "rslotlist force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN",
+          "rslotlist force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE",
           "rslotlist force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), 4 slots, walker on RoutingSlot_0: result True, took RoutingSlot_0, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
@@ -272603,7 +272603,7 @@
     "bug": "A bed's preferred side is the one nearest by air (GetPartClosestToHit without a click): from behind a wall the Sim walks round the bed to the far side (docs/981)",
     "fix": "ts3fixes RouteSlot.cs: rslotnear (NPCs) / rslotnearhh (household and selected Sims), default off; docs/981",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace (decompiled EnterSleeping / EnterRelaxing.Run -> RouteToUnusedPart -> PlanToUnusedPart): the preferred part weighs 1000 against 500 for the other free side, so the planner walks to it whatever the path length. The force step searches 3-8 m round the bed for a reachable start where PartComponent.GetNearestPart (by air) differs from the side with the shortest planned path (Route.PlanToSlot per side, summed path length), then runs EA's RouteToUnusedPart with the by-air side preferred, as EA does without a click. No such start: NOBUG (job FAIL: no case). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (BROKEN, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace (decompiled EnterSleeping / EnterRelaxing.Run -> RouteToUnusedPart -> PlanToUnusedPart): the preferred part weighs 1000 against 500 for the other free side, so the planner walks to it whatever the path length. The force step searches 3-8 m round the bed for a reachable start where PartComponent.GetNearestPart (by air) differs from the side with the shortest planned path (Route.PlanToSlot per side, summed path length), then runs EA's RouteToUnusedPart with the by-air side preferred, as EA does without a click. No such start: NOBUG (job FAIL: no case). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Run 2026-12-25: NPC arms BROKEN / FIXED on the same code; the household step then failed on its wording only (now LEFT ALONE).",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslotnear_would >= 1, rslotnear_fixed >= 2 (NPC + household), rslotnear_exempt >= 1 (household with rslotnearhh off)",
     "switches": [
       "rslotnear",
@@ -272743,7 +272743,7 @@
           "who": "hh"
         },
         "waitS": 10,
-        "note": "household, hh off (exempt: EA runs): pick the object and the Sim (hh), teleport next to it, counters snapshot"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): pick the object and the Sim (hh), teleport next to it, counters snapshot"
       },
       {
         "cmd": "rslot_force",
@@ -272764,15 +272764,15 @@
           "maxS": 120,
           "hollow": "the near walk never finished"
         },
-        "note": "household, hh off (exempt: EA runs): EA's walk on the Sim's own thread (autonomous action)"
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): EA's walk on the Sim's own thread (autonomous action)"
       },
       {
         "cmd": "rslot_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: BROKEN",
-        "note": "household, hh off (exempt: EA runs): verdict line (also in ts3native.log)"
+        "mustMatch": "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE",
+        "note": "household, hh off (the base switch leaves this Sim alone on purpose): verdict line (also in ts3native.log)"
       },
       {
         "cmd": "reflect_call",
@@ -272885,9 +272885,9 @@
           "rslotnear force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 0, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\): household, hh off, .*verdict: BROKEN": {
+      "\\(switch on\\): household, hh off, .*verdict: LEFT ALONE": {
         "match": [
-          "rslotnear force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN"
+          "rslotnear force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE"
         ],
         "noMatch": [
           "rslotnear force (switch on): npc, hh off, Jane Doe (npc) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 0, counters would +1 fixed +0 cases +1 exempt +0 errors +0; verdict: BROKEN",
@@ -272899,7 +272899,7 @@
           "rslotnear force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 1, counters would +0 fixed +1 cases +1 exempt +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "rslotnear force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: BROKEN",
+          "rslotnear force (switch on): household, hh off, Jane Doe (household) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 0, counters would +0 fixed +0 cases +1 exempt +1 errors +0; verdict: LEFT ALONE",
           "rslotnear force (switch on): household, hh on, Jane Doe (household) -> BedDoubleModern (2 parts), by-air side 0 preferred, side reached first by walk 1: result True, walked to side 0, counters would +0 fixed +0 cases +1 exempt +0 errors +0; verdict: NOBUG"
         ]
       },
