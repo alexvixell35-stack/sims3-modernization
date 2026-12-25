@@ -8,14 +8,14 @@ namespace Ts3Agent
     // rolelazylists_force (repro rolelazylists-force, docs/3007): a role pass without a role to fill.
     //   {op: "pass"}   SIMULATED, one command: the calls at the top of EA's role pass (RoleManagerTask.Simulate) in EA's order, twice, and
     //                  no role to fill; the second one closes the first, as EA's next pass does. No role changes hands.
-    //   {op: "read"}   line "rolelazylists force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" over the counters since pass:
+    //   {op: "read"}   line "rolelazylists force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" over the counters of pass:
     //                  BROKEN = a pass built both lists and filled nothing (would 31648); FIXED = a pass built none (fixed
     //                  31649), every late build compared equal with EA's pass-top lists (compares 31652 = late 31651, mismatches 0).
     public static partial class Handlers
     {
         static void RegisterForceRoleLazyLists() { Dispatcher.Register("rolelazylists_force", ForceRoleLazyLists); }
 
-        static int[] sRlfBase;
+        static int[] sRlfBase, sRlfEnd;  // the counters after the first pass top and after the second
         static int sRlfGot;  // Sims in the two lists the pass got
         const int kRlfWould = 31648, kRlfFixed = 31649, kRlfErr = 31650, kRlfLate = 31651, kRlfCmp = 31652, kRlfMis = 31653, kRlfPasses = 31654;
 
@@ -34,17 +34,18 @@ namespace Ts3Agent
             if (op == "pass")
             {
                 if (RoleManager.sRoleManager == null) throw new McpException("rolelazylists_force: no role manager");
+                RoleManager.sRoleManager.VerifyRoleGivingObjectRoles();  // also closes and counts the game's own last pass, which ran with the switch as it was then
                 sRlfBase = (int[])RlfCounters().Clone();
-                RoleManager.sRoleManager.VerifyRoleGivingObjectRoles();
                 sRlfGot = Household.AllSimsLivingInWorld().Count + Household.AllTownieSimDescriptions().Count;
                 RoleManager.sRoleManager.VerifyRoleGivingObjectRoles();
                 Household.AllTownieSimDescriptions();  // out of order: ends the second pass top, so that no later call gets its lists
+                sRlfEnd = (int[])RlfCounters().Clone();
                 r["listed"] = sRlfGot;
                 return r;
             }
             if (op != "read") throw new McpException("rolelazylists_force: op pass|read");
-            if (sRlfBase == null) throw new McpException("rolelazylists_force: run op pass first");
-            int[] c = RlfCounters();
+            if (sRlfEnd == null) throw new McpException("rolelazylists_force: run op pass first");
+            int[] c = sRlfEnd;
             int would = c[kRlfWould] - sRlfBase[kRlfWould], fix = c[kRlfFixed] - sRlfBase[kRlfFixed], err = c[kRlfErr] - sRlfBase[kRlfErr];
             int late = c[kRlfLate] - sRlfBase[kRlfLate], cmp = c[kRlfCmp] - sRlfBase[kRlfCmp], mis = c[kRlfMis] - sRlfBase[kRlfMis], passes = c[kRlfPasses] - sRlfBase[kRlfPasses];
             bool? on = ModOn("rolelazylists");
