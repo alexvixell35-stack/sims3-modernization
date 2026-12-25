@@ -77,6 +77,16 @@ namespace Ts3Agent
             return d.LotCurrent.IsRoomHidden(room) || (int)Convert.ToInt32(RmfField("mOneWayDestinationRoomId").GetValue(d)) != 36863;
         }
 
+        // With no lock on it, does EA's method let the Sim through? If not, a rule before the lock answers and the VIP rule is never reached.
+        static bool RmfOpenForAll(CommonDoor d, int room, Sim actor)
+        {
+            FieldInfo f = RmfField("mLockType");
+            object was = f.GetValue(d);
+            f.SetValue(d, CommonDoor.tLock.Anybody);
+            try { return d.IsAllowedThrough(room, room, actor) == PortalRestriction.None; }
+            finally { f.SetValue(d, was); }
+        }
+
         static FieldInfo RmfSub()
         {
             FieldInfo f = typeof(Lot).GetField("mCommercialSubType", kRmfInst);
@@ -115,19 +125,6 @@ namespace Ts3Agent
             {
                 RmfRestore();
                 sRmfLot = null; sRmfDoor = null; sRmfActor = null;
-                int doors = 0;
-                for (int pass = 0; pass < 2 && sRmfDoor == null; pass++)  // a resort's door first, else one of any community lot
-                    foreach (CommonDoor d in Sims3.Gameplay.Queries.GetObjects<CommonDoor>())
-                    {
-                        if (d == null || d.HasBeenDestroyed || !d.InWorld || d.LotCurrent == null || d.LotCurrent.IsWorldLot || !d.LotCurrent.IsCommunityLot) continue;
-                        if (pass == 0 && d.LotCurrent.CommercialLotSubType != CommercialLotSubType.kEP10_Resort) continue;
-                        doors++;
-                        int[] rooms = d.GetRoomConnections();
-                        if (!RmfCommonRule(d) || rooms == null || rooms.Length < 1 || RmfRestricted(d, rooms[0])) continue;
-                        sRmfDoor = d; sRmfLot = d.LotCurrent;
-                        break;
-                    }
-                if (sRmfDoor == null) throw new McpException("resortmgrnull_force: no plain door on a community lot, doors looked at: " + doors);
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
                     if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.IsHuman || s.IsSelectable) continue;
@@ -136,6 +133,20 @@ namespace Ts3Agent
                     sRmfActor = s; break;
                 }
                 if (sRmfActor == null) throw new McpException("resortmgrnull_force: no NPC human Sim to test with");
+                int doors = 0, refused = 0;
+                for (int pass = 0; pass < 2 && sRmfDoor == null; pass++)  // a resort's door first, else one of any community lot
+                    foreach (CommonDoor d in Sims3.Gameplay.Queries.GetObjects<CommonDoor>())
+                    {
+                        if (d == null || d.HasBeenDestroyed || !d.InWorld || d.LotCurrent == null || d.LotCurrent.IsWorldLot || !d.LotCurrent.IsCommunityLot) continue;
+                        if (pass == 0 && d.LotCurrent.CommercialLotSubType != CommercialLotSubType.kEP10_Resort) continue;
+                        doors++;
+                        int[] rooms = d.GetRoomConnections();
+                        if (!RmfCommonRule(d) || rooms == null || rooms.Length < 1 || RmfRestricted(d, rooms[0])) continue;
+                        if (!RmfOpenForAll(d, rooms[0], sRmfActor)) { refused++; continue; }
+                        sRmfDoor = d; sRmfLot = d.LotCurrent;
+                        break;
+                    }
+                if (sRmfDoor == null) throw new McpException("resortmgrnull_force: no plain door on a community lot, doors looked at: " + doors + ", closed to the NPC even without a lock: " + refused);
                 sRmfMgr = sRmfLot.ResortManager;
                 sRmfBase = (int[])RmfCounters().Clone();
                 sRmfAfter = null;
@@ -169,7 +180,7 @@ namespace Ts3Agent
                     sRmfDeed = Household.ActiveHousehold.RealEstateManager.FindVenueProperty(sRmfLot);  // ResortTests reads Closed only for a resort that is not owned
                     if (sRmfDeed != null) { sRmfDeedAt = RmfDeeds().IndexOf(sRmfDeed); RmfDeeds().RemoveAt(sRmfDeedAt); }
                     sRmfCalls++;
-                    try { sRmfDoorAns = sRmfDoor.IsAllowedThrough(sRmfRoom, sRmfRoom, sRmfActor).ToString(); }
+                    try { sRmfDoorAns = sRmfDoor.IsAllowedThrough(sRmfRoom, sRmfRoom, sRmfActor).ToString(); if (sRmfDoor.LockType != CommonDoor.tLock.VIPRoom || sRmfLot.ResortManager != null) sRmfDoorAns += " (lock " + sRmfDoor.LockType + ", manager there " + (sRmfLot.ResortManager != null) + ")"; }
                     catch (Exception e) { if (!RmfNre(e)) throw; sRmfThrew++; sRmfDoorAns = "threw"; }
                     sRmfCalls++;
                     try { GreyedOutTooltipCallback cb = null; sRmfTestsAns = InteractionDefinitionUtilities.ResortTests(testDef, sRmfActor, sRmfLot, ref cb).ToString(); }
