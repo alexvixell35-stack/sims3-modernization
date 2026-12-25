@@ -19,9 +19,10 @@ using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/10700 (one agent step per switch; ops setup|trigger|do|read|undo; read prints
+    // Forced repros for docs/10700 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // campfridge and camprepair let the home lot count as a base camp until undo; packcamp makes a real trip to France.
+    // campfridge and camprepair let the home lot count as a base camp until undo; packcamp makes no trip:
+    // it calls EA's step right before the packing (our hook sits there) with the state of a return from the future (SIMULATED).
     public static partial class Handlers
     {
         static void RegisterForceCampTrip()
@@ -43,8 +44,11 @@ namespace Ts3Agent
         static object sFctwWas;
         static GameObject sFctwBroke;
         static LotLocation sFctwPuddle;
+        static SleepingBag sFctwOurs, sFctwLots, sFctwHeld;  // put down by the played Sim; without an owner; in a Sim's inventory
+        static Tent sFctwTent;
+        static Sim sFctwPlacer, sFctwHolder;
+        static bool sFctwBug, sFctwOdd;
         static string sFctwWhat;
-        static int sFctwOthers;
 
         // The home lot answers "base camp" until undo: EA asks only this field, and a real camp exists only abroad.
         static void FctwCamp()
@@ -57,53 +61,136 @@ namespace Ts3Agent
             if (!sFctwLot.IsBaseCampLotType) throw new McpException("the home lot does not count as a base camp");
         }
 
-        static List<SleepingBag> FctwBags()
-        {
-            List<SleepingBag> r = new List<SleepingBag>();
-            foreach (Sim s in Household.ActiveHousehold.Sims) r.AddRange(s.Inventory.FindAll<SleepingBag>(false));
-            return r;
-        }
-
-        // Everything the travellers carry, without sleeping bags.
-        static int FctwCarried()
-        {
-            int n = 0;
-            foreach (Sim s in Household.ActiveHousehold.Sims) n += s.Inventory.FindAll<GameObject>(false).Count - s.Inventory.FindAll<SleepingBag>(false).Count;
-            return n;
-        }
-
         static SleepingBag FctwNewBag()
         {
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                if ((p.CatalogName ?? "").ToLowerInvariant().IndexOf("sleeping bag") < 0 && (p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf("sleepingbag") < 0) continue;
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
-                if (g is SleepingBag) return (SleepingBag)g;
-                if (g != null) g.Destroy();
-            }
-            throw new McpException("no sleeping bag in the catalogue (Generations not installed?)");
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld("SleepingBagClassicRoll", ProductVersion.EP4) as GameObject;  // as EA's slumber party does
+            if (g is SleepingBag) return (SleepingBag)g;
+            if (g != null) g.Destroy();
+            throw new McpException("no sleeping bag (Generations not installed?)");
         }
 
-        // One bag put down by the played Sim, as EA's Place order ends, and one that belongs to the lot.
-        static object FctwDo(string what, Dictionary<string, object> r)
+        // tentCheap in the World Adventures package has two entries, one of them for a tent that cannot be packed.
+        static Tent FctwNewTent()
         {
-            if (what != "place") throw new McpException("op do: what is place");
-            if (!GameUtils.IsOnVacation()) throw new McpException("not on a trip");
-            Sim me = Sim.ActiveActor;
-            for (int i = 0; i < 2; i++)
+            foreach (ulong id in new ulong[] { 0x98972aUL, 0x98992eUL })
             {
-                SleepingBag b = FctwNewBag();
-                Vector3 pos = me.LotHome.GetCenterPosition(), fwd = Vector3.UnitZ;
-                if (!GlobalFunctions.FindGoodLocationNearby(b, ref pos, ref fwd)) { b.Destroy(); throw new McpException("no room for a sleeping bag"); }
-                b.SetPosition(pos);
-                b.SetForward(fwd);
-                b.AddToWorld();
-                b.Placed = true;
-                if (i == 0) b.PostPlacedBehavior(me);
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(id, 0x319E4F1Du, 0x08000000u)) as GameObject;
+                Tent t = g as Tent;
+                if (t != null && !t.Permanent && t.ItemComp != null) return t;
+                if (g != null) g.Destroy();
             }
-            sFctwOthers = FctwCarried();
-            r["others"] = sFctwOthers;
-            return r;
+            throw new McpException("no tent that can be packed (World Adventures not installed?)");
+        }
+
+        static void FctwPutDown(GameObject g, Lot lot)
+        {
+            Vector3 pos = lot.GetCenterPosition(), fwd = Vector3.UnitZ;
+            if (!GlobalFunctions.FindGoodLocationNearby(g, ref pos, ref fwd)) throw new McpException("no room for a " + g.GetType().Name);
+            g.SetPosition(pos);
+            g.SetForward(fwd);
+            g.AddToWorld();
+        }
+
+        static void FctwPackSetup()
+        {
+            Sim me = Sim.ActiveActor;
+            Household h = Household.ActiveHousehold;
+            if (GameUtils.IsOnVacation() || me == null || me.LotHome == null) throw new McpException("start at home");
+            if (h.RealEstateManager == null || h.RealEstateManager.FindProperty(me.LotHome) != null) throw new McpException("the home lot counts as a holiday home, bags stay there");
+            FieldInfo placer = typeof(SleepingBag).GetField("mSimDescriptionIdOfPlacer", kFctwAll);
+            foreach (SleepingBag b in Sims3.Gameplay.Queries.GetObjects<SleepingBag>())
+                foreach (Sim s in h.Sims)
+                    if (!b.InInventory && b.InWorld && (ulong)placer.GetValue(b) == s.SimDescription.SimDescriptionId) throw new McpException("a bag of the family stands in the world already");
+            foreach (Tent t in Sims3.Gameplay.Queries.GetObjects<Tent>())
+                if (!t.InInventory && t.InWorld && t.IsTentOwnedByHousehold(h)) throw new McpException("a tent of the family stands in the world already");
+            sFctwPlacer = sFctwHolder = me;
+            sFctwHeld = FctwNewBag();
+            foreach (Sim s in h.Sims) if (s != me && !s.IsNPC && s.Inventory != null && s.Inventory.CanAdd(sFctwHeld)) sFctwHolder = s;
+            if (!sFctwHolder.Inventory.TryToAdd(sFctwHeld) || !sFctwHolder.Inventory.Contains(sFctwHeld)) throw new McpException("the inventory refused the bag");
+            sFctwOurs = FctwNewBag();
+            FctwPutDown(sFctwOurs, me.LotHome);
+            sFctwOurs.PostPlacedBehavior(me);  // as EA's Place order ends
+            sFctwLots = FctwNewBag();
+            FctwPutDown(sFctwLots, me.LotHome);
+            sFctwTent = FctwNewTent();
+            FctwPutDown(sFctwTent, me.LotHome);
+            sFctwTent.Placed = true;
+            sFctwTent.PostPlacedBehavior(me);
+        }
+
+        static void FctwHolds(Inventory inv, string who, Dictionary<ulong, string> held, ref int doubled)
+        {
+            if (inv == null) return;
+            foreach (GameObject g in inv.FindAll<GameObject>(false))
+            {
+                ulong id = g.ObjectId.Value;
+                if (held.ContainsKey(id)) doubled++;
+                held[id] = g.GetType().Name + " " + id.ToString("X") + " " + who;
+            }
+        }
+
+        // Everything the family's Sims and the family inventory hold, by object id.
+        static Dictionary<ulong, string> FctwHeldNow(out int doubled)
+        {
+            Dictionary<ulong, string> held = new Dictionary<ulong, string>();
+            Household h = Household.ActiveHousehold;
+            doubled = 0;
+            int n = 0;
+            foreach (Sim s in h.Sims) FctwHolds(s.Inventory, "Sim " + ++n, held, ref doubled);
+            if (h.SharedFamilyInventory != null) FctwHolds(h.SharedFamilyInventory.Inventory, "family", held, ref doubled);
+            return held;
+        }
+
+        static int FctwCampThings() { return Sims3.Gameplay.Queries.GetObjects<SleepingBag>().Length + Sims3.Gameplay.Queries.GetObjects<Tent>().Length; }
+
+        static FieldInfo FctwFixField(string name)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                FieldInfo f = t != null ? t.GetField(name, kFctwAll) : null;
+                if (f != null) return f;
+            }
+            throw new McpException("ts3fixes has no " + name);
+        }
+
+        // Twice the moment at which EA's return home packs, as if the family came back from the future; the second pass must find nothing.
+        static void FctwPack(Dictionary<string, object> r)
+        {
+            FieldInfo returning = FctwFixField("sCtrReturning"), carried = FctwFixField("sCtrCarried");
+            int doubled, things = FctwCampThings();
+            Dictionary<ulong, string> before = FctwHeldNow(out doubled);
+            WorldType was = GameStates.ReturningFromWorld;
+            try
+            {
+                GameStates.ReturningFromWorld = WorldType.Future;
+                for (int i = 0; i < 2; i++)
+                {
+                    carried.SetValue(null, false);
+                    returning.SetValue(null, true);
+                    Household.ActiveHousehold.RealEstateManager.SavePropertyNamesForTravel();
+                }
+            }
+            finally
+            {
+                GameStates.ReturningFromWorld = was;
+                returning.SetValue(null, false);
+                carried.SetValue(null, false);
+            }
+            Dictionary<ulong, string> after = FctwHeldNow(out doubled);
+            int added = 0, gone = 0;
+            foreach (ulong id in after.Keys) if (!before.ContainsKey(id)) added++;
+            foreach (KeyValuePair<ulong, string> e in before) if (!after.ContainsKey(e.Key) || after[e.Key] != e.Value) gone++;
+            r["before"] = new List<string>(before.Values).ToArray();
+            r["after"] = new List<string>(after.Values).ToArray();
+            bool bag = sFctwPlacer.Inventory.Contains(sFctwOurs), tent = after.ContainsKey(sFctwTent.ObjectId.Value);
+            bool lots = !sFctwLots.InInventory && sFctwLots.InWorld, held = sFctwHolder.Inventory.Contains(sFctwHeld);
+            bool sound = doubled == 0 && gone == 0 && lots && held && FctwCampThings() == things;
+            sFctwBug = added == 0 && !bag && !tent && sFctwOurs.InWorld && sFctwTent.InWorld;
+            sFctwOdd = !sound || !(sFctwBug || (added == 2 && bag && tent));
+            sFctwWhat = "SIMULATED return from the future, two passes: the family's sleeping bag is " + (bag ? "with the Sim that put it down" : "left behind") + ", its tent " + (tent ? "with the family" : "left behind")
+                + ", the lot's bag " + (lots ? "still there" : "GONE") + ", the carried bag " + (held ? "with its Sim" : "GONE") + "; held things " + before.Count + " before and " + after.Count + " after, new " + added + ", gone or moved " + gone
+                + ", twice " + doubled + ", bags and tents in the game " + things + " before and " + FctwCampThings() + " after" + (sFctwOdd ? ", WRONG" : ", right");
         }
 
         static object FctwRun(Args a, int part)
@@ -117,15 +204,15 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 94008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFctwBase = (int[])c.Clone(); FctwTrigger(part, r); return r; }
-            if (op == "do") return FctwDo(a.Str("what"), r);
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFctwBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFctwWould[part];
             int would = c[ws] - sFctwBase[ws], fixd = c[ws + 1] - sFctwBase[ws + 1], err = c[ws + 2] - sFctwBase[ws + 2];
             bool bug;
             string detail = FctwRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            bool odd = part == 2 && (sFctwOdd || (bug ? would != 4 : fixd != 2));  // two things, two passes; a taken thing is not asked again
+            string verdict = err > 0 || odd ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -166,8 +253,7 @@ namespace Ts3Agent
                 }
                 case "packcamp":
                 {
-                    if (GameUtils.IsOnVacation()) throw new McpException("start at home");
-                    foreach (SleepingBag b in FctwBags()) b.Destroy();
+                    FctwPackSetup();
                     break;
                 }
             }
@@ -190,7 +276,7 @@ namespace Ts3Agent
                 }
                 case "packcamp":
                 {
-                    sFctwWhat = "not placed yet";
+                    FctwPack(r);
                     break;
                 }
             }
@@ -213,12 +299,8 @@ namespace Ts3Agent
                 bug = sFctwBroke.Repairable.Broken;
                 return "after the cleaning the " + sFctwBroke.GetType().Name + " is " + (bug ? "still broken" : "repaired") + ", the puddle " + (wet ? "is there" : "is gone");
             }
-            int bags = FctwBags().Count, others = FctwCarried();
-            bug = bags == 0;
-            if (bags > 1 || others != sFctwOthers) sFctwWhat = "WRONG COUNT";  // doubled, lost, or the lot's own bag came along
-            else sFctwWhat = "counts right";
-            if (sFctwWhat == "WRONG COUNT") bug = !bug;
-            return "one bag of the family and one of the lot stood at the camp; at home the travellers carry " + bags + " bag(s), other things " + sFctwOthers + " before and " + others + " after, " + sFctwWhat;
+            bug = sFctwBug;
+            return sFctwWhat;
         }
 
         static void FctwUndo()
@@ -237,6 +319,16 @@ namespace Ts3Agent
                 PuddleManager.RemovePuddle(sFctwBroke.LotCurrent.LotId, sFctwPuddle);
                 sFctwBroke = null;
             }
+            foreach (GameObject g in new GameObject[] { sFctwOurs, sFctwLots, sFctwHeld, sFctwTent })
+            {
+                if (g == null || g.HasBeenDestroyed) continue;
+                Inventory inv = Inventory.ParentInventory(g);
+                if (inv != null) inv.RemoveByForce(g);
+                g.Destroy();
+            }
+            sFctwOurs = sFctwLots = sFctwHeld = null;
+            sFctwTent = null;
+            sFctwPlacer = sFctwHolder = null;
             sFctwWhat = null;
             sFctwSet = false; sFctwBase = null;
         }

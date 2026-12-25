@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/CampTrip.cs`
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-The repro of `packcamp` is a real round trip per arm. It puts down two sleeping bags at the camp, one by the played Sim and one without an owner, and counts at home: the travellers must carry exactly one bag, and as many other things as before the way home. `campfridge` and `camprepair` run in the home town: the home lot answers "base camp" for the length of the test, because EA asks only that field.
+The repro of `packcamp` is SIMULATED and makes no trip. At home it puts down a sleeping bag and a tent of the family and a bag without an owner, and gives one more bag to a Sim. Then it calls EA's step right before the packing twice, with the state of a return from the future. Exactly the first two must come into the family's inventories, once; everything else must stay where it is. `campfridge` and `camprepair` run in the home town: the home lot answers "base camp" for the length of the test, because EA asks only that field.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|

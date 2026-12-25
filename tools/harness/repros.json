@@ -271091,7 +271091,7 @@
     "bug": "when a trip ends the game packs only tents, and only after a World Adventures trip. It also moves the tents other travellers carry to the first Sim (docs/10700)",
     "fix": "ts3fixes CampTrip.cs: packcamp (default on, EA bug fix), docs/10700",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player puts down a sleeping bag at the camp, or a tent in the future or at university, and the trip ends at midnight by itself. The thing stays behind. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The player puts down a sleeping bag at the camp, or a tent in the future or at university, and the trip ends at midnight by itself. The thing stays behind. SIMULATED: no trip; at home EA's step right before the packing (SavePropertyNamesForTravel, our hook sits on it) is called twice with the state of a return from the future. This version has not run in game yet.",
     "expect": "off: 'verdict: BROKEN' (would 94006 up). on: 'verdict: FIXED' (fixed 94007 up). errors 94008 = 0.",
     "switches": [
       "packcamp"
@@ -271118,14 +271118,6 @@
         "note": "messages are answered"
       },
       {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true
-      },
-      {
         "cmd": "patches",
         "args": {
           "packcamp": false
@@ -271140,7 +271132,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: no sleeping bag in the family"
+        "note": "off arm: at home a sleeping bag and a tent of the family, a bag of the lot, and a bag in a Sim's inventory"
       },
       {
         "cmd": "packcamp_force",
@@ -271148,131 +271140,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: starts the count, then a real trip to France: one bag of the family and one of the lot are put down at the camp"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
-        },
-        "waitS": 1,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2,
-          "clear_recovery": true
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "out to France"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "packcamp_force",
-        "args": {
-          "op": "do",
-          "what": "place"
-        },
-        "waitS": 3,
-        "note": "two sleeping bags at the camp"
-      },
-      {
-        "cmd": "travel_state",
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "no world switch is running"
-      },
-      {
-        "cmd": "travel_home",
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": false
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "back home"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "a moment at home"
+        "note": "off arm: SIMULATED return from the future, EA's step before the packing called twice; lists what the family holds before and after"
       },
       {
         "cmd": "packcamp_force",
@@ -271316,7 +271184,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: no sleeping bag in the family"
+        "note": "on arm: at home a sleeping bag and a tent of the family, a bag of the lot, and a bag in a Sim's inventory"
       },
       {
         "cmd": "packcamp_force",
@@ -271324,131 +271192,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: starts the count, then a real trip to France: one bag of the family and one of the lot are put down at the camp"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
-        },
-        "waitS": 1,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2,
-          "clear_recovery": true
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "out to France"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "packcamp_force",
-        "args": {
-          "op": "do",
-          "what": "place"
-        },
-        "waitS": 3,
-        "note": "two sleeping bags at the camp"
-      },
-      {
-        "cmd": "travel_state",
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "no world switch is running"
-      },
-      {
-        "cmd": "travel_home",
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": false
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "back home"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "a moment at home"
+        "note": "on arm: SIMULATED return from the future, EA's step before the packing called twice; lists what the family holds before and after"
       },
       {
         "cmd": "packcamp_force",
@@ -271504,20 +271248,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"packcamp force (switch off): one bag of the family and one of the lot stood at the camp; at home the travellers carry 0 bag(s), other things 9 before and 9 after, counts right; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"packcamp force (switch off): SIMULATED return from the future, two passes: the family's sleeping bag is left behind, its tent left behind, the lot's bag still there, the carried bag with its Sim; held things 9 before and 9 after, new 0, gone or moved 0, twice 0, bags and tents in the game 4 before and 4 after, right; would 4, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"packcamp force (switch on): one bag of the family and one of the lot stood at the camp; at home the travellers carry 0 bag(s), other things 9 before and 9 after, counts right; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"packcamp force (switch off): one bag of the family and one of the lot stood at the camp; at home the travellers carry 0 bag(s), other things 9 before and 9 after, counts right; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"packcamp force (switch on): SIMULATED return from the future, two passes: the family's sleeping bag is with the Sim that put it down, its tent with the family, the lot's bag still there, the carried bag with its Sim; held things 9 before and 11 after, new 2, gone or moved 0, twice 0, bags and tents in the game 4 before and 4 after, right; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"packcamp force (switch off): SIMULATED return from the future, two passes: the family's sleeping bag is left behind, its tent left behind, the lot's bag still there, the carried bag with its Sim; held things 9 before and 9 after, new 0, gone or moved 0, twice 0, bags and tents in the game 4 before and 4 after, right; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"packcamp force (switch on): one bag of the family and one of the lot stood at the camp; at home the travellers carry 0 bag(s), other things 9 before and 9 after, counts right; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"packcamp force (switch on): SIMULATED return from the future, two passes: the family's sleeping bag is with the Sim that put it down, its tent with the family, the lot's bag still there, the carried bag with its Sim; held things 9 before and 11 after, new 2, gone or moved 0, twice 0, bags and tents in the game 4 before and 4 after, right; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"packcamp force (switch off): one bag of the family and one of the lot stood at the camp; at home the travellers carry 0 bag(s), other things 9 before and 9 after, counts right; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"packcamp force (switch on): one bag of the family and one of the lot stood at the camp; at home the travellers carry 0 bag(s), other things 9 before and 9 after, counts right; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"packcamp force (switch off): SIMULATED return from the future, two passes: the family's sleeping bag is left behind, its tent left behind, the lot's bag still there, the carried bag with its Sim; held things 9 before and 9 after, new 0, gone or moved 0, twice 0, bags and tents in the game 4 before and 4 after, right; would 4, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"packcamp force (switch on): SIMULATED return from the future, two passes: the family's sleeping bag is with the Sim that put it down, its tent with the family, the lot's bag still there, the carried bag with its Sim; held things 9 before and 11 after, new 2, gone or moved 0, twice 0, bags and tents in the game 4 before and 4 after, right; would 0, fixed 3, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"packcamp\":false": {

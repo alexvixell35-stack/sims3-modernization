@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro packcamp-force (2026-12-22): packcamp off then on (runtime switch, default on): starts the count, then a real trip to France: one bag of the family and one of the lot are put down at the camp; off = BROKEN (would 94006), on = FIXED (fixed 94007). Built from code, not yet run in game.",
+  "note": "Forced repro packcamp-force (2026-12-22): packcamp off then on (runtime switch, default on): SIMULATED, no trip: at home EA's step before the packing is called twice as on a return from the future, with a bag and a tent of the family, a bag of the lot and a carried bag; off = BROKEN (would 94006), on = FIXED (fixed 94007). This version has not run in game yet.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-packcamp",
-      "note": "[est 8 min] packcamp off then on (runtime switch, default on): starts the count, then a real trip to France: one bag of the family and one of the lot are put down at the camp; off = BROKEN (would 94006), on = FIXED (fixed 94007).",
+      "note": "[est 3 min] packcamp off then on (runtime switch, default on): SIMULATED, no trip: at home EA's step before the packing is called twice as on a return from the future, with a bag and a tent of the family, a bag of the lot and a carried bag; off = BROKEN (would 94006), on = FIXED (fixed 94007).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,7 +16,7 @@
       "run": {
         "repro": "packcamp-force"
       },
-      "timeoutMin": 60,
+      "timeoutMin": 20,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kPackcamp(, |$)": 1,
         "^ts3fixes: packcamp result \\(switch off\\): would \\d+=[1-9]": 1,
