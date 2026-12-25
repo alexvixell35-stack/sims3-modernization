@@ -30,9 +30,9 @@ No Sim is moved; only an object is placed, like EA's own car placement. No playe
 
 ## Proof status
 
-Forced repros, queue `tools/harness/queues/force-carhomepark-1222.json` (Baseline-SV-Spring). Agent step `carhomepark_force`.
+Forced repro, queue `tools/harness/queues/force-carhomepark-1222.json` (Baseline-SV-Spring). Agent step `carhomepark_force`.
 
-- `carhomeparkhh-force`: simulated, one command: a home-owned car put in a household adult's inventory, a free parking space at home (else a catalogue one put there for the test), then the fix's listener on EA's `OnLotChangedEvent` called with (another lot -> home). The first form needed an adult at home and a free space of the house and stopped at its set-up in three game runs; the new form has not run in game. Off: still in the inventory, 29553 (would) +1. On: parked in a home space, 29552 (fixed) +1.
+- `carhomeparkhh`: read in EA's code, not forced in game. Three set-ups found no home with both a free parking space and an adult of the household, and in the fourth the space made by the test was not counted in the same command. It runs the same code as the NPC case below.
 - `carhomepark-force`: the same event with a resident NPC standing on its home lot. In the game: off still in the inventory, on parked in a home space (two loads). 29551 / 29550.
 - Errors 29555 stay 0.
 - Save needs: the home lot must have a parking space with no car and no reservation. The setup says so if not.
