@@ -14,7 +14,8 @@ namespace Ts3Agent
     // cavetentacle_force (repro cavetentacle-forced, docs/2153): a declined cave tunnel leaves the Sim on the far cave's list.
     // SIMULATED, one command: EA's Explore.AttemptToWarpDestinations of a free cave whose tunnel leads to another free cave is
     // called for the active Sim, who stays where he is. EA's dialogs are switched off for the call (ModalDialog.EnableModalDialogs):
-    // the tunnel question then answers itself with No, EA's own path. Afterwards the Sim is taken off the far cave's list.
+    // the tunnel question then answers itself with No, EA's own path. A far cave whose tentacle waves just now counts as quiet for the
+    // call: EA would let the Sim idle until it stops, which only the Sim's own task can do (r44-newip01). Afterwards the Sim is taken off the far cave's list.
     // Answer: "cavetentacle force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas of this one call.
     public static partial class Handlers
     {
@@ -32,7 +33,7 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 10913) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             Type explore = typeof(UnderwaterCave).GetNestedType("Explore", kFcvtAll);
-            FieldInfo to = explore.GetField("mDestinationToWarpTo", kFcvtAll), listed = typeof(UnderwaterCave).GetField("mActorsReferencingMe", kFcvtAll);
+            FieldInfo to = explore.GetField("mDestinationToWarpTo", kFcvtAll), listed = typeof(UnderwaterCave).GetField("mActorsReferencingMe", kFcvtAll), waves = typeof(UnderwaterCave).GetField("mIsTentacleWaving", kFcvtAll);
             MethodInfo linked = typeof(UnderwaterCave).GetMethod("GetNamedDestination", kFcvtAll);
             UnderwaterCave here = null, far = null;
             int caves = 0;
@@ -51,10 +52,12 @@ namespace Ts3Agent
             to.SetValue(i, far);
             List<Sim> list = (List<Sim>)listed.GetValue(far);
             int[] was = (int[])c.Clone();
+            object waving = waves.GetValue(far);
             bool dialogs = ModalDialog.EnableModalDialogs, asked, declined, still;
             try
             {
                 ModalDialog.EnableModalDialogs = false;
+                waves.SetValue(far, false);
                 asked = ((FcvtWarpFn)Delegate.CreateDelegate(typeof(FcvtWarpFn), i, explore.GetMethod("AttemptToWarpDestinations", kFcvtAll)))();  // bind-ok: EA's concrete method, hooked
                 declined = to.GetValue(i) == null;
                 still = list.Contains(sim);
@@ -62,6 +65,7 @@ namespace Ts3Agent
             finally
             {
                 ModalDialog.EnableModalDialogs = dialogs;
+                waves.SetValue(far, waving);
                 to.SetValue(i, null);
                 while (list.Remove(sim)) { }
             }
