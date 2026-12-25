@@ -270683,7 +270683,7 @@
     "bug": "RoleManagerTask.Simulate builds Household.AllSimsLivingInWorld() and AllTownieSimDescriptions() at the top of every role pass, though only FillInWorldRole reads them and most passes fill no role (docs/3007; efficiency, exact)",
     "fix": "ts3fixes RoleLazyLists.cs: rolelazylists (default on, exact), docs/3007",
     "save": "Baseline-BP-Spring (any world with in-world NPC roles: bartenders, proprietors, ...)",
-    "note": "Case trace: Simulate calls VerifyRoleGivingObjectRoles, then the two builders, then FillRoleGiverObjects (FillInWorldRole for a role-giver object without a role; Sleep(0) only after a fill) and FillRoles (FillInWorldRole per empty slot UpdateAndGetRolesThatNeedPeople reports). EA's RoleManager.sForceSimulate starts a pass after the task's current 30-minute sleep. Pass A usually fills nothing; vacate ends one active resident/townie role with EA's RemoveSimFromRole so pass B fills it through FillInWorldRole; a pass is counted when the next one starts, so the arm's counters are taken after pass A starts and cover passes A and B. Verify mode builds EA's lists at each pass top and compares them with the late ones. Off: lists built and unused (would 31648, BROKEN). On: a pass built none (fixed 31649) and the late build equals EA's (compares = late, mismatches 0; FIXED). Built from code, not yet run in game.",
+    "note": "Case trace: Simulate calls VerifyRoleGivingObjectRoles, then the two builders, then FillRoleGiverObjects (FillInWorldRole for a role-giver object without a role; Sleep(0) only after a fill) and FillRoles (FillInWorldRole per empty slot UpdateAndGetRolesThatNeedPeople reports). SIMULATED, one command per arm: VerifyRoleGivingObjectRoles and the two builders are called in EA's order with no role to fill, then the first call once more, which closes the pass. The forced passes of the town in r44-new02 all filled a role, so the case did not come. Off: the lists are built and unused (would 31648, BROKEN). On: a pass built none (fixed 31649, FIXED). The late build at a role fill was compared with EA's lists in an earlier run (r22-abasegame21: no difference).",
     "expect": "off 'verdict: BROKEN', on 'verdict: FIXED'; mismatches 31653 = 0; errors 31650 = 0.",
     "switches": [
       "rolelazylists"
@@ -270697,25 +270697,6 @@
         "waitS": 1,
         "note": "daytime, roles active",
         "setup": true
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "ultra"
-        },
-        "waitS": 1,
-        "note": "the role task sleeps 30 sim-minutes between checks of the force flag"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoleLazyListsCheck",
-          "args": [
-            "verify on"
-          ]
-        },
-        "mustMatch": "verify on",
-        "note": "EA's lists also built at each pass top and compared with the late ones"
       },
       {
         "cmd": "patches",
@@ -270740,45 +270721,9 @@
       {
         "cmd": "rolelazylists_force",
         "args": {
-          "op": "force"
+          "op": "pass"
         },
-        "note": "arm off: pass A (usually no empty role); its start closes the pass before the arm",
-        "waitUntil": {
-          "counter": "rolelazylists_passes"
-        },
-        "minS": 1,
-        "maxS": 240
-      },
-      {
-        "cmd": "rolelazylists_force",
-        "args": {
-          "op": "mark"
-        },
-        "note": "arm off: counters taken after pass A started (the window counts passes A and B)"
-      },
-      {
-        "cmd": "rolelazylists_force",
-        "args": {
-          "op": "vacate"
-        },
-        "note": "arm off: one resident/townie role ended with EA's RemoveSimFromRole; pass B refills it through FillInWorldRole (closes pass A)",
-        "waitUntil": {
-          "counter": "rolelazylists_passes"
-        },
-        "minS": 1,
-        "maxS": 240
-      },
-      {
-        "cmd": "rolelazylists_force",
-        "args": {
-          "op": "force"
-        },
-        "note": "arm off: pass C (closes pass B)",
-        "waitUntil": {
-          "counter": "rolelazylists_passes"
-        },
-        "minS": 1,
-        "maxS": 240
+        "note": "arm off: SIMULATED, one command: the calls at the top of EA's role pass, no role to fill"
       },
       {
         "cmd": "rolelazylists_force",
@@ -270822,45 +270767,9 @@
       {
         "cmd": "rolelazylists_force",
         "args": {
-          "op": "force"
+          "op": "pass"
         },
-        "note": "arm on: pass A (usually no empty role); its start closes the pass before the arm",
-        "waitUntil": {
-          "counter": "rolelazylists_passes"
-        },
-        "minS": 1,
-        "maxS": 240
-      },
-      {
-        "cmd": "rolelazylists_force",
-        "args": {
-          "op": "mark"
-        },
-        "note": "arm on: counters taken after pass A started (the window counts passes A and B)"
-      },
-      {
-        "cmd": "rolelazylists_force",
-        "args": {
-          "op": "vacate"
-        },
-        "note": "arm on: one resident/townie role ended with EA's RemoveSimFromRole; pass B refills it through FillInWorldRole (closes pass A)",
-        "waitUntil": {
-          "counter": "rolelazylists_passes"
-        },
-        "minS": 1,
-        "maxS": 240
-      },
-      {
-        "cmd": "rolelazylists_force",
-        "args": {
-          "op": "force"
-        },
-        "note": "arm on: pass C (closes pass B)",
-        "waitUntil": {
-          "counter": "rolelazylists_passes"
-        },
-        "minS": 1,
-        "maxS": 240
+        "note": "arm on: SIMULATED, one command: the calls at the top of EA's role pass, no role to fill"
       },
       {
         "cmd": "rolelazylists_force",
@@ -270882,16 +270791,6 @@
         "note": "arm on counters (also written to ts3native.log)"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoleLazyListsCheck",
-          "args": [
-            "verify off"
-          ]
-        },
-        "note": "verify mode off"
-      },
-      {
         "cmd": "patches",
         "args": {
           "rolelazylists": true
@@ -270901,16 +270800,6 @@
     ],
     "cleanup": [
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RoleLazyListsCheck",
-          "args": [
-            "verify off"
-          ]
-        },
-        "note": "verify mode off"
-      },
-      {
         "cmd": "patches",
         "args": {
           "rolelazylists": true
@@ -270919,21 +270808,13 @@
       }
     ],
     "regexCases": {
-      "verify on": {
-        "match": [
-          "rolelazylists verify on"
-        ],
-        "noMatch": [
-          "rolelazylists verify off"
-        ]
-      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"rolelazylists force (switch off): passes 2, vacated Bartender (Ann Lee); built and unused 1, skipped 0, built late 0 (compared 0, mismatches 0), errors 0; verdict: BROKEN\",\"would_31648\":1}"
+          "{\"line\":\"rolelazylists force (switch off): passes 2, Sims listed 100; built and unused 1, skipped 0, built late 0 (compared 0, mismatches 0), errors 0; verdict: BROKEN\",\"would_31648\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"rolelazylists force (switch on): passes 2, vacated Bartender (Ann Lee); built and unused 0, skipped 1, built late 1 (compared 1, mismatches 0), errors 0; verdict: FIXED\",\"would_31648\":0}",
-          "{\"line\":\"rolelazylists force (switch off): passes 2, vacated Bartender (Ann Lee); built and unused 0, skipped 0, built late 1 (compared 1, mismatches 1), errors 0; verdict: NOBUG\",\"would_31648\":0}"
+          "{\"line\":\"rolelazylists force (switch on): passes 2, Sims listed 0; built and unused 0, skipped 1, built late 1 (compared 1, mismatches 0), errors 0; verdict: FIXED\",\"would_31648\":0}",
+          "{\"line\":\"rolelazylists force (switch off): passes 2, Sims listed 0; built and unused 0, skipped 0, built late 1 (compared 1, mismatches 1), errors 0; verdict: NOBUG\",\"would_31648\":0}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -270955,11 +270836,11 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"rolelazylists force (switch on): passes 2, vacated Bartender (Ann Lee); built and unused 0, skipped 1, built late 1 (compared 1, mismatches 0), errors 0; verdict: FIXED\",\"would_31648\":0}"
+          "{\"line\":\"rolelazylists force (switch on): passes 2, Sims listed 0; built and unused 0, skipped 1, built late 1 (compared 1, mismatches 0), errors 0; verdict: FIXED\",\"would_31648\":0}"
         ],
         "noMatch": [
-          "{\"line\":\"rolelazylists force (switch off): passes 2, vacated Bartender (Ann Lee); built and unused 1, skipped 0, built late 0 (compared 0, mismatches 0), errors 0; verdict: BROKEN\",\"would_31648\":1}",
-          "{\"line\":\"rolelazylists force (switch on): passes 2, vacated Bartender (Ann Lee); built and unused 0, skipped 0, built late 1 (compared 1, mismatches 1), errors 0; verdict: NOBUG\",\"would_31648\":0}"
+          "{\"line\":\"rolelazylists force (switch off): passes 2, Sims listed 100; built and unused 1, skipped 0, built late 0 (compared 0, mismatches 0), errors 0; verdict: BROKEN\",\"would_31648\":1}",
+          "{\"line\":\"rolelazylists force (switch on): passes 2, Sims listed 0; built and unused 0, skipped 0, built late 1 (compared 1, mismatches 1), errors 0; verdict: NOBUG\",\"would_31648\":0}"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0, .*mismatches \\d+=0,": {

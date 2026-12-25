@@ -22,7 +22,7 @@ With the switch off at runtime the hooks only count (lists built at the top as E
 
 31648 would (switch off: a pass built both lists and filled no role), 31649 fixed (a pass built none), 31650 errors, 31651 passes that built them at the first fill, 31652 verify compares, 31653 verify mismatches, 31654 passes seen. A pass is counted when the next pass starts.
 
-`Fixes.RoleLazyListsCheck("run")`: rule rows, and EA's builders called twice give the same lists. `"verify on"` turns on verify mode: EA's lists are also built at each pass top and compared element by element with the late ones (31652 / 31653). Repro `rolelazylists-force`: per arm, a forced pass, then a resident or townie role ended with EA's `RemoveSimFromRole` and a forced pass that refills it, then a forced pass that closes it. Off: BROKEN (lists built and unused); on: FIXED (a pass built none, the late build equals EA's pass-top lists, mismatches 0).
+`Fixes.RoleLazyListsCheck("run")`: rule rows, and EA's builders called twice give the same lists. `"verify on"` turns on verify mode: EA's lists are also built at each pass top and compared element by element with the late ones (31652 / 31653). Repro `rolelazylists-force` (SIMULATED): per arm, one command makes the calls at the top of EA's role pass with no role to fill. Off: BROKEN (lists built and unused); on: FIXED (none built).
 
 ## 4. Overlap
 

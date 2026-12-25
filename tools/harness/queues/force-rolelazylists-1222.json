@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro rolelazylists-force (2026-12-22): rolelazylists off then on (runtime switch, default on): three forced role passes per arm, one of them refilling a role vacated with EA's RemoveSimFromRole; off = lists built and unused (would 31648), on = none built (fixed 31649) and the late build equals EA's pass-top lists (verify mode, mismatches 0). Built from code, not yet run in game.",
+  "note": "Forced repro rolelazylists-force (2026-12-22): rolelazylists off then on (runtime switch, default on): SIMULATED, one role pass per arm with no role to fill; off = lists built and unused (would 31648), on = none built (fixed 31649). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-rolelazylists",
-      "note": "[est 12 min] rolelazylists off then on (runtime switch, default on): three forced role passes per arm, one of them refilling a role vacated with EA's RemoveSimFromRole; off = lists built and unused (would 31648), on = none built (fixed 31649) and the late build equals EA's pass-top lists (verify mode, mismatches 0).",
+      "note": "[est 12 min] rolelazylists off then on (runtime switch, default on): SIMULATED, one role pass per arm with no role to fill; off = lists built and unused (would 31648), on = none built (fixed 31649).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
