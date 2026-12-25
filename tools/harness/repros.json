@@ -270847,10 +270847,10 @@
   },
   {
     "id": "kinnews-force",
-    "bug": "Nobody phones when a relative who is only an acquaintance grows old or dies: Notifications asks for friend, lover, ex or enemy only (docs/12399; goes beyond EA)",
+    "bug": "Nobody phones when a relative who is only an acquaintance grows old, dies or leaves town with the family: Notifications asks for friend, lover, ex or enemy only (docs/12399; goes beyond EA)",
     "fix": "ts3fixes Kinfolk.cs: kinnews (default on), docs/12399",
     "save": "Baseline-BP-Spring (any home town with an active human Sim)",
-    "note": "Case trace: AgingManager sends kSimGettingOld, Urnstone sends kSimDied, the handlers in Notifications place the call. SIMULATED: the force step makes two test Sims, both acquaintances of the active Sim, writes one into the family tree as a child, calls EA's two handlers directly and counts new phone calls by EA's own call number. Controls in both arms: no call for the unrelated acquaintance or for a death without a text, exactly one for a child who is a friend. Not covered: the ringing phone, a real death, a relative in another world (OnMiniSimDied). Removes the test Sims: don't save.",
+    "note": "Case trace: AgingManager sends kSimGettingOld, Urnstone sends kSimDied, EmigrateHousehold sends kFamilyMovedAwayFromTown, the handlers in Notifications place the call. SIMULATED: the force step makes two test Sims, both acquaintances of the active Sim, writes one into the family tree as a child, calls EA's three handlers directly (old age, death, family leaves town; nobody is moved, the newspaper article is taken out again) and counts new phone calls by EA's own call number. Controls in both arms: no call for the unrelated acquaintance for a death without a text or for a family without a blood tie, exactly one for a child who is a friend. Not covered: the ringing phone, a real death or move, a relative in another world (OnMiniSimDied). Removes the test Sims: don't save.",
     "expect": "off: 'verdict: BROKEN' (would 119581 up). on: 'verdict: FIXED' (fixed 119582 up). Errors 119583 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
     "switches": [
       "kinnews"
@@ -270976,20 +270976,20 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0, family leaves town 0; unrelated acquaintance 0, 0, 0; child who is a friend 1, 1, 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
-          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0, family leaves town 0; unrelated acquaintance 0, 0, 0; child who is a friend 1, 1, 1; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1, family leaves town 1; unrelated acquaintance 0, 0, 0; child who is a friend 1, 1, 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1, family leaves town 1; unrelated acquaintance 0, 0, 0; child who is a friend 1, 1, 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
-          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1, family leaves town 1; unrelated acquaintance 0, 0, 0; child who is a friend 1, 1, 1; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0, family leaves town 0; unrelated acquaintance 0, 0, 0; child who is a friend 1, 1, 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {

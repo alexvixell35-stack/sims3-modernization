@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
@@ -174,17 +175,40 @@ namespace Ts3Agent
             return KfkSend("OnSimDied", new SimDescriptionEvent(EventTypeId.kSimDied, d));
         }
 
+        // The whole family leaves town, as EmigrateHousehold reports it; nobody is moved. EA's handler also writes a newspaper article: taken out again.
+        static uint KfkAway(Household h)
+        {
+            Type t = typeof(StoryAction).Assembly.GetType("Sims3.Gameplay.StoryProgression.News");
+            object news = t.GetField("sNews", kKfkAll).GetValue(null);
+            FieldInfo f = t.GetField("mCurrentEvents", kKfkAll);
+            IList was = news == null ? null : (IList)f.GetValue(news);
+            ArrayList old = was == null ? new ArrayList() : new ArrayList(was);
+            try { return KfkSend("OnFamilyMovedAwayFromTown", new HouseholdUpdateEvent(EventTypeId.kFamilyMovedAwayFromTown, h)); }
+            finally
+            {
+                IList now = news == null ? null : (IList)f.GetValue(news);
+                for (int i = now == null ? -1 : now.Count - 1; i >= 0; i--) if (!old.Contains(now[i])) now.RemoveAt(i);
+            }
+        }
+
         static string KfkNews(out bool control, out bool good, out bool bad)
         {
             SimDescription[] p = KfkPair();
             uint old = KfkOld(p[0]), died = KfkDied(p[0], SimDescription.DeathType.OldAge), noText = KfkDied(p[0], SimDescription.DeathType.None);
             uint otherOld = KfkOld(p[1]), otherDied = KfkDied(p[1], SimDescription.DeathType.OldAge);
+            Household h = p[0].Household;
+            uint away = KfkAway(h);
             // a child who is also a friend: EA calls, and there is no second call
             Relationship.Get(Sim.ActiveActor.SimDescription, p[0], true).LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
             uint friendOld = KfkOld(p[0]), friendDied = KfkDied(p[0], SimDescription.DeathType.OldAge);
-            control = noText == 0 && otherOld == 0 && otherDied == 0 && friendOld == 1 && friendDied == 1;
-            good = old == 1 && died == 1; bad = old == 0 && died == 0;
-            return "calls about a child who is an acquaintance: old age " + old + ", death " + died + "; unrelated acquaintance " + otherOld + ", " + otherDied + "; child who is a friend " + friendOld + ", " + friendDied;
+            uint friendAway = KfkAway(h);
+            // the same family, acquaintances again and without the blood tie
+            Relationship.Get(Sim.ActiveActor.SimDescription, p[0], true).LTR.ForceChangeState(LongTermRelationshipTypes.Acquaintance);
+            KfkLink(false);
+            uint otherAway = KfkAway(h);
+            control = noText == 0 && otherOld == 0 && otherDied == 0 && otherAway == 0 && friendOld == 1 && friendDied == 1 && friendAway == 1;
+            good = old == 1 && died == 1 && away == 1; bad = old == 0 && died == 0 && away == 0;
+            return "calls about a child who is an acquaintance: old age " + old + ", death " + died + ", family leaves town " + away + "; unrelated acquaintance " + otherOld + ", " + otherDied + ", " + otherAway + "; child who is a friend " + friendOld + ", " + friendDied + ", " + friendAway;
         }
     }
 }

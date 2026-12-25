@@ -22,8 +22,8 @@ namespace Ts3Fixes
     // ("Daughter", "Cousin", "Mother-in-law"). Fix: an entry with such a word gets kRelative too. Display only: the list is built
     // new each time and never saved. The hook sits on the getter that builds the list (constructors cannot be swapped).
     //
-    // kinnews [verified, decompiled Notifications]: EA phones about an old Sim or a death only when a household member is friend,
-    // lover, ex or enemy of that Sim. Now blood relatives (EA's own Genealogy.IsBloodRelated) that a member has met count as
+    // kinnews [verified, decompiled Notifications]: EA phones about an old Sim, a death or a family that leaves town only when a
+    // household member is friend, lover, ex or enemy of that Sim (for a family: of one of its Sims). Now blood relatives (EA's own Genealogy.IsBloodRelated) that a member has met count as
     // well: after EA's handler, and only when EA did not call, the same call is placed. HasSignificantRelationship itself stays
     // as it is, because story progression weighs its victims with it.
     //
@@ -50,6 +50,7 @@ namespace Ts3Fixes
             if (Patch(sKnwType, "OnSimGettingOld", null, typeof(KnwOldHook), "OldHook", "OldOrig")) sKnwSwaps++;
             if (Patch(sKnwType, "OnSimDied", null, typeof(KnwDiedHook), "DiedHook", "DiedOrig")) sKnwSwaps++;
             if (Patch(sKnwType, "OnMiniSimDied", null, typeof(KnwMiniHook), "MiniHook", "MiniOrig")) sKnwSwaps++;
+            if (Patch(sKnwType, "OnFamilyMovedAwayFromTown", null, typeof(KnwAwayHook), "AwayHook", "AwayOrig")) sKnwSwaps++;
         }
 
         // ---- relrelatives ----
@@ -123,15 +124,21 @@ namespace Ts3Fixes
             return kin;
         }
 
-        // After EA's handler: one call for the household, only when EA placed none.
+        // After EA's handler: one call for the household, only when EA placed none. sim null = about the whole family subjectHouse, asked
+        // Sim by Sim as EA does.
         static void KnwCall(Household subjectHouse, IMiniSimDescription sim, string answerKey, string missedKey)
         {
             int[] c = PatchCounters();
             try
             {
                 Household house = Household.ActiveHousehold;
-                if (sim == null || answerKey == null || house == null || Sim.ActiveActor == null || !KnwKin(house, sim)) return;
-                if (((KnwSignificantFn)Bind(typeof(KnwSignificantFn), null, sKnwSignificant))(house, sim)) return;  // EA has called
+                if (sim == null && (subjectHouse == null || subjectHouse == house) || answerKey == null || house == null || Sim.ActiveActor == null) return;
+                List<IMiniSimDescription> about = new List<IMiniSimDescription>();
+                if (sim != null) about.Add(sim);
+                else foreach (SimDescription sd in subjectHouse.SimDescriptions) about.Add(sd);
+                if (!about.Exists(delegate (IMiniSimDescription s) { return KnwKin(house, s); })) return;
+                KnwSignificantFn significant = (KnwSignificantFn)Bind(typeof(KnwSignificantFn), null, sKnwSignificant);
+                if (about.Exists(delegate (IMiniSimDescription s) { return significant(house, s); })) return;  // EA has called
                 if (!ShortcutOn("kinnews")) { c[kKnwWould]++; return; }
                 ((KnwPlaceFn)Bind(typeof(KnwPlaceFn), null, sKnwPlace))(subjectHouse, sim, answerKey, missedKey);
                 c[kKnwCalls]++;
@@ -146,7 +153,7 @@ namespace Ts3Fixes
             {
                 ListenerAction a = OldOrig(e);
                 MiniSimDescriptionEvent m = e as MiniSimDescriptionEvent;
-                if (m != null) KnwCall(null, m.MiniSimDescription, "SimGettingOld:PhoneCall", "SimGettingOld:TNS");
+                if (m != null && m.MiniSimDescription != null) KnwCall(null, m.MiniSimDescription, "SimGettingOld:PhoneCall", "SimGettingOld:TNS");
                 return a;
             }
             public ListenerAction OldOrig(Event e) { return ListenerAction.Keep; } // the original
@@ -183,6 +190,19 @@ namespace Ts3Fixes
                 return a;
             }
             public ListenerAction MiniOrig(Event e) { return ListenerAction.Keep; } // the original
+        }
+
+        // EmigrateHousehold sends the event before it empties the household.
+        public class KnwAwayHook
+        {
+            public ListenerAction AwayHook(Event e)
+            {
+                ListenerAction a = AwayOrig(e);
+                HouseholdUpdateEvent h = e as HouseholdUpdateEvent;
+                if (h != null) KnwCall(h.Household, null, "FamilyMovedAway:PhoneCall", "FamilyMovedAway:TNS");
+                return a;
+            }
+            public ListenerAction AwayOrig(Event e) { return ListenerAction.Keep; } // the original
         }
     }
 }

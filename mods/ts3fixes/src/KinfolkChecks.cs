@@ -28,7 +28,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             bool rows = KnwDeathKey(SimDescription.DeathType.OldAge) == "SimDied:OldAge" && KnwDeathKey(SimDescription.DeathType.Shark) == null && KnwDeathKey(SimDescription.DeathType.None) == null
                 && KnwMet(LongTermRelationshipTypes.Acquaintance) && !KnwMet(LongTermRelationshipTypes.Stranger) && !KnwMet(LongTermRelationshipTypes.Undefined);
-            return KnwReport("kinnews", what, rows, sKnwSwaps == 3, "would 119581=" + c[kKnwWould] + ", fixed 119582=" + c[kKnwCalls] + ", errors 119583=" + c[kKnwErrors]);
+            return KnwReport("kinnews", what, rows, sKnwSwaps == 4, "would 119581=" + c[kKnwWould] + ", fixed 119582=" + c[kKnwCalls] + ", errors 119583=" + c[kKnwErrors]);
         }
     }
 }
