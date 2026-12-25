@@ -6,6 +6,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Pools;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Agent
@@ -14,14 +15,14 @@ namespace Ts3Agent
     // Sim's route verdict for every Sim and stops asking after the sixth failure, until Build/Buy is left.
     //   {op: "setup"}   a diving board or water slide (one in the world, else a catalogue one put down near the active Sim
     //                   and destroyed by undo); its three cache fields are remembered.
-    //   {op: "latch"}   the cache fields set to the state EA's own code leaves after six failed asks (not dirty, unsafe,
-    //                   6 attempts), the counters taken, then EA's TestRoutabilitySafety(active Sim) once through a bind-ok
-    //                   delegate (the hooked body): the fix sees the latch for the first time.
-    //                   The repro then moves the sim clock two hours on (clock_hour), past the fix's 30 sim-minute hold.
-    //   {op: "trigger"} EA's TestRoutabilitySafety(active Sim) once more; the answer and the cache fields after it are kept.
-    //   {op: "read"}    line "poolsafelatch force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the deltas since latch.
-    //                   BROKEN = still latched (6 attempts, not dirty) and would (28650) up; FIXED = asked again (28648 up:
-    //                   EA planned afresh for this Sim, attempts back to 0 or 1).
+    //   {op: "run"}     one command, SIMULATED, nothing walks and the clock is not moved: the cache fields set to the state
+    //                   EA's own code leaves after six failed asks (not dirty, unsafe, 6 attempts), EA's
+    //                   TestRoutabilitySafety(active Sim) once through a bind-ok delegate (the hooked body): the fix sees
+    //                   the latch. Then the fix's own note of when it saw it is set two sim-hours back (past the 30
+    //                   sim-minute hold) and EA's method is asked once more. The cache fields are put back at once.
+    //                   line "poolsafelatch force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the deltas.
+    //                   BROKEN = still latched (6 attempts, not dirty, unsafe) and would (28650) up; FIXED = asked again
+    //                   (28648 up) and the old latch is gone: EA planned afresh for this Sim.
     //   {op: "undo"}    the cache fields back to what setup found, a created object destroyed.
     public static partial class Handlers
     {
@@ -30,8 +31,7 @@ namespace Ts3Agent
         static GameObject sPsfqFixture;
         static bool sPsfqCreated, sPsfqSaved, sPsfqOldDirty, sPsfqOldSafe;
         static int sPsfqOldTries;
-        static string sPsfqFacts, sPsfqAfter;
-        static int[] sPsfqBase, sPsfqEnd;
+        static string sPsfqFacts;
 
         static void RegisterForcePoolSafeLatch() { Dispatcher.Register("poolsafelatch_force", ForcePoolSafeLatch); }
 
@@ -69,7 +69,7 @@ namespace Ts3Agent
                     }
                     if (sPsfqCreated) { sPsfqFixture.Destroy(); destroyed = true; }
                 }
-                sPsfqFixture = null; sPsfqCreated = false; sPsfqSaved = false; sPsfqBase = null; sPsfqEnd = null;
+                sPsfqFixture = null; sPsfqCreated = false; sPsfqSaved = false;
                 u["fields_restored"] = restored; u["object_destroyed"] = destroyed;
                 return u;
             }
@@ -97,7 +97,7 @@ namespace Ts3Agent
                     created = true;
                     how = "from the catalogue (" + product + ")";
                 }
-                sPsfqFixture = fixture; sPsfqCreated = created; sPsfqBase = null; sPsfqEnd = null;
+                sPsfqFixture = fixture; sPsfqCreated = created;
                 sPsfqOldDirty = (bool)PsfqField("mIsRouteSafeDirtyCache").GetValue(fixture);
                 sPsfqOldSafe = (bool)PsfqField("mIsRouteSafe").GetValue(fixture);
                 sPsfqOldTries = (int)PsfqField("mRouteAttempts").GetValue(fixture);
@@ -105,41 +105,50 @@ namespace Ts3Agent
                 Lot lot = fixture.LotCurrent;
                 sPsfqFacts = fixture.GetType().Name + " " + how + " on " + (lot == null ? "?" : lot.Name);
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sim.FullName; r0["facts"] = sPsfqFacts; r0["cache_before"] = "dirty " + sPsfqOldDirty + ", safe " + sPsfqOldSafe + ", attempts " + sPsfqOldTries;
+                r0["facts"] = sPsfqFacts; r0["cache_before"] = "dirty " + sPsfqOldDirty + ", safe " + sPsfqOldSafe + ", attempts " + sPsfqOldTries;
                 return r0;
             }
             if (sPsfqFixture == null || sPsfqFixture.HasBeenDestroyed) throw new McpException("poolsafelatch_force: run op setup first");
-            if (op == "latch")
+            if (op != "run") throw new McpException("poolsafelatch_force: op setup|run|undo");
+            Type fixes = FindType("Ts3Fixes.Fixes");
+            FieldInfo noteField = fixes == null ? null : fixes.GetField("sPslLatch", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            Dictionary<ulong, long> notes = noteField == null ? null : noteField.GetValue(null) as Dictionary<ulong, long>;
+            if (notes == null) throw new McpException("poolsafelatch_force: the fix's latch table (sPslLatch) was not found");
+            ulong id = sPsfqFixture.ObjectId.Value;
+            bool first, again, dirty, safe;
+            int tries;
+            int[] start, end;
+            try
             {
+                notes.Remove(id);
                 PsfqField("mIsRouteSafeDirtyCache").SetValue(sPsfqFixture, false);
                 PsfqField("mIsRouteSafe").SetValue(sPsfqFixture, false);
                 PsfqField("mRouteAttempts").SetValue(sPsfqFixture, 6);
-                sPsfqBase = (int[])WfxCounters(kPsfqLatched, "poolsafelatch_force").Clone();
-                sPsfqEnd = null;
-                bool r = PsfqAsk(sim);
-                Dictionary<string, object> l = Util.Obj();
-                l["answer"] = r; l["facts"] = sPsfqFacts;
-                return l;
+                start = (int[])WfxCounters(kPsfqLatched, "poolsafelatch_force").Clone();
+                first = PsfqAsk(sim);
+                long seen;
+                if (!notes.TryGetValue(id, out seen)) throw new McpException("poolsafelatch_force: the fix did not note the latch on the first ask (hook not entered)");
+                notes[id] = seen - SimClock.ConvertToTicks(2f, TimeUnit.Hours);
+                again = PsfqAsk(sim);
+                end = (int[])WfxCounters(kPsfqLatched, "poolsafelatch_force").Clone();
+                dirty = (bool)PsfqField("mIsRouteSafeDirtyCache").GetValue(sPsfqFixture);
+                safe = (bool)PsfqField("mIsRouteSafe").GetValue(sPsfqFixture);
+                tries = (int)PsfqField("mRouteAttempts").GetValue(sPsfqFixture);
             }
-            if (sPsfqBase == null) throw new McpException("poolsafelatch_force: run op latch first");
-            if (op == "trigger")
+            finally
             {
-                bool r = PsfqAsk(sim);
-                sPsfqEnd = (int[])WfxCounters(kPsfqLatched, "poolsafelatch_force").Clone();
-                sPsfqAfter = "answer " + r + ", cache after: dirty " + PsfqField("mIsRouteSafeDirtyCache").GetValue(sPsfqFixture) + ", safe " + PsfqField("mIsRouteSafe").GetValue(sPsfqFixture)
-                    + ", attempts " + PsfqField("mRouteAttempts").GetValue(sPsfqFixture);
-                Dictionary<string, object> tr = Util.Obj();
-                tr["after"] = sPsfqAfter;
-                return tr;
+                PsfqField("mIsRouteSafeDirtyCache").SetValue(sPsfqFixture, sPsfqOldDirty);
+                PsfqField("mIsRouteSafe").SetValue(sPsfqFixture, sPsfqOldSafe);
+                PsfqField("mRouteAttempts").SetValue(sPsfqFixture, sPsfqOldTries);
+                notes.Remove(id);
             }
-            if (op != "read") throw new McpException("poolsafelatch_force: op setup|latch|trigger|read|undo");
-            if (sPsfqEnd == null) throw new McpException("poolsafelatch_force: run op trigger before read");
-            int would = sPsfqEnd[kPsfqWould] - sPsfqBase[kPsfqWould], err = sPsfqEnd[kPsfqErr] - sPsfqBase[kPsfqErr], fixd = sPsfqEnd[kPsfqReask] - sPsfqBase[kPsfqReask];
+            int would = end[kPsfqWould] - start[kPsfqWould], err = end[kPsfqErr] - start[kPsfqErr], fixd = end[kPsfqReask] - start[kPsfqReask];
             bool? on = ModOn("poolsafelatch");
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 ? "BROKEN" : fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+            bool latched = !dirty && !safe && tries >= 6;
+            string verdict = err > 0 || first ? "NOBUG" : latched && !again && would > 0 && fixd == 0 ? "BROKEN" : !latched && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "poolsafelatch force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + ", " + sPsfqFacts + ", latched unsafe then asked after the hold time: " + sPsfqAfter
-                + "; would ask again " + would + ", asked again " + fixd + ", errors " + err + "; verdict: " + verdict;
+            res["line"] = "poolsafelatch force (switch " + (on == true ? "on" : "off") + "): SIMULATED, " + sPsfqFacts + ", latched unsafe then asked after the hold time: answer " + again
+                + ", cache after: dirty " + dirty + ", safe " + safe + ", attempts " + tries + "; would ask again " + would + ", asked again " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would_" + kPsfqWould] = would; res["fixed_" + kPsfqReask] = fixd; res["errors_" + kPsfqErr] = err;
             return res;
         }

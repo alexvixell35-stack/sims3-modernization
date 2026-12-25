@@ -40,11 +40,9 @@ Check: `PoolSafeLatchCheck run|result`. `result` logs one line to ts3native.log.
 `poolsafelatch-force`, queue `tools/harness/queues/force-poolsafelatch-1222.json`. Agent step `poolsafelatch_force`, per arm:
 
 1. setup: a diving board or water slide in the world, else one from the Buy catalogue put down near the active Sim (destroyed by undo);
-2. latch: the three cache fields set to what EA's code leaves after six failed asks, then EA's method once (the fix sees the latch);
-3. `clock_hour`: the sim clock two hours on;
-4. trigger: EA's method once more. Off: still unsafe with 6 attempts, 28650 up. On: asked again, 28648 up.
+2. run, one command, simulated: the three cache fields set to what EA's code leaves after six failed asks, EA's method once (the fix notes the latch), that note set two sim-hours back, EA's method once more, fields put back. Off: still unsafe with 6 attempts, 28650 up. On: asked again, 28648 up.
 
-The latch is written to the fields rather than reached by six walled-in Sims; the note in repros.json says so. Built, passes the offline checks, not yet run in game.
+Neither the six failed asks nor the 30 sim-minute wait are played out. An earlier form moved the clock with `clock_hour`; in the game (r43-ip21) the clock did not move, so the hold time never passed and the switch-off arm showed nothing. The present form passes the offline checks and has not run in the game yet.
 
 ## 4. Where results differ from EA
 
