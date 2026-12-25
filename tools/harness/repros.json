@@ -270679,6 +270679,506 @@
     ]
   },
   {
+    "id": "npcgrades-force",
+    "bug": "Career.UpdatePerformance returns for an NPC, so the school performance of every neighbour's child stays where it began: a C for life (docs/12405)",
+    "fix": "ts3fixes NpcLife.cs: npcgrades (default on), docs/12405",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: the school days are not lived. Case trace: NgrDay runs inside School.FinishWorking. The force step picks an NPC pupil with a C and none of the traits that count, sets him in class since a full school day and calls EA's FinishWorking, ten times as he is and ten times with the Ambitious trait. Control in both arms: as he is, he stays at C with performance 0. Performance, days with an A, homework, trait, topic and moodlet are put back in the same call. Not covered: EA's walk to school and back, the birthday, graduation. Needs an NPC pupil who is not in class: evening. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119711 up). on: 'verdict: FIXED' (fixed 119712 up). Errors 119714 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "npcgrades"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening: school is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcGradesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrades": false
+        },
+        "mustMatch": "\"npcgrades\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcgrades_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method, everything put back by the same call"
+      },
+      {
+        "cmd": "npcgrades_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcGradesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrades": true
+        },
+        "mustMatch": "\"npcgrades\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcgrades_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method, everything put back by the same call"
+      },
+      {
+        "cmd": "npcgrades_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcGradesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrades": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcgrades_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo: each trigger puts everything back itself"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcgrades check (switch on): rows True, hooks True; verdict: OK; would 119711=0"
+        ],
+        "noMatch": [
+          "npcgrades check (switch on): rows False, hooks True; verdict: UNEXPECTED; would 119711=0"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcgrades force (switch off): SIMULATED 10 school days of one NPC pupil; as he is: performance 0, grade C; ambitious: performance 0, grade C; control ok; would 10, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgrades force (switch off): SIMULATED 10 school days of one NPC pupil; as he is: performance 0, grade C; ambitious: performance 0, grade C; control ok; would 10, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcgrades force (switch on): SIMULATED 10 school days of one NPC pupil; as he is: performance 0, grade C; ambitious: performance 98, grade A; control ok; would 0, fixed 10, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcgrades force (switch on): SIMULATED 10 school days of one NPC pupil; as he is: performance 0, grade C; ambitious: performance 98, grade A; control ok; would 0, fixed 10, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgrades force (switch on): SIMULATED 10 school days of one NPC pupil; as he is: performance 0, grade C; ambitious: performance 98, grade A; control ok; would 0, fixed 10, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcgrades force (switch off): SIMULATED 10 school days of one NPC pupil; as he is: performance 0, grade C; ambitious: performance 0, grade C; control ok; would 10, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcgrades result (switch off): would 119711=10, fixed 119712=0, days without a change 119713=0, errors 119714=0"
+        ],
+        "noMatch": [
+          "npcgrades result (switch off): would 119711=0, fixed 119712=0, days without a change 119713=0, errors 119714=0",
+          "npcgrades result (switch off): would 119711=10, fixed 119712=0, days without a change 119713=0, errors 119714=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcgrades result (switch on): would 119711=0, fixed 119712=10, days without a change 119713=0, errors 119714=0"
+        ],
+        "noMatch": [
+          "npcgrades result (switch on): would 119711=0, fixed 119712=0, days without a change 119713=0, errors 119714=0",
+          "npcgrades result (switch on): would 119711=0, fixed 119712=10, days without a change 119713=0, errors 119714=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npccareerbranch-force",
+    "bug": "Career.PromoteIfShould tosses a coin for the career branch of an NPC, whatever he is good at (docs/12405)",
+    "fix": "ts3fixes NpcLife.cs: npccareerbranch (default on), docs/12405",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: nobody goes to work. The force step makes one test Sim without a body, puts a copy of the Film career at the level before the fork and calls EA's PromoteSim, 20 times without a skill and 20 times with Writing 5. Control in both arms: without a skill both branches come up (chance of a false alarm 1 in 500000). In the off arm all 20 with Writing on the right branch by chance: 1 in a million. EA's own Cleanup takes the work day alarms of each copy away; the test Sim is removed. Not covered: a promotion of a Sim with a job in town. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119721 up). on: 'verdict: FIXED' (fixed 119722 up). Errors 119724 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "npccareerbranch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcCareerBranchCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccareerbranch": false
+        },
+        "mustMatch": "\"npccareerbranch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npccareerbranch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method, everything put back by the same call"
+      },
+      {
+        "cmd": "npccareerbranch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcCareerBranchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccareerbranch": true
+        },
+        "mustMatch": "\"npccareerbranch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npccareerbranch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method, everything put back by the same call"
+      },
+      {
+        "cmd": "npccareerbranch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcCareerBranchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npccareerbranch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npccareerbranch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo: each trigger puts everything back itself"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npccareerbranch check (switch on): rows True, hooks True; verdict: OK; would 119721=0"
+        ],
+        "noMatch": [
+          "npccareerbranch check (switch on): rows False, hooks True; verdict: UNEXPECTED; would 119721=0"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npccareerbranch force (switch off): SIMULATED promotions at the fork of the Film career; Writing 5: 9 of 20 to the writing branch; no skill: 11 and 9; control ok; would 10, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npccareerbranch force (switch off): SIMULATED promotions at the fork of the Film career; Writing 5: 9 of 20 to the writing branch; no skill: 11 and 9; control ok; would 10, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npccareerbranch force (switch on): SIMULATED promotions at the fork of the Film career; Writing 5: 20 of 20 to the writing branch; no skill: 11 and 9; control ok; would 0, fixed 10, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npccareerbranch force (switch on): SIMULATED promotions at the fork of the Film career; Writing 5: 20 of 20 to the writing branch; no skill: 11 and 9; control ok; would 0, fixed 10, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npccareerbranch force (switch on): SIMULATED promotions at the fork of the Film career; Writing 5: 20 of 20 to the writing branch; no skill: 11 and 9; control ok; would 0, fixed 10, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npccareerbranch force (switch off): SIMULATED promotions at the fork of the Film career; Writing 5: 9 of 20 to the writing branch; no skill: 11 and 9; control ok; would 10, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npccareerbranch result (switch off): would 119721=10, fixed 119722=0, left to the coin 119723=0, errors 119724=0"
+        ],
+        "noMatch": [
+          "npccareerbranch result (switch off): would 119721=0, fixed 119722=0, left to the coin 119723=0, errors 119724=0",
+          "npccareerbranch result (switch off): would 119721=10, fixed 119722=0, left to the coin 119723=0, errors 119724=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npccareerbranch result (switch on): would 119721=0, fixed 119722=10, left to the coin 119723=0, errors 119724=0"
+        ],
+        "noMatch": [
+          "npccareerbranch result (switch on): would 119721=0, fixed 119722=0, left to the coin 119723=0, errors 119724=0",
+          "npccareerbranch result (switch on): would 119721=0, fixed 119722=10, left to the coin 119723=0, errors 119724=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcgrades-save",
+    "bug": "The performance an NPC pupil earned must be the same after a save and a load (docs/12405)",
+    "fix": "ts3fixes NpcLife.cs: npcgrades (default on), docs/12405",
+    "save": "Baseline-BP-Spring",
+    "note": "Switch on only. SIMULATED school days: ten calls of EA's FinishWorking for one NPC pupil with the Ambitious trait, as in npcgrades-force. The id and the performance are kept in memory, so save and load must run in one session. Writes a save of its own (Repro-npl1225), deleted in the clean-up. Not covered: a restart of the game, the off arm, a save without our mod. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "'verdict: OK' after the school days and again after the load. 'WRONG' names both values. 'setup:' = no verdict.",
+    "switches": [
+      "npcgrades"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening: school is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcGradesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "npcgrades check \\(switch on\\): .*verdict: OK",
+        "note": "switch on, hooks in"
+      },
+      {
+        "cmd": "npcgrades_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "npcgrades save \\(plant\\): .*verdict: OK",
+        "note": "the pupil really earns performance"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-npl1225"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-npl1225.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-npl1225.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-npl1225.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
+      },
+      {
+        "cmd": "npcgrades_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "npcgrades save \\(check\\): .*verdict: OK",
+        "note": "same performance on the loaded pupil"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "npcgrades_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "grade back, ids forgotten"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-npl1225"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "npcgrades check \\(switch on\\): .*verdict: OK": {
+        "match": [
+          "npcgrades check (switch on): rows True, hooks True; verdict: OK; would 119711=0"
+        ],
+        "noMatch": [
+          "npcgrades check (switch off): rows True, hooks True; verdict: OK; would 119711=0",
+          "npcgrades check (switch on): rows True, hooks False; verdict: UNEXPECTED; would 119711=0"
+        ]
+      },
+      "npcgrades save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"npcgrades save (plant): performance 98, grade A; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgrades save (check): performance 98 (before 98), grade A; verdict: OK\"}",
+          "{\"line\": \"npcgrades save (plant): performance 0, grade C; verdict: WRONG\"}"
+        ]
+      },
+      "npcgrades save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"npcgrades save (check): performance 98 (before 98), grade A; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgrades save (check): performance 0 (before 98), grade C; verdict: WRONG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

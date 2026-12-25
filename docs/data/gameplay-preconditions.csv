@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+npcgrades_force,ForceNpcLifeHandlers,Live,"none (forced repro): ends 20 school days for one NPC pupil, everything put back in the same call",stress,,handler,live
+npccareerbranch_force,ForceNpcLifeHandlers,Live,"none (forced repro): promotes copies of the Film career for a test Sim without a body; alarms and test Sim removed",stress,,handler,live
+npcgrades_save,ForceNpcLifeHandlers,Live,"none (forced repro, test set-up): the grade of one NPC pupil before and after a save of its own and a load; undo puts it back",stress,,handler,live

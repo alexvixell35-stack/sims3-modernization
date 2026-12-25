@@ -1,0 +1,169 @@
+{
+  "note": "docs/12405. The two forced ones only need a home town with NPC pupils. npcgrades-save writes and deletes a save of its own. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcgrades",
+      "note": "[est 3 min] npcgrades off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcgrades-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcGrades(, |$)": 1,
+        "^ts3fixes: npcgrades result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: npcgrades result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npcgrades result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcGrades(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcGrades, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcGradesX"
+          ]
+        },
+        "^ts3fixes: npcgrades result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcgrades result (switch off): would 119711=10, fixed 119712=0, days without a change 119713=0, errors 119714=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcgrades result (switch off): would 119711=0, fixed 119712=0, days without a change 119713=0, errors 119714=0"
+          ]
+        },
+        "^ts3fixes: npcgrades result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcgrades result (switch on): would 119711=0, fixed 119712=10, days without a change 119713=0, errors 119714=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcgrades result (switch on): would 119711=0, fixed 119712=0, days without a change 119713=0, errors 119714=0"
+          ]
+        },
+        "^ts3fixes: npcgrades result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcgrades result (switch on): would 119711=0, fixed 119712=10, days without a change 119713=0, errors 119714=2"
+          ],
+          "noMatch": [
+            "ts3fixes: npcgrades result (switch on): would 119711=0, fixed 119712=10, days without a change 119713=0, errors 119714=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-npccareerbranch",
+      "note": "[est 3 min] npccareerbranch off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npccareerbranch-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcCareerBranch(, |$)": 1,
+        "^ts3fixes: npccareerbranch result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: npccareerbranch result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npccareerbranch result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcCareerBranch(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcCareerBranch, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcCareerBranchX"
+          ]
+        },
+        "^ts3fixes: npccareerbranch result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npccareerbranch result (switch off): would 119721=10, fixed 119722=0, left to the coin 119723=0, errors 119724=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npccareerbranch result (switch off): would 119721=0, fixed 119722=0, left to the coin 119723=0, errors 119724=0"
+          ]
+        },
+        "^ts3fixes: npccareerbranch result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npccareerbranch result (switch on): would 119721=0, fixed 119722=10, left to the coin 119723=0, errors 119724=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npccareerbranch result (switch on): would 119721=0, fixed 119722=0, left to the coin 119723=0, errors 119724=0"
+          ]
+        },
+        "^ts3fixes: npccareerbranch result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npccareerbranch result (switch on): would 119721=0, fixed 119722=10, left to the coin 119723=0, errors 119724=2"
+          ],
+          "noMatch": [
+            "ts3fixes: npccareerbranch result (switch on): would 119721=0, fixed 119722=10, left to the coin 119723=0, errors 119724=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npcgrades-save",
+      "note": "[est 8 min] an NPC pupil earns a grade, save, load, compare. Alone and last: it loads another save. Built 2026-12-25 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcgrades-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcGrades(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcGrades(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcGrades, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcGradesX"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

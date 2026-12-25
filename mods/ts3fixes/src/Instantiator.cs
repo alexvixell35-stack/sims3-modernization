@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNpcGrades = true;    // ON by default (beyond EA); npcgrades (docs/12405): NPC pupils earn grades by EA's own formula instead of a C for life
+        [Tunable] public static bool kNpcCareerBranch = true;    // ON by default (beyond EA); npccareerbranch (docs/12405): an NPC's career branch follows his skills, not a coin
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
