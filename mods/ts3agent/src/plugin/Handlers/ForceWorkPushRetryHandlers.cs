@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
@@ -21,6 +22,8 @@ namespace Ts3Agent
     //                  EA's push (Career.RegularWorkDayGoToWorkHandle), EA's InteractionQueue.CancelAllInteractions (UserCanceled without any
     //                  click: lightning, roles, parties), then the watch's own alarm body twice (WorkPushRetryCheck "fire"). The earlier
     //                  test waited for these alarms; when EA's push came late the shift's window was over before the next look.
+    //                  What the NPC does now is set aside for the call: with an action running, EA's cancel only asks it to stop and the
+    //                  entry stays (r44-new01). When work is not queued at the end, the line says what EA's own Test answers.
     //                  Line "workpushretry force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas. BROKEN = nothing
     //                  queued and would 30260 rose; FIXED = work queued again and fixed 30261/30262 rose; errors 30263 must stay 0.
     //                  EA's own push alarm stays: the Sim goes to work as usual a moment later.
@@ -31,7 +34,7 @@ namespace Ts3Agent
         static Sim sWpfzSim;
         static Career sWpfzCareer;
         static readonly List<ulong> sWpfzUsed = new List<ulong>();
-                const int kWpfzWould = 30260, kWpfzNpc = 30261, kWpfzHh = 30262, kWpfzErr = 30263, kWpfzAsked = 30265, kWpfzRefused = 30266;
+        const int kWpfzWould = 30260, kWpfzNpc = 30261, kWpfzHh = 30262, kWpfzErr = 30263, kWpfzAsked = 30265, kWpfzRefused = 30266;
 
         static int[] WpfzCounters()
         {
@@ -48,6 +51,51 @@ namespace Ts3Agent
             foreach (InteractionInstance i in sWpfzSim.InteractionQueue.InteractionList)
                 if (i != null && i.InteractionDefinition != null && i.InteractionDefinition.GetType() == def.GetType()) return i;
             return null;
+        }
+
+        static readonly string[] kWpfzQueue = { "mIsHeadInteractionLocked", "mIsHeadInteractionActive", "mCurrentTransitionInteraction", "mRunningInteractions" };
+        static FieldInfo WpfzField(string f) { return typeof(InteractionQueue).GetField(f, BindingFlags.Instance | BindingFlags.NonPublic); }
+
+        // The NPC's own queue is empty for one call; the answer is what WpfzBack puts back.
+        static object[] WpfzAside(InteractionQueue q)
+        {
+            object[] own = new object[kWpfzQueue.Length + 1];
+            for (int i = 0; i < kWpfzQueue.Length; i++) own[i] = WpfzField(kWpfzQueue[i]).GetValue(q);
+            List<InteractionInstance> l = (List<InteractionInstance>)WpfzField("mInteractionList").GetValue(q);
+            own[kWpfzQueue.Length] = new List<InteractionInstance>(l);
+            l.Clear();
+            WpfzField(kWpfzQueue[0]).SetValue(q, false);
+            WpfzField(kWpfzQueue[1]).SetValue(q, false);
+            WpfzField(kWpfzQueue[2]).SetValue(q, null);
+            WpfzField(kWpfzQueue[3]).SetValue(q, new Stack<InteractionInstance>());
+            return own;
+        }
+
+        static void WpfzBack(InteractionQueue q, object[] own)
+        {
+            try { q.CancelAllInteractions(); }
+            finally
+            {
+                List<InteractionInstance> l = (List<InteractionInstance>)WpfzField("mInteractionList").GetValue(q);
+                l.Clear();
+                l.AddRange((List<InteractionInstance>)own[kWpfzQueue.Length]);
+                for (int i = 0; i < kWpfzQueue.Length; i++) WpfzField(kWpfzQueue[i]).SetValue(q, own[i]);
+                q.FireQueueChanged();
+            }
+        }
+
+        // Why work is not in the queue: the entry EA makes, its Test, and what stands in the queue instead.
+        static string WpfzWhy()
+        {
+            try
+            {
+                InteractionInstance i = sWpfzCareer.CreateWorkInteractionInstance();
+                string s = i == null ? "EA makes no work entry" : "EA makes " + i.GetType().Name + ", its Test says " + i.Test();
+                s += ", allowed " + sWpfzCareer.IsAllowedToWork() + ", work hour " + sWpfzCareer.ShouldBeAtWork() + ", special day " + sWpfzCareer.SpecialWorkDay + ", day length " + sWpfzCareer.DayLength + ", queue";
+                foreach (InteractionInstance e in sWpfzSim.InteractionQueue.InteractionList) s += " " + e.GetType().Name;
+                return s;
+            }
+            catch (Exception e) { return "the question threw " + e.GetType().Name; }
         }
 
         // Whole hours from now to the first time in the hour before this career's start on a work day; -1 = none within 8 days.
@@ -106,24 +154,33 @@ namespace Ts3Agent
             }
             if (check == null) throw new McpException("workpushretry_force: ts3fixes WorkPushRetryCheck not found");
             int[] c0 = (int[])WpfzCounters().Clone();
-            // bound delegates: both methods are hooked, so Invoke would throw
-            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, create))();  // bind-ok: concrete
-            int armed = WpfzCounters()[30264] - c0[30264];
-            ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, push))();  // bind-ok: concrete
-            bool pushed = WpfzQueued() != null;
-            sWpfzSim.InteractionQueue.CancelAllInteractions(); // EA's own cancel: UserCanceled, but no click of the player
-            bool lost = pushed && WpfzQueued() == null;
-            string fired = lost && armed == 1 ? check.Invoke(null, new object[] { "fire " + sWpfzSim.SimDescription.SimDescriptionId }) as string : "not fired";
+            InteractionQueue q = sWpfzSim.InteractionQueue;
+            int armed; bool pushed, lost, queued; string fired, why = "";
+            object[] own = WpfzAside(q);
+            try
+            {
+                // bound delegates: both methods are hooked, so Invoke would throw
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, create))();  // bind-ok: concrete
+                armed = WpfzCounters()[30264] - c0[30264];
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sWpfzCareer, push))();  // bind-ok: concrete
+                pushed = WpfzQueued() != null;
+                if (!pushed) why = " (" + WpfzWhy() + ")";
+                q.CancelAllInteractions(); // EA's own cancel: UserCanceled, but no click of the player
+                lost = pushed && WpfzQueued() == null;
+                fired = lost && armed == 1 ? check.Invoke(null, new object[] { "fire " + sWpfzSim.SimDescription.SimDescriptionId }) as string : "not fired";
+                queued = WpfzQueued() != null;
+                if (lost && !queued) why = " (" + WpfzWhy() + ")";
+            }
+            finally { WpfzBack(q, own); }
             int[] c2 = WpfzCounters();
             int would = c2[kWpfzWould] - c0[kWpfzWould], fixd = c2[kWpfzNpc] - c0[kWpfzNpc] + c2[kWpfzHh] - c0[kWpfzHh], err = c2[kWpfzErr] - c0[kWpfzErr],
                 asked = c2[kWpfzAsked] - c0[kWpfzAsked], refused = c2[kWpfzRefused] - c0[kWpfzRefused];
-            bool queued = WpfzQueued() != null;
             bool? on = ModOn("workpushretry");
             string verdict = err > 0 || !lost ? "NOBUG" : !queued && would > 0 && fixd == 0 ? "BROKEN" : queued && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> o = Util.Obj();
             o["line"] = "workpushretry force (switch " + (on == true ? "on" : "off") + "): SIMULATED, an NPC (" + sWpfzCareer.GetType().Name + ", start " + sWpfzCareer.StartTime
                 + "), watches " + armed + ", EA's push queued " + pushed + ", lost to EA's cancel " + lost + ", " + fired
-                + "; now queued " + queued + "; would " + would + ", fixed " + fixd + ", asked " + asked + ", refused " + refused + ", errors " + err
+                + "; now queued " + queued + why + "; would " + would + ", fixed " + fixd + ", asked " + asked + ", refused " + refused + ", errors " + err
                 + "; verdict: " + verdict;
             o["would_30260"] = would; o["fixed_30261_30262"] = fixd; o["errors_30263"] = err;
             return o;
