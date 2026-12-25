@@ -270727,7 +270727,7 @@
           "blockedreplan": false,
           "blockedreplanhh": false
         },
-        "mustMatch": "\"blockedreplan\":false.*\"blockedreplanhh\":false",
+        "mustMatch": "^(?=.*\"blockedreplan\":false)(?=.*\"blockedreplanhh\":false)",
         "waitS": 1,
         "note": "arm off"
       },
@@ -270795,7 +270795,7 @@
           "blockedreplan": true,
           "blockedreplanhh": true
         },
-        "mustMatch": "\"blockedreplan\":true.*\"blockedreplanhh\":true",
+        "mustMatch": "^(?=.*\"blockedreplan\":true)(?=.*\"blockedreplanhh\":true)",
         "waitS": 1,
         "note": "arm on"
       },
@@ -270892,7 +270892,7 @@
           "blockedreplanhh check (switch on): rows False, verdict: UNEXPECTED"
         ]
       },
-      "\"blockedreplan\":false.*\"blockedreplanhh\":false": {
+      "^(?=.*\"blockedreplan\":false)(?=.*\"blockedreplanhh\":false)": {
         "match": [
           "{\"blockedreplan\":false,\"blockedreplanhh\":false}"
         ],
@@ -270936,7 +270936,7 @@
           "blockedreplanhh result (switch off): would 119624=1, fixed 119625=0, errors 119626=2; both: asked 4, new goal taken too 1, cancelled 1"
         ]
       },
-      "\"blockedreplan\":true.*\"blockedreplanhh\":true": {
+      "^(?=.*\"blockedreplan\":true)(?=.*\"blockedreplanhh\":true)": {
         "match": [
           "{\"blockedreplan\":true,\"blockedreplanhh\":true}"
         ],
