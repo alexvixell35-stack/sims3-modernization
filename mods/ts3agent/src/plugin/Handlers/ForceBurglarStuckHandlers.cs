@@ -19,7 +19,7 @@ namespace Ts3Agent
     //   trigger  EA's Situation.Exit() on the police situation (CleanUp runs, the hooked method); not its Leave.
     //   read     "line" = "burglarstuck force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas, then
     //            ends a burglar situation still waiting with EA's Exit() so the NPC is free again.
-    // BROKEN: the burglar is still in WaitToBeApprehended; FIXED: EA's LeaveUnsuccessful state took over.
+    // BROKEN: the burglar is still in WaitToBeApprehended; FIXED: EA's LeaveUnsuccessful state took over, or has ended by the read.
     public static partial class Handlers
     {
         static void RegisterForceBurglarStuck()
@@ -96,6 +96,8 @@ namespace Ts3Agent
             string verdict = bs != null && bs.Child is BurglarSituation.WaitToBeApprehended ? "BROKEN"
                 : bs != null && bs.Child is BurglarSituation.LeaveUnsuccessful ? "FIXED" : "NOBUG";
             int[] cc = FbsCounters();
+            // gone altogether: EA's leave is over already; it counts only when the fix started it and nothing threw
+            if (bs == null && on == true && cc != null && cc.Length > sFbsSlots[2] && cc[sFbsSlots[1]] > sFbsBase[1] && cc[sFbsSlots[2]] == sFbsBase[2]) verdict = "FIXED";
             string[] names = { "would", "fixed", "errors" };
             string deltas = "";
             for (int i = 0; i < sFbsSlots.Length; i++)
@@ -104,8 +106,7 @@ namespace Ts3Agent
                 r[names[i] + "_delta"] = d;
                 deltas += (i > 0 ? ", " : "") + names[i] + " " + sFbsSlots[i] + " +" + d;
             }
-            r["line"] = "burglarstuck force (switch " + (on == true ? "on" : "off") + "): police ended without Leave, burglar " + sFbsBurglar.FullName
-                + " state " + state + "; " + deltas + "; verdict: " + verdict;
+            r["line"] = "burglarstuck force (switch " + (on == true ? "on" : "off") + "): police ended without Leave, burglar state " + state + "; " + deltas + "; verdict: " + verdict;
             if (bs != null && verdict == "BROKEN") bs.Exit();  // free the NPC (EA's Exit; the stuck state has no other way out)
             sFbsPolice = null;
             return r;

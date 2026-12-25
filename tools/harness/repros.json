@@ -270838,20 +270838,20 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "burglarstuck force (switch off): police ended without Leave, burglar Ed Smith state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: BROKEN"
+          "burglarstuck force (switch off): police ended without Leave, burglar state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: BROKEN"
         ],
         "noMatch": [
-          "burglarstuck force (switch on): police ended without Leave, burglar Ed Smith state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: FIXED",
-          "burglarstuck force (switch off): police ended without Leave, burglar Ed Smith state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: NOBUG"
+          "burglarstuck force (switch on): police ended without Leave, burglar state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: FIXED",
+          "burglarstuck force (switch off): police ended without Leave, burglar state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "burglarstuck force (switch on): police ended without Leave, burglar Ed Smith state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: FIXED"
+          "burglarstuck force (switch on): police ended without Leave, burglar state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: FIXED"
         ],
         "noMatch": [
-          "burglarstuck force (switch off): police ended without Leave, burglar Ed Smith state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: BROKEN",
-          "burglarstuck force (switch on): police ended without Leave, burglar Ed Smith state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: NOBUG"
+          "burglarstuck force (switch off): police ended without Leave, burglar state WaitToBeApprehended; would 14270 +1, fixed 13260 +0, errors 13263 +0; verdict: BROKEN",
+          "burglarstuck force (switch on): police ended without Leave, burglar state LeaveUnsuccessful; would 14270 +0, fixed 13260 +1, errors 13263 +0; verdict: NOBUG"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
