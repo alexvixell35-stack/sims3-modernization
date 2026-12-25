@@ -270683,7 +270683,7 @@
     "bug": "ResortWorker.FindAssignmentForObject skips an object's desired worker while that worker's CreatedSim still exists (walking off after EndService) and hires a spare, whose service the next pass ends again to bring the desired worker back (docs/2811)",
     "fix": "ts3fixes ResortSpareWait.cs: resortsparewait (default on, improvement beyond EA's code, one pass per object at most), docs/2811",
     "save": "Baseline-IP-Spring (Isla Paradiso: NPC resorts with staffed desks, bars and food stands)",
-    "note": "Case trace: EA's gates (in world, shift, open resort, owned or visited lot, no moonlighting Sim) pass; the desired worker is in the pool but has a CreatedSim (leaving), so EA's desired branch leaves simDescription null; no worker is assigned, so FindSimForAssignment hires a spare. Set-up: active Sim on the resort, EA passes until staffed, one object's worker made its desired worker (EA field) and its service ended with EA's EndService. Two forced passes: off = spare in pass 1; on = pass 1 waits, pass 2 falls back to EA (bound). Default package (switch on at load); the arms flip the runtime switch.",
+    "note": "Case trace: EA's gates (in world, shift, open resort, owned or visited lot, no moonlighting Sim) pass; the desired worker is in the pool but has a CreatedSim (leaving), so EA's desired branch leaves simDescription null; no worker is assigned, so FindSimForAssignment hires a spare. SIMULATED: a free Sim of EA's pool is put on the lot as the worker who is leaving, then EA's FindAssignmentForObject runs twice for one object in one command, with the lot entered as owned; nobody is moved or waited for. off = spare in pass 1; on = pass 1 waits, pass 2 falls back to EA (bound). Default package (switch on at load); the arms flip the runtime switch.",
     "expect": "off: 'verdict: BROKEN' (would 30210 up). on: 'verdict: FIXED' (fixed 30211 up, fallback 30212 up in pass 2). errors 30213 = 0.",
     "switches": [
       "resortsparewait"
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 3,
-        "note": "off arm: set-up (see the handler)"
+        "note": "off arm: a worker of EA's pool stands on the resort lot"
       },
       {
         "cmd": "resortsparewait_force",
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: two EA ResortWorker service passes"
+        "note": "off arm: EA looks for a worker for the object twice"
       },
       {
         "cmd": "resortsparewait_force",
@@ -270757,7 +270757,7 @@
           "op": "setup"
         },
         "waitS": 3,
-        "note": "on arm: set-up (see the handler)"
+        "note": "on arm: a worker of EA's pool stands on the resort lot"
       },
       {
         "cmd": "resortsparewait_force",
@@ -270765,7 +270765,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: two EA ResortWorker service passes"
+        "note": "on arm: EA looks for a worker for the object twice"
       },
       {
         "cmd": "resortsparewait_force",
@@ -270801,6 +270801,13 @@
           "resortsparewait": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortsparewait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "takes the worker's Sim out of the world"
       }
     ],
     "regexCases": {
