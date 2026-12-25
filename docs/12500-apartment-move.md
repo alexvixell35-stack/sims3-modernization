@@ -28,7 +28,7 @@ Read in the code, for the household that lives in the apartment:
 - **Members:** up to 8 together with the movers stay as roommates. EA puts the others into the townie pool and destroys their bodies.
 - **Furniture:** stays on the lot.
 
-The question is asked only on the branch that dissolves (`mSellHome`, the active household moves, apartment with another household). NPC families and EA's roommate households never played: no question. The list of played households is complete only with ts3native; without it, it holds the households of this session. The text is ours and English only; no EA text says this.
+The question is asked only on the branch that dissolves (`mSellHome`, the active household moves, apartment with another household). NPC families and EA's roommate households never played: no question. The list of played households is complete only with ts3native; without it, it holds the households of this session. The text is ours and English only; the text files of EA were not searched for a fitting one.
 
 ## Other mods
 
