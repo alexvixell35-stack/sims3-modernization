@@ -414,6 +414,7 @@ namespace Ts3Fixes
         public static class KnpFoodHook
         {
             // EA's scoring function for a prepared dish; only free will asks it, an order of the player never does.
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float FoodHook(Sim actor, InteractionObjectPair iop)
             {
                 float r = FoodOrig(actor, iop);
