@@ -173,7 +173,7 @@ namespace Ts3Fixes
                     {
                         if (WtrTry("pedestalextras", kWtrExtra))
                         {
-                            if (first != null && first.TreasureComponent == null) first.AddComponent<TreasureComponent>(new object[0]);
+                            if (first != null && first.TreasureComponent == null) first.AddComponentFromImport<TreasureComponent>(new object[0]);  // EA's way for a finished object (Ingredient); AddComponent refuses this kind there
                             bool kept = first != null && first.TreasureComponent != null && first.TreasureComponent.PlaceAdventureTreasure(rest) && first.TreasureComponent.HasAdventureTreasure();
                             if (!kept) WtrDestroy(rest);
                             WtrDone(kept, kWtrExtra);  // they wait with the shown object; TakenHook hands them over
