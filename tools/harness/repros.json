@@ -270679,6 +270679,570 @@
     ]
   },
   {
+    "id": "pettrain-praise",
+    "bug": "A praised pet can lose the very trait it is praised for, when the opposite was trained before (docs/12490)",
+    "fix": "ts3fixes PetTrain.cs: praisekeeps (default on), docs/12490",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a dog made for the test holds Non-Destructive at 30 and is praised once by EA's own method. Controls: one scold from 30 ends the trait; scolds until it is gone and praises of the opposite until that takes its place are counted.",
+    "expect": "off: 'verdict: BROKEN' (would 120291 up). on: 'verdict: FIXED' (fixed 120292 up). Errors 120293 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "praisekeeps"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "praisekeeps": false
+        },
+        "mustMatch": "\"praisekeeps\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "praise"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "praisekeeps"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "praisekeeps": true
+        },
+        "mustMatch": "\"praisekeeps\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "praise"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "praisekeeps"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "praisekeeps": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"praisekeeps\":false": {
+        "match": [
+          "{\"praisekeeps\":false}"
+        ],
+        "noMatch": [
+          "{\"praisekeeps\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"praisekeeps (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"praisekeeps (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"praisekeeps (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "praisekeeps result (switch off): would 120291=1, fixed 120292=0, errors 120293=0"
+        ],
+        "noMatch": [
+          "praisekeeps result (switch off): would 120291=0, fixed 120292=0, errors 120293=0",
+          "praisekeeps result (switch off): would 120291=1, fixed 120292=0, errors 120293=3"
+        ]
+      },
+      "\"praisekeeps\":true": {
+        "match": [
+          "{\"praisekeeps\":true}"
+        ],
+        "noMatch": [
+          "{\"praisekeeps\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"praisekeeps (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"praisekeeps (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"praisekeeps (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "praisekeeps result (switch on): would 120291=1, fixed 120292=1, errors 120293=0"
+        ],
+        "noMatch": [
+          "praisekeeps result (switch on): would 120291=1, fixed 120292=0, errors 120293=0",
+          "praisekeeps result (switch on): would 120291=1, fixed 120292=1, errors 120293=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pettrain-age",
+    "bug": "The bad trait a neglected young pet gets when it grows up is gone after one scold (docs/12490)",
+    "fix": "ts3fixes PetTrain.cs: agetraitrecord (default on), docs/12490",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a grown cat made for the test, with needs at -90, gets EA's birthday step for the trait, then scolds are counted. Control: the same trait entered as after a trait choice.",
+    "expect": "off: 'verdict: BROKEN' (would 120294 up). on: 'verdict: FIXED' (fixed 120295 up). Errors 120296 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "agetraitrecord"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "agetraitrecord": false
+        },
+        "mustMatch": "\"agetraitrecord\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "age"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "agetraitrecord"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agetraitrecord": true
+        },
+        "mustMatch": "\"agetraitrecord\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "age"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "agetraitrecord"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "agetraitrecord": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"agetraitrecord\":false": {
+        "match": [
+          "{\"agetraitrecord\":false}"
+        ],
+        "noMatch": [
+          "{\"agetraitrecord\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"agetraitrecord (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"agetraitrecord (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"agetraitrecord (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "agetraitrecord result (switch off): would 120294=1, fixed 120295=0, errors 120296=0"
+        ],
+        "noMatch": [
+          "agetraitrecord result (switch off): would 120294=0, fixed 120295=0, errors 120296=0",
+          "agetraitrecord result (switch off): would 120294=1, fixed 120295=0, errors 120296=3"
+        ]
+      },
+      "\"agetraitrecord\":true": {
+        "match": [
+          "{\"agetraitrecord\":true}"
+        ],
+        "noMatch": [
+          "{\"agetraitrecord\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"agetraitrecord (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"agetraitrecord (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"agetraitrecord (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "agetraitrecord result (switch on): would 120294=1, fixed 120295=1, errors 120296=0"
+        ],
+        "noMatch": [
+          "agetraitrecord result (switch on): would 120294=1, fixed 120295=0, errors 120296=0",
+          "agetraitrecord result (switch on): would 120294=1, fixed 120295=1, errors 120296=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pettrain-bag",
+    "bug": "A cat that hides in the kitty bag can't be praised or scolded for it, unlike hiding under furniture (docs/12490)",
+    "fix": "ts3fixes PetTrain.cs: kittybagtrain (default on), docs/12490",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: our step at the end of EA's order is called with the real order, bag and tuning. The cat doesn't walk to the bag and EA's animation doesn't run. Control: EA's own begin and end calls on a copy of the order.",
+    "expect": "off: 'verdict: BROKEN' (would 120297 up). on: 'verdict: FIXED' (fixed 120298 up). Errors 120299 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "kittybagtrain"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kittybagtrain": false
+        },
+        "mustMatch": "\"kittybagtrain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "bag"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "kittybagtrain"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kittybagtrain": true
+        },
+        "mustMatch": "\"kittybagtrain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "bag"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "kittybagtrain"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kittybagtrain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"kittybagtrain\":false": {
+        "match": [
+          "{\"kittybagtrain\":false}"
+        ],
+        "noMatch": [
+          "{\"kittybagtrain\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kittybagtrain (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kittybagtrain (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"kittybagtrain (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kittybagtrain result (switch off): would 120297=1, fixed 120298=0, errors 120299=0"
+        ],
+        "noMatch": [
+          "kittybagtrain result (switch off): would 120297=0, fixed 120298=0, errors 120299=0",
+          "kittybagtrain result (switch off): would 120297=1, fixed 120298=0, errors 120299=3"
+        ]
+      },
+      "\"kittybagtrain\":true": {
+        "match": [
+          "{\"kittybagtrain\":true}"
+        ],
+        "noMatch": [
+          "{\"kittybagtrain\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kittybagtrain (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kittybagtrain (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"kittybagtrain (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kittybagtrain result (switch on): would 120297=1, fixed 120298=1, errors 120299=0"
+        ],
+        "noMatch": [
+          "kittybagtrain result (switch on): would 120297=1, fixed 120298=0, errors 120299=0",
+          "kittybagtrain result (switch on): would 120297=1, fixed 120298=1, errors 120299=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pettrain-ball",
+    "bug": "A hairball that times out sets the hairball count to 0, not to the value EA has set for it (docs/12490)",
+    "fix": "ts3fixes PetTrain.cs: hairballtimeout (default on), docs/12490",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: the two calls EA's moodlet clock makes when a moodlet has run out, on a cat made for the test. Control: a hairball that is coughed up leaves 0.",
+    "expect": "off: 'verdict: BROKEN' (would 120300 up). on: 'verdict: FIXED' (fixed 120301 up). Errors 120302 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "hairballtimeout"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hairballtimeout": false
+        },
+        "mustMatch": "\"hairballtimeout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "ball"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "hairballtimeout"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hairballtimeout": true
+        },
+        "mustMatch": "\"hairballtimeout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "ball"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetTrainCheck",
+          "args": [
+            "result",
+            "hairballtimeout"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hairballtimeout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pettrain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"hairballtimeout\":false": {
+        "match": [
+          "{\"hairballtimeout\":false}"
+        ],
+        "noMatch": [
+          "{\"hairballtimeout\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hairballtimeout (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hairballtimeout (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"hairballtimeout (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hairballtimeout result (switch off): would 120300=1, fixed 120301=0, errors 120302=0"
+        ],
+        "noMatch": [
+          "hairballtimeout result (switch off): would 120300=0, fixed 120301=0, errors 120302=0",
+          "hairballtimeout result (switch off): would 120300=1, fixed 120301=0, errors 120302=3"
+        ]
+      },
+      "\"hairballtimeout\":true": {
+        "match": [
+          "{\"hairballtimeout\":true}"
+        ],
+        "noMatch": [
+          "{\"hairballtimeout\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hairballtimeout (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hairballtimeout (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"hairballtimeout (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hairballtimeout result (switch on): would 120300=1, fixed 120301=1, errors 120302=0"
+        ],
+        "noMatch": [
+          "hairballtimeout result (switch on): would 120300=1, fixed 120301=0, errors 120302=0",
+          "hairballtimeout result (switch on): would 120300=1, fixed 120301=1, errors 120302=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

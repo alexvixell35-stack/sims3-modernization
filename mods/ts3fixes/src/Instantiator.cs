@@ -1660,6 +1660,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kUnseenLaneSnap = true;     // ON 2026-11-20 (PR #509, his 17-job soak 11-19: snapped 3,974, errors 0): an unseen townie's portal other-lane replan becomes a snap to the planned lane's exit (LaneSnap.cs, docs/807)
         [Tunable] public static bool kUnseenLegSnap = true;      // ON 2026-11-20 (PR #509, soak: snapped 1,439): an unseen townie's car / boat leg end away from the planned exit is snapped there instead of replanned (RouteSources.cs LegSnap, docs/807)
         [Tunable] public static bool kPhotoBoothFunds = true;    // photoboothfunds (docs/561 §2): a Sim that entered a photo booth and then lacked the fee is walked out (EA leaves it faded out inside)
+        [Tunable] public static bool kPraiseKeeps = true;    // ON by default; praisekeeps (docs/12490): a praise no longer takes away the trait it praises
+        [Tunable] public static bool kAgeTraitRecord = true;    // ON by default; agetraitrecord (docs/12490): the bad trait of a neglected young pet is entered in its training record when it grows up
+        [Tunable] public static bool kKittyBagTrain = true;    // ON by default; kittybagtrain (docs/12490): hiding in the kitty bag can be praised or scolded, as hiding under furniture
+        [Tunable] public static bool kHairballTimeout = true;    // ON by default; hairballtimeout (docs/12490): a hairball that times out leaves the hairball count the game has set for it
         [Tunable] public static bool kGoHomeSpot2 = true;        // ON (2026-11-28 import, Dalexlol #481): a GoHome shortcut with no landing spot searches once more from the lot's mailbox / front door (Fixes.cs GhSecondSpot, docs/802)
         [Tunable] public static bool kVisitArrive = true;        // ON (PR #503, 14,274 arrivals in 17 soak jobs): after the visit shortcut, run EA's arrival minus the route to the door (Fixes.cs VisitCommunityLotHook.Arrive, docs/804)
         [Tunable] public static bool kVisitOnLot = true;         // ON (PR #503, fired 3x in the soak): a townie already on the visited lot arrives without the door route (Fixes.cs, docs/804)

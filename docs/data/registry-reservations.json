@@ -14143,6 +14143,26 @@
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
     },
     {
+      "id": "doc-12490",
+      "kind": "doc",
+      "from": 12490,
+      "to": 12490,
+      "by": "pettrain1225",
+      "what": "four slips in the training of pets and the hairball moodlet",
+      "at": "2026-12-25T23:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120291",
+      "kind": "fixes",
+      "from": 120291,
+      "to": 120310,
+      "by": "pettrain1225",
+      "what": "PetTrain.cs, docs/12490; written by hand",
+      "at": "2026-12-25T23:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
       "id": "doc-1023",
       "kind": "doc",
       "from": 1023,

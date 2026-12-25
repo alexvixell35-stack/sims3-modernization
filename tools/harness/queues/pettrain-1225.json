@@ -1,0 +1,259 @@
+{
+  "note": "docs/12490. Four short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pettrain-praise",
+      "note": "[est 3 min] praisekeeps off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pettrain-praise"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPraiseKeeps(, |$)": 1,
+        "^ts3fixes: praisekeeps result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: praisekeeps result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: praisekeeps result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPraiseKeeps(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPraiseKeeps, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPraiseKeepsX"
+          ]
+        },
+        "^ts3fixes: praisekeeps result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: praisekeeps result (switch off): would 120291=1, fixed 120292=1, errors 120293=0"
+          ],
+          "noMatch": [
+            "ts3fixes: praisekeeps result (switch off): would 120291=0, fixed 120292=1, errors 120293=0"
+          ]
+        },
+        "^ts3fixes: praisekeeps result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: praisekeeps result (switch on): would 120291=1, fixed 120292=2, errors 120293=0"
+          ],
+          "noMatch": [
+            "ts3fixes: praisekeeps result (switch on): would 120291=1, fixed 120292=0, errors 120293=0"
+          ]
+        },
+        "^ts3fixes: praisekeeps result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: praisekeeps result (switch on): would 120291=1, fixed 120292=2, errors 120293=3"
+          ],
+          "noMatch": [
+            "ts3fixes: praisekeeps result (switch on): would 120291=1, fixed 120292=2, errors 120293=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pettrain-age",
+      "note": "[est 3 min] agetraitrecord off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pettrain-age"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAgeTraitRecord(, |$)": 1,
+        "^ts3fixes: agetraitrecord result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: agetraitrecord result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: agetraitrecord result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAgeTraitRecord(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAgeTraitRecord, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeTraitRecordX"
+          ]
+        },
+        "^ts3fixes: agetraitrecord result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agetraitrecord result (switch off): would 120294=1, fixed 120295=1, errors 120296=0"
+          ],
+          "noMatch": [
+            "ts3fixes: agetraitrecord result (switch off): would 120294=0, fixed 120295=1, errors 120296=0"
+          ]
+        },
+        "^ts3fixes: agetraitrecord result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agetraitrecord result (switch on): would 120294=1, fixed 120295=2, errors 120296=0"
+          ],
+          "noMatch": [
+            "ts3fixes: agetraitrecord result (switch on): would 120294=1, fixed 120295=0, errors 120296=0"
+          ]
+        },
+        "^ts3fixes: agetraitrecord result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agetraitrecord result (switch on): would 120294=1, fixed 120295=2, errors 120296=3"
+          ],
+          "noMatch": [
+            "ts3fixes: agetraitrecord result (switch on): would 120294=1, fixed 120295=2, errors 120296=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pettrain-bag",
+      "note": "[est 3 min] kittybagtrain off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pettrain-bag"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kKittyBagTrain(, |$)": 1,
+        "^ts3fixes: kittybagtrain result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: kittybagtrain result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: kittybagtrain result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kKittyBagTrain(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kKittyBagTrain, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kKittyBagTrainX"
+          ]
+        },
+        "^ts3fixes: kittybagtrain result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kittybagtrain result (switch off): would 120297=1, fixed 120298=1, errors 120299=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kittybagtrain result (switch off): would 120297=0, fixed 120298=1, errors 120299=0"
+          ]
+        },
+        "^ts3fixes: kittybagtrain result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kittybagtrain result (switch on): would 120297=1, fixed 120298=2, errors 120299=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kittybagtrain result (switch on): would 120297=1, fixed 120298=0, errors 120299=0"
+          ]
+        },
+        "^ts3fixes: kittybagtrain result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kittybagtrain result (switch on): would 120297=1, fixed 120298=2, errors 120299=3"
+          ],
+          "noMatch": [
+            "ts3fixes: kittybagtrain result (switch on): would 120297=1, fixed 120298=2, errors 120299=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pettrain-ball",
+      "note": "[est 3 min] hairballtimeout off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pettrain-ball"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHairballTimeout(, |$)": 1,
+        "^ts3fixes: hairballtimeout result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hairballtimeout result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hairballtimeout result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHairballTimeout(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHairballTimeout, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kHairballTimeoutX"
+          ]
+        },
+        "^ts3fixes: hairballtimeout result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hairballtimeout result (switch off): would 120300=1, fixed 120301=1, errors 120302=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hairballtimeout result (switch off): would 120300=0, fixed 120301=1, errors 120302=0"
+          ]
+        },
+        "^ts3fixes: hairballtimeout result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hairballtimeout result (switch on): would 120300=1, fixed 120301=2, errors 120302=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hairballtimeout result (switch on): would 120300=1, fixed 120301=0, errors 120302=0"
+          ]
+        },
+        "^ts3fixes: hairballtimeout result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hairballtimeout result (switch on): would 120300=1, fixed 120301=2, errors 120302=3"
+          ],
+          "noMatch": [
+            "ts3fixes: hairballtimeout result (switch on): would 120300=1, fixed 120301=2, errors 120302=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
