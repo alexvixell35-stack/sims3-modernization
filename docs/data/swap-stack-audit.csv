@@ -1788,4 +1788,4 @@ BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::
 ThrLetterHook.LetterHook,AttractionNPCBehaviorController,AttractionLoveLetterAlarm,TownHeart.cs,LetterOrig,no,no sleep below it,loveletterbars: a barred admirer sends no letter (docs/12398),keep
 ThrSenderHook.SenderHook,LoveLetter,TryPickLoveLetterSender,TownHeart.cs,SenderOrig,no,no sleep below it,loveletterbars: a barred Sim is not picked as sender (docs/12398),keep
 ThrCallHook.CallHook,AttractionDateCall,GetQueryResponse,TownHeart.cs,CallOrig,yes,AttractionDateCall::GetQueryResponse > ProcessAttractionDate > AcceptCancelDialog::Show,datecallvenue: the lot is chosen before EA's question (docs/12398),keep
-ThrGiftHook.GiftHook,BuffJustMarried+BuffInstanceJustMarried,PickSimsToGiveGifts,TownHeart.cs,GiftOrig,no,no sleep below it,weddinggiftdead: dead friends are passed over (docs/12398),keep
+ThrGiftHook.GiftHook,BuffJustMarried.BuffInstanceJustMarried,PickSimsToGiveGifts,TownHeart.cs,GiftOrig,no,no sleep below it,weddinggiftdead: dead friends are passed over (docs/12398),keep
