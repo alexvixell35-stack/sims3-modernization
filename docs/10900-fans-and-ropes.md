@@ -25,6 +25,7 @@ EA's own tests beside these: the photo with the star is pushed only when the fan
 - Cause: a Sim who notices a star is put on a list and stays there when his photo or his wave was not possible; on the list he never reacts again.
 - When: EA does not even try the photo with the star when the fan has two things in his queue. The list is saved, so in an old save more and more people do not notice the star any more.
 - Fix: when a Sim comes near a star, before and after EA's own step, he is taken off the list if nothing in his queue has to do with it (no reaction, nothing with this star as its target).
+- Neighbour: `celebwaitreact` (docs/701, on) already does this for an NPC and an NPC star when he comes near again; `fanagain` adds the pairs with a Sim of the player and the moment right after the refusal.
 
 ## ropesgroup
 

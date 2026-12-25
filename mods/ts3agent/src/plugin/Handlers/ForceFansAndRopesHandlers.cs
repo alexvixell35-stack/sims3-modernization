@@ -259,6 +259,10 @@ namespace Ts3Agent
                     sFfrqCeleb = new Celebrity(sFfrqSims[0]);
                     List<Sim> list = (List<Sim>)FfrqGet(sFfrqCeleb, typeof(Celebrity), "mWaitingToReact");
                     object[] own = FfrqAside(fan);
+                    // celebwaitreact (docs/701, on in the pack) takes an NPC off an NPC star's list in the same EA method: off for the call
+                    Dictionary<string, bool> sw2 = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+                    bool had = false, was = false;
+                    if (sw2 != null) { had = sw2.TryGetValue("celebwaitreact", out was); sw2["celebwaitreact"] = false; Util.SwitchesChanged(); }
                     try
                     {
                         list.Add(fan);  // left there by an earlier try that did not come to anything
@@ -269,6 +273,8 @@ namespace Ts3Agent
                     }
                     finally
                     {
+                        if (had) sw2["celebwaitreact"] = was; else if (sw2 != null) sw2.Remove("celebwaitreact");
+                        Util.SwitchesChanged();
                         FfrqBack(fan, own);
                         sFfrqCeleb.Dispose(); sFfrqCeleb = null;  // else the people around react to the star before the read
                     }
