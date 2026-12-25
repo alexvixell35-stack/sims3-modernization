@@ -1033,6 +1033,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFrolicExit value="True" />
     <kShooDef value="True" />
     <kIglooLookats value="True" />
+    <kCakecutterfirst value="True" />
+    <kCakeretry value="True" />
+    <kCakepartnerstays value="True" />
+    <kCakeslicesafter value="True" />
+    <kCakelookats value="True" />
+    <kCakepartnergone value="True" />
     <kGoHereBoatList value="True" />
     <kBouncerRole value="True" />
     <kTrickSocials value="True" />

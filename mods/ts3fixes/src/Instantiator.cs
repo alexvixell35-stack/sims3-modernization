@@ -1241,6 +1241,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kFrolicExit = true;    // frolicexit (B12 §4, docs/590 B5): any critical motive ends a fairy frolic, not only the last one in the list
         [Tunable] public static bool kShooDef = true;    // shoodef (B12 §5, docs/590 B6): the Dislikes Children shoo uses its own definition instead of writing into the shared shoo Singleton
         [Tunable] public static bool kIglooLookats = true;    // igloolookats (B12 §6, docs/590 B8): an igloo builder's look-ats are turned back on after the build
+        [Tunable] public static bool kCakecutterfirst = true;  // ON by default (EA bug fix); cakecutterfirst (docs/12400): the cutter takes a place at the wedding cake first, then partner and guests are called
+        [Tunable] public static bool kCakeretry = true;  // ON by default (EA bug fix); cakeretry (docs/12400): a ceremony whose cutter found no way to the wedding cake orders the cut once more
+        [Tunable] public static bool kCakepartnerstays = true;  // ON by default (EA bug fix); cakepartnerstays (docs/12400): the partner stays at the wedding cake until it is cut
+        [Tunable] public static bool kCakeslicesafter = true;  // ON by default (EA bug fix); cakeslicesafter (docs/12400): nobody else takes a slice before the wedding cake is cut
+        [Tunable] public static bool kCakelookats = true;  // ON by default (EA bug fix); cakelookats (docs/12400): the partner looks around again after the wedding cake cut
+        [Tunable] public static bool kCakepartnergone = true;  // ON by default (EA bug fix); cakepartnergone (docs/12400): a partner who is gone at the end of the walk or cut breaks nothing
         [Tunable] public static bool kGoHereBoatList = true;    // gohereboatlist (B12 §7, docs/590 B10): a deleted Sim leaves the go-here boat and hover-train lists
         [Tunable] public static bool kBouncerRole = true;    // bouncerrole (B12 §8, docs/590 B12): the bouncer notices sneakers within the tuned radius (squared) and ropes without a bouncer role do not throw
         [Tunable] public static bool kTrickSocials = true;    // tricksocials (B12 §9, docs/590 B13): a magician trick that ends early turns the watcher's socials back on

@@ -11,6 +11,7 @@ namespace Ts3Agent
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
             RegisterReflect();
+            RegisterForceWeddingCake(); // ForceWeddingCakeHandlers.cs, repros cakecutterfirst-force, cakeretry-force, cakepartnerstays-force, cakeslicesafter-force (docs/12400)
             RegisterSims();
             RegisterControl();
             RegisterBuild();

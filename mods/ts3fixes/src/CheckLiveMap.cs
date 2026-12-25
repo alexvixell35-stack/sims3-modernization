@@ -124,6 +124,12 @@ namespace Ts3Fixes
                 case "buyclearrecycle": return EpLive(typeof(BcrHook), 0, "sBcrCatalogGrid", sBcrCatalogGrid, null);
                 case "buyiconleak": return EpLive(typeof(BilHook), 1);
                 case "cachedreflection": return EpJoin(EpJoin(EpLive(typeof(ClassDBHook), 0), EpLive(typeof(PersistedClassHook), 0)), EpLive(typeof(TypeCodeHook), 0));
+                case "cakecutterfirst": return EpLive(typeof(WckCakeHook), 3, "sWckGuestsF", sWckGuestsF, null);
+                case "cakelookats": return EpLive(typeof(WckJoinHook), 2);
+                case "cakepartnergone": return EpJoin(EpLive(typeof(WckCutHook), 1), EpLive(typeof(WckJoinHook), 2));
+                case "cakepartnerstays": return EpJoin(EpLive(typeof(WckCakeHook), 3, "sWckGuestsF", sWckGuestsF, null), EpLive(typeof(WckJoinHook), 2));
+                case "cakeretry": return EpLive(typeof(WckEndHook), 1);
+                case "cakeslicesafter": return EpLive(typeof(WckCakeHook), 3, "sWckGuestsF", sWckGuestsF, null);
                 case "callcensus": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CcActionData), 1), EpLive(typeof(CcAutonomy), 1)), EpLive(typeof(CcBar), 1)), EpLive(typeof(CcBuffs), 1)), EpLive(typeof(CcQueue), 1)), EpLive(typeof(CcSinging), 1)), EpLive(typeof(CcSocial), 2)), EpLive(typeof(CcStatic), 12)), EpLive(typeof(CcTraits), 1)), EpLive(typeof(CcTv), 1));
                 case "cancelposturedef": return EpLive(typeof(BCpHook), 1);
                 case "caneearly": return EpLive(typeof(CaneEarlyOutHook), 0);

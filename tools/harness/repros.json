@@ -270679,6 +270679,557 @@
     ]
   },
   {
+    "id": "cakecutterfirst-force",
+    "bug": "partner and guests are called before the cutter walks, the partner can take her place (docs/12400)",
+    "fix": "ts3fixes WeddingCakeCut.cs: cakecutterfirst (default on, EA bug fix), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: three test Sims and a cake on an empty lot, the state is set by hand and EA's own method is called; nobody walks. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119591 up). on: 'verdict: FIXED'. errors 119593 = 0.",
+    "switches": [
+      "cakecutterfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecutterfirst": false
+        },
+        "mustMatch": "\"cakecutterfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cakecutterfirst_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakecutterfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecutterfirst": true
+        },
+        "mustMatch": "\"cakecutterfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cakecutterfirst_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakecutterfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecutterfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cakecutterfirst force (switch off), SIMULATED: the partner is called to the cake before the cutter has a place there True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakecutterfirst force (switch on), SIMULATED: the partner is called to the cake before the cutter has a place there False; would 0, fixed 0, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cakecutterfirst force (switch on), SIMULATED: the partner is called to the cake before the cutter has a place there False; would 0, fixed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakecutterfirst force (switch off), SIMULATED: the partner is called to the cake before the cutter has a place there True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\"cakecutterfirst\":false": {
+        "match": [
+          "{\"cakecutterfirst\":false}"
+        ],
+        "noMatch": [
+          "{\"cakecutterfirst\":true}"
+        ]
+      },
+      "\"cakecutterfirst\":true": {
+        "match": [
+          "{\"cakecutterfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"cakecutterfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cakecutterfirst result (switch off): would 119591=1, fixed 119592=0, errors 119593=0"
+        ],
+        "noMatch": [
+          "cakecutterfirst result (switch on): would 119591=1, fixed 119592=1, errors 119593=0",
+          "cakecutterfirst result (switch off): would 119591=0, fixed 119592=0, errors 119593=0"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "cakecutterfirst result (switch on): would 119591=1, fixed 119592=0, errors 119593=0"
+        ],
+        "noMatch": [
+          "cakecutterfirst result (switch off): would 119591=1, fixed 119592=1, errors 119593=0",
+          "cakecutterfirst result (switch on): would 119591=1, fixed 119592=1, errors 119593=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cakeretry-force",
+    "bug": "a ceremony ends after a cut whose walk failed (docs/12400)",
+    "fix": "ts3fixes WeddingCakeCut.cs: cakeretry (default on, EA bug fix), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: three test Sims and a cake on an empty lot, the state is set by hand and EA's own method is called; nobody walks. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119594 up). on: 'verdict: FIXED' (fixed 119595 up). errors 119596 = 0.",
+    "switches": [
+      "cakeretry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeretry": false
+        },
+        "mustMatch": "\"cakeretry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cakeretry_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeretry": true
+        },
+        "mustMatch": "\"cakeretry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cakeretry_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeretryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeretry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cakeretry force (switch off), SIMULATED: the walk to the cake failed, the ceremony is over at once True, cuts ordered again 0, over after a second failure True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakeretry force (switch on), SIMULATED: the walk to the cake failed, the ceremony is over at once False, cuts ordered again 0, over after a second failure True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cakeretry force (switch on), SIMULATED: the walk to the cake failed, the ceremony is over at once False, cuts ordered again 0, over after a second failure True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakeretry force (switch off), SIMULATED: the walk to the cake failed, the ceremony is over at once True, cuts ordered again 0, over after a second failure True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\"cakeretry\":false": {
+        "match": [
+          "{\"cakeretry\":false}"
+        ],
+        "noMatch": [
+          "{\"cakeretry\":true}"
+        ]
+      },
+      "\"cakeretry\":true": {
+        "match": [
+          "{\"cakeretry\":true}"
+        ],
+        "noMatch": [
+          "{\"cakeretry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cakeretry result (switch off): would 119594=1, fixed 119595=0, errors 119596=0"
+        ],
+        "noMatch": [
+          "cakeretry result (switch on): would 119594=1, fixed 119595=1, errors 119596=0",
+          "cakeretry result (switch off): would 119594=0, fixed 119595=0, errors 119596=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cakeretry result (switch on): would 119594=1, fixed 119595=1, errors 119596=0"
+        ],
+        "noMatch": [
+          "cakeretry result (switch off): would 119594=1, fixed 119595=1, errors 119596=0",
+          "cakeretry result (switch on): would 119594=1, fixed 119595=0, errors 119596=0",
+          "cakeretry result (switch on): would 119594=1, fixed 119595=1, errors 119596=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cakepartnerstays-force",
+    "bug": "a partner who came first leaves before the cut (docs/12400)",
+    "fix": "ts3fixes WeddingCakeCut.cs: cakepartnerstays (default on, EA bug fix), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: three test Sims and a cake on an empty lot, the state is set by hand and EA's own method is called; nobody walks. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119597 up). on: 'verdict: FIXED' (fixed 119598 up). errors 119599 = 0.",
+    "switches": [
+      "cakepartnerstays"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakepartnerstays": false
+        },
+        "mustMatch": "\"cakepartnerstays\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cakepartnerstays_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakepartnerstaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakepartnerstays": true
+        },
+        "mustMatch": "\"cakepartnerstays\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cakepartnerstays_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakepartnerstaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakepartnerstays": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cakepartnerstays force (switch off), SIMULATED: the partner leaves before the cut True, his wait ends after twice EA's time True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakepartnerstays force (switch on), SIMULATED: the partner leaves before the cut False, his wait ends after twice EA's time True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cakepartnerstays force (switch on), SIMULATED: the partner leaves before the cut False, his wait ends after twice EA's time True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakepartnerstays force (switch off), SIMULATED: the partner leaves before the cut True, his wait ends after twice EA's time True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\"cakepartnerstays\":false": {
+        "match": [
+          "{\"cakepartnerstays\":false}"
+        ],
+        "noMatch": [
+          "{\"cakepartnerstays\":true}"
+        ]
+      },
+      "\"cakepartnerstays\":true": {
+        "match": [
+          "{\"cakepartnerstays\":true}"
+        ],
+        "noMatch": [
+          "{\"cakepartnerstays\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cakepartnerstays result (switch off): would 119597=1, fixed 119598=0, errors 119599=0"
+        ],
+        "noMatch": [
+          "cakepartnerstays result (switch on): would 119597=1, fixed 119598=1, errors 119599=0",
+          "cakepartnerstays result (switch off): would 119597=0, fixed 119598=0, errors 119599=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cakepartnerstays result (switch on): would 119597=1, fixed 119598=1, errors 119599=0"
+        ],
+        "noMatch": [
+          "cakepartnerstays result (switch off): would 119597=1, fixed 119598=1, errors 119599=0",
+          "cakepartnerstays result (switch on): would 119597=1, fixed 119598=0, errors 119599=0",
+          "cakepartnerstays result (switch on): would 119597=1, fixed 119598=1, errors 119599=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cakeslicesafter-force",
+    "bug": "others can take slices before the cut (docs/12400)",
+    "fix": "ts3fixes WeddingCakeCut.cs: cakeslicesafter (default on, EA bug fix), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: three test Sims and a cake on an empty lot, the state is set by hand and EA's own method is called; nobody walks. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119600 up). on: 'verdict: FIXED' (fixed 119601 up). errors 119602 = 0.",
+    "switches": [
+      "cakeslicesafter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeslicesafter": false
+        },
+        "mustMatch": "\"cakeslicesafter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cakeslicesafter_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeslicesafterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeslicesafter": true
+        },
+        "mustMatch": "\"cakeslicesafter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cakeslicesafter_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm, SIMULATED: set-up, EA's own method, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakeslicesafterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakeslicesafter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cakeslicesafter force (switch off), SIMULATED: a guest may take a slice before the cut True, after it True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakeslicesafter force (switch on), SIMULATED: a guest may take a slice before the cut False, after it True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cakeslicesafter force (switch on), SIMULATED: a guest may take a slice before the cut False, after it True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakeslicesafter force (switch off), SIMULATED: a guest may take a slice before the cut True, after it True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\"cakeslicesafter\":false": {
+        "match": [
+          "{\"cakeslicesafter\":false}"
+        ],
+        "noMatch": [
+          "{\"cakeslicesafter\":true}"
+        ]
+      },
+      "\"cakeslicesafter\":true": {
+        "match": [
+          "{\"cakeslicesafter\":true}"
+        ],
+        "noMatch": [
+          "{\"cakeslicesafter\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cakeslicesafter result (switch off): would 119600=1, fixed 119601=0, errors 119602=0"
+        ],
+        "noMatch": [
+          "cakeslicesafter result (switch on): would 119600=1, fixed 119601=1, errors 119602=0",
+          "cakeslicesafter result (switch off): would 119600=0, fixed 119601=0, errors 119602=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cakeslicesafter result (switch on): would 119600=1, fixed 119601=1, errors 119602=0"
+        ],
+        "noMatch": [
+          "cakeslicesafter result (switch off): would 119600=1, fixed 119601=1, errors 119602=0",
+          "cakeslicesafter result (switch on): would 119600=1, fixed 119601=0, errors 119602=0",
+          "cakeslicesafter result (switch on): would 119600=1, fixed 119601=1, errors 119602=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
