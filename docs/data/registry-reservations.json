@@ -5256,6 +5256,26 @@
       "worktree": "/home/<user>/dev/sims3-modernization"
     },
     {
+      "id": "doc-12425",
+      "kind": "doc",
+      "from": 12425,
+      "to": 12425,
+      "by": "npcvariety1225",
+      "what": "onebestperkind, facepaintloop: what a Sim chooses among",
+      "at": "2026-12-25T22:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120041",
+      "kind": "fixes",
+      "from": 120041,
+      "to": 120050,
+      "by": "npcvariety1225",
+      "what": "NpcVariety.cs, docs/12425; written by hand",
+      "at": "2026-12-25T22:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
       "id": "fixes-2546",
       "kind": "fixes",
       "from": 2546,

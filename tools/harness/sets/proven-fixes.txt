@@ -144,6 +144,7 @@ reachmemofirehh
 #   gohomeshell spawnoffworld
 # docs/674 (route worker carve-out 2026-11-20), default off, ran in game on the combo branch only (s163-s166 compare runs):
 #   doorshare
+# onebestperkind, facepaintloop (docs/12425), built 2026-12-25: default ON, so not listed.
 # perf: exact one-pass CommodityInteractionMap.RemoveObject (docs/313, 2026-11-21), default off, NOT RUN:
 #   commodmapfast commodmapshadow
 # compat (docs/328 §7.5, 2026-11-23): GoHere trips for the unseen fallback, default off, pending (bp-gohere-ab FAIL on a read-back, rerun); modquitguard is ON by default since 2026-11-23 (both arms PASS), so no longer listed

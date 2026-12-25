@@ -79595,6 +79595,290 @@
     ]
   },
   {
+    "id": "npcvariety-kinds",
+    "bug": "Many copies of one object take all ten places a Sim chooses from, so other things to do never get a chance (docs/12425)",
+    "fix": "ts3fixes NpcVariety.cs: onebestperkind (default on), docs/12425",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: a choice list of EA's class (BestScores) is filled through EA's own Add with real pairs of the town and prepared scores: twelve copies and one other thing, the other thing last, then first. Controls, the same on and off: with room everybody is in; among ten different things a lower score stays out and a higher one takes the lowest place; order of the list and top score are right. The line also shows what 100,000 offers cost. Not covered: what the Sims then do more often. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120041 up). on: 'verdict: FIXED' (fixed 120042 up). Errors 120043 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "onebestperkind"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcVarietyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onebestperkind": false
+        },
+        "mustMatch": "\"onebestperkind\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcvariety_force",
+        "args": {
+          "op": "kinds"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcVarietyCheck",
+          "args": [
+            "onebestperkind"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "onebestperkind": true
+        },
+        "mustMatch": "\"onebestperkind\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcvariety_force",
+        "args": {
+          "op": "kinds"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcVarietyCheck",
+          "args": [
+            "onebestperkind"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "onebestperkind": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcvariety_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcvariety check: hooks 2 of 2; verdict: OK"
+        ],
+        "noMatch": [
+          "npcvariety check: hooks 1 of 2; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcvariety kinds (switch off): SIMULATED choice list; another thing beside 12 copies: offered last False, offered first False; list sound True; 100000 offers 60 ms; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcvariety kinds (switch off): SIMULATED choice list; another thing beside 12 copies: offered last False, offered first False; list sound True; 100000 offers 60 ms; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcvariety kinds (switch on): SIMULATED choice list; another thing beside 12 copies: offered last True, offered first True; list sound True; 100000 offers 60 ms; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "onebestperkind result (switch off): would 120041=2, fixed 120042=0, errors 120043=0"
+        ],
+        "noMatch": [
+          "onebestperkind result (switch off): would 120041=0, fixed 120042=0, errors 120043=0",
+          "onebestperkind result (switch off): would 120041=2, fixed 120042=0, errors 120043=3"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcvariety kinds (switch on): SIMULATED choice list; another thing beside 12 copies: offered last True, offered first True; list sound True; 100000 offers 60 ms; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcvariety kinds (switch on): SIMULATED choice list; another thing beside 12 copies: offered last True, offered first True; list sound True; 100000 offers 60 ms; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcvariety kinds (switch off): SIMULATED choice list; another thing beside 12 copies: offered last False, offered first False; list sound True; 100000 offers 60 ms; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "onebestperkind result (switch on): would 120041=0, fixed 120042=2, errors 120043=0"
+        ],
+        "noMatch": [
+          "onebestperkind result (switch on): would 120041=0, fixed 120042=0, errors 120043=0",
+          "onebestperkind result (switch on): would 120041=0, fixed 120042=2, errors 120043=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcvariety-paint",
+    "bug": "A Sim who has his face painted by himself draws designs for ever if none of the booth's designs fits him, and the game stands still (docs/12425)",
+    "fix": "ts3fixes NpcVariety.cs: facepaintloop (default on), docs/12425",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: EA's own test of the order is asked with a list of designs whose only one does not exist. EA's endless loop is not started: off, EA lets the Sim start, and the loop that follows is read in the code. Controls, the same on and off: with EA's designs, and with an unknown one among them, he may start; the player's order is allowed. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120045 up). on: 'verdict: FIXED' (fixed 120046 up). Errors 120047 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "facepaintloop"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcVarietyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facepaintloop": false
+        },
+        "mustMatch": "\"facepaintloop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcvariety_force",
+        "args": {
+          "op": "paint"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcVarietyCheck",
+          "args": [
+            "facepaintloop"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facepaintloop": true
+        },
+        "mustMatch": "\"facepaintloop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcvariety_force",
+        "args": {
+          "op": "paint"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcVarietyCheck",
+          "args": [
+            "facepaintloop"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "facepaintloop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcvariety_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcvariety check: hooks 2 of 2; verdict: OK"
+        ],
+        "noMatch": [
+          "npcvariety check: hooks 1 of 2; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcvariety paint (switch off): SIMULATED booth; may start by himself: no design fits True, EA's designs True, one of them unknown True; player's order, no design fits True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcvariety paint (switch off): SIMULATED booth; may start by himself: no design fits True, EA's designs True, one of them unknown True; player's order, no design fits True; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcvariety paint (switch on): SIMULATED booth; may start by himself: no design fits False, EA's designs True, one of them unknown True; player's order, no design fits True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "facepaintloop result (switch off): would 120045=2, fixed 120046=0, errors 120047=0"
+        ],
+        "noMatch": [
+          "facepaintloop result (switch off): would 120045=0, fixed 120046=0, errors 120047=0",
+          "facepaintloop result (switch off): would 120045=2, fixed 120046=0, errors 120047=3"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcvariety paint (switch on): SIMULATED booth; may start by himself: no design fits False, EA's designs True, one of them unknown True; player's order, no design fits True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcvariety paint (switch on): SIMULATED booth; may start by himself: no design fits False, EA's designs True, one of them unknown True; player's order, no design fits True; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcvariety paint (switch off): SIMULATED booth; may start by himself: no design fits True, EA's designs True, one of them unknown True; player's order, no design fits True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "facepaintloop result (switch on): would 120045=0, fixed 120046=2, errors 120047=0"
+        ],
+        "noMatch": [
+          "facepaintloop result (switch on): would 120045=0, fixed 120046=0, errors 120047=0",
+          "facepaintloop result (switch on): would 120045=0, fixed 120046=2, errors 120047=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "picnic-camera-callback",
     "bug": "PicnicBasket.Serve success path leaves OnMapViewEnabled on CameraController.OnCameraMapViewEnabledCallback: each later map-view toggle closes the open placement tool; the interaction is never freed (docs/566 §5)",
     "fix": "ts3fixes PicnicCamera.cs: picniccamera (default off), docs/566 §5",

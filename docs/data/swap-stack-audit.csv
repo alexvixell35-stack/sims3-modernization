@@ -706,6 +706,8 @@ DoorGenDoorHook.Lock3Hook,CommonDoor,SetLockTypeAndOwner,DoorGen.cs,Lock3Orig,no
 DoorGenDoorHook.ListHook,CommonDoor,SetLockTypeOwnerList,DoorGen.cs,ListOrig,no,no path to a yield in 1 overload(s),DoorGen,keep
 DoorGenDoorHook.AddHook,CommonDoor,AddToOwnerList,DoorGen.cs,AddOrig,no,no path to a yield in 1 overload(s),DoorGen,keep
 DoorGenDoorHook.RemoveHook,CommonDoor,RemoveFromOwnerList,DoorGen.cs,RemoveOrig,no,no path to a yield in 1 overload(s),DoorGen,keep
+NvyAddHook.AddHook,BestScores,Add,NpcVariety.cs,AddOrig,no,"hand: no wait in the body (a list of ten scores)",onebestperkind (docs/12425): copies don't keep other things out of the ten places,keep
+NvyPaintHook.TestHook,sNvyDef,Test,NpcVariety.cs,TestOrig,no,"hand: no wait in the body (a test)",facepaintloop (docs/12425): no autonomous start when no design fits,keep
 DoorGenHouseholdHook.GreetHook,Household,AddGreetedLotToHousehold,DoorGen.cs,GreetOrig,yes,Household::AddGreetedLotToHousehold > Household::AddLearnRichInformation > .. 8 .. > Simulator::Sleep,DoorGen,"keep, stub remap (SavedStacks.cs)"
 DoorGenHouseholdHook.UngreetHook,Household,RemoveGreetedLotForHousehold,DoorGen.cs,UngreetOrig,no,no path to a yield in 1 overload(s),DoorGen,keep
 DoorGenHouseholdHook.AddHook,Household,Add,DoorGen.cs,AddOrig,yes,Household::Add > Situation::Exit > .. 2 .. > StateMachineClient::RequestState,DoorGen,"keep, stub remap (SavedStacks.cs)"

@@ -1,0 +1,133 @@
+{
+  "note": "docs/12425. Two short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcvariety-kinds",
+      "note": "[est 3 min] onebestperkind off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcvariety-kinds"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOneBestPerKind(, |$)": 1,
+        "^ts3fixes: onebestperkind result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: onebestperkind result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: onebestperkind result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOneBestPerKind(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOneBestPerKind, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kOneBestPerKindX"
+          ]
+        },
+        "^ts3fixes: onebestperkind result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: onebestperkind result (switch off): would 120041=2, fixed 120042=0, errors 120043=0"
+          ],
+          "noMatch": [
+            "ts3fixes: onebestperkind result (switch off): would 120041=0, fixed 120042=0, errors 120043=0"
+          ]
+        },
+        "^ts3fixes: onebestperkind result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: onebestperkind result (switch on): would 120041=0, fixed 120042=2, errors 120043=0"
+          ],
+          "noMatch": [
+            "ts3fixes: onebestperkind result (switch on): would 120041=0, fixed 120042=0, errors 120043=0"
+          ]
+        },
+        "^ts3fixes: onebestperkind result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: onebestperkind result (switch on): would 120041=0, fixed 120042=2, errors 120043=3"
+          ],
+          "noMatch": [
+            "ts3fixes: onebestperkind result (switch on): would 120041=0, fixed 120042=2, errors 120043=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-npcvariety-paint",
+      "note": "[est 3 min] facepaintloop off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcvariety-paint"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFacePaintLoop(, |$)": 1,
+        "^ts3fixes: facepaintloop result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: facepaintloop result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: facepaintloop result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFacePaintLoop(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFacePaintLoop, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFacePaintLoopX"
+          ]
+        },
+        "^ts3fixes: facepaintloop result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: facepaintloop result (switch off): would 120045=2, fixed 120046=0, errors 120047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: facepaintloop result (switch off): would 120045=0, fixed 120046=0, errors 120047=0"
+          ]
+        },
+        "^ts3fixes: facepaintloop result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: facepaintloop result (switch on): would 120045=0, fixed 120046=2, errors 120047=0"
+          ],
+          "noMatch": [
+            "ts3fixes: facepaintloop result (switch on): would 120045=0, fixed 120046=0, errors 120047=0"
+          ]
+        },
+        "^ts3fixes: facepaintloop result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: facepaintloop result (switch on): would 120045=0, fixed 120046=2, errors 120047=3"
+          ],
+          "noMatch": [
+            "ts3fixes: facepaintloop result (switch on): would 120045=0, fixed 120046=2, errors 120047=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

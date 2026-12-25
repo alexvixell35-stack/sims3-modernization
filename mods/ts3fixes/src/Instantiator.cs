@@ -596,6 +596,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kJoyrideCostume = true;      // joyridecostume (docs/546 §4): the Joyride sofa tests no longer build a child's imagination costumes (~0.6 s hitch once per child); the costume is built when the child goes to put it on (JoyrideCostume.cs)
         [Tunable] public static bool kAlarmKillLog = true;        // alarmkilllog (docs/546 row 5): log only: names each repeating alarm EA removes for good after its callback threw
         [Tunable] public static bool kEtDerefDiag = true;         // etderefdiag (docs/552 §11): log only: names who still holds each destroyed object NRaas ErrorTrap cleans up at load ("etderef:" lines)
+        [Tunable] public static bool kOneBestPerKind = true;    // ON by default; onebestperkind (docs/12425): copies of one object don't keep other things out of the ten places of a Sim's free choice
+        [Tunable] public static bool kFacePaintLoop = true;    // ON by default; facepaintloop (docs/12425): no autonomous face painting when none of the booth's designs fits (EA's endless loop)
         [Tunable] public static bool kSocialReceiveFail = true;   // socialreceivefail (docs/546 §9): the starter of a social waited 30 sim min for a partner whose ReceiveSocialInteraction had already failed
         [Tunable] public static bool kSimFestKeep = false;        // simfestkeep (docs/546 §11): a SimFest award whose emcee and winner failed to start in sync still gives the prize and clears the SimFest (EA's wrap-up)
         [Tunable] public static bool kWeddingArchKeep = true;     // weddingarchkeep (docs/546 §12): a partner's failed walk to the wedding arch no longer ends the wedding; it goes on as EA's wedding without an arch

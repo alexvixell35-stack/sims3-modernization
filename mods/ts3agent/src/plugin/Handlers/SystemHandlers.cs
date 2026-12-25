@@ -21,6 +21,7 @@ namespace Ts3Agent
             RegisterCareerLadder(); // CareerLadderHandlers.cs
             RegisterAutCensus(); // AutCensusHandlers.cs, docs/546 row 2
             RegisterHitchWatch(); RegisterRoutine(); // HitchWatchHandlers.cs, docs/546 §6
+            RegisterForceNpcVariety(); // ForceNpcVarietyHandlers.cs, repros npcvariety-* (docs/12425)
             RegisterSaveCensus(); // SaveCensusHandlers.cs, docs/1016
             RegisterPreSaveDump(); // PreSaveDump.cs, srm3 save-fail series
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5

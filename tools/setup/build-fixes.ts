@@ -873,6 +873,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAttractionCallGate value="True" />
     <kNemesisPartner value="True" />
     <kPhoneDateCooldown value="True" />
+    <kOneBestPerKind value="True" />
+    <kFacePaintLoop value="True" />
     <kGhostSpawnArgs value="True" />
     <kMoveInPartner value="True" />
     <kReaperFlow value="True" />
