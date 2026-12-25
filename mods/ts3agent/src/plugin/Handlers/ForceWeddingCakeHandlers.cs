@@ -23,19 +23,19 @@ namespace Ts3Agent
     // calls EA's own method, reads the answer and takes everything away again. Nobody walks, nothing of the player's or the town's is touched.
     public static partial class Handlers
     {
-        const BindingFlags kFwkAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        delegate bool FwkCallFn(Sim s);
-        delegate void FwkWaitFn(StateMachineClient smc, InteractionInstance.LoopData loop);
+        const BindingFlags kFwckAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate bool FwckCallFn(Sim s);
+        delegate void FwckWaitFn(StateMachineClient smc, InteractionInstance.LoopData loop);
 
         static void RegisterForceWeddingCake()
         {
-            Dispatcher.Register("cakecutterfirst_force", delegate (Args a) { return FwkRun("cakecutterfirst", 119591); });
-            Dispatcher.Register("cakeretry_force", delegate (Args a) { return FwkRun("cakeretry", 119594); });
-            Dispatcher.Register("cakepartnerstays_force", delegate (Args a) { return FwkRun("cakepartnerstays", 119597); });
-            Dispatcher.Register("cakeslicesafter_force", delegate (Args a) { return FwkRun("cakeslicesafter", 119600); });
+            Dispatcher.Register("cakecutterfirst_force", delegate (Args a) { return FwckRun("cakecutterfirst", 119591); });
+            Dispatcher.Register("cakeretry_force", delegate (Args a) { return FwckRun("cakeretry", 119594); });
+            Dispatcher.Register("cakepartnerstays_force", delegate (Args a) { return FwckRun("cakepartnerstays", 119597); });
+            Dispatcher.Register("cakeslicesafter_force", delegate (Args a) { return FwckRun("cakeslicesafter", 119600); });
         }
 
-        static object FwkRun(string sw, int would)
+        static object FwckRun(string sw, int would)
         {
             RequireLive();
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -63,24 +63,24 @@ namespace Ts3Agent
                     s[i] = d.Instantiate(lot.EntryPoint());
                     if (s[i] == null) throw new McpException("setup: a test Sim got no body");
                     s[i].Autonomy.IncrementAutonomyDisabled();
-                    FwkField(typeof(GameObject), "mLotCurrent").SetValue(s[i], lot);
+                    FwckField(typeof(GameObject), "mLotCurrent").SetValue(s[i], lot);
                 }
-                FieldInfo partner = FwkField(typeof(SimDescription), "mPartner");
+                FieldInfo partner = FwckField(typeof(SimDescription), "mPartner");
                 partner.SetValue(made[0], made[1]); partner.SetValue(made[1], made[0]);
                 cake = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.CookingObjects.WeddingCake", null) as WeddingCake;  // nobody sees it: any model will do
                 if (cake == null) throw new McpException("setup: no wedding cake");
                 cake.SetPosition(lot.EntryPoint()); cake.AddToWorld();
-                FwkField(typeof(GameObject), "mLotCurrent").SetValue(cake, lot);
+                FwckField(typeof(GameObject), "mLotCurrent").SetValue(cake, lot);
                 for (int i = 0; i < 2; i++) s[i].BuffManager.AddElement(BuffNames.JustMarried, Origin.FromWedding);
                 int[] was = (int[])c.Clone();
                 bool bug;
                 string what;
                 switch (sw)
                 {
-                    case "cakecutterfirst": what = FwkFirst(s, cake, out bug); break;
-                    case "cakeretry": wedding = FwkWedding(s, cake, lot); what = FwkRetry(s, cake, wedding, out bug); break;
-                    case "cakepartnerstays": what = FwkStay(s, cake, out bug); break;
-                    default: what = FwkSlice(s, cake, out bug); break;
+                    case "cakecutterfirst": what = FwckFirst(s, cake, out bug); break;
+                    case "cakeretry": wedding = FwckWedding(s, cake, lot); what = FwckRetry(s, cake, wedding, out bug); break;
+                    case "cakepartnerstays": what = FwckStay(s, cake, out bug); break;
+                    default: what = FwckSlice(s, cake, out bug); break;
                 }
                 int w = c[would] - was[would], f = c[would + 1] - was[would + 1], e = c[would + 2] - was[would + 2];
                 bool on = ModOn(sw) == true;
@@ -97,7 +97,7 @@ namespace Ts3Agent
                 if (cake != null && !cake.HasBeenDestroyed) cake.Destroy();
                 foreach (SimDescription d in made)
                 {
-                    FwkField(typeof(SimDescription), "mPartner").SetValue(d, null);
+                    FwckField(typeof(SimDescription), "mPartner").SetValue(d, null);
                     SpawnedSims().Remove(d.SimDescriptionId);
                     if (d.Household != null) d.Household.Remove(d);
                     d.Dispose(true, false, true);
@@ -105,29 +105,29 @@ namespace Ts3Agent
             }
         }
 
-        static FieldInfo FwkField(Type t, string name)
+        static FieldInfo FwckField(Type t, string name)
         {
-            FieldInfo f = t.GetField(name, kFwkAll);
+            FieldInfo f = t.GetField(name, kFwckAll);
             if (f == null) throw new McpException("setup: no field " + name);
             return f;
         }
 
-        static InteractionInstance FwkOrder(string type, WeddingCake cake, Sim actor)
+        static InteractionInstance FwckOrder(string type, WeddingCake cake, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)FwkField(typeof(WeddingCake).GetNestedType(type, kFwkAll), "Singleton").GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)FwckField(typeof(WeddingCake).GetNestedType(type, kFwckAll), "Singleton").GetValue(null);
             return d.CreateInstance(cake, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
 
         // The Sim's current order, as the game keeps it, without starting it.
-        static void FwkCurrent(Sim s, InteractionInstance order)
+        static void FwckCurrent(Sim s, InteractionInstance order)
         {
-            List<InteractionInstance> list = (List<InteractionInstance>)FwkField(typeof(InteractionQueue), "mInteractionList").GetValue(s.InteractionQueue);
+            List<InteractionInstance> list = (List<InteractionInstance>)FwckField(typeof(InteractionQueue), "mInteractionList").GetValue(s.InteractionQueue);
             list.Clear();
             if (order != null) list.Add(order);
-            FwkField(typeof(InteractionQueue), "mIsHeadInteractionActive").SetValue(s.InteractionQueue, order != null);
+            FwckField(typeof(InteractionQueue), "mIsHeadInteractionActive").SetValue(s.InteractionQueue, order != null);
         }
 
-        static int FwkCount(Sim s, string type)
+        static int FwckCount(Sim s, string type)
         {
             int n = 0;
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && i.GetType().Name == type) n++;
@@ -135,26 +135,26 @@ namespace Ts3Agent
         }
 
         // The cutter's order has begun, she has not walked yet: is the partner called to the cake?
-        static string FwkFirst(Sim[] s, WeddingCake cake, out bool bug)
+        static string FwckFirst(Sim[] s, WeddingCake cake, out bool bug)
         {
-            FwkCurrent(s[0], FwkOrder("CutWeddingCake", cake, s[0]));
+            FwckCurrent(s[0], FwckOrder("CutWeddingCake", cake, s[0]));
             try
             {
-                ((FwkCallFn)Delegate.CreateDelegate(typeof(FwkCallFn), cake, typeof(WeddingCake).GetMethod("SetPreWeddingCakeSituation", kFwkAll)))(s[0]);  // bind-ok: EA's concrete method
-                bug = FwkCount(s[1], "PartnerJoinInCake") > 0;
+                ((FwckCallFn)Delegate.CreateDelegate(typeof(FwckCallFn), cake, typeof(WeddingCake).GetMethod("SetPreWeddingCakeSituation", kFwckAll)))(s[0]);  // bind-ok: EA's concrete method
+                bug = FwckCount(s[1], "PartnerJoinInCake") > 0;
             }
-            finally { FwkCurrent(s[0], null); FwkCurrent(s[1], null); FwkCurrent(s[2], null); }
+            finally { FwckCurrent(s[0], null); FwckCurrent(s[1], null); FwckCurrent(s[2], null); }
             return "the partner is called to the cake before the cutter has a place there " + bug;
         }
 
         // The partner waited EA's time, the cutter is still at the cake; then the same after twice that time.
-        static string FwkStay(Sim[] s, WeddingCake cake, out bool bug)
+        static string FwckStay(Sim[] s, WeddingCake cake, out bool bug)
         {
-            InteractionInstance join = FwkOrder("PartnerJoinInCake", cake, s[1]);
-            FwkWaitFn wait = (FwkWaitFn)Delegate.CreateDelegate(typeof(FwkWaitFn), join, join.GetType().GetMethod("WaitForCutCakeDelegate", kFwkAll));  // bind-ok: EA's concrete method
-            float time = (float)FwkField(typeof(WeddingCake), "kTimeToWaitForOthers").GetValue(null);
+            InteractionInstance join = FwckOrder("PartnerJoinInCake", cake, s[1]);
+            FwckWaitFn wait = (FwckWaitFn)Delegate.CreateDelegate(typeof(FwckWaitFn), join, join.GetType().GetMethod("WaitForCutCakeDelegate", kFwckAll));  // bind-ok: EA's concrete method
+            float time = (float)FwckField(typeof(WeddingCake), "kTimeToWaitForOthers").GetValue(null);
             bool ends;
-            FwkCurrent(s[0], FwkOrder("CutWeddingCake", cake, s[0]));
+            FwckCurrent(s[0], FwckOrder("CutWeddingCake", cake, s[0]));
             try
             {
                 InteractionInstance.LoopData loop = new InteractionInstance.LoopData();
@@ -168,63 +168,63 @@ namespace Ts3Agent
                 ends = s[1].HasExitReason(ExitReason.Finished);
                 s[1].ClearExitReasons();
             }
-            finally { FwkCurrent(s[0], null); }
+            finally { FwckCurrent(s[0], null); }
             if (!ends) throw new McpException("the partner's wait does not end after twice EA's time");
             return "the partner leaves before the cut " + bug + ", his wait ends after twice EA's time " + ends;
         }
 
         // The cutter stands at the cake, EA has marked it as served: may a guest take a slice?
-        static string FwkSlice(Sim[] s, WeddingCake cake, out bool bug)
+        static string FwckSlice(Sim[] s, WeddingCake cake, out bool bug)
         {
-            FwkField(typeof(WeddingCake), "mbIsServed").SetValue(cake, true);
+            FwckField(typeof(WeddingCake), "mbIsServed").SetValue(cake, true);
             GreyedOutTooltipCallback tip = null;
             bool after;
-            FwkCurrent(s[0], FwkOrder("CutWeddingCake", cake, s[0]));
+            FwckCurrent(s[0], FwckOrder("CutWeddingCake", cake, s[0]));
             cake.AddToUseList(s[0]);
             try { bug = cake.ObjectSpecificTest(s[2], ref tip); }
-            finally { cake.RemoveFromUseList(s[0]); FwkCurrent(s[0], null); }
+            finally { cake.RemoveFromUseList(s[0]); FwckCurrent(s[0], null); }
             after = cake.ObjectSpecificTest(s[2], ref tip);
             if (!after) throw new McpException("nobody may take a slice after the cut either");
             return "a guest may take a slice before the cut " + bug + ", after it " + after;
         }
 
-        static WeddingCeremony FwkWedding(Sim[] s, WeddingCake cake, Lot lot)
+        static WeddingCeremony FwckWedding(Sim[] s, WeddingCake cake, Lot lot)
         {
             WeddingCeremony w = (WeddingCeremony)Activator.CreateInstance(typeof(WeddingCeremony), true);
             Type root = typeof(WeddingCeremony).BaseType;
-            FwkField(root, "mLot").SetValue(w, lot);
-            FieldInfo id = root.GetField("mLotId", kFwkAll);
+            FwckField(root, "mLot").SetValue(w, lot);
+            FieldInfo id = root.GetField("mLotId", kFwckAll);
             if (id != null) id.SetValue(w, lot.LotId);
-            FwkField(typeof(WeddingCeremony), "RingGiver").SetValue(w, s[0].AssignRole(w));
-            FwkField(typeof(WeddingCeremony), "RingReceiver").SetValue(w, s[1].AssignRole(w));
-            FwkField(typeof(WeddingCeremony), "Audience").SetValue(w, new List<Sim>());
+            FwckField(typeof(WeddingCeremony), "RingGiver").SetValue(w, s[0].AssignRole(w));
+            FwckField(typeof(WeddingCeremony), "RingReceiver").SetValue(w, s[1].AssignRole(w));
+            FwckField(typeof(WeddingCeremony), "Audience").SetValue(w, new List<Sim>());
             w.WeddingCake = cake;
             return w;
         }
 
         // The cake step of a ceremony whose cutter found no way: is the cut ordered again, and does a second failure end it?
-        static string FwkRetry(Sim[] s, WeddingCake cake, WeddingCeremony wedding, out bool bug)
+        static string FwckRetry(Sim[] s, WeddingCake cake, WeddingCeremony wedding, out bool bug)
         {
             WeddingCeremony.HaveWeddingCake step = new WeddingCeremony.HaveWeddingCake(wedding);
-            FwkField(typeof(Situation), "mChild").SetValue(wedding, step);  // without EA's first order: this one stands for its failure
+            FwckField(typeof(Situation), "mChild").SetValue(wedding, step);  // without EA's first order: this one stands for its failure
             Type mod = null;
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { mod = a.GetType("Ts3Fixes.Fixes"); if (mod != null) break; }
             if (mod == null) throw new McpException("ts3fixes not loaded");
-            WeakReference failed = (WeakReference)FwkField(mod, "sWckFailed").GetValue(null);
-            Callback end = (Callback)Delegate.CreateDelegate(typeof(Callback), step, typeof(WeddingCeremony.HaveWeddingCake).GetMethod("EndOfCeremony", kFwkAll));  // bind-ok: EA's concrete method
+            WeakReference failed = (WeakReference)FwckField(mod, "sWckFailed").GetValue(null);
+            Callback end = (Callback)Delegate.CreateDelegate(typeof(Callback), step, typeof(WeddingCeremony.HaveWeddingCake).GetMethod("EndOfCeremony", kFwckAll));  // bind-ok: EA's concrete method
             failed.Target = step;
             end(s[0], 0f);
-            int again = FwkCount(s[0], "CutWeddingCake");
+            int again = FwckCount(s[0], "CutWeddingCake");
             bool over = wedding.SituationExited;
             bug = again == 0 && over;
             if (!over)
             {
-                FwkCurrent(s[0], null);
+                FwckCurrent(s[0], null);
                 failed.Target = step;
                 end(s[0], 0f);
             }
             failed.Target = null;
-            int third = FwkCount(s[0], "CutWeddingCake");
+            int third = FwckCount(s[0], "CutWeddingCake");
             if (!wedding.SituationExited || third > 0) throw new McpException("the ceremony does not end after the second failure");
             return "the walk to the cake failed, the ceremony is over at once " + over + ", cuts ordered again " + again + ", over after a second failure True";
         }

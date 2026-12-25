@@ -109,7 +109,7 @@ namespace Ts3Agent
             foreach (string sw in kWccSwitches) if (ModOn(sw) != ModOn(kWccSwitches[0])) throw new McpException("setup: the switches of this arm differ (" + sw + ")");
             if (w.Order != null) throw new McpException("setup: the cut was ordered already");
             if (w.Cake.Parent != w.Table) throw new McpException("setup: the cake is not on the table");
-            InteractionInstance order = FwkOrder("CutWeddingCake", w.Cake, w.S[0]);
+            InteractionInstance order = FwckOrder("CutWeddingCake", w.Cake, w.S[0]);
             if (!order.Test()) throw new McpException("setup: EA's own test refuses the cut (moodlet, partner or lot)");
             w.Was = (int[])c.Clone();
             w.Slices = w.Cake.NumServingsLeft;
@@ -142,9 +142,9 @@ namespace Ts3Agent
             if (w.Order == null) throw new McpException("setup: no cut ordered (phase order first)");
             if (w.Line != null && w.Line.IndexOf("verdict: ") >= 0) return true;  // read once, when both orders ended
             float min = SimClock.ElapsedTime(TimeUnit.Minutes, w.From);
-            float wait = (float)FwkField(typeof(WeddingCake), "kTimeToWaitForOthers").GetValue(null);
+            float wait = (float)FwckField(typeof(WeddingCake), "kTimeToWaitForOthers").GetValue(null);
             if (WccJoining(w)) w.Joined = true;
-            bool cutting = FwkCount(w.S[0], "CutWeddingCake") > 0, joining = FwkCount(w.S[1], "PartnerJoinInCake") > 0;
+            bool cutting = FwckCount(w.S[0], "CutWeddingCake") > 0, joining = FwckCount(w.S[1], "PartnerJoinInCake") > 0;
             bool late = min > kWccWalk + 4f * wait;  // twice EA's wait for each of the two
             if ((cutting || joining) && !late)
             {
