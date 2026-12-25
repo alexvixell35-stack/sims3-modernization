@@ -26,6 +26,7 @@ otherwise.
 - Cause: right after the last discovery CheckIfAllMarkersDiscovered destroys every marker, also the one whose five-minute fade has just begun.
 - When: The fog of the last island pops away under the camera that has just flown there.
 - Fix: markers whose fade is running are left to EA's fade, which destroys them at its end. All others go at once, as before.
+- Read in EA's code, not forced in game: EA's check destroys every marker of a hidden island it finds, so the test took the world's real ones with it. No repro.
 
 ## chestmapfrag
 

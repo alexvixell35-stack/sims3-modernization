@@ -27,7 +27,6 @@ namespace Ts3Agent
         static void RegisterForceIslandFixes()
         {
             Dispatcher.Register("islandresortevent_force", delegate (Args a) { return FilRun(a, 0); });
-            Dispatcher.Register("islandfogfade_force", delegate (Args a) { return FilRun(a, 1); });
             Dispatcher.Register("chestmapfrag_force", delegate (Args a) { return FilRun(a, 2); });
             Dispatcher.Register("chestrefill_force", delegate (Args a) { return FilRun(a, 3); });
         }
@@ -65,26 +64,7 @@ namespace Ts3Agent
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        // The game's object query, with one marker as the only hidden island (islandfogfade_force, for the length of one call).
-        class FilOnly : IQueries
-        {
-            internal IQueries Real;
-            readonly UnchartedIslandMarker mOne;
-            internal FilOnly(UnchartedIslandMarker one) { mOne = one; }
-            public uint CountObjects(Type type) { return type == typeof(UnchartedIslandMarker) ? 1u : Real.CountObjects(type); }
-            public uint CountObjects(Type type, ulong lotId, int roomId) { return Real.CountObjects(type, lotId, roomId); }
-            public uint CountObjects(Type type, Vector3 center, float radius) { return Real.CountObjects(type, center, radius); }
-            public uint CountGlobalObjects(Type type) { return Real.CountGlobalObjects(type); }
-            public Array GetObjects(Type type) { return type == typeof(UnchartedIslandMarker) ? new UnchartedIslandMarker[] { mOne } : Real.GetObjects(type); }
-            public Array GetObjects(Type type, ulong lotId, int roomId) { return Real.GetObjects(type, lotId, roomId); }
-            public Array GetObjects(Type type, Vector3 center, float radius) { return Real.GetObjects(type, center, radius); }
-            public Array GetGlobalObjects(Type type) { return Real.GetGlobalObjects(type); }
-            public Array GetSimsIntersectingFootprint(Type type, ObjectGuid objId, uint footprintNameHash, float simRadius) { return Real.GetSimsIntersectingFootprint(type, objId, footprintNameHash, simRadius); }
-            public Array GetObjectsIntersectingObject(Type type, ObjectGuid objId) { return Real.GetObjectsIntersectingObject(type, objId); }
-        }
-
         static readonly List<GameObject> sFilMade = new List<GameObject>();
-        delegate void FilVoidFn();
         static object FilGet(object o, Type t, string f) { return t.GetField(f, kFilAll).GetValue(o); }
         static void FilSet(object o, Type t, string f, object v) { t.GetField(f, kFilAll).SetValue(o, v); }
         static Delegate FilFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFilAll)); }  // bind-ok: EA's concrete methods
@@ -140,11 +120,6 @@ namespace Ts3Agent
                     if (sFilSims[0].Household.RealEstateManager == null) throw new McpException("islandresortevent_force: this household cannot own property");
                     break;
                 }
-                case "islandfogfade":
-                {
-                    sFilSims[0] = FilPick();
-                    break;
-                }
                 case "chestmapfrag":
                 {
                     // Not an NPC: EA's Inventory destroys what an NPC gets, so nothing would be left to count (r43-ip22). Only played Sims open chests.
@@ -174,36 +149,6 @@ namespace Ts3Agent
                     bool found = UnchartedIslandMarker.DiscoverByType(sFilSims[0].Household, type);  // as the five-star award does
                     sFilBug = !found || sFilHeard == 0;
                     sFilWhat = "island " + type + " given to a household " + found + ", events " + sFilHeard;
-                    break;
-                }
-                case "islandfogfade":
-                {
-                    GameObject g = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.Island.UnchartedIslandMarker", null) as GameObject;  // any model will do
-                    if (g == null) throw new McpException("islandfogfade_force: no UnchartedIslandMarker (Island Paradise missing?)");
-                    sFilMade.Add(g);
-                    UnchartedIslandMarker m = (UnchartedIslandMarker)g;
-                    m.SetPosition(sFilSims[0].Position); m.AddToWorld();
-                    Type t = typeof(UnchartedIslandMarker);
-                    FilSet(m, t, "mDiscoveryType", UnchartedIslandMarker.DiscoveryType.None);
-                    FilSet(m, t, "mEffect", VisualEffect.Create("ep10KrakenSwimby"));  // the last island: found just now, its fog still fades
-                    List<Pair<ulong, UnchartedIslandMarker.DiscoveryType>> found = (List<Pair<ulong, UnchartedIslandMarker.DiscoveryType>>)FilGet(null, t, "sDiscoveredLots");
-                    if (found == null) { found = new List<Pair<ulong, UnchartedIslandMarker.DiscoveryType>>(); FilSet(null, t, "sDiscoveredLots", found); }
-                    found.Add(new Pair<ulong, UnchartedIslandMarker.DiscoveryType>(m.LotCurrent.LotId, UnchartedIslandMarker.DiscoveryType.TreasureHunt));
-                    // SIMULATED: the game's query does not list a marker made here (r43-ip22: would 0, marker left alone), so for this one call
-                    // it answers with the test marker only. That also keeps the world's own markers: EA's check destroys all it is given.
-                    int listed;
-                    FilOnly q = new FilOnly(m);
-                    Type tq = typeof(Sims3.SimIFace.Queries);
-                    q.Real = (IQueries)FilGet(null, tq, "Instance");
-                    FilSet(null, tq, "Instance", q);
-                    try
-                    {
-                        listed = Sims3.Gameplay.Queries.GetObjects<UnchartedIslandMarker>().Length;
-                        ((FilVoidFn)Delegate.CreateDelegate(typeof(FilVoidFn), t.GetMethod("CheckIfAllMarkersDiscovered", kFilAll)))();
-                    }
-                    finally { FilSet(null, tq, "Instance", q.Real); found.RemoveAt(found.Count - 1); }
-                    sFilBug = m.HasBeenDestroyed;
-                    sFilWhat = "the last island's fog is gone at once " + sFilBug + ", markers seen by the check " + listed;
                     break;
                 }
                 case "chestmapfrag":
