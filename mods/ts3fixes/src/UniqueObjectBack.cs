@@ -96,6 +96,9 @@ namespace Ts3Fixes
         static UniqueObjectKey UqoStale(Household h)
         {
             UniqueObjectKey left = h.UniqueObjectsObtained;
+            // Read from the inventories themselves: the engine's object list leaves out an object made in the same tick.
+            foreach (SimDescription d in h.AllSimDescriptions) left &= ~UqoIn(d.CreatedSim.Inventory);
+            left &= ~UqoIn(h.SharedFamilyInventory.Inventory);
             foreach (UniqueObject o in Sims3.Gameplay.Queries.GetObjects<UniqueObject>())
             {
                 if (o == null || o.HasBeenDestroyed || (left & o.SpawnedObjectKey) == 0) continue;
@@ -104,6 +107,13 @@ namespace Ts3Fixes
                 if (UqoRate(o.Claimed, o.Spawner != null, owner != null, owner == h, UqoHolder(o) == h) == kUqoKeep) left &= ~o.SpawnedObjectKey;
             }
             return left & (UniqueObjectKey.LeftEyeOfHorus | UniqueObjectKey.RightEyeOfHorus | UniqueObjectKey.PanguAxe);
+        }
+
+        static UniqueObjectKey UqoIn(Inventory inventory)
+        {
+            UniqueObjectKey keys = UniqueObjectKey.None;
+            foreach (UniqueObject o in inventory.FindAll<UniqueObject>(false)) keys |= o.SpawnedObjectKey;
+            return keys;
         }
 
         // Household in whose Sim's or family inventory the object is.

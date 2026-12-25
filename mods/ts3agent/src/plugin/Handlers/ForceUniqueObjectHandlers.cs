@@ -19,6 +19,8 @@ namespace Ts3Agent
     // Forced repros uniqueobjectback-force, uniqueobjecthome-force, uniqueobjectfamily-force (docs/12402), SIMULATED. Each command:
     // {op: "trigger"} makes an axe (and a spawner, a test Sim or an empty household), calls EA's own code at our hook's place and
     // removes everything again; the household's marks are put back. {op: "read"} gives the verdict line; {op: "undo"} only cleans up.
+    // Within one command the engine's object list does not know a new object, and a destroyed one still counts as there (r44-new01):
+    // so the spawner is asked for its own axe, and "destroyed" is read from what EA's UniqueObject.Destroy does at once.
     public static partial class Handlers
     {
         static void RegisterForceUniqueObject()
@@ -121,24 +123,25 @@ namespace Ts3Agent
             Route.OnExitBuildBuy();
             if (spawner == null) return -1;
             spawner.OnExitBuildBuyMode();
-            int n = 0;
-            foreach (UniqueObject o in Sims3.Gameplay.Queries.GetObjects<UniqueObject>())
-                if (o.SpawnedObjectKey == UniqueObjectKey.PanguAxe && o.Unclaimed && !o.HasBeenDestroyed) { n++; sUqfMade.Add(o); }
-            return n;
+            UniqueObject shown = typeof(UniqueObjectSpawner<PanguAxe>).GetField("mSpawnedObject", kUqfAll).GetValue(spawner) as UniqueObject;
+            if (shown == null) return 0;
+            sUqfMade.Add(shown);
+            return 1;
         }
 
         static string UqfBack(out bool control, out bool good, out bool bad)
         {
             Sim player = Sim.ActiveActor;
             IGameObject made = GlobalFunctions.CreateObjectOutOfWorld("PanguAxeSpawner");
-            IBuildBuyListener spawner = made is IUniqueObjectSpawner ? made as IBuildBuyListener : null;
+            IBuildBuyListener spawner = made as PanguAxeSpawner;
             if (made != null) sUqfMade.Insert(0, made);
             if (spawner != null) { made.SetPosition(player.Position); made.AddToWorld(); }
             // control: the family has its axe, so the mark stays and the spawner stays empty
             UniqueObject axe = UqfAxe();
             if (!player.Inventory.TryToAdd(axe) || !UqfMark()) throw new McpException("setup: the active Sim did not get the axe");
             int shown = UqfLeaveBuyMode(spawner);
-            control = UqfMark() && shown <= 0 && !axe.HasBeenDestroyed;
+            bool kept = UqfMark();
+            control = kept && shown <= 0 && player.Inventory.Contains(axe);
             // the axe is gone, the mark is still there
             axe.Destroy();
             sUqfHouse.UniqueObjectsObtained |= UniqueObjectKey.PanguAxe;
@@ -146,15 +149,35 @@ namespace Ts3Agent
             int after = UqfLeaveBuyMode(spawner);
             bool mark = UqfMark();
             good = !mark && after != 0; bad = mark && after <= 0;
-            return "family with its axe: mark kept " + control + ", axes shown " + shown + "; axe lost: mark " + mark + ", axes shown " + after + (spawner == null ? " (no spawner made: only the mark was tested)" : "");
+            return "family with its axe: mark kept " + kept + ", axes shown " + shown + "; axe lost: mark " + mark + ", axes shown " + after + (spawner == null ? " (no spawner made: only the mark was tested)" : "");
         }
 
+        // An axe listens to GameStates.PreReturnHome from its start-up until EA's UniqueObject.Destroy.
+        static bool UqfListens(UniqueObject axe)
+        {
+            Delegate all = typeof(GameStates).GetField("PreReturnHome", kUqfAll).GetValue(null) as Delegate;
+            if (all != null) foreach (Delegate d in all.GetInvocationList()) if (object.ReferenceEquals(d.Target, axe)) return true;
+            return false;
+        }
+
+        // EA's MoveToInventory. earlyrelic (#1191, docs/12308) saves the axe of an early leaver too: off for the call, or neither arm gets here.
         static string UqfMove(UniqueObject axe)
         {
+            Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            if (sw == null) throw new McpException("setup: no switch table (the patches step makes it)");
+            if (!UqfListens(axe)) throw new McpException("setup: the axe is not started up");
             MethodInfo m = typeof(UniqueObject).GetMethod("MoveToInventory", kUqfAll);
+            bool was, had = sw.TryGetValue("earlyrelic", out was);
+            sw["earlyrelic"] = false;
+            Util.SwitchesChanged();
             try { ((UqfVoidFn)Delegate.CreateDelegate(typeof(UqfVoidFn), axe, m))(); } // bind-ok: protected instance method, with its target (hooked, so no Invoke)
             catch (NullReferenceException) { return "error"; }
-            if (axe.HasBeenDestroyed) return "destroyed";
+            finally
+            {
+                if (had) sw["earlyrelic"] = was; else sw.Remove("earlyrelic");
+                Util.SwitchesChanged();
+            }
+            if (!UqfListens(axe)) { sUqfMade.Remove(axe); return "destroyed"; }
             Sim s = axe.InInventory ? axe.ItemComp.InventoryParent.Owner as Sim : null;
             return s != null && s.Household == sUqfHouse ? "kept" : "elsewhere";
         }
@@ -186,7 +209,7 @@ namespace Ts3Agent
             sUqfHouse.UniqueObjectsObtained |= UniqueObjectKey.PanguAxe;
             string early = UqfMove(axe);
             bool mark = UqfMark();
-            if (!axe.HasBeenDestroyed) axe.Destroy();
+            if (early != "destroyed") axe.Destroy();
             // the owner does not exist any more
             axe = UqfAxe();
             id.SetValue(axe, 1uL); sim.SetValue(axe, null);

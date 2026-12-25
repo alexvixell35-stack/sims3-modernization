@@ -1,6 +1,6 @@
 # 12402: a lost Pangu's Axe (or Eye of Horus) can be had again
 
-Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/UniqueObjectBack.cs`.
+Status 2026-12-25: decompiled, built; first game run `r44-new01` (see Tests): `uniqueobjectfamily` proven, the other two to be run again. Code: `mods/ts3fixes/src/UniqueObjectBack.cs`.
 
 A household gets Pangu's Axe and each Eye of Horus once. `Household.UniqueObjectsObtained` holds a mark for each. The item in buydebug is EA's spawner, as in the tombs: in live mode its model is hidden, and it shows a real axe only when the active household lacks the mark.
 
@@ -15,7 +15,15 @@ A household gets Pangu's Axe and each Eye of Horus once. `Household.UniqueObject
 - One game minute after a world has loaded (then EA's spawners are asked again), and on leaving build/buy mode, before EA asks them.
 - Active household only. Never while travelling or moving, never in a vacation, university or future world, and only when every member has a Sim in town (not with a child at boarding school).
 - The mark stays when any such object belongs to the household or lies in one of its inventories, when its owner is unknown or has no household, or when nobody owns it and no spawner made it.
+- Besides the engine's object list, the inventories of every member and of the family are read directly, because that list leaves out an object made in the same tick.
 - An object that belongs to a member of another household is that household's.
+
+## uniqueobjecthome: what EA does not destroy
+
+- An axe carried by its owner stays with him, also when he left the trip early.
+- Only an axe in the world or in the family inventory is at risk, and only when its owner left early or has no Sim.
+
+EA destroying it was seen in game with `earlyrelic-forced` of #1191 (job r30-big01, `relic` and `relicfamily`: destroyed). `earlyrelic` (docs/12308) covers the early leaver as well; with both in, either one saves the axe. Only `uniqueobjecthome` covers an owner without a Sim: r44-new01 showed EA's error there.
 
 ## The trip out, step by step
 
@@ -38,6 +46,16 @@ EA's rare faulty reward seed (`Quality.Any`, see `omniseedquality`, #1238) throw
 The hooks run the installed bodies, with and without simler90's core.
 
 ## Tests
+
+First run, job r44-new01:
+
+| Repro | Result | Cause |
+|---|---|---|
+| `uniqueobjectfamily-force` | passed, `BROKEN` off and `FIXED` on | |
+| `uniqueobjectback-force` | `BROKEN` off, `BAD` on | The test made the axe and asked in one command. The engine's object list does not know such an axe yet, so the fix did not see it, and the test did not see the new one. In play a tick passes before both checks (`ExitBuildBuyMode` sleeps first). |
+| `uniqueobjecthome-force` | `NOBUG` off | `earlyrelic` was on in the combined build and is now off for the call. A destroyed object also still counts as there until the command ends, so "destroyed" is now read from the listener that EA's `Destroy` removes at once. |
+
+The repaired tests have not been run yet.
 
 `uniqueobjectback-force`, `uniqueobjecthome-force`, `uniqueobjectfamily-force`, SIMULATED in one command each, queue `uniqueobject-1225`.
 
