@@ -1,5 +1,5 @@
 {
-  "note": "docs/12505. Two short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "note": "docs/12505. Two short tests in a home town, each one command per arm, nothing is saved. The last job makes, loads and deletes its own scratch save (its own load, no rewind). Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -77,6 +77,73 @@
         "repro": "facesurgery-restore"
       },
       "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSurgeryRestore(, |$)": 1,
+        "^ts3fixes: surgeryrestore result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: surgeryrestore result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: surgeryrestore result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSurgeryRestore(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSurgeryRestore, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kSurgeryRestoreX"
+          ]
+        },
+        "^ts3fixes: surgeryrestore result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryrestore result (switch off): would 120374=1, fixed 120375=1, errors 120376=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryrestore result (switch off): would 120374=0, fixed 120375=1, errors 120376=0"
+          ]
+        },
+        "^ts3fixes: surgeryrestore result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=2, errors 120376=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=0, errors 120376=0"
+          ]
+        },
+        "^ts3fixes: surgeryrestore result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=2, errors 120376=3"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=2, errors 120376=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "save-facesurgery-restore",
+      "note": "[est 10 min] save test of surgeryrestore: failed surgeries off and on, one save, two loads, corrective surgeries",
+      "asi": "tested",
+      "noiseCheck": false,
+      "rewind": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "facesurgery-save"
+      },
+      "timeoutMin": 30,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kSurgeryRestore(, |$)": 1,
         "^ts3fixes: surgeryrestore result \\(switch off\\): would \\d+=[1-9]": 1,

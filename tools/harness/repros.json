@@ -270961,6 +270961,412 @@
     }
   },
   {
+    "id": "facesurgery-save",
+    "bug": "After a save and a load the corrective face surgery does not bring the old face back (docs/12505)",
+    "fix": "ts3fixes FaceSurgery.cs: surgeryrestore (default on), docs/12505",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED surgeries, real save and loads: two adults made for the test join the played family of the scratch save. Each gets four face shapes and EA's failed surgery, one with the switch off, one with it on. The switch only acts when the old face is stored, so one save holds both arms. After each load EA's corrective surgery is called and every shape is compared. First load with the switch off: the off arm, and the face stored with the fix, corrected the way a game without this mod does it. Second load of the same save with the switch on. The scratch save is deleted. Not covered: the hospital visit, a game really started without this mod. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (one shape at most came back). Stored with the fix and corrected with the switch off: 'verdict: KEPT'. on: 'verdict: FIXED' (every shape as before the failed surgery). Errors 120376 = 0. 'setup:' = no verdict, 'BAD' = the save did not bring back the failed face or the stored one.",
+    "switches": [
+      "surgeryrestore"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the surgery and the save"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryrestore\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "setup",
+          "arm": "off"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "saved setup SIMULATED, arm off: .*; ready",
+        "note": "SIMULATED: the first Sim, its old face stored by EA"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaceSurgeryCheck",
+          "args": [
+            "result",
+            "surgeryrestore"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryrestore\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "setup",
+          "arm": "on"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "saved setup SIMULATED, arm on: .*; ready",
+        "note": "SIMULATED: the second Sim, its old face stored by the fix"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaceSurgeryCheck",
+          "args": [
+            "result",
+            "surgeryrestore"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1225-face1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-face1.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "both Sims with their failed faces"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryrestore\":false",
+        "note": "off for the first load"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-face1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-face1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "first load, switch off"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryrestore\":false",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "ready"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "facesurgery_saved",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "both test Sims came back with the save"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "corrected",
+          "arm": "off"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "corrected \\(switch off\\): .*verdict: BROKEN",
+        "note": "off: the old face is not given back"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "corrected",
+          "arm": "on"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "corrected \\(stored with the fix, corrected without it\\): .*verdict: KEPT",
+        "note": "stored with the fix, corrected without it, as in a game without this mod"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryrestore\":true",
+        "note": "on for the second load"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-face1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-face1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "second load of the same save, switch on"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryrestore\":true",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "ready"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "facesurgery_saved",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "both test Sims came back with the save"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "corrected",
+          "arm": "on"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "corrected \\(switch on\\): .*verdict: FIXED",
+        "note": "on: every shape is back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaceSurgeryCheck",
+          "args": [
+            "result",
+            "surgeryrestore"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "note": "no errors after the loads"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1225-face1"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryrestore\":true",
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "facesurgery_saved",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test Sims go"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1225-face1"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "saved setup SIMULATED, arm off: .*; ready": {
+        "match": [
+          "{\"line\": \"facesurgery saved setup SIMULATED, arm off: shapes set 9, changed by the failed surgery 30, stored places 210; ready\"}"
+        ],
+        "noMatch": [
+          "setup: no old face was stored"
+        ]
+      },
+      "saved setup SIMULATED, arm on: .*; ready": {
+        "match": [
+          "{\"line\": \"facesurgery saved setup SIMULATED, arm on: shapes set 9, changed by the failed surgery 30, stored places 9; ready\"}"
+        ],
+        "noMatch": [
+          "setup: surgeryrestore is not on"
+        ]
+      },
+      "corrected \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"facesurgery saved corrected (switch off): shapes before the failed surgery 9, different after the load 30, stored places 210 of 210, still different after the corrective surgery 8; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"facesurgery saved corrected (switch off): shapes before the failed surgery 9, different after the load 30, stored places 210 of 210, still different after the corrective surgery 0; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"facesurgery saved corrected (switch off): shapes before the failed surgery 9, different after the load 30, stored places 0 of 210, still different after the corrective surgery 30; control failed; verdict: BAD\"}"
+        ]
+      },
+      "corrected \\(stored with the fix, corrected without it\\): .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"facesurgery saved corrected (stored with the fix, corrected without it): shapes before the failed surgery 9, different after the load 30, stored places 9 of 9, still different after the corrective surgery 0; control ok; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"facesurgery saved corrected (stored with the fix, corrected without it): shapes before the failed surgery 9, different after the load 30, stored places 9 of 9, still different after the corrective surgery 3; control ok; verdict: NOT RESTORED\"}",
+          "{\"line\": \"facesurgery saved corrected (switch on): shapes before the failed surgery 9, different after the load 30, stored places 9 of 9, still different after the corrective surgery 0; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "corrected \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"facesurgery saved corrected (switch on): shapes before the failed surgery 9, different after the load 30, stored places 9 of 9, still different after the corrective surgery 0; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"facesurgery saved corrected (switch on): shapes before the failed surgery 9, different after the load 30, stored places 9 of 9, still different after the corrective surgery 3; control ok; verdict: NOT RESTORED\"}",
+          "{\"line\": \"facesurgery saved corrected (stored with the fix, corrected without it): shapes before the failed surgery 9, different after the load 30, stored places 9 of 9, still different after the corrective surgery 0; control ok; verdict: KEPT\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

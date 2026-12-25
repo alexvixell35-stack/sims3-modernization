@@ -11,13 +11,19 @@ namespace Ts3Agent
 {
     // Forced repros facesurgery-* (docs/12505). facesurgery_force {op: special | restore}: EA's own surgery methods are called on a Sim made for the
     // call. One command, the Sim is gone again at its end. No walk, no hospital, no money, no Sim is named.
+    // facesurgery_saved {op: setup | ready | corrected | undo, arm: off | on}: the same surgery with a real save and load between its two halves
+    // (repro facesurgery-save). Its two Sims join the played family, so they are in the scratch save.
     public static partial class Handlers
     {
         // Shapes set on the test Sim; the first two are used by EA's presets, the last two have only a slider.
         static readonly string[] kFsgShapes = { "HeadWide", "NoseDown", "EarsBig", "JawIn" };
         const float kFsgAmount = 0.6f, kFsgSame = 0.02f;  // our numbers: how far each shape is set, and the difference that still counts as the same
 
-        static void RegisterForceFaceSurgery() { Dispatcher.Register("facesurgery_force", FsgRun); }
+        static void RegisterForceFaceSurgery()
+        {
+            Dispatcher.Register("facesurgery_force", FsgRun);
+            Dispatcher.Register("facesurgery_saved", FsgSavedRun);
+        }
 
         static object FsgRun(Args a)
         {
@@ -30,23 +36,40 @@ namespace Ts3Agent
             Household home = null;
             try
             {
-                d = Genetics.MakeSim(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
-                if (d == null) throw new McpException("setup: the game made no Sim");
-                d.FirstName = "Test";
-                d.LastName = "Surgery";
+                d = FsgMake();
                 home = Household.Create();
-                home.Add(d);
-                Sim s = d.Instantiate(Util.ActiveSim().Position);
-                if (s == null) throw new McpException("setup: the Sim could not be put into the world");
+                Sim s = FsgPlace(d, home);
                 res["line"] = op == "special" ? FsgSpecial(s, d) : FsgRestore(s, d);
                 return res;
             }
             finally
             {
-                if (d != null && d.CreatedSim != null) d.CreatedSim.Destroy();
-                if (home != null && d.Household == home) home.Remove(d);  // the empty household goes with it
-                if (d != null) d.Dispose(false, false, false);
+                if (d != null) FsgRemove(d, home);
             }
+        }
+
+        static SimDescription FsgMake()
+        {
+            SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("setup: the game made no Sim");
+            d.FirstName = "Test";
+            d.LastName = "Surgery";
+            return d;
+        }
+
+        static Sim FsgPlace(SimDescription d, Household home)
+        {
+            home.Add(d);
+            Sim s = d.Instantiate(Util.ActiveSim().Position);
+            if (s == null) throw new McpException("setup: the Sim could not be put into the world");
+            return s;
+        }
+
+        static void FsgRemove(SimDescription d, Household home)
+        {
+            if (d.CreatedSim != null) d.CreatedSim.Destroy();
+            if (home != null && d.Household == home) home.Remove(d);  // a household made for the test goes with its only Sim
+            d.Dispose(false, false, false);
         }
 
         static string FsgLine(string sw, string seen, bool control, bool broken, bool mended)
@@ -165,6 +188,92 @@ namespace Ts3Agent
             float v;
             foreach (KeyValuePair<ResourceKey, float> p in a) { b.TryGetValue(p.Key, out v); if (Math.Abs(p.Value - v) > kFsgSame) n++; }
             foreach (KeyValuePair<ResourceKey, float> p in b) if (!a.ContainsKey(p.Key) && Math.Abs(p.Value) > kFsgSame) n++;
+            return n;
+        }
+
+        // ---- facesurgery_saved: one Sim per arm. The switch only acts when the old face is stored, so both arms fit into one save. -------------------------
+        class FsgArm
+        {
+            public ulong Id;
+            public Dictionary<ResourceKey, float> Before;  // the shapes before the failed surgery
+            public int Changed, Kept;                      // shapes the failed surgery changed, places of the stored face
+        }
+        static readonly Dictionary<string, FsgArm> sFsgArms = new Dictionary<string, FsgArm>();  // stays in memory over the load; what is compared with it comes from the save
+
+        static object FsgSavedRun(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", ""), arm = a.Str("arm", "");
+            Dictionary<string, object> res = Util.Obj();
+            if (op == "undo") { res["line"] = "facesurgery saved undo: test Sims removed " + FsgSavedUndo(); return res; }
+            if (op == "ready")
+            {
+                bool there = sFsgArms.Count == 2;
+                foreach (FsgArm x in sFsgArms.Values) { SimDescription d = SimDescription.Find(x.Id); if (d == null || d.CreatedSim == null) there = false; }
+                res["ready"] = there;
+                return res;
+            }
+            if (arm != "off" && arm != "on") throw new McpException("setup: arm off | on");
+            if (op == "setup") res["line"] = FsgSavedSetup(arm);
+            else if (op == "corrected") res["line"] = FsgSavedCorrected(arm);
+            else throw new McpException("setup: op setup | ready | corrected | undo");
+            return res;
+        }
+
+        static string FsgSavedSetup(string arm)
+        {
+            if (ModOn("surgeryrestore") != (arm == "on")) throw new McpException("setup: surgeryrestore is not " + arm);
+            if (Household.ActiveHousehold == null) throw new McpException("setup: no played family");
+            if (sFsgArms.ContainsKey(arm)) throw new McpException("setup: this arm has its Sim already");
+            SimDescription d = FsgMake();
+            FsgArm x = new FsgArm();
+            x.Id = d.SimDescriptionId;
+            sFsgArms[arm] = x;  // from here on undo finds the Sim
+            Sim s = FsgPlace(d, Household.ActiveHousehold);
+            OutfitUtils.InjectBlends(s, FsgFaceOf(kFsgShapes));
+            x.Before = FsgShapes(d);
+            foreach (string n in kFsgShapes) if (!x.Before.ContainsKey(FsgKey(n))) throw new McpException("setup: the shape " + n + " was not taken");
+            OutfitUtils.RandomizeFace(s);
+            x.Changed = FsgDifferent(x.Before, FsgShapes(d));
+            if (x.Changed == 0) throw new McpException("setup: the failed surgery changed nothing");
+            if (d.PreSurgeryFacialBlends == null) throw new McpException("setup: no old face was stored");
+            x.Kept = d.PreSurgeryFacialBlends.Length;
+            return "facesurgery saved setup SIMULATED, arm " + arm + ": shapes set " + x.Before.Count + ", changed by the failed surgery " + x.Changed + ", stored places " + x.Kept + "; ready";
+        }
+
+        // After the load: the corrective surgery on the Sim of one arm. A face stored with the fix is also corrected with the switch off: that is what a
+        // game without this mod does, because the switch has no part in giving a face back.
+        static string FsgSavedCorrected(string arm)
+        {
+            FsgArm x;
+            if (!sFsgArms.TryGetValue(arm, out x) || x.Before == null) throw new McpException("setup: this arm has no Sim");
+            SimDescription d = SimDescription.Find(x.Id);
+            if (d == null || d.CreatedSim == null) throw new McpException("setup: the test Sim is not in the loaded game");
+            bool on = ModOn("surgeryrestore") == true;
+            if (on && arm == "off") throw new McpException("setup: the off arm is read with the switch off");
+            int places = d.PreSurgeryFacialBlends == null ? 0 : d.PreSurgeryFacialBlends.Length;
+            int failed = FsgDifferent(x.Before, FsgShapes(d));
+            OutfitUtils.RestoreFace(d.CreatedSim);
+            int lost = FsgDifferent(x.Before, FsgShapes(d));
+            // Control, the same in every arm: the failed face and all places of the stored one came back with the save, and the stored face was used up.
+            bool control = places == x.Kept && failed > 0 && d.PreSurgeryFacialBlends == null;
+            string who = arm == "off" ? "(switch off)" : on ? "(switch on)" : "(stored with the fix, corrected without it)";
+            string verdict = !control ? "BAD" : arm == "off" ? (lost > 0 ? "BROKEN" : "NOBUG") : lost > 0 ? "NOT RESTORED" : on ? "FIXED" : "KEPT";
+            return "facesurgery saved corrected " + who + ": shapes before the failed surgery " + x.Before.Count + ", different after the load " + failed + ", stored places " + places + " of " + x.Kept
+                + ", still different after the corrective surgery " + lost + "; control " + (control ? "ok" : "failed") + "; verdict: " + verdict;
+        }
+
+        static int FsgSavedUndo()
+        {
+            int n = 0;
+            foreach (FsgArm x in sFsgArms.Values)
+            {
+                SimDescription d = SimDescription.Find(x.Id);
+                if (d == null) continue;
+                FsgRemove(d, d.Household);
+                n++;
+            }
+            sFsgArms.Clear();
             return n;
         }
 

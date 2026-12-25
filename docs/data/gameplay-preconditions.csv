@@ -344,3 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 facesurgery_force,ForceFaceSurgeryHandlers,Live,"none (forced repro): EA's own surgery methods are called on a Sim made for the call, which is gone again at its end",stress,,handler,live
+facesurgery_saved,ForceFaceSurgeryHandlers,Live,"none (repro facesurgery-save): two Sims made for the test join the played family of a scratch save; EA's own surgery methods before the save and after the load",stress,,handler,live

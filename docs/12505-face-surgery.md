@@ -31,4 +31,12 @@ Counters (found while off / done / errors): 120371-120373 `surgeryspecial`, 1203
 
 Queue `facesurgery-1225`: `facesurgery-special`, `facesurgery-restore`. SIMULATED: an adult is made for the call, EA's own methods are called on it, and it is gone again. One command per arm, with a control in each. The second also writes the stored face in EA's save form into memory and reads it back.
 
-Save test needed for `surgeryrestore`: failed surgery, save, load, corrective surgery, with this mod and once without it after the load.
+`facesurgery-save` (last job of the queue, its own load): real save and loads. Two adults made for the test join the played family of a scratch save, each with four face shapes set and EA's failed surgery done, one with the switch off, one with it on. The switch only acts when the old face is stored, so one save holds both arms. After the load EA's corrective surgery is called and every shape is compared:
+
+| Load | Stored | Corrected | Right answer |
+|---|---|---|---|
+| 1, switch off | by EA | switch off | BROKEN |
+| 1, switch off | by the fix | switch off, as a game without this mod | KEPT |
+| 2, switch on | by the fix | switch on | FIXED |
+
+Control in each: the failed face and all places of the stored one came back with the save. Built, not run. Not covered: a game really started without this mod.
