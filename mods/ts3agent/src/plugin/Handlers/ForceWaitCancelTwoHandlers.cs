@@ -17,7 +17,7 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // Forced repros for docs/12324, on the course of ForceWaitCancelHandlers.cs (ops start, step, read, undo). Every order is EA's own, made with
-    // Definition.CreateInstance; the waiting one is added and cancelled in one step. A switch with two cases runs both and needs both.
+    // Definition.CreateInstance; the waiting one is added and cancelled in one step (boardkeep, djsocialkeep: SIMULATED, no queue). A switch with two cases runs both and needs both.
     public static partial class Handlers
     {
         static void RegisterForceWaitCancelTwo()
@@ -140,30 +140,75 @@ namespace Ts3Agent
 
         // ---- boardkeep ---------------------------------------------------------------------------------------------------
 
+        delegate void WctVoid();
+
+        // EA's own order, never put into a queue: only its clean-up is called.
+        static InteractionInstance WctOrder(InteractionDefinition def, GameObject target, Sim s)
+        {
+            InteractionInstance i = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (i == null) throw new McpException("EA makes no instance of the order");
+            return i;
+        }
+
+        // SIMULATED, all in one command: EA's queue takes no second order once the board breaker is in use, so the waiting order must be older than
+        // the first strike. The running order is put at the head of its Sim's queue by hand, with a board and the call to watchers made by EA's own
+        // methods; then the clean-up of the waiting one is called, as the queue does when an order is cancelled.
         static IEnumerable<string> WctBoard()
         {
             Sim a = WcfPick(), b = WcfPick();
             GameObject t = WcfMake("BoardBreaker", 0x9896AA, 0x08000000, null);
-            Type order = WcfInner(typeof(BoardBreaker), "Practice");
-            foreach (Sim s in new Sim[] { a, b })
-            {
-                Sim me = s;
-                bool had = me.SkillManager.GetElement(SkillNames.MartialArts) != null;
-                Skill art = me.SkillManager.AddElement(SkillNames.MartialArts);
-                if (!had) sWcfBack.Add(delegate { if (!me.HasBeenDestroyed) me.SkillManager.RemoveElement(SkillNames.MartialArts); });
-                WcfSet(art, typeof(MartialArts), "mbCanUseBoardBreaker", true);  // set by hand: the level that opens the board breaker
-                WcfStand(me, t, 5f);
-            }
-            InteractionDefinition def = (InteractionDefinition)Activator.CreateInstance(WcfInner(order, "Definition"), kWcfAll & ~System.Reflection.BindingFlags.Static, null, new object[] { "board", new string[0], MartialArts.BoardType.FoamBoard }, null);
-            Slot[] slots = (Slot[])WcfGet(null, typeof(BoardBreaker), "mRegularContainmentSlots");
-            WcfCond boards = delegate { foreach (Slot s in slots) if (t.GetContainedObject(s) != null) return true; return false; };
+            InteractionDefinition def = WcfDef(WcfInner(typeof(BoardBreaker), "Practice"));
+            Slot slot = ((Slot[])WcfGet(null, typeof(BoardBreaker), "mRegularContainmentSlots"))[0];
+            WctVoid call = (WctVoid)Delegate.CreateDelegate(typeof(WctVoid), t, typeof(BoardBreaker).GetMethod("StartBroadcast", kWcfAll));  // bind-ok: EA's concrete method
             WcfCond calls = delegate { return WcfGet(t, typeof(BoardBreaker), "mWatchBroadcaster") != null; };
-            return WcfKeep("board breaker", a, WcfOrder(def, t, a), delegate { return boards() && calls() && WcfUses(t, a); }, b, delegate { return WcfOrder(def, t, b); },
-                delegate { return boards() && calls(); }, delegate { return !boards() && !calls(); }, 90f);
+            InteractionInstance first = WctOrder(def, t, a), second = WctOrder(def, t, b);
+            System.Reflection.FieldInfo list = typeof(InteractionQueue).GetField("mInteractionList", kWcfAll), active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kWcfAll);
+            object listWas = list.GetValue(a.InteractionQueue), activeWas = active.GetValue(a.InteractionQueue);
+            GameObject board = null;
+            bool kept;
+            try
+            {
+                list.SetValue(a.InteractionQueue, new List<InteractionInstance>(new InteractionInstance[] { first }));
+                active.SetValue(a.InteractionQueue, true);
+                t.AddToUseList(a);
+                board = WctBoardOn(t, slot);
+                call();
+                if (!calls()) throw new McpException("EA started no call to watchers");
+                WcfMark();
+                second.Cleanup();
+                WcfTake();
+                kept = !board.HasBeenDestroyed && calls();
+                if (!kept && (!board.HasBeenDestroyed || calls())) throw new McpException("only one of the two is gone: board or call to watchers");
+                // control: the clean-up of the order that had begun takes both away in either arm
+                if (!kept) { board = WctBoardOn(t, slot); call(); }
+                WcfMark();
+                first.InteractionStartedAt = SimClock.CurrentTime();
+                first.Cleanup();
+                WcfControl("the order that had begun clears the board breaker", board.HasBeenDestroyed && !calls());
+            }
+            finally
+            {
+                list.SetValue(a.InteractionQueue, listWas);
+                active.SetValue(a.InteractionQueue, activeWas);
+                t.RemoveFromUseList(a);
+                WcfDestroy(board);
+            }
+            sWcfBug = !kept;
+            sWcfGood = kept;
+            sWcfWhat = "SIMULATED, board breaker: clean-up of a waiting order while another Sim's order runs, board and call to watchers kept " + kept + ", gone after the clean-up of the running one True";
+            yield break;
+        }
+
+        static GameObject WctBoardOn(GameObject t, Slot slot)
+        {
+            GameObject o = GlobalFunctions.CreateObjectParentedToSlot("BoardBreakerBoard", t, slot) as GameObject;
+            if (o == null || t.GetContainedObject(slot) != (IGameObject)o) throw new McpException("no board on the board breaker");
+            return o;
         }
 
         // ---- djsocialkeep ------------------------------------------------------------------------------------------------
 
+        // SIMULATED: the orders are EA's, but never in a queue (EA's menu test wants a DJ skill); their clean-up is called, as the queue does on a cancel.
         static IEnumerable<string> WctSocial()
         {
             Sim a = WcfPick(), b = WcfPick();
@@ -177,8 +222,7 @@ namespace Ts3Agent
                 Dictionary<ulong, Dictionary<ulong, DateAndTime>> all = (Dictionary<ulong, Dictionary<ulong, DateAndTime>>)WcfGet(null, kinds[k], times[k]);
                 if (all.ContainsKey(from)) throw new McpException("the test Sim has a time noted already");
                 sWcfBack.Add(delegate { all.Remove(from); });
-                InteractionDefinition def = WcfDef(kinds[k]);
-                WcfAddCancel(a, delegate { return WcfOrder(def, b, a); });
+                WctOrder(WcfDef(kinds[k]), b, a).Cleanup();
                 if (all.ContainsKey(from) && all[from].ContainsKey(to)) noted++;
                 all.Remove(from);
             }
@@ -188,15 +232,15 @@ namespace Ts3Agent
             {
                 // control: the same order with the start time set by hand, as if it had begun, still starts the wait time
                 Dictionary<ulong, Dictionary<ulong, DateAndTime>> all = (Dictionary<ulong, Dictionary<ulong, DateAndTime>>)WcfGet(null, kinds[k], times[k]);
-                InteractionInstance begun = WcfOrder(WcfDef(kinds[k]), b, a);
+                InteractionInstance begun = WctOrder(WcfDef(kinds[k]), b, a);
                 begun.InteractionStartedAt = SimClock.CurrentTime();
-                a.InteractionQueue.CancelInteraction(begun.Id);
+                begun.Cleanup();
                 WcfControl(kinds[k].Name + " that had begun", all.ContainsKey(from) && all[from].ContainsKey(to));
                 all.Remove(from);
             }
             sWcfBug = noted == 3;
             sWcfGood = noted == 0;
-            sWcfWhat = "DJ socials: three waiting orders cancelled, wait time started for " + noted + ", started for all three when they had begun True";
+            sWcfWhat = "SIMULATED, DJ socials: clean-up of three orders that never began, wait time started for " + noted + ", started for all three when they had begun True";
             yield break;
         }
 

@@ -274247,7 +274247,7 @@
     "bug": "cancelling a waiting board breaking order destroys the boards in use (docs/12324)",
     "fix": "ts3fixes WaitCancelTwo.cs: boardkeep (default on, EA bug fix), docs/12324",
     "save": "Baseline-BP-Spring",
-    "note": "Needs World Adventures. The level that opens the board breaker is set by hand. The test: a Sim breaks boards; the waiting order of another one is cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs World Adventures. SIMULATED in one command: a board, the call to watchers and the running order of one Sim are set up by hand; EA's clean-up of another Sim's waiting order is called. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117005 up). on: 'verdict: FIXED' (117006 up). errors 117007 = 0.",
     "switches": [
       "boardkeep"
@@ -274490,7 +274490,7 @@
     "bug": "a DJ social cancelled while it waited starts the wait time for the next one (docs/12324)",
     "fix": "ts3fixes WaitCancelTwo.cs: djsocialkeep (default on, EA bug fix), docs/12324",
     "save": "Baseline-BP-Spring",
-    "note": "Needs nothing. The start time of the control orders is set by hand. The test: three waiting DJ socials are cancelled. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "note": "Needs nothing. The start time of the control orders is set by hand. SIMULATED in one command: EA's clean-up of three DJ socials that never began is called, nothing goes through the queue. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117008 up). on: 'verdict: FIXED' (117009 up). errors 117010 = 0.",
     "switches": [
       "djsocialkeep"
