@@ -120,8 +120,11 @@ namespace Ts3Agent
         // All dried food the game lists, in the world and out of it.
         static List<DriedFood> WtrAllFood()
         {
-            List<DriedFood> l = new List<DriedFood>(Sims3.Gameplay.Queries.GetObjects<DriedFood>());
-            foreach (DriedFood d in Sims3.SimIFace.Queries.GetGlobalObjects(typeof(DriedFood))) if (!l.Contains(d)) l.Add(d);
+            List<DriedFood> l = new List<DriedFood>();
+            DriedFood[] placed = Sims3.Gameplay.Queries.GetObjects<DriedFood>();
+            if (placed != null) foreach (DriedFood d in placed) if (d != null) l.Add(d);
+            System.Collections.IEnumerable all = Sims3.SimIFace.Queries.GetGlobalObjects(typeof(DriedFood));  // null while there is none in the whole world
+            if (all != null) foreach (object o in all) { DriedFood d = o as DriedFood; if (d != null && !l.Contains(d)) l.Add(d); }
             return l;
         }
         // The dried food in his inventory that was not there at setup.
