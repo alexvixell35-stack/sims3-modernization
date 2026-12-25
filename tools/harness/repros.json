@@ -273786,7 +273786,7 @@
     "bug": "a fan asks for an autograph with the priority High, and the star's side of the talk takes that over: what the player ordered him to do ends (docs/10900)",
     "fix": "ts3fixes FansAndRopes.cs: fanwaits (default on, EA bug fix), docs/10900",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: From celebrity level 4 on, in a full club several times a night: the star dances or orders a drink, a fan comes, and he stops. The other way round, a Sim of the household who passes a star of the town drops his order and runs for an autograph. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: From celebrity level 4 on, in a full club several times a night: the star dances or orders a drink, a fan comes, and he stops. The other way round, a Sim of the household who passes a star of the town drops his order and runs for an autograph. The night run r22-aln4 showed BROKEN with the switch off and the fan waiting with it on; that he comes after the order has to run again.",
     "expect": "off: 'verdict: BROKEN' (would 96000 up). on: 'verdict: FIXED' (fixed 96001 up). errors 96002 = 0.",
     "switches": [
       "fanwaits"
@@ -273824,7 +273824,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: lets the fan ask for an autograph as he does when he comes near"
+        "note": "off arm: SIMULATED: the fan asks through EA's own method, as when he comes near"
       },
       {
         "cmd": "fanwaits_force",
@@ -273876,7 +273876,15 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: lets the fan ask for an autograph as he does when he comes near"
+        "note": "on arm: SIMULATED: the fan asks through EA's own method, as when he comes near"
+      },
+      {
+       "cmd": "fanwaits_force",
+       "args": {
+        "op": "after"
+       },
+       "waitS": 1,
+       "note": "on arm: SIMULATED, the order of the star ends and the minute alarm is called: now the fan comes"
       },
       {
         "cmd": "fanwaits_force",
@@ -273932,20 +273940,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"fanwaits force (switch off): the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"fanwaits force (switch off): SIMULATED: the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"fanwaits force (switch on): the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fanwaits force (switch off): the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"fanwaits force (switch on): SIMULATED: the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fanwaits force (switch off): SIMULATED: the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"fanwaits force (switch on): the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"fanwaits force (switch on): SIMULATED: the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"fanwaits force (switch off): the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fanwaits force (switch on): the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"fanwaits force (switch off): SIMULATED: the star has an order, the fan sets off for the autograph True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fanwaits force (switch on): SIMULATED: the star has an order, the fan sets off for the autograph True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"fanwaits\":false": {

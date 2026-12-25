@@ -79,6 +79,9 @@ namespace Ts3Agent
         static Celebrity sFfrqCeleb;
         static GroupingSituation sFfrqGroup;
         static int sFfrqLevel = -1;
+        static InteractionInstance sFfrqOrder;
+        static Relationship sFfrqRel;
+        static DateAndTime sFfrqAsked;
         static Vector3 sFfrqBack;
         static bool sFfrqBug;
         static string sFfrqWhat;
@@ -141,7 +144,8 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 96008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFfrqBase = (int[])c.Clone(); FfrqTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "after" && part == 0 && sFfrqBase != null) { FfrqAfter(); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo" + (part == 0 ? "|after (when trigger was run)" : ""));
             if (sFfrqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFfrqWould[part];
             int would = c[ws] - sFfrqBase[ws], fixd = c[ws + 1] - sFfrqBase[ws + 1], err = c[ws + 2] - sFfrqBase[ws + 2];
@@ -189,23 +193,20 @@ namespace Ts3Agent
             string sw = kFfrqSwitch[part];
             switch (sw)
             {
-                case "fanwaits":
+                case "fanwaits":  // SIMULATED: the fan asks through EA's own method, op after ends the order and does what our alarm does
                 {
                     Sim star = sFfrqSims[0], fan = sFfrqSims[1];
-                    InteractionInstance order = FfrqOrder(star);
+                    sFfrqRel = Relationship.Get(fan, star, true);
+                    sFfrqAsked = sFfrqRel.WhenLastTriedToAskAutograph;
+                    sFfrqRel.WhenLastTriedToAskAutograph = new DateAndTime(0L);  // the arm before may have asked: EA's pause between two tries
+                    sFfrqOrder = FfrqOrder(star);
                     FfrqPushFn push = (FfrqPushFn)FfrqFn(typeof(FfrqPushFn), sFfrqCeleb, typeof(Celebrity), "PushReactionToCelebrityInteraction");
-                    if (!push(fan, Sims3.Gameplay.CelebritySystem.AskForAutograph.SingletonForBroadcaster, InteractionPriorityLevel.High)) throw new McpException("fanwaits_force: EA refuses this fan (a shy one?)");
+                    if (!push(fan, Sims3.Gameplay.CelebritySystem.AskForAutograph.SingletonForBroadcaster, InteractionPriorityLevel.High)) throw new McpException("fanwaits_force: EA refuses this fan");
                     bool now = FfrqAsks(fan, star);
-                    sFfrqBug = now;
-                    sFfrqWhat = "the star has an order, the fan sets off for the autograph " + now;
-                    if (!now)
-                    {
-                        star.InteractionQueue.CancelInteraction(order, false);
-                        FfrqMod().GetMethod("FanTick", kFfrqAll).Invoke(null, null);  // what the alarm does every minute
-                        bool then = FfrqAsks(fan, star);
-                        sFfrqWhat += ", after the order " + then;
-                        if (!then) sFfrqBug = true;
-                    }
+                    AlarmManager.Global.RemoveAlarm((AlarmHandle)FfrqMod().GetField("sFanAlarm", kFfrqAll).GetValue(null));  // the test calls it itself
+                    sFfrqBug = true;  // with the switch on, op after has to show that he comes
+                    sFfrqWhat = "SIMULATED: the star has an order, the fan sets off for the autograph " + now;
+                    if (now) sFfrqOrder = null;  // he did not wait: no second state
                     break;
                 }
                 case "fanagain":
@@ -234,6 +235,29 @@ namespace Ts3Agent
             }
         }
 
+        // The second state of fanwaits: the order of the star has ended.
+        static void FfrqAfter()
+        {
+            Sim star = sFfrqSims[0], fan = sFfrqSims[1];
+            if (sFfrqOrder == null) throw new McpException("fanwaits_force: nobody waits");
+            star.InteractionQueue.CancelInteraction(sFfrqOrder, false);
+            if ((bool)FfrqMod().GetMethod("FanBusy", kFfrqAll).Invoke(null, new object[] { star })) throw new McpException("fanwaits_force: the star still has an order");
+            if (((System.Collections.ICollection)FfrqMod().GetField("sFanAsks", kFfrqAll).GetValue(null)).Count == 0) throw new McpException("fanwaits_force: the waiting request is gone");
+            object lotWas = FfrqGet(fan, typeof(GameObject), "mLotCurrent");
+            Vector3 beside = star.Position;
+            beside.x += 1f;
+            fan.SetPosition(beside);
+            try
+            {
+                FfrqSet(fan, typeof(GameObject), "mLotCurrent", star.LotCurrent);  // the engine tells the game about the new place only later
+                FfrqMod().GetMethod("FanTick", kFfrqAll).Invoke(null, null);  // what the alarm does every minute
+            }
+            finally { FfrqSet(fan, typeof(GameObject), "mLotCurrent", lotWas); }
+            bool then = FfrqAsks(fan, star);
+            sFfrqWhat += ", after the order " + then;
+            sFfrqBug = !then;
+        }
+
         static string FfrqRead(int part, out bool bug)
         {
             bug = sFfrqBug;
@@ -243,6 +267,13 @@ namespace Ts3Agent
         static void FfrqUndo()
         {
             FfrqMod().GetField("sOrdTest", kFfrqAll).SetValue(null, null);
+            if (sFfrqRel != null)
+            {
+                ((System.Collections.IList)FfrqMod().GetField("sFanAsks", kFfrqAll).GetValue(null)).Clear();
+                FfrqMod().GetMethod("FanTick", kFfrqAll).Invoke(null, null);  // nobody waits any more: it drops its alarm
+                sFfrqRel.WhenLastTriedToAskAutograph = sFfrqAsked;
+            }
+            sFfrqRel = null; sFfrqOrder = null;
             if (sFfrqGroup != null) sFfrqGroup.DisbandGroupingSituation();
             if (sFfrqCeleb != null) sFfrqCeleb.Dispose();
             if (sFfrqSims[0] != null && !sFfrqSims[0].HasBeenDestroyed && sFfrqLevel >= 0) sFfrqSims[0].CelebrityManager.ForceSetLevel((uint)sFfrqLevel);
