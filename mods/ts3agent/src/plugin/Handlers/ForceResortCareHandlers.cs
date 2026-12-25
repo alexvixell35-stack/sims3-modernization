@@ -165,6 +165,7 @@ namespace Ts3Agent
                     if (sFzaLot == null) throw new McpException("resortweddingpair_force: no resort with a wedding arch (Island Paradise world needed)");
                     int n = 0;
                     foreach (Household h in Household.GetTownieHouseholds())
+                        if (h.AllSimDescriptions.TrueForAll(delegate (SimDescription d) { return d.IsValidDescription; }))  // EA has no relationship for a disposed one and stops there
                         foreach (SimDescription s in h.AllSimDescriptions)
                             if (n < 4 && s.CreatedSim != null && s.CreatedSim.InWorld && s.IsHuman && s.YoungAdultOrAbove && !s.IsPregnant && s.Partner == null && !s.HasActiveRole && !s.IsServicePerson) { sFzaFour[n++] = s; break; }
                     if (n < 4) throw new McpException("resortweddingpair_force: fewer than four single townies are in town");
@@ -230,7 +231,7 @@ namespace Ts3Agent
                                 {
                                     tries++;
                                     wed();
-                                    if (sFzaFour[0].Partner == sFzaFour[1] && sFzaFour[2].Partner == sFzaFour[3]) sFzaFour[2].SetPartner(null);  // the two single ones married: again
+                                    if (sFzaFour[0].Partner == sFzaFour[1] && sFzaFour[2].Partner == sFzaFour[3]) sFzaFour[2].ClearPartner();  // the two single ones married: again
                                 }
                             }
                             finally { all.SetValue(null, was); FzaSet(null, t, "kNPCWeddingPartySize", guests); }
@@ -311,8 +312,8 @@ namespace Ts3Agent
         static void FzaUndo()
         {
             if (sFzaScore != null && sFzaLot != null) FzaSet(sFzaLot.ResortManager, typeof(ResortManager), "mAmenityScoreData", sFzaScore);
-            if (sFzaFour[3] != null)
-                foreach (SimDescription s in sFzaFour) { if (s.Partner != null) s.SetPartner(null); if (s.CreatedSim != null) s.CreatedSim.InteractionQueue.CancelAllInteractions(); }
+            foreach (SimDescription s in sFzaFour) if (s != null)  // ClearPartner: EA's SetPartner throws for null
+                { s.ClearPartner(); if (s.CreatedSim != null) s.CreatedSim.InteractionQueue.CancelAllInteractions(); }
             Array.Clear(sFzaFour, 0, 4);
             for (int i = 0; i < sFzaCans.Count; i++) if (!sFzaCans[i].HasBeenDestroyed) sFzaCans[i].SetPosition(sFzaAt[i]);
             sFzaCans.Clear(); sFzaAt.Clear();
