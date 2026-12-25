@@ -404,8 +404,20 @@ namespace Ts3Agent
                     if (host == null || guest == null) throw new McpException(host == null ? "no adult NPC at home without guests" : "no adult NPC away from home");
                     List<Sim> here = (List<Sim>)FcsqGet(host.LotHome, typeof(Lot), "mSims");
                     host.InteractionQueue.CancelAllInteractions();
-                    guest.InteractionQueue.CancelAllInteractions();
+                    // what the guest does now is set aside for the call: a running action of a higher priority throws EA's order out in the same call
+                    InteractionQueue q = guest.InteractionQueue;
+                    string[] parts = { "mIsHeadInteractionLocked", "mIsHeadInteractionActive", "mCurrentTransitionInteraction", "mRunningInteractions" };
+                    object[] own = new object[parts.Length];
+                    for (int n = 0; n < parts.Length; n++) own[n] = FcsqGet(q, typeof(InteractionQueue), parts[n]);
+                    List<InteractionInstance> list = (List<InteractionInstance>)FcsqGet(q, typeof(InteractionQueue), "mInteractionList");
+                    List<InteractionInstance> ownList = new List<InteractionInstance>(list);
                     bool sent = false;
+                    string test = "";
+                    list.Clear();
+                    FcsqSet(q, typeof(InteractionQueue), parts[0], false);
+                    FcsqSet(q, typeof(InteractionQueue), parts[1], false);
+                    FcsqSet(q, typeof(InteractionQueue), parts[2], null);
+                    FcsqSet(q, typeof(InteractionQueue), parts[3], new Stack<InteractionInstance>());
                     here.Add(guest);
                     try
                     {
@@ -413,16 +425,24 @@ namespace Ts3Agent
                         if (!RolePaparazzi.IsSimPaparazzi(guest)) throw new McpException("the guest is no photographer");
                         FcsqCall("InviteEveryoneIn", host, host, "Invite Everyone In", null);
                         foreach (InteractionInstance i in guest.InteractionQueue.InteractionList) if (i is GoInsideLotAndSocialize) sent = true;
+                        if (!sent) test = " (EA's own test of that order says " + GoInsideLotAndSocialize.Singleton.CreateInstance(host, guest, new InteractionPriority(InteractionPriorityLevel.NonCriticalNPCBehavior), true, true).Test() + ")";
                     }
                     finally
                     {
                         guest.SimDescription.AssignedRole = null;
                         here.Remove(guest);
                         host.InteractionQueue.CancelAllInteractions();
-                        guest.InteractionQueue.CancelAllInteractions();
+                        try { q.CancelAllInteractions(); }
+                        finally
+                        {
+                            list.Clear();
+                            list.AddRange(ownList);
+                            for (int n = 0; n < parts.Length; n++) FcsqSet(q, typeof(InteractionQueue), parts[n], own[n]);
+                            q.FireQueueChanged();
+                        }
                     }
                     sFcsqBug = sent;
-                    sFcsqWhat = "everyone was invited in, a photographer is sent in to talk " + sent;
+                    sFcsqWhat = "everyone was invited in, a photographer is sent in to talk " + sent + test;
                     break;
                 }
                 case "darerefuse":
