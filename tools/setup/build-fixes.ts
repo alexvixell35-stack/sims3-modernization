@@ -790,6 +790,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVehSeatDestroy value="False" />
     <kVehFrankenTaxi value="False" />
     <kVehProtestCar value="False" />
+    <kPetGeneticsTree value="True" />
+    <kBabyDnaSex value="True" />
+    <kBabyDnaTest value="True" />
+    <kBabyDnaHair value="True" />
+    <kEyesNotLoaded value="True" />
+    <kGenesSeed value="True" />
     <kBuyIconLeak value="True" />
     <kUnseenTraffic value="True" />
     <kNpcCarExit value="True" />
