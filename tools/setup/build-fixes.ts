@@ -563,6 +563,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kContextSwitchFunHh value="False" />
     <kPetBonusHuman value="False" />
     <kPetBonusHumanHh value="False" />
+    <kArcadeWatch value="True" />
+    <kArcadeWatchHh value="True" />
     <kDislikesChildrenVisit value="False" />
     <kDislikesChildrenVisitHh value="False" />
     <kConsignFeedbackScale value="False" />
