@@ -347,7 +347,7 @@ ordersfirst_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up
 protestorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC with two orders; ends a protest made for the test",stress,,handler,none
 venueorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC indoors on a community lot; closes the venue by code",stress,,handler,none
 guestorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC indoors in a home that is not the household's; runs EA's reminder for a guest left alone",stress,,handler,none
-showorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): a show stage in the world; hires an NPC as a singer and starts a show",stress,,handler,none
+showorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): Showtime; hires an NPC as a singer and calls the start and the end of a show",stress,,handler,none
 bandorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC with two orders; asks him to play along",stress,,handler,none
 thieforders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC with two orders; lets him catch the thief",stress,,handler,none
 mishaporders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC with two orders; lets lightning strike him",stress,,handler,none
@@ -356,5 +356,4 @@ jetpackorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-
 filmorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC with two orders; sends him out of the shot",stress,,handler,none
 emergencyorders_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC with two orders; ends an emergency made for the test",stress,,handler,none
 experimentstation_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC and a herb; starts an experiment",stress,,handler,none
-capturephone_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): an NPC; lets him take a picture and resets him",stress,,handler,none
 ropesresume_force,ForceQueueOrdersHandlers,Live,"none (forced repro, test set-up): velvet ropes and an NPC with orders; stops him at the ropes and lets him in",stress,,handler,none

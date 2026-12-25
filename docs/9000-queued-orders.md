@@ -39,6 +39,8 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 
 77045-77059 are spare.
 
+Correction (2026-12-25): the rule took the first entry of the queue for running even when its action had not begun, because EA's `IsRunning(entry, true)` says yes to any first entry. An event that came just before a Sim began his first order cancelled that order, came after the remaining ones or threw them out. Now EA's own lock on the first entry decides. The test runs of 2026-12-24 and 2026-12-25 showed it for `bandorders`, `thieforders` and `filmorders`.
+
 ## ordersfirst
 
 - Cause: InteractionQueue.RemoveLowerPriorityInteractions cancels everything in front of a new entry with a higher priority. An action added with AddNext stands in front, so only the running one stops; the same action added with Add stands at the end, so the whole queue goes. EA uses Add for most reactions.
@@ -132,8 +134,9 @@ The actions that go first in the other switches were read for the same fault (`G
 ## capturephone
 
 - Cause: CaptureTheMoment keeps the phone it makes for the hand in a local variable and destroys it at the normal end only.
-- When: A Sim is reset while he takes a picture: a phone is left floating in the world for good.
+- When: A Sim is reset while he takes a picture: the extra phone is not removed. EA's reset takes it out of the hand and puts it into the pocket of the Sim, where a second phone stays, or in a safe place; it is destroyed only if neither works. (Corrected 2026-12-25: the first text said that it always floats in the world.)
 - Fix: the phone made for the hand is remembered while the action runs. When the action does not reach its end, the phone is removed.
+- Not forced in the game: read in EA's code (`Phone.CaptureTheMoment.Run`, `GameObject.ResetParentingHierarchy`). A test with an NPC showed no phone left after the reset, and the test must not use a Sim of the player's household. The counters 77039-77041 show it in play.
 
 ## Overlap
 

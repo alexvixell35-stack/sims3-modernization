@@ -252,6 +252,11 @@ namespace Ts3Fixes
             return i.GetTargetLot() == f.Lot;
         }
 
+        static readonly FieldInfo sOrdLocked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kOrdAll);
+
+        // Has the first entry begun (walking there counts)? EA's IsRunning(entry, true) is no answer: it says yes to any first entry.
+        static bool OrdBegun(InteractionQueue q) { return (bool)sOrdLocked.GetValue(q); }
+
         static int OrdFind(List<InteractionInstance> l, List<ulong> ids)
         {
             int n = 0;
@@ -268,7 +273,7 @@ namespace Ts3Fixes
             Sim s = l[0].InstanceActor;
             if (!OrdPlayer(s)) return false;
             if (f.Ropes != null) foreach (InteractionInstance i in l) if (OrdIs(i) && OrdPart(f, i, s)) OrdPark(f.Ropes, s, i);
-            bool runs = q.IsRunning(l[0], true);
+            bool runs = OrdBegun(q);
             ulong group = l[0].GroupId;
             bool headStays = runs && OrdKeep(f.Mode, OrdIs(l[0]), OrdPart(f, l[0], s), true);
             List<ulong> keep = new List<ulong>();
@@ -299,7 +304,7 @@ namespace Ts3Fixes
             if (!first) { Type o = OrdOuter(e); if (o == typeof(SimArrestSituation) || o == typeof(CaughtSituation) || o == typeof(PoliceSituation)) return -1; }
             int at = -1;
             InteractionPriority top = p;
-            for (int i = q.IsRunning(l[0], true) ? 1 : 0; i < l.Count; i++)
+            for (int i = OrdBegun(q) ? 1 : 0; i < l.Count; i++)
             {
                 InteractionInstance x = l[i];
                 if (!OrdIs(x) || x.MustRun || x.GroupId == e.GroupId) continue;

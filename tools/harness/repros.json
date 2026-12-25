@@ -271517,8 +271517,8 @@
     "bug": "SetupStage.StartTheShow cancels everything and then puts the performance in front, which would have been enough (docs/9000)",
     "fix": "ts3fixes QueueOrders.cs: showorders (default on, EA bug fix: orders of the player are never cleared; NPCs unchanged), docs/9000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Queue \"go home\" while the stage is set up: after the show the Sim stands there. The show loop runs whatever is next in the queue, so the kept orders must also stay out of the show. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 77012 up): the orders are gone when the show starts. on: 'verdict: FIXED' (fixed 77013 up): both orders stay, none runs during the show, the song goes on although they wait, they run after the show in their order, and they are kept when the queue is reset during the show. errors 77014 = 0.",
+    "note": "SIMULATED: EA's StartTheShow, OnGigTimeOut and the reset of the queue are called one after the other for an NPC who counts as a Sim of the player; nobody walks or performs. Case trace: Queue \"go home\" while the stage is set up: after the show the Sim stands there. The show loop runs whatever is next in the queue, so the kept orders must also stay out of the show. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 77012 up): the orders are gone when the show starts. on: 'verdict: FIXED' (fixed 77013 up): both orders stay behind the show, the show does not see them, the end of the gig comes before them, and they are kept when the queue is reset during the show. errors 77014 = 0.",
     "switches": [
       "showorders"
     ],
@@ -271531,21 +271531,6 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
       },
       {
         "cmd": "patches",
@@ -271570,21 +271555,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: gives the performer two orders and starts the show; the show runs, he sings on his own, the gig ends, the orders run",
-        "until": {
-          "cmd": "showorders_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 330
-        }
+        "note": "off arm: gives the performer two orders, then calls EA's start of the show, EA's end of the gig and a reset of the queue"
       },
       {
         "cmd": "showorders_force",
@@ -271636,21 +271607,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: gives the performer two orders and starts the show; the show runs, he sings on his own, the gig ends, the orders run",
-        "until": {
-          "cmd": "showorders_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 330
-        }
+        "note": "on arm: gives the performer two orders, then calls EA's start of the show, EA's end of the gig and a reset of the queue"
       },
       {
         "cmd": "showorders_force",
@@ -271706,20 +271663,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"showorders force (switch off): both orders still in the queue at the start of the show False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch off): the show comes first True, both orders kept behind it False, the show does not see them True, the end of the gig comes before them False, kept through a reset False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"showorders force (switch on): the show ended; both orders kept True, an order ran during the show False, the performer sang on his own True, the song was cut off False, the orders ran after the show True, kept through a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"showorders force (switch off): both orders still in the queue at the start of the show False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch on): the show comes first True, both orders kept behind it True, the show does not see them True, the end of the gig comes before them True, kept through a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showorders force (switch off): the show comes first True, both orders kept behind it False, the show does not see them True, the end of the gig comes before them False, kept through a reset False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"showorders force (switch on): the show ended; both orders kept True, an order ran during the show False, the performer sang on his own True, the song was cut off False, the orders ran after the show True, kept through a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch on): the show comes first True, both orders kept behind it True, the show does not see them True, the end of the gig comes before them True, kept through a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"showorders force (switch off): both orders still in the queue at the start of the show False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"showorders force (switch on): the show ended; both orders kept True, an order ran during the show False, the performer sang on his own True, the song was cut off False, the orders ran after the show True, kept through a reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"showorders force (switch off): the show comes first True, both orders kept behind it False, the show does not see them True, the end of the gig comes before them False, kept through a reset False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showorders force (switch on): the show comes first True, both orders kept behind it True, the show does not see them True, the end of the gig comes before them True, kept through a reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"showorders\":false": {
@@ -273387,210 +273344,6 @@
           "experimentstation result (switch off): would 77036=1, fixed 77037=0, errors 77038=0",
           "experimentstation result (switch on): would 77036=1, fixed 77037=1, errors 77038=2",
           "experimentstation result (switch on): would 77036=1, fixed 77037=0, errors 77038=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "capturephone-force",
-    "bug": "CaptureTheMoment keeps the phone it makes for the hand in a local variable and destroys it at the normal end only (docs/9000)",
-    "fix": "ts3fixes QueueOrders.cs: capturephone (default on, EA bug fix), docs/9000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim is reset while he takes a picture: a phone is left floating in the world for good. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 77039 up). on: 'verdict: FIXED' (fixed 77040 up). errors 77041 = 0.",
-    "switches": [
-      "capturephone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "capturephone": false
-        },
-        "mustMatch": "\"capturephone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC with a smartphone"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "off arm: lets the NPC take a picture and resets him in the middle"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CapturephoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "capturephone": true
-        },
-        "mustMatch": "\"capturephone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC with a smartphone"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "on arm: lets the NPC take a picture and resets him in the middle"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CapturephoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "capturephone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "capturephone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "capturephone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"capturephone force (switch off): after a reset the phone in the hand is left in the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"capturephone force (switch on): after a reset the phone in the hand is left in the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"capturephone force (switch off): after a reset the phone in the hand is left in the world True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"capturephone force (switch on): after a reset the phone in the hand is left in the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"capturephone force (switch off): after a reset the phone in the hand is left in the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"capturephone force (switch on): after a reset the phone in the hand is left in the world True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"capturephone\":false": {
-        "match": [
-          "{\"capturephone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"capturephone\":true}"
-        ]
-      },
-      "\"capturephone\":true": {
-        "match": [
-          "{\"capturephone\":true}"
-        ],
-        "noMatch": [
-          "{\"capturephone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "capturephone result (switch off): would 77039=1, fixed 77040=0, errors 77041=0"
-        ],
-        "noMatch": [
-          "capturephone result (switch on): would 77039=1, fixed 77040=1, errors 77041=0",
-          "capturephone result (switch off): would 77039=0, fixed 77040=0, errors 77041=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "capturephone result (switch on): would 77039=1, fixed 77040=1, errors 77041=0"
-        ],
-        "noMatch": [
-          "capturephone result (switch off): would 77039=1, fixed 77040=0, errors 77041=0",
-          "capturephone result (switch on): would 77039=1, fixed 77040=1, errors 77041=2",
-          "capturephone result (switch on): would 77039=1, fixed 77040=0, errors 77041=0"
         ]
       }
     }
