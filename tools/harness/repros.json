@@ -270680,10 +270680,10 @@
   },
   {
     "id": "classtoolate-force",
-    "bug": "A Sim still on the way when his class or exam ends goes on to an empty building, and the class counts as attended (docs/8500)",
+    "bug": "A Sim who has not got to the class when it ends goes on to an empty building, and the class counts as attended (docs/8500)",
     "fix": "ts3fixes TermFixes.cs: classtoolate (default on, EA bug fix), docs/8500",
     "save": "menu",
-    "note": "Forced: the term is EA's own enrolment, but made in the home world; the class and the exam are EA's own orders for the rabbit hole farthest away, and the day of the exams is set for each case and put back. The end hour is called by hand while the Sim is on his way, so nobody waits hours for it; then the watcher looks for 5 sim minutes. The switch examskipped stays at its default (on) in both arms. No result if the Sim is inside before the end hour or never sets out. Needs University Life. A new Sunset Valley game, first family; a test Sim of our own joins it for the test and leaves afterwards. Built 2026-12-23 from code, not yet run in game.",
+    "note": "SIMULATED: a test Sim of our own joins the first family and gets EA's own enrolment, made in the home world. In one command EA's own order for a class, then for an exam, is put into his queue by hand (nobody walks) and EA's own end of the course is called; the day of the exams is set for each case and put back. The switch examskipped stays at its default (on) in both arms: in the off arm the exam is booked as attended by examskipped, because EA alone books it as missed; the class is EA's own behaviour. Not covered: a Sim who is walking there at the end hour (same line of the fix, read in the code). Needs University Life. A new Sunset Valley game; the test Sim leaves afterwards. In r24-sv01 (2026-12-24) the earlier version gave no result: EA's queue refused the order.",
     "expect": "off: 'verdict: BROKEN' (would 116630 up). on: 'verdict: FIXED' (fixed 116631 up). errors 116632 = 0.",
     "switches": [
       "classtoolate"
@@ -270708,13 +270708,13 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"classtoolate force (switch off): class over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; exam over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"classtoolate force (switch off): class over before the Sim got there: order still in the queue True, booked as attended True, booked as missed 0; exam over before the Sim got there: order still in the queue True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"classtoolate force (switch on): class over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; exam over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"classtoolate force (switch off): class over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; exam over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"classtoolate force (switch off): not finished\", \"x\": 1}",
-          "{\"line\": \"classtoolate force (switch off): not reached: class: the Sim did not set out; so far \", \"x\": 1}"
+          "{\"line\": \"classtoolate force (switch on): class over before the Sim got there: order still in the queue False, booked as attended False, booked as missed 1; exam over before the Sim got there: order still in the queue False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch off): class over before the Sim got there: order still in the queue True, booked as attended True, booked as missed 0; exam over before the Sim got there: order still in the queue True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch off): not reached: exam: EA's code made no order; so far \", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch off): not reached: class: EA's code made no order; so far \", \"x\": 1}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -270736,13 +270736,13 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"classtoolate force (switch on): class over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; exam over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"classtoolate force (switch on): class over before the Sim got there: order still in the queue False, booked as attended False, booked as missed 1; exam over before the Sim got there: order still in the queue False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"classtoolate force (switch off): class over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; exam over while the Sim is on the way: still goes there True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"classtoolate force (switch on): class over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; exam over while the Sim is on the way: still goes there False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}",
-          "{\"line\": \"classtoolate force (switch on): not finished\", \"x\": 1}",
-          "{\"line\": \"classtoolate force (switch on): not reached: class: the Sim did not set out; so far \", \"x\": 1}"
+          "{\"line\": \"classtoolate force (switch off): class over before the Sim got there: order still in the queue True, booked as attended True, booked as missed 0; exam over before the Sim got there: order still in the queue True, booked as attended True, booked as missed 0; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch on): class over before the Sim got there: order still in the queue False, booked as attended False, booked as missed 1; exam over before the Sim got there: order still in the queue False, booked as attended False, booked as missed 1; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch on): not reached: exam: EA's code made no order; so far \", \"x\": 1}",
+          "{\"line\": \"classtoolate force (switch on): not reached: class: EA's code made no order; so far \", \"x\": 1}"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
@@ -270854,40 +270854,17 @@
         "note": "off arm: the test Sim joins the household and is enrolled"
       },
       {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "off arm: game time runs"
-      },
-      {
         "cmd": "classtoolate_force",
         "args": {
           "op": "trigger"
         },
         "waitS": 2,
-        "note": "off arm: he sets out for a class, then for an exam; each ends while he is on the way"
+        "note": "off arm: his order for a class, then for an exam, waits in the queue when the course ends; all in this command"
       },
       {
         "cmd": "classtoolate_force",
         "args": {
           "op": "read"
-        },
-        "until": {
-          "cmd": "classtoolate_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900,
-          "hollow": "the two cases were not over in 900 s"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
         "note": "off arm verdict"
@@ -270930,40 +270907,17 @@
         "note": "on arm: the test Sim joins the household and is enrolled"
       },
       {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "on arm: game time runs"
-      },
-      {
         "cmd": "classtoolate_force",
         "args": {
           "op": "trigger"
         },
         "waitS": 2,
-        "note": "on arm: he sets out for a class, then for an exam; each ends while he is on the way"
+        "note": "on arm: his order for a class, then for an exam, waits in the queue when the course ends; all in this command"
       },
       {
         "cmd": "classtoolate_force",
         "args": {
           "op": "read"
-        },
-        "until": {
-          "cmd": "classtoolate_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900,
-          "hollow": "the two cases were not over in 900 s"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
         "note": "on arm verdict"

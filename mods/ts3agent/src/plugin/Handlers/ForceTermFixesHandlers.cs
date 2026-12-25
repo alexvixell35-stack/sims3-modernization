@@ -371,18 +371,16 @@ namespace Ts3Agent
             sFtmSet = false; sFtmBase = null;
         }
 
-        // ---- classtoolate: op setup | trigger | read | undo {all?: true}. A test Sim of our own in the active household, enrolled by EA's code
-        // in the home world, walks to the farthest rabbit hole for a class and then for an exam; the end hour strikes while he is on his way.
-        // Forced: the place, the hours and the day of the exams (put back after each case). Afterwards the watcher looks for some sim minutes.
+        // ---- classtoolate: op setup | trigger | read | undo {all?: true}. SIMULATED: a test Sim of our own in the active household, enrolled by
+        // EA's code in the home world. For a class and for an exam EA's own order is put into his queue by hand (not started, nobody walks) and
+        // EA's own end of the course (ForceEnd -> OnJobTimeout) is called at once; the order is taken out again. All in the trigger command.
 
         const int kFtmLateWould = 116630;
-        const float kFtmLateWay = 60f, kFtmLateLook = 5f;  // sim minutes, our own: longest wait for the start of the way, look after the end hour
         const string kFtmLateFirst = "Student", kFtmLateLast = "Latetest";
         static Sim sFtmLateSim;
         static Vector3 sFtmLateSpot;
         static AcademicCourse sFtmLateCourse;
         static int[] sFtmLateBase;
-        static bool sFtmLateRuns, sFtmLateStop;
         static string sFtmLateWhy, sFtmLateWhat;
         static int sFtmLateBad, sFtmLateGood, sFtmLateMissed;
 
@@ -434,7 +432,6 @@ namespace Ts3Agent
 
         static void FtmLateUndo(bool all)
         {
-            if (sFtmLateRuns) { sFtmLateStop = true; throw new McpException("the watcher still runs and has been told to stop: call undo again"); }
             FtmLateHome();
             Sim s = sFtmLateSim;
             if (s != null && !s.HasBeenDestroyed && s.OccupationAsAcademicCareer != null) s.OccupationAsAcademicCareer.LeaveJob(false, Career.LeaveJobReason.kNone);
@@ -455,7 +452,6 @@ namespace Ts3Agent
             if (op == "undo") { FtmLateUndo(a.Bool("all", false)); r["undone"] = true; return r; }
             if (op == "setup")
             {
-                if (sFtmLateRuns) throw new McpException("classtoolate_force: a watcher still runs");
                 FtmLateSetup();
                 r["setup"] = "classtoolate";
                 return r;
@@ -464,45 +460,24 @@ namespace Ts3Agent
             if (c == null || c.Length <= kFtmLateWould + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger")
             {
-                if (sFtmLateSim == null || sFtmLateSim.HasBeenDestroyed || sFtmLateRuns) throw new McpException("classtoolate_force: run op setup first");
+                if (sFtmLateSim == null || sFtmLateSim.HasBeenDestroyed) throw new McpException("classtoolate_force: run op setup first");
                 sFtmLateBase = (int[])c.Clone();
-                sFtmLateWhy = null; sFtmLateWhat = ""; sFtmLateBad = 0; sFtmLateGood = 0; sFtmLateStop = false; sFtmLateRuns = true;
-                Simulator.AddObject(new OneShotFunctionTask(FtmLateWatch));
-                r["started"] = true;
+                sFtmLateWhy = null; sFtmLateWhat = ""; sFtmLateBad = 0; sFtmLateGood = 0;
+                try { FtmLateCase(false); FtmLateCase(true); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFtmLateWhy = e.GetType().Name + " " + e.Message; }
+                r["done"] = true;
                 return r;
             }
             if (op != "read") throw new McpException("classtoolate_force: op setup|trigger|read|undo");
             if (sFtmLateBase == null) throw new McpException("classtoolate_force: run op trigger before read");
-            r["done"] = !sFtmLateRuns;
             string head = "classtoolate force (switch " + (ModOn("classtoolate") == true ? "on" : "off") + "): ";
-            if (sFtmLateRuns) { r["line"] = head + "not finished"; return r; }
             if (sFtmLateWhy != null) { r["line"] = head + "not reached: " + sFtmLateWhy + "; so far " + sFtmLateWhat; return r; }
             int would = c[kFtmLateWould] - sFtmLateBase[kFtmLateWould], fixd = c[kFtmLateWould + 1] - sFtmLateBase[kFtmLateWould + 1], err = c[kFtmLateWould + 2] - sFtmLateBase[kFtmLateWould + 2];
             string verdict = err > 0 ? "NOBUG" : would == 2 && fixd == 0 && sFtmLateBad == 2 ? "BROKEN" : fixd == 2 && would == 0 && sFtmLateGood == 2 ? "FIXED" : "NOBUG";
             r["line"] = head + sFtmLateWhat + "would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
-        }
-
-        static void FtmLateWatch()
-        {
-            try
-            {
-                FtmLateCase(false);
-                FtmLateHome();
-                Simulator.Sleep(60u);
-                FtmLateCase(true);
-            }
-            catch (ResetException) { sFtmLateWhy = "the watcher was reset"; throw; }
-            catch (Exception e) { sFtmLateWhy = e.Message; }
-            finally { sFtmLateRuns = false; }
-        }
-
-        // Watcher only: one frame. Throws when undo asked for the end.
-        static void FtmLateTick()
-        {
-            if (sFtmLateStop) throw new McpException("stopped by undo");
-            Simulator.Sleep(1u);
         }
 
         static ListenerAction FtmLateHeard(Event e)
@@ -548,41 +523,32 @@ namespace Ts3Agent
                 GameObject target;
                 c.GetInteractionDefinitionAndTargetToGoToWork(out def, out target);
                 InteractionInstance order = def.CreateInstance(target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                if (order == null || !s.InteractionQueue.Add(order)) throw new McpException(name + ": the queue refused EA's order");
-                Vector3 from = s.Position;
-                DateAndTime since = SimClock.CurrentTime();
-                while (s.InteractionQueue.GetCurrentInteraction() != order || (s.Position - from).Length() < 2f)
-                {
-                    if (!FtmLateHas(s, order)) throw new McpException(name + ": the order ended before the Sim was on his way");
-                    if (SimClock.ElapsedTime(TimeUnit.Minutes, since) > kFtmLateWay) throw new McpException(name + ": the Sim did not set out");
-                    FtmLateTick();
-                }
-                if (s.SimInRabbitHolePosture) throw new McpException(name + ": the Sim was inside already");
+                if (order == null) throw new McpException(name + ": EA's code made no order");
+                // at the end of the list: waiting behind whatever the Sim does, as after EA's Add
+                List<InteractionInstance> queue = (List<InteractionInstance>)FtmGet(s.InteractionQueue, typeof(InteractionQueue), "mInteractionList");
+                queue.Add(order);
                 sFtmLateCourse = c;
                 sFtmLateMissed = 0;
                 ear = EventTracker.AddListener(EventTypeId.kOccupationJobMissed, FtmLateHeard);
-                c.ForceEnd();  // EA's own end of a course
-                since = SimClock.CurrentTime();
-                while (FtmLateHas(s, order) && SimClock.ElapsedTime(TimeUnit.Minutes, since) < kFtmLateLook)
+                bool goes, attended;
+                try
                 {
-                    if (s.SimInRabbitHolePosture) throw new McpException(name + ": the Sim got there while the watcher looked");
-                    FtmLateTick();
+                    c.ForceEnd();  // EA's own end of a course
+                    goes = queue.Contains(order);
+                    attended = c.HasTimedOut;
                 }
-                bool goes = FtmLateHas(s, order), attended = c.HasTimedOut;
+                finally { if (queue.Contains(order)) s.InteractionQueue.CancelInteraction(order, false); }
                 if (goes && attended && sFtmLateMissed == 0) sFtmLateBad++;
                 else if (!goes && !attended && sFtmLateMissed > 0) sFtmLateGood++;
-                sFtmLateWhat += name + " over while the Sim is on the way: still goes there " + goes + ", booked as attended " + attended + ", booked as missed " + sFtmLateMissed + "; ";
+                sFtmLateWhat += name + " over before the Sim got there: order still in the queue " + goes + ", booked as attended " + attended + ", booked as missed " + sFtmLateMissed + "; ";
             }
             finally
             {
                 FtmSet(null, typeof(AcademicCourse), "kTestDay", dayWas);
                 sFtmLateCourse = null;
                 if (ear != null) EventTracker.RemoveListener(ear);
-                if (!s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
                 c.Cleanup();
             }
         }
-
-        static bool FtmLateHas(Sim s, InteractionInstance i) { return !s.HasBeenDestroyed && new List<InteractionInstance>(s.InteractionQueue.InteractionList).Contains(i); }
     }
 }
