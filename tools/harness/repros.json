@@ -270679,6 +270679,393 @@
     ]
   },
   {
+    "id": "npcclubs-force",
+    "bug": "AfterschoolActivity.AddNewActivity is only called from the player's menus, so no neighbour's child is ever in an after-school club (docs/12409)",
+    "fix": "ts3fixes NpcClubs.cs: npcclubs (default on), docs/12409",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: no school day is lived. The force step picks an NPC pupil in town for whom no club suits as he is, gives him one fitting trait for the moment of the call and runs our step at the start of a school day (NcbDay, the end of our hook on School.StartWorking) without waiting for his own weekday. EA's StartWorking itself needs a Sim who is inside the school and is not called. Membership is then asked with EA's own methods. Controls in both arms: as he is he joins nothing, the day after he still has this one club, a played Sim (a played pupil if there is one, else a played Sim with a school of his own for this moment) stays untouched. Everything is put back in the same call. Not covered: his weekday, the hook's call in class, the hours in the club and the way home. Needs an NPC pupil who is not in class: evening. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119841 up). on: 'verdict: FIXED' (fixed 119842 up). Errors 119844 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "npcclubs"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening: school is out"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcClubsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcclubs": false
+        },
+        "mustMatch": "\"npcclubs\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcclubs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "npcclubs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcClubsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcclubs": true
+        },
+        "mustMatch": "\"npcclubs\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcclubs_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "npcclubs_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcClubsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcclubs": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcclubs_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo: each trigger puts everything back itself"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcclubs check (switch on): rows True, hook True; verdict: OK; would 119841=0"
+        ],
+        "noMatch": [
+          "npcclubs check (switch on): rows False, hook True; verdict: UNEXPECTED; would 119841=0"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcclubs force (switch off): SIMULATED start of a school day of one NPC pupil; as he is: none; with the trait Handy: none, the day after: none; played pupil: none; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcclubs force (switch off): SIMULATED start of a school day of one NPC pupil; as he is: none; with the trait Handy: none, the day after: none; played pupil: none; control ok; would 1, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcclubs force (switch on): SIMULATED start of a school day of one NPC pupil; as he is: none; with the trait Handy: ShopClub, the day after: ShopClub; played pupil: none; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcclubs force (switch on): SIMULATED start of a school day of one NPC pupil; as he is: none; with the trait Handy: ShopClub, the day after: ShopClub; played pupil: none; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcclubs force (switch on): SIMULATED start of a school day of one NPC pupil; as he is: none; with the trait Handy: ShopClub, the day after: ShopClub; played pupil: none; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcclubs force (switch off): SIMULATED start of a school day of one NPC pupil; as he is: none; with the trait Handy: none, the day after: none; played pupil: none; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcclubs result (switch off): would 119841=10, fixed 119842=0, no club suits 119843=0, errors 119844=0"
+        ],
+        "noMatch": [
+          "npcclubs result (switch off): would 119841=0, fixed 119842=0, no club suits 119843=0, errors 119844=0",
+          "npcclubs result (switch off): would 119841=10, fixed 119842=0, no club suits 119843=0, errors 119844=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcclubs result (switch on): would 119841=0, fixed 119842=10, no club suits 119843=0, errors 119844=0"
+        ],
+        "noMatch": [
+          "npcclubs result (switch on): would 119841=0, fixed 119842=0, no club suits 119843=0, errors 119844=0",
+          "npcclubs result (switch on): would 119841=0, fixed 119842=10, no club suits 119843=0, errors 119844=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcclubs-save",
+    "bug": "The club an NPC pupil joined must be the same after a save and a load, and the next school day must run without errors (docs/12409)",
+    "fix": "ts3fixes NpcClubs.cs: npcclubs (default on), docs/12409",
+    "save": "Baseline-BP-Spring",
+    "note": "Switch on only. An NPC pupil joins a club of today as in npcclubs-force (SIMULATED start of the school day, one fitting trait for that moment), then save, load, compare, and the clock runs through a real school day until 19:00. EA's code does that day: school, club, way home. The last line also says whether he learned from the club; that alone is no verdict, because he may miss school. The id and the club are kept in memory, so save and load must run in one session. Needs a weekday: on another day the plant says 'setup:'. Writes a save of its own (Repro-ncl1225), deleted in the clean-up. Script errors are counted by the queue. Not covered: a restart of the game, the birthday, a save opened without our mod. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "'verdict: OK' after joining, after the load and after the school day. 'WRONG' names both clubs. 'setup:' = no verdict.",
+    "switches": [
+      "npcclubs"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 6
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "before school"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcClubsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "npcclubs check \\(switch on\\): .*verdict: OK",
+        "note": "switch on, hooks in"
+      },
+      {
+        "cmd": "npcclubs_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "npcclubs save \\(plant\\): .*verdict: OK",
+        "note": "the pupil really joins a club that meets today"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-ncl1225"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-ncl1225.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-ncl1225.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-ncl1225.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "npcclubs_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "npcclubs save \\(check\\): .*verdict: OK",
+        "note": "same club on the loaded pupil"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 30,
+        "until": {
+          "cmd": "time",
+          "all": [
+            {
+              "path": "hour",
+              "atLeast": 19
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "a real school day: school, club, way home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "normal speed again"
+      },
+      {
+        "cmd": "npcclubs_save",
+        "args": {
+          "op": "day"
+        },
+        "timeoutS": 60,
+        "mustMatch": "npcclubs save \\(day\\): .*verdict: OK",
+        "note": "still a member, out of class"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcClubsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "note": "no error of ours during the day"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "npcclubs_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "club gone, ids forgotten"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-ncl1225"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "npcclubs check \\(switch on\\): .*verdict: OK": {
+        "match": [
+          "npcclubs check (switch on): rows True, hook True; verdict: OK; would 119841=0"
+        ],
+        "noMatch": [
+          "npcclubs check (switch off): rows True, hook True; verdict: OK; would 119841=0"
+        ]
+      },
+      "npcclubs save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"npcclubs save (plant): club ShopClub; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcclubs save (plant): club none; verdict: WRONG\"}",
+          "{\"line\": \"npcclubs save (check): club ShopClub (before ShopClub); verdict: OK\"}"
+        ]
+      },
+      "npcclubs save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"npcclubs save (check): club ShopClub (before ShopClub); verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcclubs save (check): club none (before ShopClub); verdict: WRONG\"}"
+        ]
+      },
+      "npcclubs save \\(day\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"npcclubs save (day): club ShopClub (before ShopClub), in class no, learned from the club yes; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcclubs save (day): club none (before ShopClub), in class no, learned from the club no; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "npcclubs result (switch on): would 119841=0, fixed 119842=3, no club suits 119843=1, errors 119844=0"
+        ],
+        "noMatch": [
+          "npcclubs result (switch on): would 119841=0, fixed 119842=3, no club suits 119843=1, errors 119844=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

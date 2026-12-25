@@ -1,0 +1,106 @@
+{
+  "note": "docs/12409. npcclubs-force only needs a home town with NPC pupils. npcclubs-save writes and deletes a save of its own and lives through one school day. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcclubs",
+      "note": "[est 3 min] npcclubs off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcclubs-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcClubs(, |$)": 1,
+        "^ts3fixes: npcclubs result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: npcclubs result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npcclubs result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcClubs(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcClubs, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcClubsX"
+          ]
+        },
+        "^ts3fixes: npcclubs result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcclubs result (switch off): would 119841=10, fixed 119842=0, no club suits 119843=0, errors 119844=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcclubs result (switch off): would 119841=0, fixed 119842=0, no club suits 119843=0, errors 119844=0"
+          ]
+        },
+        "^ts3fixes: npcclubs result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcclubs result (switch on): would 119841=0, fixed 119842=10, no club suits 119843=0, errors 119844=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcclubs result (switch on): would 119841=0, fixed 119842=0, no club suits 119843=0, errors 119844=0"
+          ]
+        },
+        "^ts3fixes: npcclubs result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcclubs result (switch on): would 119841=0, fixed 119842=10, no club suits 119843=0, errors 119844=2"
+          ],
+          "noMatch": [
+            "ts3fixes: npcclubs result (switch on): would 119841=0, fixed 119842=10, no club suits 119843=0, errors 119844=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npcclubs-save",
+      "note": "[est 15 min] an NPC pupil joins a club, save, load, compare, one school day. Alone and last: it loads another save. Built 2026-12-25 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcclubs-save"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNpcClubs(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNpcClubs(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNpcClubs, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNpcClubsX"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
