@@ -39,14 +39,6 @@ namespace Ts3Fixes
             Patch(typeof(TombRoomManager), "FogAppropriateRooms", typeof(CbTombMgrHook), "FogHook", "FogOrig");
         }
 
-        delegate void CbTombFn();
-        // EA's private TombRoomManager method on this manager. Bound, not Invoke: the methods are swapped (above), and Invoke on a
-        // swapped method throws TargetException (docs/7800).
-        static void CbTombCall(TombRoomManager mgr, string method)
-        {
-            ((CbTombFn)Bind(typeof(CbTombFn), mgr, typeof(TombRoomManager).GetMethod(method, kCbAny, null, Type.EmptyTypes, null)))();
-        }
-
         static bool CbBornLot(Lot lot)
         {
             try { return !sCbTombReplay && lot != null && CbLive() && CloudedNative.Expect(Lo(lot.LotId), Hi(lot.LotId), 0) != 0; }
@@ -76,6 +68,13 @@ namespace Ts3Fixes
             }
             DiagLine("cloudedborn: tomb world-start deferred " + sCbTombDeferred + " (create/opacity/fog on born lots), travel " + sCbKeyTravel + " used panels " + sCbKeyUsed.Count);
             sCbTombDeferred = 0;
+        }
+
+        // A private TombRoomManager step. Not MethodInfo.Invoke: on a hooked method it throws TargetException (docs/312), and
+        // all three are hooked (CbTombMgrHook below, tombfogcache).
+        static void CbTombCall(TombRoomManager mgr, string step)
+        {
+            ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), mgr, typeof(TombRoomManager).GetMethod(step, kCbAny)))();
         }
 
         // inside the §27 world-builder window (row flag 8): TombRoomManager.LoadWorldBuilderData for this lot
