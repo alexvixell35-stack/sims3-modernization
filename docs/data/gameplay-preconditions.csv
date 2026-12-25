@@ -348,4 +348,4 @@ newneighbours_force,ForceKnownPlacesHandlers,Live,"none (forced repro, test set-
 regularplace_force,ForceKnownPlacesHandlers,Live,"none (forced repro, test set-up): the pull of the public places for up to 30 townies; nobody is sent anywhere",stress,,handler,none
 friendsthere_force,ForceKnownPlacesHandlers,Live,"none (forced repro, test set-up): a townie and a Sim at a public place get a relationship, which is removed again",stress,,handler,none
 favfoodpick_force,ForceKnownPlacesHandlers,Live,"none (forced repro, test set-up): a finished dish outside the world is scored; the dish is destroyed, the favourite food put back",stress,,handler,none
-knownhomes_save,ForceKnownPlacesHandlers,Live,"none (forced repro, test set-up): the daily step for every townie, then the lists are compared after a save and load",stress,,handler,none
+knownhomes_save,ForceKnownPlacesHandlers,Live,"none (forced repro, test set-up): the daily step for every townie, then the lists are compared after a save and load",stress,,handler,live

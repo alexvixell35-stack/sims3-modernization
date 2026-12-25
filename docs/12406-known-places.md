@@ -22,7 +22,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/KnownPlaces.
 ## newneighbours
 
 - `Lot.UpdatePlayerNeighbors` works out the three homes next to the played one; they have a row of their own in the Venues table with a much higher pull than other homes. They enter the NPCs' lists only in `Autonomy.OnLoadFixup`, called from `Sim.OnLoad`.
-- Load order, by reading: `Lot.PlayerNeighbors` is not saved. It is filled by `PlumbBob` when a Sim is selected and by a move, and both need `Sim.ActiveActor`, which exists only after the plumb bob's own start. `Sim.OnLoad` runs while the objects are read. So after a normal load the list is still empty then, or holds the ids of the save loaded before, and no NPC gets the neighbours [inferred from the order of the calls; not printed in game].
+- Load order, by reading: `Lot.PlayerNeighbors` is not saved. It is filled only when a household is moved in or out and when the played household changes. `PlumbBob` remembers the played household in the save (`sCurrentNonNullHousehold`), so loading the same family is no change, and `Sim.OnLoad` calls `MoveIn` only for a household its lot has lost. So after a normal load the list is empty, or holds the ids of the save loaded before; no NPC gets the neighbours, and until the next move in town EA does not even treat those homes as neighbours [inferred from the callers; not printed in game].
 - Fix: after a load EA's method is called once, when the played Sim has a home. Whenever its answer changes, each NPC gets the new homes on the list of this session at his next search, and former neighbours go unless he knows somebody there. Nothing of it is saved, as in EA's code.
 
 ## regularplace
