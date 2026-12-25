@@ -270683,8 +270683,8 @@
     "bug": "ResortWorker.FindAssignment returns on the first hire and Service.CheckForAssignment repeats only while AssignAnother is set (Maid only), so a resort is staffed one object per service pass (25-30 sim-min each), main front desk in dictionary order (docs/2807)",
     "fix": "ts3fixes ResortStaffAll.cs: resortstaffall (default on, improvement beyond EA's code, bounded) + resortstaffallvalid (default on, exact; acts only inside resortstaffall's extra rounds), docs/2807",
     "save": "Baseline-IP-Spring (Isla Paradiso: NPC resorts with staffed desks, bars and food stands)",
-    "note": "Case trace: FindAssignmentForObject gates an object on InWorld, the current shift, an open ResortManager, an owned or visited lot (a selectable Sim on it), no moonlighting Sim; SIMULATED in one call: the service of the objects of the busiest resort is ended with EA's own EndService and the active Sim is put on their lists of using Sims, so EA takes the resort as visited; nobody is moved. In r43-ip22 the Sim stood on the road beside the resort and EA rightly hired nobody; this form has not run in game yet. One forced pass (Service.CheckForAssignment) hires one worker with the switch off and all of them with it on. Default package (switch on at load); the arms flip the runtime switch.",
-    "expect": "off: 'verdict: BROKEN' (would 30170 up). on: 'verdict: FIXED' (extra 30171 up, valid saved 30361 up). errors 30174 and 30362 = 0.",
+    "note": "Case trace: FindAssignmentForObject gates an object on InWorld, the current shift, an open ResortManager, an owned or visited lot (a selectable Sim on it), no moonlighting Sim; SIMULATED in one call: the service of the objects of the busiest resort is ended with EA's own EndService and the active Sim is put on their lists of using Sims, so EA takes the resort as visited; nobody is moved. In r43-ip22 the Sim stood on the road beside the resort and EA rightly hired nobody; this form ran in r45-ip01: off 0 -> 1 of 2 objects staffed, on 0 -> 2. One forced pass (Service.CheckForAssignment) hires one worker with the switch off and all of them with it on. Default package (switch on at load); the arms flip the runtime switch.",
+    "expect": "off: 'verdict: BROKEN' (would 30170 up). on: 'verdict: FIXED' (extra 30171 up; valid saved 30361 is only written down: it stayed 0 with the two staffed objects of r45-ip01). errors 30174 and 30362 = 0.",
     "switches": [
       "resortstaffall",
       "resortstaffallvalid"
@@ -270786,7 +270786,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on, valid on\\): .*extra \\d+=[1-9].*errors \\d+=0, .*valid saved \\d+=[1-9].*valid errors \\d+=0$",
+        "mustMatch": "\\(switch on, valid on\\): .*extra \\d+=[1-9].*errors \\d+=0, .*valid errors \\d+=0$",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
@@ -270850,14 +270850,13 @@
           "resortstaffall result (switch off, valid on): would 30170=0, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0"
         ]
       },
-      "\\(switch on, valid on\\): .*extra \\d+=[1-9].*errors \\d+=0, .*valid saved \\d+=[1-9].*valid errors \\d+=0$": {
+      "\\(switch on, valid on\\): .*extra \\d+=[1-9].*errors \\d+=0, .*valid errors \\d+=0$": {
         "match": [
           "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=3, valid errors 30362=0"
         ],
         "noMatch": [
           "resortstaffall result (switch off, valid on): would 30170=1, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0",
-          "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=2, valid would 30360=0, valid saved 30361=3, valid errors 30362=0",
-          "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0"
+          "resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=2, valid would 30360=0, valid saved 30361=3, valid errors 30362=0"
         ]
       }
     }

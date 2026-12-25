@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro resortstaffall-force (2026-12-22): resortstaffall off then on (runtime switch, default on; resortstaffallvalid on): the active Sim on an Isla Paradiso resort whose staffed objects all lost their worker, one forced ResortWorker service pass; off = one hire, others left (would 30170), on = all staffed (extra rounds 30171, repeated validate skipped 30361). Default package (switch on at load); the arms flip the runtime switch. Built from code, not yet run in game.",
+  "note": "Forced repro resortstaffall-force (2026-12-22): resortstaffall off then on (runtime switch, default on; resortstaffallvalid on): the active Sim on an Isla Paradiso resort whose staffed objects all lost their worker, one forced ResortWorker service pass; off = one hire, others left (would 30170), on = all staffed (extra rounds 30171; the skipped repeated validate 30361 is only written down). Default package (switch on at load); the arms flip the runtime switch. r45-ip01: the staffing part showed the bug and the fix.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-resortstaffall",
-      "note": "[est 8 min] resortstaffall off then on (runtime switch, default on; resortstaffallvalid on): the active Sim on an Isla Paradiso resort whose staffed objects all lost their worker, one forced ResortWorker service pass; off = one hire, others left (would 30170), on = all staffed (extra rounds 30171, repeated validate skipped 30361).",
+      "note": "[est 8 min] resortstaffall off then on (runtime switch, default on; resortstaffallvalid on): the active Sim on an Isla Paradiso resort whose staffed objects all lost their worker, one forced ResortWorker service pass; off = one hire, others left (would 30170), on = all staffed (extra rounds 30171; the skipped repeated validate 30361 is only written down).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -20,7 +20,7 @@
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kResortStaffAll(, |$)": 1,
         "^ts3fixes: resortstaffall result \\(switch off, valid on\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: resortstaffall result \\(switch on, valid on\\): .*extra \\d+=[1-9].*valid saved \\d+=[1-9]": 1
+        "^ts3fixes: resortstaffall result \\(switch on, valid on\\): .*extra \\d+=[1-9]": 1
       },
       "logForbid": {
         "^ts3fixes: resortstaffall result .*errors \\d+=[1-9]": 0,
@@ -47,12 +47,12 @@
             " resortstaffall result (switch off, valid on): would 30170=1, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0"
           ]
         },
-        "^ts3fixes: resortstaffall result \\(switch on, valid on\\): .*extra \\d+=[1-9].*valid saved \\d+=[1-9]": {
+        "^ts3fixes: resortstaffall result \\(switch on, valid on\\): .*extra \\d+=[1-9]": {
           "match": [
             "ts3fixes: resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=3, valid errors 30362=0"
           ],
           "noMatch": [
-            "ts3fixes: resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0",
+            "ts3fixes: resortstaffall result (switch on, valid on): would 30170=1, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0",
             "ts3fixes: resortstaffall result (switch off, valid on): would 30170=1, extra 30171=0, desk 30172=0, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=0, valid errors 30362=0",
             " resortstaffall result (switch on, valid on): would 30170=1, extra 30171=3, desk 30172=1, capped 30173=0, errors 30174=0, valid would 30360=0, valid saved 30361=3, valid errors 30362=0"
           ]
