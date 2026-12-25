@@ -270700,8 +270700,20 @@
       },
       {
         "cmd": "barndoorproxy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: set-up and EA's calls; a destroyed object is gone at the game's next step"
+      },
+      {
+        "cmd": "barndoorproxy_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 600,
         "mustMatch": "\\(switch off\\).*after a move True, after a sale True;.*verdict: BROKEN",
-        "note": "off arm: set-up, EA's calls, reading and clean-up in one command"
+        "note": "off arm: reading"
       },
       {
         "cmd": "reflect_call",
@@ -270725,8 +270737,20 @@
       },
       {
         "cmd": "barndoorproxy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: set-up and EA's calls; a destroyed object is gone at the game's next step"
+      },
+      {
+        "cmd": "barndoorproxy_force",
+        "args": {
+          "op": "read"
+        },
+        "max": 600,
         "mustMatch": "\\(switch on\\).*after a move False, after a sale False; after a cancelled grab the half stands True and the door knows it True;.*verdict: FIXED",
-        "note": "on arm: set-up, EA's calls, reading and clean-up in one command"
+        "note": "on arm: reading"
       },
       {
         "cmd": "reflect_call",
@@ -270747,6 +270771,13 @@
           "barndoorproxy": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "barndoorproxy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "stand-ins gone"
       }
     ],
     "regexCases": {

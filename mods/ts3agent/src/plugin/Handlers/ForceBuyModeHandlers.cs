@@ -13,13 +13,13 @@ using Sims3.UI;
 
 namespace Ts3Agent
 {
-    // docs/12495: forced repros of barndoorproxy and phoneslotreg (one command each: set-up, EA's calls, reading, clean-up), and
+    // docs/12495: forced repros of barndoorproxy (trigger, read, undo) and phoneslotreg (one command: set-up, EA's calls, reading, clean-up), and
     // handtool_log, the order in which the game's own hand tool calls the scripts.
     public static partial class Handlers
     {
         static void RegisterForceBuyMode()
         {
-            Dispatcher.Register("barndoorproxy_force", delegate (Args a) { return FbmRun("barndoorproxy", 120321, FbmDoor); });
+            Dispatcher.Register("barndoorproxy_force", FbmDoor);
             Dispatcher.Register("phoneslotreg_force", delegate (Args a) { return FbmRun("phoneslotreg", 120324, FbmPhone); });
             Dispatcher.Register("handtool_log", FbmLog);
         }
@@ -49,29 +49,52 @@ namespace Ts3Agent
         }
 
         // EA's three calls with stand-ins (a bowl for the door, bowls for the upstairs halves): put down elsewhere, sold, and grabbed only.
-        static string FbmDoor(out bool bug, out bool good)
+        // A destroyed object is gone only at the game's next step: op trigger makes the calls, op read looks, op undo clears away.
+        static readonly List<GameObject> sFbmDoorMade = new List<GameObject>();  // door, probe, moved, sold, kept (and what EA's own code made)
+        static bool sFbmDoorKnown;
+        static int[] sFbmDoorCounts;
+
+        static object FbmDoor(Args a)
         {
-            List<GameObject> made = new List<GameObject>();
-            try
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { FbmDoorUndo(); r["undone"] = true; return r; }
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 120326) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
             {
-                GameObject probe = FbmThing(made);
+                FbmDoorUndo();
+                int w = c[120321], f = c[120322], e = c[120323];
+                GameObject door = FbmThing(sFbmDoorMade), probe = FbmThing(sFbmDoorMade), moved = FbmThing(sFbmDoorMade), sold = FbmThing(sFbmDoorMade), kept = FbmThing(sFbmDoorMade);
                 probe.Destroy();
-                if (!probe.HasBeenDestroyed) throw new McpException("a destroyed object still counts as there: cannot be read in one step");
-                GameObject door = FbmThing(made), moved = FbmThing(made), sold = FbmThing(made), kept = FbmThing(made);
                 GameObject half = moved;
                 BarnDoorHelper.SharedOnHandToolPickup(door, ref half);
                 BarnDoorHelper.SharedOnHandToolPlacement(door, ref half);
-                if (half != null && half != moved) made.Add(half);
+                if (half != null && half != moved) sFbmDoorMade.Add(half);
                 half = sold;
                 BarnDoorHelper.DestroyProxyObject(ref half);
                 half = kept;
                 BarnDoorHelper.SharedOnHandToolPickup(door, ref half);
-                bool left = !moved.HasBeenDestroyed, leftSold = !sold.HasBeenDestroyed, there = !kept.HasBeenDestroyed, known = half == kept;
-                bug = left && leftSold;
-                good = !left && !leftSold && there && known;
-                return "upstairs half left behind after a move " + left + ", after a sale " + leftSold + "; after a cancelled grab the half stands " + there + " and the door knows it " + known;
+                sFbmDoorKnown = half == kept;
+                sFbmDoorCounts = new int[] { c[120321] - w, c[120322] - f, c[120323] - e };
+                r["triggered"] = true;
+                return r;
             }
-            finally { foreach (GameObject g in made) if (!g.HasBeenDestroyed) g.Destroy(); }
+            if (sFbmDoorCounts == null) throw new McpException("setup: no trigger ran");
+            if (!sFbmDoorMade[1].HasBeenDestroyed) throw new McpException("setup: the destroyed control object still counts as there");
+            bool left = !sFbmDoorMade[2].HasBeenDestroyed, leftSold = !sFbmDoorMade[3].HasBeenDestroyed, there = !sFbmDoorMade[4].HasBeenDestroyed;
+            r["line"] = "barndoorproxy force (switch " + (ModOn("barndoorproxy") == true ? "on" : "off") + "): SIMULATED: upstairs half left behind after a move " + left + ", after a sale " + leftSold
+                + "; after a cancelled grab the half stands " + there + " and the door knows it " + sFbmDoorKnown
+                + "; would " + sFbmDoorCounts[0] + ", fixed " + sFbmDoorCounts[1] + ", errors " + sFbmDoorCounts[2]
+                + "; verdict: " + (left && leftSold && there ? "BROKEN" : !left && !leftSold && there && sFbmDoorKnown ? "FIXED" : "UNEXPECTED");
+            return r;
+        }
+
+        static void FbmDoorUndo()
+        {
+            foreach (GameObject g in sFbmDoorMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFbmDoorMade.Clear();
+            sFbmDoorCounts = null;
         }
 
         // EA's callbacks of the hand tool on a table phone: grabbed, put on a table; control: put on the ground.
