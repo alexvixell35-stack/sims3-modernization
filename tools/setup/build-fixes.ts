@@ -805,6 +805,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMoodDrift value="True" />
     <kDnpDisposeListener value="True" />
     <kSeasonDup value="True" />
+    <kRoommateMail value="True" />
     <kDreamRootOrphan value="True" />
     <kBlogOrphan value="True" />
     <kDnpUpdateGuard value="True" />

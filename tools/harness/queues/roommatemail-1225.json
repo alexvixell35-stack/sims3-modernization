@@ -1,0 +1,70 @@
+{
+  "note": "docs/12348. One simulated repro, any home town, about 2 minutes: EA's own methods called directly, everything undone in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-roommatemail",
+      "note": "[est 2 min] roommatemail off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "roommatemail-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRoommateMail(, |$)": 1,
+        "^ts3fixes: roommatemail result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: roommatemail result \\(switch on\\): .*kept \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: roommatemail result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRoommateMail(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRoommateMail, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kRoommateMailX"
+          ]
+        },
+        "^ts3fixes: roommatemail result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roommatemail result (switch off): would 119971=3, kept 119972=0, errors 119973=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roommatemail result (switch off): would 119971=0, kept 119972=0, errors 119973=0"
+          ]
+        },
+        "^ts3fixes: roommatemail result \\(switch on\\): .*kept \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roommatemail result (switch on): would 119971=0, kept 119972=1, errors 119973=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roommatemail result (switch on): would 119971=0, kept 119972=0, errors 119973=0"
+          ]
+        },
+        "^ts3fixes: roommatemail result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roommatemail result (switch on): would 119971=0, kept 119972=1, errors 119973=2"
+          ],
+          "noMatch": [
+            "ts3fixes: roommatemail result (switch on): would 119971=0, kept 119972=1, errors 119973=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

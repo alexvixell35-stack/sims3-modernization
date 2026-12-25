@@ -270679,6 +270679,153 @@
     ]
   },
   {
+    "id": "roommatemail-force",
+    "bug": "EA's daily routine Lot.CheckMail sends an NPC roommate of the played household to the mailbox. Mailbox.GrabMail gives him the mail, and Inventory.TryToAdd destroys what an NPC gets: bills and parcels are gone (docs/12348)",
+    "fix": "ts3fixes RoommateMail.cs: roommatemail (default on), docs/12348",
+    "save": "any home town, a played household whose home has a mailbox, one neighbour at rest",
+    "note": "SIMULATED: a Sim of the played household gets a roommate's flag (IsNeverSelectable) for one call; EA's Lot.MakeSimCheckMail is called with him, and when the order is in his queue, EA's Mailbox.GrabMail with one test bill. Real mail is set aside and put back. Controls in both arms: a neighbour gets his order, and so does the same Sim without the flag. Not covered: the walk, the daily timer, a real roommate, how often it happens. All undone in the same call.",
+    "expect": "off: 'verdict: BROKEN' (would 119971 up). on: 'verdict: FIXED' (kept 119972 up). Errors = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "roommatemail"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateMailCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "rule and hook"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemail": false
+        },
+        "mustMatch": "\"roommatemail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roommatemail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's order, then EA's taking of the mail"
+      },
+      {
+        "cmd": "roommatemail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemail": true
+        },
+        "mustMatch": "\"roommatemail\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roommatemail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the same calls"
+      },
+      {
+        "cmd": "roommatemail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoommateMailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*kept \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatemail": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "roommatemail check (switch on): rule and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "roommatemail check (switch on): rule and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "roommatemail force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "roommatemail force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatemail result (switch off): would 119971=3, kept 119972=0, errors 119973=0"
+        ],
+        "noMatch": [
+          "roommatemail result (switch off): would 119971=3, kept 119972=0, errors 119973=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "roommatemail force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "roommatemail force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*kept \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatemail result (switch on): would 119971=3, kept 119972=1, errors 119973=0"
+        ],
+        "noMatch": [
+          "roommatemail result (switch on): would 119971=3, kept 119972=0, errors 119973=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
