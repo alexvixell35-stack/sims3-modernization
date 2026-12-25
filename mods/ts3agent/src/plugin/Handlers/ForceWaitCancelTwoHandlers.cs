@@ -165,6 +165,8 @@ namespace Ts3Agent
             System.Reflection.FieldInfo list = typeof(InteractionQueue).GetField("mInteractionList", kWcfAll), active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kWcfAll);
             object listWas = list.GetValue(a.InteractionQueue), activeWas = active.GetValue(a.InteractionQueue);
             GameObject board = null;
+            // EA takes a board off its slot at once; the game removes the object itself later
+            WcfCond stands = delegate { return !board.HasBeenDestroyed && t.GetContainedObject(slot) == (IGameObject)board; };
             bool kept;
             try
             {
@@ -177,14 +179,14 @@ namespace Ts3Agent
                 WcfMark();
                 second.Cleanup();
                 WcfTake();
-                kept = !board.HasBeenDestroyed && calls();
-                if (!kept && (!board.HasBeenDestroyed || calls())) throw new McpException("only one of the two is gone: board or call to watchers");
+                kept = stands() && calls();
+                if (!kept && (stands() || calls())) throw new McpException("only one of the two is gone: board there " + stands() + ", call to watchers " + calls());
                 // control: the clean-up of the order that had begun takes both away in either arm
                 if (!kept) { board = WctBoardOn(t, slot); call(); }
                 WcfMark();
                 first.InteractionStartedAt = SimClock.CurrentTime();
                 first.Cleanup();
-                WcfControl("the order that had begun clears the board breaker", board.HasBeenDestroyed && !calls());
+                WcfControl("the order that had begun clears the board breaker", !stands() && !calls());
             }
             finally
             {
