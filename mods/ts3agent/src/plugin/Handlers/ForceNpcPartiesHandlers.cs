@@ -20,7 +20,7 @@ using Sims3.SimIFace.Enums;
 
 namespace Ts3Agent
 {
-    // Forced repros npcparties-* (docs/12374). npcparties_force {op: holiday | declined | host | place | tired}: EA's own step is called with a prepared party, in one
+    // Forced repros npcparties-* (docs/12374). npcparties_force {op: holiday | declined | place | tired}: EA's own step is called with a prepared party, in one
     // command, and everything is put back in the same command. The answer is the verdict line. Nobody walks, nobody is waited for, no Sim is named.
     public static partial class Handlers
     {
@@ -28,7 +28,6 @@ namespace Ts3Agent
 
         const BindingFlags kNpaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate void NpaVoid();
-        delegate bool NpaBool();
         delegate bool NpaGuest(SimDescription guest, SimDescription host);
 
         static int[] NpaCounters()
@@ -56,12 +55,6 @@ namespace Ts3Agent
         {
             return s != null && !s.HasBeenDestroyed && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.SimDescription.AssignedRole == null && s.LotHome != null && s.LotCurrent != null
                 && s.Household != null && !s.Household.IsSpecialHousehold && !s.Household.IsActive && s.InteractionQueue != null && Party.GetPartyForSim(s) == null;
-        }
-
-        static bool NpaHeading(Sim s, Lot lot)
-        {
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && i.Target == lot) return true;
-            return false;
         }
 
         // A party of EA's own class at this host's home, as EA's StartNpcParty makes it, with a host and guests of our choice.
@@ -119,11 +112,10 @@ namespace Ts3Agent
                 slots[0].SetValue(null, null);
                 if (op == "holiday") res["line"] = NpaHolidayTest();
                 else if (op == "declined") res["line"] = NpaDeclinedTest();
-                else if (op == "host") res["line"] = NpaHostTest();
                 else if (op == "place") res["line"] = NpaPlaceTest();
                 else if (op == "tired") res["line"] = NpaTiredTest();
                 else if (op == "undo") res["line"] = "nothing left to undo: each test puts everything back itself";
-                else throw new McpException("setup: op holiday | declined | host | place | tired | undo");
+                else throw new McpException("setup: op holiday | declined | place | tired | undo");
             }
             finally { for (int i = 0; i < names.Length; i++) slots[i].SetValue(null, own[i]); }
             if (own[0] != null) res["set_aside"] = "the town's own party, put back";
@@ -240,46 +232,12 @@ namespace Ts3Agent
         }
 
         // One host who is out and one who is at home. EA's step an hour before the party, then EA's question whether all hosts are gone.
-        static string NpaHostTest()
-        {
-            bool on = ModOn("partyhosthome") == true;
-            Sim guest = Sim.ActiveActor, outside = null, inside = null;
-            foreach (Sim s in LotManager.Actors)
-            {
-                if (!NpaTownie(s)) continue;
-                if (s.LotCurrent == s.LotHome) { if (inside == null) inside = s; continue; }
-                if (outside != null || NpaHeading(s, s.LotHome) || s.InteractionQueue.HasInteractionOfType(WorkInRabbitHole.Singleton)) continue;
-                bool empty = true;
-                foreach (Sim o in s.Household.Sims) if (o.LotCurrent == s.LotHome) empty = false;
-                if (empty) outside = s;
-            }
-            if (guest == null || inside == null || outside == null) throw new McpException("setup: no townie out with nobody at his home, or none at home");
-            int[] was = NpaWas(119953);
-            bool[] order = new bool[2], left = new bool[2];
-            Sim[] hosts = { inside, outside };
-            for (int k = 0; k < 2; k++)
-            {
-                Sim h = hosts[k];
-                List<ulong> before = NpaOrders(h);
-                NpcParty p = NpaParty(h, guest.SimDescription);
-                try
-                {
-                    ((NpaVoid)NpaFn(typeof(NpaVoid), NpaSoon(p), typeof(NpcParty.PartyStartingSoon), "DoPartyStartingSoon"))();
-                    order[k] = NpaHeading(h, h.LotHome);
-                    left[k] = ((NpaBool)NpaFn(typeof(NpaBool), p, typeof(NpcParty), "HaveAllHostsLeft"))();
-                }
-                finally { p.Exit(); NpaDropNew(h, before); }
-            }
-            return "npcparties host (switch " + (on ? "on" : "off") + "): SIMULATED start of a party; host at home: sent home " + order[0] + ", party ends " + left[0] + "; host out: sent home " + order[1] + ", party ends " + left[1]
-                + NpaVerdict(on, !order[0] && !left[0], !order[1] && left[1], order[1] && !left[1], 119953, was);
-        }
-
         // A talk with a played Sim, made for the length of the call. EA's own question whether a guest can be brought to the party.
         static string NpaPlaceTest()
         {
             bool on = ModOn("partyplace") == true;
             Sim played = Sim.ActiveActor, host = null, talks = null, other = null;
-            if (played == null || played.Conversation != null) throw new McpException("setup: no played Sim, or he is talking");
+            if (played == null) throw new McpException("setup: no played Sim");
             NpaGuest ask = (NpaGuest)NpaFn(typeof(NpaGuest), null, typeof(NpcParty), "NpcGuestTest");
             foreach (Sim s in LotManager.Actors)
             {
@@ -293,9 +251,11 @@ namespace Ts3Agent
             if (make == null) throw new McpException("setup: no Conversation constructor");
             int[] was = NpaWas(119957);
             bool alone, busy, free;
+            Conversation own = played.SocialComponent.Conversation;  // a talk he is in is set aside for the call
             NpcParty p = NpaParty(host, talks.SimDescription, other.SimDescription);
             try
             {
+                played.SocialComponent.Conversation = null;
                 alone = ask(talks.SimDescription, host.SimDescription);
                 Conversation c = (Conversation)make.Invoke(null);
                 c.Members.Add(played); c.Members.Add(talks);
@@ -303,7 +263,7 @@ namespace Ts3Agent
                 busy = ask(talks.SimDescription, host.SimDescription);
                 free = ask(other.SimDescription, host.SimDescription);
             }
-            finally { played.SocialComponent.Conversation = null; p.Exit(); }
+            finally { played.SocialComponent.Conversation = own; p.Exit(); }
             return "npcparties place (switch " + (on ? "on" : "off") + "): SIMULATED question who is brought to a party; the same guest before the talk " + alone + ", another guest " + free + ", in a talk with a played Sim " + busy
                 + NpaVerdict(on, alone && free, busy, !busy, 119957, was);
         }

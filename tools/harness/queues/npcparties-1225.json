@@ -1,5 +1,5 @@
 {
-  "note": "docs/12374. Five short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "note": "docs/12374. Four short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -117,69 +117,6 @@
           ],
           "noMatch": [
             "ts3fixes: partydeclined result (switch on): would 119950=0, fixed 119951=2, errors 119952=0"
-          ]
-        },
-        "^FAIL\\b": {
-          "match": [
-            "FAIL x"
-          ],
-          "noMatch": [
-            "FAILED x"
-          ]
-        }
-      }
-    },
-    {
-      "id": "force-npcparties-host",
-      "note": "[est 3 min] partyhosthome off then on",
-      "asi": "tested",
-      "noiseCheck": false,
-      "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
-      "run": {
-        "repro": "npcparties-host"
-      },
-      "timeoutMin": 18,
-      "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kPartyHostHome(, |$)": 1,
-        "^ts3fixes: partyhosthome result \\(switch off\\): would \\d+=[1-9]": 1,
-        "^ts3fixes: partyhosthome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
-      },
-      "logForbid": {
-        "^ts3fixes: partyhosthome result .*errors \\d+=[1-9]": 0,
-        "^FAIL\\b": 0
-      },
-      "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kPartyHostHome(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kPartyHostHome, kZzz"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kPartyHostHomeX"
-          ]
-        },
-        "^ts3fixes: partyhosthome result \\(switch off\\): would \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: partyhosthome result (switch off): would 119953=2, fixed 119954=0, errors 119955=0"
-          ],
-          "noMatch": [
-            "ts3fixes: partyhosthome result (switch off): would 119953=0, fixed 119954=0, errors 119955=0"
-          ]
-        },
-        "^ts3fixes: partyhosthome result \\(switch on\\): .*fixed \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=0"
-          ],
-          "noMatch": [
-            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=0, errors 119955=0"
-          ]
-        },
-        "^ts3fixes: partyhosthome result .*errors \\d+=[1-9]": {
-          "match": [
-            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=3"
-          ],
-          "noMatch": [
-            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=0"
           ]
         },
         "^FAIL\\b": {

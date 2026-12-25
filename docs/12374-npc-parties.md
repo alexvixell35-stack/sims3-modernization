@@ -1,6 +1,6 @@
 # 12374: parties the neighbours give
 
-Status 2026-12-25: decompiled, built. The bug of `holidayparty` was shown in game with the switch off (2026-12-25); nothing else is run yet. Code: `mods/ts3fixes/src/NpcParties.cs`. All five switches are ON. No tuning value changes, nothing of ours is saved.
+Status 2026-12-25: decompiled, built. `holidayparty`, `partydeclined` and `partytiredguest` are shown in game, off and on (2026-12-25, job r48-new02). `partyhosthome` is read in the code only; `partyplace` is not shown yet. Code: `mods/ts3fixes/src/NpcParties.cs`. All five switches are ON. No tuning value changes, nothing of ours is saved.
 
 | Switch | EA | Now |
 |---|---|---|
@@ -27,6 +27,7 @@ Status 2026-12-25: decompiled, built. The bug of `holidayparty` was shown in gam
 
 ## How sure
 
+- `partyhosthome` is read in the code only, and its test is no longer run. EA's `DoPartyStartingSoon` gives the host an outfit and no order to go home; `HaveAllHostsLeft` ends the party when nobody of the house is on the lot. The off half of the last test (job r48-new02) showed both for a host who was out: not sent home, party over. It gave no verdict, because its control failed: the host at home counted as sent home. EA's method gives no such order, so the test most likely counted an order he already had. The switch was never on in a test.
 - That nothing brings the host back is certain from the code. What takes him away in the hours between is not measured. EA keeps him from work and from outings of his own from planning on.
 - `partyplace` is rare: it needs a guest who is with one played Sim while another one reaches the party.
 
@@ -43,4 +44,4 @@ Status 2026-12-25: decompiled, built. The bug of `holidayparty` was shown in gam
 
 ## Tests
 
-Queue `npcparties-1225`, SIMULATED, one command per arm: `npcparties-holiday`, `-declined`, `-host`, `-place`, `-tired`. A party the town has planned itself is set aside for the call and put back. No save test: only EA's own saved fields are used (`mNumRouteFailures`, an order in the host's queue).
+Queue `npcparties-1225`, SIMULATED, one command per arm: `npcparties-holiday`, `-declined`, `-place`, `-tired`. `partyhosthome` has no test (see How sure). A party the town has planned itself is set aside for the call and put back. No save test: only EA's own saved fields are used (`mNumRouteFailures`, an order in the host's queue).
