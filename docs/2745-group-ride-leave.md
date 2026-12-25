@@ -69,14 +69,17 @@ Default ON by the user's 2026-12-22 decision: car, taxi and boat logic improveme
 
 ## 4. Proof
 
-Forced repro `grouprideleave-force` (agent step `groupride_force`), one trip per arm:
+Forced repro `grouprideleave-force` (agent step `groupride_force`): simulated, one command per arm, no trip.
 
-- EA's `GoToLot` with `Followers` = one NPC, as a player order to the farthest community lot (car leg).
-- A `QueueChanged` listener takes EA's `FollowerMeetUpAtPoint` out of the follower's queue list the moment EA adds it,
-  with no callback. The interaction stays in the situation with its route request untaken and never runs.
-- The repro sets our wait to 5 sim-minutes, well before EA's 60.
-- Switch off: `would` 29951 up, follower still in the group, verdict BROKEN.
-- Switch on: `fixed` 29950 up, follower out of the group, verdict FIXED. Errors 29952 = 0.
+- Builds EA's `GoHereWithSituation` in its `GoToPointState`: the active Sim as leader, one town Sim as follower. The
+  follower's `FollowerMeetUpAtPoint` never went into a queue and still holds its route request.
+- Calls our check (`GrlTick`) the way our alarm does. Reads EA's own loop test before and after.
+- Switch off: `would` 29951 up, the test still holds the leader, verdict BROKEN.
+- Switch on: `fixed` 29950 up, follower out of the group, the test lets go, verdict FIXED. Errors 29952 = 0.
+- EA's `Exit` ends the situation in the same command. Nobody walks or gets an order.
+
+Not covered: the hook on EA's callback and the alarm's time. An earlier form ran a real trip and showed both with the
+switch off (r22-abasegame10: would 1). With the switch on that trip never started. The one-command form is NOT RUN yet.
 
 The repro forces the state; it does not show which interactions hold a follower in normal play.
 Harness check: `Ts3Fixes.Fixes.GroupRideLeaveCheck("run" | "result")`.

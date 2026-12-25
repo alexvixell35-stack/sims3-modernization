@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
-using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -11,122 +11,103 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // groupride_force (repro grouprideleave-force, docs/2745): GoHereWithSituation+GoToPointState.PreCarRouteCallback keeps
-    // the leader waiting for as long as a follower's FollowerMeetUpAtPoint has not begun to run; the only exit is EA's
-    // 60 sim-minute timeout, which ends the whole trip.
-    //   {op: "setup"}  the active Sim (teen or older) as leader, the nearest NPC (not selectable, not of the active
-    //                  household, human, teen or older, in the world, not in a rabbit hole) as follower, the community
-    //                  lot farthest from the leader as destination (so EA plans a car leg). The follower's queue gets a
-    //                  QueueChanged listener that takes EA's FollowerMeetUpAtPoint out of the queue list the moment EA
-    //                  adds it, without any callback: the interaction then exists in the situation but never gets to
-    //                  run, as for a follower held by an interaction that does not end. Then EA's own GoToLot with
-    //                  Followers = [follower] is queued on the leader as a player order. Counters taken.
-    //   {op: "read"}   line "grouprideleave force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the deltas since
-    //                  setup. BROKEN = the follower's interaction was held and would (29951) is up, nothing taken out;
-    //                  FIXED = it was held and fixed (29950) is up.
-    //   {op: "undo"}   the listener removed, the leader's queue cleared (EA ends the situation), nothing else to restore.
+    // groupride_force (repro grouprideleave-force, docs/2745): SIMULATED, op run only, one command per arm, no trip.
+    // GoHereWithSituation+GoToPointState.PreCarRouteCallback keeps the leader waiting while
+    //   (mSimsRouting.Count > 1 || Parent.FollowersStarted < Parent.Followers.Count) && Parent.IsRunning
+    // The command builds that state with EA's own classes: the active Sim as leader (read only, it gets no order), one town
+    // Sim as follower, EA's GoHereWithSituation (not begun, so nothing routes) in its GoToPointState, and a
+    // FollowerMeetUpAtPoint that never went into the follower's queue and still holds its route request. Then
+    // Ts3Fixes.Fixes.GrlTick is called as our alarm calls it, and EA's own loop test is read before and after.
+    // BROKEN = the test still holds the leader (would 29951 up); FIXED = the follower is out of the group and the test no
+    // longer holds (fixed 29950 up). EA's Exit ends the situation in the same command (roles, alarm, route callback).
+    // Not covered: the hook on EA's callback and the alarm's time.
     public static partial class Handlers
     {
-        const int kGrfFixed = 29950, kGrfWould = 29951, kGrfErr = 29952, kGrfArmed = 29953, kGrfLast = 29955;
-        static Sim sGrfLeader, sGrfFollower;
-        static InteractionQueue.QueueChangedCallback sGrfListener;
-        static int sGrfHeld;
-        static int[] sGrfBase;
-        static string sGrfFacts;
+        const int kGrfFixed = 29950, kGrfWould = 29951, kGrfErr = 29952, kGrfLast = 29955;
 
         static void RegisterForceGroupRide() { Dispatcher.Register("groupride_force", ForceGroupRide); }
 
-        static void GrfOnQueueChanged()
-        {
-            try
-            {
-                Sim f = sGrfFollower;
-                if (f == null || f.HasBeenDestroyed || f.InteractionQueue == null) return;
-                FieldInfo fi = typeof(InteractionQueue).GetField("mInteractionList", BindingFlags.Instance | BindingFlags.NonPublic);
-                List<InteractionInstance> list = fi == null ? null : fi.GetValue(f.InteractionQueue) as List<InteractionInstance>;
-                if (list == null) return;
-                for (int i = list.Count - 1; i >= 0; i--)
-                    if (list[i] is FollowerMeetUpAtPoint && f.InteractionQueue.GetCurrentInteraction() != list[i]) { list.RemoveAt(i); sGrfHeld++; }
-            }
-            catch (Exception) { }
-        }
+        static void GrfNoRoute(Sim sim, bool success) { }
 
-        static void GrfUnlisten()
+        // EA's loop test in PreCarRouteCallback, from the live objects.
+        static bool GrfHeld(GoHereWithSituation sit, List<Sim> routing)
         {
-            if (sGrfListener != null && sGrfFollower != null && !sGrfFollower.HasBeenDestroyed && sGrfFollower.InteractionQueue != null) sGrfFollower.InteractionQueue.QueueChanged -= sGrfListener;
-            sGrfListener = null;
+            return (routing.Count > 1 || sit.FollowersStarted < sit.Followers.Count) && sit.IsRunning;
         }
 
         static object ForceGroupRide(Args a)
         {
             RequireLive();
-            string op = a.Str("op", "read");
-            if (op == "undo")
+            if (a.Str("op", "run") != "run") throw new McpException("groupride_force: op run");
+            const BindingFlags kAny = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            Type fixes = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies()) { fixes = asm.GetType("Ts3Fixes.Fixes", false); if (fixes != null) break; }
+            MethodInfo tick = fixes == null ? null : fixes.GetMethod("GrlTick", kAny);
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (tick == null || c == null || c.Length <= kGrfLast) throw new McpException("groupride_force: this ts3fixes build has no grouprideleave");
+            Type stateType = typeof(GoHereWithSituation).GetNestedType("GoToPointState", kAny);
+            ConstructorInfo make = stateType == null ? null : stateType.GetConstructor(kAny, null, new Type[] { typeof(GoHereWithSituation) }, null);
+            FieldInfo routingF = stateType == null ? null : stateType.GetField("mSimsRouting", kAny);
+            FieldInfo childF = typeof(Situation).GetField("mChild", kAny), runningF = typeof(GoHereWithSituation).GetField("mbRunning", kAny);
+            FieldInfo requestF = typeof(GoHereWithHoldingInteraction).GetField("mRoutingCallback", kAny);
+            if (make == null || routingF == null || childF == null || runningF == null || requestF == null) throw new McpException("groupride_force: GoHereWithSituation members not found");
+
+            Sim leader = Sim.ActiveActor;
+            if (leader == null || leader.HasBeenDestroyed || !leader.InWorld || leader.SimDescription == null || !leader.SimDescription.TeenOrAbove || leader.GetSituationOfType<GoHereWithSituation>() != null)
+                throw new McpException("groupride_force: no active Sim of teen age or older outside a group trip");
+            Household act = Household.ActiveHousehold;
+            Sim follower = null;
+            foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
-                Dictionary<string, object> u = Util.Obj();
-                GrfUnlisten();
-                bool cleared = false;
-                if (sGrfLeader != null && !sGrfLeader.HasBeenDestroyed && sGrfLeader.InteractionQueue != null) { sGrfLeader.InteractionQueue.CancelAllInteractions(); cleared = true; }
-                u["leader_queue_cleared"] = cleared;
-                return u;
+                if (s == null || s == leader || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || s.InteractionQueue == null || s.Autonomy == null || s.Posture == null) continue;
+                if (s.IsSelectable || s.Household == null || s.Household == act || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.RabbitHoleCurrent != null) continue;
+                if (s.Posture.Container is Sim || s.GetSituationOfType<GoHereWithSituation>() != null) continue;
+                follower = s;
+                break;
             }
-            if (op == "setup")
+            if (follower == null) throw new McpException("groupride_force: no town Sim of teen age or older in the world");
+
+            GoHereWithSituation sit = null;
+            try
             {
-                GrfUnlisten();
-                Sim leader = Sim.ActiveActor;
-                if (leader == null || leader.HasBeenDestroyed || !leader.InWorld || leader.SimDescription == null || !leader.SimDescription.TeenOrAbove)
-                    throw new McpException("groupride_force: no active Sim of teen age or older in the world");
-                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-                if (c == null || c.Length <= kGrfLast) throw new McpException("groupride_force: ts3fixes counters too short (this ts3fixes build has no grouprideleave)");
-                Household act = Household.ActiveHousehold;
-                Sim follower = null;
-                float best = float.MaxValue;
-                if (LotManager.Actors != null)
-                    foreach (Sim s in new List<Sim>(LotManager.Actors))
-                    {
-                        if (s == null || s == leader || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || s.InteractionQueue == null) continue;
-                        if (s.IsSelectable || s.Household == null || s.Household == act || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.RabbitHoleCurrent != null) continue;
-                        float d = (s.Position - leader.Position).LengthSqr();
-                        if (d < best) { best = d; follower = s; }
-                    }
-                if (follower == null) throw new McpException("groupride_force: no NPC of teen age or older in the world (the case cannot be shown in this save now)");
-                Lot dest = null;
-                float far = -1f;
-                foreach (Lot l in LotManager.AllLots)
-                {
-                    if (l == null || l.IsWorldLot || !l.IsCommunityLot || l == leader.LotCurrent) continue;
-                    float d = (l.GetCenterPosition() - leader.Position).LengthSqr();
-                    if (d > far) { far = d; dest = l; }
-                }
-                if (dest == null) throw new McpException("groupride_force: no community lot to go to");
-                leader.InteractionQueue.CancelAllInteractions();
-                sGrfLeader = leader; sGrfFollower = follower; sGrfHeld = 0;
-                sGrfListener = new InteractionQueue.QueueChangedCallback(GrfOnQueueChanged);
-                follower.InteractionQueue.QueueChanged += sGrfListener;
-                GoToLot g = GoToLot.Singleton.CreateInstance(dest, leader, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as GoToLot;
-                if (g == null) { GrfUnlisten(); throw new McpException("groupride_force: GoToLot not made"); }
-                g.Followers = new List<Sim>(new Sim[] { follower });
-                sGrfBase = (int[])c.Clone();
-                if (!leader.InteractionQueue.Add(g)) { GrfUnlisten(); throw new McpException("groupride_force: the leader's queue refused GoToLot"); }
-                sGrfFacts = "leader " + leader.FullName + ", NPC follower " + follower.FullName + " (" + Math.Sqrt(best).ToString("F0") + " m away), to " + dest.Name + " (" + Math.Sqrt(far).ToString("F0") + " m)";
-                Dictionary<string, object> r0 = Util.Obj();
-                r0["facts"] = sGrfFacts;
-                return r0;
+                sit = new GoHereWithSituation(leader, leader, new List<Sim>(new Sim[] { follower }), null, null, GoHereWithSituation.OnFailBehavior.None, Vector3.Invalid);
+                if (!sit.Followers.Contains(follower)) throw new McpException("groupride_force: EA's situation did not take the follower");
+                InteractionPriority prio = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+                // EA's follower interaction reads its target from the leader's interaction; neither goes into a queue
+                LeaderGoHereWith lead = LeaderGoHereWith.Singleton.CreateInstance(Terrain.Singleton, leader, prio, false, true) as LeaderGoHereWith;
+                if (lead == null) throw new McpException("groupride_force: LeaderGoHereWith not made");
+                lead.SetTargetPosition(leader.Position);
+                sit.LeaderInteraction = lead;
+                FollowerMeetUpAtPoint meet = new FollowerMeetUpAtPoint.Definition(sit).CreateInstance(Terrain.Singleton, follower, prio, false, true) as FollowerMeetUpAtPoint;
+                if (meet == null) throw new McpException("groupride_force: FollowerMeetUpAtPoint not made");
+                requestF.SetValue(meet, new GoHereWithSituation.RouteCompleteDelegate(GrfNoRoute));
+                sit.FollowerInteractions[follower] = meet;
+                object state = make.Invoke(new object[] { sit });
+                List<Sim> routing = (List<Sim>)routingF.GetValue(state);
+                routing.Add(leader);
+                routing.Add(follower);
+                childF.SetValue(sit, state);  // not SetState: its Init starts the routes
+                runningF.SetValue(sit, true);
+
+                bool before = GrfHeld(sit, routing);
+                int f0 = c[kGrfFixed], w0 = c[kGrfWould], e0 = c[kGrfErr];
+                tick.Invoke(null, new object[] { state, sit, 0 });
+                int fixd = c[kGrfFixed] - f0, would = c[kGrfWould] - w0, err = c[kGrfErr] - e0;
+                bool after = GrfHeld(sit, routing), inGroup = sit.Followers.Contains(follower), running = sit.IsRunning;
+                bool? on = ModOn("grouprideleave");
+                string verdict = err > 0 || !before || !running ? "NOBUG"
+                    : on != true && after && inGroup && would > 0 && fixd == 0 ? "BROKEN"
+                    : on == true && !after && !inGroup && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+                Dictionary<string, object> res = Util.Obj();
+                res["line"] = "grouprideleave force (switch " + (on == true ? "on" : "off") + "): simulated, a leader and one town Sim whose meet-up never starts; leader held before " + before + ", after " + after
+                    + ", follower in the group " + inGroup + ", trip running " + running + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+                res["would_" + kGrfWould] = would; res["fixed_" + kGrfFixed] = fixd; res["errors_" + kGrfErr] = err;
+                return res;
             }
-            if (op != "read") throw new McpException("groupride_force: op setup|read|undo");
-            if (sGrfBase == null || sGrfLeader == null || sGrfFollower == null) throw new McpException("groupride_force: run op setup first");
-            int[] n = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            int fixd = n[kGrfFixed] - sGrfBase[kGrfFixed], would = n[kGrfWould] - sGrfBase[kGrfWould], err = n[kGrfErr] - sGrfBase[kGrfErr], armed = n[kGrfArmed] - sGrfBase[kGrfArmed];
-            GoHereWithSituation sit = sGrfLeader.HasBeenDestroyed ? null : sGrfLeader.GetSituationOfType<GoHereWithSituation>();
-            bool inGroup = sit != null && sit.Followers != null && sit.Followers.Contains(sGrfFollower);
-            bool seated = !sGrfLeader.HasBeenDestroyed && sGrfLeader.Posture != null && sGrfLeader.Posture.Container is Vehicle;
-            bool? on = ModOn("grouprideleave");
-            string verdict = err > 0 || sGrfHeld == 0 ? "NOBUG" : on == true ? (fixd > 0 ? "FIXED" : "NOBUG") : (would > 0 && fixd == 0 ? "BROKEN" : "NOBUG");
-            Dictionary<string, object> res = Util.Obj();
-            res["line"] = "grouprideleave force (switch " + (on == true ? "on" : "off") + "): " + sGrfFacts + "; follower interaction held " + sGrfHeld + ", trip running " + (sit != null && sit.IsRunning)
-                + ", follower in the group " + inGroup + ", leader in a vehicle " + seated + "; armed " + armed + ", would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
-            res["would_" + kGrfWould] = would; res["fixed_" + kGrfFixed] = fixd; res["errors_" + kGrfErr] = err;
-            return res;
+            finally
+            {
+                if (sit != null) sit.Exit();
+            }
         }
     }
 }

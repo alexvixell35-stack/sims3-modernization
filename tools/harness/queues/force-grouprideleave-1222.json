@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro of grouprideleave (2026-12-22, docs/2745): EA's GoToLot with one NPC follower whose meet-up interaction never runs; switch off (the leader waits in the vehicle, would counted), then a second trip with the switch on (the follower is taken out, the leader leaves). Counters logged by GroupRideLeaveCheck. Built from code, not yet run in game.",
+  "note": "Forced repro of grouprideleave (2026-12-22, docs/2745): simulated, one command per arm: a group trip built in the state where one town Sim's meet-up never starts, then our check called; switch off (EA's test still holds the leader, would counted), then switch on (the follower is taken out, the test lets go). Counters logged by GroupRideLeaveCheck. One-command form (2026-12-25), not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-grouprideleave",
-      "note": "[est 10 min] grouprideleave off then on: group trip by car with an NPC follower that never starts",
+      "note": "[est 4 min] grouprideleave off then on: a waiting group built in one command, our check called (simulated)",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
