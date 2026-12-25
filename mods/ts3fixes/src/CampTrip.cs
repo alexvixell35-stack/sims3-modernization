@@ -240,11 +240,18 @@ namespace Ts3Fixes
             public bool OwnedOrig(Household household) { return false; }
         }
 
-        // Who takes it: the Sim that put it down, else EA's choice, the first of the family.
+        // Who takes it: the Sim that put it down, else EA's choice, the first of the family. Never a roommate or another Sim the
+        // player does not control: he stays behind, and Inventory.TryToAdd destroys what such a Sim gets.
         static Sim CtrCarrier(Household h, ulong placer)
         {
-            foreach (Sim s in h.Sims) if (s.SimDescription.SimDescriptionId == placer) return s;
-            return h.Sims.Count > 0 ? h.Sims[0] : null;
+            Sim first = null;
+            foreach (Sim s in h.Sims)
+            {
+                if (s.IsNPC || s.Inventory == null) continue;
+                if (s.SimDescription.SimDescriptionId == placer) return s;
+                if (first == null) first = s;
+            }
+            return first;
         }
 
         static void CtrPack(Household h, WorldType from)
@@ -274,7 +281,8 @@ namespace Ts3Fixes
 
         static void CtrTake(Sim s, GameObject o)
         {
-            if (s == null || s.Inventory == null || !CtrTry("packcamp", kCtrPack)) return;
+            // The thing itself moves, no copy is made; what lies in an inventory already is never taken, so no second time either.
+            if (s == null || o.InInventory || !o.InWorld || !CtrTry("packcamp", kCtrPack)) return;
             CtrDone(s.Inventory.TryToAdd(o) && s.Inventory.Contains(o), kCtrPack);  // refused: it stays where it is, as today
         }
     }

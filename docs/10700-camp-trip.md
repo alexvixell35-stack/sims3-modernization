@@ -30,7 +30,7 @@ The repro of `packcamp` is a real round trip per arm. It puts down two sleeping 
 
 - Cause: when a trip ends the game packs only tents, and only after a World Adventures trip. It also moves the tents other travellers carry to the first Sim.
 - When: The player puts down a sleeping bag at the camp, or a tent in the future or at university, and the trip ends at midnight by itself. The thing stays behind.
-- Fix: at the moment EA packs its tents, tents of the family (EA's own test) are packed after a trip to the future or to university as well, and after every trip the sleeping bags a traveller put down. EA stores who put a bag down; the bag goes to that Sim, a tent to the first Sim as today. A bag without that mark belongs to the lot and is never taken. A bag at a holiday home the family owns stays there. If an inventory refuses a thing, it stays where it is. Tents a traveller already carries stay with that Sim.
+- Fix: at the moment EA packs its tents, tents of the family (EA's own test) are packed after a trip to the future or to university as well, and after every trip the sleeping bags a traveller put down. EA stores who put a bag down; the bag goes to that Sim, a tent to the first Sim as today. A bag without that mark belongs to the lot and is never taken. A bag at a holiday home the family owns stays there. If an inventory refuses a thing, it stays where it is. Tents a traveller already carries stay with that Sim. Only a Sim the player controls gets a thing: the game destroys what is put into the inventory of anyone else, for example a roommate at university. The thing itself is moved, no copy is made, and what lies in an inventory is never taken, so nothing can come home twice.
 
 ## Overlap
 
