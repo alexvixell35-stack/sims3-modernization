@@ -10,7 +10,6 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
-        [Tunable] public static bool kMermaidleaveboat = false;  // off by default; mermaidleaveboat (docs/11101): a grown mermaid leaves a houseboat at sea by the ladder and swims to land
         [Tunable] public static bool kDivetired = true;  // ON by default (EA's own rule for pools; orders of the player and grown mermaids are left alone); divetired (docs/11101): a tired Sim does not dive of his own free will
         [Tunable] public static bool kDiveagain = true;  // ON by default (the user's decision 2026-12-22: the order goes on, only without a new order and with all needs fine); diveagain (docs/11101): a dive the player ordered goes on after the pause for breath
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk

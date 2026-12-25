@@ -5,7 +5,6 @@ namespace Ts3Fixes
     {
         // <Name>Check run: the pure rows; result: one line "<switch> result (switch on|off): would N=, fixed N=, errors N="
         // (also to ts3native.log for the queue's logRequire)
-        public static object MermaidleaveboatCheck(string what) { return DvmCheck("mermaidleaveboat", what, kDvmBoat); }
         public static object DivetiredCheck(string what) { return DvmCheck("divetired", what, kDvmTired); }
         public static object DiveagainCheck(string what) { return DvmCheck("diveagain", what, kDvmAgain); }
 
@@ -22,8 +21,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = DvmLadder(true, true, true, false) && !DvmLadder(false, true, true, false) && !DvmLadder(true, true, false, false) && !DvmLadder(true, true, true, true)
-                && DvmRefuse(true, true, true, false) && !DvmRefuse(true, false, true, false) && !DvmRefuse(true, true, false, false) && !DvmRefuse(true, true, true, true) && !DvmRefuse(false, true, true, false)
+            bool rows = DvmRefuse(true, true, true, false) && !DvmRefuse(true, false, true, false) && !DvmRefuse(true, true, false, false) && !DvmRefuse(true, true, true, true) && !DvmRefuse(false, true, true, false)
                 && DvmGoOn(true, true, false, false, true) && !DvmGoOn(false, true, false, false, true) && !DvmGoOn(true, false, false, false, true) && !DvmGoOn(true, true, true, false, true)
                 && !DvmGoOn(true, true, false, true, true) && !DvmGoOn(true, true, false, false, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");

@@ -23,19 +23,18 @@ namespace Ts3Agent
 {
     // Forced repros for docs/11101 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test Sims are NPCs (one is made a mermaid and human again), the houseboat is one of another household. Only diveagain uses the
+    // Test Sims are NPCs. Only diveagain uses the
     // active Sim, because it is for Sims of the player; the Sim is put back where he stood.
     public static partial class Handlers
     {
         static void RegisterForceDiverMermaid()
         {
-            Dispatcher.Register("mermaidleaveboat_force", delegate (Args a) { return DmfqRun(a, 0); });
-            Dispatcher.Register("divetired_force", delegate (Args a) { return DmfqRun(a, 1); });
-            Dispatcher.Register("diveagain_force", delegate (Args a) { return DmfqRun(a, 2); });
+            Dispatcher.Register("divetired_force", delegate (Args a) { return DmfqRun(a, 0); });
+            Dispatcher.Register("diveagain_force", delegate (Args a) { return DmfqRun(a, 1); });
         }
 
-        static readonly string[] kDmfqSwitch = { "mermaidleaveboat", "divetired", "diveagain" };
-        static readonly int[] kDmfqWould = { 98030, 98033, 98036 };
+        static readonly string[] kDmfqSwitch = { "divetired", "diveagain" };
+        static readonly int[] kDmfqWould = { 98033, 98036 };
         const BindingFlags kDmfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sDmfqBase;
         static bool sDmfqSet;
@@ -78,13 +77,10 @@ namespace Ts3Agent
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
         static Sim sDmfqSim;
-        static Houseboat sDmfqHouse;
-        static Lot sDmfqLand;
         static Vector3 sDmfqWas;
-        static bool sDmfqBug, sDmfqSea, sDmfqPlan, sDmfqMade1, sDmfqOwn;
+        static bool sDmfqBug, sDmfqOwn;
         static string sDmfqWhat;
         delegate bool DmfqTestFn(Sim a, Sim t, bool autonomous, ref GreyedOutTooltipCallback cb);
-        delegate void DmfqStatusFn(Houseboat.Status s);
 
         static MethodInfo DmfqFixes(string name)
         {
@@ -95,39 +91,6 @@ namespace Ts3Agent
                 if (m != null) return m;
             }
             throw new McpException("Ts3Fixes.Fixes." + name + " not found");
-        }
-
-        static void DmfqStatus(Houseboat.Status st) { ((DmfqStatusFn)DmfqFn(typeof(DmfqStatusFn), sDmfqHouse, typeof(Houseboat), "SetStatus"))(st); }
-
-        // A houseboat that is not the player's and does not sail; one that lies at sea first.
-        static void DmfqHouse()
-        {
-            Houseboat docked = null;
-            foreach (Houseboat h in Sims3.Gameplay.Queries.GetObjects<Houseboat>())
-            {
-                Lot l = h.GetHouseboatLot();
-                if (l == null || l.Household != null && l.Household.IsActive || h.CurrentRoute != null || h.IsAutopiloting || h.GetHouseboatJig() == null) continue;
-                if (h.CurrentStatus == Houseboat.Status.StationaryAtSea) { sDmfqHouse = h; return; }
-                if (docked == null) docked = h;
-            }
-            sDmfqHouse = docked;
-            if (docked == null) throw new McpException("no idle houseboat of another household (Isla Paradiso needed)");
-        }
-
-        // An adult NPC, made a mermaid for the test (as a reward, so EA rolls no trait; no outfits are made).
-        static void DmfqMermaid()
-        {
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot
-                    && s.Service == null && s.SimDescription.AssignedRole == null && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Household != null && s.Parent == null && !s.DoesSimHaveTransformationBuff())
-                {
-                    s.InteractionQueue.CancelAllInteractions();
-                    if (!s.OccultManager.AddOccultType(OccultTypes.Mermaid, false, true, false)) continue;
-                    sDmfqSim = s; sDmfqMade1 = true; sDmfqWas = s.Position;
-                    AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", s.SimDescription.SimDescriptionId.ToString() }, { "enabled", false } }));
-                    return;
-                }
-            throw new McpException("no adult NPC without an occult on a lot");
         }
 
         // The active Sim at a dive lot, swimming on the surface (diveagain is for Sims of the player only; EA's own surface posture).
@@ -184,15 +147,6 @@ namespace Ts3Agent
             string sw = kDmfqSwitch[part];
             switch (sw)
             {
-                case "mermaidleaveboat":
-                {
-                    DmfqHouse();
-                    DmfqMermaid();
-                    sDmfqSea = sDmfqHouse.CurrentStatus == Houseboat.Status.Docked;
-                    if (sDmfqSea) DmfqStatus(Houseboat.Status.StationaryAtSea);  // as if it had sailed: no gangway, only the ladder or a boat
-                    if (!sDmfqHouse.PlaceSimAtEntrance(sDmfqSim)) sDmfqSim.SetPosition(sDmfqHouse.GetHouseboatJig().GetPositionOfSlot(Slot.RoutingSlot_2));
-                    break;
-                }
                 case "divetired":
                 {
                     sDmfqSim = DmfqPick();
@@ -211,23 +165,6 @@ namespace Ts3Agent
             string sw = kDmfqSwitch[part];
             switch (sw)
             {
-                case "mermaidleaveboat":
-                {
-                    Sim s = sDmfqSim;
-                    Lot boat = sDmfqHouse.GetHouseboatLot(), land = null;
-                    if (s.LotCurrent != boat) throw new McpException("mermaidleaveboat_force: the mermaid is not on the houseboat lot");
-                    if (!s.SimDescription.IsMatureMermaid) throw new McpException("mermaidleaveboat_force: the Sim is no grown mermaid");
-                    float best = float.MaxValue;
-                    foreach (Lot l in LotManager.AllLots)
-                        if (l != null && !l.IsWorldLot && l.IsCommunityLot && !l.IsHouseboatLot() && !l.IsDivingLot && l.CommercialLotSubType != CommercialLotSubType.kEP10_Port && (l.Position - s.Position).LengthSqr() < best) { best = (l.Position - s.Position).LengthSqr(); land = l; }
-                    if (land == null) throw new McpException("mermaidleaveboat_force: no community lot on land");
-                    Route r1 = s.CreateRoute();
-                    land.PlanToLot(r1);
-                    sDmfqPlan = r1.PlanResult.Succeeded();  // the question of the lead: is there any way at all?
-                    sDmfqLand = land;
-                    if (!s.InteractionQueue.Add(VisitCommunityLot.Singleton.CreateInstance(land, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) sDmfqWhat = "the visit was refused";
-                    break;
-                }
                 case "divetired":
                 {
                     Sim s = sDmfqSim;
@@ -276,13 +213,6 @@ namespace Ts3Agent
 
         static string DmfqRead(int part, out bool bug)
         {
-            if (kDmfqSwitch[part] == "mermaidleaveboat")
-            {
-                bool left = sDmfqSim.LotCurrent != sDmfqHouse.GetHouseboatLot();
-                sDmfqBug = !sDmfqPlan && !left;  // BROKEN only when the plan fails and the ordered trip fails too: this is what the lead claims
-                sDmfqWhat = "a mermaid on a houseboat at sea: a way to " + (sDmfqLand != null ? sDmfqLand.Name : "land") + " exists " + sDmfqPlan + ", after the order to visit it she left the boat " + left + (sDmfqSea ? " (boat docked, set to at sea for the test)" : "")
-                    + (sDmfqPlan || left ? "" : ", she cannot leave");
-            }
             bug = sDmfqBug;
             return sDmfqWhat;
         }
@@ -293,17 +223,15 @@ namespace Ts3Agent
             {
                 sDmfqSim.InteractionQueue.CancelAllInteractions();
                 if (sDmfqSim.Posture is ScubaDiving || sDmfqSim.Posture is SwimmingInPool) sDmfqSim.SetObjectToReset();
-                if (sDmfqMade1 && sDmfqSim.OccultManager.HasOccultType(OccultTypes.Mermaid)) sDmfqSim.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
-                if (sDmfqMade1 || sDmfqOwn)
+                if (sDmfqOwn)
                 {
                     sDmfqSim.SetPosition(sDmfqWas);
                     AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", sDmfqSim.SimDescription.SimDescriptionId.ToString() }, { "enabled", true } }));
                 }
             }
-            if (sDmfqSea && sDmfqHouse != null && sDmfqHouse.CurrentStatus == Houseboat.Status.StationaryAtSea) DmfqStatus(Houseboat.Status.Docked);
             foreach (GameObject g in sDmfqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sDmfqMade.Clear();
-            sDmfqSim = null; sDmfqHouse = null; sDmfqLand = null; sDmfqWhat = null; sDmfqBug = sDmfqSea = sDmfqPlan = sDmfqMade1 = sDmfqOwn = false;
+            sDmfqSim = null; sDmfqWhat = null; sDmfqBug = sDmfqOwn = false;
             sDmfqSet = false; sDmfqBase = null;
         }
     }

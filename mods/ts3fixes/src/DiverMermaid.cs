@@ -16,15 +16,13 @@ using Sims3.SimIFace;
 namespace Ts3Fixes
 {
     // Divers and mermaids (docs/11101). No tuning value changes. [verified, decompiled] unless marked.
-    // Counters are would / fixed / errors.
+    // Counters are would / fixed / errors. 98030-98032 are spare (mermaidleaveboat, removed 2026-12-25).
     //
-    //   mermaidleaveboat [98030-98032] OFF: a grown mermaid leaves a houseboat at sea by the ladder and swims. The effect of EA's code is
-    //                    only inferred: the forced repro shows whether she really cannot leave; the switch stays off until it has run.
     //   divetired        [98033-98035] ON: a tired Sim does not dive of his own free will (EA's rule for pools)
     //   diveagain        [98036-98038] ON: a dive the player ordered goes on after the pause for breath
     public static partial class Fixes
     {
-        const int kDvmBoat = 98030, kDvmTired = 98033, kDvmAgain = 98036;
+        const int kDvmTired = 98033, kDvmAgain = 98036;
         const BindingFlags kDvmAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). DvmDone counts fixed, or an error when the changed state
@@ -50,10 +48,6 @@ namespace Ts3Fixes
         static void ApplyDiverMermaid()
         {
             Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sDvmDown.Clear(); };  // dives of the game played before
-            if (ShortcutOn("mermaidleaveboat"))
-                Patch(typeof(SimRoutingComponent), "SimShouldEnterWaterThroughLadder", new Type[] { typeof(Sim) }, typeof(DvmLadderHook), "LadderHook", "LadderOrig");
-            if (ShortcutOn("mermaidleaveboat"))
-                Patch(typeof(SimRoutingComponent), "ExitHouseboatThroughBoat", new Type[] { typeof(GameObject), typeof(Route), typeof(Lot), typeof(Houseboat), typeof(HouseboatJig) }, typeof(DvmOffHook), "OffHook", "OffOrig");
             if (ShortcutOn("divetired") && DvmHave("divetired", sDvmDef, "ScubaDive.Definition"))
                 Patch(sDvmDef, "Test", new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(DvmTiredHook), "TestHook", "TestOrig");
             if (ShortcutOn("diveagain") && DvmHave("diveagain", sDvmRetro, "ScubaDive.mRetroOutfit") && DvmHave("diveagain", sDvmDiver, "ScubaDiving.mSim"))
@@ -64,70 +58,11 @@ namespace Ts3Fixes
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
-        // mermaidleaveboat: down the ladder? Only while the boat lies at sea (docked she walks; under way the ladder is no way out).
-        internal static bool DvmLadder(bool mermaids, bool onHouseboat, bool stillAtSea, bool toDiveLot) { return mermaids && onHouseboat && stillAtSea && !toDiveLot; }
-
         // divetired: refuse EA's pass? Only an autonomous choice of a tired Sim who is no grown mermaid.
         internal static bool DvmRefuse(bool eaPass, bool autonomous, bool tired, bool grownMermaid) { return eaPass && autonomous && tired && !grownMermaid; }
 
         // diveagain: does the order go on? The player's own dive, ended by the air and not by him, no order since, all needs fine, still at the place.
         internal static bool DvmGoOn(bool ordered, bool endedByAir, bool newOrder, bool needsLow, bool there) { return ordered && endedByAir && !newOrder && !needsLow && there; }
-
-        // ---- mermaidleaveboat ----------------------------------------------------------------------------------------------
-
-        // Is this a Sim for whom EA's route options allow neither a boat (grown mermaids swim) nor, off a houseboat, the water?
-        static Houseboat DvmStuckOn(Sim s)
-        {
-            Lot l = s != null && s.IsHuman ? s.LotCurrent : null;
-            return l != null && l.IsHouseboatLot() && OccultMermaid.IsEveryOneGroupedWithMeATeenOrAboveMermaid(s) ? l.GetHouseboat() : null;
-        }
-
-        // EA's own case: a visit to a dive lot goes by boat (VisitCommunityLot.Run).
-        static bool DvmToDiveLot(Sim s)
-        {
-            VisitCommunityLot v = s.CurrentInteraction as VisitCommunityLot;
-            return v != null && v.Target != null && v.Target.IsDivingLot;
-        }
-
-        public class DvmLadderHook
-        {
-            public static bool LadderHook(Sim s)
-            {
-                bool r = LadderOrig(s);
-                if (r) return r;
-                try
-                {
-                    Houseboat h = DvmStuckOn(s);
-                    if (!DvmLadder(h != null, h != null, h != null && h.CurrentStatus == Houseboat.Status.StationaryAtSea, h != null && DvmToDiveLot(s)) || !DvmTry("mermaidleaveboat", kDvmBoat)) return r;
-                    DvmDone(true, kDvmBoat);
-                    return true;
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kDvmBoat + 2]++; }
-                return r;
-            }
-            public static bool LadderOrig(Sim s) { return false; }
-        }
-
-        public class DvmOffHook
-        {
-            // Under way there is no ladder: she takes a boat, with the option EA sets for a mermaid on her way to a dive lot.
-            public static bool OffHook(GameObject routingObject, Route r, Lot houseboatLot, Houseboat houseboat, HouseboatJig houseboatJig)
-            {
-                try
-                {
-                    if (r != null && !r.GetOption2(Route.RouteOption2.EnablePlanningAsBoat) && DvmStuckOn(routingObject as Sim) == houseboat && houseboat != null && DvmTry("mermaidleaveboat", kDvmBoat))
-                    {
-                        r.SetOption2(Route.RouteOption2.EnablePlanningAsBoat, true);
-                        DvmDone(r.GetOption2(Route.RouteOption2.EnablePlanningAsBoat), kDvmBoat);
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kDvmBoat + 2]++; }
-                return OffOrig(routingObject, r, houseboatLot, houseboat, houseboatJig);
-            }
-            public static bool OffOrig(GameObject routingObject, Route r, Lot houseboatLot, Houseboat houseboat, HouseboatJig houseboatJig) { return false; }
-        }
 
         // ---- divetired -------------------------------------------------------------------------------------------------------
 

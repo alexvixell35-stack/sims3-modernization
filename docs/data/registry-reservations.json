@@ -14168,7 +14168,7 @@
       "from": 11101,
       "to": 11101,
       "by": "island-build2-1222",
-      "what": "mermaidleaveboat, divetired, diveagain",
+      "what": "divetired, diveagain",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 98030,
       "to": 98049,
       "by": "island-build2-1222",
-      "what": "mermaidleaveboat 98030-98032, divetired 98033-98035, diveagain 98036-98038, the rest spare",
+      "what": "divetired 98033-98035, diveagain 98036-98038, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

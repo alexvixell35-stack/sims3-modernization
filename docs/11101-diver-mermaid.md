@@ -6,17 +6,10 @@ otherwise.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
-| `mermaidleaveboat` | off | 98030 / 98031 / 98032 | a grown mermaid leaves a houseboat at sea by the ladder and swims to land |
 | `divetired` | on | 98033 / 98034 / 98035 | a tired Sim does not dive of his own free will |
 | `diveagain` | on | 98036 / 98037 / 98038 | a dive the player ordered goes on after the pause for breath |
 
-98039-98049 are spare.
-
-## mermaidleaveboat
-
-- Cause: EA's route options give a grown mermaid no boat (SimRoutingComponent.SetRouteOptions) because she swims, and the way off a houseboat at sea switches swimming off (ExitHouseboatThroughBoat) because one takes a boat; EA turned the boat back on for her only on visits to dive lots.
-- When: Visit, Go Here on land and a job without a carpool would fail while the boat is at sea. This effect is INFERRED from the two options, not seen: the off arm of the repro shows whether a plan fails and she stays aboard. NOBUG in the off arm means the lead is wrong and the switch goes.
-- Fix: OFF. When every Sim of the group is a grown mermaid and the boat lies still at sea, `SimShouldEnterWaterThroughLadder` answers yes; its three users in EA's code (route plan, houseboat jig, ladder portal) then send her down the ladder, and she swims on. While the boat sails there is no ladder: the option `EnablePlanningAsBoat` goes on for that plan, EA's own line for a mermaid on her way to a dive lot. A docked boat, a visit to a dive lot, and a mermaid with a child or pet in her arms are left to EA.
+98030-98032 and 98039-98049 are spare.
 
 ## divetired
 
@@ -39,6 +32,10 @@ otherwise.
 
 ## Looked at and left alone
 
+- **A grown mermaid on a houseboat at sea** (`mermaidleaveboat`, removed 2026-12-25). EA's route options give her no boat, and the way off a
+  houseboat at sea switches swimming off, so a plan to land fails. That she cannot leave was only inferred. In the forced run the plan did fail with the
+  switch off, but after the order to visit the lot she was off the boat. The boat was docked and only set to "at sea" for the test. How she got off
+  was not found in EA's code. No bug was seen, so there is no switch.
 - `GoHereAndScubaDive` is not open to free will (tuning), and `ProxyGoToTargetsLotAndScubaDive` advertises nothing.
 - The way onto a houseboat (`EnterHouseboatThroughBoat`) sets its options itself; mermaids come home without trouble.
 
