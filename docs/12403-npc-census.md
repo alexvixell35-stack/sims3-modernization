@@ -1,6 +1,7 @@
 # 12403: npc_census, what the townies do all day
 
-2026-12-25. Test tooling only, nothing for players. Built from EA's decompiled code. **Not yet run in game.**
+2026-12-25. Test tooling only, nothing for players. Built from EA's decompiled code. The day-long repros ran once per arm and world on
+2026-12-25; the part on why they do nothing (below) has **not yet run in game**.
 
 Many of our fixes want the same thing: townies that do more, with more people, that suit them. Each has its own forced test. This one
 measures the sum: the same day twice from the same save, once with all of these switches off and once with all on.
@@ -16,19 +17,50 @@ Agent step `npc_census` (`mods/ts3agent/src/plugin/Handlers/NpcCensusHandlers.cs
 | `sim_hours`, `staff_hours` | hours watched, all Sims together |
 | `seen_pct` | on screen and within 100 m of the camera or its target |
 | `home`, `other_home`, `community`, `street` (`_pct`) | share of the time by place |
-| `asleep`, `at_work`, `reacting`, `walking`, `talking`, `idle`, `using`, `other` (`_pct`) | share of the time by state; the first that fits, in this order. Work includes school, `walking` includes a ride |
+| `asleep`, `at_work`, `reacting`, `walking`, `talking`, `no_action`, `using`, `other` (`_pct`) | share of the time by state; the first that fits, in this order. Work includes school, `walking` includes a ride. `no_action` = nothing in hand, which includes Sims the game has faded out at home; lines written before this was renamed say `idle` |
 | `starts`, `starts_per_sim_hour`, `autonomous` | actions begun; those of his own free will. The other half of someone else's social does not count |
 | `trait_fits`, `trait_against` | autonomous starts that one of his traits speaks for or against: a trait's gain or loss in the action's tuning, for socials the traits EA requires or encourages |
 | `talks`, `talks_by_played`, `talk_minutes_avg` | talks begun, those a played Sim began, average length |
 | `talks_partner`, `_friend`, `_acquaintance`, `_enemy`, `_stranger` | what the first two are to each other when first seen |
-| `idle_max_min` | longest idle stretch of one Sim |
+| `no_action_max_min` | longest stretch without an action of one Sim |
 | `nothing_all_hour` | Sims watched for 50 minutes or more of an hour who began nothing and were idle for 95% of it |
 | `sims`, `kinds`, `kinds_per_sim` | total only: Sims met, different actions, different actions per Sim |
 
 Each sim hour writes two log lines, `npc census (arm) hour N time:` and `... acts:`; the end writes two `total` lines. The `status`
 answer holds the totals and the 25 most frequent actions.
 
+## Why they do nothing
+
+`mods/ts3agent/src/plugin/Handlers/NpcCensusWhyHandlers.cs`. `op: part` counts under a name from then on, a name used before goes on where it
+was. Each part ends in lines `npc census (arm) part NAME ...`:
+
+| Line | Meaning |
+|---|---|
+| `speed` | sim-minutes, real seconds, and `seen_at_once`: townies on screen on average |
+| `idle seen`, `hidden_home`, `hidden_elsewhere`, `unseen_shown` | time without an action by who could see it. Hidden: the game fades an unwatched Sim indoors on a home lot to nothing (`SimUpdate`) |
+| reasons in it, first that fits | `off` autonomy off; `action_queued` something waits in his queue; `blocked` a situation rules out the only search far Sims get; `found_nothing` he has searched since his last action, without result (he may be waiting for the next search); `waiting_search` in EA's queue for his first search; `searching`; `pause` EA's 5 sim-minutes after an action; `other` |
+| `run_*` | how long he had been idle by then, sim-minutes |
+| `search` | searches by near (`high`) and far (`low`) simulation: found something, went home, nothing; the wait in EA's queue; `lost` = marked as queued for an hour, yet in no list |
+| `off_by_min` | minutes of `off` and `blocked` with the Sim's first situation. EA does not record who switched autonomy off, so this is a hint |
+| `seen time`, `seen acts` | the table above for the seen Sims only, talks and relations included |
+| `seen gaps` | idle sim-minutes between two actions, share in near simulation, indoors, on the active lot |
+| `seen does` | what they did, minutes/starts, the 40 longest |
+
+`op: look` puts the camera on the public lot with the most townies, never the same twice, and holds it there. If fewer than two are left for
+half an hour, it moves on (`lot_changes`).
+
+| Repro | What |
+|---|---|
+| `npccensus-why-seen-off`, `-on` | Bridgeport 18:00 to 2:00, normal speed, four hours at each of two busy lots, a look every sim-minute |
+| `npccensus-why-away-off`, `-on` | Bridgeport 17:00 to 1:00, camera at home, sim hours at normal and highest speed in turn (parts `normal`, `ultra`) |
+
+EA searches for one Sim a pass, so at high speed Sims wait longer in sim time: a wait that shrinks from `ultra` to `normal` is the test's own doing.
+
 ## Limits
+
+- Seen means on screen and near the camera; a wall in between is not noticed.
+- `went_home` includes a trip home he chose himself.
+- The two arms may look at different lots: the busiest one is picked at run time.
 
 - **Actions shorter than the 2 minutes between two looks are missed**, short talks too. That holds for both arms, but a fix that adds short
   actions looks weaker than it is.
@@ -53,5 +85,5 @@ A fix that is hooked in only when it is on at load is there in both arms: all ar
 | `npccensus-off`, `npccensus-on` | Bridgeport | off, on |
 | `npccensus-off-sv`, `npccensus-on-sv` | Sunset Valley | off, on |
 
-Each runs 24 sim hours from 6:00 at the highest speed. Queue: `tools/harness/queues/npccensus-1225.json`. After a change to the list, run
+These four run 24 sim hours from 6:00 at the highest speed. Queue: `tools/harness/queues/npccensus-1225.json`. After a change to the list, run
 `node tools/harness/gen-npc-census.ts`; `--check` reports repros or a queue that no longer match it.

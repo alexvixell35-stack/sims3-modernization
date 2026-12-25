@@ -1,5 +1,5 @@
 {
-  "note": "Townie census (docs/12403): the same day twice from the same save, first with the 50 NPC switches off, then on, in two worlds. Needs the combined build with all these fixes: a job fails at its first step otherwise. Built from code, not yet run in game.",
+  "note": "Townie census (docs/12403): the same day twice from the same save, first with the 50 NPC switches off, then on, in two worlds; then two shorter pairs on why they do nothing, camera on them and away. Needs the combined build with all these fixes: a job fails at its first step otherwise. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -227,6 +227,282 @@
       "logRequire": {
         "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": 24,
+        "^ts3fixes: npc census \\(on\\) total acts: ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npc census error": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+          "match": [
+            "ts3fixes: npc census switches: 50 of 50 are in this build"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+          ]
+        },
+        "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": {
+          "match": [
+            "ts3fixes: npc census (on) hour 3 time: clock=9 sim_hours=61.3"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (off) hour 3 time: clock=9 sim_hours=61.3",
+            "ts3fixes: npc census (on) total time: sim_hours=61.3",
+            "ts3fixes: npc census (on) hour 3 acts: starts=5.0"
+          ]
+        },
+        "^ts3fixes: npc census \\(on\\) total acts: ": {
+          "match": [
+            "ts3fixes: npc census (on) total acts: starts=5.0"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (off) total acts: starts=5.0",
+            "ts3fixes: npc census (on) total time: sim_hours=61.3"
+          ]
+        },
+        "^ts3fixes: npc census error": {
+          "match": [
+            "ts3fixes: npc census error: NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (on) hour 3 time: clock=9 sim_hours=61.3"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npccensus-why-seen-off",
+      "note": "[est 15 min] 8 sim hours in Bridgeport, arm off, camera on two busy public lots: why the townies do nothing.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npccensus-why-seen-off"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": 8,
+        "^ts3fixes: npc census \\(off\\) total acts: ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npc census error": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+          "match": [
+            "ts3fixes: npc census switches: 50 of 50 are in this build"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+          ]
+        },
+        "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": {
+          "match": [
+            "ts3fixes: npc census (off) hour 3 time: clock=9 sim_hours=61.3"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (on) hour 3 time: clock=9 sim_hours=61.3",
+            "ts3fixes: npc census (off) total time: sim_hours=61.3",
+            "ts3fixes: npc census (off) hour 3 acts: starts=5.0"
+          ]
+        },
+        "^ts3fixes: npc census \\(off\\) total acts: ": {
+          "match": [
+            "ts3fixes: npc census (off) total acts: starts=5.0"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (on) total acts: starts=5.0",
+            "ts3fixes: npc census (off) total time: sim_hours=61.3"
+          ]
+        },
+        "^ts3fixes: npc census error": {
+          "match": [
+            "ts3fixes: npc census error: NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (off) hour 3 time: clock=9 sim_hours=61.3"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npccensus-why-seen-on",
+      "note": "[est 15 min] 8 sim hours in Bridgeport, arm on, camera on two busy public lots: why the townies do nothing.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npccensus-why-seen-on"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": 8,
+        "^ts3fixes: npc census \\(on\\) total acts: ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npc census error": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+          "match": [
+            "ts3fixes: npc census switches: 50 of 50 are in this build"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+          ]
+        },
+        "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": {
+          "match": [
+            "ts3fixes: npc census (on) hour 3 time: clock=9 sim_hours=61.3"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (off) hour 3 time: clock=9 sim_hours=61.3",
+            "ts3fixes: npc census (on) total time: sim_hours=61.3",
+            "ts3fixes: npc census (on) hour 3 acts: starts=5.0"
+          ]
+        },
+        "^ts3fixes: npc census \\(on\\) total acts: ": {
+          "match": [
+            "ts3fixes: npc census (on) total acts: starts=5.0"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (off) total acts: starts=5.0",
+            "ts3fixes: npc census (on) total time: sim_hours=61.3"
+          ]
+        },
+        "^ts3fixes: npc census error": {
+          "match": [
+            "ts3fixes: npc census error: NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (on) hour 3 time: clock=9 sim_hours=61.3"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npccensus-why-away-off",
+      "note": "[est 15 min] 8 sim hours in Bridgeport, arm off, camera away: why the townies do nothing.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npccensus-why-away-off"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": 8,
+        "^ts3fixes: npc census \\(off\\) total acts: ": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npc census error": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+          "match": [
+            "ts3fixes: npc census switches: 50 of 50 are in this build"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+          ]
+        },
+        "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": {
+          "match": [
+            "ts3fixes: npc census (off) hour 3 time: clock=9 sim_hours=61.3"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (on) hour 3 time: clock=9 sim_hours=61.3",
+            "ts3fixes: npc census (off) total time: sim_hours=61.3",
+            "ts3fixes: npc census (off) hour 3 acts: starts=5.0"
+          ]
+        },
+        "^ts3fixes: npc census \\(off\\) total acts: ": {
+          "match": [
+            "ts3fixes: npc census (off) total acts: starts=5.0"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (on) total acts: starts=5.0",
+            "ts3fixes: npc census (off) total time: sim_hours=61.3"
+          ]
+        },
+        "^ts3fixes: npc census error": {
+          "match": [
+            "ts3fixes: npc census error: NullReferenceException"
+          ],
+          "noMatch": [
+            "ts3fixes: npc census (off) hour 3 time: clock=9 sim_hours=61.3"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npccensus-why-away-on",
+      "note": "[est 15 min] 8 sim hours in Bridgeport, arm on, camera away: why the townies do nothing.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npccensus-why-away-on"
+      },
+      "timeoutMin": 45,
+      "logRequire": {
+        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": 8,
         "^ts3fixes: npc census \\(on\\) total acts: ": 1
       },
       "logForbid": {

@@ -20,6 +20,7 @@ namespace Ts3Agent
 {
     // npc_census (docs/12403): what the townies do all day. Reads only; nothing it finds is ever thrown, only counted.
     //   {op: "start", arm: "off", hours: 24, every: 2}   looks at every Sim nobody plays once per `every` sim-minutes, a few Sims a tick
+    //   {op: "look"} and {op: "part", name}               camera and parts of a run: NpcCensusWhyHandlers.cs, with the reasons for idle time
     //   {op: "status"}                                    done, hours, errors and the totals so far
     //   {op: "stop"}
     //   {op: "check", list: "a,b"}                        which of these ts3fixes switches the loaded build has (missing = not in it)
@@ -33,7 +34,7 @@ namespace Ts3Agent
 
         const int kCenPerTick = 8;
         static readonly string[] kCenPlaces = { "home", "other_home", "community", "street" };
-        static readonly string[] kCenStates = { "asleep", "at_work", "reacting", "walking", "talking", "idle", "using", "other" };
+        static readonly string[] kCenStates = { "asleep", "at_work", "reacting", "walking", "talking", "no_action", "using", "other" };
         static readonly string[] kCenTies = { "partner", "friend", "acquaintance", "enemy", "stranger" };
         const int kCenTalking = 4, kCenIdle = 5;
 
@@ -52,12 +53,13 @@ namespace Ts3Agent
             public float At;             // sim-minutes since the start at that look
             public ulong Action;         // his action's id, 0 = none
             public float IdleRun;        // sim-minutes idle in a row
+            public int FoundNothing;     // searches without a result since his last action
             public float HourWatched, HourIdle;
             public int HourStarts;
             public readonly Dictionary<string, bool> Kinds = new Dictionary<string, bool>();
         }
 
-        sealed class CenTalk { public float First, Last; public int Round; public bool Old; }
+        sealed class CenTalk { public float First, Last; public int Round; public bool Old, Seen; }
 
         static int sCenGen, sCenRound, sCenNext, sCenHours, sCenHoursMax, sCenErrors, sCenPets;
         static float sCenEvery;
@@ -79,8 +81,14 @@ namespace Ts3Agent
             if (op == "switches") return CenSwitches(a.Str("list"), a.Bool("on", true));
             if (op == "restore") return CenRestore();
             if (op == "start") { RequireLive(); CenStart(a); }
-            else if (op == "stop") CenStop();
-            else if (op != "status") throw new McpException("npc_census: op start|status|stop|check|switches|restore");
+            else if (op == "look") return CenLookNext();
+            else if (op == "part")
+            {
+                if (!sCenRunning) throw new McpException("npc_census: part needs a running census");
+                CenPartOpen(a.Str("name"), SimClock.ElapsedTime(TimeUnit.Minutes, sCenStart));
+            }
+            else if (op == "stop") { CenPartsWrite(); CenStop(); CenCameraFree(); }
+            else if (op != "status") throw new McpException("npc_census: op start|look|part|status|stop|check|switches|restore");
             return CenStatus();
         }
 
@@ -178,6 +186,8 @@ namespace Ts3Agent
             sCenStart = SimClock.CurrentTime();
             sCenRoundAt = -sCenEvery;
             sCenRunning = true;
+            sCenParts.Clear(); sCenPart = null;
+            CenPartOpen(a.Str("part", "all"), 0f);
             int gen = sCenGen;
             Simulator.AddObject(new OneShotFunctionTask(delegate
             {
@@ -193,7 +203,7 @@ namespace Ts3Agent
         {
             sCenGen++;
             sCenRunning = false;
-            sCenList.Clear(); sCenTalks.Clear();
+            sCenList.Clear(); sCenTalks.Clear(); sCenQueue.Clear();
         }
 
         // the type only: a message could hold a Sim's name
@@ -213,12 +223,14 @@ namespace Ts3Agent
                 CenHourEnd();
                 if (sCenHours >= sCenHoursMax)
                 {
+                    CenPartsWrite();
                     CenLines("total", "", sCenAll, CenTotals());
                     sCenDone = true;
                     CenStop();
                     return;
                 }
             }
+            CenQueueTick(now);
             if (sCenNext >= sCenList.Count)
             {
                 if (now - sCenRoundAt < sCenEvery) return;
@@ -229,6 +241,7 @@ namespace Ts3Agent
                 sCenList.Clear();
                 foreach (Sim s in LotManager.Actors) sCenList.Add(s);
                 sCenPets = 0;
+                CenHoldCamera(now);
             }
             for (int i = 0; i < kCenPerTick && sCenNext < sCenList.Count; i++)
             {
@@ -244,6 +257,7 @@ namespace Ts3Agent
 
         static bool CenSeen(Sim s)
         {
+            if (s.WasHiddenForLowAutonomy || s.SimInRabbitHolePosture) return false;   // there, but invisible
             Vector3 p = s.Position;
             return World.IsObjectOnScreen(s) && ((p - CameraController.GetPosition()).Length() < 100f || (p - CameraController.GetTarget()).Length() < 100f);
         }
@@ -273,12 +287,22 @@ namespace Ts3Agent
             return target != null && !(target is Sim) && !(target is Lot) && !(target is Terrain) ? 6 : 7;
         }
 
+        static bool CenPlayed(Sim s) { return s.IsSelectable || s.Household != null && s.Household == Household.ActiveHousehold; }
+
+        // a human, child or older, whom nobody plays
+        static bool CenTownie(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.SimDescription != null && !CenPlayed(s) && s.SimDescription.IsHuman && !s.SimDescription.ToddlerOrBelow;
+        }
+
         static void CenLook(Sim s, float now)
         {
-            if (s == null || s.HasBeenDestroyed) return;
+            if (!CenTownie(s))
+            {
+                if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && !CenPlayed(s)) sCenPets++;
+                return;
+            }
             SimDescription sd = s.SimDescription;
-            if (sd == null || s.IsSelectable || s.Household != null && s.Household == Household.ActiveHousehold) return;
-            if (!sd.IsHuman || sd.ToddlerOrBelow) { sCenPets++; return; }
             CenSim t;
             if (!sCenSims.TryGetValue(sd.SimDescriptionId, out t)) sCenSims[sd.SimDescriptionId] = t = new CenSim();
             bool known = t.Round > 0 && t.Round >= sCenRound - 1;    // also seen in the round before: he was in the world in between
@@ -288,22 +312,38 @@ namespace Ts3Agent
             ulong id = act == null ? 0UL : act.Id;
             bool began = known && id != 0 && id != t.Action;
             t.Action = id;
+            if (id != 0) t.FoundNothing = 0;
+            bool seen = CenSeen(s);
             if (CenStaff(s))
             {
+                if (sCenPart != null) { sCenPart.All.Staff += dt; if (seen) sCenPart.Seen.Staff += dt; }
                 sCenHour.Staff += dt; sCenAll.Staff += dt;
                 t.IdleRun = 0f;
                 return;
             }
             int place = CenPlace(s), state = CenState(s, act);
-            bool seen = CenSeen(s);
+            bool own = began && !(act is SocialInteractionB);       // SocialInteractionB is the other half of someone else's social: not his own start
+            if (seen && own) CenGapAdd(t.IdleRun);
             t.IdleRun = state == kCenIdle ? t.IdleRun + dt : 0f;
             t.HourWatched += dt;
             if (state == kCenIdle) t.HourIdle += dt;
             CenAdd(sCenHour, dt, place, state, seen, t.IdleRun);
             CenAdd(sCenAll, dt, place, state, seen, t.IdleRun);
-            // SocialInteractionB is the other half of someone else's social: not his own start
-            if (began && !(act is SocialInteractionB)) CenBegan(s, t, act);
-            if (s.Conversation != null) CenTalkSeen(s.Conversation, now);
+            if (sCenPart != null) CenAdd(sCenPart.All, dt, place, state, seen, t.IdleRun);
+            if (sCenPart != null && seen) CenAdd(sCenPart.Seen, dt, place, state, true, t.IdleRun);
+            if (state == kCenIdle) CenIdleAdd(s, t, dt, seen, place);
+            if (seen) CenSeenAdd(s, act, state, dt, own);
+            if (own) CenBegan(s, t, act, seen);
+            if (s.Conversation != null) CenTalkSeen(s.Conversation, now, seen);
+        }
+
+        // where a count goes: the hour, the run, the part, and the part's seen Sims
+        static List<CenSums> CenSumsFor(bool seen)
+        {
+            List<CenSums> l = new List<CenSums>();
+            l.Add(sCenHour); l.Add(sCenAll);
+            if (sCenPart != null) { l.Add(sCenPart.All); if (seen) l.Add(sCenPart.Seen); }
+            return l;
         }
 
         static void CenAdd(CenSums c, float dt, int place, int state, bool seen, float idleRun)
@@ -326,7 +366,7 @@ namespace Ts3Agent
             return n.EndsWith("+Definition") ? n.Substring(0, n.Length - 11) : n;
         }
 
-        static void CenBegan(Sim s, CenSim t, InteractionInstance act)
+        static void CenBegan(Sim s, CenSim t, InteractionInstance act, bool seen)
         {
             string kind = CenKind(act);
             t.HourStarts++;
@@ -336,7 +376,7 @@ namespace Ts3Agent
             sCenActions[kind] = n + 1;
             bool fits = false, against = false;
             if (act.Autonomous) CenTraits(s, act, out fits, out against);
-            foreach (CenSums c in new CenSums[] { sCenHour, sCenAll })
+            foreach (CenSums c in CenSumsFor(seen))
             {
                 c.Starts++;
                 if (act.Autonomous) c.Autonomous++;
@@ -377,20 +417,21 @@ namespace Ts3Agent
 
         // ---- talks
 
-        static void CenTalkSeen(Conversation c, float now)
+        static void CenTalkSeen(Conversation c, float now, bool seen)
         {
             if (c.NumMembers < 2) return;
             CenTalk t;
             if (sCenTalks.TryGetValue(c, out t)) { t.Last = now; t.Round = sCenRound; return; }
             sCenTalks[c] = t = new CenTalk();
-            t.First = t.Last = now; t.Round = sCenRound;
+            t.First = t.Last = now; t.Round = sCenRound; t.Seen = seen;
             t.Old = sCenRound <= 1;                                 // was going on before the first look
             if (t.Old) return;
             Sim a = null, b = null;
             foreach (Sim m in c.Members) { if (a == null) a = m; else { b = m; break; } }
             if (a == null || b == null || a.SimDescription == null || b.SimDescription == null) return;
             int tie = CenTie(a.SimDescription, b.SimDescription);
-            foreach (CenSums s in new CenSums[] { sCenHour, sCenAll })
+            if (seen && sCenPart != null && a.Household != null && a.Household == b.Household) sCenPart.SeenFamilyTalks++;
+            foreach (CenSums s in CenSumsFor(seen))
             {
                 s.Talks++;
                 s.Tie[tie]++;
@@ -418,8 +459,7 @@ namespace Ts3Agent
                 CenTalk t = sCenTalks[c];
                 sCenTalks.Remove(c);
                 if (t.Old) continue;
-                sCenHour.TalksEnded++; sCenAll.TalksEnded++;
-                sCenHour.TalkMinutes += t.Last - t.First; sCenAll.TalkMinutes += t.Last - t.First;
+                foreach (CenSums s in CenSumsFor(t.Seen)) { s.TalksEnded++; s.TalkMinutes += t.Last - t.First; }
             }
         }
 
@@ -439,7 +479,7 @@ namespace Ts3Agent
         }
 
         static string CenNum(float v) { return v.ToString("0.0", CultureInfo.InvariantCulture); }
-        static float CenPart(float v, float of) { return of > 0f ? 100f * v / of : 0f; }
+        static float CenPct(float v, float of) { return of > 0f ? 100f * v / of : 0f; }
 
         // the numbers of one line, in the order they are written; the same ones go into the status answer
         static List<KeyValuePair<string, float>> CenRow(CenSums c)
@@ -448,9 +488,9 @@ namespace Ts3Agent
             float hours = c.Watched / 60f;
             CenPut(r, "sim_hours", hours);
             CenPut(r, "staff_hours", c.Staff / 60f);
-            CenPut(r, "seen_pct", CenPart(c.Seen, c.Watched));
-            for (int i = 0; i < kCenPlaces.Length; i++) CenPut(r, kCenPlaces[i] + "_pct", CenPart(c.Place[i], c.Watched));
-            for (int i = 0; i < kCenStates.Length; i++) CenPut(r, kCenStates[i] + "_pct", CenPart(c.State[i], c.Watched));
+            CenPut(r, "seen_pct", CenPct(c.Seen, c.Watched));
+            for (int i = 0; i < kCenPlaces.Length; i++) CenPut(r, kCenPlaces[i] + "_pct", CenPct(c.Place[i], c.Watched));
+            for (int i = 0; i < kCenStates.Length; i++) CenPut(r, kCenStates[i] + "_pct", CenPct(c.State[i], c.Watched));
             CenPut(r, "starts", c.Starts);
             CenPut(r, "starts_per_sim_hour", hours > 0f ? c.Starts / hours : 0f);
             CenPut(r, "autonomous", c.Autonomous);
@@ -460,7 +500,7 @@ namespace Ts3Agent
             CenPut(r, "talks_by_played", c.TalksByPlayed);
             CenPut(r, "talk_minutes_avg", c.TalksEnded > 0 ? c.TalkMinutes / c.TalksEnded : 0f);
             for (int i = 0; i < kCenTies.Length; i++) CenPut(r, "talks_" + kCenTies[i], c.Tie[i]);
-            CenPut(r, "idle_max_min", c.IdleMax);
+            CenPut(r, "no_action_max_min", c.IdleMax);
             CenPut(r, "nothing_all_hour", c.Nothing);
             return r;
         }
@@ -499,6 +539,8 @@ namespace Ts3Agent
         {
             Dictionary<string, object> r = Util.Obj();
             r["running"] = sCenRunning; r["done"] = sCenDone; r["arm"] = sCenArm;
+            r["minutes"] = sCenRunning ? SimClock.ElapsedTime(TimeUnit.Minutes, sCenStart) : sCenHours * 60f;
+            r["people_seen"] = CenSeenLeast(); r["on_lot"] = sCenLotPeople;
             r["hours"] = sCenHours; r["errors"] = sCenErrors; r["first_error"] = sCenFirstError;
             r["sims"] = sCenSims.Count; r["pets_and_small"] = sCenPets;
             r["kinds"] = sCenActions.Count; r["kinds_per_sim"] = CenNum(CenKindsPerSim());
