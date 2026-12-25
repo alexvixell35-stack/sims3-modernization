@@ -17,17 +17,17 @@ namespace Ts3Agent
 {
     // resortmgrnull_force (repro resortmgrnull-force, docs/2804): a resort-type lot whose ResortManager the static alarms
     // have not made yet (as after placing a resort lot from the library) throws in three EA sites.
-    //   {op: "setup"}   picks a resort lot the active household does not own that has a manager, a door on it that answers with CommonDoor.IsAllowedThrough
+    //   {op: "setup"}   picks a resort lot, a door on it that answers with CommonDoor.IsAllowedThrough
     //                   itself, and an NPC human Sim (not a resort worker) as the actor.
     //   {op: "trigger"} for one synchronous stretch: sets the door's lock to VIPRoom with no owner (fields, by reflection), sets
-    //                   the lot's ResortManager to null, then calls EA's CommonDoor.IsAllowedThrough(0, 0, actor),
+    //                   the lot's ResortManager to null and takes a deed of the active household for the lot out of its list, then calls EA's CommonDoor.IsAllowedThrough(0, 0, actor),
     //                   InteractionDefinitionUtilities.ResortTests(def, actor, lot, ref cb) and
     //                   Sim.RouteToVIPRoom.Definition.AddInteractions(null, actor, actor, list); each call that throws is
-    //                   caught here and counted. Manager and lock are put back in a finally block. Counters taken right before.
+    //                   caught here and counted. Manager, lock and deed are put back in a finally block. Counters taken right before.
     //   {op: "read"}    line "resortmgrnull force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the counter deltas.
     //                   BROKEN = the 3 calls threw (would +3); FIXED = none threw, door answered DoorRestriction, tests true
     //                   (fixed +3). Sim.Kill (the fourth site) is not forced: it would kill a Sim.
-    //   {op: "undo"}    puts manager and lock back if a trigger was cut short.
+    //   {op: "undo"}    puts manager, lock and deed back if a trigger was cut short.
     public static partial class Handlers
     {
         static void RegisterForceResortMgrNull() { Dispatcher.Register("resortmgrnull_force", ForceResortMgrNull); }
@@ -37,6 +37,8 @@ namespace Ts3Agent
         static Sim sRmfActor;
         static ResortManager sRmfMgr;
         static bool sRmfDirty;
+        static Sims3.Gameplay.RealEstate.PropertyData sRmfDeed;
+        static int sRmfDeedAt;
         static object sRmfLockType, sRmfLockOwner;
         static int sRmfThrew, sRmfCalls;
         delegate void RmfAddFn(InteractionObjectPair iop, Sim actor, Sim target, List<InteractionObjectPair> results);
@@ -70,7 +72,14 @@ namespace Ts3Agent
             if (!sRmfDirty) return;
             try { if (sRmfLot != null && sRmfLot.ResortManager == null) sRmfLot.ResortManager = sRmfMgr; } catch (Exception) { }
             try { if (sRmfDoor != null) { RmfField("mLockType").SetValue(sRmfDoor, sRmfLockType); RmfField("mLockOwner").SetValue(sRmfDoor, sRmfLockOwner); } } catch (Exception) { }
+            try { if (sRmfDeed != null) RmfDeeds().Insert(Math.Min(sRmfDeedAt, RmfDeeds().Count), sRmfDeed); } catch (Exception) { }
+            sRmfDeed = null;
             sRmfDirty = false;
+        }
+
+        static List<Sims3.Gameplay.RealEstate.PropertyData> RmfDeeds()
+        {
+            return (List<Sims3.Gameplay.RealEstate.PropertyData>)typeof(Sims3.Gameplay.RealEstate.RealEstateManager).GetField("mAllProperties", kRmfInst).GetValue(Household.ActiveHousehold.RealEstateManager);
         }
 
         static bool RmfNre(Exception e)
@@ -88,14 +97,16 @@ namespace Ts3Agent
             {
                 RmfRestore();
                 sRmfLot = null; sRmfDoor = null; sRmfActor = null;
+                int resorts = 0;
                 foreach (Lot l in LotManager.AllLots)
                 {
-                    if (l == null || l.CommercialLotSubType != CommercialLotSubType.kEP10_Resort || l.ResortManager == null || l.IsControllable) continue;  // not owned: ResortTests reads Closed only then
+                    if (l == null || l.CommercialLotSubType != CommercialLotSubType.kEP10_Resort) continue;
+                    resorts++;
                     foreach (CommonDoor d in l.GetObjects<CommonDoor>())
                         if (d != null && !d.HasBeenDestroyed && RmfCommonRule(d)) { sRmfDoor = d; break; }
                     if (sRmfDoor != null) { sRmfLot = l; break; }
                 }
-                if (sRmfLot == null) throw new McpException("resortmgrnull_force: no resort lot with a manager and a plain door (needs Island Paradise, e.g. Baseline-IP-Spring)");
+                if (sRmfLot == null) throw new McpException("resortmgrnull_force: no resort lot with a plain door among " + resorts + " resorts (needs Island Paradise, e.g. Baseline-IP-Spring)");
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
                     if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.IsHuman || s.IsSelectable) continue;
@@ -131,6 +142,8 @@ namespace Ts3Agent
                     RmfField("mLockType").SetValue(sRmfDoor, CommonDoor.tLock.VIPRoom);
                     RmfField("mLockOwner").SetValue(sRmfDoor, null);
                     sRmfLot.ResortManager = null;
+                    sRmfDeed = Household.ActiveHousehold.RealEstateManager.FindVenueProperty(sRmfLot);  // ResortTests reads Closed only for a resort that is not owned
+                    if (sRmfDeed != null) { sRmfDeedAt = RmfDeeds().IndexOf(sRmfDeed); RmfDeeds().RemoveAt(sRmfDeedAt); }
                     sRmfCalls++;
                     try { sRmfDoorAns = sRmfDoor.IsAllowedThrough(0, 0, sRmfActor).ToString(); }
                     catch (Exception e) { if (!RmfNre(e)) throw; sRmfThrew++; sRmfDoorAns = "threw"; }
