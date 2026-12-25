@@ -270720,6 +270720,7 @@
       },
       {
         "cmd": "aptpushedout_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270728,6 +270729,7 @@
       },
       {
         "cmd": "aptpushedout_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270756,6 +270758,7 @@
       },
       {
         "cmd": "aptpushedout_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270764,6 +270767,7 @@
       },
       {
         "cmd": "aptpushedout_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270792,6 +270796,7 @@
       },
       {
         "cmd": "aptpushedout_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -270841,6 +270846,7 @@
       },
       {
         "cmd": "aptfamilywarn_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270849,6 +270855,7 @@
       },
       {
         "cmd": "aptfamilywarn_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270877,6 +270884,7 @@
       },
       {
         "cmd": "aptfamilywarn_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -270885,6 +270893,7 @@
       },
       {
         "cmd": "aptfamilywarn_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -270913,6 +270922,7 @@
       },
       {
         "cmd": "aptfamilywarn_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },

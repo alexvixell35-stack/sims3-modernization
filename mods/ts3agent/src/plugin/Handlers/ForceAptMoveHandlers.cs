@@ -66,7 +66,7 @@ namespace Ts3Agent
             }
             bool same = AptqtTown() == town && lot.Household == null;
             int would = c[wouldAt] - w0, done = c[wouldAt + 1] - f0, errors = c[wouldAt + 2] - e0;
-            line = name + " force (switch " + (on ? "on" : "off") + "): " + text + "; town as before " + same + "; control " + (control && same ? "ok" : "failed")
+            line = name + " force (switch " + (on ? "on" : "off") + "): control " + (control ? "ok" : "failed") + ", town as before " + same + "; " + text
                 + "; would " + would + ", fixed " + done + ", errors " + errors
                 + "; verdict: " + (!control || !same || errors > 0 ? "BAD" : bad && done == 0 ? "BROKEN" : good && done > 0 ? "FIXED" : "NOBUG");
             sAptqtLines[name] = line;
@@ -74,11 +74,12 @@ namespace Ts3Agent
             return res;
         }
 
-        // Members of all households, to see that the town is unchanged.
+        // Members of all households, to see that the town is unchanged. A destroyed household stays on EA's list, empty, until the game's
+        // next step, so an empty one does not count.
         static int AptqtTown()
         {
             int n = 0;
-            foreach (Household h in Household.sHouseholdList) if (h != null) n += 1000 + h.AllSimDescriptions.Count;
+            foreach (Household h in Household.sHouseholdList) if (h != null && h.AllSimDescriptions.Count > 0) n += 1000 + h.AllSimDescriptions.Count;
             return n;
         }
 
