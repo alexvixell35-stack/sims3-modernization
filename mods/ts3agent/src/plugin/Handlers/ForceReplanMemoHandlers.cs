@@ -10,20 +10,16 @@ namespace Ts3Agent
 {
     // Forced repro of ts3fixes simblockmemo / replanmemo and their hh variants (repros simblockmemo-force, replanmemo-force,
     // docs/977 §2, §7): a failed route of a Sim asked again (Route.Replan) with nothing changed. Test set-up only.
-    // replanmemo_force {op: "setup", who: "npc"|"hh", people: bool}: picks an idle teen+ human Sim (npc: non-active household,
-    //   not selectable; hh: the active household) with no other Sim within 6 m (the memo's scene radius), snapshots counters.
-    // {op: "trigger"}: a new route of that Sim (BlockedByPeople = people, the stand-and-wait's flag) planned to a point far
-    //   outside the world (fails), then Replan twice in a row, no yield between: the first is a real plan the memo remembers,
-    //   the second the repeat EA plans again (off) or the memo answers (on).
-    // {op: "read"}: "line" = "<simblockmemo|replanmemo> force (switch off|on): <facts>; verdict: BROKEN|FIXED|NOBUG" + deltas.
+    // replanmemo_force {who: "npc"|"hh", people: bool}, one command: a teen+ human Sim who is not walking (npc: non-active household,
+    //   not selectable; hh: the active household, the selected Sim first) gets a new route (BlockedByPeople = people, the stand-and-wait's
+    //   flag) to a point far outside the world, which fails; then Replan twice with no yield between: the first is a real plan the
+    //   memo remembers, the second the repeat EA plans again (off) or the memo answers (on). Nobody moves within one command, so
+    //   Sims near by do not matter, and the Sim's own orders are not touched.
+    //   "line" = "<simblockmemo|replanmemo> force (switch off|on): hh off|on, (<who>) ...; verdict: BROKEN|FIXED|NOBUG".
+    //   A household Sim with the household switch off is a control, not an arm: "force control: ...; answer: EXEMPT", no verdict.
     public static partial class Handlers
     {
         static void RegisterForceReplanMemo() { Dispatcher.Register("replanmemo_force", ForceReplanMemo); }
-
-        static Sim sFrmSim;
-        static bool sFrmPeople;
-        static int[] sFrmC0;
-        static string sFrmWho = "", sFrmFacts = "";
 
         static int[] FrmCounters()
         {
@@ -32,59 +28,48 @@ namespace Ts3Agent
             return c;
         }
 
-        static bool FrmIdleAlone(Sim x)
+        static Sim FrmPick(bool hh)
         {
-            if (x == null || x.HasBeenDestroyed || !x.InWorld || x.SimDescription == null || !x.SimDescription.IsHuman || !x.SimDescription.TeenOrAbove
-                || x.Household == null || x.Posture != x.Standing || x.InteractionQueue == null || x.InteractionQueue.GetHeadInteraction() != null) return false;
-            foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>(x.Position, 6.5f)) if (o != x) return false;
-            return true;
+            List<Sim> all = new List<Sim>(LotManager.Actors);
+            if (hh && Sim.ActiveActor != null) all.Insert(0, Sim.ActiveActor);
+            Sim busy = null;
+            foreach (Sim x in all)
+            {
+                if (x == null || x.HasBeenDestroyed || !x.InWorld || x.SimDescription == null || !x.SimDescription.IsHuman || !x.SimDescription.TeenOrAbove
+                    || x.Household == null || x.IsRouting || (hh ? x.Household != Household.ActiveHousehold : !BoatGoneNpc(x))) continue;
+                if (x.Posture == x.Standing) return x;
+                if (busy == null) busy = x;
+            }
+            return busy;
         }
 
         static object ForceReplanMemo(Args a)
         {
             RequireLive();
-            string op = a.Str("op", "read");
             int[] c = FrmCounters();
-            Dictionary<string, object> r = Util.Obj();
-            if (op == "setup")
-            {
-                bool hh = a.Str("who", "npc") == "hh";
-                Sim pick = null;
-                foreach (Sim x in new List<Sim>(LotManager.Actors))
-                {
-                    if (!FrmIdleAlone(x)) continue;
-                    if (hh ? x.Household == Household.ActiveHousehold : BoatGoneNpc(x)) { pick = x; break; }
-                }
-                if (pick == null) throw new McpException("replanmemo_force setup: no idle teen+ human " + (hh ? "household" : "NPC") + " Sim with nobody within 6 m");
-                sFrmSim = pick; sFrmWho = hh ? "household" : "npc"; sFrmPeople = a.Bool("people", false);
-                sFrmC0 = (int[])c.Clone(); sFrmFacts = "";
-                r["sim"] = pick.FullName; r["who"] = sFrmWho; r["people"] = sFrmPeople;
-                return r;
-            }
-            if (op == "trigger")
-            {
-                Sim s = sFrmSim;
-                if (s == null || !FrmIdleAlone(s)) throw new McpException("replanmemo_force trigger: run setup first (the picked Sim is gone, busy or no longer alone)");
-                Route route = s.CreateRoute();
-                if (route == null) throw new McpException("replanmemo_force trigger: the Sim has no route");
-                route.SetOption(Route.RouteOption.BlockedByPeople, sFrmPeople);
-                RoutePlanResult p0 = route.PlanToPoint(new Vector3(-5000f, 0f, -5000f));
-                if (p0.Succeeded()) throw new McpException("replanmemo_force trigger: the far point planned (expected a failure)");
-                RoutePlanResult p1 = route.Replan();
-                RoutePlanResult p2 = route.Replan();
-                sFrmFacts = s.FullName + " (" + sFrmWho + ") people " + (sFrmPeople ? "yes" : "no") + ": replan 1 " + p1.mType + ", replan 2 " + p2.mType;
-                r["facts"] = sFrmFacts;
-                return r;
-            }
-            if (sFrmC0 == null) throw new McpException("replanmemo_force read: run setup and trigger first");
-            int would = sFrmPeople ? 6543 : 6567, fixd = sFrmPeople ? 6542 : 6566, err = sFrmPeople ? 6547 : 6578, ex = sFrmPeople ? 6548 : 6573, asks = sFrmPeople ? 6540 : 6564;
-            int dW = c[would] - sFrmC0[would], dF = c[fixd] - sFrmC0[fixd], dE = c[err] - sFrmC0[err], dX = c[ex] - sFrmC0[ex], dA = c[asks] - sFrmC0[asks];
-            string sw = sFrmPeople ? "simblockmemo" : "replanmemo";
-            // BROKEN: the repeat ask was planned again by EA (seen: would or exempt); FIXED: answered from the memo
-            string verdict = sFrmFacts.Length == 0 || dA == 0 ? "NOBUG" : dF > 0 ? "FIXED" : (dW > 0 || dX > 0) ? "BROKEN" : "NOBUG";
-            string line = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): hh " + (ModOn(sw + "hh") == true ? "on" : "off") + ", "
-                + (sFrmFacts.Length > 0 ? sFrmFacts : "not triggered") + ", counters would +" + dW + " fixed +" + dF + " exempt +" + dX + " errors +" + dE + " asks +" + dA + "; verdict: " + verdict;
+            bool hh = a.Str("who", "npc") == "hh", people = a.Bool("people", false);
+            Sim s = FrmPick(hh);
+            if (s == null) throw new McpException("replanmemo_force: no teen+ human " + (hh ? "household" : "NPC") + " Sim in the world who is not walking");
+            Route route = s.CreateRoute();
+            if (route == null) throw new McpException("replanmemo_force: the test Sim has no route");
+            int[] c0 = (int[])c.Clone();
+            route.SetOption(Route.RouteOption.BlockedByPeople, people);
+            RoutePlanResult p0 = route.PlanToPoint(new Vector3(-5000f, 0f, -5000f));
+            if (p0.Succeeded()) throw new McpException("replanmemo_force: the far point planned (expected a failure)");
+            RoutePlanResult p1 = route.Replan();
+            RoutePlanResult p2 = route.Replan();
+            int would = people ? 6543 : 6567, fixd = people ? 6542 : 6566, err = people ? 6547 : 6578, ex = people ? 6548 : 6573, asks = people ? 6540 : 6564;
+            int dW = c[would] - c0[would], dF = c[fixd] - c0[fixd], dE = c[err] - c0[err], dX = c[ex] - c0[ex], dA = c[asks] - c0[asks];
+            string sw = people ? "simblockmemo" : "replanmemo";
+            bool on = ModOn(sw) == true, hhOn = ModOn(sw + "hh") == true;
+            string facts = "(" + (hh ? "household" : "npc") + ") people " + (people ? "yes" : "no") + ": replan 1 " + p1.mType + ", replan 2 " + p2.mType
+                + ", counters would +" + dW + " fixed +" + dF + " exempt +" + dX + " errors +" + dE + " asks +" + dA;
+            string line = hh && on && !hhOn
+                ? sw + " force control: hh off, " + facts + "; answer: " + (dX == 1 && dF == 0 && dW == 0 ? "EXEMPT" : "WRONG")
+                // BROKEN: EA planned the repeat again; FIXED: answered from the memo
+                : sw + " force (switch " + (on ? "on" : "off") + "): hh " + (hhOn ? "on" : "off") + ", " + facts + "; verdict: " + (dA == 0 ? "NOBUG" : dF > 0 ? "FIXED" : dW > 0 ? "BROKEN" : "NOBUG");
             DiagLine(line);
+            Dictionary<string, object> r = Util.Obj();
             r["line"] = line; r["would"] = dW; r["fixed"] = dF; r["exempt"] = dX; r["errors"] = dE; r["asks"] = dA;
             return r;
         }

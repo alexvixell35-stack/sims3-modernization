@@ -270683,8 +270683,8 @@
     "bug": "A walking Sim whose route failed replans the same route again and again with nothing changed (stand-and-wait cycles, PerformAction's forced first replan): each repeat costs a full plan on the sim thread for the same failure (docs/977 §1)",
     "fix": "ts3fixes SimBlockMemo.cs / SimBlockMemoCore.cs: simblockmemo / simblockmemohh (default off): a Replan of a route that still holds its last failure, with the scene, route signature and nearby world unchanged, returns that failure without planning (docs/977 §2)",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace (RouteBackoff.cs ReplanHook, the swap of ScriptCore.Route.Replan installed at every load): SbmNote remembers a real failed Replan; the next Replan of the same route meets SbmAnswer, where SimBlockMemoCore.Decide needs the same result, blocker, scene (walker and Sims within 6 m, to 5 cm), route signature and no world change near. With the switch off EA plans again (would), on it returns the failure (answered). The force step makes a people-blocked (BlockedByPeople set, as ObstacleEncounteredRouteInterruptAction's stand-and-wait sets it) route of an idle Sim with nobody within 6 m to a point far outside the world (EA's planner fails it), then calls Replan twice with no yield between, so nothing can change. Arms: NPC off, NPC on, household with simblockmemohh off (exempt), household with simblockmemohh on. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. simblockmemo_would >= 1, simblockmemo_fixed >= 2 (npc + household), simblockmemo_exempt >= 1",
+    "note": "Case trace (RouteBackoff.cs ReplanHook, the swap of ScriptCore.Route.Replan installed at every load): SbmNote remembers a real failed Replan; the next Replan of the same route meets SbmAnswer, where SimBlockMemoCore.Decide needs the same result, blocker, scene (walker and Sims within 6 m, to 5 cm), route signature and no world change near. With the switch off EA plans again (would), on it returns the failure (answered). SIMULATED, one command per arm: a people-blocked (BlockedByPeople set, as the stand-and-wait sets it) route of a Sim who is not walking, to a point far outside the world (EA's planner fails it), then Replan twice with no yield between, so nothing can change. Arms: NPC off, NPC on, household with simblockmemohh on; household with simblockmemohh off is a control (exempt, EA plans). Before 2026-12-25 the control printed 'verdict: BROKEN' with the switch on, which the runner takes for a failure, and set-up and trigger were two commands. In the game with the old form: NPC off BROKEN and on FIXED for simblockmemo (r22-abasegame24), NPC off BROKEN for replanmemo (r22-abasegame23). This form has not run in the game yet.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. household switch off: 'answer: EXEMPT'. errors 0. simblockmemo_would >= 1, simblockmemo_fixed >= 2 (npc + household), simblockmemo_exempt >= 1",
     "switches": [
       "simblockmemo",
       "simblockmemohh"
@@ -270697,7 +270697,7 @@
         },
         "setup": true,
         "waitS": 3,
-        "note": "daytime; the force step picks an idle Sim with nobody within 6 m itself"
+        "note": "daytime"
       },
       {
         "cmd": "patches",
@@ -270710,21 +270710,8 @@
       {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "npc",
           "people": true
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN"
       },
@@ -270748,22 +270735,8 @@
       {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "npc",
           "people": true
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
         },
         "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
       },
@@ -270778,51 +270751,13 @@
         "mustMatch": "simblockmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
       },
       {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "hh arm: household autonomy off so the moved Sim stays idle"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 2,
-        "note": "hh arm: active Sim idle"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "active",
-          "x": 580,
-          "z": 1533
-        },
-        "waitS": 3,
-        "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)"
-      },
-      {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "hh",
           "people": true
         },
-        "waitS": 1
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+        "mustMatch": "force control: hh off, .*\\(household\\).*answer: EXEMPT",
+        "note": "control: a household Sim keeps EA's plan while the household switch is off"
       },
       {
         "cmd": "reflect_call",
@@ -270842,49 +270777,10 @@
         "mustMatch": "\"simblockmemohh\":true"
       },
       {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "hh arm: household autonomy off so the moved Sim stays idle"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 2,
-        "note": "hh arm: active Sim idle"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "active",
-          "x": 580,
-          "z": 1533
-        },
-        "waitS": 3,
-        "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)"
-      },
-      {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "hh",
           "people": true
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
         },
         "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
       },
@@ -270905,15 +270801,6 @@
           "simblockmemohh": false
         },
         "mustMatch": "\"simblockmemo\":false"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "household autonomy back on"
       }
     ],
     "cleanup": [
@@ -270952,38 +270839,38 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "simblockmemo force (switch off): hh off, Gus Wainwright (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN"
+          "simblockmemo force (switch off): hh off, (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN"
         ],
         "noMatch": [
-          "simblockmemo force (switch on): hh off, Gus Wainwright (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
-          "simblockmemo force (switch off): hh off, Gus Wainwright (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +0 errors +0 asks +1; verdict: NOBUG"
+          "simblockmemo force (switch on): hh off, (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
+          "simblockmemo force (switch off): hh off, (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +0 errors +0 asks +1; verdict: NOBUG"
         ]
       },
       "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
         "match": [
-          "simblockmemo force (switch on): hh off, Gus Wainwright (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "simblockmemo force (switch on): hh off, (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ],
         "noMatch": [
-          "simblockmemo force (switch off): hh off, Gus Wainwright (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN",
-          "simblockmemo force (switch on): hh off, Gus Wainwright (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "simblockmemo force (switch off): hh off, (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN",
+          "simblockmemo force (switch on): hh off, (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ]
       },
-      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+      "force control: hh off, .*\\(household\\).*answer: EXEMPT": {
         "match": [
-          "simblockmemo force (switch on): hh off, Gus Wainwright (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN"
+          "simblockmemo force control: hh off, (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; answer: EXEMPT"
         ],
         "noMatch": [
-          "simblockmemo force (switch on): hh on, Gus Wainwright (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
-          "simblockmemo force (switch on): hh off, Gus Wainwright (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN"
+          "simblockmemo force (switch on): hh on, (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
+          "simblockmemo force control: hh off, (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +0 errors +0 asks +1; answer: WRONG"
         ]
       },
       "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
         "match": [
-          "simblockmemo force (switch on): hh on, Gus Wainwright (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "simblockmemo force (switch on): hh on, (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ],
         "noMatch": [
-          "simblockmemo force (switch on): hh off, Gus Wainwright (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN",
-          "simblockmemo force (switch on): hh on, Gus Wainwright (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "simblockmemo force (switch on): hh off, (household) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN",
+          "simblockmemo force (switch on): hh on, (npc) people yes: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ]
       },
       "simblockmemo result \\(switch off\\): would \\d+=[1-9]": {
@@ -271029,8 +270916,8 @@
     "bug": "A walking Sim whose route failed replans the same route again and again with nothing changed (stand-and-wait cycles, PerformAction's forced first replan): each repeat costs a full plan on the sim thread for the same failure (docs/977 §1)",
     "fix": "ts3fixes SimBlockMemo.cs / SimBlockMemoCore.cs: replanmemo / replanmemohh (default off): a Replan of a route that still holds its last failure, with the scene, route signature and nearby world unchanged, returns that failure without planning (docs/977 §7)",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace (RouteBackoff.cs ReplanHook, the swap of ScriptCore.Route.Replan installed at every load): SbmNote remembers a real failed Replan; the next Replan of the same route meets SbmAnswer, where SimBlockMemoCore.Decide needs the same result, blocker, scene (walker and Sims within 6 m, to 5 cm), route signature and no world change near. With the switch off EA plans again (would), on it returns the failure (answered). The force step makes a not people-blocked route of an idle Sim with nobody within 6 m to a point far outside the world (EA's planner fails it), then calls Replan twice with no yield between, so nothing can change. Arms: NPC off, NPC on, household with replanmemohh off (exempt), household with replanmemohh on. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. replanmemo_would >= 1, replanmemo_fixed >= 2 (npc + household), replanmemo_exempt >= 1",
+    "note": "Case trace (RouteBackoff.cs ReplanHook, the swap of ScriptCore.Route.Replan installed at every load): SbmNote remembers a real failed Replan; the next Replan of the same route meets SbmAnswer, where SimBlockMemoCore.Decide needs the same result, blocker, scene (walker and Sims within 6 m, to 5 cm), route signature and no world change near. With the switch off EA plans again (would), on it returns the failure (answered). SIMULATED, one command per arm: a not people-blocked route of a Sim who is not walking, to a point far outside the world (EA's planner fails it), then Replan twice with no yield between, so nothing can change. Arms: NPC off, NPC on, household with replanmemohh on; household with replanmemohh off is a control (exempt, EA plans). Before 2026-12-25 the control printed 'verdict: BROKEN' with the switch on, which the runner takes for a failure, and set-up and trigger were two commands. In the game with the old form: NPC off BROKEN and on FIXED for simblockmemo (r22-abasegame24), NPC off BROKEN for replanmemo (r22-abasegame23). This form has not run in the game yet.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. household switch off: 'answer: EXEMPT'. errors 0. replanmemo_would >= 1, replanmemo_fixed >= 2 (npc + household), replanmemo_exempt >= 1",
     "switches": [
       "replanmemo",
       "replanmemohh"
@@ -271043,7 +270930,7 @@
         },
         "setup": true,
         "waitS": 3,
-        "note": "daytime; the force step picks an idle Sim with nobody within 6 m itself"
+        "note": "daytime"
       },
       {
         "cmd": "patches",
@@ -271056,21 +270943,8 @@
       {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "npc",
           "people": false
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN"
       },
@@ -271094,22 +270968,8 @@
       {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "npc",
           "people": false
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
         },
         "mustMatch": "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED"
       },
@@ -271124,51 +270984,13 @@
         "mustMatch": "replanmemo result \\(switch on\\): [^|]*fixed \\d+=[1-9][^|]*errors \\d+=0\\b"
       },
       {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "hh arm: household autonomy off so the moved Sim stays idle"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 2,
-        "note": "hh arm: active Sim idle"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "active",
-          "x": 580,
-          "z": 1533
-        },
-        "waitS": 3,
-        "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)"
-      },
-      {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "hh",
           "people": false
         },
-        "waitS": 1
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+        "mustMatch": "force control: hh off, .*\\(household\\).*answer: EXEMPT",
+        "note": "control: a household Sim keeps EA's plan while the household switch is off"
       },
       {
         "cmd": "reflect_call",
@@ -271188,49 +271010,10 @@
         "mustMatch": "\"replanmemohh\":true"
       },
       {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 1,
-        "note": "hh arm: household autonomy off so the moved Sim stays idle"
-      },
-      {
-        "cmd": "cancel_interactions",
-        "args": {},
-        "waitS": 2,
-        "note": "hh arm: active Sim idle"
-      },
-      {
-        "cmd": "place_sim",
-        "args": {
-          "sim": "active",
-          "x": 580,
-          "z": 1533
-        },
-        "waitS": 3,
-        "note": "hh arm: the active Sim alone on a street point (setup needs an idle household Sim with nobody within 6.5 m; r21d-920: the whole family stood together at home)"
-      },
-      {
         "cmd": "replanmemo_force",
         "args": {
-          "op": "setup",
           "who": "hh",
           "people": false
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "trigger"
-        }
-      },
-      {
-        "cmd": "replanmemo_force",
-        "args": {
-          "op": "read"
         },
         "mustMatch": "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED"
       },
@@ -271251,15 +271034,6 @@
           "replanmemohh": false
         },
         "mustMatch": "\"replanmemo\":false"
-      },
-      {
-        "cmd": "autonomy",
-        "args": {
-          "sim": "household",
-          "enabled": true
-        },
-        "waitS": 1,
-        "note": "household autonomy back on"
       }
     ],
     "cleanup": [
@@ -271298,38 +271072,38 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "replanmemo force (switch off): hh off, Gus Wainwright (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN"
+          "replanmemo force (switch off): hh off, (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN"
         ],
         "noMatch": [
-          "replanmemo force (switch on): hh off, Gus Wainwright (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
-          "replanmemo force (switch off): hh off, Gus Wainwright (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +0 errors +0 asks +1; verdict: NOBUG"
+          "replanmemo force (switch on): hh off, (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
+          "replanmemo force (switch off): hh off, (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +0 errors +0 asks +1; verdict: NOBUG"
         ]
       },
       "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
         "match": [
-          "replanmemo force (switch on): hh off, Gus Wainwright (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "replanmemo force (switch on): hh off, (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ],
         "noMatch": [
-          "replanmemo force (switch off): hh off, Gus Wainwright (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN",
-          "replanmemo force (switch on): hh off, Gus Wainwright (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "replanmemo force (switch off): hh off, (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +1 fixed +0 exempt +0 errors +0 asks +1; verdict: BROKEN",
+          "replanmemo force (switch on): hh off, (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ]
       },
-      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+      "force control: hh off, .*\\(household\\).*answer: EXEMPT": {
         "match": [
-          "replanmemo force (switch on): hh off, Gus Wainwright (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN"
+          "replanmemo force control: hh off, (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; answer: EXEMPT"
         ],
         "noMatch": [
-          "replanmemo force (switch on): hh on, Gus Wainwright (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
-          "replanmemo force (switch on): hh off, Gus Wainwright (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN"
+          "replanmemo force (switch on): hh on, (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED",
+          "replanmemo force control: hh off, (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +0 errors +0 asks +1; answer: WRONG"
         ]
       },
       "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
         "match": [
-          "replanmemo force (switch on): hh on, Gus Wainwright (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "replanmemo force (switch on): hh on, (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ],
         "noMatch": [
-          "replanmemo force (switch on): hh off, Gus Wainwright (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN",
-          "replanmemo force (switch on): hh on, Gus Wainwright (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
+          "replanmemo force (switch on): hh off, (household) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +0 exempt +1 errors +0 asks +1; verdict: BROKEN",
+          "replanmemo force (switch on): hh on, (npc) people no: replan 1 FailedOutOfRange, replan 2 FailedOutOfRange, counters would +0 fixed +1 exempt +0 errors +0 asks +1; verdict: FIXED"
         ]
       },
       "replanmemo result \\(switch off\\): would \\d+=[1-9]": {
