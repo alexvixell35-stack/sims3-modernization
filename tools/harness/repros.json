@@ -258255,6 +258255,513 @@
     }
   },
   {
+    "id": "socialslips-kiss",
+    "bug": "A heartbroken Sim who tries a Rebound Kiss is always found creepy, also when he is Flirty or Irresistible (docs/12445)",
+    "fix": "ts3fixes SocialSlips.cs: reboundkiss (default on), docs/12445",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own choice of the answer (Conversation.FindMostSuitableRule) to a Rebound Kiss for two townies who know each other; traits, mood and liking exist only for the call. Asked: a Flirty kisser, an Irresistible one, a sad Sim with liking 20. Controls: no trait, a trait of no rule, sad with liking -20 (all refused in both arms). Not covered: the social itself with its animation. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120081 up). on: 'verdict: FIXED' (fixed 120082 up). Errors 120083 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "reboundkiss"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "reboundkiss"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "EA's lists are as the switches say"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": false
+        },
+        "mustMatch": "\"reboundkiss\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "reboundkiss"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "brings EA's lists in line with the switch"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "kiss"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "result",
+            "reboundkiss"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": true
+        },
+        "mustMatch": "\"reboundkiss\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "reboundkiss"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "brings EA's lists in line with the switch"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "kiss"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "result",
+            "reboundkiss"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "socialslips check: reboundkiss rules 5 ok; friendschat lists 2, with Chat 2, socials 34 ok; nohumortalk fields ok; verdict: OK"
+        ],
+        "noMatch": [
+          "socialslips check: reboundkiss rules 5 ok; friendschat lists 2, with Chat 2, socials 34 ok; nohumortalk fields ok; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"socialslips kiss (switch off): SIMULATED choice of the answer to a Rebound Kiss; from a Flirty Sim/an Irresistible one/to a sad Sim who likes him: Creepy/Creepy/Creepy; no trait: Creepy, sad and disliked: Creepy, another trait: Creepy; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialslips kiss (switch off): SIMULATED choice of the answer to a Rebound Kiss; from a Flirty Sim/an Irresistible one/to a sad Sim who likes him: Creepy/Creepy/Creepy; no trait: Creepy, sad and disliked: Creepy, another trait: Creepy; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"socialslips kiss (switch on): SIMULATED choice of the answer to a Rebound Kiss; from a Flirty Sim/an Irresistible one/to a sad Sim who likes him: Friendly/Friendly/Friendly; no trait: Creepy, sad and disliked: Creepy, another trait: Creepy; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"socialslips kiss (switch on): SIMULATED choice of the answer to a Rebound Kiss; from a Flirty Sim/an Irresistible one/to a sad Sim who likes him: Friendly/Friendly/Friendly; no trait: Creepy, sad and disliked: Creepy, another trait: Creepy; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialslips kiss (switch on): SIMULATED choice of the answer to a Rebound Kiss; from a Flirty Sim/an Irresistible one/to a sad Sim who likes him: Friendly/Friendly/Friendly; no trait: Creepy, sad and disliked: Creepy, another trait: Creepy; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"socialslips kiss (switch off): SIMULATED choice of the answer to a Rebound Kiss; from a Flirty Sim/an Irresistible one/to a sad Sim who likes him: Creepy/Creepy/Creepy; no trait: Creepy, sad and disliked: Creepy, another trait: Creepy; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reboundkiss result (switch off): would 120081=1, fixed 120082=1, errors 120083=0"
+        ],
+        "noMatch": [
+          "reboundkiss result (switch off): would 120081=0, fixed 120082=1, errors 120083=0",
+          "reboundkiss result (switch off): would 120081=1, fixed 120082=1, errors 120083=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reboundkiss result (switch on): would 120081=1, fixed 120082=2, errors 120083=0"
+        ],
+        "noMatch": [
+          "reboundkiss result (switch on): would 120081=1, fixed 120082=0, errors 120083=0",
+          "reboundkiss result (switch on): would 120081=1, fixed 120082=2, errors 120083=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "socialslips-wish",
+    "bug": "Sims with No Sense of Humor wish for a mood that no social has and insult people instead (docs/12445)",
+    "fix": "ts3fixes SocialSlips.cs: nohumortalk (default on), docs/12445",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own draw of the wished mood (SocialComponent.CalculateDesiredSocialCommodity), 60 times each, for two townies who know each other; the trait's wish exists only for the call and is taken from EA's trait data. Controls: Mean Spirited still wishes to insult, no trait never does. Not covered: the social itself with its animation. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120084 up). on: 'verdict: FIXED' (fixed 120085 up). Errors 120086 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "nohumortalk"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "nohumortalk"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "EA's lists are as the switches say"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nohumortalk": false
+        },
+        "mustMatch": "\"nohumortalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "nohumortalk"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "brings EA's lists in line with the switch"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "wish"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "result",
+            "nohumortalk"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nohumortalk": true
+        },
+        "mustMatch": "\"nohumortalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "nohumortalk"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "brings EA's lists in line with the switch"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "wish"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "result",
+            "nohumortalk"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nohumortalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "socialslips check: reboundkiss rules 5 ok; friendschat lists 2, with Chat 2, socials 34 ok; nohumortalk fields ok; verdict: OK"
+        ],
+        "noMatch": [
+          "socialslips check: reboundkiss rules 5 ok; friendschat lists 2, with Chat 2, socials 34 ok; nohumortalk fields ok; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"socialslips wish (switch off): SIMULATED draw of the wish, 60 each; No Sense of Humor: Boring 31, Insulting 0, others 29; Mean Spirited: Insulting 28; no trait: others 60; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialslips wish (switch off): SIMULATED draw of the wish, 60 each; No Sense of Humor: Boring 31, Insulting 0, others 29; Mean Spirited: Insulting 28; no trait: others 60; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"socialslips wish (switch on): SIMULATED draw of the wish, 60 each; No Sense of Humor: Boring 0, Insulting 0, others 60; Mean Spirited: Insulting 28; no trait: others 60; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"socialslips wish (switch on): SIMULATED draw of the wish, 60 each; No Sense of Humor: Boring 0, Insulting 0, others 60; Mean Spirited: Insulting 28; no trait: others 60; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialslips wish (switch on): SIMULATED draw of the wish, 60 each; No Sense of Humor: Boring 0, Insulting 0, others 60; Mean Spirited: Insulting 28; no trait: others 60; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"socialslips wish (switch off): SIMULATED draw of the wish, 60 each; No Sense of Humor: Boring 31, Insulting 0, others 29; Mean Spirited: Insulting 28; no trait: others 60; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nohumortalk result (switch off): would 120084=1, fixed 120085=1, errors 120086=0"
+        ],
+        "noMatch": [
+          "nohumortalk result (switch off): would 120084=0, fixed 120085=1, errors 120086=0",
+          "nohumortalk result (switch off): would 120084=1, fixed 120085=1, errors 120086=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nohumortalk result (switch on): would 120084=1, fixed 120085=2, errors 120086=0"
+        ],
+        "noMatch": [
+          "nohumortalk result (switch on): would 120084=1, fixed 120085=0, errors 120086=0",
+          "nohumortalk result (switch on): would 120084=1, fixed 120085=2, errors 120086=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "socialslips-chat",
+    "bug": "A friend or a romantic interest is not offered a plain Chat at the start of a talk (docs/12445)",
+    "fix": "ts3fixes SocialSlips.cs: friendschat (default on), docs/12445",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own list of first lines by free will (ActionAvailabilityData.Get, mood Ok) for two townies, asked for each kind of relationship. Controls: acquaintance and good friend may chat, a friend may in a friendly mood, Tell Story stays with good friends. Not covered: the social itself with its animation. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120087 up). on: 'verdict: FIXED' (fixed 120088 up). Errors 120089 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "friendschat"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "friendschat"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "EA's lists are as the switches say"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendschat": false
+        },
+        "mustMatch": "\"friendschat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "friendschat"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "brings EA's lists in line with the switch"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "chat"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "result",
+            "friendschat"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendschat": true
+        },
+        "mustMatch": "\"friendschat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "run",
+            "friendschat"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "brings EA's lists in line with the switch"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "chat"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialSlipsCheck",
+          "args": [
+            "result",
+            "friendschat"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendschat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "socialslips check: reboundkiss rules 5 ok; friendschat lists 2, with Chat 2, socials 34 ok; nohumortalk fields ok; verdict: OK"
+        ],
+        "noMatch": [
+          "socialslips check: reboundkiss rules 5 ok; friendschat lists 2, with Chat 2, socials 34 ok; nohumortalk fields ok; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"socialslips chat (switch off): SIMULATED list of first lines by free will; Chat for a friend: no, a romantic interest: no; acquaintance: yes, good friend: yes, friend in a friendly mood: yes, Tell Story for a friend: no; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialslips chat (switch off): SIMULATED list of first lines by free will; Chat for a friend: no, a romantic interest: no; acquaintance: yes, good friend: yes, friend in a friendly mood: yes, Tell Story for a friend: no; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"socialslips chat (switch on): SIMULATED list of first lines by free will; Chat for a friend: yes, a romantic interest: yes; acquaintance: yes, good friend: yes, friend in a friendly mood: yes, Tell Story for a friend: no; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"socialslips chat (switch on): SIMULATED list of first lines by free will; Chat for a friend: yes, a romantic interest: yes; acquaintance: yes, good friend: yes, friend in a friendly mood: yes, Tell Story for a friend: no; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialslips chat (switch on): SIMULATED list of first lines by free will; Chat for a friend: yes, a romantic interest: yes; acquaintance: yes, good friend: yes, friend in a friendly mood: yes, Tell Story for a friend: no; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"socialslips chat (switch off): SIMULATED list of first lines by free will; Chat for a friend: no, a romantic interest: no; acquaintance: yes, good friend: yes, friend in a friendly mood: yes, Tell Story for a friend: no; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "friendschat result (switch off): would 120087=1, fixed 120088=1, errors 120089=0"
+        ],
+        "noMatch": [
+          "friendschat result (switch off): would 120087=0, fixed 120088=1, errors 120089=0",
+          "friendschat result (switch off): would 120087=1, fixed 120088=1, errors 120089=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "friendschat result (switch on): would 120087=1, fixed 120088=2, errors 120089=0"
+        ],
+        "noMatch": [
+          "friendschat result (switch on): would 120087=1, fixed 120088=0, errors 120089=0",
+          "friendschat result (switch on): would 120087=1, fixed 120088=2, errors 120089=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "ui-buffgridtick-forced-old",
     "bug": "Same, old v0.3.5 rule (control): A then B in one frame loses A: the panel keeps the cells from before",
     "fix": "docs/1040 forced test: the change of both Sims and the rebuild happen in one call (agent bgt_forced), the panel is read in the same call",

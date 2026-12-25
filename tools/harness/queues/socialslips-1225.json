@@ -1,0 +1,196 @@
+{
+  "note": "docs/12445. Three short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-socialslips-kiss",
+      "note": "[est 3 min] reboundkiss off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "socialslips-kiss"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kReboundKiss(, |$)": 1,
+        "^ts3fixes: reboundkiss result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: reboundkiss result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: reboundkiss result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kReboundKiss(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kReboundKiss, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kReboundKissX"
+          ]
+        },
+        "^ts3fixes: reboundkiss result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reboundkiss result (switch off): would 120081=1, fixed 120082=1, errors 120083=0"
+          ],
+          "noMatch": [
+            "ts3fixes: reboundkiss result (switch off): would 120081=0, fixed 120082=1, errors 120083=0"
+          ]
+        },
+        "^ts3fixes: reboundkiss result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reboundkiss result (switch on): would 120081=1, fixed 120082=2, errors 120083=0"
+          ],
+          "noMatch": [
+            "ts3fixes: reboundkiss result (switch on): would 120081=1, fixed 120082=0, errors 120083=0"
+          ]
+        },
+        "^ts3fixes: reboundkiss result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: reboundkiss result (switch on): would 120081=1, fixed 120082=2, errors 120083=3"
+          ],
+          "noMatch": [
+            "ts3fixes: reboundkiss result (switch on): would 120081=1, fixed 120082=2, errors 120083=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-socialslips-wish",
+      "note": "[est 3 min] nohumortalk off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "socialslips-wish"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNoHumorTalk(, |$)": 1,
+        "^ts3fixes: nohumortalk result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nohumortalk result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nohumortalk result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNoHumorTalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNoHumorTalk, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNoHumorTalkX"
+          ]
+        },
+        "^ts3fixes: nohumortalk result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nohumortalk result (switch off): would 120084=1, fixed 120085=1, errors 120086=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nohumortalk result (switch off): would 120084=0, fixed 120085=1, errors 120086=0"
+          ]
+        },
+        "^ts3fixes: nohumortalk result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nohumortalk result (switch on): would 120084=1, fixed 120085=2, errors 120086=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nohumortalk result (switch on): would 120084=1, fixed 120085=0, errors 120086=0"
+          ]
+        },
+        "^ts3fixes: nohumortalk result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nohumortalk result (switch on): would 120084=1, fixed 120085=2, errors 120086=3"
+          ],
+          "noMatch": [
+            "ts3fixes: nohumortalk result (switch on): would 120084=1, fixed 120085=2, errors 120086=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-socialslips-chat",
+      "note": "[est 3 min] friendschat off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "socialslips-chat"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFriendsChat(, |$)": 1,
+        "^ts3fixes: friendschat result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: friendschat result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: friendschat result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFriendsChat(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFriendsChat, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFriendsChatX"
+          ]
+        },
+        "^ts3fixes: friendschat result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendschat result (switch off): would 120087=1, fixed 120088=1, errors 120089=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendschat result (switch off): would 120087=0, fixed 120088=1, errors 120089=0"
+          ]
+        },
+        "^ts3fixes: friendschat result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendschat result (switch on): would 120087=1, fixed 120088=2, errors 120089=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendschat result (switch on): would 120087=1, fixed 120088=0, errors 120089=0"
+          ]
+        },
+        "^ts3fixes: friendschat result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendschat result (switch on): would 120087=1, fixed 120088=2, errors 120089=3"
+          ],
+          "noMatch": [
+            "ts3fixes: friendschat result (switch on): would 120087=1, fixed 120088=2, errors 120089=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -14143,6 +14143,26 @@
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
     },
     {
+      "id": "doc-12445",
+      "kind": "doc",
+      "from": 12445,
+      "to": 12445,
+      "by": "socialslips1225",
+      "what": "reboundkiss, nohumortalk, friendschat: slips in the social data",
+      "at": "2026-12-25T21:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120081",
+      "kind": "fixes",
+      "from": 120081,
+      "to": 120100,
+      "by": "socialslips1225",
+      "what": "SocialSlips.cs, docs/12445; written by hand",
+      "at": "2026-12-25T21:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
       "id": "doc-1023",
       "kind": "doc",
       "from": 1023,

@@ -161,6 +161,7 @@ namespace Ts3Fixes
         static void SrDesireSeen(Sim me, Sim target)
         {
             if (me == null || target == null) return;
+            SlipWish(me, target);  // SocialSlips.cs (docs/12445): nohumortalk
             if (sSrDesireFor.Count > 4096) sSrDesireFor.Clear();  // object ids of gone Sims: a cleared entry costs one computation
             sSrDesireFor[me.ObjectId.Value] = target.ObjectId.Value;
         }
