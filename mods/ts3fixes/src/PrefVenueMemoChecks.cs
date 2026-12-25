@@ -44,7 +44,7 @@ namespace Ts3Fixes
             c[kPvmMismatch] += diff;
             string verdict = diff > 0 ? "MISMATCH" : answers == 0 ? "NOBUG" : "SAME";
             return "prefvenuememo check (switch " + (on ? "on" : "off") + "): " + sims + " Sims x " + venues.Count + " venues, " + answers + " answers, "
-                + diff + " differ from EA's, " + reused + " tuning answers reused; verdict: " + verdict + "; " + counters;
+                + diff + " differ from EA's, " + reused + " tuning answers reused; comparison: " + verdict + "; " + counters;
         }
     }
 }

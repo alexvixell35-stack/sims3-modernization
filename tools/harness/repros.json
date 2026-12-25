@@ -270785,7 +270785,7 @@
             "run"
           ]
         },
-        "mustMatch": "verdict: SAME;",
+        "mustMatch": "comparison: SAME;",
         "note": "on arm: the memo's answers against EA's per-venue answers for every live Sim (read-only)"
       },
       {
@@ -270870,12 +270870,12 @@
           "prefvenuememo result (switch on): would 31770=0, fixed 31771=0, errors 31772=0"
         ]
       },
-      "verdict: SAME;": {
+      "comparison: SAME;": {
         "match": [
-          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 0 differ from EA's, 2000 tuning answers reused; verdict: SAME; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=0"
+          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 0 differ from EA's, 2000 tuning answers reused; comparison: SAME; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=0"
         ],
         "noMatch": [
-          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 2 differ from EA's, 2000 tuning answers reused; verdict: MISMATCH; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=2"
+          "prefvenuememo check (switch on): 40 Sims x 80 venues, 3200 answers, 2 differ from EA's, 2000 tuning answers reused; comparison: MISMATCH; would 31770=30, fixed 31771=30, errors 31772=0, reused 31773=1500, mismatches 31774=2"
         ]
       }
     }
