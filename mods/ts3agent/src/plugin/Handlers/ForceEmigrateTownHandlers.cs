@@ -29,6 +29,7 @@ namespace Ts3Agent
         const BindingFlags kEmgtAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         static readonly List<SimDescription> sEmfSims = new List<SimDescription>();
         static readonly Dictionary<string, string> sEmfLines = new Dictionary<string, string>();
+        static string sEmfStep;
         static Genealogy sEmfParent, sEmfChild;  // the test child in a played Sim's family tree, until undone
 
         // The text of a trigger: what happened, whether the control held, and the verdict.
@@ -46,7 +47,9 @@ namespace Ts3Agent
             int w0 = c[wouldAt], f0 = c[wouldAt + 1], e0 = c[wouldAt + 2];
             bool control, good, bad, on = EmgtSwitch(name);
             string text;
+            sEmfStep = "set-up";
             try { text = body(out control, out good, out bad); }
+            catch (NullReferenceException) { throw new McpException("setup: null in the step " + sEmfStep); }
             finally { EmgtUndo(); }
             int would = c[wouldAt] - w0, done = c[wouldAt + 1] - f0, errors = c[wouldAt + 2] - e0;
             line = name + " force (switch " + (on ? "on" : "off") + "): " + text + "; control " + (control ? "ok" : "failed") + "; would " + would + ", fixed " + done + ", errors " + errors
@@ -115,10 +118,11 @@ namespace Ts3Agent
             return d;
         }
 
+        // Married only where EA's disposal and our hook look: partner on both Sims and the family tree. EA's SetPartner and the liking are not used,
+        // they fail for Sims who were never in the world (r44-new01, r47-big01).
         static void EmgtMarry(SimDescription a, SimDescription b)
         {
-            a.SetPartner(b);
-            Relationship.Get(a, b, true).LTR.ForceChangeState(LongTermRelationshipTypes.Spouse);
+            a.Partner = b; b.Partner = a;
             a.Genealogy.Marry(b.Genealogy);
         }
 
@@ -136,13 +140,18 @@ namespace Ts3Agent
         {
             SimDescription[] all = EmgtMakeAll(true, false, true, false);
             SimDescription he = all[0], she = all[1], leaver = all[2], stayer = all[3];
+            sEmfStep = "houses";
             Household h = EmgtHouse(), h2 = EmgtHouse();
             h.Add(he); h.Add(she); h.Add(leaver); h2.Add(stayer);
+            sEmfStep = "marriages";
             EmgtMarry(he, she);
             EmgtMarry(leaver, stayer);
+            sEmfStep = "marriage check";
             Genealogy a = he.Genealogy, b = she.Genealogy, c = leaver.Genealogy, d = stayer.Genealogy;  // disposal takes them off the Sims
             if (a.Spouse != b || b.Spouse != a || c.Spouse != d || d.Spouse != c) throw new McpException("setup: the test couples are not married");
-            EmgtAction(h).Execute();  // a virtual call: MethodInfo.Invoke on a swapped method throws
+            StoryAction leave = EmgtAction(h);
+            sEmfStep = "EA's Execute";
+            leave.Execute();  // a virtual call: MethodInfo.Invoke on a swapped method throws
             bool gone = !he.IsValidDescription && !she.IsValidDescription && !leaver.IsValidDescription
                 && MiniSimDescription.Find(he.SimDescriptionId) != null && MiniSimDescription.Find(she.SimDescriptionId) != null;
             bool kept = a.Spouse == b && b.Spouse == a && a.PartnerType == PartnerType.Marriage && b.PartnerType == PartnerType.Marriage, cut = c.Spouse == null && d.Spouse == null;

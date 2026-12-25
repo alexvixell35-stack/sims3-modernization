@@ -1,6 +1,6 @@
 # 12397: households that leave town
 
-Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/EmigrateTown.cs`, both hooks on the story action `EmigrateHousehold`.
+Status 2026-12-25: decompiled, built. `emigratemarriage` is not shown in game yet: its test failed twice while it made the test couples (2026-12-25). Code: `mods/ts3fixes/src/EmigrateTown.cs`, both hooks on the story action `EmigrateHousehold`.
 
 | Switch | Kind | EA | Now |
 |---|---|---|---|
