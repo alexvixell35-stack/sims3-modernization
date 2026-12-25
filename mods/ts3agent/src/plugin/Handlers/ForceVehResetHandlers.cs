@@ -103,7 +103,7 @@ namespace Ts3Agent
             Vector3 pos = sFvrSim.Position;
             if (sFvrCase == "ageup")
             {
-                sFvrVeh = GlobalFunctions.CreateObjectOutOfWorld("BicycleChildStreet", ProductVersion.EP4) as Vehicle;
+                sFvrVeh = GlobalFunctions.CreateObjectOutOfWorld("BicycleChildStreet", ProductVersion.BaseGame) as Vehicle;
                 // a place at home must exist for the bike: a rack, or a household Sim whose inventory takes a child's bike
                 bool place = Sims3.Gameplay.Queries.GetObjects<BikeRack>(home).Length > 0;
                 foreach (Sim m in active.Sims) if (m != null && m.SimDescription != null && m.SimDescription.Child) place = true;
