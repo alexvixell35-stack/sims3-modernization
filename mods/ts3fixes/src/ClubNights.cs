@@ -27,11 +27,10 @@ namespace Ts3Fixes
     //   stayout       [96063-96065] a Sim of the player does not go home by himself out of a group, a talk, or with a drink in his hand
     //   barline       [96066-96068] an order at the bar keeps its place in the line as long as the line moves
     //   groupglasses  [96069-96071] a drink for the group calls as many members as there are glasses
-    //   brawlstaff    [96072-96074] the barkeeper and the bouncer do not run over to watch a bar fight
     //   jampicker     [96075-96077] "Invite to jam" takes several Sims at once
     public static partial class Fixes
     {
-        const int kClbChoice = 96060, kClbStay = 96063, kClbLine = 96066, kClbGlass = 96069, kClbFight = 96072, kClbJam = 96075;
+        const int kClbChoice = 96060, kClbStay = 96063, kClbLine = 96066, kClbGlass = 96069, kClbJam = 96075;
         const BindingFlags kClbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). ClbDone counts fixed, or an error when the changed state
@@ -76,8 +75,6 @@ namespace Ts3Fixes
                 Patch(typeof(BarAdvanced), "EnqueueInteractionAndWait", new Type[] { typeof(BarAdvanced.BarInteraction), typeof(float) }, typeof(ClbLineHook), "LineHook", "LineOrig");
             if (ShortcutOn("groupglasses"))
                 Patch(typeof(InteractionQueue), "AddNextIfPossible", new Type[] { typeof(InteractionInstance) }, typeof(ClbGlassHook), "GlassHook", "GlassOrig");
-            if (ShortcutOn("brawlstaff"))
-                Patch(typeof(BarBrawlSituation.BarBrawlJig), "OnReact", new Type[] { typeof(Sim), typeof(ReactionBroadcaster) }, typeof(ClbFightHook), "FightHook", "FightOrig");
             if (ShortcutOn("jampicker") && ClbHave("jampicker", sClbInviteDef, "BandInstrument+InviteToJoin+Definition"))
             {
                 Patch(sClbInviteDef, "PopulatePieMenuPicker", new Type[] { typeof(InteractionInstanceParameters).MakeByRefType(), typeof(List<ObjectPicker.TabInfo>).MakeByRefType(), typeof(List<ObjectPicker.HeaderInfo>).MakeByRefType(), typeof(int).MakeByRefType() }, typeof(ClbPickHook), "PickHook", "PickOrig");
@@ -310,28 +307,6 @@ namespace Ts3Fixes
                 return GlassOrig(instance);
             }
             public bool GlassOrig(InteractionInstance instance) { return false; }
-        }
-
-        // ---- brawlstaff --------------------------------------------------------------------------------------------------
-
-        // EA marks the one who tends the bar and the bouncer "does not react" and asks for that mark everywhere but here.
-        public class ClbFightHook
-        {
-            public void FightHook(Sim actor, ReactionBroadcaster broadcaster)
-            {
-                try
-                {
-                    if (actor != null && !actor.CanIndividualSimReact && ClbTry("brawlstaff", kClbFight))
-                    {
-                        PatchCounters()[kClbFight + 1]++;
-                        return;
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kClbFight + 2]++; }
-                FightOrig(actor, broadcaster);
-            }
-            public void FightOrig(Sim actor, ReactionBroadcaster broadcaster) { }
         }
 
         // ---- jampicker ---------------------------------------------------------------------------------------------------

@@ -9,7 +9,6 @@ namespace Ts3Fixes
         public static object StayoutCheck(string what) { return ClbCheck("stayout", what, kClbStay); }
         public static object BarlineCheck(string what) { return ClbCheck("barline", what, kClbLine); }
         public static object GroupglassesCheck(string what) { return ClbCheck("groupglasses", what, kClbGlass); }
-        public static object BrawlstaffCheck(string what) { return ClbCheck("brawlstaff", what, kClbFight); }
         public static object JampickerCheck(string what) { return ClbCheck("jampicker", what, kClbJam); }
 
         // would / fixed / errors are three slots in a row

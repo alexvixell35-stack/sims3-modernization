@@ -10,10 +10,9 @@ otherwise.
 | `stayout` | on | 96063 / 96064 / 96065 | a Sim of the player does not go home by himself out of a group, a talk, or with a drink in his hand |
 | `barline` | on | 96066 / 96067 / 96068 | an order at the bar keeps its place in the line as long as the line moves |
 | `groupglasses` | on | 96069 / 96070 / 96071 | a drink for the group calls as many members as there are glasses |
-| `brawlstaff` | on | 96072 / 96073 / 96074 | the barkeeper and the bouncer do not run over to watch a bar fight |
 | `jampicker` | on | 96075 / 96076 / 96077 | "Invite to jam" takes several Sims at once |
 
-96078-96089 are spare.
+96072-96074 and 96078-96089 are spare.
 
 ## clubchoice
 
@@ -39,12 +38,6 @@ otherwise.
 - When: In a group of five to eight up to four Sims leave what they are doing, run over, and stand there without a drink.
 - Fix: when the buyer calls the members to his tray, no more are called than there are glasses besides his own. No second tray is bought.
 
-## brawlstaff
-
-- Cause: EA marks the barkeeper and the bouncer as "does not react" while they work, but the bar fight does not ask for the mark.
-- When: A fight breaks out while the barkeeper mixes a drink: he runs over to watch, and the orders of the guests fail.
-- Fix: the mark `CanIndividualSimReact` is asked before EA's step. When their shift is over, both react like everybody else. A Sim of the player who tends the bar has the same mark and stays too.
-
 ## jampicker
 
 - Cause: the list lets the player tick one Sim, although up to eight can play.
@@ -58,10 +51,11 @@ otherwise.
 - `clubchoice` sits in `VisitCommunityLot.SharedVisitTests`, not in `Lot.HowMuchItWantsSimToCome`: a hook there would switch off the scoring on the worker thread (docs/124) for every lot. The hook reads one ready table and also runs on that thread.
 - `unseenservice` (main) hooks `EnqueueInteractionAndWait` for guests nobody sees; orders of the player go through `barline`, all others are handed on.
 - #1656 hooks `SelectableSimsCanGoHomeAutonomously` for the thirst of vampires, and #1751 `WaitForOrderedDrink.Run`; both stack.
-- #1323 `barbrawlexit` hooks another method of the fight; #1707 `barrefund` pays back what `brawlstaff` now prevents. #1708 `jamownkeep` works for each invited Sim.
+- #1323 `barbrawlexit` hooks another method of the fight; #1707 `barrefund` pays back an order that fails. #1708 `jamownkeep` works for each invited Sim.
 
 ## Looked at and left alone
 
+- Barkeeper and bouncer at a bar fight: EA already keeps them at work. `ReactionBroadcaster.GetInRadiusSims` asks `Sim.CanReact`, which is false for a Sim marked with `CanIndividualSimReact` = false, so the fight never reaches them.
 - EA has no text for "nobody tends this bar"; the menu only hides the entries. So an order that ends at an empty bar still ends without a message.
 - The two hours count from the start of the last order. After a dance of three hours the Sim may go at once, as EA has it, unless one of the reasons above holds.
 - The band skill "gig master" is reached with the 11th gig instead of the 10th (`>` where the others use `>=`): one gig, not worth a switch.

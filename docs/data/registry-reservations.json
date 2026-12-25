@@ -14168,7 +14168,7 @@
       "from": 10902,
       "to": 10902,
       "by": "latenight-build-1222",
-      "what": "clubchoice, stayout, barline, groupglasses, brawlstaff, jampicker",
+      "what": "clubchoice, stayout, barline, groupglasses, jampicker",
       "at": "2026-12-22T21:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 96060,
       "to": 96089,
       "by": "latenight-build-1222",
-      "what": "clubchoice 96060-96062, stayout 96063-96065, barline 96066-96068, groupglasses 96069-96071, brawlstaff 96072-96074, jampicker 96075-96077, the rest spare",
+      "what": "clubchoice 96060-96062, stayout 96063-96065, barline 96066-96068, groupglasses 96069-96071, jampicker 96075-96077, the rest spare",
       "at": "2026-12-22T21:00:00.000Z",
       "worktree": "<worktree>"
     }

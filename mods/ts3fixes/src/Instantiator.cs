@@ -14,7 +14,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kStayout = true;  // ON by default (logic); stayout (docs/10902): a Sim of the player does not go home by himself out of a group, a talk, or with a drink in his hand
         [Tunable] public static bool kBarline = true;  // ON by default (logic); barline (docs/10902): an order at the bar keeps its place in the line as long as the line moves
         [Tunable] public static bool kGroupglasses = true;  // ON by default (EA bug fix); groupglasses (docs/10902): a drink for the group calls as many members as there are glasses
-        [Tunable] public static bool kBrawlstaff = true;  // ON by default (EA bug fix); brawlstaff (docs/10902): the barkeeper and the bouncer do not run over to watch a bar fight
         [Tunable] public static bool kJampicker = true;  // ON by default (fewer clicks); jampicker (docs/10902): "Invite to jam" takes several Sims at once
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

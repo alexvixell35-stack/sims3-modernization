@@ -31,7 +31,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStayout value="True" />
     <kBarline value="True" />
     <kGroupglasses value="True" />
-    <kBrawlstaff value="True" />
     <kJampicker value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />

@@ -32,12 +32,11 @@ namespace Ts3Agent
             Dispatcher.Register("clubchoice_force", delegate (Args a) { return FclqRun(a, 0); });
             Dispatcher.Register("stayout_force", delegate (Args a) { return FclqRun(a, 1); });
             Dispatcher.Register("groupglasses_force", delegate (Args a) { return FclqRun(a, 2); });
-            Dispatcher.Register("brawlstaff_force", delegate (Args a) { return FclqRun(a, 3); });
-            Dispatcher.Register("jampicker_force", delegate (Args a) { return FclqRun(a, 4); });
+            Dispatcher.Register("jampicker_force", delegate (Args a) { return FclqRun(a, 3); });
         }
 
-        static readonly string[] kFclqSwitch = { "clubchoice", "stayout", "groupglasses", "brawlstaff", "jampicker" };
-        static readonly int[] kFclqWould = { 96060, 96063, 96069, 96072, 96075 };
+        static readonly string[] kFclqSwitch = { "clubchoice", "stayout", "groupglasses", "jampicker" };
+        static readonly int[] kFclqWould = { 96060, 96063, 96069, 96075 };
         const BindingFlags kFclqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFclqBase;
         static bool sFclqSet;
@@ -86,7 +85,6 @@ namespace Ts3Agent
         static bool sFclqBug;
         static string sFclqWhat;
         delegate bool FclqVisitFn(Sim a, Lot target, bool isAutonomous);
-        delegate void FclqReactFn(Sim actor, ReactionBroadcaster broadcaster);
         delegate void FclqPickFn(ref InteractionInstanceParameters p, out List<Sims3.UI.ObjectPicker.TabInfo> tabs, out List<Sims3.UI.ObjectPicker.HeaderInfo> heads, out int rows);
 
         static Type FclqMod()
@@ -170,17 +168,6 @@ namespace Ts3Agent
                     sFclqMade.Add(o);
                     break;
                 }
-                case "brawlstaff":
-                {
-                    sFclqSims[0] = FclqPick();
-                    BarBrawlSituation.BarBrawlJig jig = BarBrawlSituation.BarBrawlJig.Create(sFclqSims[0].Position, sFclqSims[0].Level, sFclqSims[0].ForwardVector);
-                    if (jig == null) throw new McpException("brawlstaff_force: no fight (Late Night missing)");
-                    sFclqMade.Add(jig);
-                    BarBrawlSituation fight = (BarBrawlSituation)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(BarBrawlSituation));
-                    FclqSet(fight, typeof(BarBrawlSituation), "mParticipants", new List<Sim>());
-                    jig.Situation = fight;
-                    break;
-                }
                 case "jampicker":
                 {
                     sFclqSims[0] = FclqPick();
@@ -252,19 +239,6 @@ namespace Ts3Agent
                     }
                     finally { FclqSet(buyer.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", false); buyer.InteractionQueue.CancelAllInteractions(); }
                     sFclqWhat = "a tray without a glass for him, the member of the group is called " + sFclqBug;
-                    break;
-                }
-                case "brawlstaff":
-                {
-                    Sim keeper = sFclqSims[0];
-                    keeper.InteractionQueue.CancelAllInteractions();
-                    keeper.CanIndividualSimReact = false;  // what tending the bar sets
-                    try { ((FclqReactFn)FclqFn(typeof(FclqReactFn), sFclqMade[0], typeof(BarBrawlSituation.BarBrawlJig), "OnReact"))(keeper, null); }
-                    finally { keeper.CanIndividualSimReact = true; }
-                    bool runs = false;
-                    foreach (InteractionInstance i in keeper.InteractionQueue.InteractionList) if (i.Target == sFclqMade[0]) runs = true;
-                    sFclqBug = runs;
-                    sFclqWhat = "a fight breaks out, the barkeeper leaves the bar to watch " + runs;
                     break;
                 }
                 case "jampicker":
