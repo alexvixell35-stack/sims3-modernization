@@ -271703,7 +271703,7 @@
     "bug": "OrderPizza, OrderBirthdayCake, OrderRound and ServeDrinksOnTheHouse take the money before the bartender starts (docs/7901)",
     "fix": "ts3fixes BarFixes.cs: barrefund (default on, EA bug fix), docs/7901",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Drinks and food are paid on delivery. These four are not, and none has a way back when the bartender is cancelled, leaves or cannot reach the guest. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Drinks and food are paid on delivery. These four are not, and none has a way back when the bartender is cancelled, leaves or cannot reach the guest. SIMULATED: a pool bar made for the test beside an NPC, EA's order step and failure step called directly, no walk and no bartender; EA's celebrity table is empty for the order, so the full price is taken. Test rebuilt 2026-12-25, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 67065 up). on: 'verdict: FIXED' (fixed 67066 up). errors 67067 = 0.",
     "switches": [
       "barrefund"
@@ -271907,7 +271907,7 @@
     "bug": "SocialCallback.BouncerBribeSuccess sends kBribeBouncerSuccess after both branches (docs/7901)",
     "fix": "ts3fixes BarFixes.cs: bribepaid (default on, EA bug fix), docs/7901",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: ChargeSimForBribe answers no when the Sim has too little money; the message says so and the event goes out all the same. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: ChargeSimForBribe answers no when the Sim has too little money; the message says so and the event goes out all the same. SIMULATED: velvet ropes made for the test, a second NPC holds the bouncer role for the call, no bribe is offered. Test rebuilt 2026-12-25, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 67068 up). on: 'verdict: FIXED' (fixed 67069 up). errors 67070 = 0.",
     "switches": [
       "bribepaid"
@@ -272111,7 +272111,7 @@
     "bug": "BartendingVenueHelper spares only bartenders and bouncers (docs/7901)",
     "fix": "ts3fixes BarFixes.cs: barstaffstay (default on, EA bug fix), docs/7901",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: VenueFlowUtility, the later helper for the other venues, skips every Sim with an active role in the hourly part. At closing time everybody goes, as before. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: VenueFlowUtility, the later helper for the other venues, skips every Sim with an active role in the hourly part. At closing time everybody goes, as before. SIMULATED: an NPC indoors holds a pianist role for the call; EA's method answers whether it sends him out. Off arm seen BROKEN in r22-aln5; test rebuilt 2026-12-25, on arm not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 67071 up). on: 'verdict: FIXED' (fixed 67072 up). errors 67073 = 0.",
     "switches": [
       "barstaffstay"
@@ -272315,7 +272315,7 @@
     "bug": "VelvetRopes.CanSimEnter knows three roles and one service, the dancer (docs/7901)",
     "fix": "ts3fixes BarFixes.cs: ropesstaff (default on, better logic: the rule EA has for doors), docs/7901",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: CommonDoor.CanServiceIgnoreLock lets these services through every locked door. A bartender of the role type passes the ropes, a hired one does not. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: CommonDoor.CanServiceIgnoreLock lets these services through every locked door. A bartender of the role type passes the ropes, a hired one does not. SIMULATED: velvet ropes made for the test, an NPC holds the bartender service (police where the world has none) and a job on that lot for the call. Test rebuilt 2026-12-25, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 67074 up). on: 'verdict: FIXED' (fixed 67075 up). errors 67076 = 0.",
     "switches": [
       "ropesstaff"
@@ -272519,7 +272519,7 @@
     "bug": "Bartending.GetCostForRoundOfDrinks counts every Sim in the room (docs/7901)",
     "fix": "ts3fixes BarFixes.cs: roundcount (default on, better logic), docs/7901",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The number is also the number of glasses. None of these Sims takes one. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The number is also the number of glasses. None of these Sims takes one. SIMULATED: a pool bar made for the test beside two Sims who are in one room already; one of them is its bartender for the call. Test rebuilt 2026-12-25, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 67077 up). on: 'verdict: FIXED' (fixed 67078 up). errors 67079 = 0.",
     "switches": [
       "roundcount"

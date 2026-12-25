@@ -51,18 +51,28 @@ namespace Ts3Agent
         const BindingFlags kWbaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sWbaBase;
         static bool sWbaSet;
+        static bool WbaFit(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                && !s.IsSleeping && s.Household != null && s.Household.RealEstateManager != null && s.Parent == null;
+        }
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim WbaPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
-                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                if (WbaFit(s) && Array.IndexOf(not, s) < 0)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
                 }
             throw new McpException("no idle adult NPC on a lot");
+        }
+        // Such an NPC who is indoors; his actions stay as they are.
+        static Sim WbaPickIndoors()
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (WbaFit(s) && !s.IsOutside) return s;
+            throw new McpException("no adult NPC indoors, run it again");
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
@@ -77,6 +87,28 @@ namespace Ts3Agent
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        // A new object of EA's class on the model of a book (no catalogue name needed), put at this place. The trigger removes it again
+        // before the game goes on, so its own alarms never run.
+        static T WbaMakeAt<T>(string cls, Vector3 at) where T : GameObject
+        {
+            GameObject g = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, cls, null) as GameObject;
+            if (g != null) sWbaMade.Add(g);
+            T t = g as T;
+            if (t == null) throw new McpException("no object of class " + typeof(T).Name + " (the pack is not installed)");
+            t.SetPosition(at);
+            t.AddToWorld();
+            if (t.LotCurrent == null) throw new McpException("the new " + typeof(T).Name + " stands on no lot");
+            return t;
+        }
+        static VelvetRopes WbaRopes(Sim by) { return WbaMakeAt<VelvetRopes>("Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes1x1", by.Position); }
+        // The pool bar shares EA's bar code (BarAdvanced) and has no side parts that need slots on the model.
+        static BarAdvanced WbaBar(Sim by) { return WbaMakeAt<BarAdvanced>("Sims3.Gameplay.Objects.Counters.PoolBar", by.Position); }
+        static void WbaDropMade()
+        {
+            foreach (GameObject g in sWbaMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sWbaMade.Clear();
         }
 
         static readonly List<GameObject> sWbaMade = new List<GameObject>();
@@ -98,7 +130,6 @@ namespace Ts3Agent
         static Bartending sWbaSkill;
         static VelvetRopes sWbaRopes;
         static Party sWbaParty;
-        static Situation sWbaVisit;
         static bool sWbaBug;
         static string sWbaWhat;
 
@@ -125,7 +156,7 @@ namespace Ts3Agent
             if (!sWbaSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 67085) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sWbaBase = (int[])c.Clone(); WbaTrigger(part, r); return r; }
+            if (op == "trigger") { sWbaBase = (int[])c.Clone(); try { WbaTrigger(part, r); } finally { WbaDropMade(); } return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sWbaBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kWbaWould[part];
@@ -165,23 +196,10 @@ namespace Ts3Agent
                 case "bribepaid":
                 {
                     sWbaSim = WbaPick();
-                    sWbaRopes = WbaObj<VelvetRopes>("VelvetRopes", "velvetRopes");
-
                     sWbaB = WbaPick(sWbaSim);
                     break;
                 }
-                case "barstaffstay":
-                {
-                    sWbaSim = WbaPick();
-                    break;
-                }
                 case "ropesstaff":
-                {
-                    sWbaSim = WbaPick();
-                    sWbaRopes = WbaObj<VelvetRopes>("VelvetRopes", "velvetRopes");
-                    break;
-                }
-                case "roundcount":
                 {
                     sWbaSim = WbaPick();
                     break;
@@ -189,7 +207,6 @@ namespace Ts3Agent
                 case "ropeoppfast":
                 {
                     sWbaSim = WbaPick();
-                    sWbaRopes = WbaObj<VelvetRopes>("VelvetRopes", "velvetRopes");
                     break;
                 }
                 case "bartableftover":
@@ -279,25 +296,38 @@ namespace Ts3Agent
                 }
                 case "barrefund":
                 {
-                    BarProfessional bar = WbaObj<BarProfessional>("barProfessional", "barProLounge");
-
-                    if (bar.LotCurrent == null || !bar.InWorld) { bar.SetPosition(sWbaSim.Position); bar.AddToWorld(); }
+                    BarAdvanced bar = WbaBar(sWbaSim);
+                    int price = Bartending.GetCostForPizza(bar.LotCurrent.GetMetaAutonomyType);
+                    if (price <= 0) throw new McpException("barrefund_force: a pizza costs nothing on this lot");
                     Type pizza = typeof(BarAdvanced).GetNestedType("OrderPizza", kWbaAll);
                     InteractionInstance i = WbaMake(pizza, bar, sWbaSim);
+                    int first = sWbaSim.FamilyFunds;
                     sWbaSim.ModifyFunds(1000);
                     int was = sWbaSim.FamilyFunds;
-                    bool ok = false;
-                    for (int n = 0; n < 5 && sWbaSim.FamilyFunds == was; n++) ok = ((WbaBoolFn)WbaFn(typeof(WbaBoolFn), i, pizza, "RunOrderBehavior"))();
-                    if (!ok || sWbaSim.FamilyFunds == was) throw new McpException("barrefund_force: the pizza was not paid");
+                    if (was != first + 1000) throw new McpException("barrefund_force: the money of this household cannot be changed");
+                    // without EA's celebrity table there is no discount and no free pizza: the full price is taken
+                    FieldInfo stars = typeof(Sims3.Gameplay.CelebritySystem.CelebrityManager).Assembly.GetType("Sims3.Gameplay.CelebritySystem.CelebrityUtil", true).GetField("sCelebrityLevelData", kWbaAll);
+                    object table = stars.GetValue(null);
+                    bool ok;
+                    stars.SetValue(null, null);
+                    try { ok = ((WbaBoolFn)WbaFn(typeof(WbaBoolFn), i, pizza, "RunOrderBehavior"))(); }
+                    finally { stars.SetValue(null, table); }
+                    if (!ok || was - sWbaSim.FamilyFunds != price)
+                    {
+                        string got = "order " + (ok ? "taken" : "refused") + ", price " + price + ", paid " + (was - sWbaSim.FamilyFunds);
+                        sWbaSim.ModifyFunds(first - sWbaSim.FamilyFunds);
+                        throw new McpException("barrefund_force: the pizza was not paid in full (" + got + ")");
+                    }
                     ((WbaSimFn)WbaFn(typeof(WbaSimFn), i, typeof(BarAdvanced.BarInteraction), "RunFailureBehaviorBase"))(null);
                     int lost = was - sWbaSim.FamilyFunds;
-                    sWbaSim.ModifyFunds(-1000);
+                    sWbaSim.ModifyFunds(first - sWbaSim.FamilyFunds);
                     sWbaBug = lost > 0;
-                    sWbaWhat = "a pizza that is never made is paid for " + sWbaBug;
+                    sWbaWhat = "a pizza that is never made is paid for " + sWbaBug + " (" + lost + " of " + price + ")";
                     break;
                 }
                 case "bribepaid":
                 {
+                    sWbaRopes = WbaRopes(sWbaSim);
                     // the bouncer role is set on the second NPC for the test
                     Bouncer role = (Bouncer)Activator.CreateInstance(typeof(Bouncer), true);
                     WbaSet(role, typeof(Role), "mSim", sWbaB.SimDescription);
@@ -316,7 +346,9 @@ namespace Ts3Agent
                 }
                 case "barstaffstay":
                 {
-                    // the flag of the hourly part is set through ts3fixes, EA's own method decides about the Sim
+                    // the flag of the hourly part is set through ts3fixes, EA's own method decides about the Sim and answers whether it sends him out
+                    sWbaSim = WbaPickIndoors();
+                    bool sent;
                     Role role = (Role)Activator.CreateInstance(typeof(Pianist), true);
                     WbaSet(role, typeof(Role), "mSim", sWbaSim.SimDescription);
                     WbaSet(role, typeof(Role), "mType", Role.RoleType.Pianist);
@@ -325,55 +357,56 @@ namespace Ts3Agent
                     WbaLeaveFn leave = (WbaLeaveFn)Delegate.CreateDelegate(typeof(WbaLeaveFn), typeof(Bartending.BartendingVenueHelper).GetMethod("MakeSimLeaveVenueIfNecessary", kWbaAll));  // bind-ok: EA's static method
                     sWbaSim.SimDescription.AssignedRole = role;
                     f.SetValue(null, true);
-                    try { leave(sWbaSim, sWbaSim.LotCurrent); }
+                    try { sent = leave(sWbaSim, sWbaSim.LotCurrent); }
                     finally { f.SetValue(null, false); sWbaSim.SimDescription.AssignedRole = null; }
-                    sWbaBug = sWbaSim.InteractionQueue.Count > 0;
+                    if (sent) sWbaSim.InteractionQueue.CancelAllInteractions();  // he may stay
+                    sWbaBug = sent;
                     sWbaWhat = "staff on duty is sent out early " + sWbaBug;
                     break;
                 }
                 case "ropesstaff":
                 {
-                    VelvetRopes ropes = sWbaRopes;
-                    if (ropes.LotCurrent == null || ropes.LotCurrent.IsWorldLot) { ropes.SetPosition(sWbaSim.Position); ropes.AddToWorld(); }
-                    Situation job = null;
-                    foreach (Situation x in sWbaSim.Autonomy.SituationComponent.Situations) if (x.Lot == ropes.LotCurrent) job = x;
-                    if (job == null)
-                    {
-                        job = Sims3.Gameplay.Situations.VisitSituation.Create(sWbaSim, ropes.LotCurrent);  // stands for the job on the lot
-                        sWbaVisit = job;
-                    }
-                    FieldInfo level = typeof(VelvetRopes).GetField("mCurrentAccessLevel", kWbaAll);
-                    object was = level.GetValue(ropes);
-                    Service keep = sWbaSim.SimDescription.Service;
-                    level.SetValue(ropes, Enum.ToObject(level.FieldType, 2));
-                    WbaSet(sWbaSim.SimDescription, typeof(SimDescription), "mService", BartenderService.Instance);
+                    VelvetRopes ropes = sWbaRopes = WbaRopes(sWbaSim);
+                    // an empty party on this lot stands for the job there
+                    sWbaParty = (Party)WbaNew(typeof(HouseParty));
+                    WbaSet(sWbaParty, typeof(RootSituation), "mLot", ropes.LotCurrent);
+                    List<Situation> jobs = sWbaSim.Autonomy.SituationComponent.Situations;
+                    Service work = BartenderService.Instance, keep = sWbaSim.SimDescription.Service;
+                    if (work == null) work = Police.Instance;
+                    if (work == null) throw new McpException("ropesstaff_force: this world has no bartender and no police service");
+                    WbaSet(ropes, typeof(VelvetRopes), "mCurrentAccessLevel", Enum.ToObject(typeof(VelvetRopes).GetField("mCurrentAccessLevel", kWbaAll).FieldType, 2));  // nobody
+                    jobs.Add(sWbaParty);
+                    sWbaSim.SimDescription.Service = work;
                     try { sWbaBug = !ropes.CanSimEnter(sWbaSim.SimDescription, false); }
-                    finally { level.SetValue(ropes, was); WbaSet(sWbaSim.SimDescription, typeof(SimDescription), "mService", keep); }
-                    sWbaWhat = "the hired bartender is stopped at the ropes " + sWbaBug;
+                    finally { sWbaSim.SimDescription.Service = keep; jobs.Remove(sWbaParty); }
+                    sWbaWhat = "the hired " + (work is Police ? "police officer" : "bartender") + " is stopped at the ropes " + sWbaBug;
                     break;
                 }
                 case "roundcount":
                 {
-                    BarProfessional bar = WbaObj<BarProfessional>("barProfessional", "barProLounge");
-
-                    bar.SetPosition(sWbaSim.Position);
-                    bar.AddToWorld();
-                    object keep = WbaGet(bar, typeof(BarAdvanced), "mBartender");
+                    // two Sims who are in one room already; the bar comes to them, one of them is its bartender for the call
                     Sim tender = null;
-                    foreach (Sim s in sWbaSim.LotCurrent.GetSims()) if (s != sWbaSim && Lot.AreInSameRoom(bar, s)) tender = s;
-                    if (tender == null || !Lot.AreInSameRoom(bar, sWbaSim)) throw new McpException("roundcount_force: no second Sim in the room, run it again");
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        if (!WbaFit(s)) continue;
+                        foreach (Sim o in s.LotCurrent.GetSims()) if (o != s && o.IsHuman && !o.SimDescription.ToddlerOrBelow && Lot.AreInSameRoom(s, o)) { tender = o; break; }
+                        if (tender != null) { sWbaSim = s; break; }
+                    }
+                    if (tender == null) throw new McpException("roundcount_force: no two Sims in one room, run it again");
+                    BarAdvanced bar = WbaBar(sWbaSim);
+                    if (!Lot.AreInSameRoom(bar, tender)) throw new McpException("roundcount_force: the new bar is not in the room of the two Sims");
                     int none, with;
-                    WbaSet(bar, typeof(BarAdvanced), "mBartender", null);
                     Bartending.GetCostForRoundOfDrinks(sWbaSim, bar, out none);
                     WbaSet(bar, typeof(BarAdvanced), "mBartender", tender);
-                    Bartending.GetCostForRoundOfDrinks(sWbaSim, bar, out with);
-                    WbaSet(bar, typeof(BarAdvanced), "mBartender", keep);
+                    try { Bartending.GetCostForRoundOfDrinks(sWbaSim, bar, out with); }
+                    finally { WbaSet(bar, typeof(BarAdvanced), "mBartender", null); }
                     sWbaBug = with == none;
                     sWbaWhat = "the bartender is paid a drink too " + sWbaBug + " (" + with + " of " + none + ")";
                     break;
                 }
                 case "ropeoppfast":
                 {
+                    sWbaRopes = WbaRopes(sWbaSim);
                     bool a = ((WbaOppFn)WbaFn(typeof(WbaOppFn), sWbaRopes, typeof(VelvetRopes), "IsOpportunityActivatedOnLot"))(sWbaSim.SimDescription);
                     sWbaBug = ModOn("ropeoppfast") != true;  // same answer in both arms; the counters tell which code ran
                     sWbaWhat = "the rope check builds EA's list each time " + sWbaBug + " (answer " + a + ")";
@@ -405,10 +438,8 @@ namespace Ts3Agent
                 LoadSaveManager.ObjectGroupsPostLoad -= sWbaParty.PostLoad;
                 sWbaParty.Dispose();
             }
-            if (sWbaVisit != null) sWbaVisit.Exit();
-            foreach (GameObject g in sWbaMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sWbaMade.Clear();
-            sWbaSim = null; sWbaB = null; sWbaSkill = null; sWbaRopes = null; sWbaParty = null; sWbaVisit = null; sWbaBug = false; sWbaWhat = null;
+            WbaDropMade();
+            sWbaSim = null; sWbaB = null; sWbaSkill = null; sWbaRopes = null; sWbaParty = null; sWbaBug = false; sWbaWhat = null;
             sWbaSet = false; sWbaBase = null;
         }
     }
