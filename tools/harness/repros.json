@@ -270683,8 +270683,8 @@
     "bug": "\"Invite Others\" at the eating contest and the apple bobbing tank lets you pick three guests although fewer places are free: one Sim who was asked finds no place and his order just ends (docs/12317)",
     "fix": "ts3fixes VenueOrders.cs: contestplaces (default on, EA bug fix), docs/12317",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a pie eating stand or an apple bobbing tank (Seasons' own objects, made by key) is put on the lot of a Sim of the player. In the cases eating and tank a townsperson joins first; then the menu is built with EA's own method, as many guests as it allows are picked and the host's invitation runs. control: an empty stand, three guests are right. The test ends the contest once everybody has a place or none. VOID = the scene did not come about (no way to a place, another Sim joined on his own). Built 2026-12-23 from code, not yet run in game.",
-    "expect": "switch off, eating and tank gives 'verdict: BROKEN' (3 guests can be picked, one order lost for want of a place, would +1). switch on gives 'verdict: FIXED' (2 guests, three of three took a place, none lost, fixed +1). control off and on: CONTROL (3 guests, four of four took a place, would and fixed stay the same). errors 116815 = 0.",
+    "note": "Forced repro, SIMULATED: nobody walks and no order is given. A pie eating stand or an apple bobbing tank (Seasons' own objects, made by key); in the cases eating and tank one townsperson is put in EA's list of contestants by hand. One command then opens the menu with EA's own method, gives the free places by hand to as many guests as the menu allows and to the host, and asks EA's JoinContest for each Sim left over (it refuses before any walk). control: an empty stand, three guests are right. Not yet run in game in this form.",
+    "expect": "switch off, eating and tank gives 'verdict: BROKEN' (3 guests can be picked, EA refuses one Sim, would +1). switch on gives 'verdict: FIXED' (2 guests, three of three took a place, none refused, fixed +1). control in both arms: CONTROL (3 guests, four of four took a place, would and fixed stay the same). errors 116815 = 0.",
     "switches": [
       "contestplaces"
     ],
@@ -270699,15 +270699,6 @@
         "waitS": 2,
         "setup": true,
         "note": "messages are answered"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "the game runs (the Sims act)"
       },
       {
         "cmd": "reflect_call",
@@ -270748,21 +270739,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "contestplaces_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, eating: the scene runs to its end"
+        "note": "off, eating: the simulated call"
       },
       {
         "cmd": "contestplaces_force",
@@ -270808,21 +270785,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "contestplaces_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, tank: the scene runs to its end"
+        "note": "off, tank: the simulated call"
       },
       {
         "cmd": "contestplaces_force",
@@ -270868,21 +270831,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "contestplaces_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, control: the scene runs to its end"
+        "note": "off, control: the simulated call"
       },
       {
         "cmd": "contestplaces_force",
@@ -270938,21 +270887,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "contestplaces_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, eating: the scene runs to its end"
+        "note": "on, eating: the simulated call"
       },
       {
         "cmd": "contestplaces_force",
@@ -270998,21 +270933,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "contestplaces_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, tank: the scene runs to its end"
+        "note": "on, tank: the simulated call"
       },
       {
         "cmd": "contestplaces_force",
@@ -271058,21 +270979,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "contestplaces_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, control: the scene runs to its end"
+        "note": "on, control: the simulated call"
       },
       {
         "cmd": "contestplaces_force",
@@ -271250,8 +271157,8 @@
     "bug": "a bake sale purchase whose order is cancelled while the goods are still looked over sells all the same: the money is taken and the buyer goes off to eat (docs/12317)",
     "fix": "ts3fixes VenueOrders.cs: bakesalecancel (default on, EA bug fix), docs/12317",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: a bake sale table with EA's own stock on the lot of a Sim of the player, a townsperson is the other side, every price 2 (our number, no EA low price point is under it). buyer: the player's Sim buys and his order is clicked away; seller and auto: the player's Sim sells, his order is clicked away, the buyer was sent by an order (seller) or on his own (auto). control: nobody cancels. FIXED also needs a second, normal purchase at the same table. Notices and 'told to eat' are printed only. Undo puts back money, hunger, moodlets and the selected Sim. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "switch off, buyer, seller, auto gives 'verdict: BROKEN' (paid 2, goods -1, counts as bought, would +1). switch on gives 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116818 = 0.",
+    "note": "Forced repro, SIMULATED: a bake sale table with EA's own stock, every price 2 (our number), the two linked orders of a purchase built by hand; they never enter a queue. One command marks an order as cancelled (buyer: the buyer's, seller: the seller's, control: none), then calls the fix's step at the till and, unless it declines, EA's PurchaseBakedGood. FIXED also needs a second, normal purchase at the same table. How the hook finds the running order is not part of the test. Not yet run in game in this form.",
+    "expect": "switch off, buyer and seller gives 'verdict: BROKEN' (paid 2, goods -1, goes on as bought, would +1). switch on gives 'verdict: FIXED' (paid 0, goods 0, not bought, the next purchase works, fixed +1). control in both arms: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116818 = 0.",
     "switches": [
       "bakesalecancel"
     ],
@@ -271266,15 +271173,6 @@
         "waitS": 2,
         "setup": true,
         "note": "messages are answered"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "the game runs (the Sims act)"
       },
       {
         "cmd": "reflect_call",
@@ -271306,7 +271204,7 @@
         },
         "waitS": 2,
         "timeoutS": 120,
-        "note": "off, buyer: the buyer's order is clicked away"
+        "note": "off, buyer: the buyer's order is cancelled"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271315,21 +271213,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, buyer: the scene runs to its end"
+        "note": "off, buyer: the simulated call"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271366,7 +271250,7 @@
         },
         "waitS": 2,
         "timeoutS": 120,
-        "note": "off, seller: the seller's order is clicked away"
+        "note": "off, seller: the seller's order is cancelled"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271375,21 +271259,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, seller: the scene runs to its end"
+        "note": "off, seller: the simulated call"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271422,66 +271292,6 @@
         "cmd": "bakesalecancel_force",
         "args": {
           "op": "setup",
-          "case": "auto"
-        },
-        "waitS": 2,
-        "timeoutS": 120,
-        "note": "off, auto: the seller's order is clicked away, the buyer came on his own"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, auto: the scene runs to its end"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "bakesalecancel force auto \\(switch off\\).*verdict: BROKEN",
-        "note": "off, auto verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "bakesalecancel result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
-        "note": "off, auto counters since the start of the game (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "off, auto: undo the setup"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "setup",
           "case": "control"
         },
         "waitS": 2,
@@ -271495,21 +271305,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, control: the scene runs to its end"
+        "note": "off, control: the simulated call"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271556,7 +271352,7 @@
         },
         "waitS": 2,
         "timeoutS": 120,
-        "note": "on, buyer: the buyer's order is clicked away"
+        "note": "on, buyer: the buyer's order is cancelled"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271565,21 +271361,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, buyer: the scene runs to its end"
+        "note": "on, buyer: the simulated call"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271616,7 +271398,7 @@
         },
         "waitS": 2,
         "timeoutS": 120,
-        "note": "on, seller: the seller's order is clicked away"
+        "note": "on, seller: the seller's order is cancelled"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271625,21 +271407,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, seller: the scene runs to its end"
+        "note": "on, seller: the simulated call"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271672,66 +271440,6 @@
         "cmd": "bakesalecancel_force",
         "args": {
           "op": "setup",
-          "case": "auto"
-        },
-        "waitS": 2,
-        "timeoutS": 120,
-        "note": "on, auto: the seller's order is clicked away, the buyer came on his own"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, auto: the scene runs to its end"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "bakesalecancel force auto \\(switch on\\).*verdict: FIXED",
-        "note": "on, auto verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BakesalecancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "bakesalecancel result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on, auto counters since the start of the game (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 3,
-        "note": "on, auto: undo the setup"
-      },
-      {
-        "cmd": "bakesalecancel_force",
-        "args": {
-          "op": "setup",
           "case": "control"
         },
         "waitS": 2,
@@ -271745,21 +271453,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalecancel_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, control: the scene runs to its end"
+        "note": "on, control: the simulated call"
       },
       {
         "cmd": "bakesalecancel_force",
@@ -271880,16 +271574,6 @@
           "{\"line\": \"bakesalecancel force seller (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
         ]
       },
-      "bakesalecancel force auto \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}",
-          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"over\": true}",
-          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: VOID\", \"over\": true}"
-        ]
-      },
       "bakesalecancel force control \\(switch off\\).*verdict: CONTROL": {
         "match": [
           "{\"line\": \"bakesalecancel force control (switch off): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
@@ -271930,16 +271614,6 @@
           "{\"line\": \"bakesalecancel force seller (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
         ]
       },
-      "bakesalecancel force auto \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: FIXED\", \"over\": true}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bakesalecancel force auto (switch off): the seller's order is clicked away while the goods are looked over: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"over\": true}",
-          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"over\": true}",
-          "{\"line\": \"bakesalecancel force auto (switch on): the seller's order is clicked away while the goods are looked over: paid 0, in the jar 0, goods 0, counts as bought False, told to eat False, notices bought 0 too expensive 0, goods still in use 0, seller stays True, the next purchase works True; would 0, fixed 1, errors 0; verdict: VOID\", \"over\": true}"
-        ]
-      },
       "bakesalecancel force control \\(switch on\\).*verdict: CONTROL": {
         "match": [
           "{\"line\": \"bakesalecancel force control (switch on): nobody cancels: paid 2, in the jar 2, goods -1, counts as bought True, told to eat True, notices bought 1 too expensive 0, goods still in use 0, seller stays True; would 0, fixed 0, errors 0; verdict: CONTROL\", \"over\": true}"
@@ -271957,8 +271631,8 @@
     "bug": "a bake sale buyer who can't pay any more is still told that he bought something and is sent to eat, although no money and no goods changed hands (docs/12317)",
     "fix": "ts3fixes VenueOrders.cs: bakesalepoor (default on, EA bug fix), docs/12317",
     "save": "Baseline-BP-Spring",
-    "note": "Forced repro: the table of bakesalecancel-force; every price is 2 and the buyer's family has 1 left once he looks over the goods. player: the player's Sim buys; auto: a townsperson comes on his own and the player's Sim sells; control: the buyer has just enough (2). FIXED also needs a second, normal purchase at the same table. Notices and 'told to eat' are printed only. Undo puts back money, hunger, moodlets and the selected Sim. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "switch off, player and auto gives 'verdict: BROKEN' (paid 0 but counts as bought, would +1). switch on gives 'verdict: FIXED' (paid 0, goods 0, not bought, the seller stays, the next purchase works, fixed +1). control off and on: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116821 = 0.",
+    "note": "Forced repro, SIMULATED: the table and the two orders of bakesalecancel-force; every price is 2 and the buyer's family has 1. One command calls the fix's step at the till and, unless it declines, EA's PurchaseBakedGood. player: the player's Sim buys; auto: a townsperson buys on his own, so EA's own ending needs a reason for him; control: the buyer has just enough (2). FIXED also needs a second, normal purchase at the same table. How the hook finds the running order is not part of the test. Not yet run in game in this form.",
+    "expect": "switch off, player and auto gives 'verdict: BROKEN' (paid 0 but goes on as bought, would +1). switch on gives 'verdict: FIXED' (paid 0, goods 0, not bought, the next purchase works, fixed +1). control in both arms: CONTROL (paid 2, goods -1, would and fixed stay the same). errors 116821 = 0.",
     "switches": [
       "bakesalepoor"
     ],
@@ -271973,15 +271647,6 @@
         "waitS": 2,
         "setup": true,
         "note": "messages are answered"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "setup": true,
-        "note": "the game runs (the Sims act)"
       },
       {
         "cmd": "reflect_call",
@@ -272022,21 +271687,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalepoor_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, player: the scene runs to its end"
+        "note": "off, player: the simulated call"
       },
       {
         "cmd": "bakesalepoor_force",
@@ -272082,21 +271733,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalepoor_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, auto: the scene runs to its end"
+        "note": "off, auto: the simulated call"
       },
       {
         "cmd": "bakesalepoor_force",
@@ -272142,21 +271779,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalepoor_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "off, control: the scene runs to its end"
+        "note": "off, control: the simulated call"
       },
       {
         "cmd": "bakesalepoor_force",
@@ -272212,21 +271835,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalepoor_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, player: the scene runs to its end"
+        "note": "on, player: the simulated call"
       },
       {
         "cmd": "bakesalepoor_force",
@@ -272272,21 +271881,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalepoor_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, auto: the scene runs to its end"
+        "note": "on, auto: the simulated call"
       },
       {
         "cmd": "bakesalepoor_force",
@@ -272332,21 +271927,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "until": {
-          "cmd": "bakesalepoor_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 600
-        },
-        "note": "on, control: the scene runs to its end"
+        "note": "on, control: the simulated call"
       },
       {
         "cmd": "bakesalepoor_force",

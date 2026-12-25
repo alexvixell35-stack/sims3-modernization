@@ -170,16 +170,24 @@ namespace Ts3Fixes
             sale.IsMaster = false;
         }
 
-        // true: nothing is sold
         static bool VnoDecline(BakeSaleTable table, ref GameObject good, Sim buyer)
         {
+            Browse sale;
+            try { sale = VnoSale(table, buyer); }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kVnoCancel + 2]++; return false; }
+            return VnoDeclineSale(sale, table, ref good, buyer);
+        }
+
+        // true: nothing is sold. The agent's step bakesalecancel_force / bakesalepoor_force calls it with orders of its own.
+        static bool VnoDeclineSale(Browse sale, BakeSaleTable table, ref GameObject good, Sim buyer)
+        {
+            if (sale == null) return false;
             int slot = kVnoCancel;
             try
             {
                 PreparedFood food = good as PreparedFood;
                 if (food == null || buyer == null) return false;
-                Browse sale = VnoSale(table, buyer);
-                if (sale == null) return false;
                 bool off = VnoOff(sale) || VnoOff(sale.LinkedInteractionInstance);
                 if (off && !ShortcutOn("bakesalecancel")) { PatchCounters()[kVnoCancel]++; off = false; }
                 int what = VnoTill(off, buyer.FamilyFunds, table.GetPriceForType(food.CookingProcess.Recipe.GetDessertType()));

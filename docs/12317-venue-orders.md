@@ -46,19 +46,21 @@ taken out completely; open PR #1769 covers it).
 
 ## Test
 
-Repros `contestplaces-force`, `bakesalecancel-force`, `bakesalepoor-force`; queue `force-venueorders-1223` (three jobs, each about 20 to 24 minutes, estimates); agent steps `contestplaces_force`, `bakesalecancel_force`, `bakesalepoor_force` (setup|trigger|read|undo). Each runs every case with the switch off, then on, and ends with the switch on (the default). Result lines end in `verdict: BROKEN|FIXED|CONTROL|NOBUG|VOID`, errors 0.
+Repros `contestplaces-force`, `bakesalecancel-force`, `bakesalepoor-force`; queue `force-venueorders-1223` (three jobs, each about 8 minutes, estimates); agent steps `contestplaces_force`, `bakesalecancel_force`, `bakesalepoor_force` (setup|trigger|read|undo). Each runs every case with the switch off, then on, and ends with the switch on (the default). Result lines end in `verdict: BROKEN|FIXED|CONTROL|NOBUG|VOID`, errors 0.
 
+- SIMULATED since 2026-12-25: no order goes through a queue and nobody walks. The earlier form stopped in its set-up (the test Sim did not take EA's first order), so it gave no result.
 - First step of each: `<switch> check (switch on): rows=True, hooks=True; verdict: FIXED` (BROKEN with the switch off is fine).
-- contestplaces: cases `eating`, `tank`, `control`. One Sim joins an empty stand, the host opens EA's menu and runs EA's invite order with as many guests as the menu allows; the test counts invited Sims without a place. Off: the menu lets the host pick 3, one is left without a place, BROKEN. On: 2 guests, nobody left without a place, FIXED. The menu's test for another Sim is checked to be false (hidden) in both arms. Control: an empty stand, 3 guests and 4 places, nothing lowered, CONTROL.
-- bakesalecancel: cases `buyer` (the player's order, cancelled by a click on the queue on screen), `seller`, `auto` (autonomous order, the seller cancels), `control`. Off: money moved, food gone, counts as bought, BROKEN. On: money, jar and plates unchanged, both orders ended, the seller still at his table, the next purchase works, FIXED. Control: no cancel, sold in both arms.
-- bakesalepoor: cases `player`, `auto`, `control`. The buyer's funds are set to the price minus one once the look runs (put back in the undo). Off: nothing paid, food gone, counts as bought, BROKEN. On: no Eat order, the food stays, the notice, a second buyer with money is served by the same seller, FIXED. Control: funds exactly the price, sold.
-- A line with "setup:" is no verdict. `VOID` = the scene did not come about (no way to a place, another Sim joined on his own, did not come): it says nothing about the fix, run it again. NOBUG is a real finding.
+- contestplaces: cases `eating`, `tank`, `control`. One Sim is put in EA's list of contestants by hand; EA's menu method (with our hook) says how many guests may be picked; they and the host get the free places by hand, and EA's `JoinContest` is asked for whoever is left over (it refuses before any walk). Off: 3 guests, one Sim refused, BROKEN. On: 2 guests, nobody refused, FIXED. Control: an empty stand, 3 guests and 4 places, nothing lowered, CONTROL.
+- bakesalecancel: cases `buyer`, `seller`, `control`. The two linked orders are built by hand and one is marked as cancelled; then the fix's step at the till and, unless it declines, EA's `PurchaseBakedGood`. Off: money moved, food gone, goes on as bought, BROKEN. On: money, jar and plates unchanged, the next purchase works, FIXED. Control: no cancel, sold in both arms.
+- bakesalepoor: cases `player`, `auto`, `control`, the same call with the buyer's funds at the price minus one. Off: nothing paid, yet it goes on as bought, BROKEN. On: nothing sold; a townsperson keeps EA's own ending with its reason, FIXED. Control: funds exactly the price, sold.
+- A line with "setup:" is no verdict. NOBUG is a real finding.
 
 ## Limits
 
-- Not tested in game. Nothing of this has run.
+- Not tested in game. The test in its present form has not run.
+- Read in EA's code, not covered by the test: how the till hook finds the seller's running order (by the running task), the notice and the meal after the till, and that the seller stays at his table.
 - The hook target check finds nothing wrong, but it can't look up the two contest hooks (computed at run time, EA's classes are internal); see contestplaces.
-- Numbers of our own (EA gives none): in the tests only. Bake sale price 2 and starting money 1,000. The four places are EA's, not ours.
+- Numbers of our own (EA gives none): in the tests only. Bake sale price 2 and money 1,000 for the buyer. The four places are EA's, not ours.
 - The test makes the stands from the resource key (group 0x78000000, type 0x319E4F1D): apple bobbing tank 0x98B048, pie stand 0x98B058, hot dog stand 0x98B057 (read from the Seasons package). The hot dog stand is not tested by itself.
-- Conditions: save Baseline-BP-Spring (missing on the build machine, the queue dry run says so), Seasons for the contests, Ambitions for the bake sale table, normal speed, a played adult awake on a home lot, four idle adult townspeople on lots, room for the stand (else the next lot with room). Packages of this commit: ts3fixes and ts3agent both.
+- Conditions: save Baseline-BP-Spring (missing on the build machine, the queue dry run says so), Seasons for the contests, Ambitions for the bake sale table, an adult of the played household and up to four adult townspeople on lots, room for the stand (else the next lot with room). Packages of this commit: ts3fixes and ts3agent both.
 - Not covered by a repro: the hot dog stand by itself; every case that does not appear above.

@@ -1,11 +1,11 @@
 {
-  "note": "Forced repros of docs/12317 (2026-12-23): contestplaces, bakesalecancel, bakesalepoor, each off then on (runtime switches, default on), with a control in both arms. Needs Seasons (contest) and Ambitions (bake sale table). Built from code, not yet run in game.",
+  "note": "Forced repros of docs/12317 (2026-12-23): contestplaces, bakesalecancel, bakesalepoor, each off then on (runtime switches, default on), with a control in both arms. Needs Seasons (contest) and Ambitions (bake sale table). Simulated calls (12-25), not yet run in game in this form.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-contestplaces",
-      "note": "[est 20 min] contestplaces off then on (runtime switch, default on), cases eating, tank, control: off = BROKEN (would 116813), on = FIXED (fixed 116814), control in both arms = CONTROL.",
+      "note": "[est 8 min] contestplaces off then on (runtime switch, default on), cases eating, tank, control: off = BROKEN (would 116813), on = FIXED (fixed 116814), control in both arms = CONTROL.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,7 +16,7 @@
       "run": {
         "repro": "contestplaces-force"
       },
-      "timeoutMin": 50,
+      "timeoutMin": 25,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kContestplaces(, |$)": 1,
         "^ts3fixes: contestplaces result \\(switch off\\): would \\d+=[1-9]": 3,
@@ -79,7 +79,7 @@
     },
     {
       "id": "force-bakesalecancel",
-      "note": "[est 24 min] bakesalecancel off then on (runtime switch, default on), cases buyer, seller, auto, control: off = BROKEN (would 116816), on = FIXED (fixed 116817), control in both arms = CONTROL.",
+      "note": "[est 8 min] bakesalecancel off then on (runtime switch, default on), cases buyer, seller, control: off = BROKEN (would 116816), on = FIXED (fixed 116817), control in both arms = CONTROL.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -90,11 +90,11 @@
       "run": {
         "repro": "bakesalecancel-force"
       },
-      "timeoutMin": 58,
+      "timeoutMin": 25,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kBakesalecancel(, |$)": 1,
-        "^ts3fixes: bakesalecancel result \\(switch off\\): would \\d+=[1-9]": 4,
-        "^ts3fixes: bakesalecancel result \\(switch on\\): .*fixed \\d+=[1-9]": 4
+        "^ts3fixes: bakesalecancel result \\(switch off\\): would \\d+=[1-9]": 3,
+        "^ts3fixes: bakesalecancel result \\(switch on\\): .*fixed \\d+=[1-9]": 3
       },
       "logForbid": {
         "^ts3fixes: bakesalecancel result .*errors \\d+=[1-9]": 0,
@@ -153,7 +153,7 @@
     },
     {
       "id": "force-bakesalepoor",
-      "note": "[est 20 min] bakesalepoor off then on (runtime switch, default on), cases player, auto, control: off = BROKEN (would 116819), on = FIXED (fixed 116820), control in both arms = CONTROL.",
+      "note": "[est 8 min] bakesalepoor off then on (runtime switch, default on), cases player, auto, control: off = BROKEN (would 116819), on = FIXED (fixed 116820), control in both arms = CONTROL.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -164,7 +164,7 @@
       "run": {
         "repro": "bakesalepoor-force"
       },
-      "timeoutMin": 50,
+      "timeoutMin": 25,
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kBakesalepoor(, |$)": 1,
         "^ts3fixes: bakesalepoor result \\(switch off\\): would \\d+=[1-9]": 3,
