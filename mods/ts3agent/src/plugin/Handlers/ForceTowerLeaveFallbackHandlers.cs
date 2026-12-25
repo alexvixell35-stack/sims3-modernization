@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Controllers;
@@ -13,8 +14,8 @@ namespace Ts3Agent
     // towerleavefallback_force (repro towerleavefallback-force, docs/2809): EA's GoToVirtualHome on a resort lot pushes
     // ResortTower.EnterTower (random tower, no callbacks); when its route fails nothing follows and the NPC stays.
     //   {op: "setup"}  the resort lot (CommercialLotSubType kEP10_Resort) with the most towers and a human child+ NPC
-    //                  (not selectable, not the active household, no role, no service), sent there by setup_sims' Teleport
-    //                  Me Here with autonomy off. A step later the Sim is on the lot.
+    //                  (not selectable, not the active household, no role, no service), set down there directly (SIMULATED;
+    //                  in r43-ip22 the queued Teleport Me Here had not brought the NPC after a minute).
     //   {op: "go", fail: N}  marks the Sim's next N EnterTower runs as failed routes (AppDomain data the ts3fixes hook reads:
     //                  that run answers false without routing, EA's failed-route result; a real blocked entrance cannot be
     //                  built reliably around a resort tower offline) and pushes EA's own Sim.GoToVirtualHome on it, so the
@@ -48,6 +49,23 @@ namespace Ts3Agent
                 && d.AssignedRole == null && s.Service == null;
         }
 
+        // Sets the test NPC down on the resort: near the lot's centre, else beside one of its towers.
+        static void TlffPlace()
+        {
+            sTlffSim.InteractionQueue.CancelAllInteractions();
+            List<Vector3> from = new List<Vector3>();
+            from.Add(sTlffLot.GetCenterPosition());
+            foreach (IResortTower t in sTlffLot.GetObjects<IResortTower>()) from.Add(t.Position);
+            foreach (Vector3 v in from)
+            {
+                Vector3 p = v, fwd = sTlffSim.ForwardVector;
+                if (!GlobalFunctions.FindGoodLocationNearby(sTlffSim, ref p, ref fwd)) continue;
+                sTlffSim.SetPosition(p);
+                if (sTlffSim.LotCurrent == sTlffLot) return;
+            }
+            throw new McpException("towerleavefallback_force: no place found for the NPC on " + sTlffLot.Name + " (" + from.Count + " tried)");
+        }
+
         static object ForceTowerLeaveFallback(Args a)
         {
             RequireLive();
@@ -76,23 +94,22 @@ namespace Ts3Agent
                     if (s.LotCurrent == sTlffLot) break;
                 }
                 if (sTlffSim == null) throw new McpException("towerleavefallback_force setup: no instantiated human child+ NPC without a role or service");
-                List<Sim> one = new List<Sim>(); one.Add(sTlffSim);
-                r["sims"] = SetupSimsAt(one, sTlffLot, sTlffLot.GetCenterPosition(), true, true, true, false);
-                r["sim"] = sTlffSim.FullName; r["lot"] = sTlffLot.Name; r["towers"] = sTlffTowers;
+                TlffPlace();
+                r["lot"] = sTlffLot.Name; r["towers"] = sTlffTowers;
                 return r;
             }
             if (sTlffSim == null || sTlffLot == null) throw new McpException("towerleavefallback_force: run op setup first");
             if (op == "go")
             {
                 if (sTlffSim.HasBeenDestroyed || !sTlffSim.InWorld) throw new McpException("towerleavefallback_force go: the test Sim is gone (run op setup again)");
-                if (sTlffSim.LotCurrent != sTlffLot) throw new McpException("towerleavefallback_force go: " + sTlffSim.FullName + " is not on " + sTlffLot.Name + " yet");
+                if (sTlffSim.LotCurrent != sTlffLot) TlffPlace();
                 long fail = a.Long("fail", 1);
                 if (fail < 1 || fail > 2) throw new McpException("fail must be 1 or 2");
                 sTlffBase = TlffCounters();
                 AppDomain.CurrentDomain.SetData(kTlffKey, new ulong[] { sTlffSim.ObjectId.Value, (ulong)fail });
                 InteractionInstance ia = Sim.GoToVirtualHome.Singleton.CreateInstance(sTlffSim, sTlffSim, new InteractionPriority(InteractionPriorityLevel.High), false, false);
                 r["queued"] = sTlffSim.InteractionQueue.AddNext(ia);
-                r["sim"] = sTlffSim.FullName; r["fail"] = fail; r["towers"] = sTlffTowers;
+                r["fail"] = fail; r["towers"] = sTlffTowers;
                 return r;
             }
             if (op != "read") throw new McpException("towerleavefallback_force: op setup|go|read|restore");
@@ -105,7 +122,7 @@ namespace Ts3Agent
                 : on == true && would == 0 && walked > 0 && (retried > 0 || sTlffTowers < 2) ? "FIXED" : "NOBUG";
             bool gone = sTlffSim.HasBeenDestroyed || !sTlffSim.InWorld;
             r["settled"] = settled;
-            r["line"] = "towerleavefallback force (switch " + (on == true ? "on" : "off") + "): " + sTlffSim.FullName + " on " + sTlffLot.Name + " (" + sTlffTowers
+            r["line"] = "towerleavefallback force (switch " + (on == true ? "on" : "off") + "): an NPC on " + sTlffLot.Name + " (" + sTlffTowers
                 + " towers), interaction " + (gone || sTlffSim.CurrentInteraction == null ? "none" : sTlffSim.CurrentInteraction.GetType().Name)
                 + "; would " + would + ", retried " + retried + ", walked " + walked + ", errors " + err + "; verdict: " + verdict;
             r["would_30190"] = would; r["retried_30191"] = retried; r["walked_30192"] = walked; r["errors_30193"] = err;

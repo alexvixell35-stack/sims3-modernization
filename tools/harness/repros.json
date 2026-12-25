@@ -270704,7 +270704,7 @@
           "op": "setup"
         },
         "waitS": 8,
-        "note": "resort lot with the most towers; a human child+ NPC sent there by Teleport Me Here, autonomy off",
+        "note": "resort lot with the most towers; a human child+ NPC set down there directly",
         "setup": true
       },
       {
