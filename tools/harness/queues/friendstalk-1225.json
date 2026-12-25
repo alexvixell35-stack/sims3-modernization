@@ -1,0 +1,259 @@
+{
+  "note": "docs/12404. Four simulated repros, any home town, about 8 minutes: test Sims off the map, EA's own methods called directly, all removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-friendstalk",
+      "note": "[est 2 min] friendstalk off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "friendstalk-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFriendsTalk(, |$)": 1,
+        "^ts3fixes: friendstalk result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: friendstalk result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: friendstalk result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFriendsTalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFriendsTalk, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFriendsTalkX"
+          ]
+        },
+        "^ts3fixes: friendstalk result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendstalk result (switch off): would 119681=3, fixed 119682=0, errors 119684=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendstalk result (switch off): would 119681=0, fixed 119682=0, errors 119684=0"
+          ]
+        },
+        "^ts3fixes: friendstalk result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendstalk result (switch on): would 119681=0, fixed 119682=3, errors 119684=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendstalk result (switch on): would 119681=0, fixed 119682=0, errors 119684=0"
+          ]
+        },
+        "^ts3fixes: friendstalk result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendstalk result (switch on): would 119681=0, fixed 119682=3, errors 119684=2"
+          ],
+          "noMatch": [
+            "ts3fixes: friendstalk result (switch on): would 119681=0, fixed 119682=3, errors 119684=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-talklonger",
+      "note": "[est 2 min] talklonger off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "talklonger-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTalkLonger(, |$)": 1,
+        "^ts3fixes: talklonger result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: talklonger result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: talklonger result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTalkLonger(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTalkLonger, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kTalkLongerX"
+          ]
+        },
+        "^ts3fixes: talklonger result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: talklonger result (switch off): would 119691=3, fixed 119692=0, errors 119695=0"
+          ],
+          "noMatch": [
+            "ts3fixes: talklonger result (switch off): would 119691=0, fixed 119692=0, errors 119695=0"
+          ]
+        },
+        "^ts3fixes: talklonger result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: talklonger result (switch on): would 119691=0, fixed 119692=3, errors 119695=0"
+          ],
+          "noMatch": [
+            "ts3fixes: talklonger result (switch on): would 119691=0, fixed 119692=0, errors 119695=0"
+          ]
+        },
+        "^ts3fixes: talklonger result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: talklonger result (switch on): would 119691=0, fixed 119692=3, errors 119695=2"
+          ],
+          "noMatch": [
+            "ts3fixes: talklonger result (switch on): would 119691=0, fixed 119692=3, errors 119695=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-dislikeskids",
+      "note": "[est 2 min] dislikeschildrenvisit off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dislikeskids-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDislikesChildrenVisit(, |$)": 1,
+        "^ts3fixes: dislikeschildrenvisit result \\(switch off\\): fixed": 1,
+        "^ts3fixes: dislikeschildrenvisit result \\(switch on\\): fixed [1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dislikeschildrenvisit result .*errors [1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDislikesChildrenVisit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDislikesChildrenVisit, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kDislikesChildrenVisitX"
+          ]
+        },
+        "^ts3fixes: dislikeschildrenvisit result \\(switch off\\): fixed": {
+          "match": [
+            "ts3fixes: dislikeschildrenvisit result (switch off): fixed 0, errors 0"
+          ],
+          "noMatch": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): fixed 0, errors 0"
+          ]
+        },
+        "^ts3fixes: dislikeschildrenvisit result \\(switch on\\): fixed [1-9]": {
+          "match": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): fixed 3, errors 0"
+          ],
+          "noMatch": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): fixed 0, errors 0"
+          ]
+        },
+        "^ts3fixes: dislikeschildrenvisit result .*errors [1-9]": {
+          "match": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): fixed 3, errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: dislikeschildrenvisit result (switch on): fixed 3, errors 0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-divaask",
+      "note": "[est 2 min] divaask off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "divaask-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDivaAsk(, |$)": 1,
+        "^ts3fixes: divaask result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: divaask result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: divaask result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDivaAsk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDivaAsk, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kDivaAskX"
+          ]
+        },
+        "^ts3fixes: divaask result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: divaask result (switch off): would 119701=3, fixed 119702=0, errors 119704=0"
+          ],
+          "noMatch": [
+            "ts3fixes: divaask result (switch off): would 119701=0, fixed 119702=0, errors 119704=0"
+          ]
+        },
+        "^ts3fixes: divaask result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: divaask result (switch on): would 119701=0, fixed 119702=3, errors 119704=0"
+          ],
+          "noMatch": [
+            "ts3fixes: divaask result (switch on): would 119701=0, fixed 119702=0, errors 119704=0"
+          ]
+        },
+        "^ts3fixes: divaask result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: divaask result (switch on): would 119701=0, fixed 119702=3, errors 119704=2"
+          ],
+          "noMatch": [
+            "ts3fixes: divaask result (switch on): would 119701=0, fixed 119702=3, errors 119704=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

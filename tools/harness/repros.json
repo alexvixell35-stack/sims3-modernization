@@ -115458,6 +115458,653 @@
     ]
   },
   {
+    "id": "friendstalk-force",
+    "bug": "Friends on the same community lot hardly ever start a talk: SocialComponent.SocializeWithMultiplier gives them only the relationship's weight, party guests at least 1.2 (docs/12404)",
+    "fix": "ts3fixes FriendsTalk.cs: friendstalk (default on), docs/12404",
+    "save": "any home town",
+    "note": "SIMULATED: Four test Sims off the map: friend, enemy and stranger of one of them, lot field set to a community lot. EA's SocializeWithMultiplier and DesireToSocializeWith are called directly. Control in both arms: enemy, stranger and the friend on a home lot keep EA's weight. Not covered: how often friends then talk in a running town, a household Sim as the target. Makes and removes test Sims named Frt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119681 up). on: 'verdict: FIXED' (fixed 119682 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "friendstalk",
+      "friendstalkhh"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendsTalkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendstalk": false
+        },
+        "mustMatch": "\"friendstalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "friendstalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "friendstalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendsTalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendstalk": true
+        },
+        "mustMatch": "\"friendstalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "friendstalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "friendstalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendsTalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendstalkhh": true
+        },
+        "mustMatch": "\"friendstalkhh\":true",
+        "waitS": 1,
+        "note": "played Sims too"
+      },
+      {
+        "cmd": "friendstalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "the selected Sim's own weight is raised too now; in the arms before it stays EA's"
+      },
+      {
+        "cmd": "friendstalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*hh on\\).*verdict: FIXED",
+        "note": "hh arm verdict"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendstalk": true,
+          "friendstalkhh": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "friendstalk check (switch on): rows and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "friendstalk check (switch on): rows and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "friendstalk force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "friendstalk force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "friendstalk result (switch off): would 119681=3, fixed 119682=0, errors 119684=0"
+        ],
+        "noMatch": [
+          "friendstalk result (switch off): would 119681=3, fixed 119682=0, errors 119684=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "friendstalk force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "friendstalk force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "friendstalk result (switch on): would 119681=0, fixed 119682=3, errors 119684=0"
+        ],
+        "noMatch": [
+          "friendstalk result (switch on): would 119681=0, fixed 119682=3, errors 119684=2"
+        ]
+      },
+      "\"friendstalkhh\":true": {
+        "match": [
+          "{\"friendstalkhh\":true}"
+        ],
+        "noMatch": [
+          "{\"friendstalkhh\":false}"
+        ]
+      },
+      "\\(switch on\\).*hh on\\).*verdict: FIXED": {
+        "match": [
+          "friendstalk force (switch on), simulated: played Sim who starts 1.20 (home lot 0.80, hh on); control ok; verdict: FIXED"
+        ],
+        "noMatch": [
+          "friendstalk force (switch on), simulated: played Sim who starts 0.80 (home lot 0.80, hh off); control ok; verdict: FIXED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "talklonger-force",
+    "bug": "Every talk ends after 2 to 4 socials, among best friends too: Sim.ShouldConsiderExitingConversation weighs the next social against all objects (docs/12404)",
+    "fix": "ts3fixes FriendsTalk.cs: talklonger (default on), docs/12404",
+    "save": "any home town",
+    "note": "SIMULATED: 60 bare talks of two friends, 60 of two strangers and 60 of friends of whom one has a need in distress, each with the count at 0; EA's ShouldConsiderExitingConversation is called directly. A renewed talk is asked again with the count at 0 and has to end. Not covered: what the Sims say next, talks of three. Makes and removes test Sims named Frt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119691 up). on: 'verdict: FIXED' (fixed 119692 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "talklonger"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkLongerCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talklonger": false
+        },
+        "mustMatch": "\"talklonger\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "talklonger_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "talklonger_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkLongerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talklonger": true
+        },
+        "mustMatch": "\"talklonger\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "talklonger_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "talklonger_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkLongerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "talklonger": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "talklonger check (switch on): rows and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "talklonger check (switch on): rows and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "talklonger force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "talklonger force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "talklonger result (switch off): would 119691=3, fixed 119692=0, errors 119695=0"
+        ],
+        "noMatch": [
+          "talklonger result (switch off): would 119691=3, fixed 119692=0, errors 119695=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "talklonger force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "talklonger force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "talklonger result (switch on): would 119691=0, fixed 119692=3, errors 119695=0"
+        ],
+        "noMatch": [
+          "talklonger result (switch on): would 119691=0, fixed 119692=3, errors 119695=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dislikeskids-force",
+    "bug": "A guest who dislikes children seeks out strange children: the visit's weight overwrites EA's zero in SocialComponent.SocializeWithMultiplier (docs/2026, docs/12404)",
+    "fix": "ts3fixes SocialRel.cs: dislikeschildrenvisit (default on), docs/12404",
+    "save": "any home town",
+    "note": "SIMULATED: A test Sim with Dislikes Children and a strange child; EA's SocializeWithMultiplier is called with and without an empty visit of EA's class whose guest is this Sim. Control in both arms: 0 without a visit, above 0 for a grown-up. Not covered: a real visit, parties (same line order). Makes and removes test Sims named Frt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "dislikeschildrenvisit"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DislikesChildrenCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dislikeschildrenvisit": false
+        },
+        "mustMatch": "\"dislikeschildrenvisit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dislikeskids_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "dislikeskids_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DislikesChildrenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*errors 0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dislikeschildrenvisit": true
+        },
+        "mustMatch": "\"dislikeschildrenvisit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dislikeskids_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "dislikeskids_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DislikesChildrenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): fixed [1-9].*errors 0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dislikeschildrenvisit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "dislikeschildrenvisit check (switch on): rows and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "dislikeschildrenvisit check (switch on): rows and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\"dislikeschildrenvisit\":false": {
+        "match": [
+          "{\"dislikeschildrenvisit\":false}"
+        ],
+        "noMatch": [
+          "{\"dislikeschildrenvisit\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "dislikeschildrenvisit force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dislikeschildrenvisit force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): .*errors 0\\b": {
+        "match": [
+          "dislikeschildrenvisit result (switch off): fixed 0, errors 0"
+        ],
+        "noMatch": [
+          "dislikeschildrenvisit result (switch off): fixed 0, errors 2"
+        ]
+      },
+      "\"dislikeschildrenvisit\":true": {
+        "match": [
+          "{\"dislikeschildrenvisit\":true}"
+        ],
+        "noMatch": [
+          "{\"dislikeschildrenvisit\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "dislikeschildrenvisit force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dislikeschildrenvisit force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): fixed [1-9].*errors 0\\b": {
+        "match": [
+          "dislikeschildrenvisit result (switch on): fixed 3, errors 0"
+        ],
+        "noMatch": [
+          "dislikeschildrenvisit result (switch on): fixed 3, errors 2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "divaask-force",
+    "bug": "Divas never request a compliment by themselves: the shipped social is marked for free will and for orders only at the same time (docs/12404)",
+    "fix": "ts3fixes FriendsTalk.cs: divaask (default on), docs/12404",
+    "save": "any home town",
+    "note": "SIMULATED: Needs Showtime. Two test Sims, one with the Diva trait; the data row follows the switch, then EA's ActionData.Test is asked. Control in both arms: an order passes, free will without the trait does not. Not covered: how often she then picks it. Makes and removes test Sims named Frt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119701 up). on: 'verdict: FIXED' (fixed 119702 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "divaask"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivaAskCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divaask": false
+        },
+        "mustMatch": "\"divaask\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "divaask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "divaask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivaAskCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divaask": true
+        },
+        "mustMatch": "\"divaask\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "divaask_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "divaask_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivaAskCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "divaask": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "divaask check (switch on): rows and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "divaask check (switch on): rows and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "divaask force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "divaask force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "divaask result (switch off): would 119701=3, fixed 119702=0, errors 119704=0"
+        ],
+        "noMatch": [
+          "divaask result (switch off): would 119701=3, fixed 119702=0, errors 119704=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "divaask force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "divaask force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "divaask result (switch on): would 119701=0, fixed 119702=3, errors 119704=0"
+        ],
+        "noMatch": [
+          "divaask result (switch on): would 119701=0, fixed 119702=3, errors 119704=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "reactions-check",
     "bug": "docs/2029: seven EA reaction and behaviour defects: the vampire danger reaction fires when a Sim leaves the vampire's range; Feeling Shy counts babies, toddlers and Sims in other rooms; an Evil Sim who laughed at a fire away from home panics a pulse later; one musician stopping ends dances to other instruments; Interview plays its question animations only on cancel; the Mourn guard of the grave's heartbroken reaction is never true; after travel the HeartBroken broadcaster sits on the heartbroken Sim instead of the ex",
     "fix": "ts3fixes Reactions.cs: vampiredangeronenter (default off), shycountfilter, evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (default on) and their hh switches for household and selected Sims (default on except vampiredangeronenterhh), docs/2029",

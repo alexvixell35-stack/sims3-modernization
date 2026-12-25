@@ -332,7 +332,7 @@ reachmemofirehh
 # sinkfreehh (docs/686 section 40): off since the 2026-11-28 import; the join path ends a wash true without washing and destroys handed-in dishes, a faked result, so it needs the household exemption:
 #   sinkfreehh
 # PR #1101 / #1103 (all switches off): dislikeschildrenvisit (Dislikes Children zero is overwritten, verified, intent inferred), vampiredangeronenter (danger reaction fires on leaving a vampire, intent unclear), shycountfilter (Feeling Shy counts babies and Sims in other rooms, intent inferred); the hh twins act only with the base switch:
-#   dislikeschildrenvisit dislikeschildrenvisithh vampiredangeronenter vampiredangeronenterhh shycountfilter shycountfilterhh
+#   vampiredangeronenter vampiredangeronenterhh shycountfilter shycountfilterhh
 # PR #1111 / #1112, never run in game, save risk (writes outfits / favourite food, unborn child, weekly stipend could pay twice):
 #   npcageoccult npcageocculthh tripregnancymerge tripregnancymergehh skillstipendload skillstipendloadhh
 # horsethrowriderhh (PR #1113): off by the PR author, a balance call (untrained horses would throw the player's riders):
@@ -367,3 +367,5 @@ reachmemofirehh
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
+# friendstalk, talklonger, divaask, dislikeschildrenvisit (docs/12404), built 2026-12-25: default ON, so not listed. friendstalkhh: OFF, the free will of played Sims, not yet run in game:
+#   friendstalkhh

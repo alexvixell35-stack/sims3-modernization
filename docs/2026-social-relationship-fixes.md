@@ -106,7 +106,7 @@ Tunable values below are the C# defaults; a shipped tuning XML may differ **[inf
 - Scope: either Sim.
 - **[inferred]** That EA meant the zero to hold on visits. The Shy and Loner zero sits inside the `else` chain and so
   yields to parties and visits by design; the Dislikes Children zero sits before the chain.
-- **Default OFF** (`dislikeschildrenvisit` and `...hh`): EA's intent is not clear enough for an ON default.
+- **Default ON** since docs/12404 (`dislikeschildrenvisit` and `...hh`): the owner of this change decided so; forced repro `dislikeskids-force`.
 
 ## 8. Looked at, not built
 
