@@ -270878,7 +270878,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9], errors \\d+=0, .*mismatches \\d+=0,",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0, .*mismatches \\d+=0,",
         "note": "arm on counters (also written to ts3native.log)"
       },
       {
@@ -270962,9 +270962,10 @@
           "{\"line\":\"rolelazylists force (switch on): passes 2, vacated Bartender (Ann Lee); built and unused 0, skipped 0, built late 1 (compared 1, mismatches 1), errors 0; verdict: NOBUG\",\"would_31648\":0}"
         ]
       },
-      "\\(switch on\\): .*fixed \\d+=[1-9], errors \\d+=0, .*mismatches \\d+=0,": {
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0, .*mismatches \\d+=0,": {
         "match": [
-          "rolelazylists result (switch on): would 31648=1, fixed 31649=1, errors 31650=0, late 31651=1, compares 31652=1, mismatches 31653=0, passes 31654=6"
+          "rolelazylists result (switch on): would 31648=1, fixed 31649=1, errors 31650=0, late 31651=1, compares 31652=1, mismatches 31653=0, passes 31654=6",
+          "rolelazylists result (switch on): would 31648=1, fixed 31649=57, errors 31650=0, late 31651=1, compares 31652=1, mismatches 31653=0, passes 31654=6"
         ],
         "noMatch": [
           "rolelazylists result (switch off): would 31648=1, fixed 31649=1, errors 31650=0, late 31651=1, compares 31652=1, mismatches 31653=0, passes 31654=6",
