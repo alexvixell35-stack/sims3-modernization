@@ -270679,6 +270679,1032 @@
     ]
   },
   {
+    "id": "knownhomes-force",
+    "bug": "an NPC never visits a friend who has moved: homes come onto his list only at the first meeting, and none is ever taken off (docs/12406)",
+    "fix": "ts3fixes KnownPlaces.cs: knownhomes (default on, EA bug fix), docs/12406",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED in one command (docs/12406, Repros). Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119741 up). on: 'verdict: FIXED' (fixed 119742 up). errors 119743 = 0.",
+    "switches": [
+      "knownhomes"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KnownhomesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knownhomes": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"knownhomes\":false"
+      },
+      {
+        "cmd": "knownhomes_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KnownhomesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knownhomes": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"knownhomes\":true"
+      },
+      {
+        "cmd": "knownhomes_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KnownhomesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "knownhomes_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "knownhomes": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "knownhomes_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"knownhomes force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"knownhomes force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"knownhomes force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"knownhomes force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"knownhomes force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"knownhomes force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "knownhomes result (switch off): would 119741=1, fixed 119742=0, errors 119743=0"
+        ],
+        "noMatch": [
+          "knownhomes result (switch on): would 119741=1, fixed 119742=1, errors 119743=0",
+          "knownhomes result (switch off): would 119741=0, fixed 119742=0, errors 119743=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "knownhomes result (switch on): would 119741=1, fixed 119742=1, errors 119743=0"
+        ],
+        "noMatch": [
+          "knownhomes result (switch off): would 119741=1, fixed 119742=0, errors 119743=0",
+          "knownhomes result (switch on): would 119741=1, fixed 119742=1, errors 119743=2",
+          "knownhomes result (switch on): would 119741=1, fixed 119742=0, errors 119743=0"
+        ]
+      },
+      "\"knownhomes\":false": {
+        "match": [
+          "{\"knownhomes\":false}"
+        ],
+        "noMatch": [
+          "{\"knownhomes\":true}"
+        ]
+      },
+      "\"knownhomes\":true": {
+        "match": [
+          "{\"knownhomes\":true}"
+        ],
+        "noMatch": [
+          "{\"knownhomes\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "knownhomes check (switch on): hooks and lists True; verdict: OK"
+        ],
+        "noMatch": [
+          "knownhomes check (switch on): hooks and lists False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "newneighbours-force",
+    "bug": "the three homes next to the played one, which EA wants visited most, are on no list after a move, a switch of the household or a normal load (docs/12406)",
+    "fix": "ts3fixes KnownPlaces.cs: newneighbours (default on, EA bug fix), docs/12406",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED in one command (docs/12406, Repros). Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119746 up). on: 'verdict: FIXED' (fixed 119747 up). errors 119748 = 0.",
+    "switches": [
+      "newneighbours"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewneighboursCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newneighbours": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"newneighbours\":false"
+      },
+      {
+        "cmd": "newneighbours_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewneighboursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newneighbours": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"newneighbours\":true"
+      },
+      {
+        "cmd": "newneighbours_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewneighboursCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "newneighbours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "newneighbours": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "newneighbours_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"newneighbours force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newneighbours force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"newneighbours force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"newneighbours force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newneighbours force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"newneighbours force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "newneighbours result (switch off): would 119746=1, fixed 119747=0, errors 119748=0"
+        ],
+        "noMatch": [
+          "newneighbours result (switch on): would 119746=1, fixed 119747=1, errors 119748=0",
+          "newneighbours result (switch off): would 119746=0, fixed 119747=0, errors 119748=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "newneighbours result (switch on): would 119746=1, fixed 119747=1, errors 119748=0"
+        ],
+        "noMatch": [
+          "newneighbours result (switch off): would 119746=1, fixed 119747=0, errors 119748=0",
+          "newneighbours result (switch on): would 119746=1, fixed 119747=1, errors 119748=2",
+          "newneighbours result (switch on): would 119746=1, fixed 119747=0, errors 119748=0"
+        ]
+      },
+      "\"newneighbours\":false": {
+        "match": [
+          "{\"newneighbours\":false}"
+        ],
+        "noMatch": [
+          "{\"newneighbours\":true}"
+        ]
+      },
+      "\"newneighbours\":true": {
+        "match": [
+          "{\"newneighbours\":true}"
+        ],
+        "noMatch": [
+          "{\"newneighbours\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "newneighbours check (switch on): hooks and lists True; verdict: OK"
+        ],
+        "noMatch": [
+          "newneighbours check (switch on): hooks and lists False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "regularplace-force",
+    "bug": "all townies with the same traits like the same places; nobody has a bar or park of his own (docs/12406)",
+    "fix": "ts3fixes KnownPlaces.cs: regularplace (default on, better choice), docs/12406",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED in one command (docs/12406, Repros). Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119749 up). on: 'verdict: FIXED' (fixed 119750 up). errors 119751 = 0.",
+    "switches": [
+      "regularplace"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RegularplaceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "regularplace": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"regularplace\":false"
+      },
+      {
+        "cmd": "regularplace_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RegularplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "regularplace": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"regularplace\":true"
+      },
+      {
+        "cmd": "regularplace_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RegularplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "regularplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "regularplace": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "regularplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"regularplace force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"regularplace force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"regularplace force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"regularplace force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"regularplace force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"regularplace force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "regularplace result (switch off): would 119749=1, fixed 119750=0, errors 119751=0"
+        ],
+        "noMatch": [
+          "regularplace result (switch on): would 119749=1, fixed 119750=1, errors 119751=0",
+          "regularplace result (switch off): would 119749=0, fixed 119750=0, errors 119751=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "regularplace result (switch on): would 119749=1, fixed 119750=1, errors 119751=0"
+        ],
+        "noMatch": [
+          "regularplace result (switch off): would 119749=1, fixed 119750=0, errors 119751=0",
+          "regularplace result (switch on): would 119749=1, fixed 119750=1, errors 119751=2",
+          "regularplace result (switch on): would 119749=1, fixed 119750=0, errors 119751=0"
+        ]
+      },
+      "\"regularplace\":false": {
+        "match": [
+          "{\"regularplace\":false}"
+        ],
+        "noMatch": [
+          "{\"regularplace\":true}"
+        ]
+      },
+      "\"regularplace\":true": {
+        "match": [
+          "{\"regularplace\":true}"
+        ],
+        "noMatch": [
+          "{\"regularplace\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "regularplace check (switch on): hooks and lists True; verdict: OK"
+        ],
+        "noMatch": [
+          "regularplace check (switch on): hooks and lists False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "friendsthere-force",
+    "bug": "who is at a place does not count when an NPC chooses where to go (docs/12406)",
+    "fix": "ts3fixes KnownPlaces.cs: friendsthere (default on, better choice), docs/12406",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED in one command (docs/12406, Repros). Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119752 up). on: 'verdict: FIXED' (fixed 119753 up). errors 119754 = 0.",
+    "switches": [
+      "friendsthere"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendsthereCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendsthere": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"friendsthere\":false"
+      },
+      {
+        "cmd": "friendsthere_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendsthereCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendsthere": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"friendsthere\":true"
+      },
+      {
+        "cmd": "friendsthere_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendsthereCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "friendsthere_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendsthere": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "friendsthere_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"friendsthere force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"friendsthere force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"friendsthere force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"friendsthere force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"friendsthere force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"friendsthere force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "friendsthere result (switch off): would 119752=1, fixed 119753=0, errors 119754=0"
+        ],
+        "noMatch": [
+          "friendsthere result (switch on): would 119752=1, fixed 119753=1, errors 119754=0",
+          "friendsthere result (switch off): would 119752=0, fixed 119753=0, errors 119754=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "friendsthere result (switch on): would 119752=1, fixed 119753=1, errors 119754=0"
+        ],
+        "noMatch": [
+          "friendsthere result (switch off): would 119752=1, fixed 119753=0, errors 119754=0",
+          "friendsthere result (switch on): would 119752=1, fixed 119753=1, errors 119754=2",
+          "friendsthere result (switch on): would 119752=1, fixed 119753=0, errors 119754=0"
+        ]
+      },
+      "\"friendsthere\":false": {
+        "match": [
+          "{\"friendsthere\":false}"
+        ],
+        "noMatch": [
+          "{\"friendsthere\":true}"
+        ]
+      },
+      "\"friendsthere\":true": {
+        "match": [
+          "{\"friendsthere\":true}"
+        ],
+        "noMatch": [
+          "{\"friendsthere\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "friendsthere check (switch on): hooks and lists True; verdict: OK"
+        ],
+        "noMatch": [
+          "friendsthere check (switch on): hooks and lists False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "favfoodpick-force",
+    "bug": "free will does not look at the favourite food when it picks a finished dish (docs/12406)",
+    "fix": "ts3fixes KnownPlaces.cs: favfoodpick (default on, better choice), docs/12406",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED in one command (docs/12406, Repros). Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119755 up). on: 'verdict: FIXED' (fixed 119756 up). errors 119757 = 0.",
+    "switches": [
+      "favfoodpick"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FavfoodpickCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "favfoodpick": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"favfoodpick\":false"
+      },
+      {
+        "cmd": "favfoodpick_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FavfoodpickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "favfoodpick": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"favfoodpick\":true"
+      },
+      {
+        "cmd": "favfoodpick_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FavfoodpickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "favfoodpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "favfoodpick": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "favfoodpick_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"favfoodpick force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"favfoodpick force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"favfoodpick force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"favfoodpick force (switch on): SIMULATED: after; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"favfoodpick force (switch off): SIMULATED: before; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"favfoodpick force (switch off): SIMULATED: after; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "favfoodpick result (switch off): would 119755=1, fixed 119756=0, errors 119757=0"
+        ],
+        "noMatch": [
+          "favfoodpick result (switch on): would 119755=1, fixed 119756=1, errors 119757=0",
+          "favfoodpick result (switch off): would 119755=0, fixed 119756=0, errors 119757=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "favfoodpick result (switch on): would 119755=1, fixed 119756=1, errors 119757=0"
+        ],
+        "noMatch": [
+          "favfoodpick result (switch off): would 119755=1, fixed 119756=0, errors 119757=0",
+          "favfoodpick result (switch on): would 119755=1, fixed 119756=1, errors 119757=2",
+          "favfoodpick result (switch on): would 119755=1, fixed 119756=0, errors 119757=0"
+        ]
+      },
+      "\"favfoodpick\":false": {
+        "match": [
+          "{\"favfoodpick\":false}"
+        ],
+        "noMatch": [
+          "{\"favfoodpick\":true}"
+        ]
+      },
+      "\"favfoodpick\":true": {
+        "match": [
+          "{\"favfoodpick\":true}"
+        ],
+        "noMatch": [
+          "{\"favfoodpick\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "favfoodpick check (switch on): hooks and lists True; verdict: OK"
+        ],
+        "noMatch": [
+          "favfoodpick check (switch on): hooks and lists False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "knownhomes-save",
+    "bug": "none: knownhomes changes the list of homes that EA saves for every NPC; does a save keep it and load well? (docs/12406)",
+    "fix": "ts3fixes KnownPlaces.cs: knownhomes (default on, EA bug fix), docs/12406",
+    "save": "Baseline-BP-Spring",
+    "note": "The daily step for every townie in the world, then a save under a scratch name and a reload. The switch is off from the save on, so nothing repairs the lists before they are compared. Built 2026-12-25, not yet run in game.",
+    "expect": "prepare: 'verdict: READY', compare after the reload: 'verdict: KEPT', no script error",
+    "switches": [
+      "knownhomes"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "knownhomes": true
+        },
+        "waitS": 1,
+        "note": "on for the daily step",
+        "mustMatch": "\"knownhomes\":true"
+      },
+      {
+        "cmd": "knownhomes_save",
+        "args": {
+          "op": "prepare"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "every townie's list",
+        "mustMatch": "errors 0; verdict: READY"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knownhomes": false
+        },
+        "waitS": 1,
+        "note": "off, so the lists stay as saved",
+        "mustMatch": "\"knownhomes\":false"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "KnownHomes-Scratch"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "modal",
+              "equals": false
+            }
+          ],
+          "everyS": 1,
+          "maxS": 180
+        },
+        "note": "scratch name, never a Baseline save"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "KnownHomes-Scratch.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "KnownHomes-Scratch.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "load it back in the same session"
+      },
+      {
+        "cmd": "knownhomes_save",
+        "args": {
+          "op": "compare"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "the lists after the load",
+        "mustMatch": "verdict: KEPT"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "knownhomes": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "errors 0; verdict: READY": {
+        "match": [
+          "knownhomes save prepare: 60 townies, homes added 12, taken off 3, errors 0; verdict: READY"
+        ],
+        "noMatch": [
+          "knownhomes save prepare: 60 townies, homes added 0, taken off 0, errors 0; verdict: NOTHING CHANGED"
+        ]
+      },
+      "verdict: KEPT": {
+        "match": [
+          "knownhomes save compare: 60 townies with the same list, 0 with another one, homes missing on the list of the session 0; verdict: KEPT"
+        ],
+        "noMatch": [
+          "knownhomes save compare: 40 townies with the same list, 20 with another one, homes missing on the list of the session 0; verdict: LOST"
+        ]
+      },
+      "\"knownhomes\":true": {
+        "match": [
+          "{\"knownhomes\":true}"
+        ],
+        "noMatch": [
+          "{\"knownhomes\":false}"
+        ]
+      },
+      "\"knownhomes\":false": {
+        "match": [
+          "{\"knownhomes\":false}"
+        ],
+        "noMatch": [
+          "{\"knownhomes\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

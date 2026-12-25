@@ -1,0 +1,222 @@
+{
+  "note": "docs/12406 knownhomes, newneighbours, regularplace, friendsthere, favfoodpick, off then on (runtime switches), then a save and reload. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "knownhomes",
+      "note": "[est 3 min] knownhomes off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "knownhomes-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: knownhomes result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: knownhomes result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: knownhomes result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: knownhomes result (switch on): would 119741=1, fixed 119742=1, errors 119743=0"
+          ],
+          "noMatch": [
+            "ts3fixes: knownhomes result (switch off): would 119741=1, fixed 119742=0, errors 119743=0",
+            "ts3fixes: knownhomes result (switch on): would 119741=1, fixed 119742=0, errors 119743=0"
+          ]
+        },
+        "^ts3fixes: knownhomes result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: knownhomes result (switch on): would 119741=1, fixed 119742=1, errors 119743=2"
+          ],
+          "noMatch": [
+            "ts3fixes: knownhomes result (switch on): would 119741=1, fixed 119742=1, errors 119743=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "newneighbours",
+      "note": "[est 3 min] newneighbours off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "newneighbours-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: newneighbours result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: newneighbours result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: newneighbours result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: newneighbours result (switch on): would 119746=1, fixed 119747=1, errors 119748=0"
+          ],
+          "noMatch": [
+            "ts3fixes: newneighbours result (switch off): would 119746=1, fixed 119747=0, errors 119748=0",
+            "ts3fixes: newneighbours result (switch on): would 119746=1, fixed 119747=0, errors 119748=0"
+          ]
+        },
+        "^ts3fixes: newneighbours result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: newneighbours result (switch on): would 119746=1, fixed 119747=1, errors 119748=2"
+          ],
+          "noMatch": [
+            "ts3fixes: newneighbours result (switch on): would 119746=1, fixed 119747=1, errors 119748=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "regularplace",
+      "note": "[est 3 min] regularplace off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "regularplace-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: regularplace result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: regularplace result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: regularplace result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: regularplace result (switch on): would 119749=1, fixed 119750=1, errors 119751=0"
+          ],
+          "noMatch": [
+            "ts3fixes: regularplace result (switch off): would 119749=1, fixed 119750=0, errors 119751=0",
+            "ts3fixes: regularplace result (switch on): would 119749=1, fixed 119750=0, errors 119751=0"
+          ]
+        },
+        "^ts3fixes: regularplace result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: regularplace result (switch on): would 119749=1, fixed 119750=1, errors 119751=2"
+          ],
+          "noMatch": [
+            "ts3fixes: regularplace result (switch on): would 119749=1, fixed 119750=1, errors 119751=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "friendsthere",
+      "note": "[est 3 min] friendsthere off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "friendsthere-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: friendsthere result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: friendsthere result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: friendsthere result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendsthere result (switch on): would 119752=1, fixed 119753=1, errors 119754=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendsthere result (switch off): would 119752=1, fixed 119753=0, errors 119754=0",
+            "ts3fixes: friendsthere result (switch on): would 119752=1, fixed 119753=0, errors 119754=0"
+          ]
+        },
+        "^ts3fixes: friendsthere result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: friendsthere result (switch on): would 119752=1, fixed 119753=1, errors 119754=2"
+          ],
+          "noMatch": [
+            "ts3fixes: friendsthere result (switch on): would 119752=1, fixed 119753=1, errors 119754=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "favfoodpick",
+      "note": "[est 3 min] favfoodpick off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "favfoodpick-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: favfoodpick result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: favfoodpick result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: favfoodpick result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: favfoodpick result (switch on): would 119755=1, fixed 119756=1, errors 119757=0"
+          ],
+          "noMatch": [
+            "ts3fixes: favfoodpick result (switch off): would 119755=1, fixed 119756=0, errors 119757=0",
+            "ts3fixes: favfoodpick result (switch on): would 119755=1, fixed 119756=0, errors 119757=0"
+          ]
+        },
+        "^ts3fixes: favfoodpick result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: favfoodpick result (switch on): would 119755=1, fixed 119756=1, errors 119757=2"
+          ],
+          "noMatch": [
+            "ts3fixes: favfoodpick result (switch on): would 119755=1, fixed 119756=1, errors 119757=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "knownhomes-save",
+      "note": "[est 8 min] save and reload after the lists were changed; last, it ends in another save",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "knownhomes-save"
+      },
+      "timeoutMin": 25
+    }
+  ]
+}

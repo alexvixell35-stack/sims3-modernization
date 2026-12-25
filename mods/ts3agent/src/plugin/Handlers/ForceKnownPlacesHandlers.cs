@@ -1,0 +1,396 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.CookingObjects;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+using Sims3.UI.Controller;
+using FoodRecipe = Sims3.Gameplay.Objects.FoodObjects.Recipe;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12406 (ops run | undo; run prints "<switch> force (switch off|on): ...; control ...; would N, fixed N,
+    // errors N; verdict: BROKEN|FIXED|NOBUG"). SIMULATED: the step before a Sim's search for a place, the pull of a place or EA's score of a
+    // dish is asked directly; nobody is sent anywhere. Every run takes its changes back itself.
+    public static partial class Handlers
+    {
+        static bool sFkpBug, sFkpGood, sFkpCtl;
+        static string sFkpWhat;
+        static Dictionary<ulong, ulong[]> sFkpLists;  // knownhomes_save: the lists before the save
+        delegate void FkpBody();
+
+        static void RegisterForceKnownPlaces()
+        {
+            Dispatcher.Register("knownhomes_force", delegate (Args a) { return FkpRun(a, "knownhomes", 119741, FkpHomes); });
+            Dispatcher.Register("newneighbours_force", delegate (Args a) { return FkpRun(a, "newneighbours", 119746, FkpNext); });
+            Dispatcher.Register("regularplace_force", delegate (Args a) { return FkpRun(a, "regularplace", 119749, FkpRegular); });
+            Dispatcher.Register("friendsthere_force", delegate (Args a) { return FkpRun(a, "friendsthere", 119752, FkpFriends); });
+            Dispatcher.Register("favfoodpick_force", delegate (Args a) { return FkpRun(a, "favfoodpick", 119755, FkpFood); });
+            Dispatcher.Register("knownhomes_save", FkpSave);
+        }
+
+        static object FkpRun(Args a, string sw, int w, FkpBody body)
+        {
+            RequireLive();
+            Dictionary<string, object> r = Util.Obj();
+            if (a.Str("op", "run") == "undo") { r["undone"] = true; return r; }  // run takes everything back itself
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= w + 2) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            int would = c[w], fix = c[w + 1], err = c[w + 2];
+            sFkpBug = sFkpGood = sFkpCtl = false; sFkpWhat = null;
+            body();
+            would = c[w] - would; fix = c[w + 1] - fix; err = c[w + 2] - err;
+            string verdict = err > 0 || !sFkpCtl ? "NOBUG" : sFkpGood && fix > 0 ? "FIXED" : sFkpBug && fix == 0 ? "BROKEN" : "NOBUG";
+            r["line"] = sw + " force (switch " + (FkpOn(sw) ? "on" : "off") + "): " + sFkpWhat + "; control " + (sFkpCtl ? "ok" : "FAILED") + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + verdict;
+            return r;
+        }
+
+        static Dictionary<string, bool> FkpSwitches()
+        {
+            Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            if (sw == null) throw new McpException("setup: no switch table (set the switch with patches first)");
+            return sw;
+        }
+
+        static bool FkpOn(string sw) { bool v; return !FkpSwitches().TryGetValue(sw, out v) || v; }
+
+        // Another switch of the same method off for the length of a call; returns what was there (null: nothing).
+        static object FkpSet(string sw, object v)
+        {
+            Dictionary<string, bool> t = FkpSwitches();
+            bool old;
+            object was = t.TryGetValue(sw, out old) ? (object)old : null;
+            if (v == null) t.Remove(sw); else t[sw] = (bool)v;
+            Util.SwitchesChanged();
+            return was;
+        }
+
+        static MethodInfo FkpFixes(string name)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod(name, BindingFlags.Static | BindingFlags.Public);
+                if (m != null) return m;
+            }
+            throw new McpException("setup: ts3fixes has no " + name + " (older package)");
+        }
+
+        static void FkpAgain(Sim s) { FkpFixes("KnownPlacesAgain").Invoke(null, new object[] { s }); }  // our own method, not a hooked one
+
+        static bool FkpNear(float a, float b) { return Math.Abs(a - b) <= 0.001f * Math.Max(1f, Math.Abs(b)); }
+
+        static List<Sim> FkpTownies(bool adults)
+        {
+            List<Sim> l = new List<Sim>();
+            foreach (Sim s in LotManager.Actors)
+                if (s != null && !s.HasBeenDestroyed && s.IsHuman && s.SimDescription != null && (!adults || s.SimDescription.YoungAdultOrAbove) && s.SimDescription.TeenOrAbove && !s.IsSelectable
+                    && s.Household != Household.ActiveHousehold && s.Service == null && s.SimDescription.AssignedRole == null && s.Autonomy != null && s.TraitManager != null) l.Add(s);
+            if (l.Count == 0) throw new McpException("setup: no townies in the world");
+            return l;
+        }
+
+        static List<IMetaObject> FkpLots(Sim s) { return (List<IMetaObject>)typeof(Autonomy).GetField("mLotsKnownAbout", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s.Autonomy); }
+        static List<ulong> FkpIds(Sim s) { return (List<ulong>)typeof(Autonomy).GetField("mLotIDsKnownAbout", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(s.Autonomy); }
+        static void FkpBack<T>(List<T> l, List<T> was) { l.Clear(); l.AddRange(was); }
+
+        // Does he know anybody of this home? host = a grown-up there whom he doesn't know.
+        static bool FkpKnows(Sim s, Lot l, out Sim host)
+        {
+            host = null;
+            foreach (Relationship rel in Relationship.Get(s.SimDescription))
+            {
+                SimDescription o = rel == null ? null : rel.GetOtherSimDescription(s.SimDescription);
+                if (o != null && o.Household != null && (o.Household == l.Household || o.Household.LotHome == l || o.Household.VirtualLotHome == l)) return true;
+            }
+            foreach (Sim h in l.Household.AllActors)
+                if (h != null && h != s && h.IsHuman && h.SimDescription.YoungAdultOrAbove && host == null && Relationship.Get(s, h, false) == null) host = h;
+            return false;
+        }
+
+        // Three homes where a townie knows nobody. A friendship in the first one stands for a friend who has just moved there, the second one is put
+        // on his list like the home a friend has moved out of, the third one is the control: a stranger's home stays off.
+        static void FkpHomes()
+        {
+            foreach (Sim s in FkpTownies(true))
+            {
+                List<ulong> ids = FkpIds(s), idsWas = new List<ulong>(ids);
+                List<IMetaObject> lots = FkpLots(s), lotsWas = new List<IMetaObject>(lots);
+                List<Lot> homes = new List<Lot>();
+                Sim friend = null, host;
+                foreach (Lot l in LotManager.AllLots)
+                {
+                    if (homes.Count == 3) break;
+                    if (l == null || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || l == s.LotHome || ids.Contains(l.LotId) || lots.Contains(l) || Lot.PlayerNeighbors.Contains(l.LotId) || FkpKnows(s, l, out host)) continue;
+                    if (friend == null) { if (host == null) continue; friend = host; }
+                    homes.Add(l);
+                }
+                if (homes.Count < 3) continue;
+                Relationship rel = null;
+                bool now, old, stranger, own;
+                try
+                {
+                    s.Autonomy.AddLotKnownAbout(homes[1]);
+                    rel = Relationship.Get(s, friend, true);
+                    if (rel == null) continue;
+                    rel.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.HasMet);
+                    rel.LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
+                    rel.LTR.SetLiking(60f);
+                    FkpAgain(s);
+                    now = ids.Contains(homes[0].LotId) && lots.Contains(homes[0]);
+                    old = ids.Contains(homes[1].LotId) || lots.Contains(homes[1]);
+                    stranger = ids.Contains(homes[2].LotId) || lots.Contains(homes[2]);
+                    own = s.LotHome == null || !idsWas.Contains(s.LotHome.LotId) || ids.Contains(s.LotHome.LotId);
+                }
+                finally
+                {
+                    FkpBack(ids, idsWas); FkpBack(lots, lotsWas);
+                    if (rel != null) Relationship.RemoveRelationship(rel);
+                }
+                sFkpBug = !now && old;
+                sFkpGood = now && !old;
+                sFkpCtl = !stranger && own;
+                sFkpWhat = "SIMULATED: the friend's present home on the list " + now + ", the home where he knows nobody any more " + old + "; a stranger's home " + stranger + ", his own home kept " + own;
+                return;
+            }
+            throw new McpException("setup: no townie with three homes in town where he knows nobody");
+        }
+
+        // EA's own UpdatePlayerNeighbors, then the step before a townie's search. He knows nobody at the neighbours', and they are taken off his list first.
+        static void FkpNext()
+        {
+            if (Sim.ActiveActor == null || Sim.ActiveActor.LotHome == null) throw new McpException("setup: the played Sim has no home");
+            Lot.UpdatePlayerNeighbors();
+            List<Lot> next = new List<Lot>();
+            foreach (ulong id in Lot.PlayerNeighbors) { Lot l = LotManager.GetLot(id); if (l != null) next.Add(l); }
+            if (next.Count == 0) throw new McpException("setup: the played home has no neighbours");
+            foreach (Sim s in FkpTownies(false))
+            {
+                List<ulong> ids = FkpIds(s);
+                List<IMetaObject> lots = FkpLots(s);
+                bool fits = true;
+                Sim host;
+                foreach (Lot l in next) if (l == s.LotHome || ids.Contains(l.LotId) || l.Household == null || FkpKnows(s, l, out host)) fits = false;
+                if (!fits) continue;
+                List<ulong> idsWas = new List<ulong>(ids);
+                List<IMetaObject> lotsWas = new List<IMetaObject>(lots);
+                int before = 0, after = 0, twice = 0;
+                bool saved = false;
+                try
+                {
+                    foreach (Lot l in next) while (lots.Remove(l)) before++;
+                    FkpAgain(s);
+                    FkpAgain(s);
+                    foreach (Lot l in next)
+                    {
+                        int n = 0;
+                        foreach (IMetaObject m in lots) if (m == l) n++;
+                        if (n > 0) after++;
+                        if (n > 1) twice++;
+                        saved |= ids.Contains(l.LotId);
+                    }
+                }
+                finally { FkpBack(ids, idsWas); FkpBack(lots, lotsWas); }
+                sFkpBug = after == 0;
+                sFkpGood = after == next.Count;
+                sFkpCtl = twice == 0 && !saved;
+                sFkpWhat = "SIMULATED: of " + next.Count + " neighbours of the played home " + after + " on the list of a townie who knows nobody there (" + before + " when the test began), twice " + twice + ", in the saved list " + saved;
+                return;
+            }
+            throw new McpException("setup: no townie who knows nobody at the neighbours'");
+        }
+
+        static bool FkpPlace(IMetaObject m)
+        {
+            return m != null && !m.HasBeenDestroyed && (Sim.ActiveActor == null || !m.IsActorHereOrComingHere(Sim.ActiveActor)) && MetaAutonomyManager.GetTuning(m.GetMetaAutonomyVenueType()) != null;
+        }
+
+        static float FkpPull(IMetaObject m, Sim s) { return MetaAutonomyManager.GetTuning(m.GetMetaAutonomyVenueType()).GetIntensity(m, s); }
+
+        // The pull of every public place for the townies, with the switch as set and with it off; friendsthere off for the call.
+        static void FkpRegular()
+        {
+            bool on = FkpOn("regularplace");
+            object friends = FkpSet("friendsthere", false), was = FkpSet("regularplace", on);
+            int sims = 0, places = 0, same = 0, raised = 0, others = 0, moved = 0, changed = 0;
+            Dictionary<string, bool> sets = new Dictionary<string, bool>();
+            try
+            {
+                MethodInfo pick = FkpFixes("RegularPlace");
+                foreach (Sim s in FkpTownies(false))
+                {
+                    if (sims == 30) break;
+                    IMetaObject[] his = new IMetaObject[3];
+                    string set = "";
+                    int count = 0;
+                    for (int i = 0; i < 3; i++) { his[i] = (IMetaObject)pick.Invoke(null, new object[] { s, i }); if (his[i] != null) { count++; set += his[i].ObjectId.Value + " "; } }
+                    if (count == 0) continue;
+                    sims++;
+                    sets[set] = true;
+                    FkpAgain(s);
+                    for (int i = 0; i < 3; i++) if ((IMetaObject)pick.Invoke(null, new object[] { s, i }) != his[i]) changed++;
+                    foreach (IMetaObject m in Autonomy.PublicMetaObjects)
+                    {
+                        if (!FkpPlace(m)) continue;
+                        FkpSet("regularplace", on);
+                        float x = FkpPull(m, s);
+                        FkpSet("regularplace", false);
+                        float plain = FkpPull(m, s);
+                        if (!(plain > 0f) || plain >= 950f) continue;  // from 950 on the limit of 1900 counts
+                        if (m == his[0] || m == his[1] || m == his[2]) { places++; if (FkpNear(x, plain)) same++; else if (FkpNear(x, plain * 2f)) raised++; }
+                        else { others++; if (!FkpNear(x, plain)) moved++; }
+                    }
+                }
+            }
+            finally { FkpSet("regularplace", was); FkpSet("friendsthere", friends); }
+            if (places == 0) throw new McpException("setup: no townie with a place of his own that pulls now");
+            sFkpBug = same == places;
+            sFkpGood = raised == places;
+            sFkpCtl = moved == 0 && others > 0 && changed == 0 && (sims < 5 || sets.Count > sims / 2);
+            sFkpWhat = "SIMULATED: " + sims + " townies, " + places + " places of their own: " + same + " pull like before, " + raised + " twice as hard; " + moved + " of " + others + " other places changed; "
+                + sets.Count + " different choices, " + changed + " changed when asked again";
+        }
+
+        // Somebody at a public place is a stranger, a friend, disliked: the pull of that place for a townie. regularplace off for the call.
+        static void FkpFriends()
+        {
+            object regular = FkpSet("regularplace", false);
+            try
+            {
+                List<Sim> all = FkpTownies(true);
+                foreach (IMetaObject m in Autonomy.PublicMetaObjects)
+                {
+                    Lot l = m as Lot;
+                    if (l == null || !l.IsCommunityLot || !FkpPlace(m) || !FkpKind(m)) continue;
+                    foreach (Sim f in LotManager.Actors)
+                    {
+                        if (f == null || f.HasBeenDestroyed || f.LotCurrent != l || !f.IsHuman || f.SimDescription == null || !f.SimDescription.YoungAdultOrAbove || f.IsSelectable) continue;
+                        foreach (Sim s in all)
+                        {
+                            if (s == f || s.LotCurrent == l || Relationship.Get(s, f, false) != null) continue;
+                            bool other = false;
+                            foreach (Sim o in LotManager.Actors) if (o != null && o != s && o.LotCurrent == l && Relationship.Get(s, o, false) != null) { other = true; break; }
+                            if (other) continue;
+                            Relationship rel = null;
+                            float stranger, friend, disliked;
+                            try
+                            {
+                                FkpAgain(s);  // a fresh look at who is where
+                                stranger = FkpPull(m, s);
+                                if (!(stranger > 0f) || stranger > 1200f) continue;
+                                rel = Relationship.Get(s, f, true);
+                                if (rel == null) continue;
+                                rel.LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
+                                rel.LTR.SetLiking(60f);
+                                friend = FkpPull(m, s);
+                                rel.LTR.ForceChangeState(LongTermRelationshipTypes.Disliked);
+                                rel.LTR.SetLiking(-30f);
+                                disliked = FkpPull(m, s);
+                            }
+                            finally { if (rel != null) Relationship.RemoveRelationship(rel); }
+                            sFkpBug = FkpNear(friend, stranger);
+                            sFkpGood = FkpNear(friend, stranger * 1.5f);
+                            sFkpCtl = FkpNear(disliked, stranger) && FkpNear(Autonomy.ScoreMetaObject(0f, 4f, 4f, friend), 0f);
+                            sFkpWhat = "SIMULATED: pull of " + m.GetMetaAutonomyVenueType() + " with a stranger there " + stranger + ", a friend " + friend + ", somebody he dislikes " + disliked + "; full place scores "
+                                + Autonomy.ScoreMetaObject(0f, 4f, 4f, friend);
+                            return;
+                        }
+                    }
+                }
+                throw new McpException("setup: nobody at a public place whom some townie doesn't know (try by day)");
+            }
+            finally { FkpSet("regularplace", regular); }
+        }
+
+        // Is this a kind of place the two pulls are for? Asked in our own table.
+        static bool FkpKind(IMetaObject m)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo k = t == null ? null : t.GetMethod("KnpKind", BindingFlags.Static | BindingFlags.NonPublic);
+                if (k != null) return (int)k.Invoke(null, new object[] { m.GetMetaAutonomyVenueType() }) != 0;
+            }
+            return true;
+        }
+
+        // One finished dish that never enters the world, scored by EA's method for a townie whose favourite it is not, is, and is but spoiled.
+        static void FkpFood()
+        {
+            Sim s = null;
+            foreach (Sim x in FkpTownies(true))
+                if (!x.SimDescription.IsGhost && !x.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Vegetarian) && !x.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Slob)
+                    && !x.Motives.HasMotive(CommodityKind.DaredevilOnDare)) { s = x; break; }
+            if (s == null) throw new McpException("setup: no townie who eats everything");
+            FavoriteFoodType was = s.SimDescription.FavoriteFood, another = FavoriteFoodType.None;
+            ServingContainerGroup dish = null;
+            FoodRecipe recipe = null;
+            foreach (FoodRecipe r in FoodRecipe.Recipes)
+            {
+                if (r == null || r.Favorite == FavoriteFoodType.None) continue;
+                if (recipe != null) { if (r.Favorite != recipe.Favorite) { another = r.Favorite; break; } continue; }
+                if (string.IsNullOrEmpty(r.GroupServingContainer) || r.SingleServingContainer == "PlateChild" || FoodRecipe.Snacks.Contains(r)) continue;
+                dish = r.CreateFinishedFood(FoodRecipe.MealQuantity.Group, Sims3.Gameplay.Objects.Quality.Nice) as ServingContainerGroup;
+                if (dish != null) recipe = r;
+            }
+            if (dish == null || another == FavoriteFoodType.None) { if (dish != null) dish.Destroy(); throw new McpException("setup: no dish that is somebody's favourite"); }
+            float plain, favourite, spoiled;
+            try
+            {
+                InteractionObjectPair iop = new InteractionObjectPair(ServingContainerGroup.ServingContainerGroup_GrabAServing.Singleton, dish);
+                s.SimDescription.FavoriteFood = another;
+                plain = Food.GetInterestInPreparedFood(s, iop);
+                s.SimDescription.FavoriteFood = recipe.Favorite;
+                favourite = Food.GetInterestInPreparedFood(s, iop);
+                dish.CookingProcess.IsSpoiled = true;
+                spoiled = Food.GetInterestInPreparedFood(s, iop);
+            }
+            finally { s.SimDescription.FavoriteFood = was; dish.Destroy(); }
+            if (!(plain > 0f)) throw new McpException("setup: EA gives the test dish " + plain);
+            sFkpBug = FkpNear(favourite, plain);
+            sFkpGood = FkpNear(favourite, plain * 1.5f);
+            sFkpCtl = FkpNear(spoiled, 0f);
+            sFkpWhat = "SIMULATED: " + recipe.Key + ": interest " + plain + ", as his favourite " + favourite + ", the favourite spoiled " + spoiled;
+        }
+
+        // op prepare: every townie's list brought up to date, then remembered; op compare (after save and load): are EA's saved lists the same and usable?
+        static object FkpSave(Args a)
+        {
+            RequireLive();
+            Dictionary<string, object> r = Util.Obj();
+            if (a.Str("op", "prepare") == "prepare")
+            {
+                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                if (c == null || c.Length <= 119745) throw new McpException("setup: ts3fixes counters missing or too short");
+                int added = c[119744], taken = c[119745], err = c[119743];
+                sFkpLists = new Dictionary<ulong, ulong[]>();
+                foreach (Sim s in FkpTownies(false)) { FkpAgain(s); sFkpLists[s.SimDescription.SimDescriptionId] = FkpIds(s).ToArray(); }
+                r["line"] = "knownhomes save prepare: " + sFkpLists.Count + " townies, homes added " + (c[119744] - added) + ", taken off " + (c[119745] - taken) + ", errors " + (c[119743] - err) + "; verdict: "
+                    + (c[119743] == err && c[119744] - added + c[119745] - taken > 0 ? "READY" : "NOTHING CHANGED");
+                return r;
+            }
+            if (sFkpLists == null) throw new McpException("setup: op prepare first, in the same session");
+            int same = 0, other = 0, noLot = 0;
+            foreach (Sim s in FkpTownies(false))
+            {
+                ulong[] was;
+                if (!sFkpLists.TryGetValue(s.SimDescription.SimDescriptionId, out was)) continue;
+                List<ulong> ids = FkpIds(s);
+                List<IMetaObject> lots = FkpLots(s);
+                bool eq = ids.Count == was.Length;
+                for (int i = 0; eq && i < was.Length; i++) eq = ids[i] == was[i];
+                if (eq) same++; else other++;
+                foreach (ulong id in ids) { Lot l = LotManager.GetLot(id); if (l != null && !lots.Contains(l)) noLot++; }
+            }
+            r["line"] = "knownhomes save compare: " + same + " townies with the same list, " + other + " with another one, homes missing on the list of the session " + noLot + "; verdict: " + (same > 0 && other == 0 && noLot == 0 ? "KEPT" : "LOST");
+            return r;
+        }
+    }
+}
