@@ -271230,6 +271230,449 @@
     }
   },
   {
+    "id": "weddingcakecut-force",
+    "bug": "the partner is called to the wedding cake before the cutter walks: he can take her place, leave before the cut, others take slices before it, and he never looks around again (docs/12400)",
+    "fix": "ts3fixes WeddingCakeCut.cs: cakecutterfirst, cakepartnerstays, cakeslicesafter, cakelookats (default on, EA bug fixes), docs/12400",
+    "save": "Baseline-BP-Spring",
+    "note": "WATCHED, real walks: a married pair and two guests on an empty lot, a real wedding cake (Generations) on a dining table, EA's own order. Set by hand: the places, the JustMarried moodlet, needs, no autonomy. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: the line says what happened; both answers pass, because it depends on where the partner stops. on: 'verdict: FIXED' (cake cut, partner there at the cut, no slice before it, his look-ats on again). errors 0.",
+    "switches": [
+      "cakecutterfirst",
+      "cakepartnerstays",
+      "cakeslicesafter",
+      "cakelookats"
+    ],
+    "steps": [
+      {
+        "cmd": "make_household",
+        "args": {
+          "name": "Caketest",
+          "empty_lot": true,
+          "sims": [
+            {
+              "key": "a",
+              "first": "Ada",
+              "last": "Caketest",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "b",
+              "first": "Ben",
+              "last": "Caketest",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "c",
+              "first": "Cleo",
+              "last": "Caketest",
+              "age": "YoungAdult",
+              "gender": "Female",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            },
+            {
+              "key": "d",
+              "first": "Dan",
+              "last": "Caketest",
+              "age": "YoungAdult",
+              "gender": "Male",
+              "traits": [
+                "Artistic",
+                "Virtuoso"
+              ]
+            }
+          ],
+          "relations": [
+            {
+              "a": "a",
+              "b": "b",
+              "type": "spouse"
+            }
+          ]
+        },
+        "waitS": 5,
+        "note": "a married pair and two guests on a vacant empty lot",
+        "setup": true
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "Caketest"
+        },
+        "waitS": 30,
+        "note": "the test family is the active one: its lot is loaded and nobody else is on it",
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "waitS": 1,
+        "note": "daytime",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecutterfirst": false,
+          "cakepartnerstays": false,
+          "cakeslicesafter": false,
+          "cakelookats": false
+        },
+        "mustMatch": "\"cakelookats\":false",
+        "waitS": 1,
+        "note": "arm off (cakeretry and cakepartnergone play no part here)"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "setup",
+          "household": "Caketest"
+        },
+        "mustMatch": "cake on the table",
+        "waitS": 5,
+        "note": "off arm: table and real wedding cake in the open, partner 1.6 m from it, cutter 6 m on the same side, guests 3 m"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real walks at normal speed"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "order"
+        },
+        "mustMatch": "cut ordered",
+        "waitS": 2,
+        "note": "off arm: EA's own cut of the cake, ordered on the cutter"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "state"
+        },
+        "until": {
+          "cmd": "weddingcakecut_force",
+          "args": {
+            "phase": "state"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "waitS": 1,
+        "note": "off arm: until the cutter's and the partner's orders are over"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "state"
+        },
+        "mustMatch": "\\(switches off\\).*verdict: (BROKEN|NOBUG)",
+        "waitS": 1,
+        "note": "off arm: what happened; partly chance (where the partner stops), so either answer is accepted"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakecutterfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakelookatsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "clear"
+        },
+        "mustMatch": "cleared",
+        "waitS": 5,
+        "note": "off arm: orders off, cake, slices and table away"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecutterfirst": true,
+          "cakepartnerstays": true,
+          "cakeslicesafter": true,
+          "cakelookats": true
+        },
+        "mustMatch": "\"cakelookats\":true",
+        "waitS": 1,
+        "note": "arm on (cakeretry and cakepartnergone play no part here)"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "setup",
+          "household": "Caketest"
+        },
+        "mustMatch": "cake on the table",
+        "waitS": 5,
+        "note": "on arm: table and real wedding cake in the open, partner 1.6 m from it, cutter 6 m on the same side, guests 3 m"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "real walks at normal speed"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "order"
+        },
+        "mustMatch": "cut ordered",
+        "waitS": 2,
+        "note": "on arm: EA's own cut of the cake, ordered on the cutter"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "state"
+        },
+        "until": {
+          "cmd": "weddingcakecut_force",
+          "args": {
+            "phase": "state"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "waitS": 1,
+        "note": "on arm: until the cutter's and the partner's orders are over"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "state"
+        },
+        "mustMatch": "\\(switches on\\).*cake cut True, partner at the cake at the cut True, slices taken before the cut 0, partner's look-ats on afterwards True;.*errors 0; verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: what happened"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakecutterfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakelookatsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "clear"
+        },
+        "mustMatch": "cleared",
+        "waitS": 5,
+        "note": "on arm: orders off, cake, slices and table away"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "waitS": 20,
+        "note": "the save's own family is active again"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "remove",
+          "household": "Caketest"
+        },
+        "mustMatch": "removed 4",
+        "waitS": 1,
+        "note": "the four test Sims and their household are removed"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "clear"
+        },
+        "note": "orders off, cake, slices and table away"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecutterfirst": true,
+          "cakepartnerstays": true,
+          "cakeslicesafter": true,
+          "cakelookats": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "switch_household",
+        "args": {
+          "household": "@previous"
+        },
+        "waitS": 20,
+        "note": "the save's own family is active again"
+      },
+      {
+        "cmd": "weddingcakecut_force",
+        "args": {
+          "phase": "remove",
+          "household": "Caketest"
+        },
+        "note": "the four test Sims and their household are removed"
+      }
+    ],
+    "regexCases": {
+      "\"cakelookats\":false": {
+        "match": [
+          "{\"cakelookats\":false}"
+        ],
+        "noMatch": [
+          "{\"cakelookats\":true}"
+        ]
+      },
+      "\"cakelookats\":true": {
+        "match": [
+          "{\"cakelookats\":true}"
+        ],
+        "noMatch": [
+          "{\"cakelookats\":false}"
+        ]
+      },
+      "cake on the table": {
+        "match": [
+          "{\"line\":\"cake on the table, partner 1.6 m from it, cutter 6.0 m, guests 3.0 and 3.1 m\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cleared\"}"
+        ]
+      },
+      "cut ordered": {
+        "match": [
+          "{\"line\":\"cut ordered, 8 slices\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cleared\"}"
+        ]
+      },
+      "cleared": {
+        "match": [
+          "{\"line\":\"cleared\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"removed 4\"}"
+        ]
+      },
+      "\\(switches off\\).*verdict: (BROKEN|NOBUG)": {
+        "match": [
+          "{\"done\": true, \"line\": \"weddingcakecut force (switches off), real walks: partner called before the cutter had a place True, cake cut False, partner at the cake at the cut False, slices taken before the cut 0, partner's look-ats on afterwards False; the orders ended after 20 min, cutter 3.4 m and partner 0.9 m from the cake; partner kept waiting 0, slices refused 0, look-ats repaired 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"weddingcakecut force (switches off), real walks: partner called before the cutter had a place False, cake cut True, partner at the cake at the cut True, slices taken before the cut 0, partner's look-ats on afterwards True; the orders ended after 20 min, cutter 3.4 m and partner 0.9 m from the cake; partner kept waiting 0, slices refused 0, look-ats repaired 0, errors 0; verdict: NOBUG\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"weddingcakecut force (switches off), real walks: partner called before the cutter had a place True, cake cut False, partner at the cake at the cut False, slices taken before the cut 0, partner's look-ats on afterwards False; the orders ended after 20 min, cutter 3.4 m and partner 0.9 m from the cake; partner kept waiting 0, slices refused 0, look-ats repaired 0, errors 0; verdict: UNFINISHED\"}",
+          "{\"done\": true, \"line\": \"weddingcakecut force (switches on), real walks: partner called before the cutter had a place False, cake cut True, partner at the cake at the cut True, slices taken before the cut 0, partner's look-ats on afterwards True; the orders ended after 22 min, cutter 0.9 m and partner 0.9 m from the cake; partner kept waiting 0, slices refused 3, look-ats repaired 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switches on\\).*cake cut True, partner at the cake at the cut True, slices taken before the cut 0, partner's look-ats on afterwards True;.*errors 0; verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"weddingcakecut force (switches on), real walks: partner called before the cutter had a place False, cake cut True, partner at the cake at the cut True, slices taken before the cut 0, partner's look-ats on afterwards True; the orders ended after 22 min, cutter 0.9 m and partner 0.9 m from the cake; partner kept waiting 0, slices refused 3, look-ats repaired 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"weddingcakecut force (switches on), real walks: partner called before the cutter had a place False, cake cut False, partner at the cake at the cut True, slices taken before the cut 0, partner's look-ats on afterwards True; the orders ended after 22 min, cutter 0.9 m and partner 0.9 m from the cake; partner kept waiting 0, slices refused 3, look-ats repaired 1, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"weddingcakecut force (switches off), real walks: partner called before the cutter had a place True, cake cut False, partner at the cake at the cut False, slices taken before the cut 0, partner's look-ats on afterwards False; the orders ended after 20 min, cutter 3.4 m and partner 0.9 m from the cake; partner kept waiting 0, slices refused 0, look-ats repaired 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): .*errors \\d+=0\\b": {
+        "match": [
+          "cakelookats result (switch off): would 119603=1, fixed 119604=0, errors 119605=0"
+        ],
+        "noMatch": [
+          "cakelookats result (switch off): would 119603=1, fixed 119604=0, errors 119605=2",
+          "cakelookats result (switch on): would 119603=1, fixed 119604=1, errors 119605=0"
+        ]
+      },
+      "\\(switch on\\): .*errors \\d+=0\\b": {
+        "match": [
+          "cakelookats result (switch on): would 119603=1, fixed 119604=1, errors 119605=0"
+        ],
+        "noMatch": [
+          "cakelookats result (switch on): would 119603=1, fixed 119604=1, errors 119605=2",
+          "cakelookats result (switch off): would 119603=1, fixed 119604=0, errors 119605=0"
+        ]
+      },
+      "removed 4": {
+        "match": [
+          "{\"line\":\"removed 4\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"removed 0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

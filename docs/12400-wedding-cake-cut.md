@@ -35,7 +35,7 @@ Service Sims in the call to the cake: `weddingcakecall` (docs/2112). Which cake 
 
 ## Proof
 
-Queue `tools/harness/queues/weddingcake-1225.json`, not run yet. All four are SIMULATED: one command per arm makes three test Sims and a cake on an empty lot, sets the state by hand, calls EA's own method, reads the answer and removes everything. Nobody walks.
+Queue `tools/harness/queues/weddingcake-1225.json`, not run yet. The first four are SIMULATED: one command per arm makes three test Sims and a cake on an empty lot, sets the state by hand, calls EA's own method, reads the answer and removes everything. Nobody walks. The fifth is a watched cut with real walks.
 
 | Repro | Reads |
 |---|---|
@@ -43,5 +43,12 @@ Queue `tools/harness/queues/weddingcake-1225.json`, not run yet. All four are SI
 | `cakeretry-force` | is the cut ordered again after a failed walk, does a second failure end the ceremony |
 | `cakepartnerstays-force` | does the partner leave after EA's wait, and after twice that |
 | `cakeslicesafter-force` | may a guest take a slice before and after the cut |
+| `weddingcakecut-force` | a whole cut: did the cutter arrive and cut, was the partner there at the cut, slices gone before it, are his look-ats on again |
 
-Not forced: `cakelookats` (the hook is around the partner's whole order, which walks first) and `cakepartnergone` (the partner has to disappear during a walk or a cut). Both are read in EA's code. A watched cut with guests is not built.
+The watched cut (`ForceWeddingCakeCutHandlers.cs`): a married pair and two guests, made by the repro, on a vacant empty lot. The cake is Generations' `foodServeCakeWeddingTraditional` (0x98A496, group 0x38000000; the only `WeddingCake` object in the game's packages [verified on disk]; the Store has its own class), so the repro needs that pack. It stands on a base game 1x1 dining table in the open. The partner starts 1.6 m from the cake, the cutter 6 m on the same side, the guests 3 m away. These distances and the test's time limit are numbers of ours. EA's own order does the rest. Set by hand: places, moodlets, needs, autonomy off. The moment of the cut is EA's event `kCutWeddingCake`.
+
+- Off: whether the partner takes the cutter's place depends on where he stops. The line reports what happened, and `BROKEN` and `NOBUG` both pass.
+- On: must be `FIXED`: cake cut, partner there at the cut, no slice taken before it, his look-ats on afterwards, no errors.
+- At the end the cake, the table, the slices, the four Sims and their household are removed.
+
+Not forced: `cakepartnergone` (the partner has to disappear during a walk or a cut). It is read in EA's code.
