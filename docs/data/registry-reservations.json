@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12401",
+      "kind": "doc",
+      "from": 12401,
+      "to": 12401,
+      "by": "blockedreplan1225",
+      "what": "blockedreplan, blockedreplanhh: the replan around a Sim on the goal",
+      "at": "2026-12-25T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-119621",
+      "kind": "fixes",
+      "from": 119621,
+      "to": 119640,
+      "by": "blockedreplan1225",
+      "what": "BlockedReplan.cs, docs/12401; written by hand",
+      "at": "2026-12-25T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -1,0 +1,97 @@
+{
+  "note": "docs/12401. The forced repro needs a home town with an active human Sim. It makes and removes test Sims: don't save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-blockedreplan",
+      "note": "[est 3 min] blockedreplan, blockedreplanhh off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "blockedreplan-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBlockedReplan(, |$)": 1,
+        "^ts3fixes: blockedreplan result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: blockedreplan result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
+        "^ts3fixes: blockedreplanhh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: blockedreplanhh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: blockedreplan result .*errors \\d+=[1-9]": 0,
+        "^ts3fixes: blockedreplanhh result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBlockedReplan(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kBlockedReplan, kX"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBlockedReplanX"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        },
+        "^ts3fixes: blockedreplan result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blockedreplan result (switch off): would 119621=1, fixed 119622=0, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ],
+          "noMatch": [
+            "ts3fixes: blockedreplan result (switch off): would 119621=0, fixed 119622=0, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ]
+        },
+        "^ts3fixes: blockedreplan result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blockedreplan result (switch on): would 119621=0, fixed 119622=1, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ],
+          "noMatch": [
+            "ts3fixes: blockedreplan result (switch on): would 119621=0, fixed 119622=0, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ]
+        },
+        "^ts3fixes: blockedreplan result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blockedreplan result (switch on): would 119621=0, fixed 119622=1, errors 119623=2; both: asked 4, new goal taken too 1, cancelled 1"
+          ],
+          "noMatch": [
+            "ts3fixes: blockedreplan result (switch on): would 119621=0, fixed 119622=1, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ]
+        },
+        "^ts3fixes: blockedreplanhh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blockedreplanhh result (switch off): would 119624=1, fixed 119625=0, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ],
+          "noMatch": [
+            "ts3fixes: blockedreplanhh result (switch off): would 119624=0, fixed 119625=0, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ]
+        },
+        "^ts3fixes: blockedreplanhh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blockedreplanhh result (switch on): would 119624=0, fixed 119625=1, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ],
+          "noMatch": [
+            "ts3fixes: blockedreplanhh result (switch on): would 119624=0, fixed 119625=0, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ]
+        },
+        "^ts3fixes: blockedreplanhh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: blockedreplanhh result (switch on): would 119624=0, fixed 119625=1, errors 119626=2; both: asked 4, new goal taken too 1, cancelled 1"
+          ],
+          "noMatch": [
+            "ts3fixes: blockedreplanhh result (switch on): would 119624=0, fixed 119625=1, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1"
+          ]
+        }
+      }
+    }
+  ]
+}

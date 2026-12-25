@@ -270679,6 +270679,310 @@
     ]
   },
   {
+    "id": "blockedreplan-force",
+    "bug": "SimRoutingComponent.DoRoute: a Sim who ends a walk beside a Sim who can't be pushed away plans again, but EA then asks who stands where the Sim is now, not at the new goal; the good new plan is dropped, the Sim walks away and the route has failed (docs/12401)",
+    "fix": "ts3fixes BlockedReplan.cs: blockedreplan, blockedreplanhh (default on), docs/12401",
+    "save": "Baseline-BP-Spring (any home town with an active human Sim)",
+    "note": "Case trace: DoRoute walks the new plan only when Route.IsPointObstructedBySim, asked after the replan, names nobody. SIMULATED: in one command a test Sim stands in the open, the walker (a test Sim, then the active Sim) is set on the same spot as if a walk had ended there, and EA's calls are made in EA's order. Nobody walks. Controls in both arms: the same route asked again in place, a route whose only goal is the taken spot, and a cancelled Sim (test Sim only) keep EA's answer. Not covered: the walk to the new goal. The test Sims are removed: don't save.",
+    "expect": "off: 'verdict: BROKEN' for both (would 119621, 119624 up). on: 'verdict: FIXED' for both (fixed 119622, 119625 up). Errors 119623, 119626 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "blockedreplan",
+      "blockedreplanhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedReplanCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "blockedreplan check .*verdict: OK",
+        "note": "pure rule"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedReplanHhCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "blockedreplanhh check .*verdict: OK",
+        "note": "pure rule"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blockedreplan": false,
+          "blockedreplanhh": false
+        },
+        "mustMatch": "\"blockedreplan\":false.*\"blockedreplanhh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "trigger",
+          "who": "npc"
+        },
+        "waitS": 1,
+        "note": "off arm, npc: SIMULATED, EA's calls made directly"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "read",
+          "who": "npc"
+        },
+        "mustMatch": "blockedreplan force SIMULATED \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict, npc"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedReplanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "blockedreplan result \\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters, npc (also in ts3native.log)"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "trigger",
+          "who": "household"
+        },
+        "waitS": 1,
+        "note": "off arm, household: SIMULATED, EA's calls made directly"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "read",
+          "who": "household"
+        },
+        "mustMatch": "blockedreplanhh force SIMULATED \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict, household"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedReplanHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "blockedreplanhh result \\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters, household (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blockedreplan": true,
+          "blockedreplanhh": true
+        },
+        "mustMatch": "\"blockedreplan\":true.*\"blockedreplanhh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "trigger",
+          "who": "npc"
+        },
+        "waitS": 1,
+        "note": "on arm, npc: SIMULATED, EA's calls made directly"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "read",
+          "who": "npc"
+        },
+        "mustMatch": "blockedreplan force SIMULATED \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict, npc"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedReplanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "blockedreplan result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters, npc (also in ts3native.log)"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "trigger",
+          "who": "household"
+        },
+        "waitS": 1,
+        "note": "on arm, household: SIMULATED, EA's calls made directly"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "read",
+          "who": "household"
+        },
+        "mustMatch": "blockedreplanhh force SIMULATED \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict, household"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BlockedReplanHhCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "blockedreplanhh result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters, household (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "blockedreplan": true,
+          "blockedreplanhh": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "blockedreplan_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "blockedreplan check .*verdict: OK": {
+        "match": [
+          "blockedreplan check (switch on): rows True, verdict: OK"
+        ],
+        "noMatch": [
+          "blockedreplan check (switch on): rows False, verdict: UNEXPECTED"
+        ]
+      },
+      "blockedreplanhh check .*verdict: OK": {
+        "match": [
+          "blockedreplanhh check (switch on): rows True, verdict: OK"
+        ],
+        "noMatch": [
+          "blockedreplanhh check (switch on): rows False, verdict: UNEXPECTED"
+        ]
+      },
+      "\"blockedreplan\":false.*\"blockedreplanhh\":false": {
+        "match": [
+          "{\"blockedreplan\":false,\"blockedreplanhh\":false}"
+        ],
+        "noMatch": [
+          "{\"blockedreplan\":true,\"blockedreplanhh\":true}"
+        ]
+      },
+      "blockedreplan force SIMULATED \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"blockedreplan force SIMULATED (switch off): new goal 1.6 m away, nobody there, dropped; same route again ended, only goal taken ended, cancelled Sim ended; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blockedreplan force SIMULATED (switch off): new goal 1.6 m away, nobody there, dropped; same route again ended, only goal taken ended, cancelled Sim ended; controls ok; would 1, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"blockedreplan force SIMULATED (switch on): new goal 1.6 m away, nobody there, walked to; same route again ended, only goal taken ended, cancelled Sim ended; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "blockedreplan result \\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "blockedreplan result (switch off): would 119621=1, fixed 119622=0, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1"
+        ],
+        "noMatch": [
+          "blockedreplan result (switch off): would 119621=0, fixed 119622=0, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1",
+          "blockedreplan result (switch off): would 119621=1, fixed 119622=0, errors 119623=2; both: asked 4, new goal taken too 1, cancelled 1"
+        ]
+      },
+      "blockedreplanhh force SIMULATED \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"blockedreplanhh force SIMULATED (switch off): new goal 1.6 m away, nobody there, dropped; same route again ended, only goal taken ended; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blockedreplanhh force SIMULATED (switch off): new goal 1.6 m away, nobody there, dropped; same route again ended, only goal taken ended; controls ok; would 1, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"blockedreplanhh force SIMULATED (switch on): new goal 1.6 m away, nobody there, walked to; same route again ended, only goal taken ended; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "blockedreplanhh result \\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "blockedreplanhh result (switch off): would 119624=1, fixed 119625=0, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1"
+        ],
+        "noMatch": [
+          "blockedreplanhh result (switch off): would 119624=0, fixed 119625=0, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1",
+          "blockedreplanhh result (switch off): would 119624=1, fixed 119625=0, errors 119626=2; both: asked 4, new goal taken too 1, cancelled 1"
+        ]
+      },
+      "\"blockedreplan\":true.*\"blockedreplanhh\":true": {
+        "match": [
+          "{\"blockedreplan\":true,\"blockedreplanhh\":true}"
+        ],
+        "noMatch": [
+          "{\"blockedreplan\":false,\"blockedreplanhh\":false}"
+        ]
+      },
+      "blockedreplan force SIMULATED \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"blockedreplan force SIMULATED (switch on): new goal 1.6 m away, nobody there, walked to; same route again ended, only goal taken ended, cancelled Sim ended; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blockedreplan force SIMULATED (switch on): new goal 1.6 m away, nobody there, walked to; same route again ended, only goal taken ended, cancelled Sim ended; controls ok; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"blockedreplan force SIMULATED (switch off): new goal 1.6 m away, nobody there, dropped; same route again ended, only goal taken ended, cancelled Sim ended; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "blockedreplan result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "blockedreplan result (switch on): would 119621=0, fixed 119622=1, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1"
+        ],
+        "noMatch": [
+          "blockedreplan result (switch on): would 119621=0, fixed 119622=0, errors 119623=0; both: asked 4, new goal taken too 1, cancelled 1",
+          "blockedreplan result (switch on): would 119621=0, fixed 119622=1, errors 119623=2; both: asked 4, new goal taken too 1, cancelled 1"
+        ]
+      },
+      "blockedreplanhh force SIMULATED \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"blockedreplanhh force SIMULATED (switch on): new goal 1.6 m away, nobody there, walked to; same route again ended, only goal taken ended; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"blockedreplanhh force SIMULATED (switch on): new goal 1.6 m away, nobody there, walked to; same route again ended, only goal taken ended; controls ok; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"blockedreplanhh force SIMULATED (switch off): new goal 1.6 m away, nobody there, dropped; same route again ended, only goal taken ended; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "blockedreplanhh result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "blockedreplanhh result (switch on): would 119624=0, fixed 119625=1, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1"
+        ],
+        "noMatch": [
+          "blockedreplanhh result (switch on): would 119624=0, fixed 119625=0, errors 119626=0; both: asked 4, new goal taken too 1, cancelled 1",
+          "blockedreplanhh result (switch on): would 119624=0, fixed 119625=1, errors 119626=2; both: asked 4, new goal taken too 1, cancelled 1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -1524,6 +1524,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLaneWaitSpot value="True" />
     <kLaneWaitSpotHousehold value="True" />
     <kLaneWaitLog value="False" />
+    <kBlockedReplan value="True" />
+    <kBlockedReplanHousehold value="True" />
     <kBlockedUse value="True" />
     <kBlockedUseHousehold value="False" />
     <kMakeBedBoth value="True" />
