@@ -41,6 +41,9 @@ No ts3fixes catch-site line (`<switch>: error ...`, `pass threw ...`) outside bu
   `Boat+GetOutOfBoat:RunOrig` (boatlandstuck's hook).
 - 2026-12-02 phase run (Bella Bachelor): boatroutenull's detector only.
 
+The player's logs from 2026-12-04 to 12-12 hold seven such lines in seven logs (NPC drivers of EA's `BoatSpeedBoat` or
+`BoatSailBoat`), so a destroyed boat can keep its Sim.
+
 Both detector lines: `seated in BoatSpeedBoat 0000000000000000 with no RoutingComponent: destroyed True, inWorld True,
 driver self`. So the boat was destroyed with its driver still seated, not just missing a component.
 
@@ -68,7 +71,8 @@ is never touched, and a boat that only lost its RoutingComponent keeps boatroute
 - Self-check: `node tools/selftest/boatgone/run.ts` (7/7).
 - Proof status: **built from code + log evidence (2 natural hits), not yet run in game.**
 - Forced repro `boatgone-force` (queue `tools/harness/queues/force-pr919-1221.json`, Baseline-IP-Spring). The agent step
-  `boatgone_force` seats a Sim in a new EA boat, destroys the boat and runs EA's `RouteBoatToLandOnWayToPosition`.
+  `boatgone_force` seats a Sim in a new EA boat, makes that boat look destroyed for one call (SIMULATED: no script proxy, no
+  RoutingComponent; a real `Destroy` takes effect only after the command) and runs EA's `RouteBoatToLandOnWayToPosition`.
   Four arms: NPC off, NPC on, household with boatgonehh off, household with boatgonehh on. Counters `boatgone_would`,
   `boatgone_fixed`, `boatgone_exempt`, `boatgone_errors`; `BoatGoneCheck result` logs them. Built from code, not yet run in game.
 

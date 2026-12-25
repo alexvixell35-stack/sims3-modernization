@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.SimIFace;
 
@@ -15,8 +17,8 @@ namespace Ts3Agent
     // boatgone_force {op: "setup", who: "npc"|"hh"}: picks an idle teen-or-older human Sim (npc: a non-active household, not
     //   selectable; hh: the active household) and snapshots the counters.
     // {op: "trigger"}: creates one of EA's NPC boats out of world (Boat.kMedatorInstancesForNPCBoatGeneration, EP10), puts the
-    //   Sim in its SittingInBoat posture, destroys the boat (as the natural hits: HasBeenDestroyed, no RoutingComponent) and at
-    //   once runs EA's first reader, Boat.RouteBoatToLandOnWayToPosition (private, what GetOutOfBoat.Run calls), through
+    //   Sim in its SittingInBoat posture, makes the boat look destroyed for this one call (SIMULATED; as the natural hits:
+    //   HasBeenDestroyed, no RoutingComponent) and runs EA's first reader, Boat.RouteBoatToLandOnWayToPosition (private, what GetOutOfBoat.Run calls), through
     //   reflection. A Sim left in the dead seat is then stood up and reset (EA's own last resort in Boat.GetOut) so the job goes on.
     // {op: "read"}: "line" = "boatgone force (switch off|on): <facts>; verdict: BROKEN|FIXED|NOBUG" + counter deltas since setup.
     public static partial class Handlers
@@ -43,6 +45,19 @@ namespace Ts3Agent
                 && x.InteractionQueue != null && x.InteractionQueue.GetHeadInteraction() == null;
         }
 
+        // test restore only: a Sim still in the dead seat is stood up and reset (EA's own last resort in Boat.GetOut); the boat gets its
+        // proxy back and is destroyed for real
+        static void FbgRestore(Sim s, Boat b, IScriptProxy proxy)
+        {
+            if (s != null)
+            {
+                try { s.Posture = s.Standing; } catch (Exception) { }
+                try { s.SetObjectToReset(); } catch (Exception) { }
+            }
+            b.Proxy = proxy;
+            try { b.Destroy(); } catch (Exception) { }
+        }
+
         static object ForceBoatGone(Args a)
         {
             RequireLive();
@@ -63,7 +78,7 @@ namespace Ts3Agent
                 sFbgSim = pick; sFbgWho = hh ? "household" : "npc";
                 sFbgC0 = (int[])c.Clone();
                 sFbgFacts = ""; sFbgVerdict = "";
-                r["sim"] = pick.FullName; r["who"] = sFbgWho;
+                r["who"] = sFbgWho;
                 return r;
             }
             if (op == "trigger")
@@ -79,26 +94,28 @@ namespace Ts3Agent
                 if (b == null) throw new McpException("boatgone_force trigger: no EA NPC boat could be created (Island Paradise content missing?)");
                 MethodInfo m = typeof(Boat).GetMethod("RouteBoatToLandOnWayToPosition", BindingFlags.Instance | BindingFlags.NonPublic, null, new Type[] { typeof(Sim), typeof(Vector3) }, null);
                 if (m == null) { b.Destroy(); throw new McpException("boatgone_force trigger: Boat.RouteBoatToLandOnWayToPosition not found"); }
+                // SIMULATED (2026-12-25): Boat.Destroy takes effect only after the command (r21d-919, r43-ip22: destroyed False), so for
+                // this one call the live boat is made what the player's logs show: no script proxy (id 0, HasBeenDestroyed) and no
+                // RoutingComponent. Afterwards it gets its proxy back and is destroyed.
+                IScriptProxy proxy = b.Proxy;
                 s.Posture = new SittingInBoat(b, s, default(Slot), "");
-                b.Destroy();
-                if (!(s.Posture is SittingInBoat) || !b.HasBeenDestroyed || b.RoutingComponent != null)
+                b.RemoveComponent<RoutingComponent>();
+                b.Proxy = null;
+                bool seated = s.Posture is SittingInBoat;
+                if (!seated || !b.HasBeenDestroyed || b.RoutingComponent != null)
                 {
-                    s.Posture = s.Standing;
-                    throw new McpException("boatgone_force trigger: the dead seat could not be made (seated " + (s.Posture is SittingInBoat) + ", destroyed " + b.HasBeenDestroyed + ", routing " + (b.RoutingComponent != null) + ")");
+                    string why = "seated " + seated + ", destroyed " + b.HasBeenDestroyed + ", routing " + (b.RoutingComponent != null);
+                    FbgRestore(s, b, proxy);
+                    throw new McpException("boatgone_force trigger: the dead seat could not be made (" + why + ")");
                 }
                 string outcome;
                 try { outcome = "returned " + ((BgRouteLandFn)Delegate.CreateDelegate(typeof(BgRouteLandFn), b, m))(s, s.Position); }  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 catch (Exception e) { outcome = "EA threw " + e.GetType().Name; }
                 SittingInBoat seat = s.Posture as SittingInBoat;
                 bool stillSeated = seat != null && seat.Container == b;
-                sFbgFacts = s.FullName + " (" + sFbgWho + ") seated in destroyed " + b.GetType().Name + ": " + outcome + ", " + (stillSeated ? "still in the dead seat" : "out of the dead seat (posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ")");
+                sFbgFacts = "SIMULATED, a Sim (" + sFbgWho + ") seated in destroyed " + b.GetType().Name + ": " + outcome + ", " + (stillSeated ? "still in the dead seat" : "out of the dead seat (posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ")");
                 sFbgVerdict = stillSeated ? "BROKEN" : "FIXED";
-                if (stillSeated)
-                {
-                    // test restore only: stand the Sim up and reset it, EA's own last resort in Boat.GetOut
-                    try { s.Posture = s.Standing; } catch (Exception) { }
-                    try { s.SetObjectToReset(); } catch (Exception) { }
-                }
+                FbgRestore(stillSeated ? s : null, b, proxy);
                 r["facts"] = sFbgFacts;
                 return r;
             }

@@ -270683,7 +270683,7 @@
     "bug": "A Sim left seated (SittingInBoat) in a destroyed boat cannot get out: Boat.RouteBoatToLandOnWayToPosition throws a NullReferenceException on the dead boat's null route, and every other way out works through the same boat (docs/974 §2)",
     "fix": "ts3fixes BoatGone.cs / BoatGoneCore.cs: boatgone (NPCs) / boatgonehh (household, selected) default off: at BoatRouteNullHook, a Sim seated in a destroyed boat is unparented, stood up and reset; the call returns false",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace (decompiled Boat.cs): GetOutOfBoat.Run calls the private Boat.RouteBoatToLandOnWayToPosition(Sim, Vector3), whose first line route = boat.CreateRoute() is null on a destroyed boat (no RoutingComponent), so route.SetOption2 throws; EA's other exits (Boat.GetOut, SittingInBoat.OnReset -> Vehicle.GetOut) run through the same dead boat, so no fallback frees the Sim. The force step builds exactly that state: one of EA's NPC boats (Boat.kMedatorInstancesForNPCBoatGeneration, EP10) made out of world, the Sim put in its SittingInBoat posture, the boat destroyed, then EA's method run through reflection (it is hooked, so the fix sees it). boatroutenull (default off) is not flipped: off, EA throws; on, it returns False with the Sim still seated, BROKEN either way. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with boatgonehh off (BROKEN, exempt), household with boatgonehh on (FIXED). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace (decompiled Boat.cs): GetOutOfBoat.Run calls the private Boat.RouteBoatToLandOnWayToPosition(Sim, Vector3), whose first line route = boat.CreateRoute() is null on a destroyed boat (no RoutingComponent), so route.SetOption2 throws; EA's other exits (Boat.GetOut, SittingInBoat.OnReset -> Vehicle.GetOut) run through the same dead boat, so no fallback frees the Sim. The force step builds exactly that state: one of EA's NPC boats (Boat.kMedatorInstancesForNPCBoatGeneration, EP10) made out of world, the Sim put in its SittingInBoat posture, the boat made to look destroyed for that one call (SIMULATED: no script proxy, no RoutingComponent, as in the player's logs; a real Destroy takes effect only after the command), then EA's method run directly (it is hooked, so the fix sees it). boatroutenull (default off) is not flipped: off, EA throws; on, it returns False with the Sim still seated, BROKEN either way. Arms: NPC off (BROKEN, would), NPC on (FIXED), household with boatgonehh off (BROKEN, exempt), household with boatgonehh on (FIXED). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. boatgone_would >= 1, boatgone_fixed >= 2 (npc + household), boatgone_exempt >= 1 (household with boatgonehh off)",
     "switches": [
       "boatgone",
@@ -270914,38 +270914,38 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "boatgone force (switch off): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: BROKEN"
+          "boatgone force (switch off): hh off, SIMULATED, a Sim (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: BROKEN"
         ],
         "noMatch": [
-          "boatgone force (switch on): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED",
-          "boatgone force (switch off): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: NOBUG"
+          "boatgone force (switch on): hh off, SIMULATED, a Sim (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED",
+          "boatgone force (switch off): hh off, SIMULATED, a Sim (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: NOBUG"
         ]
       },
       "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
         "match": [
-          "boatgone force (switch on): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+          "boatgone force (switch on): hh off, SIMULATED, a Sim (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
         ],
         "noMatch": [
-          "boatgone force (switch off): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: BROKEN",
-          "boatgone force (switch on): hh off, Bella Bachelor (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+          "boatgone force (switch off): hh off, SIMULATED, a Sim (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +1 fixed +0 exempt +0 errors +0 seen +1; verdict: BROKEN",
+          "boatgone force (switch on): hh off, SIMULATED, a Sim (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
         ]
       },
       "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
         "match": [
-          "boatgone force (switch on): hh off, Bella Bachelor (household) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN"
+          "boatgone force (switch on): hh off, SIMULATED, a Sim (household) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN"
         ],
         "noMatch": [
-          "boatgone force (switch on): hh on, Bella Bachelor (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED",
-          "boatgone force (switch on): hh off, Bella Bachelor (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN"
+          "boatgone force (switch on): hh on, SIMULATED, a Sim (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED",
+          "boatgone force (switch on): hh off, SIMULATED, a Sim (npc) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN"
         ]
       },
       "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
         "match": [
-          "boatgone force (switch on): hh on, Bella Bachelor (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+          "boatgone force (switch on): hh on, SIMULATED, a Sim (household) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
         ],
         "noMatch": [
-          "boatgone force (switch on): hh off, Bella Bachelor (household) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN",
-          "boatgone force (switch on): hh on, Bella Bachelor (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
+          "boatgone force (switch on): hh off, SIMULATED, a Sim (household) seated in destroyed BoatRowBoat: EA threw NullReferenceException, still in the dead seat, counters would +0 fixed +0 exempt +1 errors +0 seen +1; verdict: BROKEN",
+          "boatgone force (switch on): hh on, SIMULATED, a Sim (npc) seated in destroyed BoatRowBoat: returned False, out of the dead seat (posture Standing), counters would +0 fixed +1 exempt +0 errors +0 seen +1; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
