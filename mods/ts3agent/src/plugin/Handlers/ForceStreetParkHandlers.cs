@@ -70,6 +70,28 @@ namespace Ts3Agent
             return c;
         }
 
+        // The game's object query, with the test car as the only car near a point (op seed, for the length of one constructor call).
+        class PskOneCar : IQueries
+        {
+            readonly IQueries mReal;
+            readonly Car mCar;
+            internal PskOneCar(IQueries real, Car car) { mReal = real; mCar = car; }
+            public uint CountObjects(Type type) { return mReal.CountObjects(type); }
+            public uint CountObjects(Type type, ulong lotId, int roomId) { return mReal.CountObjects(type, lotId, roomId); }
+            public uint CountObjects(Type type, Vector3 center, float radius) { return mReal.CountObjects(type, center, radius); }
+            public uint CountGlobalObjects(Type type) { return mReal.CountGlobalObjects(type); }
+            public Array GetObjects(Type type) { return mReal.GetObjects(type); }
+            public Array GetObjects(Type type, ulong lotId, int roomId) { return mReal.GetObjects(type, lotId, roomId); }
+            public Array GetObjects(Type type, Vector3 center, float radius)
+            {
+                if (type != typeof(Car)) return mReal.GetObjects(type, center, radius);
+                return (mCar.Position - center).LengthSqr() <= radius * radius ? new Car[] { mCar } : new Car[0];
+            }
+            public Array GetGlobalObjects(Type type) { return mReal.GetGlobalObjects(type); }
+            public Array GetSimsIntersectingFootprint(Type type, ObjectGuid objId, uint footprintNameHash, float simRadius) { return mReal.GetSimsIntersectingFootprint(type, objId, footprintNameHash, simRadius); }
+            public Array GetObjectsIntersectingObject(Type type, ObjectGuid objId) { return mReal.GetObjectsIntersectingObject(type, objId); }
+        }
+
         static object ForceStreetPark(Args a)
         {
             RequireLive();
@@ -106,7 +128,14 @@ namespace Ts3Agent
                     Vector3 at = PskPos(own, 0);
                     first.SetPosition(at);
                     first.AddToWorld();
-                    sp = new StreetParking(origin);  // EA's constructor: seeds every spot within 8 m of a Car
+                    // EA's constructor seeds every spot within 8 m of a Car. SIMULATED: the game's query does not list a car placed in this same
+                    // command (r43-ip22 and two runs before: 0 spots seeded), so for this one call it answers for cars with the test car.
+                    FieldInfo qf = typeof(Sims3.SimIFace.Queries).GetField("Instance", kPskAny);
+                    IQueries real = qf == null ? null : qf.GetValue(null) as IQueries;
+                    if (real == null) throw new McpException("streetpark_force: Queries.Instance not found");
+                    qf.SetValue(null, new PskOneCar(real, first));
+                    try { sp = new StreetParking(origin); }
+                    finally { qf.SetValue(null, real); }
                     Array spots = PskSpots(sp);
                     int seeded = PskHeldBy(spots, first.ObjectId);
                     if (spots == null || seeded == 0) throw new McpException("streetpark_force: EA's constructor seeded no spot with the test car (spots " + (spots == null ? "none" : spots.Length.ToString()) + "): the case cannot be shown at " + lot.Name);
