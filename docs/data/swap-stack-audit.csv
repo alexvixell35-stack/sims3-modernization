@@ -509,6 +509,9 @@ DtnConsignHook.reg.Name + Hook,reg,OnDailyAlarm,DeadTuning.cs,reg.Name + Orig,?,
 DtnMotiveHook.SetHook,InteractionInstance,SetMotiveMultiplier,DeadTuning.cs,SetOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
 DtnLunacyHook.SocialHook,BuffLunacy,AddRandomSocial,DeadTuning.cs,SocialOrig,?,not recomputed (no call graph here),---- 4. lunacychance,"keep, stub remap (SavedStacks.cs)"
 DtnChanceHook.ChanceHook,RandomUtil,RandomChance01,DeadTuning.cs,ChanceOrig,?,not recomputed (no call graph here),DeadTuning,"keep, stub remap (SavedStacks.cs)"
+FsgKeyHook.KeyHook,SimDescriptionCore,GetSpecialOutfitKeyForIndex,FaceSurgery.cs,KeyOrig,no,no path to a yield in 1 overload(s),FaceSurgery,keep
+FsgFaceHook.FaceHook,OutfitUtils,InjectBlends,FaceSurgery.cs,FaceOrig,yes,OutfitUtils::InjectBlends > Simulator::Sleep,"---- surgeryspecial: EA asks for the key at place 0, 1, 2... and takes that outfit away before it asks for","keep, stub remap (SavedStacks.cs)"
+FsgSaveHook.SaveHook,OutfitUtils,SaveFacialBlends,FaceSurgery.cs,SaveOrig,yes,OutfitUtils::SaveFacialBlends > OutfitUtils::SetOutfit > OutfitUtils::SetOutfit > Simulator::Sleep,"---- surgeryrestore: EA makes room for every shape its presets use, then writes them all to the first place,","keep, stub remap (SavedStacks.cs)"
 FakeMetaFindHook.FindHook,t,FindAssignment,FakeMetaSeen.cs,FindOrig,?,not found in the index: t::FindAssignment,Derives from Service only so the swapped body can call the protected FindAssignmentOnLot directly (plain IL,"keep, stub remap (SavedStacks.cs)"
 FfmGenealogyHook.UncleHook,Genealogy,IsUncle,FamilyFix.cs,UncleOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"
 FfmGenealogyHook.InLawHook,Genealogy,IsSiblingInLaw,FamilyFix.cs,InLawOrig,?,not recomputed (no call graph here),FamilyFix,"keep, stub remap (SavedStacks.cs)"

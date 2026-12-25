@@ -14143,6 +14143,26 @@
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
     },
     {
+      "id": "doc-12505",
+      "kind": "doc",
+      "from": 12505,
+      "to": 12505,
+      "by": "facesurgery1225",
+      "what": "two slips in the hospital's face surgery",
+      "at": "2026-12-25T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120371",
+      "kind": "fixes",
+      "from": 120371,
+      "to": 120390,
+      "by": "facesurgery1225",
+      "what": "FaceSurgery.cs, docs/12505; written by hand",
+      "at": "2026-12-25T23:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
       "id": "doc-1023",
       "kind": "doc",
       "from": 1023,

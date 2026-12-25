@@ -1,0 +1,133 @@
+{
+  "note": "docs/12505. Two short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-facesurgery-special",
+      "note": "[est 3 min] surgeryspecial off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "facesurgery-special"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSurgerySpecial(, |$)": 1,
+        "^ts3fixes: surgeryspecial result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: surgeryspecial result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: surgeryspecial result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSurgerySpecial(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSurgerySpecial, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kSurgerySpecialX"
+          ]
+        },
+        "^ts3fixes: surgeryspecial result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryspecial result (switch off): would 120371=1, fixed 120372=1, errors 120373=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryspecial result (switch off): would 120371=0, fixed 120372=1, errors 120373=0"
+          ]
+        },
+        "^ts3fixes: surgeryspecial result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryspecial result (switch on): would 120371=1, fixed 120372=2, errors 120373=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryspecial result (switch on): would 120371=1, fixed 120372=0, errors 120373=0"
+          ]
+        },
+        "^ts3fixes: surgeryspecial result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryspecial result (switch on): would 120371=1, fixed 120372=2, errors 120373=3"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryspecial result (switch on): would 120371=1, fixed 120372=2, errors 120373=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-facesurgery-restore",
+      "note": "[est 3 min] surgeryrestore off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "facesurgery-restore"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSurgeryRestore(, |$)": 1,
+        "^ts3fixes: surgeryrestore result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: surgeryrestore result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: surgeryrestore result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSurgeryRestore(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSurgeryRestore, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kSurgeryRestoreX"
+          ]
+        },
+        "^ts3fixes: surgeryrestore result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryrestore result (switch off): would 120374=1, fixed 120375=1, errors 120376=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryrestore result (switch off): would 120374=0, fixed 120375=1, errors 120376=0"
+          ]
+        },
+        "^ts3fixes: surgeryrestore result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=2, errors 120376=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=0, errors 120376=0"
+          ]
+        },
+        "^ts3fixes: surgeryrestore result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=2, errors 120376=3"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryrestore result (switch on): would 120374=1, fixed 120375=2, errors 120376=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

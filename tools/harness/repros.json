@@ -270679,6 +270679,288 @@
     ]
   },
   {
+    "id": "facesurgery-special",
+    "bug": "A failed face surgery mixes up the special outfits: some keep the old face, some get the clothes of another (docs/12505)",
+    "fix": "ts3fixes FaceSurgery.cs: surgeryspecial (default on), docs/12505",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: an adult made for the test gets four special outfits, then EA's own step that gives all outfits a new face is called. Control: the ordinary outfits keep their clothes and get the new face, and four special outfits are left.",
+    "expect": "off: 'verdict: BROKEN' (would 120371 up). on: 'verdict: FIXED' (fixed 120372 up). Errors 120373 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "surgeryspecial"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryspecial": false
+        },
+        "mustMatch": "\"surgeryspecial\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "facesurgery_force",
+        "args": {
+          "op": "special"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaceSurgeryCheck",
+          "args": [
+            "result",
+            "surgeryspecial"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryspecial": true
+        },
+        "mustMatch": "\"surgeryspecial\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "facesurgery_force",
+        "args": {
+          "op": "special"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaceSurgeryCheck",
+          "args": [
+            "result",
+            "surgeryspecial"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryspecial": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "facesurgery_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"surgeryspecial\":false": {
+        "match": [
+          "{\"surgeryspecial\":false}"
+        ],
+        "noMatch": [
+          "{\"surgeryspecial\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"surgeryspecial (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"surgeryspecial (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"surgeryspecial (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "surgeryspecial result (switch off): would 120371=1, fixed 120372=0, errors 120373=0"
+        ],
+        "noMatch": [
+          "surgeryspecial result (switch off): would 120371=0, fixed 120372=0, errors 120373=0",
+          "surgeryspecial result (switch off): would 120371=1, fixed 120372=0, errors 120373=3"
+        ]
+      },
+      "\"surgeryspecial\":true": {
+        "match": [
+          "{\"surgeryspecial\":true}"
+        ],
+        "noMatch": [
+          "{\"surgeryspecial\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"surgeryspecial (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"surgeryspecial (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"surgeryspecial (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "surgeryspecial result (switch on): would 120371=1, fixed 120372=1, errors 120373=0"
+        ],
+        "noMatch": [
+          "surgeryspecial result (switch on): would 120371=1, fixed 120372=0, errors 120373=0",
+          "surgeryspecial result (switch on): would 120371=1, fixed 120372=1, errors 120373=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "facesurgery-restore",
+    "bug": "The corrective face surgery does not bring the old face back (docs/12505)",
+    "fix": "ts3fixes FaceSurgery.cs: surgeryrestore (default on), docs/12505",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: an adult made for the test gets four face shapes, then the two methods the hospital calls for a failed and a corrective surgery. Control: the failed surgery changed the face, and EA's own save form gives back what was stored (in memory, no save).",
+    "expect": "off: 'verdict: BROKEN' (would 120374 up). on: 'verdict: FIXED' (fixed 120375 up). Errors 120376 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "surgeryrestore"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": false
+        },
+        "mustMatch": "\"surgeryrestore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "facesurgery_force",
+        "args": {
+          "op": "restore"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaceSurgeryCheck",
+          "args": [
+            "result",
+            "surgeryrestore"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": true
+        },
+        "mustMatch": "\"surgeryrestore\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "facesurgery_force",
+        "args": {
+          "op": "restore"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FaceSurgeryCheck",
+          "args": [
+            "result",
+            "surgeryrestore"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryrestore": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "facesurgery_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"surgeryrestore\":false": {
+        "match": [
+          "{\"surgeryrestore\":false}"
+        ],
+        "noMatch": [
+          "{\"surgeryrestore\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"surgeryrestore (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"surgeryrestore (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"surgeryrestore (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "surgeryrestore result (switch off): would 120374=1, fixed 120375=0, errors 120376=0"
+        ],
+        "noMatch": [
+          "surgeryrestore result (switch off): would 120374=0, fixed 120375=0, errors 120376=0",
+          "surgeryrestore result (switch off): would 120374=1, fixed 120375=0, errors 120376=3"
+        ]
+      },
+      "\"surgeryrestore\":true": {
+        "match": [
+          "{\"surgeryrestore\":true}"
+        ],
+        "noMatch": [
+          "{\"surgeryrestore\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"surgeryrestore (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"surgeryrestore (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"surgeryrestore (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "surgeryrestore result (switch on): would 120374=1, fixed 120375=1, errors 120376=0"
+        ],
+        "noMatch": [
+          "surgeryrestore result (switch on): would 120374=1, fixed 120375=0, errors 120376=0",
+          "surgeryrestore result (switch on): would 120374=1, fixed 120375=1, errors 120376=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
