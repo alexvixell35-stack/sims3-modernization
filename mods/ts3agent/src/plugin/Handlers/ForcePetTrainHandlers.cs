@@ -25,6 +25,7 @@ namespace Ts3Agent
         const float kPtnBase = 200f, kPtnStart = 30f;  // the base value of EA's trainable orders; the number the test starts from, 30 on the trait's side
         const int kPtnMax = 40, kPtnAgeings = 30;  // our numbers: praises or scolds counted, ageings tried until the game picks a trainable trait
         delegate void PtnTrainFn(InteractionInstance hide);
+        static string sPtnStep = "";  // where the test stands, named when the game answers with a null
 
         static void RegisterForcePetTrain() { Dispatcher.Register("pettrain_force", PtnRun); }
 
@@ -35,7 +36,10 @@ namespace Ts3Agent
             Dictionary<string, object> res = Util.Obj();
             if (op == "undo") { res["line"] = "nothing left to undo: each test puts everything back itself"; return res; }
             if (!GameUtils.IsInstalled(ProductVersion.EP5)) throw new McpException("setup: Pets is not installed");
-            string line = op == "praise" ? PtnPraise() : op == "age" ? PtnAge() : op == "bag" ? PtnBag() : op == "ball" ? PtnBall() : null;
+            string line;
+            sPtnStep = "start";
+            try { line = op == "praise" ? PtnPraise() : op == "age" ? PtnAge() : op == "bag" ? PtnBag() : op == "ball" ? PtnBall() : null; }
+            catch (NullReferenceException e) { throw new McpException("setup: a null at the step '" + sPtnStep + "': " + e.StackTrace); }
             if (line == null) throw new McpException("setup: op praise | age | bag | ball | undo");
             res["line"] = line;
             return res;
@@ -55,18 +59,31 @@ namespace Ts3Agent
             return f;
         }
 
+        // The pet belongs to the game's household of ownerless animals: without a household its own pet data doesn't find it (PetManager.Owner searches the households)
+        // and it can't be put into the world (Instantiate reads its household).
         static SimDescription PtnPet(CASAgeGenderFlags species)
         {
+            sPtnStep = "make the pet";
+            if (Household.PetHousehold == null) throw new McpException("setup: this town has no household for ownerless animals");
             SimDescription d = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, species);
             if (d == null || d.PetManager == null) throw new McpException("setup: the game made no pet");
             foreach (Trait t in new List<Trait>(d.TraitManager.List)) d.RemoveTrait(t);
+            sPtnStep = "give the pet a household";
+            Household.PetHousehold.Add(d);
+            sPtnStep = "the pet's training record";
+            if (d.PetManager.Owner == null) { PtnDrop(d); throw new McpException("setup: the pet's data doesn't find the pet"); }
+            d.PetManager.GetPetReinforcementManager();
+            sPtnStep = "the test itself";
             return d;
         }
 
         static Sim PtnInWorld(SimDescription d)
         {
+            sPtnStep = "put the pet into the world";
             Sim s = d.Instantiate(Util.ActiveSim().Position);
             if (s == null) throw new McpException("setup: the pet could not be put into the world");
+            if (s.Motives == null || s.BuffManager == null || s.InteractionQueue == null) throw new McpException("setup: the pet in the world has no needs, moodlets or orders");
+            sPtnStep = "the test itself";
             return s;
         }
 
@@ -74,6 +91,7 @@ namespace Ts3Agent
         {
             if (d == null) return;
             if (d.CreatedSim != null) d.CreatedSim.Destroy();
+            if (d.Household != null) d.Household.RemoveSimKeepHousehold(d);
             d.Dispose(false, false, false);
         }
 
@@ -199,7 +217,9 @@ namespace Ts3Agent
             {
                 d = PtnPet(CASAgeGenderFlags.Cat);
                 Sim s = PtnInWorld(d);
+                sPtnStep = "make the bag";
                 bag = PtnMakeBag();
+                sPtnStep = "the order to hide in the bag";
                 PetReinforcementManager m = d.PetManager.GetPetReinforcementManager();
                 InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.Autonomous);
                 Type order = typeof(KittyBag).GetNestedType("HideInKittyBag", kPtnAll);
@@ -238,7 +258,9 @@ namespace Ts3Agent
                 Sim s = PtnInWorld(d);
                 CatManager cat = d.PetManager as CatManager;
                 if (cat == null) throw new McpException("setup: the cat has no cat data");
+                sPtnStep = "give the cat its hairball";
                 BuffInstance bi = PtnHairball(s, cat);
+                sPtnStep = "the hairball times out";
                 int full = cat.HairballCount;
                 bi.mBuff.OnTimeout(s.BuffManager, bi, Buff.OnTimeoutReasons.kBuffTimedOut);
                 s.BuffManager.RemoveElement((ulong)bi.Guid, false);

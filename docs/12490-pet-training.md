@@ -28,6 +28,6 @@ Counters (found while off / done / errors): 120291-120293 `praisekeeps`, 120294-
 
 ## Test
 
-Queue `pettrain-1225`: `pettrain-praise`, `-age`, `-bag`, `-ball`. SIMULATED: a pet is made for the call, EA's own method is called on it, and the pet is gone again. One command per arm, with a control in each. For the kitty bag only our step after the order is called: the cat doesn't walk and the animation doesn't run. No save test is needed: the numbers and counts are EA's own saved ones.
+Queue `pettrain-1225`: `pettrain-praise`, `-age`, `-bag`, `-ball`. SIMULATED: a pet is made for the call and put into the household of ownerless animals (without one its own data does not find it), EA's own method is called on it, and the pet is gone again. One command per arm, with a control in each. For the kitty bag only our step after the order is called: the cat doesn't walk and the animation doesn't run. No save test is needed: the numbers and counts are EA's own saved ones.
 
 By hand: a cat that is sent into the kitty bag, then the praise and scold entries in the menu.
