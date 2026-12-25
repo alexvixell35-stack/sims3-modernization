@@ -9,6 +9,7 @@ using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.StoryProgression;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI.Controller;
@@ -151,7 +152,7 @@ namespace Ts3Agent
         static bool TsfMove(SimDescription sim)
         {
             StoryAction a = TsfAction("Move in with Partner");
-            TsfMayLeave may = (TsfMayLeave)Delegate.CreateDelegate(typeof(TsfMayLeave), a, a.GetType().GetMethod("CanRemoveSimFromHousehold", kTsfAll));
+            TsfMayLeave may = (TsfMayLeave)Delegate.CreateDelegate(typeof(TsfMayLeave), a, a.GetType().GetMethod("CanRemoveSimFromHousehold", kTsfAll));  // bind-ok
             SimDescription mover = may(sim) ? sim : may(sim.Partner) ? sim.Partner : null;
             TsfSet(a, "mSim", mover == null ? 0UL : mover.SimDescriptionId);
             if (!a.IsValid()) return false;
