@@ -1256,6 +1256,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortalBoarding value="False" />
     <kPhoneFixUp value="True" />
     <kPhoneGive value="True" />
+    <kMoveBoardPockets value="True" />
+    <kMoveRoommate value="True" />
+    <kMoveOwnedLot value="True" />
+    <kEvictBulldozeCheck value="True" />
+    <kCancelPlaceType value="True" />
+    <kCancelDormMove value="True" />
     <kWildHerdMother value="True" />
     <kSplitPartner value="True" />
     <kMovingFlag value="True" />

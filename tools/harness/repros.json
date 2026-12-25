@@ -270679,6 +270679,748 @@
     ]
   },
   {
+    "id": "moveboardpockets-force",
+    "bug": "a move to another town stores the pockets of Sims with a body only; a pupil at boarding school has none, so everything he carried is gone in the new town (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: moveboardpockets (default on), docs/12485",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any town with Generations. One command makes a test family without a house (a parent and a teen, each with a guitar), sends the teen to boarding school as EA's pick-up does, calls our step at the start of GameStates.MoveToNewWorld, builds EA's own HouseholdContents (what the export stores) and unpacks the teen's share. Control in both arms: a move called off by EA's FinalBoardingCall leaves the pupil at school, the parent's pocket is stored, the family keeps its size. Not covered: the real move and the save in the new town. Test Sims are removed: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 120231 up). on: 'verdict: FIXED' (fixed 120232 up). Errors 120233 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "moveboardpockets"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoardPocketsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboardpockets": false
+        },
+        "mustMatch": "\"moveboardpockets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moveboardpockets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "moveboardpockets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoardPocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboardpockets": true
+        },
+        "mustMatch": "\"moveboardpockets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moveboardpockets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "moveboardpockets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoardPocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboardpockets": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moveboardpockets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "moveroommate-force",
+    "bug": "NPC roommates are members of the household, so a move to another town takes them along; there EA's roommate list knows them no more, and they stay members whom the player can never select (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: moveroommate (default on), docs/12485",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any home town. One command makes a test family without a house, gives it a roommate with EA's RoommateManager.AddRoommate, calls our step at the start of GameStates.MoveToNewWorld and reads the list that the household's export writes. The played family's roommate settings are put back. Control: the owner stays a member. Not covered: the question before the move, the real move. Test Sims are removed: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 120281 up). on: 'verdict: FIXED' (fixed 120282 up). Errors 120283 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "moveroommate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveroommate": false
+        },
+        "mustMatch": "\"moveroommate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moveroommate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "moveroommate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveroommate": true
+        },
+        "mustMatch": "\"moveroommate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moveroommate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "moveroommate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveroommate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moveroommate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "moveownedlot-force",
+    "bug": "Edit Town's Move tool takes a lot a household owns; the end of the move bulldozes the old lot, which sells the property (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: moveownedlot (default on), docs/12485",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any town with two community lots nobody owns. One command gives a test household a property entry on one, asks our test at the tool's pick, and only if it lets the lot pass calls EA's RealEstateManager.OnLotBulldozed, the call that sells it. No lot is moved or bulldozed. Control: a lot without an owner is not refused. Not covered: the click in Edit Town and the message.",
+    "expect": "off: 'verdict: BROKEN' (would 120241 up). on: 'verdict: FIXED' (fixed 120242 up). Errors 120243 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "moveownedlot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveOwnedLotCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveownedlot": false
+        },
+        "mustMatch": "\"moveownedlot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moveownedlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "moveownedlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveOwnedLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveownedlot": true
+        },
+        "mustMatch": "\"moveownedlot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moveownedlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "moveownedlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveOwnedLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveownedlot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moveownedlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "evictbulldozecheck-force",
+    "bug": "Evict and bulldoze skips CanModifyHousehold, EA's check for a dying Sim, the Reaper and the social worker, which Evict asks (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: evictbulldozecheck (default on), docs/12485",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any town with a townie family at home. One command marks a Sim of such a family as dying, asks EA's CanModifyHousehold and our step in EvictAndBulldozeTask, and takes the mark off again. Nobody is evicted, nothing bulldozed. Control: the same family in good health is not stopped. Not covered: the click in Edit Town and the message.",
+    "expect": "off: 'verdict: BROKEN' (would 120251 up). on: 'verdict: FIXED' (fixed 120252 up). Errors 120253 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "evictbulldozecheck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvictBulldozeCheckCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evictbulldozecheck": false
+        },
+        "mustMatch": "\"evictbulldozecheck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "evictbulldozecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "evictbulldozecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvictBulldozeCheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evictbulldozecheck": true
+        },
+        "mustMatch": "\"evictbulldozecheck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "evictbulldozecheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "evictbulldozecheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvictBulldozeCheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "evictbulldozecheck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "evictbulldozecheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "cancelplacetype-force",
+    "bug": "CancelPlaceLotContents puts the lot type back before it bulldozes the lot, and the bulldoze sets every community lot to No Visitors (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: cancelplacetype (default on), docs/12485",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any town with two community lots nobody owns. One command sets the subtype of one to No Visitors as Lot.Bulldoze does, calls our step after EA's cancel and puts the lot back. EA's cancel itself is not called: it would bulldoze a lot of the town. Control: a lot whose type did not change is left alone.",
+    "expect": "off: 'verdict: BROKEN' (would 120261 up). on: 'verdict: FIXED' (fixed 120262 up). Errors 120263 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "cancelplacetype"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelPlaceTypeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelplacetype": false
+        },
+        "mustMatch": "\"cancelplacetype\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cancelplacetype_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "cancelplacetype_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelPlaceTypeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelplacetype": true
+        },
+        "mustMatch": "\"cancelplacetype\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cancelplacetype_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "cancelplacetype_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelPlaceTypeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelplacetype": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cancelplacetype_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "canceldormmove-force",
+    "bug": "BeginMoveRotateLotContents makes the target lot a dormitory and CancelMoveRotateLotContents never puts the type back; its bulldoze sets a community lot to No Visitors (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: canceldormmove (default on), docs/12485",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "SIMULATED. Any town with two community lots nobody owns. One command sets the subtype of one to dormitory and then No Visitors, as EA's begin and cancel do, calls our step after EA's cancel and puts the lot back. EA's cancel itself is not called: it would bulldoze a lot of the town. Control: a lot whose type did not change is left alone.",
+    "expect": "off: 'verdict: BROKEN' (would 120271 up). on: 'verdict: FIXED' (fixed 120272 up). Errors 120273 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "canceldormmove"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelDormMoveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canceldormmove": false
+        },
+        "mustMatch": "\"canceldormmove\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "canceldormmove_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "canceldormmove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelDormMoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canceldormmove": true
+        },
+        "mustMatch": "\"canceldormmove\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "canceldormmove_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: set-up, call and undo in one command"
+      },
+      {
+        "cmd": "canceldormmove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelDormMoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "canceldormmove": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "canceldormmove_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ]
+  },
+  {
+    "id": "movegravewarn-check",
+    "bug": "QUESTION, no fix: do graves on the home lot come along when a family moves with 'Pack'? GameplayMovingModel.PackFurniture asks Lot.CanObjBePackedOrSold, which decides by the catalogue flags of the grave (docs/12485)",
+    "fix": "none: reads only",
+    "save": "Baseline-BP-Spring (or any home town)",
+    "note": "One command makes each of the three grave models, reads its flags, asks EA's test and removes it; then the same for the graves standing in town. Nobody moves.",
+    "expect": "one line with 'verdict: PACKED' (graves come along, the lead falls), 'verdict: LEFT BEHIND' or 'verdict: MIXED'.",
+    "steps": [
+      {
+        "cmd": "movegravewarn_check",
+        "args": {},
+        "mustMatch": "verdict: (PACKED|LEFT BEHIND|MIXED)",
+        "note": "the answer"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

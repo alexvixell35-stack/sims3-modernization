@@ -1446,6 +1446,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kPortalBoarding = false;    // portalboarding (docs/2052): the time portal's final boarding check covers the Sim who travels, as EA's car and van checks do
         [Tunable] public static bool kPhoneFixUp = true;    // phonefixup (docs/573 §10): a Sim given objects after load keeps an old basic cell phone instead of the smartphone
         [Tunable] public static bool kPhoneGive = true;    // phonegive (docs/573 §11): replacing a phone keeps the wrong one with two phones, leaks a refused phone and drops ringtone and skins
+        [Tunable] public static bool kMoveBoardPockets = true;    // ON by default (EA bug fix); moveboardpockets (docs/12485): pupils at boarding school come home before the family moves to another town, so that what they carry comes along
+        [Tunable] public static bool kMoveRoommate = true;    // ON by default (EA bug fix); moveroommate (docs/12485): NPC roommates are asked about and let go before a move to another town, as in a move in town
+        [Tunable] public static bool kMoveOwnedLot = true;    // ON by default (EA bug fix); moveownedlot (docs/12485): Edit Town does not move a lot that a household owns: the move sold the property
+        [Tunable] public static bool kEvictBulldozeCheck = true;    // ON by default (EA bug fix); evictbulldozecheck (docs/12485): Evict and bulldoze asks EA's check for a dying Sim, the Reaper and the social worker, as Evict does
+        [Tunable] public static bool kCancelPlaceType = true;    // ON by default (EA bug fix); cancelplacetype (docs/12485): a cancelled placement leaves the empty lot its type
+        [Tunable] public static bool kCancelDormMove = true;    // ON by default (EA bug fix); canceldormmove (docs/12485): a cancelled move leaves the target lot its type
         [Tunable] public static bool kWildHerdMother = true;    // wildherdmother (docs/574 §1): taming or adopting a wild herd mother with foals throws and aborts
         [Tunable] public static bool kSplitPartner = true;    // splitpartner (docs/574 §2): a story-progression split leaves the stayer with a one-sided partner and can move a teen out alone
         [Tunable] public static bool kMovingFlag = true;    // movingflag (docs/574 §3): a stale move-in-progress flag blocks every move after load

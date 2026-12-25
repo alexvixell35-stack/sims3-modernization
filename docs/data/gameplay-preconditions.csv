@@ -343,3 +343,10 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+moveboardpockets_force,ForceMoveSafeHandlers,Live,"none (forced repro): makes a test family, sends its teen to boarding school and builds the stored household; undone in the same call",stress,,handler,live
+moveroommate_force,ForceMoveSafeHandlers,Live,"none (forced repro): makes a test family with a roommate and lets him go; undone in the same call",stress,,handler,live
+moveownedlot_force,ForceMoveSafeHandlers,Live,"none (forced repro): property entry of a test household on a real lot, sold or kept; undone in the same call",stress,,handler,live
+evictbulldozecheck_force,ForceMoveSafeHandlers,Live,"none (forced repro): marks a townie as dying and asks EA's check; undone in the same call",stress,,handler,live
+cancelplacetype_force,ForceMoveSafeHandlers,Live,"none (forced repro): changes the subtype of a community lot and puts it back",stress,,handler,live
+canceldormmove_force,ForceMoveSafeHandlers,Live,"none (forced repro): changes the subtype of a community lot and puts it back",stress,,handler,live
+movegravewarn_check,ForceMoveSafeHandlers,Live,"none (reads the catalogue flags of three made graves, then removes them)",harness,,handler,live

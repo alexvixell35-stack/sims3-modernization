@@ -1,0 +1,410 @@
+{
+  "note": "docs/12485. Any home town with community lots, boarding schools need Generations. moveboardpockets and moveroommate make and remove test Sims: don't save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-moveboardpockets",
+      "note": "[est 3 min] moveboardpockets off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moveboardpockets-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveBoardPockets(, |$)": 1,
+        "^ts3fixes: moveboardpockets result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moveboardpockets result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moveboardpockets result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveBoardPockets(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveBoardPockets, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveBoardPocketsX"
+          ]
+        },
+        "^ts3fixes: moveboardpockets result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveboardpockets result (switch off): would 120231=3, fixed 120232=0, errors 120233=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveboardpockets result (switch off): would 120231=0, fixed 120232=0, errors 120233=0"
+          ]
+        },
+        "^ts3fixes: moveboardpockets result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=3, errors 120233=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=0, errors 120233=0"
+          ]
+        },
+        "^ts3fixes: moveboardpockets result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=3, errors 120233=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=3, errors 120233=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-moveroommate",
+      "note": "[est 3 min] moveroommate off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moveroommate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveRoommate(, |$)": 1,
+        "^ts3fixes: moveroommate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moveroommate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moveroommate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveRoommate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveRoommate, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveRoommateX"
+          ]
+        },
+        "^ts3fixes: moveroommate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveroommate result (switch off): would 120281=3, fixed 120282=0, errors 120283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveroommate result (switch off): would 120281=0, fixed 120282=0, errors 120283=0"
+          ]
+        },
+        "^ts3fixes: moveroommate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=3, errors 120283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=0, errors 120283=0"
+          ]
+        },
+        "^ts3fixes: moveroommate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=3, errors 120283=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=3, errors 120283=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-moveownedlot",
+      "note": "[est 3 min] moveownedlot off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moveownedlot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveOwnedLot(, |$)": 1,
+        "^ts3fixes: moveownedlot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moveownedlot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moveownedlot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveOwnedLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveOwnedLot, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveOwnedLotX"
+          ]
+        },
+        "^ts3fixes: moveownedlot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveownedlot result (switch off): would 120241=3, fixed 120242=0, errors 120243=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveownedlot result (switch off): would 120241=0, fixed 120242=0, errors 120243=0"
+          ]
+        },
+        "^ts3fixes: moveownedlot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveownedlot result (switch on): would 120241=0, fixed 120242=3, errors 120243=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveownedlot result (switch on): would 120241=0, fixed 120242=0, errors 120243=0"
+          ]
+        },
+        "^ts3fixes: moveownedlot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveownedlot result (switch on): would 120241=0, fixed 120242=3, errors 120243=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moveownedlot result (switch on): would 120241=0, fixed 120242=3, errors 120243=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-evictbulldozecheck",
+      "note": "[est 3 min] evictbulldozecheck off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "evictbulldozecheck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEvictBulldozeCheck(, |$)": 1,
+        "^ts3fixes: evictbulldozecheck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: evictbulldozecheck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: evictbulldozecheck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEvictBulldozeCheck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEvictBulldozeCheck, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kEvictBulldozeCheckX"
+          ]
+        },
+        "^ts3fixes: evictbulldozecheck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: evictbulldozecheck result (switch off): would 120251=3, fixed 120252=0, errors 120253=0"
+          ],
+          "noMatch": [
+            "ts3fixes: evictbulldozecheck result (switch off): would 120251=0, fixed 120252=0, errors 120253=0"
+          ]
+        },
+        "^ts3fixes: evictbulldozecheck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: evictbulldozecheck result (switch on): would 120251=0, fixed 120252=3, errors 120253=0"
+          ],
+          "noMatch": [
+            "ts3fixes: evictbulldozecheck result (switch on): would 120251=0, fixed 120252=0, errors 120253=0"
+          ]
+        },
+        "^ts3fixes: evictbulldozecheck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: evictbulldozecheck result (switch on): would 120251=0, fixed 120252=3, errors 120253=2"
+          ],
+          "noMatch": [
+            "ts3fixes: evictbulldozecheck result (switch on): would 120251=0, fixed 120252=3, errors 120253=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-cancelplacetype",
+      "note": "[est 3 min] cancelplacetype off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cancelplacetype-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCancelPlaceType(, |$)": 1,
+        "^ts3fixes: cancelplacetype result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cancelplacetype result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cancelplacetype result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCancelPlaceType(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCancelPlaceType, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCancelPlaceTypeX"
+          ]
+        },
+        "^ts3fixes: cancelplacetype result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cancelplacetype result (switch off): would 120261=3, fixed 120262=0, errors 120263=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cancelplacetype result (switch off): would 120261=0, fixed 120262=0, errors 120263=0"
+          ]
+        },
+        "^ts3fixes: cancelplacetype result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cancelplacetype result (switch on): would 120261=0, fixed 120262=3, errors 120263=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cancelplacetype result (switch on): would 120261=0, fixed 120262=0, errors 120263=0"
+          ]
+        },
+        "^ts3fixes: cancelplacetype result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cancelplacetype result (switch on): would 120261=0, fixed 120262=3, errors 120263=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cancelplacetype result (switch on): would 120261=0, fixed 120262=3, errors 120263=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-canceldormmove",
+      "note": "[est 3 min] canceldormmove off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "canceldormmove-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCancelDormMove(, |$)": 1,
+        "^ts3fixes: canceldormmove result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: canceldormmove result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: canceldormmove result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCancelDormMove(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCancelDormMove, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCancelDormMoveX"
+          ]
+        },
+        "^ts3fixes: canceldormmove result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: canceldormmove result (switch off): would 120271=3, fixed 120272=0, errors 120273=0"
+          ],
+          "noMatch": [
+            "ts3fixes: canceldormmove result (switch off): would 120271=0, fixed 120272=0, errors 120273=0"
+          ]
+        },
+        "^ts3fixes: canceldormmove result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: canceldormmove result (switch on): would 120271=0, fixed 120272=3, errors 120273=0"
+          ],
+          "noMatch": [
+            "ts3fixes: canceldormmove result (switch on): would 120271=0, fixed 120272=0, errors 120273=0"
+          ]
+        },
+        "^ts3fixes: canceldormmove result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: canceldormmove result (switch on): would 120271=0, fixed 120272=3, errors 120273=2"
+          ],
+          "noMatch": [
+            "ts3fixes: canceldormmove result (switch on): would 120271=0, fixed 120272=3, errors 120273=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "check-movegravewarn",
+      "note": "[est 2 min] question only: would Pack take the graves of the home lot along?",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movegravewarn-check"
+      },
+      "timeoutMin": 18,
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

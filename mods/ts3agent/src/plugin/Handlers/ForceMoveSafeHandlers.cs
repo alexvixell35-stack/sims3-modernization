@@ -1,0 +1,380 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.ChildAndTeenUpdates;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.RealEstate;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Visa;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+using Sims3.SimIFace.CustomContent;
+using Sims3.UI;
+using Sims3.UI.GameEntry;
+
+namespace Ts3Agent
+{
+    // Forced repros of MoveSafe.cs (docs/12485). SIMULATED: nobody moves, no lot is bulldozed, moved or placed, nothing is exported.
+    //   {op: "trigger"} sets up, calls and undoes in one command; {op: "read"} the verdict line; {op: "undo"} what is left is removed.
+    // movegravewarn_check only reads: would "Pack" of a move take a grave along?
+    // moveboardpockets and moveroommate make test Sims named "Made Msf"; run it on a save that is not kept.
+    public static partial class Handlers
+    {
+        static void RegisterForceMoveSafe()
+        {
+            Dispatcher.Register("moveboardpockets_force", ForceMoveBoardPockets);
+            Dispatcher.Register("moveroommate_force", ForceMoveRoommate);
+            Dispatcher.Register("moveownedlot_force", ForceMoveOwnedLot);
+            Dispatcher.Register("evictbulldozecheck_force", ForceEvictBulldozeCheck);
+            Dispatcher.Register("cancelplacetype_force", ForceCancelPlaceType);
+            Dispatcher.Register("canceldormmove_force", ForceCancelDormMove);
+            Dispatcher.Register("movegravewarn_check", MoveGraveWarnCheck);
+        }
+
+        static object ForceMoveBoardPockets(Args a) { RequireLive(); return MsftRun(a, "moveboardpockets", 120231, MsftPockets); }
+        static object ForceMoveRoommate(Args a) { RequireLive(); return MsftRun(a, "moveroommate", 120281, MsftRoommate); }
+        static object ForceMoveOwnedLot(Args a) { RequireLive(); return MsftRun(a, "moveownedlot", 120241, MsftOwned); }
+        static object ForceEvictBulldozeCheck(Args a) { RequireLive(); return MsftRun(a, "evictbulldozecheck", 120251, MsftDying); }
+        static object ForceCancelPlaceType(Args a) { RequireLive(); return MsftRun(a, "cancelplacetype", 120261, MsftPlaceType); }
+        static object ForceCancelDormMove(Args a) { RequireLive(); return MsftRun(a, "canceldormmove", 120271, MsftDormMove); }
+
+        const BindingFlags kMsftAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        static readonly Dictionary<string, string> sMsftLines = new Dictionary<string, string>();
+        static readonly List<SimDescription> sMsftSims = new List<SimDescription>();
+        static ulong[] sMsftStored;  // stored pockets of the test family
+
+        // The text of a trigger: what happened, whether the control held, and the verdict.
+        delegate string MsftBody(out bool control, out bool good, out bool bad);
+
+        static object MsftRun(Args a, string name, int wouldAt, MsftBody body)
+        {
+            string op = a.Str("op", "read"), line;
+            Dictionary<string, object> res = Util.Obj();
+            if (op == "undo") { MsftUndo(); res["undone"] = true; return res; }
+            if (op == "read") { res["line"] = sMsftLines.TryGetValue(name, out line) ? line : name + " force: setup: no trigger ran"; return res; }
+            sMsftLines.Remove(name);  // a trigger that throws leaves no old verdict
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 120290) throw new McpException("setup: ts3fixes counters missing or too short");
+            int w0 = c[wouldAt], f0 = c[wouldAt + 1], e0 = c[wouldAt + 2];
+            bool control, good, bad, on = (bool)MsftFix("ShortcutOn", name);
+            string text;
+            try { text = body(out control, out good, out bad); }
+            finally { MsftUndo(); }
+            int would = c[wouldAt] - w0, done = c[wouldAt + 1] - f0, errors = c[wouldAt + 2] - e0;
+            line = name + " force (switch " + (on ? "on" : "off") + "): " + text + "; control " + (control ? "ok" : "failed") + "; would " + would + ", fixed " + done + ", errors " + errors
+                + "; verdict: " + (!control || errors > 0 ? "BAD" : bad && done == 0 ? "BROKEN" : good && done > 0 ? "FIXED" : "NOBUG");
+            sMsftLines[name] = line;
+            res["line"] = line;
+            return res;
+        }
+
+        static Type MsftFixes()
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes", false);
+                if (t != null) return t;
+            }
+            throw new McpException("setup: Ts3Fixes.Fixes not found");
+        }
+
+        static object MsftFix(string method, params object[] args)
+        {
+            MethodInfo m = MsftFixes().GetMethod(method, kMsftAll);
+            if (m == null) throw new McpException("setup: Ts3Fixes.Fixes." + method + " not found");
+            return m.Invoke(null, args);
+        }
+
+        static void MsftUndo()
+        {
+            if (sMsftStored != null)
+                foreach (ulong id in sMsftStored) if (id != 0) try { DownloadContent.DeleteInventory(id); } catch (Exception) { }
+            sMsftStored = null;
+            foreach (SimDescription d in sMsftSims)
+            {
+                ulong id = d.SimDescriptionId;
+                if (!d.IsValidDescription) continue;
+                try { if (d.IsEnrolledInBoardingSchool()) d.BoardingSchool.OnRemovedFromSchool(); } catch (Exception) { }  // its alarm too
+                try { if (d.CreatedSim != null) d.CreatedSim.Destroy(); } catch (Exception) { }
+                try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }
+                try { d.Dispose(); } catch (Exception) { }
+                try { MiniSimDescription.RemoveMSD(id); } catch (Exception) { }
+            }
+            sMsftSims.Clear();
+        }
+
+        // ---- moveboardpockets ----
+
+        static SimDescription MsftMake(CASAgeGenderFlags age)
+        {
+            SimUtils.SimCreationSpec s = new SimUtils.SimCreationSpec();
+            s.Age = age; s.Gender = CASAgeGenderFlags.Female;
+            s.GivenName = "Made" + sMsftSims.Count; s.FamilyName = "Msf";
+            SimDescription d = s.Instantiate(GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Everyday);
+            if (d == null) throw new McpException("setup: the game made no Sim");
+            sMsftSims.Add(d);
+            return d;
+        }
+
+        // A body with a guitar in the pocket.
+        static void MsftBodyWithGuitar(SimDescription d)
+        {
+            Sim sim = d.InstantiateOffScreen(null);
+            IGameObject guitar = GlobalFunctions.CreateObjectOutOfWorld("musicalInstrumentGuitar", ProductVersion.BaseGame);
+            if (sim == null || sim.Inventory == null || guitar == null || !sim.Inventory.TryToAdd(guitar)) throw new McpException("setup: no body with a guitar");
+        }
+
+        static int MsftGuitars(Inventory inv)
+        {
+            int n = 0;
+            foreach (GameObject o in inv.FindAll<GameObject>(false)) if (o.GetType().Name.IndexOf("Guitar", StringComparison.Ordinal) >= 0) n++;
+            return n;
+        }
+
+        static string MsftPockets(out bool control, out bool good, out bool bad)
+        {
+            Sim player = Sim.ActiveActor;
+            if (player == null) throw new McpException("setup: no played Sim");
+            BoardingSchool.BoardingSchoolData school = null;
+            if (BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList != null)
+                foreach (BoardingSchool.BoardingSchoolData s in BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList.Values) { school = s; break; }
+            if (school == null) throw new McpException("setup: no boarding schools (Generations missing?)");
+            SimDescription parent = MsftMake(CASAgeGenderFlags.Adult), pupil = MsftMake(CASAgeGenderFlags.Teen);
+            if (!parent.IsValidDescription || !pupil.IsValidDescription) throw new McpException("setup: the game disposed a test Sim");
+            Household h = Household.Create();
+            h.Name = "Msf";
+            h.Add(parent); h.Add(pupil);
+            MsftBodyWithGuitar(parent);
+            MsftBodyWithGuitar(pupil);
+            // sent away as EA's pick-up does: the pocket goes into the school record, the body goes
+            pupil.BoardingSchool = new BoardingSchool.BoardingSchoolInfo(pupil, school);
+            pupil.BoardingSchool.RemoveInventoryItems();
+            pupil.CreatedSim.Destroy();
+            if (pupil.CreatedSim != null || !pupil.IsEnrolledInBoardingSchool()) throw new McpException("setup: the pupil is not away at school");
+            int members = h.AllSimDescriptions.Count;
+            // a move that EA calls off ends here, before our step: a traveller of another household
+            List<Sim> travellers = new List<Sim>();
+            travellers.Add(player);
+            bool calledOff = !TravelUtil.FinalBoardingCall(h, travellers, "none", true);
+            bool untouched = pupil.CreatedSim == null && pupil.IsEnrolledInBoardingSchool();
+            MsftFix("MbpFetch", h);  // our step at the start of GameStates.MoveToNewWorld
+            HouseholdContents stored = new HouseholdContents(h);  // what EA's export stores
+            sMsftStored = stored.Inventories;
+            int at = h.AllSimDescriptions.IndexOf(pupil), atParent = h.AllSimDescriptions.IndexOf(parent);
+            bool parents = sMsftStored[atParent] != 0;
+            Inventory pocket = parent.CreatedSim.Inventory;
+            int before = MsftGuitars(pocket);
+            pocket.DestroyItems();
+            if (sMsftStored[at] != 0) DownloadContent.ImportInventory(sMsftStored[at], pocket);  // unpacked as in the new town
+            int came = MsftGuitars(pocket);
+            control = calledOff && untouched && parents && before == 1 && h.AllSimDescriptions.Count == members;
+            good = came == 1 && !pupil.IsEnrolledInBoardingSchool();
+            bad = came == 0;
+            return "things of the pupil in the stored family " + came + " of 1, still enrolled " + pupil.IsEnrolledInBoardingSchool() + "; called-off move changed nothing " + (calledOff && untouched)
+                + ", parent's pocket stored " + parents + ", members " + members + " -> " + h.AllSimDescriptions.Count;
+        }
+
+        // ---- moveroommate ----
+
+        static string MsftRoommate(out bool control, out bool good, out bool bad)
+        {
+            SimDescription owner = MsftMake(CASAgeGenderFlags.Adult), mate = MsftMake(CASAgeGenderFlags.Adult);
+            if (!owner.IsValidDescription || !mate.IsValidDescription) throw new McpException("setup: the game disposed a test Sim");
+            RoommateManager m = Household.RoommateManager;
+            FieldInfo accepting = typeof(RoommateManager).GetField("mAcceptingRoommates", kMsftAll), max = typeof(RoommateManager).GetField("mMaxNumRoommates", kMsftAll),
+                pool = typeof(RoommateManager).GetField("mLastHouseholdId", kMsftAll);
+            MethodInfo alarm = typeof(RoommateManager).GetMethod("StartAlarm", kMsftAll);
+            if (accepting == null || max == null || pool == null || alarm == null) throw new McpException("setup: fields of RoommateManager not found");
+            Household h = Household.Create();
+            h.Name = "Msf";
+            h.Add(owner);
+            object wasAccepting = accepting.GetValue(m), wasMax = max.GetValue(m), wasPool = pool.GetValue(null);
+            try
+            {
+                m.SetMaxRoommateNumber(100);
+                if (!m.AddRoommate(mate, h) || mate.Household != h || !m.IsNPCRoommate(mate)) throw new McpException("setup: EA did not take the test Sim as a roommate");
+                int before = new List<SimDescription>(h.CurrentMembers.AllSimDescriptionList).Count;
+                MsftFix("MrmLetGo", h);  // our step at the start of GameStates.MoveToNewWorld
+                List<SimDescription> stored = new List<SimDescription>(h.CurrentMembers.AllSimDescriptionList);  // the list Household's export writes
+                bool goes = stored.Contains(mate), locked = mate.IsNeverSelectable;
+                control = before == 2 && stored.Contains(owner);
+                good = !goes && stored.Count == 1 && !m.IsNPCRoommate(mate) && !locked && mate.Household != null;
+                bad = goes && locked;
+                return "roommate in the list the export writes " + goes + ", marked as never selectable " + locked + "; members " + before + " -> " + stored.Count + ", owner stays " + stored.Contains(owner);
+            }
+            finally
+            {
+                if (m.IsNPCRoommate(mate)) m.KickRoommate(mate);
+                max.SetValue(m, wasMax);
+                accepting.SetValue(m, wasAccepting);
+                pool.SetValue(null, wasPool);
+                if ((bool)wasAccepting) alarm.Invoke(m, null);  // does nothing while the alarm is there
+            }
+        }
+
+        // ---- moveownedlot ----
+
+        static bool MsftHasOwner(Lot lot)
+        {
+            foreach (PropertyData p in RealEstateManager.AllPropertiesFromAllHouseholds()) if (p.LotId == lot.LotId) return true;
+            return false;
+        }
+
+        // Two community lots nobody owns, with a type of their own.
+        static Lot[] MsftLots()
+        {
+            List<Lot> found = new List<Lot>();
+            foreach (Lot lot in LotManager.AllLots)
+            {
+                if (lot == null || lot.IsWorldLot || lot.LotType != LotType.Commercial || MsftHasOwner(lot)) continue;
+                CommercialLotSubType t = lot.CommercialLotSubType;
+                if (t == CommercialLotSubType.kCommercialUndefined || t == CommercialLotSubType.kMisc_NoVisitors || t == CommercialLotSubType.kEP10_Resort || t == CommercialLotSubType.kEP9_Dormitory) continue;
+                found.Add(lot);
+                if (found.Count == 2) return found.ToArray();
+            }
+            throw new McpException("setup: fewer than two community lots without an owner");
+        }
+
+        static string MsftOwned(out bool control, out bool good, out bool bad)
+        {
+            Lot[] lots = MsftLots();
+            Household h = Household.Create();
+            h.Name = "Msf";
+            RealEstateManager manager = h.RealEstateManager;
+            FieldInfo list = typeof(RealEstateManager).GetField("mAllProperties", kMsftAll);
+            IList all = manager == null || list == null ? null : list.GetValue(manager) as IList;
+            if (all == null) throw new McpException("setup: the test household has no property list");
+            PropertyData venue = new PropertyData.Venue(lots[0], manager);
+            all.Add(venue);  // the list directly: AddToProperties tells the player's screens
+            try
+            {
+                bool refused = (bool)MsftFix("MolRefuse", lots[0].LotId), other = (bool)MsftFix("MolRefuse", lots[1].LotId);
+                if (!refused) RealEstateManager.OnLotBulldozed(lots[0]);  // what the end of the move does to the property; no lot is bulldozed
+                bool kept = all.Contains(venue);
+                control = !other;
+                good = refused && kept;
+                bad = !refused && !kept;
+                return "owned lot refused " + refused + ", property still there " + kept + "; lot without an owner refused " + other;
+            }
+            finally { all.Remove(venue); try { h.Destroy(); } catch (Exception) { } }  // the empty test household
+        }
+
+        // ---- evictbulldozecheck ----
+
+        static string MsftDying(out bool control, out bool good, out bool bad)
+        {
+            FieldInfo death = typeof(SimDescription).GetField("mDeathStyle", kMsftAll);
+            if (death == null) throw new McpException("setup: SimDescription.mDeathStyle not found");
+            IEditTownModel town = Responder.Instance.EditTownModel;
+            bool dialogs = ModalDialog.EnableModalDialogs;
+            ModalDialog.EnableModalDialogs = false;  // EA's check would wait for a click
+            SimDescription dying = null;
+            object was = null;
+            try
+            {
+                UIBinInfo info = null;
+                foreach (Household h in Household.sHouseholdList)
+                {
+                    if (h.IsActive || h.IsSpecialHousehold || h.LotHome == null || h.SimDescriptions.Count == 0) continue;
+                    UIBinInfo one = new UIBinInfo(0, 0, 0, ExportBinType.Household, 0, "", h.HouseholdId, 0, null, 0, "", h.LotHome.LotId, "", "", "", "", "", "", 0, 0f, 0f, false);
+                    if (!town.CanModifyHousehold(one)) continue;
+                    info = one; dying = h.SimDescriptions[0];
+                    break;
+                }
+                if (info == null) throw new McpException("setup: no townie family at home that EA lets the player evict");
+                bool healthy = (bool)MsftFix("EbcStop", info);
+                was = death.GetValue(dying);
+                death.SetValue(dying, SimDescription.DeathType.Burn);
+                bool ea = !town.CanModifyHousehold(info), stopped = (bool)MsftFix("EbcStop", info);
+                control = !healthy && ea;
+                good = stopped;
+                bad = !stopped;
+                return "family with a dying Sim: Evict refuses " + ea + ", Evict and bulldoze stopped " + stopped + "; same family in good health stopped " + healthy;
+            }
+            finally
+            {
+                if (was != null) death.SetValue(dying, was);
+                ModalDialog.EnableModalDialogs = dialogs;
+            }
+        }
+
+        // ---- cancelplacetype, canceldormmove ----
+
+        static string MsftPlaceType(out bool control, out bool good, out bool bad) { return MsftType("cancelplacetype", 120261, false, out control, out good, out bad); }
+        static string MsftDormMove(out bool control, out bool good, out bool bad) { return MsftType("canceldormmove", 120271, true, out control, out good, out bad); }
+
+        // The type changes EA makes to the target lot, without placing or bulldozing anything; then our step after EA's cancel.
+        static string MsftType(string name, int wouldAt, bool dorm, out bool control, out bool good, out bool bad)
+        {
+            Lot[] lots = MsftLots();
+            Lot lot = lots[0], other = lots[1];
+            CommercialLotSubType was = lot.CommercialLotSubType, otherWas = other.CommercialLotSubType;
+            Type remember = MsftFixes().GetNestedType("MsfWas", kMsftAll);
+            MethodInfo of = remember == null ? null : remember.GetMethod("Of", kMsftAll);
+            if (of == null) throw new McpException("setup: Ts3Fixes.Fixes.MsfWas not found");
+            object before = of.Invoke(null, new object[] { lot }), otherBefore = of.Invoke(null, new object[] { other });
+            try
+            {
+                if (dorm) lot.CommercialLotSubType = CommercialLotSubType.kEP9_Dormitory;  // BeginMoveRotateLotContents
+                lot.CommercialLotSubType = CommercialLotSubType.kMisc_NoVisitors;  // Lot.Bulldoze, called by both cancels
+                if (lot.CommercialLotSubType != CommercialLotSubType.kMisc_NoVisitors) throw new McpException("setup: the type of the lot did not change");
+                MsftFix("MsfPutBack", before, name, wouldAt);
+                bool untouched = !(bool)MsftFix("MsfPutBack", otherBefore, name, wouldAt) && other.CommercialLotSubType == otherWas;
+                control = untouched;
+                good = lot.CommercialLotSubType == was;
+                bad = lot.CommercialLotSubType == CommercialLotSubType.kMisc_NoVisitors;
+                return "type before " + was + ", after the cancel " + lot.CommercialLotSubType + "; lot with an unchanged type left alone " + untouched;
+            }
+            finally { lot.CommercialLotSubType = was; }
+        }
+
+        // ---- movegravewarn: a question only, no fix ----
+
+        static bool MsftPacked(Urnstone u, out string text)
+        {
+            uint build, buy;
+            ulong sub, sub2;
+            bool product = u.GetBuildBuyCategoryFlags(out build, out buy, out sub, out sub2), packed = Lot.CanObjBePackedOrSold(u, false);  // GameplayMovingModel.PackFurniture's test
+            text = "product " + product + ", build 0x" + build.ToString("X") + ", buy 0x" + buy.ToString("X") + ", packed " + packed;
+            return packed;
+        }
+
+        static object MoveGraveWarnCheck(Args a)
+        {
+            RequireLive();
+            int packed = 0, stays = 0;
+            string text = "", one;
+            foreach (string model in new string[] { "UrnstoneHumanPoor", "UrnstoneHuman", "UrnstoneHumanWealthy" })
+            {
+                IGameObject o = GlobalFunctions.CreateObjectOutOfWorld(model);
+                try
+                {
+                    Urnstone u = o as Urnstone;
+                    if (u == null) { text += model + " not made; "; continue; }
+                    if (MsftPacked(u, out one)) packed++; else stays++;
+                    text += model + ": " + one + "; ";
+                }
+                finally { if (o != null) o.Destroy(); }
+            }
+            if (packed + stays == 0) throw new McpException("setup: the game made no grave");
+            int inTown = 0, townPacked = 0;
+            foreach (Urnstone u in Sims3.Gameplay.Queries.GetObjects<Urnstone>())
+            {
+                if (u.InInventory) continue;
+                inTown++;
+                if (MsftPacked(u, out one)) townPacked++;
+            }
+            Dictionary<string, object> res = Util.Obj();
+            res["line"] = "movegravewarn check: " + text + "graves standing in town " + inTown + ", of these packed " + townPacked + "; verdict: " + (stays == 0 ? "PACKED" : packed == 0 ? "LEFT BEHIND" : "MIXED");
+            return res;
+        }
+    }
+}

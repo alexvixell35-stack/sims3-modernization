@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.ChildAndTeenUpdates;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.RealEstate;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Visa;
+using Sims3.SimIFace;
+using Sims3.UI;
+using Sims3.UI.GameEntry;
+
+namespace Ts3Fixes
+{
+    // moveboardpockets, moveroommate, moveownedlot, evictbulldozecheck, cancelplacetype, canceldormmove (EA bug fixes): tunings
+    // kMoveBoardPockets, kMoveRoommate, kMoveOwnedLot, kEvictBulldozeCheck, kCancelPlaceType, kCancelDormMove, all ON by default; docs/12485.
+    // [verified, decompiled]: the EA lines are quoted in the doc.
+    //
+    // moveboardpockets: a pupil at boarding school has no body, his things are in BoardingSchoolInfo, and the export for a move to
+    // another town stores the pockets of bodies only. Fix: GameStates.MoveToNewWorld first brings the pupils home with EA's own
+    // RemoveAllSimsFromBoardingSchool. EA calls it only after FinalBoardingCall, so a cancelled move never gets here.
+    //
+    // moveroommate: NPC roommates are members of the household, so the export takes them along; their ids are new after the import and
+    // the roommate list knows them no more: members for good whom EA's IsNeverSelectable flag still keeps from being played. EA's move
+    // in town asks and lets them go first. Fix: the same question at the end of VerifyWorldMove ("No" starts no move), EA's own
+    // dismissal in MoveToNewWorld. Not from an apartment, as in EA's move in town.
+    //
+    // moveownedlot: Edit Town's Move tool lets the player pick a lot that a household owns; the end of the move bulldozes the old
+    // lot and that sells the property. Fix: such a lot is refused with the message EA's Build tool shows.
+    //
+    // evictbulldozecheck: "Evict and bulldoze" goes past CanModifyHousehold (Reaper or social worker on the lot, a dying Sim), which
+    // Evict asks. Fix: it asks too.
+    //
+    // cancelplacetype, canceldormmove: a cancelled placement or move bulldozes the target after its type was put back (or, for a
+    // move, without putting it back). Fix: type and subtype are set again after EA's method.
+    //
+    // Counters (would = switch off): [120231-120233] moveboardpockets would, pupils brought home, errors; [120241-120243]
+    // moveownedlot would, refused, errors; [120251-120253] evictbulldozecheck would, stopped, errors; [120261-120263]
+    // cancelplacetype would, lots put back, errors; [120271-120273] canceldormmove the same; [120281-120283] moveroommate would,
+    // roommates let go, errors.
+    public static partial class Fixes
+    {
+        const int kMbpWould = 120231, kMbpFixed = 120232, kMbpErrors = 120233, kMolWould = 120241, kMolFixed = 120242, kMolErrors = 120243,
+            kEbcWould = 120251, kEbcFixed = 120252, kEbcErrors = 120253, kCptWould = 120261, kCptFixed = 120262, kCptErrors = 120263,
+            kCdmWould = 120271, kCdmFixed = 120272, kCdmErrors = 120273, kMrmWould = 120281, kMrmFixed = 120282, kMrmErrors = 120283;
+        const BindingFlags kMsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly Type sMsfTown = typeof(Lot).Assembly.GetType("Sims3.Gameplay.EditTownModel");  // not public
+        static readonly Type sMsfMoveTool = typeof(UIBinInfo).Assembly.GetType("Sims3.UI.GameEntry.EditTownMoveRotateTool");  // not public
+        static readonly FieldInfo sMsfLot = MsfField("mPlacementLot"), sMsfType = MsfField("mPrePlacementLotType"),
+            sMsfCom = MsfField("mPrePlacementCommercialLotType"), sMsfRes = MsfField("mPrePlacementResidentialLotType");
+        static readonly FieldInfo[] sMsfLists = { MsfField("mInWorldHouseholdBin"), MsfField("mInWorldCommunityLotBin"), MsfField("mInWorldLotBin") };
+        static int sMbpSwaps, sMrmSwaps, sMolSwaps, sEbcSwaps, sCptSwaps, sCdmSwaps;
+
+        static FieldInfo MsfField(string name) { return sMsfTown == null ? null : sMsfTown.GetField(name, kMsfAll); }
+
+        static void ApplyMoveSafe()
+        {
+            if (Patch(typeof(GameStates), "MoveToNewWorld", new Type[] { typeof(string), typeof(List<ulong>), typeof(bool), typeof(bool) }, typeof(MbpHook), "LeaveHook", "LeaveOrig")) sMbpSwaps++;
+            if (Patch(typeof(MovingWorldUtil), "VerifyWorldMove", Type.EmptyTypes, typeof(MrmHook), "AskHook", "AskOrig")) sMrmSwaps++;
+            if (sMsfMoveTool == null) AppliedLog().Add("moveownedlot: EditTownMoveRotateTool not found");
+            else if (Patch(sMsfMoveTool, "OnSelection", new Type[] { typeof(UIBinInfo) }, typeof(MolHook), "PickHook", "PickOrig")) sMolSwaps++;
+            if (Patch(typeof(EditTownController), "EvictAndBulldozeTask", new Type[] { typeof(object) }, typeof(EbcHook), "TaskHook", "TaskOrig")) sEbcSwaps++;
+            if (sMsfLot == null || sMsfType == null || sMsfCom == null || sMsfRes == null || Array.IndexOf(sMsfLists, null) >= 0) { AppliedLog().Add("cancelplacetype, canceldormmove: fields not found"); return; }
+            if (Patch(sMsfTown, "CancelPlaceLotContents", Type.EmptyTypes, typeof(CptHook), "CancelHook", "CancelOrig")) sCptSwaps++;
+            if (Patch(sMsfTown, "BeginMoveRotateLotContents", new Type[] { typeof(UIBinInfo), typeof(ulong), typeof(int).MakeByRefType() }, typeof(CdmBeginHook), "BeginHook", "BeginOrig")) sCdmSwaps++;
+            if (Patch(sMsfTown, "CancelMoveRotateLotContents", Type.EmptyTypes, typeof(CdmCancelHook), "CancelHook", "CancelOrig")) sCdmSwaps++;
+        }
+
+        // ---- moveboardpockets ----
+
+        // The step before the export; also called by the forced repro, which must not really move.
+        internal static void MbpFetch(Household h)
+        {
+            try
+            {
+                int away = h == null ? 0 : BoardingSchool.GetAvailableSimsForRemoval(h).Count;  // enrolled and without a body
+                if (away == 0) return;
+                if (!ShortcutOn("moveboardpockets")) { PatchCounters()[kMbpWould] += away; return; }
+                BoardingSchool.RemoveAllSimsFromBoardingSchool(h);
+                PatchCounters()[kMbpFixed] += away - BoardingSchool.GetAvailableSimsForRemoval(h).Count;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMbpErrors]++; }  // the move goes on as in EA
+        }
+
+        // ---- moveroommate ----
+
+        // The NPC roommates EA's move in town would let go; null: none.
+        static List<SimDescription> MrmMates(Household h)
+        {
+            if (h == null || h.LotHome != null && h.LotHome.IsApartmentLot) return null;
+            List<SimDescription> mates = null;
+            foreach (SimDescription d in h.SimDescriptions)
+                if (Household.RoommateManager.IsNPCRoommate(d)) { if (mates == null) mates = new List<SimDescription>(); mates.Add(d); }
+            return mates;
+        }
+
+        // EA's question of the move in town. False: the player keeps the roommates, so the move does not start.
+        static bool MrmAsk()
+        {
+            try
+            {
+                if (!ShortcutOn("moveroommate") || MrmMates(Household.ActiveHousehold) == null) return true;
+                return TwoButtonDialog.Show(Localization.LocalizeString("Ui/Caption/Roommates:MovingDismissConfirmation"), LocalizationHelper.Yes, LocalizationHelper.No);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMrmErrors]++; return true; }
+        }
+
+        // The dismissal itself, before the export; also called by the forced repro. EA's KickExistingRoommates in our own loop: EA's
+        // never ends when the list holds a Sim who is gone.
+        internal static void MrmLetGo(Household h)
+        {
+            try
+            {
+                List<SimDescription> mates = MrmMates(h);
+                if (mates == null) return;
+                if (!ShortcutOn("moveroommate")) { PatchCounters()[kMrmWould] += mates.Count; return; }
+                foreach (SimDescription d in mates)
+                {
+                    if (!Household.RoommateManager.KickRoommate(d)) { PatchCounters()[kMrmErrors]++; continue; }
+                    if (d.CreatedSim != null) Sim.MakeSimGoHome(d.CreatedSim, false);
+                    PatchCounters()[kMrmFixed]++;
+                }
+                Household.RoommateManager.StopAcceptingRoommates(false);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMrmErrors]++; }  // the move goes on as in EA
+        }
+
+        public static class MrmHook
+        {
+            public static bool AskHook() { return AskOrig() && MrmAsk(); }
+            public static bool AskOrig() { return false; }
+        }
+
+        public static class MbpHook
+        {
+            public static void LeaveHook(string newWorldName, List<ulong> travelerIds, bool wasGameSaved, bool packFurniture)
+            {
+                Household h = Household.ActiveHousehold;  // the household EA exports
+                MbpFetch(h);
+                MrmLetGo(h);
+                LeaveOrig(newWorldName, travelerIds, wasGameSaved, packFurniture);
+            }
+            public static void LeaveOrig(string newWorldName, List<ulong> travelerIds, bool wasGameSaved, bool packFurniture) { }
+        }
+
+        // ---- moveownedlot ----
+
+        // Does any household own this lot? The test of EA's move targets (GameEntryMaptagManager, DontShowOwnedEver), this world only.
+        static bool MolOwned(ulong lotId)
+        {
+            if (LotManager.GetLot(lotId) == null) return false;
+            foreach (PropertyData p in RealEstateManager.AllPropertiesFromAllHouseholds())
+                if (p.LotId == lotId && p.World == GameUtils.GetCurrentWorld()) return true;
+            return false;
+        }
+
+        internal static bool MolRefuse(ulong lotId)
+        {
+            try
+            {
+                if (!MolOwned(lotId)) return false;
+                bool on = ShortcutOn("moveownedlot");
+                PatchCounters()[on ? kMolFixed : kMolWould]++;
+                return on;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMolErrors]++; return false; }
+        }
+
+        static void MolTell()
+        {
+            SimpleMessageDialog.Show(null, Responder.Instance.LocalizationModel.LocalizeString("Ui/Tooltip/GameEntry/EditTown:LotOwned"), ModalDialog.PauseMode.PauseTask);
+        }
+
+        public class MolHook
+        {
+            public void PickHook(UIBinInfo lotInfo)
+            {
+                if (lotInfo != null && MolRefuse(lotInfo.LotId)) { Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(MolTell)); return; }
+                PickOrig(lotInfo);
+            }
+            public void PickOrig(UIBinInfo lotInfo) { }
+        }
+
+        // ---- evictbulldozecheck ----
+
+        // EA's check shows its message itself. Off: asked without the message, only to count.
+        internal static bool EbcStop(UIBinInfo info)
+        {
+            try
+            {
+                IEditTownModel town = Responder.Instance.EditTownModel;
+                if (ShortcutOn("evictbulldozecheck"))
+                {
+                    if (town.CanModifyHousehold(info)) return false;
+                    PatchCounters()[kEbcFixed]++;
+                    return true;
+                }
+                bool dialogs = ModalDialog.EnableModalDialogs;
+                ModalDialog.EnableModalDialogs = false;
+                try { if (!town.CanModifyHousehold(info)) PatchCounters()[kEbcWould]++; }
+                finally { ModalDialog.EnableModalDialogs = dialogs; }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kEbcErrors]++; }
+            return false;
+        }
+
+        public class EbcHook
+        {
+            public void TaskHook(object obj)
+            {
+                UIBinInfo info = obj as UIBinInfo;
+                if (info == null || !EbcStop(info)) TaskOrig(obj);
+            }
+            public void TaskOrig(object obj) { }
+        }
+
+        // ---- cancelplacetype, canceldormmove ----
+
+        // The type of a lot as it was before the placement or move began.
+        internal class MsfWas
+        {
+            public Lot Lot; public LotType Type; public CommercialLotSubType Com; public ResidentialLotSubType Res;
+            public static MsfWas Of(Lot lot)
+            {
+                MsfWas w = new MsfWas();
+                w.Lot = lot; w.Type = lot.LotType; w.Com = lot.CommercialLotSubType; w.Res = lot.ResidentialLotSubType;
+                return w;
+            }
+            public bool Same()
+            {
+                return Lot.LotType == Type && (Type != LotType.Commercial || Lot.CommercialLotSubType == Com) && (Type != LotType.Residential || Lot.ResidentialLotSubType == Res);
+            }
+        }
+
+        static MsfWas sCdmWas;  // the target of the move that is under way
+
+        // Puts the type back. The setters drop values that don't belong to the lot type, as in EA. True: something was changed.
+        internal static bool MsfPutBack(MsfWas was, string name, int would)
+        {
+            try
+            {
+                if (was == null || was.Same()) return false;
+                if (!ShortcutOn(name)) { PatchCounters()[would]++; return false; }
+                if (was.Lot.LotType != was.Type) was.Lot.LotType = was.Type;
+                was.Lot.CommercialLotSubType = was.Com;
+                was.Lot.ResidentialLotSubType = was.Res;
+                PatchCounters()[was.Same() ? would + 1 : would + 2]++;
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[would + 2]++; return false; }
+        }
+
+        // EA's lists of the lots in town may have been made between EA's bulldoze and our repair: made again when next asked for.
+        static void MsfForgetLists(object town) { foreach (FieldInfo f in sMsfLists) f.SetValue(town, null); }
+
+        public class CptHook
+        {
+            public void CancelHook()
+            {
+                MsfWas was = null;
+                try
+                {
+                    Lot lot = sMsfLot.GetValue(this) as Lot;
+                    if (lot != null)
+                    {
+                        was = new MsfWas();
+                        was.Lot = lot; was.Type = (LotType)sMsfType.GetValue(this);
+                        was.Com = (CommercialLotSubType)sMsfCom.GetValue(this); was.Res = (ResidentialLotSubType)sMsfRes.GetValue(this);
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kCptErrors]++; was = null; }
+                CancelOrig();
+                if (MsfPutBack(was, "cancelplacetype", kCptWould)) MsfForgetLists(this);
+            }
+            public void CancelOrig() { }
+        }
+
+        public class CdmBeginHook
+        {
+            public bool BeginHook(UIBinInfo info, ulong lotId, out int rotationCount)
+            {
+                sCdmWas = null;
+                Lot target = info == null || info.LotId == lotId ? null : LotManager.GetLot(lotId);  // turned in place: nothing to put back
+                MsfWas was = target == null ? null : MsfWas.Of(target);
+                bool begun = BeginOrig(info, lotId, out rotationCount);
+                if (begun) sCdmWas = was;
+                else if (MsfPutBack(was, "canceldormmove", kCdmWould)) MsfForgetLists(this);  // EA gives up and leaves the type changed
+                return begun;
+            }
+            public bool BeginOrig(UIBinInfo info, ulong lotId, out int rotationCount) { rotationCount = 0; return false; }
+        }
+
+        public class CdmCancelHook
+        {
+            public void CancelHook()
+            {
+                MsfWas was = sCdmWas;
+                sCdmWas = null;
+                if (was != null && was.Lot != sMsfLot.GetValue(this)) was = null;
+                CancelOrig();
+                if (MsfPutBack(was, "canceldormmove", kCdmWould)) MsfForgetLists(this);
+            }
+            public void CancelOrig() { }
+        }
+    }
+}

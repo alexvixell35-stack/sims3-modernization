@@ -1,0 +1,46 @@
+# 12485: moving and Edit Town without losses
+
+Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/MoveSafe.cs`. All six are EA bugs, each with its own switch, default ON.
+
+| Switch | EA | Now |
+|---|---|---|
+| `moveboardpockets` | `HouseholdContents.CreateInventories` stores the pockets of Sims with a body. A pupil at boarding school has none: his things are in `BoardingSchoolInfo`, which no export writes. After a move to another town he is at home, no longer enrolled, with empty pockets. | `GameStates.MoveToNewWorld` first brings the pupils home with EA's `RemoveAllSimsFromBoardingSchool`, as EA does for an eviction in town. |
+| `moveroommate` | NPC roommates are members of the household (`RoommateManager.AddRoommate`), and the export writes every member. The import gives every Sim a new id, so EA's roommate list does not know them in the new town. The export does write `IsNeverSelectable`: they stay members whom the player cannot select, and they can no longer be dismissed as roommates. EA's move in town asks first and lets them go. | EA's question (`MovingDismissConfirmation`) comes after "do you really want to move"; "No" starts no move. EA's `KickRoommate` lets them go in `MoveToNewWorld`, before the export. |
+| `moveownedlot` | Edit Town's Move tool lets the player pick a lot a household owns. The end of the move bulldozes the old lot, and `RealEstateManager.OnLotBulldozed` sells the property. The Build tool refuses such a lot, and the Move tool leaves such lots out as targets. | The pick is refused with the Build tool's message. |
+| `evictbulldozecheck` | `EvictConfirmTask` asks `CanModifyHousehold` (Reaper or child-abuse social worker on the lot, a dying Sim, no teen or older). `EvictAndBulldozeTask` does not. | It asks first. EA's check shows its own message. |
+| `cancelplacetype` | `CancelPlaceLotContents` puts the type of the lot back and then bulldozes it. The bulldoze sets every community lot to No Visitors. | Type and subtype are set again after EA's method. |
+| `canceldormmove` | `BeginMoveRotateLotContents` makes the target a dormitory, fraternity or sorority house; `CancelMoveRotateLotContents` never puts the type back, and its bulldoze sets community lots to No Visitors. | The type from before the move is set again after the cancel, or when EA gives up at the start. This covers every cancelled move to another lot, not only dormitories. |
+
+## moveboardpockets: when it runs
+
+- EA calls `MoveToNewWorld` only after `FinalBoardingCall` has let everybody through, and nothing after it can call the move off. A move cancelled in a dialog, by the queue or by `FinalBoardingCall` never reaches our step.
+- The player's save before the move is made earlier, when the dialog closes. The old town on disk keeps the pupil at school.
+- The pupils are in the export with or without the fix: EA stores all members of the household. Nobody is added, so the household limit is not touched.
+- `RemoveCommon` makes the body at once and gives the things back in the same call. The export runs in a later task.
+- With `inventoryrefused` (docs/8702, #1742) things the pupil has outgrown go to the family inventory, which is exported too. Without it EA destroys them, as on every return from school.
+
+## moveroommate: when it runs
+
+- The question sits at the end of `MovingWorldUtil.VerifyWorldMove`, which the phone, the computer and the offer after installing a world all ask before anything has changed.
+- The dismissal shares the hook of `moveboardpockets`. If the move is called off between the two, the roommates stay.
+- As in EA's move in town, a family in an apartment is neither asked nor changed.
+- Our loop uses EA's `KickRoommate` and not `KickExistingRoommates`, which never ends when the list holds a Sim who no longer exists.
+- That the roommates arrive as members was read in the export and import code, not seen in a game.
+
+## moveownedlot
+
+The test is the one EA uses for the move targets: a property of any household on this lot. `IsLotOwned` (Build tool) asks only the played household. A move of an owned lot with a sale is no longer possible; sell the property first.
+
+## Open question: graves on the home lot (`movegravewarn`)
+
+"Pack" of a move asks `Lot.CanObjBePackedOrSold`, which decides by the catalogue flags. The flags of the graves are not in the code. `movegravewarn-check` makes each grave model, reads its flags and asks EA's test. No fix is built.
+
+## Save
+
+No type or field of ours is stored. For the last two switches the lot gets the type it had. For `moveboardpockets` the family is stored by EA's export as for Sims at home. A real move to another town and a save there were not tested.
+
+## Tests
+
+Queue `movesafe-1225`: `<switch>-force` for each switch and `movegravewarn-check`. All are simulated: nobody moves, no lot is moved, placed or bulldozed. `cancelplacetype-force` and `canceldormmove-force` make EA's type changes themselves, because EA's cancel would bulldoze a lot of the town.
+
+`docs/data/mod-method-diff.csv` lists none of the hooked methods for simler90's core mod. It lists `RemoveRoommateInternal` and `PutRoommateInTowniePool`, which `KickRoommate` calls: its versions are used when it is there.
