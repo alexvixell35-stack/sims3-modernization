@@ -1,0 +1,385 @@
+{
+  "note": "docs/12470. Six short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-smallslips-kiss",
+      "note": "[est 3 min] promfirstkissboth off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smallslips-kiss"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPromFirstKissBoth(, |$)": 1,
+        "^ts3fixes: promfirstkissboth result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: promfirstkissboth result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: promfirstkissboth result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPromFirstKissBoth(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPromFirstKissBoth, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPromFirstKissBothX"
+          ]
+        },
+        "^ts3fixes: promfirstkissboth result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promfirstkissboth result (switch off): would 120171=1, fixed 120172=1, errors 120173=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promfirstkissboth result (switch off): would 120171=0, fixed 120172=1, errors 120173=0"
+          ]
+        },
+        "^ts3fixes: promfirstkissboth result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promfirstkissboth result (switch on): would 120171=1, fixed 120172=2, errors 120173=0"
+          ],
+          "noMatch": [
+            "ts3fixes: promfirstkissboth result (switch on): would 120171=1, fixed 120172=0, errors 120173=0"
+          ]
+        },
+        "^ts3fixes: promfirstkissboth result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: promfirstkissboth result (switch on): would 120171=1, fixed 120172=2, errors 120173=3"
+          ],
+          "noMatch": [
+            "ts3fixes: promfirstkissboth result (switch on): would 120171=1, fixed 120172=2, errors 120173=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-smallslips-dish",
+      "note": "[est 3 min] dishcharred off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smallslips-dish"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDishCharred(, |$)": 1,
+        "^ts3fixes: dishcharred result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: dishcharred result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dishcharred result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDishCharred(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDishCharred, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kDishCharredX"
+          ]
+        },
+        "^ts3fixes: dishcharred result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dishcharred result (switch off): would 120174=1, fixed 120175=1, errors 120176=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dishcharred result (switch off): would 120174=0, fixed 120175=1, errors 120176=0"
+          ]
+        },
+        "^ts3fixes: dishcharred result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dishcharred result (switch on): would 120174=1, fixed 120175=2, errors 120176=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dishcharred result (switch on): would 120174=1, fixed 120175=0, errors 120176=0"
+          ]
+        },
+        "^ts3fixes: dishcharred result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dishcharred result (switch on): would 120174=1, fixed 120175=2, errors 120176=3"
+          ],
+          "noMatch": [
+            "ts3fixes: dishcharred result (switch on): would 120174=1, fixed 120175=2, errors 120176=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-smallslips-chess",
+      "note": "[est 3 min] chessnoopp off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smallslips-chess"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChessNoOpp(, |$)": 1,
+        "^ts3fixes: chessnoopp result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: chessnoopp result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: chessnoopp result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChessNoOpp(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChessNoOpp, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kChessNoOppX"
+          ]
+        },
+        "^ts3fixes: chessnoopp result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chessnoopp result (switch off): would 120177=1, fixed 120178=1, errors 120179=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chessnoopp result (switch off): would 120177=0, fixed 120178=1, errors 120179=0"
+          ]
+        },
+        "^ts3fixes: chessnoopp result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chessnoopp result (switch on): would 120177=1, fixed 120178=2, errors 120179=0"
+          ],
+          "noMatch": [
+            "ts3fixes: chessnoopp result (switch on): would 120177=1, fixed 120178=0, errors 120179=0"
+          ]
+        },
+        "^ts3fixes: chessnoopp result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: chessnoopp result (switch on): would 120177=1, fixed 120178=2, errors 120179=3"
+          ],
+          "noMatch": [
+            "ts3fixes: chessnoopp result (switch on): would 120177=1, fixed 120178=2, errors 120179=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-smallslips-cry",
+      "note": "[est 3 min] oneshotcry off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smallslips-cry"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOneShotCry(, |$)": 1,
+        "^ts3fixes: oneshotcry result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oneshotcry result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oneshotcry result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOneShotCry(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOneShotCry, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kOneShotCryX"
+          ]
+        },
+        "^ts3fixes: oneshotcry result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oneshotcry result (switch off): would 120180=1, fixed 120181=1, errors 120182=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oneshotcry result (switch off): would 120180=0, fixed 120181=1, errors 120182=0"
+          ]
+        },
+        "^ts3fixes: oneshotcry result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oneshotcry result (switch on): would 120180=1, fixed 120181=2, errors 120182=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oneshotcry result (switch on): would 120180=1, fixed 120181=0, errors 120182=0"
+          ]
+        },
+        "^ts3fixes: oneshotcry result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oneshotcry result (switch on): would 120180=1, fixed 120181=2, errors 120182=3"
+          ],
+          "noMatch": [
+            "ts3fixes: oneshotcry result (switch on): would 120180=1, fixed 120181=2, errors 120182=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-smallslips-brawl",
+      "note": "[est 3 min] brawlsoloreset off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smallslips-brawl"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBrawlSoloReset(, |$)": 1,
+        "^ts3fixes: brawlsoloreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: brawlsoloreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: brawlsoloreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBrawlSoloReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBrawlSoloReset, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBrawlSoloResetX"
+          ]
+        },
+        "^ts3fixes: brawlsoloreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brawlsoloreset result (switch off): would 120183=1, fixed 120184=1, errors 120185=0"
+          ],
+          "noMatch": [
+            "ts3fixes: brawlsoloreset result (switch off): would 120183=0, fixed 120184=1, errors 120185=0"
+          ]
+        },
+        "^ts3fixes: brawlsoloreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brawlsoloreset result (switch on): would 120183=1, fixed 120184=2, errors 120185=0"
+          ],
+          "noMatch": [
+            "ts3fixes: brawlsoloreset result (switch on): would 120183=1, fixed 120184=0, errors 120185=0"
+          ]
+        },
+        "^ts3fixes: brawlsoloreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: brawlsoloreset result (switch on): would 120183=1, fixed 120184=2, errors 120185=3"
+          ],
+          "noMatch": [
+            "ts3fixes: brawlsoloreset result (switch on): would 120183=1, fixed 120184=2, errors 120185=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-smallslips-wedding",
+      "note": "[est 3 min] weddingdaymood off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smallslips-wedding"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWeddingDayMood(, |$)": 1,
+        "^ts3fixes: weddingdaymood result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: weddingdaymood result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: weddingdaymood result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWeddingDayMood(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWeddingDayMood, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kWeddingDayMoodX"
+          ]
+        },
+        "^ts3fixes: weddingdaymood result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddingdaymood result (switch off): would 120186=1, fixed 120187=1, errors 120188=0"
+          ],
+          "noMatch": [
+            "ts3fixes: weddingdaymood result (switch off): would 120186=0, fixed 120187=1, errors 120188=0"
+          ]
+        },
+        "^ts3fixes: weddingdaymood result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddingdaymood result (switch on): would 120186=1, fixed 120187=2, errors 120188=0"
+          ],
+          "noMatch": [
+            "ts3fixes: weddingdaymood result (switch on): would 120186=1, fixed 120187=0, errors 120188=0"
+          ]
+        },
+        "^ts3fixes: weddingdaymood result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddingdaymood result (switch on): would 120186=1, fixed 120187=2, errors 120188=3"
+          ],
+          "noMatch": [
+            "ts3fixes: weddingdaymood result (switch on): would 120186=1, fixed 120187=2, errors 120188=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

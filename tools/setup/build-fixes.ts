@@ -790,6 +790,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVehSeatDestroy value="False" />
     <kVehFrankenTaxi value="False" />
     <kVehProtestCar value="False" />
+    <kPromFirstKissBoth value="True" />
+    <kDishCharred value="True" />
+    <kChessNoOpp value="True" />
+    <kOneShotCry value="True" />
+    <kBrawlSoloReset value="True" />
+    <kWeddingDayMood value="True" />
     <kBuyIconLeak value="True" />
     <kUnseenTraffic value="True" />
     <kNpcCarExit value="True" />

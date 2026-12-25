@@ -270679,6 +270679,852 @@
     ]
   },
   {
+    "id": "smallslips-kiss",
+    "bug": "After a first kiss at the prom only the teen the prom tells about gets the First Kiss moodlet, the date gets nothing (docs/12470)",
+    "fix": "ts3fixes SmallSlips.cs: promfirstkissboth (default on), docs/12470",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own prom event (ExecuteRandomEvent) for a couple of townies who count as each other's date; the event weights leave only the first kiss. Control: the one told about has the moodlet, both are marked.",
+    "expect": "off: 'verdict: BROKEN' (would 120171 up). on: 'verdict: FIXED' (fixed 120172 up). Errors 120173 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "promfirstkissboth"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "promfirstkissboth": false
+        },
+        "mustMatch": "\"promfirstkissboth\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "kiss"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "promfirstkissboth"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "promfirstkissboth": true
+        },
+        "mustMatch": "\"promfirstkissboth\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "kiss"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "promfirstkissboth"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "promfirstkissboth": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"promfirstkissboth\":false": {
+        "match": [
+          "{\"promfirstkissboth\":false}"
+        ],
+        "noMatch": [
+          "{\"promfirstkissboth\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"promfirstkissboth (switch off): after the kiss: moodlet of the one told about True, of the date False, both marked True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promfirstkissboth (switch off): after the kiss: moodlet of the one told about True, of the date False, both marked True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"promfirstkissboth (switch on): after the kiss: moodlet of the one told about True, of the date True, both marked True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "promfirstkissboth result (switch off): would 120171=1, fixed 120172=0, errors 120173=0"
+        ],
+        "noMatch": [
+          "promfirstkissboth result (switch off): would 120171=0, fixed 120172=0, errors 120173=0",
+          "promfirstkissboth result (switch off): would 120171=1, fixed 120172=0, errors 120173=3"
+        ]
+      },
+      "\"promfirstkissboth\":true": {
+        "match": [
+          "{\"promfirstkissboth\":true}"
+        ],
+        "noMatch": [
+          "{\"promfirstkissboth\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"promfirstkissboth (switch on): after the kiss: moodlet of the one told about True, of the date True, both marked True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"promfirstkissboth (switch on): after the kiss: moodlet of the one told about True, of the date True, both marked True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"promfirstkissboth (switch off): after the kiss: moodlet of the one told about True, of the date False, both marked True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "promfirstkissboth result (switch on): would 120171=1, fixed 120172=1, errors 120173=0"
+        ],
+        "noMatch": [
+          "promfirstkissboth result (switch on): would 120171=1, fixed 120172=0, errors 120173=0",
+          "promfirstkissboth result (switch on): would 120171=1, fixed 120172=1, errors 120173=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "smallslips-dish",
+    "bug": "A Sim who clears the dishes picks a burnt sink or dishwasher although a good one stands there (docs/12470)",
+    "fix": "ts3fixes SmallSlips.cs: dishcharred (default on), docs/12470",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own test of a sink for a stack of dishes (CheckInUseAndRoutable) for a townie on the lot; the sink is burnt for one question. Control: the whole sink is accepted before and after.",
+    "expect": "off: 'verdict: BROKEN' (would 120174 up). on: 'verdict: FIXED' (fixed 120175 up). Errors 120176 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "dishcharred"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dishcharred": false
+        },
+        "mustMatch": "\"dishcharred\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "dish"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "dishcharred"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishcharred": true
+        },
+        "mustMatch": "\"dishcharred\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "dish"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "dishcharred"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dishcharred": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"dishcharred\":false": {
+        "match": [
+          "{\"dishcharred\":false}"
+        ],
+        "noMatch": [
+          "{\"dishcharred\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dishcharred (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dishcharred (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"dishcharred (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dishcharred result (switch off): would 120174=1, fixed 120175=0, errors 120176=0"
+        ],
+        "noMatch": [
+          "dishcharred result (switch off): would 120174=0, fixed 120175=0, errors 120176=0",
+          "dishcharred result (switch off): would 120174=1, fixed 120175=0, errors 120176=3"
+        ]
+      },
+      "\"dishcharred\":true": {
+        "match": [
+          "{\"dishcharred\":true}"
+        ],
+        "noMatch": [
+          "{\"dishcharred\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dishcharred (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dishcharred (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"dishcharred (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dishcharred result (switch on): would 120174=1, fixed 120175=1, errors 120176=0"
+        ],
+        "noMatch": [
+          "dishcharred result (switch on): would 120174=1, fixed 120175=0, errors 120176=0",
+          "dishcharred result (switch on): would 120174=1, fixed 120175=1, errors 120176=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "smallslips-chess",
+    "bug": "The phone's test for inviting a chess opponent breaks with a null error when nobody in town fits (docs/12470)",
+    "fix": "ts3fixes SmallSlips.cs: chessnoopp (default on), docs/12470",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own test of the call; the list of households is empty for one question. Control: with the town as it is an opponent is found and there is no error.",
+    "expect": "off: 'verdict: BROKEN' (would 120177 up). on: 'verdict: FIXED' (fixed 120178 up). Errors 120179 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "chessnoopp"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chessnoopp": false
+        },
+        "mustMatch": "\"chessnoopp\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "chess"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "chessnoopp"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "chessnoopp": true
+        },
+        "mustMatch": "\"chessnoopp\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "chess"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "chessnoopp"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "chessnoopp": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"chessnoopp\":false": {
+        "match": [
+          "{\"chessnoopp\":false}"
+        ],
+        "noMatch": [
+          "{\"chessnoopp\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"chessnoopp (switch off): the call's test with the town as it is: True (opponent found True), with nobody in town: null error; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chessnoopp (switch off): the call's test with the town as it is: True (opponent found True), with nobody in town: null error; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"chessnoopp (switch on): the call's test with the town as it is: True (opponent found True), with nobody in town: False; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chessnoopp result (switch off): would 120177=1, fixed 120178=0, errors 120179=0"
+        ],
+        "noMatch": [
+          "chessnoopp result (switch off): would 120177=0, fixed 120178=0, errors 120179=0",
+          "chessnoopp result (switch off): would 120177=1, fixed 120178=0, errors 120179=3"
+        ]
+      },
+      "\"chessnoopp\":true": {
+        "match": [
+          "{\"chessnoopp\":true}"
+        ],
+        "noMatch": [
+          "{\"chessnoopp\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"chessnoopp (switch on): the call's test with the town as it is: True (opponent found True), with nobody in town: False; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"chessnoopp (switch on): the call's test with the town as it is: True (opponent found True), with nobody in town: False; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"chessnoopp (switch off): the call's test with the town as it is: True (opponent found True), with nobody in town: null error; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "chessnoopp result (switch on): would 120177=1, fixed 120178=1, errors 120179=0"
+        ],
+        "noMatch": [
+          "chessnoopp result (switch on): would 120177=1, fixed 120178=0, errors 120179=0",
+          "chessnoopp result (switch on): would 120177=1, fixed 120178=1, errors 120179=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "smallslips-cry",
+    "bug": "The Crying Baby moodlet vanishes at the next update while the toddler still cries after a fall, a fright or a stolen candy (docs/12470)",
+    "fix": "ts3fixes SmallSlips.cs: oneshotcry (default on), docs/12470",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own update (CalculateSimEnvironmentScore) for a townie; another townie in the room stands in for the toddler, his age and running order are set for the call. Control: with the cry over the moodlet goes.",
+    "expect": "off: 'verdict: BROKEN' (would 120180 up). on: 'verdict: FIXED' (fixed 120181 up). Errors 120182 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "oneshotcry"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oneshotcry": false
+        },
+        "mustMatch": "\"oneshotcry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "cry"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "oneshotcry"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oneshotcry": true
+        },
+        "mustMatch": "\"oneshotcry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "cry"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "oneshotcry"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oneshotcry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"oneshotcry\":false": {
+        "match": [
+          "{\"oneshotcry\":false}"
+        ],
+        "noMatch": [
+          "{\"oneshotcry\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oneshotcry (switch off): Crying Baby moodlet after one update: toddler still cries False, cry is over False, no reason left behind True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oneshotcry (switch off): Crying Baby moodlet after one update: toddler still cries False, cry is over False, no reason left behind True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"oneshotcry (switch on): Crying Baby moodlet after one update: toddler still cries True, cry is over False, no reason left behind True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oneshotcry result (switch off): would 120180=1, fixed 120181=0, errors 120182=0"
+        ],
+        "noMatch": [
+          "oneshotcry result (switch off): would 120180=0, fixed 120181=0, errors 120182=0",
+          "oneshotcry result (switch off): would 120180=1, fixed 120181=0, errors 120182=3"
+        ]
+      },
+      "\"oneshotcry\":true": {
+        "match": [
+          "{\"oneshotcry\":true}"
+        ],
+        "noMatch": [
+          "{\"oneshotcry\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oneshotcry (switch on): Crying Baby moodlet after one update: toddler still cries True, cry is over False, no reason left behind True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oneshotcry (switch on): Crying Baby moodlet after one update: toddler still cries True, cry is over False, no reason left behind True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"oneshotcry (switch off): Crying Baby moodlet after one update: toddler still cries False, cry is over False, no reason left behind True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oneshotcry result (switch on): would 120180=1, fixed 120181=1, errors 120182=0"
+        ],
+        "noMatch": [
+          "oneshotcry result (switch on): would 120180=1, fixed 120181=0, errors 120182=0",
+          "oneshotcry result (switch on): would 120180=1, fixed 120181=1, errors 120182=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "smallslips-brawl",
+    "bug": "A Sim who joined a bar brawl alone and is reset stays counted, and so does his noise (docs/12470)",
+    "fix": "ts3fixes SmallSlips.cs: brawlsoloreset (default on), docs/12470",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own cleanup of the order JoinBrawl with a brawl made for the call. Control: after a normal end the cleanup changes nothing.",
+    "expect": "off: 'verdict: BROKEN' (would 120183 up). on: 'verdict: FIXED' (fixed 120184 up). Errors 120185 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "brawlsoloreset"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlsoloreset": false
+        },
+        "mustMatch": "\"brawlsoloreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "brawl"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "brawlsoloreset"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlsoloreset": true
+        },
+        "mustMatch": "\"brawlsoloreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "brawl"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "brawlsoloreset"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "brawlsoloreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"brawlsoloreset\":false": {
+        "match": [
+          "{\"brawlsoloreset\":false}"
+        ],
+        "noMatch": [
+          "{\"brawlsoloreset\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"brawlsoloreset (switch off): after a cut-off fight: fighters counted 1, noise count 1; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brawlsoloreset (switch off): after a cut-off fight: fighters counted 1, noise count 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"brawlsoloreset (switch on): after a cut-off fight: fighters counted 0, noise count 0; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "brawlsoloreset result (switch off): would 120183=1, fixed 120184=0, errors 120185=0"
+        ],
+        "noMatch": [
+          "brawlsoloreset result (switch off): would 120183=0, fixed 120184=0, errors 120185=0",
+          "brawlsoloreset result (switch off): would 120183=1, fixed 120184=0, errors 120185=3"
+        ]
+      },
+      "\"brawlsoloreset\":true": {
+        "match": [
+          "{\"brawlsoloreset\":true}"
+        ],
+        "noMatch": [
+          "{\"brawlsoloreset\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"brawlsoloreset (switch on): after a cut-off fight: fighters counted 0, noise count 0; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"brawlsoloreset (switch on): after a cut-off fight: fighters counted 0, noise count 0; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"brawlsoloreset (switch off): after a cut-off fight: fighters counted 1, noise count 1; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "brawlsoloreset result (switch on): would 120183=1, fixed 120184=1, errors 120185=0"
+        ],
+        "noMatch": [
+          "brawlsoloreset result (switch on): would 120183=1, fixed 120184=0, errors 120185=0",
+          "brawlsoloreset result (switch on): would 120183=1, fixed 120184=1, errors 120185=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "smallslips-wedding",
+    "bug": "After a wedding party without a wedding the partner from another household stays in Wedding Day mood (docs/12470)",
+    "fix": "ts3fixes SmallSlips.cs: weddingdaymood (default on), docs/12470",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own WeddingParty, made and ended in the same call, for two townies of different households who are a couple for the call. Control: the host loses the mood.",
+    "expect": "off: 'verdict: BROKEN' (would 120186 up). on: 'verdict: FIXED' (fixed 120187 up). Errors 120188 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "weddingdaymood"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingdaymood": false
+        },
+        "mustMatch": "\"weddingdaymood\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "wedding"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "weddingdaymood"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingdaymood": true
+        },
+        "mustMatch": "\"weddingdaymood\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "wedding"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmallSlipsCheck",
+          "args": [
+            "result",
+            "weddingdaymood"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingdaymood": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "smallslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"weddingdaymood\":false": {
+        "match": [
+          "{\"weddingdaymood\":false}"
+        ],
+        "noMatch": [
+          "{\"weddingdaymood\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"weddingdaymood (switch off): party over without a wedding: partner's Wedding Day True, Missed Wedding False; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddingdaymood (switch off): party over without a wedding: partner's Wedding Day True, Missed Wedding False; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"weddingdaymood (switch on): party over without a wedding: partner's Wedding Day False, Missed Wedding True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "weddingdaymood result (switch off): would 120186=1, fixed 120187=0, errors 120188=0"
+        ],
+        "noMatch": [
+          "weddingdaymood result (switch off): would 120186=0, fixed 120187=0, errors 120188=0",
+          "weddingdaymood result (switch off): would 120186=1, fixed 120187=0, errors 120188=3"
+        ]
+      },
+      "\"weddingdaymood\":true": {
+        "match": [
+          "{\"weddingdaymood\":true}"
+        ],
+        "noMatch": [
+          "{\"weddingdaymood\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"weddingdaymood (switch on): party over without a wedding: partner's Wedding Day False, Missed Wedding True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"weddingdaymood (switch on): party over without a wedding: partner's Wedding Day False, Missed Wedding True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"weddingdaymood (switch off): party over without a wedding: partner's Wedding Day True, Missed Wedding False; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "weddingdaymood result (switch on): would 120186=1, fixed 120187=1, errors 120188=0"
+        ],
+        "noMatch": [
+          "weddingdaymood result (switch on): would 120186=1, fixed 120187=0, errors 120188=0",
+          "weddingdaymood result (switch on): would 120186=1, fixed 120187=1, errors 120188=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

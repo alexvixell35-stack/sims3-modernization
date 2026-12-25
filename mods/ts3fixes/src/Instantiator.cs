@@ -1660,6 +1660,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kUnseenLaneSnap = true;     // ON 2026-11-20 (PR #509, his 17-job soak 11-19: snapped 3,974, errors 0): an unseen townie's portal other-lane replan becomes a snap to the planned lane's exit (LaneSnap.cs, docs/807)
         [Tunable] public static bool kUnseenLegSnap = true;      // ON 2026-11-20 (PR #509, soak: snapped 1,439): an unseen townie's car / boat leg end away from the planned exit is snapped there instead of replanned (RouteSources.cs LegSnap, docs/807)
         [Tunable] public static bool kPhotoBoothFunds = true;    // photoboothfunds (docs/561 §2): a Sim that entered a photo booth and then lacked the fee is walked out (EA leaves it faded out inside)
+        [Tunable] public static bool kPromFirstKissBoth = true;    // ON by default; promfirstkissboth (docs/12470): the prom date gets the First Kiss moodlet too
+        [Tunable] public static bool kDishCharred = true;    // ON by default; dishcharred (docs/12470): dishes are no longer carried to a burnt sink or dishwasher
+        [Tunable] public static bool kChessNoOpp = true;    // ON by default; chessnoopp (docs/12470): no null error in the phone when nobody in town fits as chess opponent
+        [Tunable] public static bool kOneShotCry = true;    // ON by default; oneshotcry (docs/12470): the Crying Baby moodlet stays while a toddler cries after a fall or a fright
+        [Tunable] public static bool kBrawlSoloReset = true;    // ON by default; brawlsoloreset (docs/12470): a Sim who is reset leaves the bar brawl and its noise
+        [Tunable] public static bool kWeddingDayMood = true;    // ON by default; weddingdaymood (docs/12470): a partner from another household loses the Wedding Day mood after a party without a wedding
         [Tunable] public static bool kGoHomeSpot2 = true;        // ON (2026-11-28 import, Dalexlol #481): a GoHome shortcut with no landing spot searches once more from the lot's mailbox / front door (Fixes.cs GhSecondSpot, docs/802)
         [Tunable] public static bool kVisitArrive = true;        // ON (PR #503, 14,274 arrivals in 17 soak jobs): after the visit shortcut, run EA's arrival minus the route to the door (Fixes.cs VisitCommunityLotHook.Arrive, docs/804)
         [Tunable] public static bool kVisitOnLot = true;         // ON (PR #503, fired 3x in the soak): a townie already on the visited lot arrives without the door route (Fixes.cs, docs/804)
