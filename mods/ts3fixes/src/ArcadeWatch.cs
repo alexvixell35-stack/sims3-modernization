@@ -44,6 +44,7 @@ namespace Ts3Fixes
 
         public class ArwScoreHook
         {
+            [Sims3.Gameplay.Autonomy.ScoringFunction]
             public static float ScoreHook(Sim Actor, InteractionObjectPair interactionObjectPair) { return ArwScore(Actor, interactionObjectPair, ScoreOrig(Actor, interactionObjectPair)); }
             public static float ScoreOrig(Sim Actor, InteractionObjectPair interactionObjectPair) { return 0f; } // receives CocktailTableArcadeMachine.WatchGameScoringFunction's original header
         }
