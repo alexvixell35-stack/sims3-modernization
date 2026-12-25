@@ -350,3 +350,5 @@ evictbulldozecheck_force,ForceMoveSafeHandlers,Live,"none (forced repro): marks 
 cancelplacetype_force,ForceMoveSafeHandlers,Live,"none (forced repro): changes the subtype of a community lot and puts it back",stress,,handler,live
 canceldormmove_force,ForceMoveSafeHandlers,Live,"none (forced repro): changes the subtype of a community lot and puts it back",stress,,handler,live
 movegravewarn_check,ForceMoveSafeHandlers,Live,"none (reads the catalogue flags of three made graves, then removes them)",harness,,handler,live
+movesafe_move,ForceMoveSafeHandlers,Live,"none (repro movesafe-worldmove): a pupil at boarding school and an NPC roommate join the played family of a scratch save, then EA's own move to another town without the taxi ride",stress,,handler,live
+movesafe_arrive,ForceMoveSafeHandlers,Any,"none (repro movesafe-worldmove): the family picker after a move to another town: buys the first free lot, as its Play arrow does",stress,,handler,none

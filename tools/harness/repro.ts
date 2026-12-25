@@ -23,6 +23,7 @@ import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
 import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
+import { libraryGuard } from './library-guard.ts';
 import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
 import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
@@ -166,10 +167,14 @@ await mem('before');
 // repro goes on, so one run reaches the save, the reload and the round trip and reports every difference; the run ends FAIL
 // listing them. Crash, hang (stallGuard, watchGame) and a hard step stay immediate stops.
 const softFails: string[] = [];
+const guardLibrary = (args: object) => libraryGuard(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args, ms => sleep(ms))
+  .then(result => ({ ok: true, result, error: '' }), e => ({ ok: false, result: String((e as Error).message ?? e), error: String((e as Error).message ?? e) }));
 const fail = async (msg: string) => {
   if (softFails.length) console.log(`${stamp()} soft failures before this stop (${softFails.length}): ${softFails.join(' | ').slice(0, 1500)}`);
   console.log(msg);
-  for (const c of r.cleanup ?? []) { const res = await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${res.ok ? JSON.stringify(res.result).slice(0, c.max ?? 160) : 'ERROR ' + res.error}`); if (c.waitS && res.ok) await sleep(c.waitS * 1000); }
+  // library_guard answers here, not in the game: the package of a broken-off move goes even when the game is gone
+  if ((r.cleanup ?? []).some((c: any) => c.cmd === 'library_guard')) console.log(`${stamp()} cleanup library_guard: ${(await guardLibrary({ op: 'clean' })).result}`);
+  for (const c of (r.cleanup ?? []).filter((x: any) => x.cmd !== 'library_guard')) { const res = await ag(c.cmd, c.args); console.log(`${stamp()} cleanup ${c.cmd}: ${res.ok ? JSON.stringify(res.result).slice(0, c.max ?? 160) : 'ERROR ' + res.error}`); if (c.waitS && res.ok) await sleep(c.waitS * 1000); }
   process.exit(1);
 };
 const bad = async (s: any, i: number, msg: string): Promise<boolean> => { // true = soft: recorded, the caller goes on
@@ -215,6 +220,8 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     ? await recloudAll(args ?? {}, { ag, sleep, now: Date.now, out: l => console.log(`${stamp()} ${l}`) })
     : s.cmd === 'walk_target' // a routable Go Here target on the made lot, route-tested first (walk-target.ts)
     ? await walkTarget(args, { ag, log: l => console.log(`${stamp()} ${l}`), now: Date.now })
+    : s.cmd === 'library_guard' // the Library folder around a real move to another town: only the move's own package may go (library-guard.ts)
+    ? await guardLibrary(args ?? {})
     : s.cmd === 'delete_scratch'
     ? (() => { try { return { ok: true, result: deleteScratch(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args ?? {}) }; } catch (e) { return { ok: false, error: String(e) }; } })()
     : s.tiers ? await runTiers(s.cmd, s.tiers, a => ag(s.cmd, a as object, s.timeoutS), l => console.log(`${stamp()} ${l}`)) // tiers.ts: run-time pick, then the hard-coded target, else hollow

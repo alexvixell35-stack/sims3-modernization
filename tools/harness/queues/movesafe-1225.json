@@ -1,5 +1,5 @@
 {
-  "note": "docs/12485. Any home town with community lots, boarding schools need Generations. moveboardpockets and moveroommate make and remove test Sims: don't save. Not yet run in game.",
+  "note": "docs/12485. Any home town with community lots, boarding schools need Generations. moveboardpockets and moveroommate make and remove test Sims: don't save. The last job really moves the family of its own scratch save (its own load, no rewind) and deletes its saves. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -402,6 +402,109 @@
           ],
           "noMatch": [
             "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "save-movesafe-worldmove",
+      "note": "[est 25 min] a real move to another town, off and on, each with a save and a load there",
+      "asi": "tested",
+      "noiseCheck": false,
+      "rewind": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "movesafe-worldmove"
+      },
+      "timeoutMin": 70,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveBoardPockets(, |$)": 1,
+        "^ts3fixes: moveboardpockets result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moveboardpockets result \\(switch on\\): .*fixed \\d+=[1-9]": 1,
+        "^ts3fixes: settings on: (.*, )?kMoveRoommate(, |$)": 1,
+        "^ts3fixes: moveroommate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moveroommate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moveboardpockets result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0,
+        "^ts3fixes: moveroommate result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveBoardPockets(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveBoardPockets, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveBoardPocketsX"
+          ]
+        },
+        "^ts3fixes: moveboardpockets result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveboardpockets result (switch off): would 120231=3, fixed 120232=0, errors 120233=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveboardpockets result (switch off): would 120231=0, fixed 120232=0, errors 120233=0"
+          ]
+        },
+        "^ts3fixes: moveboardpockets result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=3, errors 120233=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=0, errors 120233=0"
+          ]
+        },
+        "^ts3fixes: moveboardpockets result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=3, errors 120233=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moveboardpockets result (switch on): would 120231=0, fixed 120232=3, errors 120233=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kMoveRoommate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveRoommate, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveRoommateX"
+          ]
+        },
+        "^ts3fixes: moveroommate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveroommate result (switch off): would 120281=3, fixed 120282=0, errors 120283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveroommate result (switch off): would 120281=0, fixed 120282=0, errors 120283=0"
+          ]
+        },
+        "^ts3fixes: moveroommate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=3, errors 120283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=0, errors 120283=0"
+          ]
+        },
+        "^ts3fixes: moveroommate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=3, errors 120283=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moveroommate result (switch on): would 120281=0, fixed 120282=3, errors 120283=0"
           ]
         }
       }

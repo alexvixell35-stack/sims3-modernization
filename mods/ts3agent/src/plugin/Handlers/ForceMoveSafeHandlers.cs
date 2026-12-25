@@ -12,6 +12,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.RealEstate;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Visa;
 using Sims3.SimIFace;
@@ -25,6 +26,7 @@ namespace Ts3Agent
     // Forced repros of MoveSafe.cs (docs/12485). SIMULATED: nobody moves, no lot is bulldozed, moved or placed, nothing is exported.
     //   {op: "trigger"} sets up, calls and undoes in one command; {op: "read"} the verdict line; {op: "undo"} what is left is removed.
     // movegravewarn_check only reads: would "Pack" of a move take a grave along?
+    // movesafe_move and movesafe_arrive (repro movesafe-worldmove) are the exception: they really move the played family of a scratch save.
     // moveboardpockets and moveroommate make test Sims named "Made Msf"; run it on a save that is not kept.
     public static partial class Handlers
     {
@@ -37,6 +39,8 @@ namespace Ts3Agent
             Dispatcher.Register("cancelplacetype_force", ForceCancelPlaceType);
             Dispatcher.Register("canceldormmove_force", ForceCancelDormMove);
             Dispatcher.Register("movegravewarn_check", MoveGraveWarnCheck);
+            Dispatcher.Register("movesafe_move", MoveSafeMove);
+            Dispatcher.Register("movesafe_arrive", MoveSafeArrive);
         }
 
         static object ForceMoveBoardPockets(Args a) { RequireLive(); return MsftRun(a, "moveboardpockets", 120231, MsftPockets); }
@@ -218,6 +222,155 @@ namespace Ts3Agent
                 pool.SetValue(null, wasPool);
                 if ((bool)wasAccepting) alarm.Invoke(m, null);  // does nothing while the alarm is there
             }
+        }
+
+        // ---- the real move: movesafe_move {op: setup | go | read}, movesafe_arrive {op: ready | place} -------------------------------------------------
+        // setup prepares the played family, go calls EA's GameStates.MoveToNewWorld. EA exports the family into one Library package, loads the
+        // other town and shows its family picker with that package chosen. place buys a lot as the picker's Play does, and EA deletes the package.
+        // The import gives every Sim a new id, so read finds them by the names setup gave or noted. These stay in memory over loads and moves.
+        const string kMsftLast = "Msfmove";
+        static readonly List<string> sMsftFamily = new List<string>();  // everybody but the two test Sims
+        static int sMsftFamilyGuitars;
+        static string sMsftTown;
+
+        static object MoveSafeMove(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "");
+            Household h = Household.ActiveHousehold;
+            if (h == null) throw new McpException("setup: no played family");
+            Dictionary<string, object> res = Util.Obj();
+            if (op == "setup") res["line"] = MsftMoveSetup(h);
+            else if (op == "go") res["line"] = MsftMoveGo(h, a.Str("world"));
+            else if (op == "read") res["line"] = MsftMoveRead(h, a.Str("switch"), a.Str("when", "arrived"));
+            else throw new McpException("setup: op setup | go | read");
+            return res;
+        }
+
+        static string MsftKey(SimDescription d) { return d.FirstName + "|" + d.LastName; }
+        static SimDescription MsftNamed(Household h, string first)
+        {
+            foreach (SimDescription d in h.AllSimDescriptions) if (d.FirstName == first && d.LastName == kMsftLast) return d;
+            return null;
+        }
+
+        static string MsftMoveSetup(Household h)
+        {
+            if (h.LotHome == null || h.LotHome.IsApartmentLot) throw new McpException("setup: the family needs a house of its own");
+            if (h.SharedFamilyInventory == null) throw new McpException("setup: no family inventory");
+            if (h.AllSimDescriptions.Count > 6) throw new McpException("setup: no room for two more in the family");
+            if (MsftNamed(h, "Pupil") != null) throw new McpException("setup: the test Sims are there already");
+            BoardingSchool.BoardingSchoolData school = null;
+            if (BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList != null)
+                foreach (BoardingSchool.BoardingSchoolData s in BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList.Values) { school = s; break; }
+            if (school == null) throw new McpException("setup: no boarding schools (Generations missing?)");
+            sMsftFamily.Clear();
+            foreach (SimDescription d in h.AllSimDescriptions) sMsftFamily.Add(MsftKey(d));
+            SimDescription pupil = MsftMake(CASAgeGenderFlags.Teen), mate = MsftMake(CASAgeGenderFlags.Adult);
+            if (!pupil.IsValidDescription || !mate.IsValidDescription) throw new McpException("setup: the game disposed a test Sim");
+            sMsftSims.Clear();  // they stay: the scratch save needs them
+            pupil.FirstName = "Pupil"; pupil.LastName = kMsftLast;
+            mate.FirstName = "Mate"; mate.LastName = kMsftLast;
+            h.Add(pupil);
+            MsftBodyWithGuitar(pupil);
+            // sent away as EA's pick-up does: the pocket goes into the school record, the body goes
+            pupil.BoardingSchool = new BoardingSchool.BoardingSchoolInfo(pupil, school);
+            pupil.BoardingSchool.RemoveInventoryItems();
+            pupil.CreatedSim.Destroy();
+            RoommateManager m = Household.RoommateManager;
+            m.SetMaxRoommateNumber(100);
+            if (!m.AddRoommate(mate, h) || mate.Household != h || !m.IsNPCRoommate(mate)) throw new McpException("setup: EA did not take the test Sim as a roommate");
+            if (mate.Instantiate(Util.ActiveSim().Position) == null) throw new McpException("setup: the roommate has no body");
+            IGameObject guitar = GlobalFunctions.CreateObjectOutOfWorld("musicalInstrumentGuitar", ProductVersion.BaseGame);
+            if (guitar == null || !h.SharedFamilyInventory.Inventory.TryToAdd(guitar)) throw new McpException("setup: no guitar in the family inventory");
+            sMsftFamilyGuitars = MsftGuitars(h.SharedFamilyInventory.Inventory);
+            return "movesafe move setup SIMULATED: family " + sMsftFamily.Count + ", a pupil at boarding school with a guitar, an NPC roommate, guitars in the family inventory " + sMsftFamilyGuitars + "; ready";
+        }
+
+        static string MsftMoveGo(Household h, string world)
+        {
+            SimDescription pupil = MsftNamed(h, "Pupil"), mate = MsftNamed(h, "Mate");
+            if (pupil == null || mate == null || sMsftFamily.Count == 0) throw new McpException("setup: the test Sims are not in the loaded game");
+            if (!pupil.IsEnrolledInBoardingSchool() || pupil.CreatedSim != null) throw new McpException("setup: the pupil is not away at school after the load");
+            if (!Household.RoommateManager.IsNPCRoommate(mate)) throw new McpException("setup: the test Sim is no roommate after the load");
+            WorldFileMetadata info = new WorldFileMetadata();
+            info.mWorldFile = world;
+            if (!Sims3.Gameplay.UI.Responder.Instance.MainMenuModel.GetWorldFileDetails(ref info)) throw new McpException("setup: unknown world file " + world);
+            sMsftTown = World.GetWorldFileName();
+            List<ulong> who = new List<ulong>();
+            foreach (SimDescription d in h.AllSimDescriptions) if (d.CreatedSim != null) who.Add(d.SimDescriptionId);
+            // the end of MovingWorldUtil.SitInCarToTriggerMove.TriggerMoveToNewWorld, without the taxi ride; furniture is sold, not packed
+            RunAsync("movesafe_move", delegate
+            {
+                ForeignVisitorsSituation.ForceKillForeignVisitorsSituation();
+                HolographicProjectionSituation.ForceKillHolographicVisitorsSituation();
+                GameStates.MoveToNewWorld(world, who, false, false);
+            });
+            return "movesafe move go: pupil at school, roommate in the family, " + who.Count + " Sims with a body; MoveToNewWorld called";
+        }
+
+        static string MsftMoveRead(Household h, string name, string when)
+        {
+            if (name != "moveboardpockets" && name != "moveroommate") throw new McpException("setup: switch moveboardpockets | moveroommate");
+            if (sMsftFamily.Count == 0 || sMsftTown == null) throw new McpException("setup: no move was made");
+            List<string> here = new List<string>();
+            foreach (SimDescription d in h.AllSimDescriptions) here.Add(MsftKey(d));
+            int family = 0;
+            foreach (string s in sMsftFamily) if (here.Remove(s)) family++;
+            SimDescription pupil = MsftNamed(h, "Pupil"), mate = MsftNamed(h, "Mate");
+            bool on = (bool)MsftFix("ShortcutOn", name), town = World.GetWorldFileName() != sMsftTown, body = pupil != null && pupil.CreatedSim != null;
+            int shared = h.SharedFamilyInventory == null ? 0 : MsftGuitars(h.SharedFamilyInventory.Inventory);
+            // Control, the same in both arms: another town, the whole family and the pupil are there, and so is the thing in the family inventory.
+            bool control = town && family == sMsftFamily.Count && body && shared >= sMsftFamilyGuitars, good, bad;
+            string seen;
+            if (name == "moveboardpockets")
+            {
+                int pocket = body ? MsftGuitars(pupil.CreatedSim.Inventory) : 0;
+                good = pocket == 1 && !pupil.IsEnrolledInBoardingSchool();
+                bad = pocket == 0;
+                seen = "guitars in the pupil's pocket " + pocket + " of 1, still enrolled " + (pupil != null && pupil.IsEnrolledInBoardingSchool());
+            }
+            else
+            {
+                bool locked = mate != null && mate.IsNeverSelectable, known = mate != null && Household.RoommateManager.IsNPCRoommate(mate);
+                good = mate == null;
+                bad = locked && !known;
+                seen = "roommate still a member " + (mate != null) + ", never selectable " + locked + ", known to EA as a roommate " + known;
+            }
+            return name + " real move " + when + " (switch " + (on ? "on" : "off") + "): " + seen + "; other town " + town + ", family " + family + " of " + sMsftFamily.Count + ", pupil with a body " + body
+                + ", guitars in the family inventory " + shared + " of " + sMsftFamilyGuitars + "; control " + (control ? "ok" : "failed")
+                + "; verdict: " + (!control ? "BAD" : !on && bad ? "BROKEN" : on && good ? "FIXED" : "NOBUG");
+        }
+
+        // Runs in the family picker, where nobody is played yet.
+        static object MoveSafeArrive(Args a)
+        {
+            string op = a.Str("op", "ready");
+            PlayFlowController c = PlayFlowController.Singleton;
+            PlayFlowModel m = PlayFlowModel.Singleton;
+            ulong id = GameStates.MovingBinID;
+            IExportBinContents moved = null;
+            if (id != 0 && id != ulong.MaxValue)
+                foreach (IExportBinContents b in Sims3.UI.Responder.Instance.BinModel.ExportBinContents) if (b != null && b.ContentId == id) moved = b;
+            bool ready = c != null && m != null && m.IsInitialized && moved != null && m.SelectedBinContentId == id;  // EA chose the moved family itself
+            Dictionary<string, object> res = Util.Obj();
+            res["ready"] = ready;
+            res["exported"] = moved != null;
+            if (op == "ready") return res;
+            if (op != "place") throw new McpException("setup: op ready | place");
+            if (!ready) throw new McpException("setup: the picker does not show the moved family");
+            Lot best = null;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || l.LotType != LotType.Residential || l.Household != null || l.IsHouseboatLot() || l.IsApartmentLot || l.ResidentialLotSubType != ResidentialLotSubType.kResidentialUndefined) continue;
+                if (m.GetLotValidity(l.LotId) != LotValidity.Valid || best != null && l.LotId > best.LotId) continue;
+                int bare = 0, furnished = 0;
+                if (m.GetLotPrice(l.LotId, ref bare, ref furnished) && bare <= moved.HouseholdFunds) best = l;
+            }
+            if (best == null) throw new McpException("setup: no free lot the family can buy");
+            RunAsync("movesafe_arrive", delegate { m.PlayBinHousehold(moved, best.LotId, false); });
+            res["placing"] = true;
+            return res;
         }
 
         // ---- moveownedlot ----

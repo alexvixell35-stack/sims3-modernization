@@ -37,10 +37,14 @@ The test is the one EA uses for the move targets: a property of any household on
 
 ## Save
 
-No type or field of ours is stored. For the last two switches the lot gets the type it had. For `moveboardpockets` the family is stored by EA's export as for Sims at home. A real move to another town and a save there were not tested.
+No type or field of ours is stored. For the last two switches the lot gets the type it had. For `moveboardpockets` the family is stored by EA's export as for Sims at home. The real move and a save there have a test, `movesafe-worldmove`, not run yet.
 
 ## Tests
 
-Queue `movesafe-1225`: `<switch>-force` for each switch and `movegravewarn-check`. All are simulated: nobody moves, no lot is moved, placed or bulldozed. `cancelplacetype-force` and `canceldormmove-force` make EA's type changes themselves, because EA's cancel would bulldoze a lot of the town.
+`movesafe-worldmove` (last job of the queue, its own load) really moves the played family of a scratch save from Sunset Valley to Twinbrook, twice from the same save, with `moveboardpockets` and `moveroommate` off and on. Before: a pupil at boarding school with a guitar, an NPC roommate, a guitar in the family inventory. It calls `GameStates.MoveToNewWorld` and, in the other town, `PlayFlowModel.PlayBinHousehold`; the phone, the questions and the taxi ride are left out. It reads after the arrival and again after a save and a load there. Control: another town, the whole family and the pupil there, the guitar still in the family inventory.
+
+What the move writes: `Bin.ExportHousehold` makes one package in the player's `Library` folder, and EA deletes it when the family has moved in (`PlayBinHouseholdScreenMaskedFunc`). The step `library_guard` (`tools/harness/library-guard.ts`) writes a manifest with the SHA-256 of every Library file before the move, notes the new package with its hash, deletes only that one if it is left, and fails if any other file changed. If the game dies in the seconds between the export and the note, one package stays; the step reports it and does not delete it.
+
+The other tests of queue `movesafe-1225`: `<switch>-force` for each switch and `movegravewarn-check`. All of these are simulated: nobody moves, no lot is moved, placed or bulldozed. `cancelplacetype-force` and `canceldormmove-force` make EA's type changes themselves, because EA's cancel would bulldoze a lot of the town.
 
 `docs/data/mod-method-diff.csv` lists none of the hooked methods for simler90's core mod. It lists `RemoveRoommateInternal` and `PutRoommateInTowniePool`, which `KickRoommate` calls: its versions are used when it is there.

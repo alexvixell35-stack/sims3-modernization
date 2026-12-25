@@ -271421,6 +271421,839 @@
     ]
   },
   {
+    "id": "movesafe-worldmove",
+    "bug": "After a move to another town the pupil from boarding school has empty pockets, and an NPC roommate is a member nobody can select or dismiss (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: moveboardpockets, moveroommate (default on), docs/12485",
+    "save": "Baseline-SV-Spring",
+    "note": "A REAL move of the played family of a scratch save, twice from the same save: both switches off, then on. SIMULATED start: a teen of the family is sent to boarding school with a guitar, an NPC roommate is added by EA's AddRoommate, a guitar goes into the family inventory. The move is EA's GameStates.MoveToNewWorld without the phone, the question and the taxi ride; the arrival is EA's PlayBinHousehold without the clicks. Read after the arrival and again after a save and a load in the other town. EA's move writes one package into the Library folder and deletes it on arrival: library_guard keeps a manifest with hashes, removes only that package if it is left, and checks that all other files are unchanged. The three scratch saves are deleted. Not covered: EA's question about the roommates, packed furniture, pets. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' for both switches, after the arrival and after the load. on: 'verdict: FIXED' for both, both times. Errors 0. Library clean. 'setup:' = no verdict, 'BAD' = not everybody or not the thing in the family inventory arrived.",
+    "switches": [
+      "moveboardpockets",
+      "moveroommate"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game's dialogs are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time before the save"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "move setup SIMULATED: .*; ready",
+        "note": "SIMULATED: pupil, roommate and guitars, in one command"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1225-mvstart"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvstart.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "the family before the move"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboardpockets": false,
+          "moveroommate": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"moveboardpockets\":false",
+        "note": "both switches off"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-mvstart.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvstart.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 400
+        },
+        "note": "off: the scratch save from before the move"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game's dialogs are answered"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"moveboardpockets\":false",
+        "note": "the runtime switches survived the load (read only)"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "mark"
+        },
+        "note": "off: manifest of the Library folder, before the move writes there"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "go",
+          "world": "Twinbrook.world"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "mustMatch": "move go: .*MoveToNewWorld called",
+        "note": "off: EA's GameStates.MoveToNewWorld, without the taxi ride"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "note",
+          "maxS": 300
+        },
+        "note": "off: the package EA's move wrote, name and hash into the manifest"
+      },
+      {
+        "cmd": "movesafe_arrive",
+        "args": {
+          "op": "ready"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "movesafe_arrive",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "the other town's family picker, with the moved family chosen by EA"
+      },
+      {
+        "cmd": "movesafe_arrive",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 10,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "EA's PlayBinHousehold on the first free lot, as the Play arrow does"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game's dialogs are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "time",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 490
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        },
+        "note": "a new town starts at 480 minutes: ten minutes have passed"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveboardpockets",
+          "when": "arrived"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveboardpockets real move arrived \\(switch off\\): .*verdict: BROKEN",
+        "note": "off, arrived: moveboardpockets"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveroommate",
+          "when": "arrived"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveroommate real move arrived \\(switch off\\): .*verdict: BROKEN",
+        "note": "off, arrived: moveroommate"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoardPocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "clean"
+        },
+        "note": "off: EA deletes its package on arrival, else ours goes; the files from before are unchanged"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1225-mvoff"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvoff.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "off: save in the other town"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-mvoff.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvoff.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 400
+        },
+        "note": "off: load it"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game's dialogs are answered"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"moveboardpockets\":false",
+        "note": "the runtime switches survived the load (read only)"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveboardpockets",
+          "when": "loaded"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveboardpockets real move loaded \\(switch off\\): .*verdict: BROKEN",
+        "note": "off, loaded: moveboardpockets"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveroommate",
+          "when": "loaded"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveroommate real move loaded \\(switch off\\): .*verdict: BROKEN",
+        "note": "off, loaded: moveroommate"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboardpockets": true,
+          "moveroommate": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"moveboardpockets\":true",
+        "note": "both switches on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-mvstart.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvstart.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 400
+        },
+        "note": "on: the scratch save from before the move"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game's dialogs are answered"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"moveboardpockets\":true",
+        "note": "the runtime switches survived the load (read only)"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "mark"
+        },
+        "note": "on: manifest of the Library folder, before the move writes there"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "go",
+          "world": "Twinbrook.world"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "mustMatch": "move go: .*MoveToNewWorld called",
+        "note": "on: EA's GameStates.MoveToNewWorld, without the taxi ride"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "note",
+          "maxS": 300
+        },
+        "note": "on: the package EA's move wrote, name and hash into the manifest"
+      },
+      {
+        "cmd": "movesafe_arrive",
+        "args": {
+          "op": "ready"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "movesafe_arrive",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "the other town's family picker, with the moved family chosen by EA"
+      },
+      {
+        "cmd": "movesafe_arrive",
+        "args": {
+          "op": "place"
+        },
+        "waitS": 10,
+        "timeoutS": 90,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "EA's PlayBinHousehold on the first free lot, as the Play arrow does"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game's dialogs are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "time",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 490
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        },
+        "note": "a new town starts at 480 minutes: ten minutes have passed"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveboardpockets",
+          "when": "arrived"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveboardpockets real move arrived \\(switch on\\): .*verdict: FIXED",
+        "note": "on, arrived: moveboardpockets"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveroommate",
+          "when": "arrived"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveroommate real move arrived \\(switch on\\): .*verdict: FIXED",
+        "note": "on, arrived: moveroommate"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoardPocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "clean"
+        },
+        "note": "on: EA deletes its package on arrival, else ours goes; the files from before are unchanged"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1225-mvon"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvon.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "on: save in the other town"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-mvon.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvon.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 400
+        },
+        "note": "on: load it"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "the game's dialogs are answered"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"moveboardpockets\":true",
+        "note": "the runtime switches survived the load (read only)"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveboardpockets",
+          "when": "loaded"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveboardpockets real move loaded \\(switch on\\): .*verdict: FIXED",
+        "note": "on, loaded: moveboardpockets"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveroommate",
+          "when": "loaded"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveroommate real move loaded \\(switch on\\): .*verdict: FIXED",
+        "note": "on, loaded: moveroommate"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1225-mvstart",
+            "Repro-h1225-mvoff",
+            "Repro-h1225-mvon"
+          ]
+        },
+        "note": "the scratch saves go",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "clean"
+        },
+        "note": "only the move's own package, if one is left"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveboardpockets": true,
+          "moveroommate": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"moveboardpockets\":true",
+        "note": "both switches on"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1225-mvstart",
+            "Repro-h1225-mvoff",
+            "Repro-h1225-mvon"
+          ]
+        },
+        "note": "the scratch saves go",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "move setup SIMULATED: .*; ready": {
+        "match": [
+          "{\"line\": \"movesafe move setup SIMULATED: family 2, a pupil at boarding school with a guitar, an NPC roommate, guitars in the family inventory 1; ready\"}"
+        ],
+        "noMatch": [
+          "setup: no boarding schools (Generations missing?)"
+        ]
+      },
+      "move go: .*MoveToNewWorld called": {
+        "match": [
+          "{\"line\": \"movesafe move go: pupil at school, roommate in the family, 3 Sims with a body; MoveToNewWorld called\"}"
+        ],
+        "noMatch": [
+          "setup: the test Sim is no roommate after the load"
+        ]
+      },
+      "moveboardpockets real move arrived \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moveboardpockets real move arrived (switch off): guitars in the pupil's pocket 0 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveboardpockets real move arrived (switch off): guitars in the pupil's pocket 0 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveboardpockets real move arrived (switch off): guitars in the pupil's pocket 0 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "moveroommate real move arrived \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moveroommate real move arrived (switch off): roommate still a member True, never selectable True, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveroommate real move arrived (switch off): roommate still a member True, never selectable True, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveroommate real move arrived (switch off): roommate still a member True, never selectable True, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moveroommate result (switch off): would 120281=1, fixed 120282=0, errors 120283=0"
+        ],
+        "noMatch": [
+          "moveroommate result (switch off): would 120281=0, fixed 120282=0, errors 120283=0",
+          "moveroommate result (switch off): would 120281=1, fixed 120282=0, errors 120283=2"
+        ]
+      },
+      "moveboardpockets real move loaded \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moveboardpockets real move loaded (switch off): guitars in the pupil's pocket 0 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveboardpockets real move loaded (switch off): guitars in the pupil's pocket 0 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveboardpockets real move loaded (switch off): guitars in the pupil's pocket 0 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "moveroommate real move loaded \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moveroommate real move loaded (switch off): roommate still a member True, never selectable True, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveroommate real move loaded (switch off): roommate still a member True, never selectable True, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveroommate real move loaded (switch off): roommate still a member True, never selectable True, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "moveboardpockets real move arrived \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moveboardpockets real move arrived (switch on): guitars in the pupil's pocket 1 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveboardpockets real move arrived (switch on): guitars in the pupil's pocket 1 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveboardpockets real move arrived (switch on): guitars in the pupil's pocket 1 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "moveroommate real move arrived \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moveroommate real move arrived (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveroommate real move arrived (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveroommate real move arrived (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moveroommate result (switch on): would 120281=1, fixed 120282=1, errors 120283=0"
+        ],
+        "noMatch": [
+          "moveroommate result (switch on): would 120281=0, fixed 120282=0, errors 120283=0",
+          "moveroommate result (switch on): would 120281=1, fixed 120282=1, errors 120283=2"
+        ]
+      },
+      "moveboardpockets real move loaded \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moveboardpockets real move loaded (switch on): guitars in the pupil's pocket 1 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveboardpockets real move loaded (switch on): guitars in the pupil's pocket 1 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveboardpockets real move loaded (switch on): guitars in the pupil's pocket 1 of 1, still enrolled False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "moveroommate real move loaded \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moveroommate real move loaded (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveroommate real move loaded (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"moveroommate real move loaded (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
