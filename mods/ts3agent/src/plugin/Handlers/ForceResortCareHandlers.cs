@@ -124,9 +124,24 @@ namespace Ts3Agent
         static bool sFzaBug;
         static string sFzaWhat;
         static readonly SimDescription[] sFzaFour = new SimDescription[4];
+        static readonly bool[] sFzaIn = new bool[4];
         static readonly List<Trashcan> sFzaCans = new List<Trashcan>();
         static readonly List<Vector3> sFzaAt = new List<Vector3>();
         static object sFzaActive, sFzaScore;
+        static float sFzaStale;
+
+        // Broken and dirty objects with EA's penalties, as ResortManager.UpdateSingleAmentityObject counts them. In r44-newip01 the resort
+        // really was dirty, so a count that said "dirty" was no old one.
+        static float FzaDirt(Lot lot)
+        {
+            float broken = Convert.ToSingle(FzaGet(null, typeof(ResortManager), "kBrokenPenalty")), dirty = Convert.ToSingle(FzaGet(null, typeof(ResortManager), "kDirtyPenalty")), n = 0f;
+            foreach (GameObject g in lot.GetObjects<GameObject>())
+            {
+                if (g.Repairable != null && g.Repairable.Broken) n += broken;
+                if (g.Cleanable != null && g.Cleanable.NeedsToBeCleaned) n += dirty;
+            }
+            return n;
+        }
         delegate bool FzaWedFn();
 
         static object FzaRun(Args a, int part)
@@ -163,12 +178,25 @@ namespace Ts3Agent
                     sFzaLot = null;
                     foreach (Lot l in LotManager.AllLots) if (l != null && l.ResortManager != null && l.GetObjects<IResortTower>().Length > 0 && l.GetObjects<IWeddingArch>().Length > 0) { sFzaLot = l; break; }
                     if (sFzaLot == null) throw new McpException("resortweddingpair_force: no resort with a wedding arch (Island Paradise world needed)");
+                    // Any four single adults nobody plays, of any household, in the world or not (EA brings a guest in itself), not related to each other.
                     int n = 0;
-                    foreach (Household h in Household.GetTownieHouseholds())
-                        if (h.AllSimDescriptions.TrueForAll(delegate (SimDescription d) { return d.IsValidDescription; }))  // EA has no relationship for a disposed one and stops there
-                        foreach (SimDescription s in h.AllSimDescriptions)
-                            if (n < 4 && s.CreatedSim != null && s.CreatedSim.InWorld && s.IsHuman && s.YoungAdultOrAbove && !s.IsPregnant && s.Partner == null && !s.HasActiveRole && !s.IsServicePerson) { sFzaFour[n++] = s; break; }
-                    if (n < 4) throw new McpException("resortweddingpair_force: fewer than four single townies are in town");
+                    for (int pass = 0; pass < 2; pass++)  // those in the world first
+                    foreach (Household h in (IEnumerable<Household>)FzaGet(null, typeof(Household), "sHouseholdList"))
+                    {
+                        if (n >= 4 || h == null || h == Household.ActiveHousehold || h.IsSpecialHousehold) continue;
+                        List<SimDescription> all = h.AllSimDescriptions;
+                        if (!all.TrueForAll(delegate (SimDescription d) { return d.IsValidDescription; })) continue;  // EA has no relationship for a disposed one and stops there
+                        foreach (SimDescription s in all)
+                        {
+                            if (n >= 4 || !s.IsHuman || !s.YoungAdultOrAbove || s.IsPregnant || s.IsGhost || s.Partner != null || s.HasActiveRole || s.IsServicePerson || s.Genealogy == null) continue;
+                            if (pass == 0 && (s.CreatedSim == null || !s.CreatedSim.InWorld) || Array.IndexOf(sFzaFour, s) >= 0) continue;
+                            bool kin = false;
+                            for (int i = 0; i < n; i++) if (s.Genealogy.IsBloodRelated(sFzaFour[i].Genealogy)) kin = true;
+                            if (!kin) sFzaFour[n++] = s;
+                        }
+                    }
+                    if (n < 4) throw new McpException("resortweddingpair_force: only " + n + " single unrelated adults outside the played household in this world");
+                    for (int i = 0; i < 4; i++) sFzaIn[i] = sFzaFour[i].CreatedSim != null;
                     sFzaFour[0].SetPartner(sFzaFour[1]);  // the couple; the other two stay single
                     break;
                 }
@@ -223,9 +251,12 @@ namespace Ts3Agent
                             int before = c[85000] + c[85001] + c[85002], tries = 0;
                             try
                             {
-                                List<Household> few = new List<Household>();
-                                foreach (SimDescription s in sFzaFour) if (!few.Contains(s.Household)) few.Add(s.Household);
-                                all.SetValue(null, few);  // the draw is among the four (and who lives with them)
+                                // SIMULATED: the only townie household is a stand-in that lists the four and nobody else; it is in no list of the game after the call.
+                                Household four = (Household)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Household));
+                                Household.Members m4 = new Household.Members();
+                                m4.AllSimDescriptionList.AddRange(sFzaFour); m4.SimDescriptionList.AddRange(sFzaFour);
+                                FzaSet(four, typeof(Household), "mMembers", m4);
+                                all.SetValue(null, new List<Household> { four });
                                 FzaSet(null, t, "kNPCWeddingPartySize", 0);
                                 while (c[85000] + c[85001] + c[85002] == before && tries < 60)
                                 {
@@ -291,13 +322,14 @@ namespace Ts3Agent
                 {
                     Type t = typeof(ResortManager);
                     ResortManager.AmenityScoreData d = (ResortManager.AmenityScoreData)sFzaScore;
-                    d.BrokenDirtyScore = 100000f;  // counted this morning; the crew has cleaned since
+                    sFzaStale = FzaDirt(sFzaLot) >= Convert.ToSingle(FzaGet(null, t, "kBrokenDirtyThreshold")) ? 0f : 100000f;
+                    d.BrokenDirtyScore = sFzaStale;  // counted this morning; the crew has cleaned since, or the guests made it dirty since
                     FzaSet(sFzaLot.ResortManager, t, "mAmenityScoreData", d);
                     FzaSet(null, typeof(LotManager), "sActiveLot", sFzaLot);
                     try { ((FzaVoidFn)FzaFn(typeof(FzaVoidFn), sFzaLot.ResortManager, t, "ThoughtBubbleFeedbackAlarmCallback"))(); }
                     finally { FzaSet(null, typeof(LotManager), "sActiveLot", sFzaActive); }
-                    sFzaBug = ((ResortManager.AmenityScoreData)FzaGet(sFzaLot.ResortManager, t, "mAmenityScoreData")).BrokenDirtyScore == 100000f;
-                    sFzaWhat = "guests go by the dirt of this morning " + sFzaBug;
+                    sFzaBug = ((ResortManager.AmenityScoreData)FzaGet(sFzaLot.ResortManager, t, "mAmenityScoreData")).BrokenDirtyScore == sFzaStale;
+                    sFzaWhat = "SIMULATED, the resort was counted " + (sFzaStale == 0f ? "clean" : "dirty") + " this morning and is the opposite now, guests go by this morning " + sFzaBug;
                     break;
                 }
             }
@@ -312,8 +344,15 @@ namespace Ts3Agent
         static void FzaUndo()
         {
             if (sFzaScore != null && sFzaLot != null) FzaSet(sFzaLot.ResortManager, typeof(ResortManager), "mAmenityScoreData", sFzaScore);
-            foreach (SimDescription s in sFzaFour) if (s != null)  // ClearPartner: EA's SetPartner throws for null
-                { s.ClearPartner(); if (s.CreatedSim != null) s.CreatedSim.InteractionQueue.CancelAllInteractions(); }
+            for (int i = 0; i < 4; i++)
+            {
+                SimDescription s = sFzaFour[i];
+                if (s == null) continue;
+                s.ClearPartner();  // EA's SetPartner throws for null
+                if (s.CreatedSim == null) continue;
+                s.CreatedSim.InteractionQueue.CancelAllInteractions();
+                if (!sFzaIn[i]) s.CreatedSim.Destroy();  // came for the wedding only
+            }
             Array.Clear(sFzaFour, 0, 4);
             for (int i = 0; i < sFzaCans.Count; i++) if (!sFzaCans[i].HasBeenDestroyed) sFzaCans[i].SetPosition(sFzaAt[i]);
             sFzaCans.Clear(); sFzaAt.Clear();

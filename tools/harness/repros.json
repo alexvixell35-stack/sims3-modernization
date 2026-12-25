@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: four single townies, two of them made a couple"
+        "note": "off arm: four single unrelated NPCs, two of them made a couple; they are the only townies for the call (simulated)"
       },
       {
         "cmd": "resortweddingpair_force",
@@ -270765,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: four single townies, two of them made a couple"
+        "note": "on arm: four single unrelated NPCs, two of them made a couple; they are the only townies for the call (simulated)"
       },
       {
         "cmd": "resortweddingpair_force",
@@ -271537,7 +271537,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: runs the bubble of a guest after the resort was cleaned"
+        "note": "off arm: runs the bubble of a guest with a count from this morning that is the opposite of how the resort looks now (simulated)"
       },
       {
         "cmd": "resortbubblefresh_force",
@@ -271589,7 +271589,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: runs the bubble of a guest after the resort was cleaned"
+        "note": "on arm: runs the bubble of a guest with a count from this morning that is the opposite of how the resort looks now (simulated)"
       },
       {
         "cmd": "resortbubblefresh_force",

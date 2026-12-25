@@ -64,4 +64,5 @@ The numbers EA ships differ from the defaults in the code, and one thing surpris
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. Simulated: `resortweddingpair` draws from a stand-in townie household of four single
+unrelated NPCs, two of them made a couple; `resortbubblefresh` gets a morning count that is the opposite of how the resort looks now.
