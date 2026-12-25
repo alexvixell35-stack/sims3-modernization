@@ -270679,6 +270679,340 @@
     ]
   },
   {
+    "id": "relrelatives-force",
+    "bug": "The family button of the relationship panel lists only housemates: HudModel.UIRelationship sets kRelative for members of the own household and ignores its own family word (docs/12399)",
+    "fix": "ts3fixes Kinfolk.cs: relrelatives (default on), docs/12399",
+    "save": "Baseline-BP-Spring (any home town with an active human Sim)",
+    "note": "Case trace: the panel shows the entries of HudModel.CurrentRelationships whose Type has kRelative. SIMULATED: the force step makes two test Sims in a household of their own, both acquaintances of the active Sim, writes one into the family tree as a child, and reads EA's list once. Controls in both arms: the unrelated acquaintance is not marked, every housemate still is. Not covered: the button and the drawn portraits, travel entries. Removes the test Sims: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119571 up). on: 'verdict: FIXED' (fixed 119572 up). Errors 119573 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "relrelatives"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelRelativesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relrelatives": false
+        },
+        "mustMatch": "\"relrelatives\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "relrelatives_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "relrelatives_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelRelativesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relrelatives": true
+        },
+        "mustMatch": "\"relrelatives\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "relrelatives_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "relrelatives_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelRelativesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relrelatives": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "relrelatives_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "relrelatives check (switch on): rows True, hooks True, verdict: OK; would"
+        ],
+        "noMatch": [
+          "relrelatives check (switch on): rows True, hooks True, verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"relrelatives force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relrelatives force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"relrelatives force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"relrelatives force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relrelatives force SIMULATED (switch on): child in another house listed as relative True, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"relrelatives force SIMULATED (switch off): child in another house listed as relative False, unrelated acquaintance listed False, housemates listed 2 of 2; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "relrelatives result (switch off): would 119571=3, fixed 119572=0, errors 119573=0"
+        ],
+        "noMatch": [
+          "relrelatives result (switch off): would 119571=0, fixed 119572=0, errors 119573=0",
+          "relrelatives result (switch off): would 119571=3, fixed 119572=0, errors 119573=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "relrelatives result (switch on): would 119571=0, fixed 119572=3, errors 119573=0"
+        ],
+        "noMatch": [
+          "relrelatives result (switch on): would 119571=0, fixed 119572=0, errors 119573=0",
+          "relrelatives result (switch on): would 119571=0, fixed 119572=3, errors 119573=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kinnews-force",
+    "bug": "Nobody phones when a relative who is only an acquaintance grows old or dies: Notifications asks for friend, lover, ex or enemy only (docs/12399; goes beyond EA)",
+    "fix": "ts3fixes Kinfolk.cs: kinnews (default on), docs/12399",
+    "save": "Baseline-BP-Spring (any home town with an active human Sim)",
+    "note": "Case trace: AgingManager sends kSimGettingOld, Urnstone sends kSimDied, the handlers in Notifications place the call. SIMULATED: the force step makes two test Sims, both acquaintances of the active Sim, writes one into the family tree as a child, calls EA's two handlers directly and counts new phone calls by EA's own call number. Controls in both arms: no call for the unrelated acquaintance or for a death without a text, exactly one for a child who is a friend. Not covered: the ringing phone, a real death, a relative in another world (OnMiniSimDied). Removes the test Sims: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119581 up). on: 'verdict: FIXED' (fixed 119582 up). Errors 119583 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "kinnews"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KinNewsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinnews": false
+        },
+        "mustMatch": "\"kinnews\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kinnews_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "kinnews_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KinNewsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kinnews": true
+        },
+        "mustMatch": "\"kinnews\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kinnews_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: SIMULATED, EA's own code called directly"
+      },
+      {
+        "cmd": "kinnews_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KinNewsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kinnews": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kinnews_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "kinnews check (switch on): rows True, hooks True, verdict: OK; would"
+        ],
+        "noMatch": [
+          "kinnews check (switch on): rows True, hooks True, verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kinnews force SIMULATED (switch on): calls about a child who is an acquaintance: old age 1, death 1; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"kinnews force SIMULATED (switch off): calls about a child who is an acquaintance: old age 0, death 0; unrelated acquaintance 0, 0; child who is a friend 1, 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kinnews result (switch off): would 119581=3, fixed 119582=0, errors 119583=0"
+        ],
+        "noMatch": [
+          "kinnews result (switch off): would 119581=0, fixed 119582=0, errors 119583=0",
+          "kinnews result (switch off): would 119581=3, fixed 119582=0, errors 119583=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kinnews result (switch on): would 119581=0, fixed 119582=3, errors 119583=0"
+        ],
+        "noMatch": [
+          "kinnews result (switch on): would 119581=0, fixed 119582=0, errors 119583=0",
+          "kinnews result (switch on): would 119581=0, fixed 119582=3, errors 119583=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

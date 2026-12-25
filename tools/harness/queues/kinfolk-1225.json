@@ -1,0 +1,133 @@
+{
+  "note": "docs/12399. Both forced repros need a home town with an active human Sim. They make and remove test Sims: don't save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-relrelatives",
+      "note": "[est 3 min] relrelatives off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "relrelatives-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRelRelatives(, |$)": 1,
+        "^ts3fixes: relrelatives result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: relrelatives result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: relrelatives result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRelRelatives(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRelRelatives, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kRelRelativesX"
+          ]
+        },
+        "^ts3fixes: relrelatives result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relrelatives result (switch off): would 119571=3, fixed 119572=0, errors 119573=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relrelatives result (switch off): would 119571=0, fixed 119572=0, errors 119573=0"
+          ]
+        },
+        "^ts3fixes: relrelatives result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relrelatives result (switch on): would 119571=0, fixed 119572=3, errors 119573=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relrelatives result (switch on): would 119571=0, fixed 119572=0, errors 119573=0"
+          ]
+        },
+        "^ts3fixes: relrelatives result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relrelatives result (switch on): would 119571=0, fixed 119572=3, errors 119573=2"
+          ],
+          "noMatch": [
+            "ts3fixes: relrelatives result (switch on): would 119571=0, fixed 119572=3, errors 119573=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-kinnews",
+      "note": "[est 3 min] kinnews off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "kinnews-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kKinNews(, |$)": 1,
+        "^ts3fixes: kinnews result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: kinnews result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: kinnews result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kKinNews(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kKinNews, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kKinNewsX"
+          ]
+        },
+        "^ts3fixes: kinnews result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kinnews result (switch off): would 119581=3, fixed 119582=0, errors 119583=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kinnews result (switch off): would 119581=0, fixed 119582=0, errors 119583=0"
+          ]
+        },
+        "^ts3fixes: kinnews result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kinnews result (switch on): would 119581=0, fixed 119582=3, errors 119583=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kinnews result (switch on): would 119581=0, fixed 119582=0, errors 119583=0"
+          ]
+        },
+        "^ts3fixes: kinnews result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kinnews result (switch on): would 119581=0, fixed 119582=3, errors 119583=2"
+          ],
+          "noMatch": [
+            "ts3fixes: kinnews result (switch on): would 119581=0, fixed 119582=3, errors 119583=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

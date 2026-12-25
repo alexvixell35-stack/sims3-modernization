@@ -1445,6 +1445,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDyingTripEnd = false;    // dyingtripend (docs/2052): the trip-over night with a dying household member is left to EA's next midnight check (EA adds the days spent again each night and shows 'trip over' without returning)
         [Tunable] public static bool kPortalBoarding = false;    // portalboarding (docs/2052): the time portal's final boarding check covers the Sim who travels, as EA's car and van checks do
         [Tunable] public static bool kPhoneFixUp = true;    // phonefixup (docs/573 §10): a Sim given objects after load keeps an old basic cell phone instead of the smartphone
+        [Tunable] public static bool kRelRelatives = true;    // ON by default (EA bug fix); relrelatives (docs/12399): the family button of the relationship panel lists relatives who live elsewhere too
+        [Tunable] public static bool kKinNews = true;    // ON by default (beyond EA); kinnews (docs/12399): EA's phone calls about old age and death also come for blood relatives who are only acquaintances
         [Tunable] public static bool kPhoneGive = true;    // phonegive (docs/573 §11): replacing a phone keeps the wrong one with two phones, leaks a refused phone and drops ringtone and skins
         [Tunable] public static bool kWildHerdMother = true;    // wildherdmother (docs/574 §1): taming or adopting a wild herd mother with foals throws and aborts
         [Tunable] public static bool kSplitPartner = true;    // splitpartner (docs/574 §2): a story-progression split leaves the stayer with a one-sided partner and can move a teen out alone
