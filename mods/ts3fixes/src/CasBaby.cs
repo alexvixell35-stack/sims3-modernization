@@ -95,6 +95,12 @@ namespace Ts3Fixes
             public static void FaceHook(SimBuilder target, SimDescription[] parentSims, Random rnd)
             {
                 if (rnd == null || !ReferenceEquals(rnd, sCbgRoll) || parentSims == null || parentSims.Length < 2 || !CbgCase("genesseed", kCbgSeed)) { FaceOrig(target, parentSims, rnd); return; }
+                // Loaded beforehand: EA's method then has nothing to wait for while the dice are changed.
+                foreach (SimDescription p in parentSims)
+                {
+                    SimOutfit o = p == null ? null : p.GetOutfit(OutfitCategories.Everyday, 0);
+                    if (o != null && o.Blends == null) break;
+                }
                 object common = sCbgGen.GetValue(null);
                 sCbgGen.SetValue(null, new CbgSeeded(rnd));
                 try { FaceOrig(target, parentSims, rnd); }

@@ -270679,6 +270679,852 @@
     ]
   },
   {
+    "id": "casbaby-tree",
+    "bug": "Create-a-Sim genetics: every rolled puppy, kitten or foal is entered as a child of its parents, although only one or none is taken (docs/12480)",
+    "fix": "ts3fixes CasBaby.cs: petgeneticstree (default on), docs/12480",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: two cats made for the test, one kitten as the genetics screen asks for it. Control: a kitten by the call of a birth in play is in both parents' lists.",
+    "expect": "off: 'verdict: BROKEN' (would 120211 up). on: 'verdict: FIXED' (fixed 120212 up). Errors 120213 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "petgeneticstree"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petgeneticstree": false
+        },
+        "mustMatch": "\"petgeneticstree\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "tree"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "petgeneticstree"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petgeneticstree": true
+        },
+        "mustMatch": "\"petgeneticstree\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "tree"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "petgeneticstree"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petgeneticstree": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"petgeneticstree\":false": {
+        "match": [
+          "{\"petgeneticstree\":false}"
+        ],
+        "noMatch": [
+          "{\"petgeneticstree\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petgeneticstree (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petgeneticstree (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"petgeneticstree (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petgeneticstree result (switch off): would 120211=1, fixed 120212=0, errors 120213=0"
+        ],
+        "noMatch": [
+          "petgeneticstree result (switch off): would 120211=0, fixed 120212=0, errors 120213=0",
+          "petgeneticstree result (switch off): would 120211=1, fixed 120212=0, errors 120213=3"
+        ]
+      },
+      "\"petgeneticstree\":true": {
+        "match": [
+          "{\"petgeneticstree\":true}"
+        ],
+        "noMatch": [
+          "{\"petgeneticstree\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petgeneticstree (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petgeneticstree (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"petgeneticstree (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petgeneticstree result (switch on): would 120211=1, fixed 120212=1, errors 120213=0"
+        ],
+        "noMatch": [
+          "petgeneticstree result (switch on): would 120211=1, fixed 120212=0, errors 120213=0",
+          "petgeneticstree result (switch on): would 120211=1, fixed 120212=1, errors 120213=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casbaby-sex",
+    "bug": "Future hospital, \"customize baby\" opened again for a boy: the boy button is lit, accepting makes a girl (docs/12480)",
+    "fix": "ts3fixes CasBaby.cs: babydnasex (default on), docs/12480",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: the window is set up for a townie with a designed boy, never shown, and accepted by the line its button runs. Control: a girl stays a girl.",
+    "expect": "off: 'verdict: BROKEN' (would 120214 up). on: 'verdict: FIXED' (fixed 120215 up). Errors 120216 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "babydnasex"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnasex": false
+        },
+        "mustMatch": "\"babydnasex\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "sex"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "babydnasex"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnasex": true
+        },
+        "mustMatch": "\"babydnasex\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "sex"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "babydnasex"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnasex": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"babydnasex\":false": {
+        "match": [
+          "{\"babydnasex\":false}"
+        ],
+        "noMatch": [
+          "{\"babydnasex\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babydnasex (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babydnasex (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"babydnasex (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babydnasex result (switch off): would 120214=1, fixed 120215=0, errors 120216=0"
+        ],
+        "noMatch": [
+          "babydnasex result (switch off): would 120214=0, fixed 120215=0, errors 120216=0",
+          "babydnasex result (switch off): would 120214=1, fixed 120215=0, errors 120216=3"
+        ]
+      },
+      "\"babydnasex\":true": {
+        "match": [
+          "{\"babydnasex\":true}"
+        ],
+        "noMatch": [
+          "{\"babydnasex\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babydnasex (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babydnasex (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"babydnasex (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babydnasex result (switch on): would 120214=1, fixed 120215=1, errors 120216=0"
+        ],
+        "noMatch": [
+          "babydnasex result (switch on): would 120214=1, fixed 120215=0, errors 120216=0",
+          "babydnasex result (switch on): would 120214=1, fixed 120215=1, errors 120216=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casbaby-test",
+    "bug": "Future hospital: \"customize baby\" is offered to a Sim who isn't pregnant, and the order breaks (docs/12480)",
+    "fix": "ts3fixes CasBaby.cs: babydnatest (default on), docs/12480",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own test of the order, with the world counted as the future for the call. Controls: offered with a pregnancy, not offered in the home world.",
+    "expect": "off: 'verdict: BROKEN' (would 120217 up). on: 'verdict: FIXED' (fixed 120218 up). Errors 120219 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "babydnatest"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnatest": false
+        },
+        "mustMatch": "\"babydnatest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "test"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "babydnatest"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnatest": true
+        },
+        "mustMatch": "\"babydnatest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "test"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "babydnatest"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnatest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"babydnatest\":false": {
+        "match": [
+          "{\"babydnatest\":false}"
+        ],
+        "noMatch": [
+          "{\"babydnatest\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babydnatest (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babydnatest (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"babydnatest (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babydnatest result (switch off): would 120217=1, fixed 120218=0, errors 120219=0"
+        ],
+        "noMatch": [
+          "babydnatest result (switch off): would 120217=0, fixed 120218=0, errors 120219=0",
+          "babydnatest result (switch off): would 120217=1, fixed 120218=0, errors 120219=3"
+        ]
+      },
+      "\"babydnatest\":true": {
+        "match": [
+          "{\"babydnatest\":true}"
+        ],
+        "noMatch": [
+          "{\"babydnatest\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babydnatest (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babydnatest (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"babydnatest (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babydnatest result (switch on): would 120217=1, fixed 120218=1, errors 120219=0"
+        ],
+        "noMatch": [
+          "babydnatest result (switch on): would 120217=1, fixed 120218=0, errors 120219=0",
+          "babydnatest result (switch on): would 120217=1, fixed 120218=1, errors 120219=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casbaby-hair",
+    "bug": "\"Customize baby\": a custom hair colour of the last designed baby goes to the next one (docs/12480)",
+    "fix": "ts3fixes CasBaby.cs: babydnahair (default on), docs/12480",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a custom colour is left over, then the window is set up for another baby and accepted. Control: a baby with a colour of its own keeps it.",
+    "expect": "off: 'verdict: BROKEN' (would 120220 up). on: 'verdict: FIXED' (fixed 120221 up). Errors 120222 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "babydnahair"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnahair": false
+        },
+        "mustMatch": "\"babydnahair\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "hair"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "babydnahair"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnahair": true
+        },
+        "mustMatch": "\"babydnahair\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "hair"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "babydnahair"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babydnahair": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"babydnahair\":false": {
+        "match": [
+          "{\"babydnahair\":false}"
+        ],
+        "noMatch": [
+          "{\"babydnahair\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babydnahair (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babydnahair (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"babydnahair (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babydnahair result (switch off): would 120220=1, fixed 120221=0, errors 120222=0"
+        ],
+        "noMatch": [
+          "babydnahair result (switch off): would 120220=0, fixed 120221=0, errors 120222=0",
+          "babydnahair result (switch off): would 120220=1, fixed 120221=0, errors 120222=3"
+        ]
+      },
+      "\"babydnahair\":true": {
+        "match": [
+          "{\"babydnahair\":true}"
+        ],
+        "noMatch": [
+          "{\"babydnahair\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babydnahair (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babydnahair (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"babydnahair (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babydnahair result (switch on): would 120220=1, fixed 120221=1, errors 120222=0"
+        ],
+        "noMatch": [
+          "babydnahair result (switch on): would 120220=1, fixed 120221=0, errors 120222=0",
+          "babydnahair result (switch on): would 120220=1, fixed 120221=1, errors 120222=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casbaby-eyes",
+    "bug": "A baby with a grandparent who isn't loaded gets random eyes instead of the family's (docs/12480)",
+    "fix": "ts3fixes CasBaby.cs: eyesnotloaded (default on), docs/12480",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's eye colour for two townies whose parents are two empty entries, EA's chances set to always a grandparent, never a new colour. Control: without grandparents the eyes are a parent's. Not with simler90's core, there the fix stands down.",
+    "expect": "off: 'verdict: BROKEN' (would 120223 up). on: 'verdict: FIXED' (fixed 120224 up). Errors 120225 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "eyesnotloaded"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "eyesnotloaded": false
+        },
+        "mustMatch": "\"eyesnotloaded\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "eyes"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "eyesnotloaded"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eyesnotloaded": true
+        },
+        "mustMatch": "\"eyesnotloaded\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "eyes"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "eyesnotloaded"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "eyesnotloaded": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"eyesnotloaded\":false": {
+        "match": [
+          "{\"eyesnotloaded\":false}"
+        ],
+        "noMatch": [
+          "{\"eyesnotloaded\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"eyesnotloaded (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eyesnotloaded (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"eyesnotloaded (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "eyesnotloaded result (switch off): would 120223=1, fixed 120224=0, errors 120225=0"
+        ],
+        "noMatch": [
+          "eyesnotloaded result (switch off): would 120223=0, fixed 120224=0, errors 120225=0",
+          "eyesnotloaded result (switch off): would 120223=1, fixed 120224=0, errors 120225=3"
+        ]
+      },
+      "\"eyesnotloaded\":true": {
+        "match": [
+          "{\"eyesnotloaded\":true}"
+        ],
+        "noMatch": [
+          "{\"eyesnotloaded\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"eyesnotloaded (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eyesnotloaded (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"eyesnotloaded (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "eyesnotloaded result (switch on): would 120223=1, fixed 120224=1, errors 120225=0"
+        ],
+        "noMatch": [
+          "eyesnotloaded result (switch on): would 120223=1, fixed 120224=0, errors 120225=0",
+          "eyesnotloaded result (switch on): would 120223=1, fixed 120224=1, errors 120225=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casbaby-face",
+    "bug": "Create-a-Sim genetics: another age or sex gives the child another face, although the same dice are used again (docs/12480)",
+    "fix": "ts3fixes CasBaby.cs: genesseed (default on), docs/12480",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: children of two townies from the same dice, asked for as the genetics screen does. Controls: other dice give other faces, and a birth in play still rolls its face freely.",
+    "expect": "off: 'verdict: BROKEN' (would 120226 up). on: 'verdict: FIXED' (fixed 120227 up). Errors 120228 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "genesseed"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "genesseed": false
+        },
+        "mustMatch": "\"genesseed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "face"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "genesseed"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "genesseed": true
+        },
+        "mustMatch": "\"genesseed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "face"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasBabyCheck",
+          "args": [
+            "result",
+            "genesseed"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "genesseed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"genesseed\":false": {
+        "match": [
+          "{\"genesseed\":false}"
+        ],
+        "noMatch": [
+          "{\"genesseed\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"genesseed (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"genesseed (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"genesseed (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "genesseed result (switch off): would 120226=1, fixed 120227=0, errors 120228=0"
+        ],
+        "noMatch": [
+          "genesseed result (switch off): would 120226=0, fixed 120227=0, errors 120228=0",
+          "genesseed result (switch off): would 120226=1, fixed 120227=0, errors 120228=3"
+        ]
+      },
+      "\"genesseed\":true": {
+        "match": [
+          "{\"genesseed\":true}"
+        ],
+        "noMatch": [
+          "{\"genesseed\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"genesseed (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"genesseed (switch on): sink accepted when whole True, when burnt False, whole again True; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"genesseed (switch off): sink accepted when whole True, when burnt True, whole again True; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "genesseed result (switch on): would 120226=1, fixed 120227=1, errors 120228=0"
+        ],
+        "noMatch": [
+          "genesseed result (switch on): would 120226=1, fixed 120227=0, errors 120228=0",
+          "genesseed result (switch on): would 120226=1, fixed 120227=1, errors 120228=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

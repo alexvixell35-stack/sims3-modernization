@@ -1,0 +1,385 @@
+{
+  "note": "docs/12480. Six short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-casbaby-tree",
+      "note": "[est 3 min] petgeneticstree off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casbaby-tree"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetGeneticsTree(, |$)": 1,
+        "^ts3fixes: petgeneticstree result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petgeneticstree result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petgeneticstree result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetGeneticsTree(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetGeneticsTree, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPetGeneticsTreeX"
+          ]
+        },
+        "^ts3fixes: petgeneticstree result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petgeneticstree result (switch off): would 120211=1, fixed 120212=1, errors 120213=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petgeneticstree result (switch off): would 120211=0, fixed 120212=1, errors 120213=0"
+          ]
+        },
+        "^ts3fixes: petgeneticstree result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petgeneticstree result (switch on): would 120211=1, fixed 120212=2, errors 120213=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petgeneticstree result (switch on): would 120211=1, fixed 120212=0, errors 120213=0"
+          ]
+        },
+        "^ts3fixes: petgeneticstree result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petgeneticstree result (switch on): would 120211=1, fixed 120212=2, errors 120213=3"
+          ],
+          "noMatch": [
+            "ts3fixes: petgeneticstree result (switch on): would 120211=1, fixed 120212=2, errors 120213=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-casbaby-sex",
+      "note": "[est 3 min] babydnasex off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casbaby-sex"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBabyDnaSex(, |$)": 1,
+        "^ts3fixes: babydnasex result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: babydnasex result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: babydnasex result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBabyDnaSex(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBabyDnaSex, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBabyDnaSexX"
+          ]
+        },
+        "^ts3fixes: babydnasex result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnasex result (switch off): would 120214=1, fixed 120215=1, errors 120216=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnasex result (switch off): would 120214=0, fixed 120215=1, errors 120216=0"
+          ]
+        },
+        "^ts3fixes: babydnasex result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnasex result (switch on): would 120214=1, fixed 120215=2, errors 120216=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnasex result (switch on): would 120214=1, fixed 120215=0, errors 120216=0"
+          ]
+        },
+        "^ts3fixes: babydnasex result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnasex result (switch on): would 120214=1, fixed 120215=2, errors 120216=3"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnasex result (switch on): would 120214=1, fixed 120215=2, errors 120216=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-casbaby-test",
+      "note": "[est 3 min] babydnatest off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casbaby-test"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBabyDnaTest(, |$)": 1,
+        "^ts3fixes: babydnatest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: babydnatest result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: babydnatest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBabyDnaTest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBabyDnaTest, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBabyDnaTestX"
+          ]
+        },
+        "^ts3fixes: babydnatest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnatest result (switch off): would 120217=1, fixed 120218=1, errors 120219=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnatest result (switch off): would 120217=0, fixed 120218=1, errors 120219=0"
+          ]
+        },
+        "^ts3fixes: babydnatest result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnatest result (switch on): would 120217=1, fixed 120218=2, errors 120219=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnatest result (switch on): would 120217=1, fixed 120218=0, errors 120219=0"
+          ]
+        },
+        "^ts3fixes: babydnatest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnatest result (switch on): would 120217=1, fixed 120218=2, errors 120219=3"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnatest result (switch on): would 120217=1, fixed 120218=2, errors 120219=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-casbaby-hair",
+      "note": "[est 3 min] babydnahair off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casbaby-hair"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBabyDnaHair(, |$)": 1,
+        "^ts3fixes: babydnahair result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: babydnahair result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: babydnahair result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBabyDnaHair(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBabyDnaHair, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBabyDnaHairX"
+          ]
+        },
+        "^ts3fixes: babydnahair result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnahair result (switch off): would 120220=1, fixed 120221=1, errors 120222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnahair result (switch off): would 120220=0, fixed 120221=1, errors 120222=0"
+          ]
+        },
+        "^ts3fixes: babydnahair result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnahair result (switch on): would 120220=1, fixed 120221=2, errors 120222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnahair result (switch on): would 120220=1, fixed 120221=0, errors 120222=0"
+          ]
+        },
+        "^ts3fixes: babydnahair result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babydnahair result (switch on): would 120220=1, fixed 120221=2, errors 120222=3"
+          ],
+          "noMatch": [
+            "ts3fixes: babydnahair result (switch on): would 120220=1, fixed 120221=2, errors 120222=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-casbaby-eyes",
+      "note": "[est 3 min] eyesnotloaded off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casbaby-eyes"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEyesNotLoaded(, |$)": 1,
+        "^ts3fixes: eyesnotloaded result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: eyesnotloaded result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: eyesnotloaded result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEyesNotLoaded(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEyesNotLoaded, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kEyesNotLoadedX"
+          ]
+        },
+        "^ts3fixes: eyesnotloaded result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: eyesnotloaded result (switch off): would 120223=1, fixed 120224=1, errors 120225=0"
+          ],
+          "noMatch": [
+            "ts3fixes: eyesnotloaded result (switch off): would 120223=0, fixed 120224=1, errors 120225=0"
+          ]
+        },
+        "^ts3fixes: eyesnotloaded result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: eyesnotloaded result (switch on): would 120223=1, fixed 120224=2, errors 120225=0"
+          ],
+          "noMatch": [
+            "ts3fixes: eyesnotloaded result (switch on): would 120223=1, fixed 120224=0, errors 120225=0"
+          ]
+        },
+        "^ts3fixes: eyesnotloaded result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: eyesnotloaded result (switch on): would 120223=1, fixed 120224=2, errors 120225=3"
+          ],
+          "noMatch": [
+            "ts3fixes: eyesnotloaded result (switch on): would 120223=1, fixed 120224=2, errors 120225=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-casbaby-face",
+      "note": "[est 3 min] genesseed off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casbaby-face"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGenesSeed(, |$)": 1,
+        "^ts3fixes: genesseed result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: genesseed result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: genesseed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGenesSeed(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGenesSeed, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kGenesSeedX"
+          ]
+        },
+        "^ts3fixes: genesseed result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: genesseed result (switch off): would 120226=1, fixed 120227=1, errors 120228=0"
+          ],
+          "noMatch": [
+            "ts3fixes: genesseed result (switch off): would 120226=0, fixed 120227=1, errors 120228=0"
+          ]
+        },
+        "^ts3fixes: genesseed result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: genesseed result (switch on): would 120226=1, fixed 120227=2, errors 120228=0"
+          ],
+          "noMatch": [
+            "ts3fixes: genesseed result (switch on): would 120226=1, fixed 120227=0, errors 120228=0"
+          ]
+        },
+        "^ts3fixes: genesseed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: genesseed result (switch on): would 120226=1, fixed 120227=2, errors 120228=3"
+          ],
+          "noMatch": [
+            "ts3fixes: genesseed result (switch on): would 120226=1, fixed 120227=2, errors 120228=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
