@@ -271091,7 +271091,7 @@
     "bug": "writing a novel is closed to autonomy, because a start needs a title from the player. Going on with an open novel needs nothing, but is closed with it (docs/10101)",
     "fix": "ts3fixes WriterWork.cs: novelgoeson (default on, better logic), docs/10101",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with a novel at 40 percent sits down at the computer by himself, day after day, and practises writing; the novel waits for a click. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A Sim with a novel at 40 percent sits down at the computer by himself, day after day, and practises writing; the novel waits for a click. SIMULATED since 2026-12-25: the start is called directly, because a run after 60 s met the NPC at work.",
     "expect": "off: 'verdict: BROKEN' (would 88029 up). on: 'verdict: FIXED' (fixed 88030 up). errors 88031 = 0.",
     "switches": [
       "novelgoeson"
@@ -271128,8 +271128,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "off arm: lets autonomy sit the NPC down to practise writing"
+        "waitS": 1,
+        "note": "off arm: SIMULATED, one command: EA's own start of Practise Writing is called for the NPC and the queue is read at once; nobody walks"
       },
       {
         "cmd": "novelgoeson_force",
@@ -271180,8 +271180,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "on arm: lets autonomy sit the NPC down to practise writing"
+        "waitS": 1,
+        "note": "on arm: SIMULATED, one command: EA's own start of Practise Writing is called for the NPC and the queue is read at once; nobody walks"
       },
       {
         "cmd": "novelgoeson_force",
@@ -271237,20 +271237,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"novelgoeson force (switch off): the writer practises although a novel is open True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"novelgoeson force (switch off): simulated start of the practice with a novel open: orders to go on with the novel 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"novelgoeson force (switch on): the writer practises although a novel is open True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"novelgoeson force (switch off): the writer practises although a novel is open True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"novelgoeson force (switch on): simulated start of the practice with a novel open: orders to go on with the novel 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"novelgoeson force (switch off): simulated start of the practice with a novel open: orders to go on with the novel 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"novelgoeson force (switch on): the writer practises although a novel is open True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"novelgoeson force (switch on): simulated start of the practice with a novel open: orders to go on with the novel 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"novelgoeson force (switch off): the writer practises although a novel is open True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"novelgoeson force (switch on): the writer practises although a novel is open True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"novelgoeson force (switch off): simulated start of the practice with a novel open: orders to go on with the novel 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"novelgoeson force (switch on): simulated start of the practice with a novel open: orders to go on with the novel 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"novelgoeson\":false": {

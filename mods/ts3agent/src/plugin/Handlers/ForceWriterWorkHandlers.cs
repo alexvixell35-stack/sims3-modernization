@@ -64,7 +64,7 @@ namespace Ts3Agent
         }
 
         static readonly List<GameObject> sFwwMade = new List<GameObject>();
-        delegate void FwwVoidFn();
+        delegate bool FwwBoolFn();
         static object FwwGet(object o, Type t, string f) { return t.GetField(f, kFwwAll).GetValue(o); }
         static void FwwSet(object o, Type t, string f, object v) { t.GetField(f, kFwwAll).SetValue(o, v); }
         static Delegate FwwFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFwwAll)); }  // bind-ok: EA's concrete methods
@@ -76,7 +76,7 @@ namespace Ts3Agent
         delegate void FwwRateFn(WrittenBookData b);
         static Sim sFwwSim;
         static Computer sFwwPc;
-        static bool sFwwBug, sFwwAdded, sFwwLive;
+        static bool sFwwBug, sFwwAdded;
         static string sFwwWhat;
 
         // An idle NPC who does not write yet gets the skill for the test; atHome: one with a free computer at home.
@@ -99,6 +99,13 @@ namespace Ts3Agent
                 return;
             }
             throw new McpException("no NPC for the test" + (atHome ? " with a free computer at home" : ""));
+        }
+
+        static int FwwNovelOrders()
+        {
+            int n = 0;
+            foreach (InteractionInstance i in sFwwSim.InteractionQueue.InteractionList) if (i is Computer.WriteNovel) n++;
+            return n;
         }
 
         static WrittenBookData FwwWork(float done)
@@ -193,10 +200,21 @@ namespace Ts3Agent
                 }
                 case "novelgoeson":
                 {
+                    // SIMULATED: EA's own start of the practice, called in this step on a writer who is not at the desk. EA's Run then
+                    // ends at its first test (CurrentlyComputing) without a walk; the fix answers before that. Looked at at once:
+                    // did the start put "Continue Writing" into the queue?
                     sFwwSim.InteractionQueue.CancelAllInteractions();
+                    if (sFwwPc.CurrentlyComputing(sFwwSim)) throw new McpException("novelgoeson_force: the writer sits at the computer already");
                     InteractionInstance p = Computer.PracticeWriting.Singleton.CreateInstance(sFwwPc, sFwwSim, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                    if (!sFwwSim.InteractionQueue.Add(p)) throw new McpException("novelgoeson_force: the computer cannot be used");
-                    sFwwLive = true;
+                    int novels;
+                    try
+                    {
+                        ((FwwBoolFn)FwwFn(typeof(FwwBoolFn), p, typeof(Computer.PracticeWriting), "Run"))();
+                        novels = FwwNovelOrders();
+                    }
+                    finally { sFwwSim.InteractionQueue.CancelAllInteractions(); }
+                    sFwwBug = novels == 0;
+                    sFwwWhat = "simulated start of the practice with a novel open: orders to go on with the novel " + novels;
                     break;
                 }
             }
@@ -204,12 +222,6 @@ namespace Ts3Agent
 
         static string FwwRead(int part, out bool bug)
         {
-            if (sFwwLive)
-            {
-                InteractionInstance i = sFwwSim.CurrentInteraction;
-                sFwwBug = !(i is Computer.WriteNovel);
-                sFwwWhat = "the writer practises although a novel is open " + sFwwBug + " (" + (i == null ? "idle" : i.GetType().Name) + ")";
-            }
             bug = sFwwBug;
             return sFwwWhat;
         }
@@ -218,9 +230,8 @@ namespace Ts3Agent
         {
             foreach (GameObject g in sFwwMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFwwMade.Clear();
-            if (sFwwLive && sFwwSim != null && sFwwSim.InteractionQueue != null) sFwwSim.InteractionQueue.CancelAllInteractions();
-            if (sFwwAdded && sFwwSim != null && sFwwSim.SkillManager != null) { Writing w = sFwwSim.SkillManager.GetElement(SkillNames.Writing) as Writing; if (w != null) w.CurrentWriting = null; if (!sFwwLive) sFwwSim.SkillManager.RemoveElement(SkillNames.Writing); }
-            sFwwSim = null; sFwwPc = null; sFwwWhat = null; sFwwBug = false; sFwwAdded = false; sFwwLive = false;
+            if (sFwwAdded && sFwwSim != null && sFwwSim.SkillManager != null) { Writing w = sFwwSim.SkillManager.GetElement(SkillNames.Writing) as Writing; if (w != null) w.CurrentWriting = null; sFwwSim.SkillManager.RemoveElement(SkillNames.Writing); }
+            sFwwSim = null; sFwwPc = null; sFwwWhat = null; sFwwBug = false; sFwwAdded = false;
             sFwwSet = false; sFwwBase = null;
         }
     }

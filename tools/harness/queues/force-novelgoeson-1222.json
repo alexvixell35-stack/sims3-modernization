@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro novelgoeson-force (2026-12-22): novelgoeson off then on (runtime switch, default on): lets autonomy sit the NPC down to practise writing; off = BROKEN (would 88029), on = FIXED (fixed 88030). Built from code, not yet run in game.",
+  "note": "Forced repro novelgoeson-force (2026-12-22): novelgoeson off then on (runtime switch, default on): SIMULATED, EA's start of Practise Writing called for the NPC, queue read at once; off = BROKEN (would 88029), on = FIXED (fixed 88030). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-novelgoeson",
-      "note": "[est 8 min] novelgoeson off then on (runtime switch, default on): lets autonomy sit the NPC down to practise writing; off = BROKEN (would 88029), on = FIXED (fixed 88030).",
+      "note": "[est 3 min] novelgoeson off then on (runtime switch, default on): SIMULATED, EA's start of Practise Writing called for the NPC, queue read at once; off = BROKEN (would 88029), on = FIXED (fixed 88030).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
