@@ -55,6 +55,7 @@ namespace Ts3Fixes
                 case "balloondepth": return EpLive(typeof(BdHook), 1);
                 case "bandjam": return EpLive(typeof(BjHook), 1);
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);
+                case "barndoorproxy": return EpLive(typeof(BymDoorHook), 3);
                 case "barorderlog": return EpLive(typeof(BarOrderLogHook), 1);
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
@@ -642,6 +643,7 @@ namespace Ts3Fixes
                 case "phonedatecooldown": return EpLive(typeof(DfPhoneHook), 1);
                 case "phonefixup": return EpLive(typeof(PhoneFixUpHook), 1);
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
+                case "phoneslotreg": return EpLive(typeof(BymSlotHook), 1);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);

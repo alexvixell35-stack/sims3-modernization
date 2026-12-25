@@ -270679,6 +270679,256 @@
     ]
   },
   {
+    "id": "barndoorproxy-force",
+    "bug": "every move of a two-storey barn door in Buy mode, and its sale, leaves its upstairs half standing on the floor above (docs/12495)",
+    "fix": "ts3fixes BuyMode1225.cs: barndoorproxy (default on, EA bug fix), docs/12495",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: EA's three calls for picking up, putting down and selling, with bowls as stand-ins for the door and its halves; no real barn door is moved. Control in both arms: a grab that is only cancelled leaves the half standing. Not run in game yet.",
+    "expect": "off: 'verdict: BROKEN' (would 120321 up). on: 'verdict: FIXED' (fixed 120322 up). errors 120323 = 0.",
+    "switches": [
+      "barndoorproxy"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "barndoorproxy": false
+        },
+        "mustMatch": "\"barndoorproxy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "barndoorproxy_force",
+        "mustMatch": "\\(switch off\\).*after a move True, after a sale True;.*verdict: BROKEN",
+        "note": "off arm: set-up, EA's calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarndoorproxyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barndoorproxy": true
+        },
+        "mustMatch": "\"barndoorproxy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "barndoorproxy_force",
+        "mustMatch": "\\(switch on\\).*after a move False, after a sale False; after a cancelled grab the half stands True and the door knows it True;.*verdict: FIXED",
+        "note": "on arm: set-up, EA's calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarndoorproxyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "barndoorproxy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*after a move True, after a sale True;.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"barndoorproxy force (switch off): SIMULATED: upstairs half left behind after a move True, after a sale True; after a cancelled grab the half stands True and the door knows it False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barndoorproxy force (switch on): SIMULATED: upstairs half left behind after a move False, after a sale False; after a cancelled grab the half stands True and the door knows it True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*after a move False, after a sale False; after a cancelled grab the half stands True and the door knows it True;.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"barndoorproxy force (switch on): SIMULATED: upstairs half left behind after a move False, after a sale False; after a cancelled grab the half stands True and the door knows it True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barndoorproxy force (switch off): SIMULATED: upstairs half left behind after a move True, after a sale True; after a cancelled grab the half stands True and the door knows it False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ]
+      },
+      "\"barndoorproxy\":false": {
+        "match": [
+          "{\"barndoorproxy\":false}"
+        ],
+        "noMatch": [
+          "{\"barndoorproxy\":true}"
+        ]
+      },
+      "\"barndoorproxy\":true": {
+        "match": [
+          "{\"barndoorproxy\":true}"
+        ],
+        "noMatch": [
+          "{\"barndoorproxy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "barndoorproxy result (switch off): would 120321=1, fixed 120322=0, errors 120323=0"
+        ],
+        "noMatch": [
+          "barndoorproxy result (switch off): would 120321=0, fixed 120322=0, errors 120323=0",
+          "barndoorproxy result (switch on): would 120321=1, fixed 120322=0, errors 120323=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "barndoorproxy result (switch on): would 120321=0, fixed 120322=1, errors 120323=0"
+        ],
+        "noMatch": [
+          "barndoorproxy result (switch on): would 120321=0, fixed 120322=0, errors 120323=0",
+          "barndoorproxy result (switch on): would 120321=0, fixed 120322=1, errors 120323=2",
+          "barndoorproxy result (switch off): would 120321=1, fixed 120322=1, errors 120323=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "phoneslotreg-force",
+    "bug": "a table phone moved in Buy mode and put on a table is no longer on the list of phones that ring, until the save is loaded again (docs/12495)",
+    "fix": "ts3fixes BuyMode1225.cs: phoneslotreg (default on, EA bug fix), docs/12495",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: the callbacks of the game's hand tool for grabbed, put into a slot and put on the ground, on a table phone of the town that nobody uses; it does not move. Whether the game itself also sends 'put on the ground' for a table is only shown by handtool_log. Not run in game yet.",
+    "expect": "off: 'verdict: BROKEN' (would 120324 up). on: 'verdict: FIXED' (fixed 120325 up). errors 120326 = 0.",
+    "switches": [
+      "phoneslotreg"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneslotreg": false
+        },
+        "mustMatch": "\"phoneslotreg\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "phoneslotreg_force",
+        "mustMatch": "\\(switch off\\).*put on a table gets calls False \\(control, put on the ground: True\\);.*verdict: BROKEN",
+        "note": "off arm: set-up, EA's calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneslotregCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneslotreg": true
+        },
+        "mustMatch": "\"phoneslotreg\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "phoneslotreg_force",
+        "mustMatch": "\\(switch on\\).*put on a table gets calls True \\(control, put on the ground: True\\);.*verdict: FIXED",
+        "note": "on arm: set-up, EA's calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneslotregCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phoneslotreg": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*put on a table gets calls False \\(control, put on the ground: True\\);.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"phoneslotreg force (switch off): SIMULATED: a table phone grabbed and put on a table gets calls False (control, put on the ground: True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phoneslotreg force (switch on): SIMULATED: a table phone grabbed and put on a table gets calls True (control, put on the ground: True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*put on a table gets calls True \\(control, put on the ground: True\\);.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"phoneslotreg force (switch on): SIMULATED: a table phone grabbed and put on a table gets calls True (control, put on the ground: True); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"phoneslotreg force (switch off): SIMULATED: a table phone grabbed and put on a table gets calls False (control, put on the ground: True); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ]
+      },
+      "\"phoneslotreg\":false": {
+        "match": [
+          "{\"phoneslotreg\":false}"
+        ],
+        "noMatch": [
+          "{\"phoneslotreg\":true}"
+        ]
+      },
+      "\"phoneslotreg\":true": {
+        "match": [
+          "{\"phoneslotreg\":true}"
+        ],
+        "noMatch": [
+          "{\"phoneslotreg\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "phoneslotreg result (switch off): would 120324=1, fixed 120325=0, errors 120326=0"
+        ],
+        "noMatch": [
+          "phoneslotreg result (switch off): would 120324=0, fixed 120325=0, errors 120326=0",
+          "phoneslotreg result (switch on): would 120324=1, fixed 120325=0, errors 120326=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "phoneslotreg result (switch on): would 120324=0, fixed 120325=1, errors 120326=0"
+        ],
+        "noMatch": [
+          "phoneslotreg result (switch on): would 120324=0, fixed 120325=0, errors 120326=0",
+          "phoneslotreg result (switch on): would 120324=0, fixed 120325=1, errors 120326=2",
+          "phoneslotreg result (switch off): would 120324=1, fixed 120325=1, errors 120326=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBarndoorproxy = true;  // ON by default (EA bug fix); barndoorproxy (docs/12495): the upstairs half of a two-storey barn door goes when the door is moved or sold
+        [Tunable] public static bool kPhoneslotreg = true;  // ON by default (EA bug fix); phoneslotreg (docs/12495): a landline put down on a table in Buy mode gets calls again
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

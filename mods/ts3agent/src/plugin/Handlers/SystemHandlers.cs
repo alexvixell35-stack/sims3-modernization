@@ -11,6 +11,7 @@ namespace Ts3Agent
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
             RegisterReflect();
+            RegisterForceBuyMode(); // ForceBuyModeHandlers.cs: barndoorproxy-force, phoneslotreg-force, handtool_log (docs/12495)
             RegisterSims();
             RegisterControl();
             RegisterBuild();

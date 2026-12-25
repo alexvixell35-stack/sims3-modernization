@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+barndoorproxy_force,ForceBuyModeHandlers,Any,"none (forced repro): stand-ins for the door and its upstairs halves; EA's calls for moved, sold and only grabbed",stress,,handler,none
+phoneslotreg_force,ForceBuyModeHandlers,Any,"none (forced repro): a free table phone in town; EA's hand-tool callbacks, then the list is as before",stress,,handler,none
+handtool_log,ForceBuyModeHandlers,Any,"Buy mode for aim, grab, sell, cancel, undo and redo; on, off and read anywhere (docs/12495)",harness,,handler,none

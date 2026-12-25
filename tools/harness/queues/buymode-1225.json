@@ -1,0 +1,143 @@
+{
+ "note": "buymode-1225 (docs/12495): barndoorproxy and phoneslotreg, both forced in one simulated command per arm. Not run in game yet.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "force-barndoorproxy",
+   "note": "[est 6 min] barndoorproxy off then on, simulated in one command: off = BROKEN, on = FIXED",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "barndoorproxy-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kBarndoorproxy(, |$)": 1,
+    "^ts3fixes: barndoorproxy result \\(switch off\\): would \\d+=[1-9]": 1,
+    "^ts3fixes: barndoorproxy result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: barndoorproxy result .*errors \\d+=[1-9]": 0,
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kBarndoorproxy(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kBarndoorproxy, kZzz"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kBarndoorproxyX"
+     ]
+    },
+    "^ts3fixes: barndoorproxy result \\(switch off\\): would \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: barndoorproxy result (switch off): would 120321=1, fixed 120322=0, errors 120323=0"
+     ],
+     "noMatch": [
+      "ts3fixes: barndoorproxy result (switch off): would 120321=0, fixed 120322=0, errors 120323=0",
+      "ts3fixes: barndoorproxy result (switch on): would 120321=1, fixed 120322=0, errors 120323=0"
+     ]
+    },
+    "^ts3fixes: barndoorproxy result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: barndoorproxy result (switch on): would 120321=0, fixed 120322=1, errors 120323=0"
+     ],
+     "noMatch": [
+      "ts3fixes: barndoorproxy result (switch on): would 120321=0, fixed 120322=0, errors 120323=0",
+      "ts3fixes: barndoorproxy result (switch off): would 120321=0, fixed 120322=1, errors 120323=0"
+     ]
+    },
+    "^ts3fixes: barndoorproxy result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: barndoorproxy result (switch on): would 120321=0, fixed 120322=1, errors 120323=2"
+     ],
+     "noMatch": [
+      "ts3fixes: barndoorproxy result (switch on): would 120321=0, fixed 120322=1, errors 120323=0"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL x"
+     ],
+     "noMatch": [
+      "no FAIL"
+     ]
+    }
+   }
+  },
+  {
+   "id": "force-phoneslotreg",
+   "note": "[est 6 min] phoneslotreg off then on, simulated in one command: off = BROKEN, on = FIXED",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "phoneslotreg-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: settings on: (.*, )?kPhoneslotreg(, |$)": 1,
+    "^ts3fixes: phoneslotreg result \\(switch off\\): would \\d+=[1-9]": 1,
+    "^ts3fixes: phoneslotreg result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: phoneslotreg result .*errors \\d+=[1-9]": 0,
+    "^FAIL\\b": 0
+   },
+   "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kPhoneslotreg(, |$)": {
+     "match": [
+      "ts3fixes: settings on: kAaa, kPhoneslotreg, kZzz"
+     ],
+     "noMatch": [
+      "ts3fixes: settings on: kAaa, kPhoneslotregX"
+     ]
+    },
+    "^ts3fixes: phoneslotreg result \\(switch off\\): would \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: phoneslotreg result (switch off): would 120324=1, fixed 120325=0, errors 120326=0"
+     ],
+     "noMatch": [
+      "ts3fixes: phoneslotreg result (switch off): would 120324=0, fixed 120325=0, errors 120326=0",
+      "ts3fixes: phoneslotreg result (switch on): would 120324=1, fixed 120325=0, errors 120326=0"
+     ]
+    },
+    "^ts3fixes: phoneslotreg result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: phoneslotreg result (switch on): would 120324=0, fixed 120325=1, errors 120326=0"
+     ],
+     "noMatch": [
+      "ts3fixes: phoneslotreg result (switch on): would 120324=0, fixed 120325=0, errors 120326=0",
+      "ts3fixes: phoneslotreg result (switch off): would 120324=0, fixed 120325=1, errors 120326=0"
+     ]
+    },
+    "^ts3fixes: phoneslotreg result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: phoneslotreg result (switch on): would 120324=0, fixed 120325=1, errors 120326=2"
+     ],
+     "noMatch": [
+      "ts3fixes: phoneslotreg result (switch on): would 120324=0, fixed 120325=1, errors 120326=0"
+     ]
+    },
+    "^FAIL\\b": {
+     "match": [
+      "FAIL x"
+     ],
+     "noMatch": [
+      "no FAIL"
+     ]
+    }
+   }
+  }
+ ]
+}
