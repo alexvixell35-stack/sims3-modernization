@@ -270894,10 +270894,10 @@
       },
       "rows=True": {
         "match": [
-          "oppupdatefast check (switch on): rows=True; would 34648=1, fast 34649=1, errors 34650=0"
+          "oppupdatefast check, switch on: rows=True; would 34648=1, fast 34649=1, errors 34650=0"
         ],
         "noMatch": [
-          "oppupdatefast check (switch on): rows=False; would 34648=1, fast 34649=1, errors 34650=0"
+          "oppupdatefast check, switch on: rows=False; would 34648=1, fast 34649=1, errors 34650=0"
         ]
       }
     }

@@ -18,7 +18,7 @@ namespace Ts3Fixes
             }
             if (what != "run") return "oppupdatefast <run|result>";
             bool rows = OufFast(0, 0, true) && !OufFast(1, 0, true) && !OufFast(0, 1, true) && !OufFast(0, 0, false);
-            return "oppupdatefast check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; " + counts;
+            return "oppupdatefast check, switch " + (on ? "on" : "off") + ": rows=" + rows + "; " + counts;
         }
     }
 }
