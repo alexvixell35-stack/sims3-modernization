@@ -25,7 +25,7 @@ otherwise.
 
 - Cause: EA counts two hours for each Sim alone since his own last order, and the members of a group get none.
 - When: On a night out the player directs the leader. After two hours the others leave one by one.
-- Fix: after EA's "yes, he may go", the Sim stays while he is in a group in which a household member on the same lot has had an order within EA's own two hours, while he is in a talk, or while he holds a glass. Otherwise EA's two hours count as before. A Sim who is hungry, tired, has to use the bathroom, or is too hot or cold (EA's own limits) may always go. He does not move or get an order by this; he only does not choose to leave.
+- Fix: after EA's "yes, he may go", the Sim stays while he is in a group in which a household member on the same lot has had an order within EA's own two hours, while he is in a talk, or while he holds a glass. Otherwise EA's two hours count as before. A Sim who is hungry, tired, has to use the bathroom, or is too hot or cold (EA's own limits) may always go. For a vampire thirst counts and for a robot the battery; the hunger they do not have is left out. He does not move or get an order by this; he only does not choose to leave.
 
 ## barline
 

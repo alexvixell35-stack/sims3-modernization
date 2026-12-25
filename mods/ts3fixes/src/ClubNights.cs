@@ -189,11 +189,14 @@ namespace Ts3Fixes
 
         // ---- stayout -----------------------------------------------------------------------------------------------------
 
+        // A vampire has thirst and a robot a battery instead: a need he does not have reads 0, and that is under EA's 5 for hunger.
+        static bool ClbLow(Sim s, CommodityKind need, float limit) { return s.Motives.HasMotive(need) && s.Motives.GetValue(need) < limit; }
+
         // The needs for which EA sends him home after a shorter time.
         static bool ClbNeed(Sim s)
         {
-            if (s.Motives.GetValue(CommodityKind.Hunger) < AutonomyClass.HungerThresholdForGoingHome || s.Motives.GetValue(CommodityKind.Energy) < AutonomyClass.EnergyThresholdForGoingHome
-                || s.Motives.GetValue(CommodityKind.Bladder) < AutonomyClass.BladderThresholdForGoingHome) return true;
+            if (ClbLow(s, CommodityKind.Hunger, AutonomyClass.HungerThresholdForGoingHome) || ClbLow(s, CommodityKind.VampireThirst, AutonomyClass.HungerThresholdForGoingHome) || ClbLow(s, CommodityKind.Energy, AutonomyClass.EnergyThresholdForGoingHome)
+                || ClbLow(s, CommodityKind.BatteryPower, AutonomyClass.EnergyThresholdForGoingHome) || ClbLow(s, CommodityKind.Bladder, AutonomyClass.BladderThresholdForGoingHome)) return true;
             if (!GameUtils.IsInstalled(ProductVersion.EP8)) return false;
             float t = s.Motives.GetValue(CommodityKind.Temperature);
             return t < AutonomyClass.SimTemperatureColdThresholdForGoingHome || t > AutonomyClass.SimTemperatureHotThresholdForGoingHome;

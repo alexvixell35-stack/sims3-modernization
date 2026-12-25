@@ -270887,7 +270887,7 @@
     "bug": "EA counts two hours for each Sim alone since his own last order, and the members of a group get none (docs/10902)",
     "fix": "ts3fixes ClubNights.cs: stayout (default on, logic), docs/10902",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: On a night out the player directs the leader. After two hours the others leave one by one. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: On a night out the player directs the leader. After two hours the others leave one by one. SIMULATED in one command: group, order times and lot are set. The night run r22-aln5 showed BROKEN with the switch off; the on arm has to run again.",
     "expect": "off: 'verdict: BROKEN' (would 96063 up). on: 'verdict: FIXED' (fixed 96064 up). errors 96065 = 0.",
     "switches": [
       "stayout"
@@ -270917,7 +270917,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: two NPCs in a group"
+        "note": "off arm: nothing yet, the trigger does all"
       },
       {
         "cmd": "stayout_force",
@@ -270925,7 +270925,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: asks whether the one without orders may go home"
+        "note": "off arm: SIMULATED: two NPCs in a group, one with a fresh order; asks EA's method whether the other may go home"
       },
       {
         "cmd": "stayout_force",
@@ -270969,7 +270969,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: two NPCs in a group"
+        "note": "on arm: nothing yet, the trigger does all"
       },
       {
         "cmd": "stayout_force",
@@ -270977,7 +270977,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: asks whether the one without orders may go home"
+        "note": "on arm: SIMULATED: two NPCs in a group, one with a fresh order; asks EA's method whether the other may go home"
       },
       {
         "cmd": "stayout_force",
@@ -271033,20 +271033,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"stayout force (switch off): SIMULATED: the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"stayout force (switch on): SIMULATED: the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stayout force (switch off): SIMULATED: the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"stayout force (switch on): SIMULATED: the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"stayout force (switch off): the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stayout force (switch on): the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"stayout force (switch off): SIMULATED: the leader of the group has just had an order, his friend may go home by himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stayout force (switch on): SIMULATED: the leader of the group has just had an order, his friend may go home by himself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"stayout\":false": {

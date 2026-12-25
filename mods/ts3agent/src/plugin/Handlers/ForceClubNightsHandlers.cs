@@ -83,7 +83,6 @@ namespace Ts3Agent
         static Lot sFclqClub;
         static GroupingSituation sFclqGroup;
         static int sFclqLevel = -1;
-        static Vector3 sFclqBack;
         static bool sFclqBug;
         static string sFclqWhat;
         delegate bool FclqVisitFn(Sim a, Lot target, bool isAutonomous);
@@ -162,17 +161,7 @@ namespace Ts3Agent
                     break;
                 }
                 case "stayout":
-                {
-                    sFclqSims[0] = FclqPick(); sFclqSims[1] = FclqPick(sFclqSims);
-                    sFclqBack = sFclqSims[1].Position;
-                    Vector3 p = sFclqSims[0].Position;
-                    p.x += 2f;
-                    sFclqSims[1].SetPosition(p);
-                    FclqTest(sFclqSims[0]); FclqTest(sFclqSims[1]);
-                    sFclqGroup = new GroupingSituation(sFclqSims[0], sFclqSims[1], false);
-                    if (sFclqSims[1].GetSituationOfType<GroupingSituation>() == null) throw new McpException("stayout_force: no group");
-                    break;
-                }
+                    break;  // the trigger does all of it in one command
                 case "groupglasses":
                 {
                     sFclqSims[0] = FclqPick(); sFclqSims[1] = FclqPick(sFclqSims);
@@ -216,20 +205,37 @@ namespace Ts3Agent
                     sFclqWhat = "a club for stars of level 5, a townie of level " + s.CelebrityManager.Level + " may choose it " + goes;
                     break;
                 }
-                case "stayout":
+                case "stayout":  // SIMULATED: the group, the time of the last orders and the lot of the friend are set; nobody walks
                 {
-                    Sim leader = sFclqSims[0], friend = sFclqSims[1];
-                    float now = SimClock.ElapsedTime(TimeUnit.Hours);
-                    FclqSet(leader, typeof(Sim), "mTimeOfLastUserDirectedAction", now);  // he has just had an order
-                    FclqSet(friend, typeof(Sim), "mTimeOfLastUserDirectedAction", now - 3f);
-                    foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder }) friend.Motives.SetMax(k);
-                    if (friend.Motives.HasMotive(CommodityKind.Temperature)) friend.Motives.SetValue(CommodityKind.Temperature, 0f);
-                    sFclqBug = friend.LotCurrent.SelectableSimsCanGoHomeAutonomously(friend);
-                    friend.Motives.SetValue(CommodityKind.Bladder, -80f);
-                    bool need = friend.LotCurrent.SelectableSimsCanGoHomeAutonomously(friend);
-                    friend.Motives.SetMax(CommodityKind.Bladder);
-                    if (!need) throw new McpException("stayout_force: a Sim in need is kept here");
-                    sFclqWhat = "the leader of the group has just had an order, his friend may go home by himself " + sFclqBug;
+                    Sim leader = sFclqSims[0] = FclqPick(), friend = sFclqSims[1] = FclqPick(sFclqSims);
+                    FclqTest(leader); FclqTest(friend);
+                    sFclqGroup = new GroupingSituation(leader, friend, false);
+                    if (friend.GetSituationOfType<GroupingSituation>() != sFclqGroup) throw new McpException("stayout_force: the friend is in another group");
+                    float now = SimClock.ElapsedTime(TimeUnit.Hours), leaderWas = leader.TimeOfLastUserDirectedAction, friendWas = friend.TimeOfLastUserDirectedAction;
+                    object lotWas = FclqGet(friend, typeof(GameObject), "mLotCurrent");
+                    try
+                    {
+                        FclqSet(friend, typeof(GameObject), "mLotCurrent", leader.LotCurrent);
+                        FclqSet(leader, typeof(Sim), "mTimeOfLastUserDirectedAction", now);  // he has just had an order
+                        FclqSet(friend, typeof(Sim), "mTimeOfLastUserDirectedAction", now - 3f);
+                        foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.VampireThirst, CommodityKind.Energy, CommodityKind.BatteryPower, CommodityKind.Bladder }) friend.Motives.SetMax(k);
+                        if (friend.Motives.HasMotive(CommodityKind.Temperature)) friend.Motives.SetValue(CommodityKind.Temperature, 0f);
+                        bool need = (bool)FclqMod().GetMethod("ClbNeed", kFclqAll).Invoke(null, new object[] { friend }), group = (bool)FclqMod().GetMethod("ClbGroup", kFclqAll).Invoke(null, new object[] { friend });
+                        if (need || !group) throw new McpException("stayout_force: the case is not there: a need " + need + ", a group with fresh orders " + group + ", members " + sFclqGroup.Count + ", same lot " + (leader.LotCurrent == friend.LotCurrent)
+                            + ", hunger " + friend.Motives.GetValue(CommodityKind.Hunger) + ", energy " + friend.Motives.GetValue(CommodityKind.Energy) + ", temperature " + friend.Motives.GetValue(CommodityKind.Temperature));
+                        sFclqBug = leader.LotCurrent.SelectableSimsCanGoHomeAutonomously(friend);
+                        friend.Motives.SetValue(CommodityKind.Energy, -80f);
+                        bool home = leader.LotCurrent.SelectableSimsCanGoHomeAutonomously(friend);
+                        friend.Motives.SetMax(CommodityKind.Energy);
+                        if (!home && friend.Motives.HasMotive(CommodityKind.Energy)) throw new McpException("stayout_force: a Sim in need is kept here");
+                    }
+                    finally
+                    {
+                        FclqSet(friend, typeof(GameObject), "mLotCurrent", lotWas);
+                        FclqSet(leader, typeof(Sim), "mTimeOfLastUserDirectedAction", leaderWas);
+                        FclqSet(friend, typeof(Sim), "mTimeOfLastUserDirectedAction", friendWas);
+                    }
+                    sFclqWhat = "SIMULATED: the leader of the group has just had an order, his friend may go home by himself " + sFclqBug;
                     break;
                 }
                 case "groupglasses":
@@ -289,7 +295,6 @@ namespace Ts3Agent
             if (sFclqGroup != null) sFclqGroup.DisbandGroupingSituation();
             if (sFclqLevel >= 0 && sFclqSims[0] != null && !sFclqSims[0].HasBeenDestroyed) sFclqSims[0].CelebrityManager.ForceSetLevel((uint)sFclqLevel);
             foreach (Sim s in sFclqSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
-            if (sFclqGroup != null && sFclqSims[1] != null && !sFclqSims[1].HasBeenDestroyed) sFclqSims[1].SetPosition(sFclqBack);
             foreach (GameObject g in sFclqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFclqMade.Clear();
             if (sFclqClub != null) FclqMod().GetMethod("ClbTable", kFclqAll).Invoke(null, null);
