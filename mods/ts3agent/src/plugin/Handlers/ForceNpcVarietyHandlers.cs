@@ -124,9 +124,13 @@ namespace Ts3Agent
 
         // ---- facepaintloop ----------------------------------------------------------------------------------------------------
 
-        static bool NvyAsk(InteractionDefinition def, MethodInfo test, Sim s, FacePaintingBooth booth, bool autonomous)
+        delegate bool NvyTest(Sim a, FacePaintingBooth target, bool isAutonomous, ref GreyedOutTooltipCallback why);
+
+        // Our hook sits on this method: MethodInfo.Invoke would throw TargetException, a delegate goes through the hook.
+        static bool NvyAsk(NvyTest test, Sim s, FacePaintingBooth booth, bool autonomous)
         {
-            return (bool)test.Invoke(def, new object[] { s, booth, autonomous, null });
+            GreyedOutTooltipCallback why = null;
+            return test(s, booth, autonomous, ref why);
         }
 
         // The endless loop itself is never started: only EA's test before it is asked, with a list whose only design does not exist.
@@ -141,6 +145,7 @@ namespace Ts3Agent
             MethodInfo test = def.GetType().GetMethod("Test", kNvyAll, null, new Type[] { typeof(Sim), typeof(FacePaintingBooth), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
             FieldInfo names = typeof(FacePaintingBooth).GetField("kAlwaysAvailablePatternNames", kNvyAll), versions = typeof(FacePaintingBooth).GetField("kAlwaysAvailablePatternVersion", kNvyAll);
             if (part == null || list == null || cost == null || test == null || names == null || versions == null) throw new McpException("setup: a part of FacePaintingBooth not found");
+            NvyTest ask = (NvyTest)Delegate.CreateDelegate(typeof(NvyTest), def, test);  // bind-ok: EA's concrete method
             string[] own = (string[])names.GetValue(null);
             ProductVersion[] from = (ProductVersion[])versions.GetValue(null);
             if (own == null || own.Length == 0) throw new McpException("setup: no design of EA's");
@@ -157,9 +162,9 @@ namespace Ts3Agent
                 none.Add(ghost); mixed.Add(ghost);
                 for (int i = 0; i < own.Length; i++) { object p = Activator.CreateInstance(part, new object[] { own[i], from[i] }); some.Add(p); mixed.Add(p); }
                 list.SetValue(booth, none);
-                bad = NvyAsk(def, test, s, booth, true); badPlayer = NvyAsk(def, test, s, booth, false);
-                list.SetValue(booth, some); good = NvyAsk(def, test, s, booth, true);
-                list.SetValue(booth, mixed); both = NvyAsk(def, test, s, booth, true);
+                bad = NvyAsk(ask, s, booth, true); badPlayer = NvyAsk(ask, s, booth, false);
+                list.SetValue(booth, some); good = NvyAsk(ask, s, booth, true);
+                list.SetValue(booth, mixed); both = NvyAsk(ask, s, booth, true);
             }
             finally { list.SetValue(booth, was); cost.SetValue(null, cost0); }
             return "npcvariety paint (switch " + (on ? "on" : "off") + "): SIMULATED booth; may start by himself: no design fits " + bad + ", EA's designs " + good + ", one of them unknown " + both + "; player's order, no design fits " + badPlayer

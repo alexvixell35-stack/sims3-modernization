@@ -1,6 +1,6 @@
 # 12425: what a Sim chooses among
 
-Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/NpcVariety.cs`. Both switches are ON. No tuning value changes, nothing of ours is saved.
+Status 2026-12-25: decompiled, built. `kinds` was shown broken and repaired in game (2026-12-25); `facepaintloop` is not run yet (its test failed on its own call). Code: `mods/ts3fixes/src/NpcVariety.cs`. Both switches are ON. No tuning value changes, nothing of ours is saved.
 
 | Switch | EA | Now |
 |---|---|---|
