@@ -270683,7 +270683,7 @@
     "bug": "a townie who does his laundry at the laundromat is stuck there once the player leaves. EA keeps him on the lot while a machine is his, and the next step is free will on the lot, which stops when nobody watches; the machine stays taken, too (docs/11503)",
     "fix": "ts3fixes TownScore.cs: laundryleave (default on, EA bug fix), docs/11503",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Player at the laundromat with townies washing, then drives home. Sim.IsSimInSituationWhichRulesOutMetaAutonomy. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Player at the laundromat with townies washing, then drives home. Sim.IsSimInSituationWhichRulesOutMetaAutonomy. SIMULATED, one command: a townie is set down on the lot of a finished washer that is made his, counts as idle and unwatched for the call, EA's own check is asked, then he is put back. Nothing walks. Rebuilt 2026-12-25, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 102040 up). on: 'verdict: FIXED' (fixed 102041 up). errors 102042 = 0.",
     "switches": [
       "laundryleave"
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 3,
-        "note": "off arm: a townie on a lot without the player, whose washer there is done"
+        "note": "off arm: a new washer on a community lot without the player"
       },
       {
         "cmd": "laundryleave_force",
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's question whether he may choose a place"
+        "note": "off arm: a townie set down on the washer's lot for the one call, EA's question whether he may leave"
       },
       {
         "cmd": "laundryleave_force",
@@ -270765,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 3,
-        "note": "on arm: a townie on a lot without the player, whose washer there is done"
+        "note": "on arm: a new washer on a community lot without the player"
       },
       {
         "cmd": "laundryleave_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's question whether he may choose a place"
+        "note": "on arm: a townie set down on the washer's lot for the one call, EA's question whether he may leave"
       },
       {
         "cmd": "laundryleave_force",

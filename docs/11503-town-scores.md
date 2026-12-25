@@ -82,6 +82,8 @@ More counters: 102058 lots that `venuenowant` skipped and the shadow scored as w
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`laundryleave-force` is simulated in one command: a townie is set down on the lot of a finished washer that is made his, he counts as idle and
+unwatched for the call, EA's own check is asked, then he is put back. How a townie gets into that state is read in EA's code, not shown.
 
 ## Evening soak and shadow
 

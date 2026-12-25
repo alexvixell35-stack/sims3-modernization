@@ -12,6 +12,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Appliances;
 
@@ -38,21 +39,12 @@ namespace Ts3Agent
         static int[] sFtsqBase;
         static bool sFtsqSet;
         static Sim sFtsqA;
-        static Vector3 sFtsqAt;
         static WashingMachine sFtsqWasher;
         static string sFtsqText;
         static bool sFtsqBug;
         delegate void FtsqMetaFn(IMetaObject o, CommodityKind c);
         delegate List<Sim> FtsqWithFn(Sim s);
         delegate int FtsqIntFn();
-
-        static void FtsqPut(Sim s, Lot l)
-        {
-            sFtsqAt = s.Position;
-            s.InteractionQueue.CancelAllInteractions();
-            s.SetPosition(l.GetCenterPosition());
-            if (s.LotCurrent != l) throw new McpException("the Sim did not get to " + l.Name);
-        }
 
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FtsqPick(params Sim[] not)
@@ -101,9 +93,6 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FtsqUndo(); sFtsqSet = true;
-                // laundryleave: EA asks this Sim itself between setup and trigger, the fix may have done its work by then: counted from here on
-                int[] n = sw == "laundryleave" ? AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[] : null;
-                if (n != null) sFtsqBase = (int[])n.Clone();
                 FtsqSetup(part, r);
                 return r;
             }
@@ -111,7 +100,7 @@ namespace Ts3Agent
             if (!sFtsqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 102057) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { if (sw != "laundryleave" || sFtsqBase == null) sFtsqBase = (int[])c.Clone(); FtsqTrigger(part, r); return r; }
+            if (op == "trigger") { sFtsqBase = (int[])c.Clone(); FtsqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFtsqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFtsqWould[part];
@@ -132,19 +121,14 @@ namespace Ts3Agent
             {
                 case "laundryleave":
                 {
-                    sFtsqA = FtsqPick();
                     Lot at = null;
                     foreach (Lot l in LotManager.AllLots) if (at == null && l != null && l.IsCommunityLot && !l.IsWorldLot && !Household.ActiveHousehold.AllActors.Exists(delegate (Sim m) { return m.LotCurrent == l; }) && l.IsOpenVenue()) at = l;
                     if (at == null) throw new McpException("no open community lot without the household");
-                    WashingMachine w = FtsqObj<WashingMachine>("washerCheap", "washerExpensive");
-                    sFtsqWasher = w;
-                    w.SetPosition(at.GetCenterPosition());
-                    w.AddToWorld();
-                    FtsqSet(w, typeof(WashingMachine), "mWashCycleOwnerId", sFtsqA.SimDescription.SimDescriptionId);
-                    FieldInfo f = typeof(WashingMachine).GetField("mWashState", kFtsqAll);
-                    f.SetValue(w, Enum.Parse(f.FieldType, "HasCleanLaundry"));
-                    FtsqPut(sFtsqA, at);
-                    if (w.LotCurrent != at) throw new McpException("the washer is not on the lot");
+                    sFtsqWasher = FtsqObj<WashingMachine>("washerCheap", "washerExpensive");
+                    if (!sFtsqMade.Contains(sFtsqWasher)) throw new McpException("no new washer could be made");  // never somebody's own
+                    sFtsqWasher.SetPosition(at.GetCenterPosition());
+                    sFtsqWasher.AddToWorld();
+                    if (sFtsqWasher.LotCurrent != at) throw new McpException("the washer is not on the lot");
                     break;
                 }
                 case "nightday":
@@ -167,10 +151,7 @@ namespace Ts3Agent
             {
                 case "laundryleave":
                 {
-                    if (sFtsqA.Autonomy.ShouldRunLocalAutonomy) throw new McpException("the lot is watched");
-                    bool kept = sFtsqA.IsSimInSituationWhichRulesOutMetaAutonomy;
-                    sFtsqBug = kept && sFtsqWasher.LaundryOwnerId == sFtsqA.SimDescription.SimDescriptionId;
-                    sFtsqText = "an unwatched townie whose washer is done: may not leave " + kept + ", washer still his " + (sFtsqWasher.LaundryOwnerId == sFtsqA.SimDescription.SimDescriptionId);
+                    FtsqLaundry();
                     break;
                 }
                 case "venuelastplace":
@@ -271,6 +252,50 @@ namespace Ts3Agent
             throw new McpException("ts3fixes hook " + hook + " not found (ts3fixes not loaded, or an older package)");
         }
 
+        // SIMULATED, all in this one command so that he cannot leave in between: a townie is set down on the washer's lot, counts as idle and
+        // unwatched for the call, the washer is made his and done, and EA's own question is asked. Then he is put back.
+        static void FtsqLaundry()
+        {
+            Lot at = sFtsqWasher.LotCurrent;
+            FieldInfo head = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kFtsqAll), high = typeof(Autonomy).GetField("mbHighLOD", kFtsqAll);
+            FieldInfo tick = typeof(Autonomy).GetField("mLODCheckTick", kFtsqAll), state = typeof(WashingMachine).GetField("mWashState", kFtsqAll);
+            if (head == null || high == null || tick == null || state == null) throw new McpException("a field of EA was not found");
+            List<Sim> not = new List<Sim>();
+            for (int i = 0; i < 12; i++)
+            {
+                Sim s = FtsqPick(not.ToArray());
+                not.Add(s);
+                Vector3 from = s.Position;
+                object busy = head.GetValue(s.InteractionQueue);
+                bool topic = ActiveTopic.HasTopic(s, "Did Laundry");
+                ulong id = s.SimDescription.SimDescriptionId;
+                try
+                {
+                    s.SetPosition(at.GetCenterPosition());
+                    head.SetValue(s.InteractionQueue, false);
+                    high.SetValue(s.Autonomy, false);
+                    tick.SetValue(s.Autonomy, Simulator.TicksElapsed());  // EA keeps this answer for the next ticks
+                    // without a washer of his own nothing may keep him: else another reason of EA is measured
+                    if (s.LotCurrent != at || s.CurrentInteraction != null || s.Autonomy.ShouldRunLocalAutonomy || s.IsSimInSituationWhichRulesOutMetaAutonomy) continue;
+                    FtsqSet(sFtsqWasher, typeof(WashingMachine), "mWashCycleOwnerId", id);
+                    state.SetValue(sFtsqWasher, Enum.Parse(state.FieldType, "HasCleanLaundry"));
+                    bool kept = s.IsSimInSituationWhichRulesOutMetaAutonomy, his = sFtsqWasher.LaundryOwnerId == id;
+                    sFtsqBug = kept && his;
+                    sFtsqText = "simulated, an unwatched townie whose washer is done: may not leave " + kept + ", washer still his " + his + ", on the washer's lot " + (s.LotCurrent == at);
+                    return;
+                }
+                finally
+                {
+                    FtsqSet(sFtsqWasher, typeof(WashingMachine), "mWashCycleOwnerId", 0UL);
+                    s.SetPosition(from);
+                    head.SetValue(s.InteractionQueue, busy);
+                    tick.SetValue(s.Autonomy, long.MinValue);  // EA looks anew
+                    if (!topic && ActiveTopic.HasTopic(s, "Did Laundry")) ActiveTopic.RemoveTopicFromSim(s, "Did Laundry");
+                }
+            }
+            throw new McpException("no townie whom only the washer would keep on the lot");
+        }
+
         static string FtsqRead(int part, out bool bug)
         {
             bug = sFtsqBug;
@@ -279,10 +304,8 @@ namespace Ts3Agent
 
         static void FtsqUndo()
         {
-            if (sFtsqWasher != null && !sFtsqMade.Contains(sFtsqWasher)) FtsqSet(sFtsqWasher, typeof(WashingMachine), "mWashCycleOwnerId", 0UL);
             sFtsqWasher = null;
-            if (sFtsqA != null && sFtsqAt != Vector3.Zero) sFtsqA.SetPosition(sFtsqAt);
-            sFtsqA = null; sFtsqAt = Vector3.Zero;
+            sFtsqA = null;
             foreach (GameObject g in sFtsqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFtsqMade.Clear();
             sFtsqSet = false; sFtsqBase = null;
