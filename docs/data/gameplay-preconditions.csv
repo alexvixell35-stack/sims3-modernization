@@ -337,10 +337,10 @@ opp_accept,LotsSpecialHandlers,Live,accepting an adventure / opportunity offered
 opp_state,LotsSpecialHandlers,Any,none (read: the last opp_accept phase and id),harness,,handler,none
 scuba_dive,LotsSpecialHandlers,Live,Go Here to a dive lot then Scuba Dive Here on the buoy,natural,EP Island Paradise; active household Sim; a dive lot with a scuba buoy (docs/370 §59.6),handler + R-HH-4,live
 scuba_state,LotsSpecialHandlers,Any,none (read: Sim on a dive lot; scuba interaction seen),harness,,handler,none
+npcparties_force,ForceNpcPartiesHandlers,Live,"none (forced repro): a party of one townie is made, one step of EA is called, everything put back in the same call",stress,,handler,live
 start_room_fire,StoryHandlers,Live,"none: fires come from cooking at low skill / fireplaces / candles / lightning (a whole room at once is a test setup; docs/629)",cheat,home lot,handler,live
 ungreeted_go_in,UngreetedReproHandlers,Live,"none: picks an adult NPC not greeted on the active home, stands it outdoors on that lot, sets locked home doors to Anybody (restore puts the locks back) and orders it into a household Sim's room (test set-up, docs/185 §5.2)",cheat,"an active household with a home lot; instantiates an adult of another household when none is instantiated (new game)",handler,live
 social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the way EA socials do (CreateObjectOutOfWorld, RegisterParticipants, AddToWorld); clear destroys objects near the place (test set-up, docs/761 §4; moveobjects cheat)",cheat,,handler,live
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-npcparties_force,ForceNpcPartiesHandlers,Live,"none (forced repro): a party of one townie is made, one step of EA is called, everything put back in the same call",stress,,handler,live

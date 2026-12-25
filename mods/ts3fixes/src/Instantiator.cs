@@ -10,10 +10,6 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
-        [Tunable] public static bool kHolidayParty = true;    // ON by default; holidayparty (docs/12374): on a holiday the day's ordinary NPC party waits for the holiday party
-        [Tunable] public static bool kPartyDeclined = true;    // ON by default; partydeclined (docs/12374): who declined an NPC party is not called about its start or about missing it
-        [Tunable] public static bool kPartyHostHome = true;    // ON by default; partyhosthome (docs/12374): the host of an NPC party who is away goes home for it
-        [Tunable] public static bool kPartyPlace = true;    // ON by default; partyplace (docs/12374): an NPC who is with a played Sim is not taken away to a party
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
@@ -1689,6 +1685,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kCompositorLeak = true;      // ON (Rodney OK 2026-11-13, leaks-offon PASS on master1112b): the CAS design tool and its grids are unregistered when CAS closes instead of staying registered for the session (CompositorLeak.cs, docs/191)
         [Tunable] public static bool kCasRowLeak = true;          // ON (Rodney OK 2026-11-13, leaks-offon PASS on master1112b): CAS clothing rows with no item for this Sim are disposed instead of staying registered for the session (CasRowLeak.cs, docs/191)
         [Tunable] public static bool kVehProtestCar = false;      // opt-in until measured: protest break-up cop cars left with no driver and no drive-away are destroyed after a sim-hour (VehicleLeaks.cs, docs/544 S5)
+        [Tunable] public static bool kHolidayParty = true;    // ON by default; holidayparty (docs/12374): on a holiday the day's ordinary NPC party waits for the holiday party
+        [Tunable] public static bool kPartyDeclined = true;    // ON by default; partydeclined (docs/12374): who declined an NPC party is not called about its start or about missing it
+        [Tunable] public static bool kPartyHostHome = true;    // ON by default; partyhosthome (docs/12374): the host of an NPC party who is away goes home for it
+        [Tunable] public static bool kPartyPlace = true;    // ON by default; partyplace (docs/12374): an NPC who is with a played Sim is not taken away to a party
         [Tunable] public static bool kPortalAsk = true;              // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); portalask (docs/987 §2): the route planner locks a spiral stair for a toddler and a secret bookcase (front to back) for a Sim that cannot open it, as their OnPortalStart refuses them (NPCs)
         [Tunable] public static bool kPortalAskHousehold = true;     // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); portalaskhh: portalask for household, selected and unknown-scope Sims too
         [Tunable] public static bool kPortalAskLog = false;           // portalasklog: census only (installs the portalask hook, counts refused crossings, never locks)

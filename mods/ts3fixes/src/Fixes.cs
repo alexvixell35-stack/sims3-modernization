@@ -421,6 +421,7 @@ namespace Ts3Fixes
             ApplyTempForecast();   // docs/593 T1 B13 §10
             ApplyMountFishCost();   // docs/593 F1 B13 §11
             ApplyFirefighterCount();   // docs/593 V8 B13 §13
+            ApplyNpcParties();  // NpcParties.cs (docs/12374): holidayparty, partydeclined, partyhosthome, partyplace, ON; always swapped, switches read per call
             ApplyRepairmanSkill();   // docs/593 V9 B13 §14
             ApplyRoundUpReturn();   // docs/593 V3 B13 §15
             ApplyServiceFix();   // docs/2040: policeprank, burglarcriminal, maidactiveonly, repoarrivesettle (+ hh), carpoolreset, maidbonehildaquit, EA service NPC bugs
@@ -559,7 +560,6 @@ namespace Ts3Fixes
             ApplyMoveHang();  // docs/2048: movefinish, movereachguard (+ hh), moveflagkeep, household moves that end in place or never end
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
-            ApplyNpcParties();  // NpcParties.cs (docs/12374): holidayparty, partydeclined, partyhosthome, partyplace, ON; always swapped, switches read per call
             ApplyDeadTuning();  // docs/2024: consignskillcurve, studybuffbonus, geniusiqboost, lunacychance (+ hh)
             ApplyAwardKeep();  // docs/546 §11, off by default
             ApplyEventRouteRetry();  // docs/546 §11, docs/548, off by default (ceremonyspot, eventcrowdring, eventrouteretry)
@@ -2289,10 +2289,6 @@ namespace Ts3Fixes
             switch (name)
             {
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
-                case "holidayparty": return Instantiator.kHolidayParty;  // NpcParties.cs (docs/12374), ON
-                case "partydeclined": return Instantiator.kPartyDeclined;  // NpcParties.cs (docs/12374), ON
-                case "partyhosthome": return Instantiator.kPartyHostHome;  // NpcParties.cs (docs/12374), ON
-                case "partyplace": return Instantiator.kPartyPlace;  // NpcParties.cs (docs/12374), ON
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;
                 case "visitonlot": return Instantiator.kVisitOnLot;
@@ -3142,6 +3138,10 @@ namespace Ts3Fixes
                 case "weddinglistener": return Instantiator.kWeddingListener;
                 case "portasknohome": return Instantiator.kPortAskNoHome;
                 case "lecturebroadcaster": return Instantiator.kLectureBroadcaster;
+                case "holidayparty": return Instantiator.kHolidayParty;  // NpcParties.cs (docs/12374), ON
+                case "partydeclined": return Instantiator.kPartyDeclined;  // NpcParties.cs (docs/12374), ON
+                case "partyhosthome": return Instantiator.kPartyHostHome;  // NpcParties.cs (docs/12374), ON
+                case "partyplace": return Instantiator.kPartyPlace;  // NpcParties.cs (docs/12374), ON
                 case "residentspawnwalk": return Instantiator.kResidentSpawnWalk;
                 case "midlifewishsave": return Instantiator.kMidlifeWishSave;
                 case "innerbeautyonce": return Instantiator.kInnerBeautyOnce;

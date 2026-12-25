@@ -28,10 +28,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
     <kInstantiator value="True" />
-    <kHolidayParty value="True" />
-    <kPartyDeclined value="True" />
-    <kPartyHostHome value="True" />
-    <kPartyPlace value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />
@@ -1670,6 +1666,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWishGeyserRiftHh value="True" />
     <kWishLearnSkillHh value="True" />
     <kWishNoListHh value="True" />
+    <kHolidayParty value="True" />
+    <kPartyDeclined value="True" />
+    <kPartyHostHome value="True" />
+    <kPartyPlace value="True" />
     <kWishGolfRange value="True" />
     <kWishLifetimeLoad value="False" />
     <kWishMealSubject value="True" />

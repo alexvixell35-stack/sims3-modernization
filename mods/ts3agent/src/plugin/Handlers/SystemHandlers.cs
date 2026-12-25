@@ -46,9 +46,9 @@ namespace Ts3Agent
             RegisterBoatRoamRepro(); // BoatRoamReproHandlers.cs, docs/853 §4
             RegisterDishCensus(); // DishCensusHandlers.cs, docs/652
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
+            RegisterForceNpcParties(); // ForceNpcPartiesHandlers.cs, repros npcparties-* (docs/12374)
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
-            RegisterForceNpcParties(); // ForceNpcPartiesHandlers.cs, repros npcparties-* (docs/12374)
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
         }
 

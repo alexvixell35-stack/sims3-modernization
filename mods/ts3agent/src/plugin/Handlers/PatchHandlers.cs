@@ -609,6 +609,13 @@ namespace Ts3Agent
                     "g8_unseen_gohome", "g8_seen_searches", "g8_seen_pushes", "g8_seen_null_picks", "g8_seen_gohome", "g8_unseen_simhours_x100" };
                 for (int i = 0; i < pg.Length; i++) r[pg[i]] = c[659 + i];
             }
+            if (c.Length > 119970) // NpcParties.cs (docs/12374)
+            {
+                r["holidayparty_would"] = c[119946]; r["holidayparty_fixed"] = c[119947]; r["holidayparty_errors"] = c[119948];
+                r["partydeclined_would"] = c[119950]; r["partydeclined_fixed"] = c[119951]; r["partydeclined_errors"] = c[119952];
+                r["partyhosthome_would"] = c[119953]; r["partyhosthome_fixed"] = c[119954]; r["partyhosthome_errors"] = c[119955];
+                r["partyplace_would"] = c[119957]; r["partyplace_fixed"] = c[119958]; r["partyplace_errors"] = c[119959];
+            }
             if (c.Length > 679) // AutLive.cs autunseencmp Dry per-definition compare (docs/222 §9)
             {
                 string[] dc = { "autunseen_cmp_searches", "autunseen_cmp_pairs", "autunseen_cmp_wfail_gpass", "autunseen_cmp_wpass_gfail", "autunseen_cmp_both_pass",
@@ -734,13 +741,6 @@ namespace Ts3Agent
                 r["wake_wait_seen"] = c[503]; r["wake_wait_unseen"] = c[504]; r["wake_yielded"] = c[517]; r["wake_classify"] = c[518]; r["wake_classify_us"] = c[519];
                 r["wake_parks"] = c[520]; r["wake_park_ticks"] = c[521]; r["wake_park_early"] = c[522]; r["wake_wakeall"] = c[523]; r["wake_park_refused"] = c[524];
                 r["wake_poll_long"] = c[525]; r["wake_poll_woken"] = c[526]; r["wake_poll_deadline"] = c[527]; r["wake_poll_shared"] = c[528]; r["wake_poll_over"] = c[529];
-            }
-            if (c.Length > 119970) // NpcParties.cs (docs/12374)
-            {
-                r["holidayparty_would"] = c[119946]; r["holidayparty_fixed"] = c[119947]; r["holidayparty_errors"] = c[119948];
-                r["partydeclined_would"] = c[119950]; r["partydeclined_fixed"] = c[119951]; r["partydeclined_errors"] = c[119952];
-                r["partyhosthome_would"] = c[119953]; r["partyhosthome_fixed"] = c[119954]; r["partyhosthome_errors"] = c[119955];
-                r["partyplace_would"] = c[119957]; r["partyplace_fixed"] = c[119958]; r["partyplace_errors"] = c[119959];
             }
             if (c.Length > 743) // UnseenCost.cs (docs/227): unseen-check cost probe (unseencost); unseen-cost-report.ts reads these
             {
