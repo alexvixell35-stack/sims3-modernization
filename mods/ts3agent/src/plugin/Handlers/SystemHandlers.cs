@@ -26,7 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
-            RegisterForceNightTown(); // ForceNightTownHandlers.cs, repros npcgrouphome-force, nightlifestay-force (docs/11501)
+            RegisterForceNightTown(); // ForceNightTownHandlers.cs, repros npcgrouphome-force, nightlifestay-force, nightlifevisit-force (docs/11501)
             RegisterTownEvening(); // TownEveningHandlers.cs, repros town-evening-before / -after (docs/11501)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test

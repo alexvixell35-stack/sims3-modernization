@@ -20,17 +20,19 @@ namespace Ts3Agent
     // Forced repros for docs/11501 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // npcgrouphome: EA's 15-minute check of a group of two townies at a closed bar. nightlifestay: EA's score to go home for a townie
-    // without a job who stands in an open bar at 23:00.
+    // without a job who stands in an open bar at 23:00. nightlifevisit (switch nightlifestay): what EA's search for another place asks a
+    // lone guest first, with five controls.
     public static partial class Handlers
     {
         static void RegisterForceNightTown()
         {
             Dispatcher.Register("npcgrouphome_force", delegate (Args a) { return FntRun(a, 0); });
             Dispatcher.Register("nightlifestay_force", delegate (Args a) { return FntRun(a, 1); });
+            Dispatcher.Register("nightlifevisit_force", delegate (Args a) { return FntRun(a, 2); });
         }
 
-        static readonly string[] kFntSwitch = { "npcgrouphome", "nightlifestay" };
-        static readonly int[] kFntWould = { 102010, 102013 };
+        static readonly string[] kFntSwitch = { "npcgrouphome", "nightlifestay", "nightlifestay" };
+        static readonly int[] kFntWould = { 102010, 102013, 102013 };
         const BindingFlags kFntAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFntBase;
         static bool sFntSet;
@@ -50,6 +52,18 @@ namespace Ts3Agent
         // one hour ahead for the call, then they are as before. Opening hours are shared by all places of that kind.
         static void FntShut(Lot l, FntVoidFn f)
         {
+            FntHours(l, (SimClock.HoursPassedOfDay + 1f) % 24f, (SimClock.HoursPassedOfDay + 2f) % 24f, false, f);
+        }
+
+        // The other way round: open now, and until after midnight.
+        static void FntOpen(Lot l, FntVoidFn f)
+        {
+            float now = SimClock.HoursPassedOfDay;
+            FntHours(l, now >= 2f ? now - 1f : 12f, now >= 2f ? now - 1.5f : now + 1f, true, f);
+        }
+
+        static void FntHours(Lot l, float from, float to, bool open, FntVoidFn f)
+        {
             object hours = MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType());
             Type t = typeof(MetaAutonomyTuning);
             string opens = "HourOpen", closes = "HourClose";
@@ -58,9 +72,9 @@ namespace Ts3Agent
             object a = FntGet(hours, t, opens), b = FntGet(hours, t, closes);
             try
             {
-                FntSet(hours, t, opens, (SimClock.HoursPassedOfDay + 1f) % 24f);
-                FntSet(hours, t, closes, (SimClock.HoursPassedOfDay + 2f) % 24f);
-                if (l.IsOpenVenue()) throw new McpException("setup: the place still counts as open (a bachelor party there?)");
+                FntSet(hours, t, opens, from);
+                FntSet(hours, t, closes, to);
+                if (l.IsOpenVenue() != open) throw new McpException("setup: the place still counts as " + (open ? "closed" : "open") + " (a party or a show there?)");
                 f();
             }
             finally
@@ -163,12 +177,12 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFntSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FntUndo(); sFntSet = true; FntSetup(part, r); return r; }
+            if (op == "setup") { FntUndo(); sFntSet = true; if (part < 2) FntSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFntSet; FntUndo(); return r; }
             if (!sFntSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 102015) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFntBase = (int[])c.Clone(); FntTrigger(part, r); return r; }
+            if (op == "trigger") { sFntBase = (int[])c.Clone(); if (part < 2) FntTrigger(part, r); else FntVisit(c); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFntBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFntWould[part];
@@ -260,6 +274,146 @@ namespace Ts3Agent
                     if (sFntText == null) throw new McpException("no townie without a job, or no open bar that wants one now");
                     break;
                 }
+            }
+        }
+
+        // EA's table wants this many Sims in every place of the kind for the call, whoever is there and at any hour.
+        static void FntWants(MetaAutonomyTuning t, float n, FntVoidFn f)
+        {
+            FieldInfo fc = typeof(MetaAutonomyTuning).GetField("Curve", kFntAll), fd = typeof(MetaAutonomyTuning).GetField("DesiredSimFunction", kFntAll);
+            Array had = (Array)fc.GetValue(t), all = Array.CreateInstance(typeof(DesireCurve), had.Length);
+            object fn = fd.GetValue(t);
+            for (int i = 0; i < all.Length; i++) all.SetValue(new DesireCurve(0f, n, 24f, n), i);
+            try { fc.SetValue(t, all); fd.SetValue(t, null); f(); }
+            finally { fc.SetValue(t, had); fd.SetValue(t, fn); }
+        }
+
+        // The question EA's own far search asks first, inside a search. True = he does not look for another place and is not sent home.
+        // acted: did our rule answer (its counters moved), or EA?
+        static bool FntAsk(Sim s, int[] c, out bool acted)
+        {
+            Type t = typeof(Autonomy);
+            object had = FntGet(s.Autonomy, t, "mCurrentSearchType");
+            int n = c[102013] + c[102014];
+            try
+            {
+                FntSet(s.Autonomy, t, "mCurrentSearchType", AutonomySearchType.Autonomy);
+                bool r = s.IsSimInSituationWhichRulesOutMetaAutonomy;
+                acted = c[102013] + c[102014] != n;
+                return r;
+            }
+            finally { FntSet(s.Autonomy, t, "mCurrentSearchType", had); }
+        }
+
+        // The same question while he counts as a neighbour of the player whose house is empty: EA adds the push to go home at any hour then.
+        static string FntNeighbour(Sim s, bool stays, int[] c)
+        {
+            if (s.LotHome == null || s.LotHome.GetSimsCount() != 0) return ", neighbour with an empty house not asked (somebody is at home)";
+            bool had = Lot.PlayerNeighbors.Contains(s.LotHome.LotId), acted, r;
+            float score;
+            if (!had) Lot.PlayerNeighbors.Add(s.LotHome.LotId);
+            try
+            {
+                GoHome.Definition d = (GoHome.Definition)GoHome.Singleton;
+                score = d.CalculateScore(new InteractionObjectPair(d, s.LotHome), s.Autonomy);
+                r = FntAsk(s, c, out acted);
+            }
+            finally { if (!had) Lot.PlayerNeighbors.Remove(s.LotHome.LotId); }
+            if (r != stays) throw new McpException("control failed: a neighbour with an empty house gets another answer");
+            return ", also as a neighbour with an empty house (EA's score to go home " + score + ")";
+        }
+
+        static void FntControl(string what, Sim s, int[] c)
+        {
+            bool acted;
+            FntAsk(s, c, out acted);
+            if (acted) throw new McpException("control failed: our rule keeps a Sim although " + what);
+            sFntText += (sFntText.EndsWith("controls") ? ": " : ", ") + what + " - he may leave";
+        }
+
+        // A day job with a shift tomorrow, EA's own object of another townie.
+        static Sims3.Gameplay.Careers.Occupation FntDayJob()
+        {
+            // the night in question ends today when it is after midnight already
+            DateAndTime day = SimClock.HoursPassedOfDay < 6f ? SimClock.CurrentTime() : SimClock.Add(SimClock.CurrentTime(), TimeUnit.Days, 1f);
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                Sims3.Gameplay.Careers.Occupation o = s == null || s.HasBeenDestroyed || s.IsSelectable || s.SimDescription == null || !s.SimDescription.YoungAdultOrAbove ? null : s.Occupation;
+                if (o != null && !o.IsDayOff && o.StartTime >= 7f && o.StartTime <= 16f && o.HoursUntilWakeupTime <= 24f && (o.DaysOfWeekToWork & day.DayOfWeek) != 0) return o;
+            }
+            throw new McpException("setup: no townie with a day job and a shift tomorrow");
+        }
+
+        // The visit our rule has drawn for him began this many hours earlier.
+        static void FntVisitAge(Sim s, float hours)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                FieldInfo f = t == null ? null : t.GetField("sNtnVisits", kFntAll);
+                if (f == null) continue;
+                object v = ((System.Collections.IDictionary)f.GetValue(null))[s];
+                if (v == null) throw new McpException("setup: no visit was drawn for him");
+                DateAndTime since = (DateAndTime)FntGet(v, v.GetType(), "Since");
+                since.Ticks -= SimClock.ConvertToTicks(hours, TimeUnit.Hours);
+                FntSet(v, v.GetType(), "Since", since);
+                return;
+            }
+            throw new McpException("setup: ts3fixes has no visits (older package)");
+        }
+
+        // SIMULATED, all in this one command: a townie without work is set down in a bar, lounge or club; opening hours and EA's table are
+        // laid for the call, then everything is put back.
+        static void FntVisit(int[] c)
+        {
+            Lot l = null;
+            foreach (Lot x in LotManager.AllLots)
+                if (x != null && x.IsCommunityLot && !x.IsWorldLot && Bartending.IsVenueNightlifeVenue(x.GetMetaAutonomyType) && x.GetScheduledGigForToday() == null && (l == null || x.GetAllActors().Count < l.GetAllActors().Count)) l = x;
+            if (l == null) throw new McpException("setup: this town has no bar, lounge or club");
+            Sim s = null;
+            foreach (Sim x in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (x != null && !x.HasBeenDestroyed && x.InWorld && x.IsHuman && !x.IsSelectable && !x.IsSleeping && x.Parent == null && x.Conversation == null && x.Service == null && x.SimDescription.AssignedRole == null && x.SimDescription.YoungAdultOrAbove
+                    && !x.SimDescription.IsVampire && x.LotCurrent != null && x.LotCurrent != l && x.OccupationOrSchool == null && x.Autonomy.SituationComponent.Situations.Count == 0 && !x.Motives.InMotiveDistress) { s = x; if (x.LotHome != null && x.LotHome.GetSimsCount() <= (x.LotCurrent == x.LotHome ? 1 : 0)) break; }  // best: nobody else is at home
+            if (s == null) throw new McpException("setup: no free townie without work");
+            MetaAutonomyTuning t = MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType());
+            Sims3.Gameplay.Careers.Occupation job = FntDayJob();
+            Sim me = PlumbBob.SelectedActor;
+            Vector3 at = s.Position, mine = me == null ? Vector3.Zero : me.Position;
+            try
+            {
+                s.SetPosition(l.GetCenterPosition());
+                if (s.LotCurrent != l) throw new McpException("setup: the Sim did not get to the place");
+                FntOpen(l, delegate
+                {
+                    FntWants(t, 40f, delegate
+                    {
+                        bool acted, r = FntAsk(s, c, out acted);
+                        if (!acted && r) throw new McpException("setup: EA itself keeps him there");
+                        if (!acted) throw new McpException("setup: our rule was not asked or did not want him (" + l.GetAllActors().Count + " Sims there, wanted "
+                            + Autonomy.GetDesiredNumSimsForMetaObject(l, t, SimClock.HoursPassedOfDay, true).ToString("0.0") + ")");
+                        sFntBug = !r;
+                        sFntText = "SIMULATED: a townie without work alone in an open " + l.GetMetaAutonomyVenueType() + " that wants guests " + (r ? "stays" : "looks for another place or goes home") + FntNeighbour(s, r, c) + "; controls";
+                        object own = FntGet(s.CareerManager, typeof(Sims3.Gameplay.Careers.CareerManager), "mJob");
+                        try { FntSet(s.CareerManager, typeof(Sims3.Gameplay.Careers.CareerManager), "mJob", job); FntControl("he has a shift next day", s, c); }
+                        finally { FntSet(s.CareerManager, typeof(Sims3.Gameplay.Careers.CareerManager), "mJob", own); }
+                        if (me != null) { me.SetPosition(l.GetCenterPosition()); FntControl("the played Sim is asked", me, c); }
+                    });
+                    FntWants(t, 0f, delegate { FntControl("the place is full", s, c); });
+                });
+                FntWants(t, 40f, delegate
+                {
+                    FntShut(l, delegate { FntControl("the place is closed", s, c); });
+                    FntOpen(l, delegate
+                    {
+                        FntVisitAge(s, t.MaxLength * 3f + 24f);
+                        FntControl("his visit is over", s, c);
+                    });
+                });
+            }
+            finally
+            {
+                s.SetPosition(at);
+                if (me != null && me.Position != mine) me.SetPosition(mine);
             }
         }
 

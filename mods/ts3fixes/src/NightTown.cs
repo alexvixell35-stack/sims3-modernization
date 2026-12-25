@@ -7,7 +7,9 @@ using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
@@ -17,20 +19,23 @@ namespace Ts3Fixes
 {
     // Townies at night (docs/11501). Only Sims the player does not control, and only what they choose themselves.
     //   npcgrouphome  [102010-102012] a group of townies ends when its visit is over, so everybody can choose a place again, home too
-    //   nightlifestay [102013-102015] from bed time on an open bar or club keeps the guests EA's table wants there; the others go
-    //                 home, with or without a home lot, and nobody is called out of bed for a visit he would have to leave at once
+    //   nightlifestay [102013-102015] an open bar, lounge or club keeps the guests EA's table wants there: a lone guest does not look for
+    //                 another place before his visit is over, and bed time does not send him home; the others go home, with or without
+    //                 a home lot, and nobody is called out of bed for a visit he would have to leave at once
     // Counters: would / fixed / errors each, in that order. Which part acted: [102016] group ended after EA's visit length,
     // [102017] at a closed venue, [102018] members apart, [102019] everybody at home; [102020] guest stays, [102021] push home added
     // for a Sim without a home lot, [102022] push of a core mod taken off a homeless vampire, [102023] visit not offered at bed time.
+    // Visits of lone guests that were kept, each counted once: [102024] dance club, [102025] lounge, [102026] dive bar.
     public static partial class Fixes
     {
         const int kNtnGroup = 102010, kNtnStay = 102013;
         const int kNtnLong = 102016, kNtnClosed = 102017, kNtnApart = 102018, kNtnHome = 102019;
-        const int kNtnKept = 102020, kNtnPush = 102021, kNtnUnpush = 102022, kNtnAsleep = 102023;
+        const int kNtnKept = 102020, kNtnPush = 102021, kNtnUnpush = 102022, kNtnAsleep = 102023, kNtnClub = 102024;
 
         static MethodInfo sNtnCount;   // Lot.NumSimsGoingToOrAtThisLot (private)
         static FieldInfo sNtnChance;   // Lot.mRandomChanceThatChangesOnceADay (private)
         static FieldInfo sNtnSleep;    // Sim.kTypicalNumHoursToSleep (private tunable, shipped 8), read at use
+        static FieldInfo sNtnWork;     // GroupingSituation.kNumHoursBeforeWorkToLeaveGroup (private tunable, shipped 4), read at use
         // The worker may not ask the switch table: the last answer of the sim thread.
         static volatile bool sNtnOn;
 
@@ -39,8 +44,8 @@ namespace Ts3Fixes
             if (ShortcutOn("npcgrouphome"))
             {
                 Patch(typeof(GroupingSituation), "ValidateGroupCallback", Type.EmptyTypes, typeof(NtnGroupHook), "ValidateHook", "ValidateOrig");  // for npcgrouphome
-                World.OnWorldQuitEventHandler += delegate { sNtnVisits.Clear(); };
             }
+            if (ShortcutOn("npcgrouphome") || ShortcutOn("nightlifestay")) World.OnWorldQuitEventHandler += delegate { sNtnVisits.Clear(); };
             if (ShortcutOn("nightlifestay"))
             {
                 sNtnCount = typeof(Lot).GetMethod("get_NumSimsGoingToOrAtThisLot", kNtnAll, null, Type.EmptyTypes, null);
@@ -51,6 +56,10 @@ namespace Ts3Fixes
                 Patch(typeof(Sim), "get_IsTimeForBed", Type.EmptyTypes, typeof(NtnBedHook), "BedHook", "BedOrig");  // for nightlifestay
                 Patch(typeof(Sim.GoToVirtualHomeMeta.Definition), "CalculateScore", null, typeof(NtnVhomeHook), "ScoreHook", "ScoreOrig");
                 Patch(typeof(Lot), "HowMuchItWantsSimToCome", new Type[] { typeof(Sim), typeof(float) }, typeof(NtnWantHook), "WantHook", "WantOrig");
+                sNtnWork = typeof(GroupingSituation).GetField("kNumHoursBeforeWorkToLeaveGroup", kNtnAll);
+                if (!NtnHave("nightlifestay", sNtnWork, "GroupingSituation.kNumHoursBeforeWorkToLeaveGroup")) return;
+                Patch(typeof(Sim), "get_IsSimInSituationWhichRulesOutMetaAutonomy", Type.EmptyTypes, typeof(NtnFarHook), "FarHook", "FarOrig");
+                Sim.OnLotChangedEvent += NtnLotChanged;
             }
         }
 
@@ -86,10 +95,19 @@ namespace Ts3Fixes
             return length > 0f && hoursHere >= length ? kNtnLong : 0;
         }
 
-        // The visit of a group: since when is the leader on this lot, and how long does he want to stay. Not saved: after a load it
-        // starts again. Groups that are gone are dropped at the next group's check.
-        sealed class NtnVisit { public ulong Lot; public DateAndTime Since; public float Length; }
-        static readonly Dictionary<GroupingSituation, NtnVisit> sNtnVisits = new Dictionary<GroupingSituation, NtnVisit>();
+        // The visit of a group (key: the GroupingSituation) or of a lone guest (key: the Sim): since when is he, or the leader, on this lot, and
+        // how long does he want to stay. Not saved: after a load it starts again. Groups and Sims that are gone are dropped at the next new
+        // visit, a lone guest's visit when he leaves the lot.
+        sealed class NtnVisit { public ulong Lot; public DateAndTime Since; public float Length; public bool Kept; }
+        static readonly Dictionary<object, NtnVisit> sNtnVisits = new Dictionary<object, NtnVisit>();
+
+        static void NtnLotChanged(Sim sim, Lot oldLot, Lot newLot) { if (sim != null && sNtnVisits.Count > 0) sNtnVisits.Remove(sim); }
+
+        static bool NtnGone(object k)
+        {
+            Sim s = k as Sim;
+            return s != null ? s.HasBeenDestroyed : ((GroupingSituation)k).Participants == null;
+        }
 
         // EA's rule for buildings (RabbitHole.GetNumHoursToWait) with the row of this place: the table has a length for lots too.
         static float NtnLength(Lot lot)
@@ -98,14 +116,14 @@ namespace Ts3Fixes
             return t == null || !(t.MaxLength > 0f) ? 0f : RandomUtil.RandomFloatGaussianDistribution(t.MinLength, t.MaxLength);
         }
 
-        static NtnVisit NtnVisitOf(GroupingSituation g, Lot lot)
+        static NtnVisit NtnVisitOf(object g, Lot lot)
         {
             NtnVisit v;
             if (sNtnVisits.TryGetValue(g, out v) && v.Lot == lot.LotId) return v;
-            List<GroupingSituation> gone = null;
-            foreach (GroupingSituation k in sNtnVisits.Keys)
-                if (k.Participants == null) { if (gone == null) gone = new List<GroupingSituation>(); gone.Add(k); }
-            if (gone != null) foreach (GroupingSituation k in gone) sNtnVisits.Remove(k);
+            List<object> gone = null;
+            foreach (object k in sNtnVisits.Keys)
+                if (NtnGone(k)) { if (gone == null) gone = new List<object>(); gone.Add(k); }
+            if (gone != null) foreach (object k in gone) sNtnVisits.Remove(k);
             v = new NtnVisit();
             v.Lot = lot.LotId;
             v.Since = SimClock.CurrentTime();
@@ -197,8 +215,12 @@ namespace Ts3Fixes
             return l != null && l.IsCommunityLot && NtnNight(l.IsOpenVenue(), l.GetHoursOfOperation(ref opens, ref closes), opens, closes);
         }
 
-        // May this townie be out after bed time at all? EA sends no child or teen to the nightlife (SharedVisitTests).
-        static bool NtnMayStayOut(Sim s) { return s.IsHuman && s.SimDescription.YoungAdultOrAbove && !NtnShift(s); }
+        // May this townie be out after bed time at all? EA sends no child or teen to the nightlife (SharedVisitTests). A grown vampire's
+        // bed time is by day.
+        static bool NtnMayStayOut(Sim s)
+        {
+            return s.IsHuman && s.SimDescription.YoungAdultOrAbove && (!NtnVampire(s) || SimClock.IsNightTime()) && !NtnShift(s);
+        }
 
         delegate int NtnIntFn();
         static bool NtnLeaving(Sim s)
@@ -207,12 +229,21 @@ namespace Ts3Fixes
             return i is GoHome || i is Sim.GoToVirtualHomeMeta || i is Sim.GoToVirtualHome || i is Sim.GoToVirtualHome.GoToVirtualHomeInternal;
         }
 
+        // At work here: the same rule as `staffguests` (docs/11503), which takes these Sims out of EA's count.
+        static bool NtnStaff(Sim s)
+        {
+            return s.SimDescription != null && (s.SimDescription.HasActiveRole || s.Service != null && ServiceSituation.FindServiceSituationInvolving(s) != null);
+        }
+
         // Would EA call him here now, if he were not here yet? The same count, number and rule as for the Sims it calls, so never more
-        // than those. Who already goes home does not count: they leave one by one.
+        // than those. The count is EA's own property, called as EA calls it: with `staffguests` on both see it without the staff, with
+        // it off both see it with the staff. Who already goes home does not count: they leave one by one. Staff that goes home is left
+        // alone here, or it would be taken off twice.
         static bool NtnWanted(Sim s, Lot l)
         {
             int others = ((NtnIntFn)Fixes.Bind(typeof(NtnIntFn), l, sNtnCount))() - 1;
-            foreach (Sim o in l.GetAllActors()) if (o != s && NtnLeaving(o)) others--;
+            List<Sim> here = l.GetSims() as List<Sim>;  // EA's own list, people only, as in the count
+            if (here != null) for (int i = 0; i < here.Count; i++) if (here[i] != s && NtnLeaving(here[i]) && !NtnStaff(here[i])) others--;
             float want = AutonomyT.GetDesiredNumSimsForMetaObject(l, MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType()), SimClock.HoursPassedOfDay, true);
             Gig gig = l.GetScheduledGigForToday();
             if (gig != null)
@@ -230,6 +261,52 @@ namespace Ts3Fixes
             Party p = s.GetSituationOfType<Party>();
             if (p != null && p.Lot == l) return true;
             return NtnNightVenue(l) && NtnMayStayOut(s) && NtnWanted(s, l);
+        }
+
+        // Pure: does the visit of a lone guest go on? toWork = hours until his next shift, free = the hours EA leaves before one.
+        internal static bool NtnVisitOn(float hoursHere, float length, float toWork, float free) { return length > 0f && hoursHere < length && !(toWork <= free); }
+
+        // A lone guest in an open bar, lounge or club: not at work, no situation (party, service, visit, date), no need that hurts, no shift
+        // soon or after this night, still wanted by EA's table, and his visit is not over. The cheap questions come first.
+        static bool NtnGuest(Sim s, Lot l)
+        {
+            if (IsPlayerSim(s) || s.Service != null || s.SimDescription.AssignedRole != null || !NtnNightVenue(l)) return false;
+            if (s.Autonomy.SituationComponent.Situations.Count > 0 || s.Motives == null || s.Motives.InMotiveDistress || !NtnMayStayOut(s)) return false;
+            Occupation o = s.OccupationOrSchool;
+            NtnVisit v = NtnVisitOf(s, l);
+            return NtnVisitOn(SimClock.ElapsedTime(TimeUnit.Hours, v.Since), v.Length, o == null ? float.MaxValue : o.HoursUntilWork, (float)sNtnWork.GetValue(null)) && NtnWanted(s, l);
+        }
+
+        // EA has no "stay": the place he is in always scores 0, so a lone guest's search can only end in another place, or in nothing, and then
+        // Autonomy.RunAutonomy sends him home. Both ask this property first, as for a Sim in a group. Only his own search gets the new
+        // answer; services, protests and the welcome wagon still see him as free.
+        public class NtnFarHook
+        {
+            public bool FarHook()
+            {
+                if (FarOrig()) return true;
+                Sim s = (Sim)(object)this;
+                Lot l = s.LotCurrent;
+                if (l == null || s.Autonomy == null || s.Autonomy.CurrentSearchType != AutonomySearchType.Autonomy || !Bartending.IsVenueNightlifeVenue(l.GetMetaAutonomyType)) return false;
+                if (OnWorker()) { if (sNtnOn) AutShadowNative.Abort(kReasonModType); return false; }
+                try
+                {
+                    sNtnOn = ShortcutOn("nightlifestay");
+                    if (!NtnGuest(s, l) || !NtnTry("nightlifestay", kNtnStay)) return false;
+                    NtnVisit v = NtnVisitOf(s, l);
+                    if (!v.Kept)
+                    {
+                        v.Kept = true;
+                        PatchCounters()[kNtnClub + (Bartending.IsVenueDanceClub(l.GetMetaAutonomyType) ? 0 : Bartending.IsVenueCocktailLounge(l.GetMetaAutonomyType) ? 1 : 2)]++;
+                    }
+                    NtnDone(true, kNtnStay);
+                    return true;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kNtnStay + 2]++; }
+                return false;
+            }
+            public bool FarOrig() { return false; }
         }
 
         // Every reader of IsTimeForBed gets the same answer: the push home (GoHome, GoToVirtualHomeMeta), the first action after the

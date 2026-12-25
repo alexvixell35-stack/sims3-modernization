@@ -1,5 +1,9 @@
 # 11501. Townies at night: groups go home, clubs keep guests (2026-12-22)
 
+**Correction (2026-12-25):** "clubs keep guests" was only half true before this date. `nightlifestay` took the push to go to bed away, but the
+place a Sim is in never scores for him, so a guest alone in a bar still went to another place or home at his next search. Now he stays for
+EA's own visit length.
+
 Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/NightTown.cs`, checks in `NightTownChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
@@ -18,14 +22,14 @@ Shipped values this rests on:
 | `kChanceNPCImmediatelyGoesHomeAfterVenueCloses` | 50 | the other half is only sent into the yard |
 
 More counters, which part acted: 102016 group ended after EA's visit length, 102017 at a closed venue, 102018 members apart, 102019 everybody at
-home; 102020 guest stays, 102021 push home added for a Sim without a home lot, 102022 push taken off a homeless vampire, 102023 visit not offered at bed time.
+home; 102020 guest stays, 102021 push home added for a Sim without a home lot, 102022 push taken off a homeless vampire, 102023 visit not offered at bed time. Visits of lone guests that were kept, each counted once: 102024 dance club, 102025 lounge, 102026 dive bar.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `npcgrouphome` | on | 102010 / 102011 / 102012 | a group of townies ends when its visit is over (EA's visit length for the place, closing time, members on different lots, everybody at home), so each can go home |
 | `nightlifestay` | on | 102013 / 102014 / 102015 | from bed time on an open bar or club keeps the guests EA's table wants there at that hour; the others go home, with or without a home lot, and nobody is called out for a visit he would leave at once |
 
-102016-102029 are spare.
+102027-102029 are spare.
 
 ## npcgrouphome
 
@@ -37,8 +41,12 @@ home; 102020 guest stays, 102021 push home added for a Sim without a home lot, 1
 
 - Cause: two of EA's night rules work against each other: from 22:00 the bars and clubs ask for the most guests of the day, and from 22:00 every townie without a night shift gets a push of 3000 to go home, also before a day off. A guest comes in, does nothing and leaves again.
 - When: Every evening. Readers of IsTimeForBed: GoHome.CalculateScore, GoToVirtualHomeMeta.CalculateScore, Lot.MakeSimDoSomethingAfterArrivingAtVenue, Autonomy.ConsiderSleepingEvenWhenNotSleepy.
-- Fix: three hooks, one rule.
-  - `Sim.IsTimeForBed` answers no for a townie in an open venue that closes after midnight, if no shift or school begins after this night and EA would call him there now if he were not there yet. That is EA's own test for calling somebody (`ScoreMetaObject` with the same count and the same number), so nobody is kept whom EA would not call; a family or couple that came as a group can still make it more, as before. Who is already going home does not count, so guests leave one by one as the number falls. At a party he stays, too. All four readers of that property agree then, also the first action after the arrival.
+- Second cause: EA has no "stay". `HowMuchItWantsSimToCome` gives 0 for the lot he is on, so the far search of a guest alone can only find another place, and if it finds nothing `RunAutonomy` sends him home.
+- Fix: four hooks, one rule.
+  - `Sim.IsSimInSituationWhichRulesOutMetaAutonomy`, only when his own search asks: yes for a townie alone in an open bar, lounge or club whom EA's table still wants there, until his visit is over. The visit length is EA's for this kind of place (club 2-5 h, lounge 1-3 h), drawn once per visit by the code `npcgrouphome` uses. EA then skips the far search and the way home, as for a Sim in a group; it is a search less, not one more. Not for a Sim with a shift or school after this night or within EA's 4 hours, with a role or service job, in any situation (party, visit, date), with a need in distress, for vampires by day, children, teens, pets and played Sims. When nobody watches the place he mostly stands there, as groups do.
+  - Neighbours of the player: `GoHome.CalculateScore` adds another 3000 at any hour when their house is empty. That score is worked out in the same far search, so a guest who stays does not get it while his visit lasts. Everywhere else, and after the visit, EA's rule holds.
+  - Nothing is saved. After a load his visit starts again with a new length, so he can stay up to one visit length longer than without the load.
+  - `Sim.IsTimeForBed` answers no for a townie in an open venue that closes after midnight, if no shift or school begins after this night and EA would call him there now if he were not there yet. That is EA's own test for calling somebody (`ScoreMetaObject` with the same number and the same count: EA's own property, so `staffguests` of docs/11503, on by default, changes both together, and with it off both count the staff), so nobody is kept whom EA would not call; a family or couple that came as a group can still make it more, as before. Who is already going home does not count, so guests leave one by one as the number falls. At a party he stays, too. All four readers of that property agree then, also the first action after the arrival.
   - `GoToVirtualHomeMeta.CalculateScore`: a Sim without a home lot gets the same push home at bed time everywhere else. The body that is installed is not guessed: off screen the rest of the score is at most 2, so a score of 3000 or more already has the push, and nothing is added twice. With free will on the lot a Sim whose score is that high goes home anyway.
   - `Lot.HowMuchItWantsSimToCome`: at bed time a place he would have to leave at once does not call him. A lot with a show today or an opportunity keeps EA's answer.
   - Children and teens stay with EA's rule. A grown vampire is never kept in and never gets a push from us: the night is his day. While `vampbedtime` is on he has a bed time of his own by day, and the score is left alone. Sims at work, in a service job or at a party are left alone.
@@ -54,7 +62,7 @@ home; 102020 guest stays, 102021 push home added for a Sim without a home lot, 1
 
 ## Looked at and left alone
 
-- An unwatched Sim alone in a bar still looks for another place every few minutes, by day as at night: the lot he is on never scores for him. That is EA's design; `npcgrouphome` gives groups a real visit, and in the bar the player is in guests act by free will and stay.
+- An unwatched Sim alone in a park, gallery or other place that is no bar, lounge or club still looks for another place every few minutes: the lot he is on never scores for him. That is EA's design.
 - Rabbit holes at bed time: they have their own score and visit length.
 - Failed trips to a building (docs/590), welcome wagon (docs/964): known, separate.
 - The pull of 3000 itself: a tuning value.
@@ -63,6 +71,11 @@ home; 102020 guest stays, 102021 push home added for a Sim without a home lot, 1
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`nightlifevisit-force` (switch `nightlifestay`, queue `force-nightlifevisit-1225`) is simulated in one command: a townie without work alone in
+a bar that is open and wants guests is asked what EA's far search asks first, also as a neighbour of the player with an empty house. Off: he
+looks for another place or goes home. On: he stays. Controls in the same command, all of them free to leave: shift next day, a played Sim,
+place full, place closed, visit over. Not run in game yet.
 
 ## Evening soak
 
@@ -75,3 +88,11 @@ wants the most guests. Agent step `town_evening` looks every 10 sim-minutes and 
 
 Idle = nothing to do in two looks in a row on the same spot. Lost group = the venue is closed, the members are apart, or they are there longer than
 the longest visit in EA's table. The step only looks; it moves the player's Sim once and keeps his needs up.
+
+Queue `nightbars-1225` (repros `nightbars-off`, `nightbars-on`): 20:00 to 03:00 with the player and the camera at home, every night switch off, then on
+(`staffguests` included). `town_evening` also writes one line per kind of venue and hour, and once at its start EA's processor level, which caps
+the wanted number of every venue (Low 4, Medium 9, High 13, else 20):
+
+`town types (on) Saturday hour 23: clubs: places, (open), wanted, guests, staff, left home, left elsewhere, kept`
+
+Kept = visits of lone guests that `nightlifestay` kept, counted when they are first kept. Not run in game yet.

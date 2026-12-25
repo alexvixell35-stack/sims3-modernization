@@ -24,6 +24,7 @@ namespace Ts3Fixes
             bool rows = NtnGroupEnds(true, false, false, true, 9, 1) == 0 && NtnGroupEnds(false, false, false, false, 0, 0) == kNtnApart && NtnGroupEnds(false, true, true, false, 0, 0) == kNtnHome && NtnGroupEnds(false, true, false, true, 0, 5) == kNtnClosed
                 && NtnGroupEnds(false, true, false, false, 3, 2) == kNtnLong && NtnGroupEnds(false, true, false, false, 1, 2) == 0 && NtnGroupEnds(false, true, false, false, 9, 0) == 0
                 && NtnShiftDay(23, 7, 6, 9) == 1 && NtnShiftDay(1, 5, 6, 9) == 0 && NtnShiftDay(14, 7, 21, 0) == 1 && NtnNight(true, true, 17, 4) && !NtnNight(true, true, 8, 20) && !NtnNight(false, true, 17, 4) && !NtnNight(true, false, 0, 0)
+                && NtnVisitOn(1, 3, 99, 4) && !NtnVisitOn(3, 3, 99, 4) && !NtnVisitOn(1, 3, 4, 4) && !NtnVisitOn(0, 0, 99, 4)
                 && NtnPushFor(1, 3000, true, false, false) == 3000 && NtnPushFor(3001, 3000, true, false, false) == 0 && NtnPushFor(3001, 3000, true, false, true) == -3000 && NtnPushFor(1, 3000, true, false, true) == 0
                 && NtnPushFor(1, 3000, false, false, false) == 0 && NtnPushFor(3001, 3000, true, true, true) == 0;
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");

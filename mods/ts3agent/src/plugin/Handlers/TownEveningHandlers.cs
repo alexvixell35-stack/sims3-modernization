@@ -23,11 +23,14 @@ namespace Ts3Agent
     // the six looks; idle = guests with nothing to do in two looks in a row, on the same spot; lost = groups of townies that cannot go
     // home: the venue is closed, the members are apart, or they are there longer than the longest visit in EA's table. arrivals,
     // short = visits under 15 minutes that ended in this hour. One line a hour for the whole town: "all", with the Sims at closed venues.
+    // One line per kind of venue and hour ("ts3fixes: town types ..."): places (open), wanted, guests and staff together for all of them,
+    // guests that left home / elsewhere (where a guest is at the look after he left), kept = visits of lone guests that nightlifestay kept
+    // (ts3fixes counters 102024-102026). At the start one line with EA's processor level: it caps the wanted number of every venue.
     public static partial class Handlers
     {
         static void RegisterTownEvening() { Dispatcher.Register("town_evening", TownEvening); }
 
-        sealed class TevRow { public int Looks, Guests, Staff, Played, Idle, Lost, Arrivals, Short, Closed, Max; public float Wanted; }
+        sealed class TevRow { public int Looks, Guests, Staff, Played, Idle, Lost, Arrivals, Short, Closed, Max, Open, Home, Away; public float Wanted; }
         sealed class TevSim { public ulong Lot; public DateAndTime Since; public Vector3 At; public bool Idle; }
         static readonly Dictionary<ulong, TevRow> sTevRows = new Dictionary<ulong, TevRow>();
         static readonly Dictionary<ulong, TevSim> sTevSims = new Dictionary<ulong, TevSim>();
@@ -35,6 +38,23 @@ namespace Ts3Agent
         static int sTevLooks, sTevEnd, sTevErrors, sTevHours;
         static bool sTevPlayer;
         static string sTevArm = "";
+        static readonly int[] sTevKept = new int[3];
+
+        // Visits kept since the last call: dance club, lounge, dive bar. 0 without ts3fixes or with an older package.
+        static int TevKept(int kind)
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 102026) return 0;
+            int n = c[102024 + kind] - sTevKept[kind];
+            sTevKept[kind] = c[102024 + kind];
+            return n;
+        }
+
+        static int TevKind(Lot l)
+        {
+            return Sims3.Gameplay.Skills.Bartending.IsVenueDanceClub(l.GetMetaAutonomyType) ? 0 : Sims3.Gameplay.Skills.Bartending.IsVenueCocktailLounge(l.GetMetaAutonomyType) ? 1
+                : Sims3.Gameplay.Skills.Bartending.IsVenueDiveBar(l.GetMetaAutonomyType) ? 2 : -1;
+        }
 
         static object TownEvening(Args a)
         {
@@ -50,6 +70,8 @@ namespace Ts3Agent
                 sTevArm = a.Str("arm", "-");
                 sTevPlayer = a.Bool("player", false);
                 if (sTevPlayer) r["player_at"] = TevPlace();
+                for (int i = 0; i < 3; i++) TevKept(i);
+                DiagLine("town evening processor level " + DeviceConfig.GetProcessorLevel() + ", EA wants at most " + MetaAutonomyTuning.GetCapForSimsBasedOnDeviceConfiguration() + " Sims per venue");
                 sTevAlarm = AlarmManager.Global.AddAlarmRepeating(10f, TimeUnit.Minutes, TevLook, 10f, TimeUnit.Minutes, "ts3agent town_evening", AlarmType.NeverPersisted, null);
             }
             else if (op == "stop") TevStop();
@@ -141,7 +163,7 @@ namespace Ts3Agent
                         TevSim t;
                         if (!sTevSims.TryGetValue(id, out t) || t.Lot != l.LotId)
                         {
-                            if (t != null) TevLeft(t, now);
+                            if (t != null) TevLeft(id, t, now);
                             sTevSims[id] = t = new TevSim();
                             t.Lot = l.LotId; t.Since = now;
                             if (sTevLooks > 0) w.Arrivals++;
@@ -165,10 +187,10 @@ namespace Ts3Agent
                     }
                     w.Guests += guests; w.Wanted += TevWanted(l); w.Looks++;
                     if (guests > w.Max) w.Max = guests;
-                    if (!open) w.Closed += guests;
+                    if (!open) w.Closed += guests; else w.Open++;
                 }
                 List<ulong> gone = new List<ulong>();
-                foreach (KeyValuePair<ulong, TevSim> e in sTevSims) if (!seen.ContainsKey(e.Key)) { TevLeft(e.Value, now); gone.Add(e.Key); }
+                foreach (KeyValuePair<ulong, TevSim> e in sTevSims) if (!seen.ContainsKey(e.Key)) { TevLeft(e.Key, e.Value, now); gone.Add(e.Key); }
                 foreach (ulong id in gone) sTevSims.Remove(id);
                 sTevLooks++;
                 if (sTevLooks % 6 == 0) { TevWrite(); sTevHours++; }
@@ -177,10 +199,17 @@ namespace Ts3Agent
             if (sTevLooks >= sTevEnd) TevStop();
         }
 
-        static void TevLeft(TevSim t, DateAndTime now)
+        static void TevLeft(ulong id, TevSim t, DateAndTime now)
         {
             TevRow w;
-            if (SimClock.ElapsedTime(TimeUnit.Minutes, t.Since, now) < 15f && sTevRows.TryGetValue(t.Lot, out w)) w.Short++;
+            if (!sTevRows.TryGetValue(t.Lot, out w)) sTevRows[t.Lot] = w = new TevRow();  // the first look of an hour, this place comes later
+            if (SimClock.ElapsedTime(TimeUnit.Minutes, t.Since, now) < 15f) w.Short++;
+            SimDescription d = SimDescription.Find(id);
+            Sim s = d == null ? null : d.CreatedSim;
+            if (s == null || s.HasBeenDestroyed) { w.Home++; return; }  // a Sim without a home lot is taken out of the world at home
+            if (s.LotCurrent != null && s.LotCurrent.LotId == t.Lot) return;  // still there: his work began
+            InteractionInstance i = s.CurrentInteraction;
+            if (s.LotCurrent != null && (s.LotCurrent == s.LotHome || s.LotCurrent == s.VirtualLotHome) || i is GoHome || i is Sim.GoToVirtualHome || i is Sim.GoToVirtualHome.GoToVirtualHomeInternal) w.Home++; else w.Away++;
         }
 
         static string TevAvg(float sum, int n) { return (sum / Math.Max(1, n)).ToString("0.0"); }
@@ -189,18 +218,34 @@ namespace Ts3Agent
         {
             string head = "town evening (" + sTevArm + ") " + SimClock.CurrentDayOfWeek + " hour " + (((int)SimClock.HoursPassedOfDay + 23) % 24) + ": ";
             TevRow all = new TevRow();
+            Dictionary<string, TevRow> types = new Dictionary<string, TevRow>();
+            Dictionary<string, int> kinds = new Dictionary<string, int>(), places = new Dictionary<string, int>();
             int looks = 0;
             foreach (Lot l in LotManager.AllLots)
             {
                 TevRow w;
                 if (l == null || !sTevRows.TryGetValue(l.LotId, out w) || w.Looks == 0) continue;
                 looks = w.Looks;
+                int kind = TevKind(l);
+                string type = kind == 0 ? "clubs" : kind == 1 ? "lounges" : kind == 2 ? "dive bars" : l.GetMetaAutonomyVenueType().ToString();
+                TevRow y;
+                if (!types.TryGetValue(type, out y)) { types[type] = y = new TevRow(); kinds[type] = kind; places[type] = 0; }
+                places[type]++;
+                y.Open += w.Open; y.Wanted += w.Wanted; y.Guests += w.Guests; y.Staff += w.Staff; y.Home += w.Home; y.Away += w.Away;
                 if (w.Guests + w.Staff + w.Played + w.Short > 0)
                     DiagLine(head + l.GetMetaAutonomyVenueType() + " \"" + l.Name + "\": " + TevText(w, w.Looks));
                 all.Guests += w.Guests; all.Staff += w.Staff; all.Played += w.Played; all.Idle += w.Idle; all.Lost += w.Lost; all.Arrivals += w.Arrivals;
                 all.Short += w.Short; all.Closed += w.Closed; all.Wanted += w.Wanted; if (w.Max > all.Max) all.Max = w.Max;
             }
             DiagLine(head + "all: " + TevText(all, looks));
+            foreach (KeyValuePair<string, TevRow> e in types)
+            {
+                TevRow y = e.Value;
+                int kept = kinds[e.Key] < 0 ? 0 : TevKept(kinds[e.Key]);
+                if (kinds[e.Key] < 0 && y.Guests + y.Staff + y.Home + y.Away == 0 && !(y.Wanted > 0f)) continue;  // clubs, lounges and bars always have a line
+                DiagLine(head.Replace("town evening", "town types") + e.Key + ": places " + places[e.Key] + " (open " + TevAvg(y.Open, looks) + "), wanted " + TevAvg(y.Wanted, looks) + ", guests " + TevAvg(y.Guests, looks)
+                    + ", staff " + TevAvg(y.Staff, looks) + ", left home " + y.Home + ", left elsewhere " + y.Away + ", kept " + kept);
+            }
             sTevRows.Clear();
         }
 
