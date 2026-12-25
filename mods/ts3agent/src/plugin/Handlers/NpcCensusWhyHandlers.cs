@@ -43,7 +43,11 @@ namespace Ts3Agent
             public float GapSum, SeenHigh, SeenInside, SeenActiveLot;
             public readonly int[] Gaps = new int[6];
             public readonly Dictionary<string, CenDone> Does = new Dictionary<string, CenDone>();
+            public readonly Dictionary<string, CenSpot> Spots = new Dictionary<string, CenSpot>();  // by lot type
         }
+
+        // one lot type in a part: seen Sim-minutes and the talks that began there in view
+        sealed class CenSpot { public float Minutes; public int Talks, Family, Others, OthersMax, NoOthers; }
 
         // one Sim in, or just out of, the queue of EA's AutonomyManager
         sealed class CenQueued { public float Since, Out; public int Pass, Lod; public bool Popped, Counts; }
@@ -333,6 +337,35 @@ namespace Ts3Agent
             return sum;
         }
 
+        // home, street or EA's type of the community lot
+        static CenSpot CenAt(CenPart p, Lot l)
+        {
+            string type = l == null || l.IsWorldLot ? "street" : l.IsCommunityLot ? l.CommercialLotSubType.ToString() : "home";
+            CenSpot spot;
+            if (!p.Spots.TryGetValue(type, out spot)) p.Spots[type] = spot = new CenSpot();
+            return spot;
+        }
+
+        // A talk began: with whom outside the starter's household could he have talked on this lot? Awake, not at work there, in no talk.
+        static void CenTalkPlace(CenPart p, Sim a, Sim b)
+        {
+            CenSpot spot = CenAt(p, a.LotCurrent);
+            spot.Talks++;
+            if (a.Household != null && a.Household == b.Household) spot.Family++;
+            if (a.LotCurrent == null) return;
+            int others = 0;
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (s == null || s == a || s.HasBeenDestroyed || s.SimDescription == null || s.LotCurrent != a.LotCurrent || !s.IsHuman || s.SimDescription.ToddlerOrBelow) continue;
+                if (s.Household == a.Household || CenStaff(s) || (s.Conversation != null && s != b)) continue;
+                if (s != b && CenState(s, s.CurrentInteraction) <= 1) continue;     // asleep, at work
+                others++;
+            }
+            spot.Others += others;
+            if (others > spot.OthersMax) spot.OthersMax = others;
+            if (others == 0) spot.NoOthers++;
+        }
+
         static void CenPartLines(CenPart p)
         {
             string head = "npc census (" + sCenArm + ") part " + p.Name + " ";
@@ -352,6 +385,9 @@ namespace Ts3Agent
                 for (int i = 0; i < 4; i++) parts.Add(kCenRuns[i] + "_pct=" + CenNum(CenPct(p.Run[v * 4 + i], mine)));
                 CenPairs(head + "idle " + kCenViews[v] + ":", parts);
             }
+            foreach (KeyValuePair<string, CenSpot> e in p.Spots)
+                DiagLine(head + "place " + e.Key + ": seen_hours=" + CenNum(e.Value.Minutes / 60f) + " talks=" + e.Value.Talks + " family_talks=" + e.Value.Family
+                    + " others_free_avg=" + CenNum(e.Value.Talks > 0 ? (float)e.Value.Others / e.Value.Talks : 0f) + " others_free_max=" + e.Value.OthersMax + " talks_no_others=" + e.Value.NoOthers);
             parts.Clear();
             for (int l = 0; l < 2; l++)
             {

@@ -69,6 +69,13 @@ EA searches for one Sim a pass, so at high speed Sims wait longer in sim time: a
 - Favourites (food, music, colour) are not measured: no link to them was found in the tuning classes read.
 - One run per arm. Small differences are chance; run a pair again before drawing a conclusion from one.
 
+## Places
+
+Each part also writes one line per lot type (`place <type>:`, EA's type of the community lot, `home` or `street`): hours of townspeople in view, talks
+that began there in view, how many of them were within one household, and how many Sims outside the starter's household were free for a talk on
+that lot at that moment (awake, not at work there, in no other talk; the partner counts): average, highest, and talks with nobody else free. A
+family talk with nobody else around says nothing about townspeople keeping to themselves.
+
 ## The two arms
 
 `tools/harness/sets/npc-census-switches.txt` lists the 50 switches. **Both arms run on the combined build**, which holds all of these fixes.

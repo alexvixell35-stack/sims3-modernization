@@ -331,6 +331,7 @@ namespace Ts3Agent
             CenAdd(sCenAll, dt, place, state, seen, t.IdleRun);
             if (sCenPart != null) CenAdd(sCenPart.All, dt, place, state, seen, t.IdleRun);
             if (sCenPart != null && seen) CenAdd(sCenPart.Seen, dt, place, state, true, t.IdleRun);
+            if (sCenPart != null && seen) CenAt(sCenPart, s.LotCurrent).Minutes += dt;
             if (state == kCenIdle) CenIdleAdd(s, t, dt, seen, place);
             if (seen) CenSeenAdd(s, act, state, dt, own);
             if (own) CenBegan(s, t, act, seen);
@@ -431,6 +432,7 @@ namespace Ts3Agent
             if (a == null || b == null || a.SimDescription == null || b.SimDescription == null) return;
             int tie = CenTie(a.SimDescription, b.SimDescription);
             if (seen && sCenPart != null && a.Household != null && a.Household == b.Household) sCenPart.SeenFamilyTalks++;
+            if (seen && sCenPart != null) CenTalkPlace(sCenPart, a, b);
             foreach (CenSums s in CenSumsFor(seen))
             {
                 s.Talks++;
