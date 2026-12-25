@@ -1,0 +1,70 @@
+{
+  "note": "docs/12408. Simulated repros, any home town, about 2 minutes each: EA's own methods called directly, everything taken back in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-arcadewatch",
+      "note": "[est 2 min] arcadewatch off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "arcadewatch-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kArcadeWatch(, |$)": 1,
+        "^ts3fixes: arcadewatch result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: arcadewatch result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: arcadewatch result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kArcadeWatch(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kArcadeWatch, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kArcadeWatchX"
+          ]
+        },
+        "^ts3fixes: arcadewatch result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arcadewatch result (switch off): would 119801=3, fixed 119802=0, errors 119804=0"
+          ],
+          "noMatch": [
+            "ts3fixes: arcadewatch result (switch off): would 119801=0, fixed 119802=0, errors 119804=0"
+          ]
+        },
+        "^ts3fixes: arcadewatch result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arcadewatch result (switch on): would 119801=0, fixed 119802=3, errors 119804=0"
+          ],
+          "noMatch": [
+            "ts3fixes: arcadewatch result (switch on): would 119801=0, fixed 119802=0, errors 119804=0"
+          ]
+        },
+        "^ts3fixes: arcadewatch result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: arcadewatch result (switch on): would 119801=0, fixed 119802=3, errors 119804=2"
+          ],
+          "noMatch": [
+            "ts3fixes: arcadewatch result (switch on): would 119801=0, fixed 119802=3, errors 119804=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

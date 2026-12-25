@@ -120926,6 +120926,188 @@
     ]
   },
   {
+    "id": "arcadewatch-force",
+    "bug": "Nobody ever watches an upright arcade machine by free will: two scoring functions share the name WatchGameScoringFunction, the arcade table's wins in EA's list and answers 0 for every other machine (docs/12408)",
+    "fix": "ts3fixes ArcadeWatch.cs: arcadewatch, arcadewatchhh (default on), docs/12408",
+    "save": "any home town",
+    "note": "SIMULATED: arcade machines that exist only in memory, a townsperson noted as the player, game time set by hand; the function that EA's own list holds is asked for the wish to watch. The line names the class whose function won, so it also decides the case with simler90's core. Control in both arms: arcade table above 0, an upright machine without a player 0, the played Sim as arcadewatchhh says. Not covered: a Sim walking over to watch. Nothing is put into the world.",
+    "expect": "off: 'verdict: BROKEN' (would 119801 up). on: 'verdict: FIXED' (fixed 119802 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "arcadewatch",
+      "arcadewatchhh"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hook"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadewatch": false
+        },
+        "mustMatch": "\"arcadewatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "arcadewatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's scoring function of the watch orders on prepared machines"
+      },
+      {
+        "cmd": "arcadewatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadewatch": true
+        },
+        "mustMatch": "\"arcadewatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "arcadewatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's scoring function of the watch orders on prepared machines"
+      },
+      {
+        "cmd": "arcadewatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ArcadeWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadewatchhh": false
+        },
+        "mustMatch": "\"arcadewatchhh\":false",
+        "waitS": 1,
+        "note": "played Sims left out"
+      },
+      {
+        "cmd": "arcadewatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "the played Sim's wish stays EA's 0 now"
+      },
+      {
+        "cmd": "arcadewatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*hh off\\).*verdict: FIXED",
+        "note": "hh off verdict"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "arcadewatch": true,
+          "arcadewatchhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "arcadewatch check (switch on): rows and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "arcadewatch check (switch on): rows and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "arcadewatch force (switch off), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "arcadewatch force (switch off), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arcadewatch result (switch off): would 119801=3, fixed 119802=0, errors 119804=0"
+        ],
+        "noMatch": [
+          "arcadewatch result (switch off): would 119801=3, fixed 119802=0, errors 119804=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "arcadewatch force (switch on), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "arcadewatch force (switch on), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "arcadewatch result (switch on): would 119801=0, fixed 119802=3, errors 119804=0"
+        ],
+        "noMatch": [
+          "arcadewatch result (switch on): would 119801=0, fixed 119802=3, errors 119804=2"
+        ]
+      },
+      "\\(switch on\\).*hh off\\).*verdict: FIXED": {
+        "match": [
+          "arcadewatch force (switch on), simulated: x (hh off); control ok; would 0, fixed 3, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "arcadewatch force (switch on), simulated: x (hh on); control ok; would 0, fixed 3, errors 0; verdict: FIXED"
+        ]
+      }
+    }
+  },
+  {
     "id": "ip-houseboat-leg-memo",
     "bug": "docs/853 §2: an NPC stranded ~17 m off its houseboat (houseboat not Docked) gets EA's EnterHouseboatThroughBoat boat leg (PostPlanRouteCallback -> CheckAndUpdateForHouseboats, PlanFromPoint EndAsBoat + DestinationMustBeInDeepWater (+ DisablePlanningOnLand)) planned again after every plan home, ~600 ms each, always no path (IP phase-20261119-0746: Britta Colombo 18x)",
     "fix": "ts3fixes houseboatlegmemo (HouseboatLegMemo.cs): the leg's first no-path plan is recorded (1378), repeats from the same start to the same goal are answered at once (1379, ms 1380); household / selected / unknown scope exempt (1381)",
