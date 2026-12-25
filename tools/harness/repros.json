@@ -271473,7 +271473,7 @@
     "fix": "ts3fixes RouteSlot.cs: rslotfull (NPCs) / rslotfullhh (household and selected Sims), default off; docs/981",
     "save": "Baseline-BP-Spring",
     "note": "Case trace (decompiled SimRoutingComponent.RouteToUnusedPart / PlanToUnusedPart): every part InUse weighs 0 and, with the Sim farther than max(3 m, half the bed's size + 1), the RadialRangeDestination ring (weight 0.001) is still added, so route.Plan succeeds and DoRoute walks; only after the walk does the slot loop find the part taken and the do-loop re-plan with lastSegment (taken parts skipped) end false. The force step holds every side of a double bed on the household lot with another Sim (PartData.SetContainedSim, put back after) and runs EA's Sim.RouteToUnusedPart from a start 6-12 m away on the Sim's own thread from an autonomous action (the fix's player-order rule keeps a directed walk). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Run 2026-12-25: NPC arms BROKEN / FIXED on the same code; the household step then failed on its wording only (now LEFT ALONE).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslotfull_would >= 1, rslotfull_fixed >= 2 (NPC + household), rslotfull_exempt >= 1 (household with rslotfullhh off)",
+    "expect": "off: 'verdict: BROKEN'. on: verdict FIXED for an NPC and for the household with its own switch on, LEFT ALONE for the household with it off (each step asks for its own answer). errors 0. rslotfull_would >= 1, rslotfull_fixed >= 2 (NPC + household), rslotfull_exempt >= 1 (household with rslotfullhh off)",
     "switches": [
       "rslotfull",
       "rslotfullhh",
@@ -272604,7 +272604,7 @@
     "fix": "ts3fixes RouteSlot.cs: rslotnear (NPCs) / rslotnearhh (household and selected Sims), default off; docs/981",
     "save": "Baseline-BP-Spring",
     "note": "Case trace (decompiled EnterSleeping / EnterRelaxing.Run -> RouteToUnusedPart -> PlanToUnusedPart): the preferred part weighs 1000 against 500 for the other free side, so the planner walks to it whatever the path length. The force step searches 3-8 m round the bed for a reachable start where PartComponent.GetNearestPart (by air) differs from the side with the shortest planned path (Route.PlanToSlot per side, summed path length), then runs EA's RouteToUnusedPart with the by-air side preferred, as EA does without a click. No such start: NOBUG (job FAIL: no case). Arms: NPC off (BROKEN, would), NPC on (FIXED), household with only the base switch on (LEFT ALONE, exempt), household with the hh switch on (FIXED). New agent step rslot_force (ForceRouteSlotHandlers.cs). Run 2026-12-25: NPC arms BROKEN / FIXED on the same code; the household step then failed on its wording only (now LEFT ALONE).",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. rslotnear_would >= 1, rslotnear_fixed >= 2 (NPC + household), rslotnear_exempt >= 1 (household with rslotnearhh off)",
+    "expect": "off: 'verdict: BROKEN'. on: verdict FIXED for an NPC and for the household with its own switch on, LEFT ALONE for the household with it off (each step asks for its own answer). errors 0. rslotnear_would >= 1, rslotnear_fixed >= 2 (NPC + household), rslotnear_exempt >= 1 (household with rslotnearhh off)",
     "switches": [
       "rslotnear",
       "rslotnearhh"
