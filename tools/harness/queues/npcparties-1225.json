@@ -1,0 +1,259 @@
+{
+  "note": "docs/12374. Four short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-npcparties-holiday",
+      "note": "[est 3 min] holidayparty off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcparties-holiday"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHolidayParty(, |$)": 1,
+        "^ts3fixes: holidayparty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: holidayparty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: holidayparty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHolidayParty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHolidayParty, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kHolidayPartyX"
+          ]
+        },
+        "^ts3fixes: holidayparty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: holidayparty result (switch off): would 119946=2, fixed 119947=0, errors 119948=0"
+          ],
+          "noMatch": [
+            "ts3fixes: holidayparty result (switch off): would 119946=0, fixed 119947=0, errors 119948=0"
+          ]
+        },
+        "^ts3fixes: holidayparty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: holidayparty result (switch on): would 119946=0, fixed 119947=2, errors 119948=0"
+          ],
+          "noMatch": [
+            "ts3fixes: holidayparty result (switch on): would 119946=0, fixed 119947=0, errors 119948=0"
+          ]
+        },
+        "^ts3fixes: holidayparty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: holidayparty result (switch on): would 119946=0, fixed 119947=2, errors 119948=3"
+          ],
+          "noMatch": [
+            "ts3fixes: holidayparty result (switch on): would 119946=0, fixed 119947=2, errors 119948=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-npcparties-declined",
+      "note": "[est 3 min] partydeclined off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcparties-declined"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPartyDeclined(, |$)": 1,
+        "^ts3fixes: partydeclined result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: partydeclined result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: partydeclined result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPartyDeclined(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPartyDeclined, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPartyDeclinedX"
+          ]
+        },
+        "^ts3fixes: partydeclined result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partydeclined result (switch off): would 119950=2, fixed 119951=0, errors 119952=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partydeclined result (switch off): would 119950=0, fixed 119951=0, errors 119952=0"
+          ]
+        },
+        "^ts3fixes: partydeclined result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partydeclined result (switch on): would 119950=0, fixed 119951=2, errors 119952=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partydeclined result (switch on): would 119950=0, fixed 119951=0, errors 119952=0"
+          ]
+        },
+        "^ts3fixes: partydeclined result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partydeclined result (switch on): would 119950=0, fixed 119951=2, errors 119952=3"
+          ],
+          "noMatch": [
+            "ts3fixes: partydeclined result (switch on): would 119950=0, fixed 119951=2, errors 119952=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-npcparties-host",
+      "note": "[est 3 min] partyhosthome off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcparties-host"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPartyHostHome(, |$)": 1,
+        "^ts3fixes: partyhosthome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: partyhosthome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: partyhosthome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPartyHostHome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPartyHostHome, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPartyHostHomeX"
+          ]
+        },
+        "^ts3fixes: partyhosthome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyhosthome result (switch off): would 119953=2, fixed 119954=0, errors 119955=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyhosthome result (switch off): would 119953=0, fixed 119954=0, errors 119955=0"
+          ]
+        },
+        "^ts3fixes: partyhosthome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=0, errors 119955=0"
+          ]
+        },
+        "^ts3fixes: partyhosthome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=3"
+          ],
+          "noMatch": [
+            "ts3fixes: partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-npcparties-place",
+      "note": "[est 3 min] partyplace off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcparties-place"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPartyPlace(, |$)": 1,
+        "^ts3fixes: partyplace result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: partyplace result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: partyplace result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPartyPlace(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPartyPlace, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPartyPlaceX"
+          ]
+        },
+        "^ts3fixes: partyplace result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyplace result (switch off): would 119957=2, fixed 119958=0, errors 119959=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyplace result (switch off): would 119957=0, fixed 119958=0, errors 119959=0"
+          ]
+        },
+        "^ts3fixes: partyplace result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyplace result (switch on): would 119957=0, fixed 119958=2, errors 119959=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyplace result (switch on): would 119957=0, fixed 119958=0, errors 119959=0"
+          ]
+        },
+        "^ts3fixes: partyplace result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyplace result (switch on): would 119957=0, fixed 119958=2, errors 119959=3"
+          ],
+          "noMatch": [
+            "ts3fixes: partyplace result (switch on): would 119957=0, fixed 119958=2, errors 119959=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

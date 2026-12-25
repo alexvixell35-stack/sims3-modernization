@@ -1,0 +1,37 @@
+# 12374: parties the neighbours give
+
+Status 2026-12-25: decompiled, built, NOT RUN. Code: `mods/ts3fixes/src/NpcParties.cs`. All four switches are ON. No tuning value changes, nothing of ours is saved.
+
+| Switch | EA | Now |
+|---|---|---|
+| `holidayparty` | EA has one place for a town party. The daily roll fills it at 6:00, the holiday party is tried once at 11:00 and is lost when the place is taken. | On a holiday the daily roll waits. When there is no holiday party at 11:00 (no host with a pool, for example), the ordinary party gets its roll then. |
+| `partydeclined` | `mPlayerDeclinedInvitation` is only read for one notice. Who said no is still called or texted at the start (University Life) and told "We missed you at the party" at the end. | After a "No" neither comes. EA's step that opens the party still runs, so it can be visited. |
+| `partyhosthome` | The host is put at home once, when the party is planned (6:00 or 11:00). If EA finds no spot, nothing happens. Nothing checks him again: guests are brought when a played Sim arrives, the host is not. | An hour before the party, and at EA's regular check while it runs, a host who is out gets EA's order for an NPC host (`HouseParty`): leave work, go to the party's lot. |
+| `partyplace` | When a played Sim arrives, EA puts the guests there wherever they are. The host is put at home at planning in the same way. | A guest who visits the played home, talks to a played Sim or is out with one stays. A host in that situation is left alone at planning and goes home later. |
+
+## Details
+
+- `holidayparty`: a celebrity party the player was promised keeps its turn at 6:00. If the player plans the season's party himself between 6:00 and 11:00, there is no town party that day.
+- `partyhosthome`: he walks or drives, he is never moved by us. At most four orders per party, EA's own limit for a guest (`kMaxNumChancesToGetToLot`). While he is on his way, EA's check does not end the party for want of a host. After the party's time, or when he can't come, EA decides: with a housemate at home the party goes on, otherwise it ends. The housemates are hosts in EA's code already.
+- `partyplace`: that guest does not come to the party, and nobody takes his place. The part for the host needs `partyhosthome`.
+
+## How sure
+
+- That nothing brings the host back is certain from the code. What takes him away in the hours between is not measured. EA keeps him from work and from outings of his own from planning on.
+- `partyplace` is rare: it needs a guest who is with one played Sim while another one reaches the party.
+
+## Not changed
+
+- The player's own parties. EA sends a played host to his party's lot when the guests are called (`TimeToInviteGuests`). With high free will EA also sends him to work during his party; whether that should stop is open, it costs him a work day.
+- A host who is asleep at home, or who got a job with a role (a shop, for example) after the planning.
+- A played guest who is sent home when tired.
+
+## Other fixes
+
+- #1561 and #1773 hook `DoNpcInvitationPhoneCall` too. Each hook calls the one below it. After a "No" ours goes straight to EA's next step, otherwise theirs run as before.
+- `npcseasonalparty` (docs/572) hooks the same step for the holiday party; ours runs after it.
+- #2075 `friendparty` uses the same class, so its host comes home too.
+
+## Tests
+
+Queue `npcparties-1225`, SIMULATED, one command per arm: `npcparties-holiday`, `-declined`, `-host`, `-place`. No save test: only EA's own saved fields are used (`mNumRouteFailures`, an order in the host's queue).

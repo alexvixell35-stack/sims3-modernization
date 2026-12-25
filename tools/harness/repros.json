@@ -270679,6 +270679,610 @@
     ]
   },
   {
+    "id": "npcparties-holiday",
+    "bug": "On a holiday the ordinary town party is rolled at 6:00 and takes EA's only place for a party, so the holiday party planned at 11:00 is lost (docs/12374)",
+    "fix": "ts3fixes NpcParties.cs: holidayparty (default on), docs/12374",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: today is made a holiday for the length of one call (EA's own two fields), then EA's daily roll and EA's step for the holiday party run one after the other, as the alarms at 6:00 and 11:00 run them. The chance of the daily roll is 1 for the call. Control: the same roll on the ordinary day before. The parties are ended and every field is put back in the same call. Needs Seasons, a day that is no holiday, no planned party in town. Not covered: the ordinary roll made up for when the town has no host for the holiday party. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119946 up). on: 'verdict: FIXED' (fixed 119947 up). Errors 119948 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "holidayparty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 7
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the hour the test needs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rule, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayparty": false
+        },
+        "mustMatch": "\"holidayparty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "holiday"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "holidayparty"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayparty": true
+        },
+        "mustMatch": "\"holidayparty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "holiday"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "holidayparty"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holidayparty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcparties check: rows True, hooks 8 of 8; verdict: OK"
+        ],
+        "noMatch": [
+          "npcparties check: rows True, hooks 7 of 8; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcparties holiday (switch off): SIMULATED morning of a holiday; ordinary day: NpcParty; holiday, after the daily roll: NpcParty, after the holiday's own step: NpcParty; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties holiday (switch off): SIMULATED morning of a holiday; ordinary day: NpcParty; holiday, after the daily roll: NpcParty, after the holiday's own step: NpcParty; control ok; would 1, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties holiday (switch on): SIMULATED morning of a holiday; ordinary day: NpcParty; holiday, after the daily roll: none, after the holiday's own step: NpcHouseParty; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "holidayparty result (switch off): would 119946=2, fixed 119947=0, errors 119948=0"
+        ],
+        "noMatch": [
+          "holidayparty result (switch off): would 119946=0, fixed 119947=0, errors 119948=0",
+          "holidayparty result (switch off): would 119946=2, fixed 119947=0, errors 119948=3"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcparties holiday (switch on): SIMULATED morning of a holiday; ordinary day: NpcParty; holiday, after the daily roll: none, after the holiday's own step: NpcHouseParty; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties holiday (switch on): SIMULATED morning of a holiday; ordinary day: NpcParty; holiday, after the daily roll: none, after the holiday's own step: NpcHouseParty; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties holiday (switch off): SIMULATED morning of a holiday; ordinary day: NpcParty; holiday, after the daily roll: NpcParty, after the holiday's own step: NpcParty; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "holidayparty result (switch on): would 119946=0, fixed 119947=2, errors 119948=0"
+        ],
+        "noMatch": [
+          "holidayparty result (switch on): would 119946=0, fixed 119947=0, errors 119948=0",
+          "holidayparty result (switch on): would 119946=0, fixed 119947=2, errors 119948=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcparties-declined",
+    "bug": "Who declined a neighbour's party is still called or texted when it starts (with University Life) and told that he was missed (docs/12374)",
+    "fix": "ts3fixes NpcParties.cs: partydeclined (default on), docs/12374",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a party of EA's class with the played Sim as guest; EA's two methods that call him are run directly, once for a guest who did not answer (control: both must reach a phone) and once after a 'No' (EA's field). Calls and texts are counted and taken back, the party is ended, in the same call. Needs a played Sim with a phone that does not ring. Not covered: the invitation window itself. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119950 up). on: 'verdict: FIXED' (fixed 119951 up). Errors 119952 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "partydeclined"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the hour the test needs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rule, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partydeclined": false
+        },
+        "mustMatch": "\"partydeclined\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "declined"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "partydeclined"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partydeclined": true
+        },
+        "mustMatch": "\"partydeclined\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "declined"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "partydeclined"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partydeclined": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcparties check: rows True, hooks 8 of 8; verdict: OK"
+        ],
+        "noMatch": [
+          "npcparties check: rows True, hooks 7 of 8; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcparties declined (switch off): SIMULATED party, EA's two calls; not answered: missed 1, start 1; said no: missed 1, start 1, party open to visit False; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties declined (switch off): SIMULATED party, EA's two calls; not answered: missed 1, start 1; said no: missed 1, start 1, party open to visit False; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties declined (switch on): SIMULATED party, EA's two calls; not answered: missed 1, start 1; said no: missed 0, start 0, party open to visit True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partydeclined result (switch off): would 119950=2, fixed 119951=0, errors 119952=0"
+        ],
+        "noMatch": [
+          "partydeclined result (switch off): would 119950=0, fixed 119951=0, errors 119952=0",
+          "partydeclined result (switch off): would 119950=2, fixed 119951=0, errors 119952=3"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcparties declined (switch on): SIMULATED party, EA's two calls; not answered: missed 1, start 1; said no: missed 0, start 0, party open to visit True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties declined (switch on): SIMULATED party, EA's two calls; not answered: missed 1, start 1; said no: missed 0, start 0, party open to visit True; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties declined (switch off): SIMULATED party, EA's two calls; not answered: missed 1, start 1; said no: missed 1, start 1, party open to visit False; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partydeclined result (switch on): would 119950=0, fixed 119951=2, errors 119952=0"
+        ],
+        "noMatch": [
+          "partydeclined result (switch on): would 119950=0, fixed 119951=0, errors 119952=0",
+          "partydeclined result (switch on): would 119950=0, fixed 119951=2, errors 119952=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcparties-host",
+    "bug": "EA puts the host of a neighbour's party at home once, when the party is planned, and never looks again: a host who is out is missing at his own party (docs/12374)",
+    "fix": "ts3fixes NpcParties.cs: partyhosthome (default on), docs/12374",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a party of EA's class for a townie who is out, with nobody at his home, and one for a townie at home (control). EA's step an hour before the party and EA's question whether all hosts are gone run directly; read are the order in his queue and the answer. Orders and parties are taken back in the same call. Needs a townie who is out and not at work. Not covered: the way home itself. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119953 up). on: 'verdict: FIXED' (fixed 119954 up). Errors 119955 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "partyhosthome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 13
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the hour the test needs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rule, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyhosthome": false
+        },
+        "mustMatch": "\"partyhosthome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "host"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "partyhosthome"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyhosthome": true
+        },
+        "mustMatch": "\"partyhosthome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "host"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "partyhosthome"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyhosthome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcparties check: rows True, hooks 8 of 8; verdict: OK"
+        ],
+        "noMatch": [
+          "npcparties check: rows True, hooks 7 of 8; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcparties host (switch off): SIMULATED start of a party; host at home: sent home False, party ends False; host out: sent home False, party ends True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties host (switch off): SIMULATED start of a party; host at home: sent home False, party ends False; host out: sent home False, party ends True; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties host (switch on): SIMULATED start of a party; host at home: sent home False, party ends False; host out: sent home True, party ends False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyhosthome result (switch off): would 119953=2, fixed 119954=0, errors 119955=0"
+        ],
+        "noMatch": [
+          "partyhosthome result (switch off): would 119953=0, fixed 119954=0, errors 119955=0",
+          "partyhosthome result (switch off): would 119953=2, fixed 119954=0, errors 119955=3"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcparties host (switch on): SIMULATED start of a party; host at home: sent home False, party ends False; host out: sent home True, party ends False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties host (switch on): SIMULATED start of a party; host at home: sent home False, party ends False; host out: sent home True, party ends False; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties host (switch off): SIMULATED start of a party; host at home: sent home False, party ends False; host out: sent home False, party ends True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=0"
+        ],
+        "noMatch": [
+          "partyhosthome result (switch on): would 119953=0, fixed 119954=0, errors 119955=0",
+          "partyhosthome result (switch on): would 119953=0, fixed 119954=2, errors 119955=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcparties-place",
+    "bug": "When a played Sim reaches a neighbour's party, EA puts the guests there wherever they are, also one who is visiting the played home or talking to a played Sim (docs/12374)",
+    "fix": "ts3fixes NpcParties.cs: partyplace (default on), docs/12374",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a party of EA's class with two townies as guests; EA's own test of a guest before it moves him is asked for both, and again for one of them while he shares a talk with the played Sim. The talk exists only for the call. Nobody is moved. Controls: the same guest before the talk, another guest. Not covered: a visitor in the played home, a shared outing, the host's place when the party is planned. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 119957 up). on: 'verdict: FIXED' (fixed 119958 up). Errors 119959 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "partyplace"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 13
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the hour the test needs"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rule, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyplace": false
+        },
+        "mustMatch": "\"partyplace\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "place"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "partyplace"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyplace": true
+        },
+        "mustMatch": "\"partyplace\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "place"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcPartiesCheck",
+          "args": [
+            "partyplace"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyplace": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcparties_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "npcparties check: rows True, hooks 8 of 8; verdict: OK"
+        ],
+        "noMatch": [
+          "npcparties check: rows True, hooks 7 of 8; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcparties place (switch off): SIMULATED question who is brought to a party; the same guest before the talk True, another guest True, in a talk with a played Sim True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties place (switch off): SIMULATED question who is brought to a party; the same guest before the talk True, another guest True, in a talk with a played Sim True; control ok; would 1, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties place (switch on): SIMULATED question who is brought to a party; the same guest before the talk True, another guest True, in a talk with a played Sim False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyplace result (switch off): would 119957=2, fixed 119958=0, errors 119959=0"
+        ],
+        "noMatch": [
+          "partyplace result (switch off): would 119957=0, fixed 119958=0, errors 119959=0",
+          "partyplace result (switch off): would 119957=2, fixed 119958=0, errors 119959=3"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcparties place (switch on): SIMULATED question who is brought to a party; the same guest before the talk True, another guest True, in a talk with a played Sim False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcparties place (switch on): SIMULATED question who is brought to a party; the same guest before the talk True, another guest True, in a talk with a played Sim False; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties place (switch off): SIMULATED question who is brought to a party; the same guest before the talk True, another guest True, in a talk with a played Sim True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyplace result (switch on): would 119957=0, fixed 119958=2, errors 119959=0"
+        ],
+        "noMatch": [
+          "partyplace result (switch on): would 119957=0, fixed 119958=0, errors 119959=0",
+          "partyplace result (switch on): would 119957=0, fixed 119958=2, errors 119959=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
