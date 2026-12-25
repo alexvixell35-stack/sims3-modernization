@@ -270683,7 +270683,7 @@
     "bug": "Sim.InternalOnSetLotCurrent parks the reserved vehicle on arriving home only when it is not in the inventory, so a household car that rode home in a pocket (taxi, subway, group ride, or a trip that ended with no free space) stays there: its home space stays reserved and empty and no other Sim can use it (docs/2663)",
     "fix": "ts3fixes CarHomePark.cs (switch carhomeparkhh, tuning kCarHomeParkHousehold, default on): on Sim.OnLotChangedEvent into the home lot a household or selected Sim's pocketed home-owned car or bike with a free place is taken out and given to EA's Park(home, sim); counters 29553 would, 29552 fixed, 29555 errors",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace: the handler puts a home-owned CarSedan in the inventory of a Sim standing at home and raises Sim.OnLotChangedEvent with (a community lot -> home) through the delegate field EA's InternalOnSetLotCurrent invokes on its last lines. EA's own arrive-home lines do nothing for a vehicle in the inventory. The save needs a home parking space with no car and no reservation; the setup says so if none.",
+    "note": "SIMULATED, one command per arm; no Sim has to be at home and the home needs no free space of its own (both stopped the earlier form at its set-up). The handler puts a home-owned CarSedan in a household adult's inventory, makes sure of a free parking space on the home lot (else puts a catalogue one there), calls the fix's listener on EA's Sim.OnLotChangedEvent with (a community lot -> home) and reads where the car is; car and space are removed again. Case trace: EA's own arrive-home lines do nothing for a vehicle in the inventory (Sim.InternalOnSetLotCurrent). The same case with an NPC (carhomepark-force) showed both results in the game.",
     "expect": "off: 'verdict: BROKEN' (still in the inventory), household would (29553) +1. on: 'verdict: FIXED' (parked in a home space), household fixed (29552) +1. errors 0.",
     "switches": [
       "carhomeparkhh"
@@ -270711,27 +270711,11 @@
       {
         "cmd": "carhomepark_force",
         "args": {
-          "op": "setup",
+          "op": "run",
           "case": "hh"
         },
         "waitS": 1,
-        "note": "off arm: the case is set up"
-      },
-      {
-        "cmd": "carhomepark_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's own call"
-      },
-      {
-        "cmd": "carhomepark_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's bug shows",
+        "note": "off arm: set-up, arrival, reading and clean-up in one command; EA's bug shows",
         "mustMatch": "\\(switch off\\).*verdict: BROKEN"
       },
       {
@@ -270758,27 +270742,11 @@
       {
         "cmd": "carhomepark_force",
         "args": {
-          "op": "setup",
+          "op": "run",
           "case": "hh"
         },
         "waitS": 1,
-        "note": "on arm: the case is set up"
-      },
-      {
-        "cmd": "carhomepark_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's own call"
-      },
-      {
-        "cmd": "carhomepark_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: the fix acted",
+        "note": "on arm: set-up, arrival, reading and clean-up in one command; the fix acted",
         "mustMatch": "\\(switch on\\).*verdict: FIXED"
       },
       {

@@ -2,16 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
     // carhomepark_force (repros carhomeparkhh-force, carhomepark-force; docs/2663): test set-up only.
+    //   {op: "run", case: "hh"}: SIMULATED, one command, no Sim needs to be at home: a household adult with no vehicle in the
+    //     inventory, a new home-owned "CarSedan" put there, a free parking space at home (one of its own, else a catalogue one
+    //     put on the lot), then the fix's listener on EA's Sim.OnLotChangedEvent called with (another lot -> home), the line
+    //     below read, and the car and the space made here removed again.
     //   {op: "setup", case: "hh" | "npc"}: a household Sim (hh) or a resident NPC (npc), adult, standing on its home lot,
     //     whose home has a parking space with no car and no reservation; a new "CarSedan" owned by the home lot is put in
     //     the Sim's inventory (the state after a taxi ride home with the car in the pocket).
@@ -25,6 +31,7 @@ namespace Ts3Agent
         static string sFchCase = "";
         static Sim sFchSim;
         static Vehicle sFchCar;
+        static ParkingSpace sFchSpace;  // made by op run, null when the home has a free one
         static int[] sFchBase;
         static bool sFchRan;
         static readonly int[] kFchSlots = { 29551, 29550, 29553, 29552, 29555 };
@@ -42,6 +49,12 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
+            if (op == "run")
+            {
+                if (a.Str("case", "hh") != "hh") throw new McpException("carhomepark_force run: only case hh");
+                try { return FchRunHh(r); }
+                finally { FchUndo(); }
+            }
             if (op == "setup")
             {
                 FchUndo();
@@ -68,7 +81,6 @@ namespace Ts3Agent
                 for (int i = 0; i < kFchSlots.Length; i++) sFchBase[i] = c[kFchSlots[i]];
                 sFchRan = false;
                 r["case"] = sFchCase;
-                r["sim"] = sFchSim.FullName;
                 return r;
             }
             if (op == "trigger")
@@ -85,8 +97,71 @@ namespace Ts3Agent
                 sFchRan = true;
                 return r;
             }
-            if (op != "read") throw new McpException("carhomepark_force: op must be setup, trigger or read");
+            if (op != "read") throw new McpException("carhomepark_force: op must be run, setup, trigger or read");
             if (!sFchRan || sFchBase == null) throw new McpException("carhomepark_force read: no trigger since setup");
+            return FchRead(r);
+        }
+
+        // The household case in one command.
+        static object FchRunHh(Dictionary<string, object> r)
+        {
+            FchUndo();
+            sFchCase = "hh";
+            Household active = Household.ActiveHousehold;
+            Lot home = active == null ? null : active.LotHome, other = null;
+            if (home == null) throw new McpException("carhomepark_force run: no active household with a home lot");
+            foreach (Sim s in active.Sims)
+            {
+                if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.IsPet || s.Inventory == null || !s.SimDescription.YoungAdultOrAdult) continue;
+                if (s.Inventory.FindAll<IOwnableVehicle, Vehicle>(false).Count > 0) continue;  // the fix would park that one too
+                sFchSim = s;
+                break;
+            }
+            if (sFchSim == null) throw new McpException("carhomepark_force run: no household adult without a vehicle in the inventory");
+            foreach (Lot l in LotManager.AllLots) { if (l != null && l != home && l.IsCommunityLot) { other = l; break; } }
+            if (other == null) throw new McpException("carhomepark_force run: no other lot");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 29556) throw new McpException("carhomepark_force run: ts3fixes counters missing or too short");
+            FieldInfo f = typeof(Sim).GetField("sOnLotChangedDelegates", BindingFlags.Static | BindingFlags.NonPublic);
+            Sim.OnLotChanged all = f == null ? null : f.GetValue(null) as Sim.OnLotChanged, ours = null;
+            if (all != null) foreach (Delegate d in all.GetInvocationList()) if (d.Method.Name == "ChpLotChanged") ours = (Sim.OnLotChanged)d;
+            if (ours == null) throw new McpException("carhomepark_force run: the fix is not listening to EA's Sim.OnLotChangedEvent");
+            if (!FchFreeSpace(home))
+            {
+                sFchSpace = FchMakeSpace();
+                if (sFchSpace == null) throw new McpException("carhomepark_force run: no free parking space at home and none in the Buy catalogue");
+                sFchSpace.SetPosition(home.GetCenterPosition());
+                sFchSpace.AddToWorld();
+                if (!FchFreeSpace(home)) throw new McpException("carhomepark_force run: the parking space put on the home lot is not counted there");
+            }
+            sFchCar = GlobalFunctions.CreateObjectOutOfWorld("CarSedan", ProductVersion.BaseGame) as Vehicle;
+            if (!(sFchCar is CarOwnable)) throw new McpException("carhomepark_force run: EA's CarSedan could not be made");
+            sFchCar.SetOwnerLot(home);
+            if (!sFchSim.Inventory.TryToAdd(sFchCar)) throw new McpException("carhomepark_force run: the Sim's inventory refused the car");
+            sFchBase = new int[kFchSlots.Length];
+            for (int i = 0; i < kFchSlots.Length; i++) sFchBase[i] = c[kFchSlots[i]];
+            ours(sFchSim, other, home);
+            sFchRan = true;
+            return FchRead(r);
+        }
+
+        static ParkingSpace FchMakeSpace()
+        {
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                string nm = ((p.ObjectInstanceName ?? "") + "|" + (p.CatalogName ?? "")).ToLowerInvariant();
+                if (nm.IndexOf("parking", StringComparison.Ordinal) < 0 && nm.IndexOf("driveway", StringComparison.Ordinal) < 0) continue;
+                GameObject g = null;
+                try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                if (g == null) continue;
+                if (g is ParkingSpace && !(g is LargeParkingSpace) && !(g is WideParkingSpace)) return (ParkingSpace)g;
+                try { g.Destroy(); } catch (Exception) { }
+            }
+            return null;
+        }
+
+        static object FchRead(Dictionary<string, object> r)
+        {
             string sw = sFchCase == "hh" ? "carhomeparkhh" : "carhomepark";
             bool? on = ModOn(sw);
             int[] cc = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -115,6 +190,8 @@ namespace Ts3Agent
                 if (sFchCar.InInventory && sFchCar.ItemComp != null && sFchCar.ItemComp.InventoryParent != null) sFchCar.ItemComp.InventoryParent.RemoveByForce(sFchCar);
                 sFchCar.Destroy();
             }
+            if (sFchSpace != null && !sFchSpace.HasBeenDestroyed) sFchSpace.Destroy();
+            sFchSpace = null;
             sFchCar = null;
             sFchSim = null;
             sFchRan = false;

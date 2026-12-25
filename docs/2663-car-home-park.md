@@ -1,6 +1,6 @@
 # 2663: a Sim that comes home with a household car in the inventory parks it (`carhomepark`, `carhomeparkhh`)
 
-2026-12-22. Built from decompiled code. NOT RUN in game. Switches `carhomepark` (tuning `kCarHomePark`, Sims the player does not control) and `carhomeparkhh` (tuning `kCarHomeParkHousehold`, household and selected Sims), both default ON (user rule 2026-12-22: car, taxi and vehicle logic improvements ship on). Counters 29550-29556 (29557-29559 spare). Code: `mods/ts3fixes/src/CarHomePark.cs`, check `CarHomeParkChecks.cs`.
+2026-12-22. Built from decompiled code. `carhomepark` showed both results in the game (see the forced repros), `carhomeparkhh` has not run there. Switches `carhomepark` (tuning `kCarHomePark`, Sims the player does not control) and `carhomeparkhh` (tuning `kCarHomeParkHousehold`, household and selected Sims), both default ON (user rule 2026-12-22: car, taxi and vehicle logic improvements ship on). Counters 29550-29556 (29557-29559 spare). Code: `mods/ts3fixes/src/CarHomePark.cs`, check `CarHomeParkChecks.cs`.
 
 ## What EA does
 
@@ -30,10 +30,10 @@ No Sim is moved; only an object is placed, like EA's own car placement. No playe
 
 ## Proof status
 
-Forced repros, queue `tools/harness/queues/force-carhomepark-1222.json` (Baseline-SV-Spring). Built 2026-12-22 from code, not yet run in game. Agent step `carhomepark_force`.
+Forced repros, queue `tools/harness/queues/force-carhomepark-1222.json` (Baseline-SV-Spring). Agent step `carhomepark_force`.
 
-- `carhomeparkhh-force`: a household adult standing at home, a home-owned car put in the inventory, then EA's `OnLotChangedEvent` raised with (another lot -> home). Off: still in the inventory, 29553 (would) +1. On: parked in a home space, 29552 (fixed) +1.
-- `carhomepark-force`: the same with a resident NPC standing on its home lot. 29551 / 29550.
+- `carhomeparkhh-force`: simulated, one command: a home-owned car put in a household adult's inventory, a free parking space at home (else a catalogue one put there for the test), then the fix's listener on EA's `OnLotChangedEvent` called with (another lot -> home). The first form needed an adult at home and a free space of the house and stopped at its set-up in three game runs; the new form has not run in game. Off: still in the inventory, 29553 (would) +1. On: parked in a home space, 29552 (fixed) +1.
+- `carhomepark-force`: the same event with a resident NPC standing on its home lot. In the game: off still in the inventory, on parked in a home space (two loads). 29551 / 29550.
 - Errors 29555 stay 0.
 - Save needs: the home lot must have a parking space with no car and no reservation. The setup says so if not.
 - Not forced: a real ride home, the bike branch, the left-alone rule (29556).
