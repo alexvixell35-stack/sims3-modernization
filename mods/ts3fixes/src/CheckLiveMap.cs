@@ -282,6 +282,7 @@ namespace Ts3Fixes
                 case "familybath": return EpLive(typeof(FbHook), 1);
                 case "familybathhh": return EpLive(typeof(FbHook), 1);
                 case "familybathlog": return EpLive(typeof(FbHook), 1);
+                case "familydinner": return EpLive(typeof(FdnHook), 1);
                 case "familyinvghost": return EpLive(typeof(FigHook), 1);
                 case "farhold": return EpLive(typeof(FhAlarmHook), 0);
                 case "farholdshadow": return EpLive(typeof(FhAlarmHook), 0);

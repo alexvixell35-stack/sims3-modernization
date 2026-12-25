@@ -344,3 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 arcadewatch_force,ForceNpcHomeHandlers,Live,"none (forced repro, simulated): asks EA's own scoring function about machines that exist only in memory",stress,,handler,live
+familydinner_force,ForceNpcHomeHandlers,Live,"none (forced repro, simulated): makes test Sims and a dish off the map, asks EA's own method and removes them in one call",stress,,handler,live

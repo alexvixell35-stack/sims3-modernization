@@ -1,5 +1,5 @@
 {
-  "note": "docs/12408. Simulated repros, any home town, about 2 minutes each: EA's own methods called directly, everything taken back in the same call. Nothing to save. Not yet run in game.",
+  "note": "docs/12408. Two simulated repros, any home town, about 5 minutes: EA's own methods called directly, everything taken back in the same call. Nothing to save. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -54,6 +54,69 @@
           ],
           "noMatch": [
             "ts3fixes: arcadewatch result (switch on): would 119801=0, fixed 119802=3, errors 119804=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-familydinner",
+      "note": "[est 2 min] familydinner off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "familydinner-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFamilyDinner(, |$)": 1,
+        "^ts3fixes: familydinner result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: familydinner result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: familydinner result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFamilyDinner(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFamilyDinner, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFamilyDinnerX"
+          ]
+        },
+        "^ts3fixes: familydinner result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: familydinner result (switch off): would 119811=3, fixed 119812=0, errors 119814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: familydinner result (switch off): would 119811=0, fixed 119812=0, errors 119814=0"
+          ]
+        },
+        "^ts3fixes: familydinner result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: familydinner result (switch on): would 119811=0, fixed 119812=3, errors 119814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: familydinner result (switch on): would 119811=0, fixed 119812=0, errors 119814=0"
+          ]
+        },
+        "^ts3fixes: familydinner result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: familydinner result (switch on): would 119811=0, fixed 119812=3, errors 119814=2"
+          ],
+          "noMatch": [
+            "ts3fixes: familydinner result (switch on): would 119811=0, fixed 119812=3, errors 119814=0"
           ]
         },
         "^FAIL\\b": {

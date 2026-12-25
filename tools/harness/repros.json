@@ -121108,6 +121108,153 @@
     }
   },
   {
+    "id": "familydinner-force",
+    "bug": "A townsperson who cooks a family-size meal by free will eats alone: the end of cooking calls people only when the order said so (docs/12408)",
+    "fix": "ts3fixes FamilyDinner.cs: familydinner (default on), docs/12408",
+    "save": "any home town",
+    "note": "SIMULATED: five test Sims of one family off the map, their lot field set to a home lot that is not the played one, moodlets, sleep and a talk set by hand, a finished family meal off the map. EA's own end of cooking is called for the cook, and the order it leaves in her queue is read. Expected call: the hungry member only. Control in both arms: the sleeping member, the full one, the one in a talk and the cook are not named, a cook who is not at home calls nobody, and EA lets the hungry member take a plate. Not covered: anybody walking to the table or eating. Makes and removes test Sims named Nph in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119811 up). on: 'verdict: FIXED' (fixed 119812 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "familydinner"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyDinnerCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hook"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familydinner": false
+        },
+        "mustMatch": "\"familydinner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "familydinner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's end of cooking with a prepared family and dish"
+      },
+      {
+        "cmd": "familydinner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyDinnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familydinner": true
+        },
+        "mustMatch": "\"familydinner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "familydinner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's end of cooking with a prepared family and dish"
+      },
+      {
+        "cmd": "familydinner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyDinnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "familydinner": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "familydinner check (switch on): rows and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "familydinner check (switch on): rows and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "familydinner force (switch off), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "familydinner force (switch off), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "familydinner result (switch off): would 119811=3, fixed 119812=0, errors 119814=0"
+        ],
+        "noMatch": [
+          "familydinner result (switch off): would 119811=3, fixed 119812=0, errors 119814=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "familydinner force (switch on), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "familydinner force (switch on), simulated: x; control ok; would 1, fixed 0, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "familydinner result (switch on): would 119811=0, fixed 119812=3, errors 119814=0"
+        ],
+        "noMatch": [
+          "familydinner result (switch on): would 119811=0, fixed 119812=3, errors 119814=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "ip-houseboat-leg-memo",
     "bug": "docs/853 §2: an NPC stranded ~17 m off its houseboat (houseboat not Docked) gets EA's EnterHouseboatThroughBoat boat leg (PostPlanRouteCallback -> CheckAndUpdateForHouseboats, PlanFromPoint EndAsBoat + DestinationMustBeInDeepWater (+ DisablePlanningOnLand)) planned again after every plan home, ~600 ms each, always no path (IP phase-20261119-0746: Britta Colombo 18x)",
     "fix": "ts3fixes houseboatlegmemo (HouseboatLegMemo.cs): the leg's first no-path plan is recorded (1378), repeats from the same start to the same goal are answered at once (1379, ms 1380); household / selected / unknown scope exempt (1381)",

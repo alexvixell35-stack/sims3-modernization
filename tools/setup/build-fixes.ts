@@ -565,6 +565,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetBonusHumanHh value="False" />
     <kArcadeWatch value="True" />
     <kArcadeWatchHh value="True" />
+    <kFamilyDinner value="True" />
     <kDislikesChildrenVisit value="False" />
     <kDislikesChildrenVisitHh value="False" />
     <kConsignFeedbackScale value="False" />
