@@ -74,7 +74,7 @@ home; 102020 guest stays, 102021 push home added for a Sim without a home lot, 1
 
 `nightlifevisit-force` (switch `nightlifestay`, queue `force-nightlifevisit-1225`) is simulated in one command: a townie without work alone in
 a bar that is open and wants guests is asked what EA's far search asks first, also as a neighbour of the player with an empty house. Off: he
-looks for another place or goes home. On: he stays. Controls in the same command, all of them free to leave: shift next day, a played Sim,
+looks for another place or goes home. On: he stays. Controls in the same command, all of them free to leave: shift next day (a copy of a career whose next shift is tomorrow at 9, with today off), a played Sim,
 place full, place closed, visit over. Not run in game yet.
 
 ## Evening soak

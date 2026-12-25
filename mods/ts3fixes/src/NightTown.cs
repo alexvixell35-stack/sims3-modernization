@@ -199,10 +199,11 @@ namespace Ts3Fixes
         static bool NtnShift(Sim s)
         {
             Occupation o = s.GetNextWakeupCareer();
-            if (o == null || !(o.StartTime >= 0f) || o.IsDayOff) return false;
+            if (o == null || !(o.StartTime >= 0f) || o.HasVacationOrLeave) return false;
             float to = o.HoursUntilWakeupTime;
             if (!(to <= 24f)) return false;
             int days = NtnShiftDay(SimClock.HoursPassedOfDay, to, o.WakeupTime, o.StartTime);
+            if (days == 0 && o.IsDayOff) return false;  // EA's test is about today only: on the evening of a day off the shift of tomorrow counts
             return (o.DaysOfWeekToWork & SimClock.Add(SimClock.CurrentTime(), TimeUnit.Days, days).DayOfWeek) != 0;
         }
 

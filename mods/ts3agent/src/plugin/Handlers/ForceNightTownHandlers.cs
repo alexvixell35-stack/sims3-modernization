@@ -331,17 +331,28 @@ namespace Ts3Agent
             sFntText += (sFntText.EndsWith("controls") ? ": " : ", ") + what + " - he may leave";
         }
 
-        // A day job with a shift tomorrow, EA's own object of another townie.
-        static Sims3.Gameplay.Careers.Occupation FntDayJob()
+        // A day job whose next shift begins at 9 after this night, and only then: a copy of a career with a copy of its level. The careers
+        // of the town and EA's shared levels stay as they are. Today is a day off for it unless it is after midnight already.
+        static Sims3.Gameplay.Careers.Occupation FntDayJob(Sim owner)
         {
             // the night in question ends today when it is after midnight already
             DateAndTime day = SimClock.HoursPassedOfDay < 6f ? SimClock.CurrentTime() : SimClock.Add(SimClock.CurrentTime(), TimeUnit.Days, 1f);
+            Sims3.Gameplay.Careers.Career from = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                Sims3.Gameplay.Careers.Occupation o = s == null || s.HasBeenDestroyed || s.IsSelectable || s.SimDescription == null || !s.SimDescription.YoungAdultOrAbove ? null : s.Occupation;
-                if (o != null && !o.IsDayOff && o.StartTime >= 7f && o.StartTime <= 16f && o.HoursUntilWakeupTime <= 24f && (o.DaysOfWeekToWork & day.DayOfWeek) != 0) return o;
+                Sims3.Gameplay.Careers.Career o = s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.YoungAdultOrAbove ? null : s.Occupation as Sims3.Gameplay.Careers.Career;
+                if (o != null && o.CurLevel != null && !o.HasVacationOrLeave) { from = o; break; }
             }
-            throw new McpException("setup: no townie with a day job and a shift tomorrow");
+            if (from == null) throw new McpException("setup: nobody in town has a career to copy");
+            MethodInfo copy = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic);
+            object job = copy.Invoke(from, null), level = copy.Invoke(from.CurLevel, null);
+            Type t = typeof(Sims3.Gameplay.Careers.CareerLevel);
+            FntSet(level, t, "StartTime", 9f); FntSet(level, t, "DowntownStartTime", 9f); FntSet(level, t, "DaysToWork", day.DayOfWeek);
+            FntSet(job, typeof(Sims3.Gameplay.Careers.Career), "mCurLevel", level);
+            Sims3.Gameplay.Careers.Occupation made = (Sims3.Gameplay.Careers.Occupation)job;
+            made.OwnerDescription = owner.SimDescription;
+            if (made.StartTime != 9f || made.DaysOfWeekToWork != day.DayOfWeek) throw new McpException("setup: the copied job did not take the shift");
+            return made;
         }
 
         // The visit our rule has drawn for him began this many hours earlier.
@@ -376,7 +387,7 @@ namespace Ts3Agent
                     && !x.SimDescription.IsVampire && x.LotCurrent != null && x.LotCurrent != l && x.OccupationOrSchool == null && x.Autonomy.SituationComponent.Situations.Count == 0 && !x.Motives.InMotiveDistress) { s = x; if (x.LotHome != null && x.LotHome.GetSimsCount() <= (x.LotCurrent == x.LotHome ? 1 : 0)) break; }  // best: nobody else is at home
             if (s == null) throw new McpException("setup: no free townie without work");
             MetaAutonomyTuning t = MetaAutonomyManager.GetTuning(l.GetMetaAutonomyVenueType());
-            Sims3.Gameplay.Careers.Occupation job = FntDayJob();
+            Sims3.Gameplay.Careers.Occupation job = FntDayJob(s);
             Sim me = PlumbBob.SelectedActor;
             Vector3 at = s.Position, mine = me == null ? Vector3.Zero : me.Position;
             try

@@ -271126,6 +271126,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "setup"
         },
@@ -271134,6 +271135,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271142,6 +271144,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271161,6 +271164,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271178,6 +271182,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "setup"
         },
@@ -271186,6 +271191,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "trigger"
         },
@@ -271194,6 +271200,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "read"
         },
@@ -271213,6 +271220,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271237,6 +271245,7 @@
       },
       {
         "cmd": "nightlifevisit_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
