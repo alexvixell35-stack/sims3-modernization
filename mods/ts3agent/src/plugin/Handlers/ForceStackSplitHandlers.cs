@@ -69,7 +69,12 @@ namespace Ts3Agent
             sWspGone = 0;
             Inventory inv = sWmgSim.Inventory, old = WohFridge();
             List<IGameObject> l = WspStack(inv);
-            WspIdentify(sWmgSim);
+            // seedidrestack (docs/2174) repairs the same stack after the same EA method: off for the call
+            Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+            bool had = false, was = false;
+            if (sw != null) { had = sw.TryGetValue("seedidrestack", out was); sw["seedidrestack"] = false; Util.SwitchesChanged(); }
+            try { WspIdentify(sWmgSim); }
+            finally { if (had) sw["seedidrestack"] = was; else if (sw != null) sw.Remove("seedidrestack"); Util.SwitchesChanged(); }
             sWspLost = WspLost(inv, l);
             // an old save: the seeds of a stack in another inventory became known without leaving it
             List<IGameObject> l2 = new List<IGameObject>();
