@@ -3,7 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
@@ -19,6 +23,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("thumb_census", ThumbCensus);
             Dispatcher.Register("thumb_outfits", ThumbOutfits);  // repro trigger, ThumbOutfitsHandlers.cs (not read only)
+            Dispatcher.Register("bound_ring", BoundRing);  // repro bound-ring-force, docs/2067
         }
 
         // Steam 1.67 [verified: disassembly + Ghidra, 11-11]: UI/ThumbnailManager singleton pointer, its service vtable, the
@@ -477,6 +482,36 @@ namespace Ts3Agent
             r["calls"] = sCensusCalls;
             if (sThumbMissing.Length > 0) r["missing"] = sThumbMissing.Trim();
             return r;
+        }
+
+        // docs/2067: asks for the catalog preview size of the game objects that name themselves as their stand-in, as the buy catalog does
+        // (BBCatalogPreviewPanelController.FrameObject). Without [BoundRing] the game HANGS here. The objects at home are the control: they
+        // are asked the same way and must not count as cut (log "bound ring:").
+        static object BoundRing(Args a)
+        {
+            RequireLive();
+            Vector3 min, max;
+            ulong[] rings = { 0xBBC1F5E6BC6CC40D, 0xC6F8B6B92A6BC536, 0x989C6F };  // toddler food plate, large bowl, 4x4 ceiling area light
+            int asked = 0, sized = 0, controls = 0, controlsSized = 0;
+            foreach (ulong id in rings)
+            {
+                // by the engine alone: the script classes these objects name are not in the game, so CreateObjectOutOfWorld throws
+                Simulator.ObjectInitParameters init = new Simulator.ObjectInitParameters(true);
+                init.HiddenFlags |= HiddenFlags.Everything;
+                ObjectGuid o = Simulator.CreateObject(new ResourceKey(id, 0x319E4F1D, 0), new Hashtable(1), init);
+                if (!o.IsValid) continue;
+                asked++;
+                if (ThumbnailManager.LookupBBPreviewBound(o, out min, out max)) sized++;
+                Simulator.DestroyObject(o);
+            }
+            foreach (GameObject o in Household.ActiveHousehold.LotHome.GetObjects<GameObject>())
+            {
+                if (o is Sim || controls >= 200) continue;
+                controls++;
+                if (ThumbnailManager.LookupBBPreviewBound(o.ObjectId, out min, out max)) controlsSized++;
+            }
+            return "bound_ring: rings asked " + asked + ", with a size " + sized + "; objects at home " + controls + ", with a size " + controlsSized
+                + (asked == rings.Length && sized == 0 && controls > 0 ? " PASS" : " FAIL");
         }
     }
 }
