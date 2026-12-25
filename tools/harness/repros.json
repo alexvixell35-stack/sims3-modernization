@@ -270700,6 +270700,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "kiss"
         },
@@ -270729,6 +270730,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "kiss"
         },
@@ -270758,6 +270760,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -270841,6 +270844,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "dish"
         },
@@ -270870,6 +270874,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "dish"
         },
@@ -270899,6 +270904,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -270982,6 +270988,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "chess"
         },
@@ -271011,6 +271018,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "chess"
         },
@@ -271040,6 +271048,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271123,6 +271132,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "cry"
         },
@@ -271152,6 +271162,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "cry"
         },
@@ -271181,6 +271192,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271264,6 +271276,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "brawl"
         },
@@ -271293,6 +271306,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "brawl"
         },
@@ -271322,6 +271336,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },
@@ -271405,6 +271420,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "wedding"
         },
@@ -271434,6 +271450,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "wedding"
         },
@@ -271463,6 +271480,7 @@
       },
       {
         "cmd": "smallslips_force",
+        "max": 1200,
         "args": {
           "op": "undo"
         },

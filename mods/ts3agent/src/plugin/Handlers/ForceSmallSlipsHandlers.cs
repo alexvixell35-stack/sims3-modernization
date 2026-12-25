@@ -136,6 +136,7 @@ namespace Ts3Agent
                     if (sink.Charred || !sink.InWorld) continue;
                     ServingContainer.ServingContainer_CleanUp order = new ServingContainer.ServingContainer_CleanUp();
                     order.InstanceActor = s;
+                    order.Actor = s;  // the test reads this field, which EA's Init sets beside InstanceActor
                     SlsCheckFn ask = (SlsCheckFn)SlsBind(typeof(SlsCheckFn), order, typeof(ServingContainer.ServingContainer_CleanUp), "CheckInUseAndRoutable");
                     float score = 1f;
                     if (!ask(sink, ref score)) continue;
@@ -215,8 +216,7 @@ namespace Ts3Agent
                 if (s != null) break;
             }
             if (s == null) throw new McpException("setup: no two townies in one room");
-            SimUpdate upd = Simulator.GetTask((ObjectGuid)SlsField(typeof(Sim), "mSimUpdateId").GetValue(s)) as SimUpdate;
-            if (upd == null) throw new McpException("setup: the Sim has no update task");
+            SimUpdate upd = new SimUpdate(s);  // an update object of our own that never runs by itself: not every townie has a task that can be found
             SlsRunFn run = (SlsRunFn)SlsBind(typeof(SlsRunFn), upd, typeof(SimUpdate), "CalculateSimEnvironmentScore");
             FieldInfo flags = SlsField(baby.SimDescription.GetType(), "mSimFlags"), list = SlsField(typeof(InteractionQueue), "mInteractionList"), active = SlsField(typeof(InteractionQueue), "mIsHeadInteractionActive");
             object age = flags.GetValue(baby.SimDescription), orders = list.GetValue(baby.InteractionQueue), head = active.GetValue(baby.InteractionQueue);
@@ -247,6 +247,7 @@ namespace Ts3Agent
             BuffCryingBaby.BuffInstanceCryingBaby b = s.BuffManager.GetElement(BuffNames.CryingBaby) as BuffCryingBaby.BuffInstanceCryingBaby;
             if (b == null) throw new McpException("setup: the Sim does not take the Crying Baby moodlet");
             b.Baby = baby;
+            s.UpdateEnvironment = true;  // as EA asks for an update at once: unseenenv then skips nothing
             run();
             return s.BuffManager.HasElement(BuffNames.CryingBaby);
         }
