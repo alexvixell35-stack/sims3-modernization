@@ -557,11 +557,6 @@ namespace Ts3Fixes
                 case "movefinishhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "moveflagkeep": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "moveinpartner": return EpLive(typeof(MipHook), 1, "sMipSim", sMipSim, typeof(ulong), "sMipSim", sMipSim, null, "sMipCanRemove", sMipCanRemove, 1);
-                case "petsmovealong": return EpLive(typeof(MipHook), CoreModStory() ? 1 : 2, "sMipSim", sMipSim, typeof(ulong), "sMipCanRemove", sMipCanRemove, 1);
-                case "childrenmovealong": return EpLive(typeof(MipHook), CoreModStory() ? 1 : 2, "sMipSim", sMipSim, typeof(ulong), "sMipCanRemove", sMipCanRemove, 1);
-                case "storyweight": return EpLive(typeof(TstFitHook), 1, "sTstFitSim", sTstFitSim, typeof(ulong), "sTstFitNew", sTstFitNew, null, "sTstFitMax", sTstFitMax, "static");
-                case "noteenwedding": return EpLive(typeof(TstRelHook), CoreModStory() ? 0 : 2, "sTstRelA", sTstRelA, typeof(ulong), "sTstRelB", sTstRelB, typeof(ulong));
-                case "roommatepick": return EpJoin(EpLive(typeof(TstRemoveHook), 1), EpLive(typeof(TstKillHook), 1));
                 case "movereachguard": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movereachguardhh": return EpJoin(EpLive(typeof(MvhReachHook), 6), EpLive(typeof(MvhSitHook), 2));
                 case "movesharegiver": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));

@@ -1,0 +1,322 @@
+{
+  "note": "docs/12455. Five short tests in a home town, one command per arm. Nothing is saved. pets, children and wedding need a load without simler90's core. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-townstory-pets",
+      "note": "[est 3 min] petsmovealong off then on; needs a load without simler90's core",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townstory-pets"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetsMoveAlong(, |$)": 1,
+        "^ts3fixes: petsmovealong result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petsmovealong result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petsmovealong result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetsMoveAlong(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetsMoveAlong, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPetsMoveAlongX"
+          ]
+        },
+        "^ts3fixes: petsmovealong result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petsmovealong result (switch off): would 120101=1, fixed 120102=1, errors 120103=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petsmovealong result (switch off): would 120101=0, fixed 120102=1, errors 120103=0"
+          ]
+        },
+        "^ts3fixes: petsmovealong result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petsmovealong result (switch on): would 120101=1, fixed 120102=2, errors 120103=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petsmovealong result (switch on): would 120101=1, fixed 120102=0, errors 120103=0"
+          ]
+        },
+        "^ts3fixes: petsmovealong result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petsmovealong result (switch on): would 120101=1, fixed 120102=2, errors 120103=3"
+          ],
+          "noMatch": [
+            "ts3fixes: petsmovealong result (switch on): would 120101=1, fixed 120102=2, errors 120103=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-townstory-children",
+      "note": "[est 3 min] childrenmovealong off then on; needs a load without simler90's core",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townstory-children"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChildrenMoveAlong(, |$)": 1,
+        "^ts3fixes: childrenmovealong result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: childrenmovealong result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: childrenmovealong result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChildrenMoveAlong(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChildrenMoveAlong, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kChildrenMoveAlongX"
+          ]
+        },
+        "^ts3fixes: childrenmovealong result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: childrenmovealong result (switch off): would 120104=1, fixed 120105=1, errors 120106=0"
+          ],
+          "noMatch": [
+            "ts3fixes: childrenmovealong result (switch off): would 120104=0, fixed 120105=1, errors 120106=0"
+          ]
+        },
+        "^ts3fixes: childrenmovealong result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: childrenmovealong result (switch on): would 120104=1, fixed 120105=2, errors 120106=0"
+          ],
+          "noMatch": [
+            "ts3fixes: childrenmovealong result (switch on): would 120104=1, fixed 120105=0, errors 120106=0"
+          ]
+        },
+        "^ts3fixes: childrenmovealong result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: childrenmovealong result (switch on): would 120104=1, fixed 120105=2, errors 120106=3"
+          ],
+          "noMatch": [
+            "ts3fixes: childrenmovealong result (switch on): would 120104=1, fixed 120105=2, errors 120106=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-townstory-weight",
+      "note": "[est 3 min] storyweight off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townstory-weight"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStoryWeight(, |$)": 1,
+        "^ts3fixes: storyweight result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: storyweight result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: storyweight result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStoryWeight(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStoryWeight, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kStoryWeightX"
+          ]
+        },
+        "^ts3fixes: storyweight result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: storyweight result (switch off): would 120107=1, fixed 120108=1, errors 120109=0"
+          ],
+          "noMatch": [
+            "ts3fixes: storyweight result (switch off): would 120107=0, fixed 120108=1, errors 120109=0"
+          ]
+        },
+        "^ts3fixes: storyweight result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: storyweight result (switch on): would 120107=1, fixed 120108=2, errors 120109=0"
+          ],
+          "noMatch": [
+            "ts3fixes: storyweight result (switch on): would 120107=1, fixed 120108=0, errors 120109=0"
+          ]
+        },
+        "^ts3fixes: storyweight result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: storyweight result (switch on): would 120107=1, fixed 120108=2, errors 120109=3"
+          ],
+          "noMatch": [
+            "ts3fixes: storyweight result (switch on): would 120107=1, fixed 120108=2, errors 120109=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-townstory-wedding",
+      "note": "[est 3 min] noteenwedding off then on; needs a load without simler90's core",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townstory-wedding"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNoTeenWedding(, |$)": 1,
+        "^ts3fixes: noteenwedding result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: noteenwedding result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: noteenwedding result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNoTeenWedding(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNoTeenWedding, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kNoTeenWeddingX"
+          ]
+        },
+        "^ts3fixes: noteenwedding result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: noteenwedding result (switch off): would 120110=1, fixed 120111=1, errors 120112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: noteenwedding result (switch off): would 120110=0, fixed 120111=1, errors 120112=0"
+          ]
+        },
+        "^ts3fixes: noteenwedding result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: noteenwedding result (switch on): would 120110=1, fixed 120111=2, errors 120112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: noteenwedding result (switch on): would 120110=1, fixed 120111=0, errors 120112=0"
+          ]
+        },
+        "^ts3fixes: noteenwedding result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: noteenwedding result (switch on): would 120110=1, fixed 120111=2, errors 120112=3"
+          ],
+          "noMatch": [
+            "ts3fixes: noteenwedding result (switch on): would 120110=1, fixed 120111=2, errors 120112=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-townstory-roommate",
+      "note": "[est 3 min] roommatepick off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townstory-roommate"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRoommatePick(, |$)": 1,
+        "^ts3fixes: roommatepick result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: roommatepick result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: roommatepick result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRoommatePick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRoommatePick, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kRoommatePickX"
+          ]
+        },
+        "^ts3fixes: roommatepick result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roommatepick result (switch off): would 120113=1, fixed 120114=1, errors 120115=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roommatepick result (switch off): would 120113=0, fixed 120114=1, errors 120115=0"
+          ]
+        },
+        "^ts3fixes: roommatepick result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roommatepick result (switch on): would 120113=1, fixed 120114=2, errors 120115=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roommatepick result (switch on): would 120113=1, fixed 120114=0, errors 120115=0"
+          ]
+        },
+        "^ts3fixes: roommatepick result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roommatepick result (switch on): would 120113=1, fixed 120114=2, errors 120115=3"
+          ],
+          "noMatch": [
+            "ts3fixes: roommatepick result (switch on): would 120113=1, fixed 120114=2, errors 120115=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

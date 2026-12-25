@@ -14143,6 +14143,26 @@
       "worktree": "/home/<user>/dev/s3m-npcloopexit"
     },
     {
+      "id": "doc-12455",
+      "kind": "doc",
+      "from": 12455,
+      "to": 12455,
+      "by": "townstory1225",
+      "what": "petsmovealong, childrenmovealong, storyweight, noteenwedding, roommatepick",
+      "at": "2026-12-25T22:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120101",
+      "kind": "fixes",
+      "from": 120101,
+      "to": 120120,
+      "by": "townstory1225",
+      "what": "MoveInPartner.cs, TownStory.cs, docs/12455; written by hand",
+      "at": "2026-12-25T22:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
       "id": "doc-1023",
       "kind": "doc",
       "from": 1023,

@@ -258255,6 +258255,731 @@
     }
   },
   {
+    "id": "townstory-pets",
+    "bug": "A townie who lives alone with pets moves in with the partner and leaves the pets in the empty house (docs/12455)",
+    "fix": "ts3fixes MoveInPartner.cs: petsmovealong (default on), docs/12455",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a couple in two stand-in households, one of them alone with a dog and a cat. Also: no room for the dog over there. Control: a grown-up stays at home, so the dog stays (both arms). Needs a load WITHOUT simler90's core: with it the switch is not patched and both arms read NOBUG or BAD. Everything is removed in the same call. Not covered: the walk home of Sims who are out in the world. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120101 up). on: 'verdict: FIXED' (fixed 120102 up). Errors 120103 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "petsmovealong"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "run",
+            "petsmovealong"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsmovealong": false
+        },
+        "mustMatch": "\"petsmovealong\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "pets"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "petsmovealong"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsmovealong": true
+        },
+        "mustMatch": "\"petsmovealong\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "pets"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "petsmovealong"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: OK"
+        ],
+        "noMatch": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petsmovealong force (switch off): moved True, pets came along False, pets alone in the old house True; no room for the dog: moved True, dog alone True; with somebody at home the dog stays True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsmovealong force (switch off): moved True, pets came along False, pets alone in the old house True; no room for the dog: moved True, dog alone True; with somebody at home the dog stays True; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"petsmovealong force (switch on): moved True, pets came along True, pets alone in the old house False; no room for the dog: moved False, dog alone False; with somebody at home the dog stays True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petsmovealong force (switch on): moved True, pets came along True, pets alone in the old house False; no room for the dog: moved False, dog alone False; with somebody at home the dog stays True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsmovealong force (switch on): moved True, pets came along True, pets alone in the old house False; no room for the dog: moved False, dog alone False; with somebody at home the dog stays True; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"petsmovealong force (switch off): moved True, pets came along False, pets alone in the old house True; no room for the dog: moved True, dog alone True; with somebody at home the dog stays True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petsmovealong result (switch off): would 120101=1, fixed 120102=1, errors 120103=0"
+        ],
+        "noMatch": [
+          "petsmovealong result (switch off): would 120101=0, fixed 120102=1, errors 120103=0",
+          "petsmovealong result (switch off): would 120101=1, fixed 120102=1, errors 120103=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petsmovealong result (switch on): would 120101=1, fixed 120102=2, errors 120103=0"
+        ],
+        "noMatch": [
+          "petsmovealong result (switch on): would 120101=1, fixed 120102=0, errors 120103=0",
+          "petsmovealong result (switch on): would 120101=1, fixed 120102=2, errors 120103=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "townstory-children",
+    "bug": "A single parent moves in with a partner and leaves small children alone with a teen (docs/12455)",
+    "fix": "ts3fixes MoveInPartner.cs: childrenmovealong (default on), docs/12455",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: a mother with a teen and a child, the partner in another stand-in household. Controls (both arms): a child with a grown-up brother stays, a teen alone stays. Needs a load WITHOUT simler90's core: with it the switch is not patched and both arms read NOBUG or BAD. Everything is removed in the same call. Not covered: the walk home of Sims who are out in the world. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120104 up). on: 'verdict: FIXED' (fixed 120105 up). Errors 120106 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "childrenmovealong"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "run",
+            "childrenmovealong"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childrenmovealong": false
+        },
+        "mustMatch": "\"childrenmovealong\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "children"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "childrenmovealong"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "childrenmovealong": true
+        },
+        "mustMatch": "\"childrenmovealong\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "children"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "childrenmovealong"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: OK"
+        ],
+        "noMatch": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"childrenmovealong force (switch off): moved True, teen and child came along False, left with the teen True; a child with a grown-up brother and a teen alone stay True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"childrenmovealong force (switch off): moved True, teen and child came along False, left with the teen True; a child with a grown-up brother and a teen alone stay True; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"childrenmovealong force (switch on): moved True, teen and child came along True, left with the teen False; a child with a grown-up brother and a teen alone stay True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"childrenmovealong force (switch on): moved True, teen and child came along True, left with the teen False; a child with a grown-up brother and a teen alone stay True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"childrenmovealong force (switch on): moved True, teen and child came along True, left with the teen False; a child with a grown-up brother and a teen alone stay True; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"childrenmovealong force (switch off): moved True, teen and child came along False, left with the teen True; a child with a grown-up brother and a teen alone stay True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "childrenmovealong result (switch off): would 120104=1, fixed 120105=1, errors 120106=0"
+        ],
+        "noMatch": [
+          "childrenmovealong result (switch off): would 120104=0, fixed 120105=1, errors 120106=0",
+          "childrenmovealong result (switch off): would 120104=1, fixed 120105=1, errors 120106=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "childrenmovealong result (switch on): would 120104=1, fixed 120105=2, errors 120106=0"
+        ],
+        "noMatch": [
+          "childrenmovealong result (switch on): would 120104=1, fixed 120105=0, errors 120106=0",
+          "childrenmovealong result (switch on): would 120104=1, fixed 120105=2, errors 120106=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "townstory-weight",
+    "bug": "Pig Out and Diet of the story progression always change a townie's weight by the whole maximum (docs/12455)",
+    "fix": "ts3fixes TownStory.cs: storyweight (default on), docs/12455",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: 60 of EA's Pig Out, Diet and Exercise actions each are built and read, none is run. Control: Exercise leaves the weight alone. Everything is removed in the same call. Not covered: the walk home of Sims who are out in the world. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120107 up). on: 'verdict: FIXED' (fixed 120108 up). Errors 120109 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "storyweight"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "run",
+            "storyweight"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storyweight": false
+        },
+        "mustMatch": "\"storyweight\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "weight"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "storyweight"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storyweight": true
+        },
+        "mustMatch": "\"storyweight\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "weight"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "storyweight"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: OK"
+        ],
+        "noMatch": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"storyweight force (switch off): Pig Out and Diet built 100, with the whole step 100, outside the range 0; Exercise leaves the weight alone 60; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storyweight force (switch off): Pig Out and Diet built 100, with the whole step 100, outside the range 0; Exercise leaves the weight alone 60; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"storyweight force (switch on): Pig Out and Diet built 100, with the whole step 1, outside the range 0; Exercise leaves the weight alone 60; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"storyweight force (switch on): Pig Out and Diet built 100, with the whole step 1, outside the range 0; Exercise leaves the weight alone 60; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storyweight force (switch on): Pig Out and Diet built 100, with the whole step 1, outside the range 0; Exercise leaves the weight alone 60; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"storyweight force (switch off): Pig Out and Diet built 100, with the whole step 100, outside the range 0; Exercise leaves the weight alone 60; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "storyweight result (switch off): would 120107=1, fixed 120108=1, errors 120109=0"
+        ],
+        "noMatch": [
+          "storyweight result (switch off): would 120107=0, fixed 120108=1, errors 120109=0",
+          "storyweight result (switch off): would 120107=1, fixed 120108=1, errors 120109=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "storyweight result (switch on): would 120107=1, fixed 120108=2, errors 120109=0"
+        ],
+        "noMatch": [
+          "storyweight result (switch on): would 120107=1, fixed 120108=0, errors 120109=0",
+          "storyweight result (switch on): would 120107=1, fixed 120108=2, errors 120109=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "townstory-wedding",
+    "bug": "Story progression engages teens and marries them when they share a house (docs/12455)",
+    "fix": "ts3fixes TownStory.cs: noteenwedding (default on), docs/12455",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: Romance is run for two teen couples (steady, engaged) in one stand-in household. Control: two young adults get engaged or married in both arms. Needs a load WITHOUT simler90's core: with it the switch is not patched and both arms read NOBUG or BAD. Everything is removed in the same call. Not covered: the walk home of Sims who are out in the world. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120110 up). on: 'verdict: FIXED' (fixed 120111 up). Errors 120112 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "noteenwedding"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "run",
+            "noteenwedding"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noteenwedding": false
+        },
+        "mustMatch": "\"noteenwedding\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "wedding"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "noteenwedding"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noteenwedding": true
+        },
+        "mustMatch": "\"noteenwedding\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "wedding"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "noteenwedding"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: OK"
+        ],
+        "noMatch": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"noteenwedding force (switch off): teens at Partner became Fiancee, teens at Fiancee became Spouse, young adults at Partner became Fiancee; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"noteenwedding force (switch off): teens at Partner became Fiancee, teens at Fiancee became Spouse, young adults at Partner became Fiancee; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"noteenwedding force (switch on): teens at Partner became Partner, teens at Fiancee became Fiancee, young adults at Partner became Fiancee; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"noteenwedding force (switch on): teens at Partner became Partner, teens at Fiancee became Fiancee, young adults at Partner became Fiancee; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"noteenwedding force (switch on): teens at Partner became Partner, teens at Fiancee became Fiancee, young adults at Partner became Fiancee; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"noteenwedding force (switch off): teens at Partner became Fiancee, teens at Fiancee became Spouse, young adults at Partner became Fiancee; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "noteenwedding result (switch off): would 120110=1, fixed 120111=1, errors 120112=0"
+        ],
+        "noMatch": [
+          "noteenwedding result (switch off): would 120110=0, fixed 120111=1, errors 120112=0",
+          "noteenwedding result (switch off): would 120110=1, fixed 120111=1, errors 120112=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "noteenwedding result (switch on): would 120110=1, fixed 120111=2, errors 120112=0"
+        ],
+        "noMatch": [
+          "noteenwedding result (switch on): would 120110=1, fixed 120111=0, errors 120112=0",
+          "noteenwedding result (switch on): would 120110=1, fixed 120111=2, errors 120112=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "townstory-roommate",
+    "bug": "RemoveRoommate and KillRoommate of the story progression pick children, toddlers, babies and pregnant Sims (docs/12455)",
+    "fix": "ts3fixes TownStory.cs: roommatepick (default on), docs/12455",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: 60 of each action are built and read, nobody is moved or killed. The house of a small family counts as an apartment for the call, with four stand-in Sims in it. Control: a grown-up is picked in both arms. Only RemoveRoommate decides the off arm, so the test also works beside simler90's core and #1269. Everything is removed in the same call. Not covered: the walk home of Sims who are out in the world. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120113 up). on: 'verdict: FIXED' (fixed 120114 up). Errors 120115 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "roommatepick"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "run",
+            "roommatepick"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hooks"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatepick": false
+        },
+        "mustMatch": "\"roommatepick\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "roommate"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "roommatepick"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roommatepick": true
+        },
+        "mustMatch": "\"roommatepick\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "townstory_force",
+        "args": {
+          "op": "roommate"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "result",
+            "roommatepick"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reboundkiss": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialslips_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: OK"
+        ],
+        "noMatch": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roommatepick force (switch off): of 60 each, remove picked small ones 25, pregnant 10, others 25, nobody 0; kill picked small ones 25, pregnant 10, others 25, nobody 0; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatepick force (switch off): of 60 each, remove picked small ones 25, pregnant 10, others 25, nobody 0; kill picked small ones 25, pregnant 10, others 25, nobody 0; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"roommatepick force (switch on): of 60 each, remove picked small ones 0, pregnant 0, others 60, nobody 0; kill picked small ones 0, pregnant 0, others 60, nobody 0; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roommatepick force (switch on): of 60 each, remove picked small ones 0, pregnant 0, others 60, nobody 0; kill picked small ones 0, pregnant 0, others 60, nobody 0; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roommatepick force (switch on): of 60 each, remove picked small ones 0, pregnant 0, others 60, nobody 0; kill picked small ones 0, pregnant 0, others 60, nobody 0; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"roommatepick force (switch off): of 60 each, remove picked small ones 25, pregnant 10, others 25, nobody 0; kill picked small ones 25, pregnant 10, others 25, nobody 0; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatepick result (switch off): would 120113=1, fixed 120114=1, errors 120115=0"
+        ],
+        "noMatch": [
+          "roommatepick result (switch off): would 120113=0, fixed 120114=1, errors 120115=0",
+          "roommatepick result (switch off): would 120113=1, fixed 120114=1, errors 120115=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roommatepick result (switch on): would 120113=1, fixed 120114=2, errors 120115=0"
+        ],
+        "noMatch": [
+          "roommatepick result (switch on): would 120113=1, fixed 120114=0, errors 120115=0",
+          "roommatepick result (switch on): would 120113=1, fixed 120114=2, errors 120115=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "ui-buffgridtick-forced-old",
     "bug": "Same, old v0.3.5 rule (control): A then B in one frame loses A: the panel keeps the cells from before",
     "fix": "docs/1040 forced test: the change of both Sims and the rebuild happen in one call (agent bgt_forced), the panel is read in the same call",
