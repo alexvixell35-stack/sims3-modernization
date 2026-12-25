@@ -1534,6 +1534,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBarCloseOrphan value="True" />
     <kSprinklerBasement value="True" />
     <kVenueIntensity value="True" />
+    <kKnownHomes value="True" />
+    <kNewNeighbours value="True" />
+    <kRegularPlace value="True" />
+    <kFriendsThere value="True" />
+    <kFavFoodPick value="True" />
     <kFrontDoorNull value="True" />
     <kFrontDoorNullHh value="False" />
     <kCasPropagateOutfits value="True" />
