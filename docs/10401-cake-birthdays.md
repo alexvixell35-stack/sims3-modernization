@@ -25,9 +25,8 @@ otherwise.
 
 ## Overlap
 
-- `cakecarrier` (docs/2091, #1183) keeps pets from being chosen. `cakecarrierawake` refines the pick after it, in the same hook; with `cakecarrier` off a pet stays EA's choice. Its repro `cakecarrier-forced` gives the same result with both switches on: a human carries.
+- `cakecarrier` (docs/2091, #1183) was meant to keep pets from being chosen. EA's list of the Sims on a lot (`Lot.GetSims`) has no animals, so that never happens and the switch has nothing to do; its forced repro is removed. `cakecarrierawake` uses the same hook and does not depend on it.
 - Another open branch hooks `Camera.FocusOnSim` too; the hooks stack in any order.
-- The repro step `repro_cakecarrier` of #1183 called the hooked method through `MethodInfo.Invoke`, which throws in the game (docs/312). It uses a delegate now.
 - simler90's core mod replaces none of the methods swapped here.
 
 ## Looked at and left alone

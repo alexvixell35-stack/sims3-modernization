@@ -1,5 +1,7 @@
 # 2091. Baby and toddler cake birthdays carried by a human (`cakecarrier`)
 
+**Corrected 2026-12-25: the claim is wrong.** `Lot.GetSims()` returns the people on the lot only; the game keeps animals in a list of their own (`mAnimals`, filled next to `mSims` when a Sim comes on the lot). So `HaveBirthdayFor` never chooses an animal, and `cakecarrier` never has anything to do. Read in EA's code; the forced repro is removed.
+
 2026-12-18. Built from code, not yet run in game. Switch `cakecarrier` (tuning `kCakeCarrier`), default off.
 Counters 9973-9976 (registry `fixes-9970`). Code: `mods/ts3fixes/src/CakeCarrier.cs`, rule `CakeCarrierCore.cs`.
 
