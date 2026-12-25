@@ -61,7 +61,6 @@ EA searches for one Sim a pass, so at high speed Sims wait longer in sim time: a
 - Seen means on screen and near the camera; a wall in between is not noticed.
 - `went_home` includes a trip home he chose himself.
 - The two arms may look at different lots: the busiest one is picked at run time.
-
 - **Actions shorter than the 2 minutes between two looks are missed**, short talks too. That holds for both arms, but a fix that adds short
   actions looks weaker than it is.
 - Talk lengths run from the first to the last look, so they are up to 4 minutes short.
