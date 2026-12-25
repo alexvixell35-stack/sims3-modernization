@@ -270683,7 +270683,7 @@
     "bug": "A household that lost Pangu's Axe never gets a new one: Household.UniqueObjectsObtained keeps the mark, so UniqueObjectSpawner.CheckSpawnedObject stays empty, also for the buydebug spawner (docs/12402)",
     "fix": "ts3fixes UniqueObjectBack.cs: uniqueobjectback (default on), docs/12402",
     "save": "Baseline-BP-Spring (any home town with an active human Sim, World Adventures installed, every member in town)",
-    "note": "SIMULATED: one command makes a spawner and an axe. Control in both arms: with the axe in the active Sim's inventory the mark stays and the spawner shows nothing. Then the axe is destroyed, the mark set again (the state of a lost axe), Route.OnExitBuildBuy (our hook's place) and the spawner's own OnExitBuildBuyMode are called. If the game makes no spawner by name, only the mark is judged and the line says so. Not covered: buy mode itself, the check after loading, a tomb. Objects removed, marks put back: don't save.",
+    "note": "SIMULATED: one command makes a spawner and an axe. Control in both arms: with the axe in the active Sim's inventory the mark stays and the spawner shows nothing. Then the axe is destroyed, the mark set again (the state of a lost axe), Route.OnExitBuildBuy (our hook's place) and the spawner's own OnExitBuildBuyMode are called. If the game makes no spawner by name, only the mark is judged and the line says so. Not covered: buy mode itself, a tomb; the check after loading is in uniqueobjectback-save. Objects removed, marks put back: don't save.",
     "expect": "off: 'verdict: BROKEN' (would 119641 up). on: 'verdict: FIXED' (fixed 119642 up). Errors 119643 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
     "switches": [
       "uniqueobjectback"
@@ -270841,6 +270841,484 @@
         "noMatch": [
           "uniqueobjectback result (switch on): would 119641=0, fixed 119642=0, errors 119643=0",
           "uniqueobjectback result (switch on): would 119641=0, fixed 119642=3, errors 119643=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "uniqueobjectback-save",
+    "bug": "A household that lost Pangu's Axe never gets a new one: the mark Household.UniqueObjectsObtained is saved, so EA's spawner stays empty after every load (docs/12402)",
+    "fix": "ts3fixes UniqueObjectBack.cs: uniqueobjectback, the check after loading (default on), docs/12402",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED start: the mark is set without an axe and EA's spawner is placed; then real saves and loads. The same save is loaded with the switch off and on, and the spawner is asked only by the fix. The new axe goes into the active Sim's inventory with EA's own add (no walk), is saved and loaded again. The setup line says whether the spawner was made by its name or found by the search by type; 'spawners by class / by interface' must be equal, because the fix searches by interface. Both scratch saves are deleted. Not covered: buy mode itself, a tomb, a real trip. Built 2026-12-25 from code, not yet run in game.",
+    "expect": "off load: 'verdict: BROKEN' (mark kept, no axe, would >= 1). on load of the same save: 'verdict: FIXED' (mark gone, one axe shown). After the take, a second save and load: 'verdict: KEPT' (mark, one axe in the inventory, none shown, nothing taken back). Errors 119643 = 0. 'setup:' = no verdict.",
+    "switches": [
+      "uniqueobjectback"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectback": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"uniqueobjectback\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "mustMatch": "spawner made by (name|search by type).*; ready",
+        "note": "SIMULATED: mark without an axe, EA's spawner in the world; the line says how the spawner was made"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the state and the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1225-axe1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-axe1.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "first save: a household that lost its axe"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-axe1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-axe1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "the clock runs: the check comes one game minute after loading"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"uniqueobjectback\":false",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "loaded"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "uniqueobjectback_saved",
+          "args": {
+            "op": "loaded"
+          },
+          "all": [
+            {
+              "path": "checked",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "wait until the check after loading had its turn"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "loaded"
+        },
+        "waitS": 1,
+        "mustMatch": "saved loaded \\(switch off\\): .*verdict: BROKEN",
+        "note": "off: the mark is still there and the spawner stays empty"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectback": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"uniqueobjectback\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-axe1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-axe1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the same save again"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "the clock runs: the check comes one game minute after loading"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"uniqueobjectback\":true",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "loaded"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "uniqueobjectback_saved",
+          "args": {
+            "op": "loaded"
+          },
+          "all": [
+            {
+              "path": "checked",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "wait until the check after loading had its turn"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "loaded"
+        },
+        "waitS": 1,
+        "mustMatch": "saved loaded \\(switch on\\): .*verdict: FIXED",
+        "note": "on: the mark is taken back and the spawner shows one axe"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "take"
+        },
+        "waitS": 1,
+        "mustMatch": "saved take SIMULATED: .*; ready",
+        "note": "SIMULATED: EA's add to the active Sim's inventory, without the walk"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the state and the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1225-axe2"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-axe2.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "second save: the household has its axe"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1225-axe2.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-axe2.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the second save"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 6,
+        "note": "the clock runs: the check comes one game minute after loading"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"uniqueobjectback\":true",
+        "note": "the runtime switch survived the load (read only)"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "kept"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "uniqueobjectback_saved",
+          "args": {
+            "op": "kept"
+          },
+          "all": [
+            {
+              "path": "checked",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "note": "wait until the check after loading had its turn"
+      },
+      {
+        "cmd": "uniqueobjectback_saved",
+        "args": {
+          "op": "kept"
+        },
+        "waitS": 1,
+        "mustMatch": "saved kept \\(switch on\\): .*verdict: KEPT",
+        "note": "control: the axe and its mark stay, the spawner shows no second one"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniqueObjectBackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "counters (also in ts3native.log): errors 0"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1225-axe1",
+            "Repro-h1225-axe2"
+          ]
+        },
+        "note": "the scratch saves go",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "uniqueobjectback": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1225-axe1",
+            "Repro-h1225-axe2"
+          ]
+        },
+        "note": "the scratch saves go",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "spawner made by (name|search by type).*; ready": {
+        "match": [
+          "{\"line\": \"uniqueobjectback saved setup SIMULATED: spawner made by name PanguAxeSpawner, mark True, axes 0; ready\"}",
+          "{\"line\": \"uniqueobjectback saved setup SIMULATED: spawner made by search by type (the name made nothing, products tried 2), mark True, axes 0; ready\"}"
+        ],
+        "noMatch": [
+          "setup: no spawner: the name made nothing, the search by type tried 0 products (World Adventures needed)"
+        ]
+      },
+      "saved loaded \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"uniqueobjectback saved loaded (switch off): mark True, axes 0, shown by a spawner 0, in a member's inventory 0, spawners by class 1, by interface 1; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjectback saved loaded (switch off): mark True, axes 0, shown by a spawner 0, in a member's inventory 0, spawners by class 1, by interface 1; would 1, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"uniqueobjectback saved loaded (switch on): mark False, axes 1, shown by a spawner 1, in a member's inventory 0, spawners by class 1, by interface 1; would 1, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "saved loaded \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"uniqueobjectback saved loaded (switch on): mark False, axes 1, shown by a spawner 1, in a member's inventory 0, spawners by class 1, by interface 1; would 1, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjectback saved loaded (switch on): mark False, axes 1, shown by a spawner 1, in a member's inventory 0, spawners by class 1, by interface 1; would 1, fixed 1, errors 0; verdict: BAD\"}",
+          "{\"line\": \"uniqueobjectback saved loaded (switch off): mark True, axes 0, shown by a spawner 0, in a member's inventory 0, spawners by class 1, by interface 1; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "saved take SIMULATED: .*; ready": {
+        "match": [
+          "{\"line\": \"uniqueobjectback saved take SIMULATED: axe in the active Sim's inventory, mark True; ready\"}"
+        ],
+        "noMatch": [
+          "setup: no spawner shows an axe to take"
+        ]
+      },
+      "saved kept \\(switch on\\): .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"uniqueobjectback saved kept (switch on): mark True, axes 1, shown by a spawner 0, in a member's inventory 1, spawners by class 1, by interface 1, game minutes since the take 7; would 1, fixed 1, errors 0; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniqueobjectback saved kept (switch on): mark True, axes 1, shown by a spawner 0, in a member's inventory 1, spawners by class 1, by interface 1, game minutes since the take 7; would 1, fixed 1, errors 0; verdict: BAD\"}",
+          "{\"line\": \"uniqueobjectback saved loaded (switch on): mark False, axes 1, shown by a spawner 1, in a member's inventory 0, spawners by class 1, by interface 1; would 1, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "uniqueobjectback result (switch on): would 119641=1, fixed 119642=1, errors 119643=0"
+        ],
+        "noMatch": [
+          "uniqueobjectback result (switch on): would 119641=1, fixed 119642=0, errors 119643=0",
+          "uniqueobjectback result (switch on): would 119641=1, fixed 119642=1, errors 119643=2"
         ]
       }
     }

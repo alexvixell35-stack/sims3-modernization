@@ -8,8 +8,10 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.TombObjects.AdventureRewards;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
 using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
@@ -24,6 +26,7 @@ namespace Ts3Agent
             Dispatcher.Register("uniqueobjectback_force", ForceUniqueObjectBack);
             Dispatcher.Register("uniqueobjecthome_force", ForceUniqueObjectHome);
             Dispatcher.Register("uniqueobjectfamily_force", ForceUniqueObjectFamily);
+            Dispatcher.Register("uniqueobjectback_saved", UniqueObjectBackSaved);
         }
 
         static object ForceUniqueObjectBack(Args a) { RequireLive(); return UqfRun(a, "uniqueobjectback", 119641, UqfBack); }
@@ -220,6 +223,124 @@ namespace Ts3Agent
             bool full = UqfPacked(first), none = UqfPacked(second);
             control = full; good = none; bad = !none;
             return "unpacked for a household with Sims: packed again " + full + "; for one whose Sims are not back yet: packed again " + none;
+        }
+
+        // ---- uniqueobjectback-save: the check after loading, on a scratch save (docs/12402) ----
+        // Ops: setup (mark without an axe, spawner in the world; SIMULATED), loaded (what the load made of it, read only),
+        // take (the axe into the active Sim's inventory with EA's own ForceAdd, no walk; SIMULATED), kept (read only, second save).
+        // Nothing is put back: it all belongs to the scratch save. The static numbers are only the start values of the counters.
+        static int sUqsWould, sUqsFixed, sUqsErrors, sUqsFixedAtTake;
+        static DateAndTime sUqsTaken;
+
+        static object UniqueObjectBackSaved(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "loaded");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 119660) throw new McpException("setup: ts3fixes counters missing or too short");
+            Household h = Household.ActiveHousehold;
+            Sim player = Sim.ActiveActor;
+            if (h == null || player == null) throw new McpException("setup: no active household");
+            Dictionary<string, object> res = Util.Obj();
+            if (op == "setup") res["line"] = UqsSetup(h, player, c);
+            else if (op == "take") res["line"] = UqsTake(h, player, c);
+            else if (op == "loaded" || op == "kept") UqsRead(h, c, op, res);
+            else throw new McpException("op: setup, loaded, take or kept");
+            return res;
+        }
+
+        static string UqsSetup(Household h, Sim player, int[] c)
+        {
+            if (UqfAxes() != 0) throw new McpException("setup: this world has an axe already");
+            if (h.LotHome == null) throw new McpException("setup: the active household has no home lot");
+            foreach (SimDescription d in h.AllSimDescriptions)
+                if (d.CreatedSim == null || d.CreatedSim.Inventory == null) throw new McpException("setup: a household member is not in town");
+            string how;
+            GameObject spawner = UqsSpawner(out how);
+            Vector3 pos = player.Position, fwd = Vector3.UnitZ;
+            if (!GlobalFunctions.FindGoodLocationNearby(spawner, ref pos, ref fwd)) pos = player.Position;
+            spawner.SetPosition(pos);
+            spawner.AddToWorld();
+            h.UniqueObjectsObtained |= UniqueObjectKey.PanguAxe;  // the state of a lost axe
+            ((IBuildBuyListener)spawner).OnExitBuildBuyMode();
+            if (UqfAxes() != 0) throw new McpException("setup: the spawner shows an axe although the mark is set");
+            sUqsWould = c[119641]; sUqsFixed = c[119642]; sUqsErrors = c[119643];
+            return "uniqueobjectback saved setup SIMULATED: spawner made by " + how + ", mark True, axes 0; ready";
+        }
+
+        // The name is in World Adventures' name map; the search covers a game where it is not. The catalogue list of buy mode leaves
+        // buydebug out, so this asks for all products and looks only at those with "spawner" or "pangu" in their names.
+        static GameObject UqsSpawner(out string how)
+        {
+            how = "name PanguAxeSpawner";
+            IGameObject o = GlobalFunctions.CreateObjectOutOfWorld("PanguAxeSpawner");
+            if (o is PanguAxeSpawner) return (GameObject)o;
+            string wrong = o == null ? "nothing" : o.GetType().Name;
+            if (o != null) o.Destroy();
+            int tried = 0;
+            foreach (object x in UserToolUtils.GetObjectProductListFiltered(uint.MaxValue, uint.MaxValue, ulong.MaxValue, ulong.MaxValue, ulong.MaxValue, 0, uint.MaxValue, 0, 0))
+            {
+                BuildBuyProduct p = x as BuildBuyProduct;
+                if (p == null) continue;
+                string name = ((p.ObjectInstanceName ?? "") + "|" + (p.CatalogName ?? "")).ToLowerInvariant();
+                if (name.IndexOf("spawner", StringComparison.Ordinal) < 0 && name.IndexOf("pangu", StringComparison.Ordinal) < 0) continue;
+                tried++;
+                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey); } catch (Exception) { continue; }
+                if (o is PanguAxeSpawner) { how = "search by type (the name made " + wrong + ", products tried " + tried + ")"; return (GameObject)o; }
+                if (o != null) o.Destroy();
+            }
+            throw new McpException("setup: no spawner: the name made " + wrong + ", the search by type tried " + tried + " products (World Adventures needed)");
+        }
+
+        static string UqsTake(Household h, Sim player, int[] c)
+        {
+            UniqueObject axe = UqsShown();
+            if (axe == null) throw new McpException("setup: no spawner shows an axe to take");
+            player.Inventory.ForceAdd(axe);  // the add of EA's PanguAxe.Take.Run
+            if (axe.HasBeenDestroyed || !axe.InInventory || !axe.Claimed || (h.UniqueObjectsObtained & UniqueObjectKey.PanguAxe) == 0)
+                throw new McpException("setup: the active Sim did not get the axe");
+            sUqsFixedAtTake = c[119642];
+            sUqsTaken = SimClock.CurrentTime();
+            return "uniqueobjectback saved take SIMULATED: axe in the active Sim's inventory, mark True; ready";
+        }
+
+        static UniqueObject UqsShown()
+        {
+            foreach (UniqueObject o in Sims3.Gameplay.Queries.GetObjects<UniqueObject>())
+                if (o.SpawnedObjectKey == UniqueObjectKey.PanguAxe && o.Unclaimed && !o.HasBeenDestroyed) return o;
+            return null;
+        }
+
+        static void UqsRead(Household h, int[] c, string op, Dictionary<string, object> res)
+        {
+            bool on = (bool)UqfFix("ShortcutOn").Invoke(null, new object[] { "uniqueobjectback" }), mark = (h.UniqueObjectsObtained & UniqueObjectKey.PanguAxe) != 0;
+            int axes = UqfAxes(), shown = 0, held = 0;
+            foreach (UniqueObject o in Sims3.Gameplay.Queries.GetObjects<UniqueObject>())
+            {
+                if (o.SpawnedObjectKey != UniqueObjectKey.PanguAxe || o.HasBeenDestroyed) continue;
+                if (o.Unclaimed) shown++;
+                Sim s = o.InInventory && o.ItemComp.InventoryParent != null ? o.ItemComp.InventoryParent.Owner as Sim : null;
+                if (o.Claimed && s != null && s.Household == h) held++;
+            }
+            // the fix asks for its spawners by interface; the class is the cross-check
+            int byClass = Sims3.Gameplay.Queries.GetObjects<PanguAxeSpawner>().Length, byInterface = 0;
+            foreach (IUniqueObjectSpawner s in Sims3.Gameplay.Queries.GetObjects<IUniqueObjectSpawner>()) if (s is PanguAxeSpawner) byInterface++;
+            int would = c[119641] - sUqsWould, done = c[119642] - sUqsFixed, errors = c[119643] - sUqsErrors;
+            string state = "mark " + mark + ", axes " + axes + ", shown by a spawner " + shown + ", in a member's inventory " + held + ", spawners by class " + byClass + ", by interface " + byInterface, verdict;
+            bool bad = errors != 0 || byClass == 0 || byInterface != byClass;
+            if (op == "loaded")
+            {
+                res["checked"] = on ? done >= 1 : would >= 1;  // the check after loading came to this household
+                verdict = bad ? "BAD" : !on && mark && axes == 0 && would >= 1 && done == 0 ? "BROKEN" : on && !mark && axes == 1 && shown == 1 && done >= 1 ? "FIXED" : "NOBUG";
+            }
+            else
+            {
+                float min = SimClock.ElapsedTime(TimeUnit.Minutes, sUqsTaken);
+                res["checked"] = min >= 5f;  // the check runs one game minute after loading; keeping a mark has no counter
+                state += ", game minutes since the take " + (int)min;
+                verdict = !bad && mark && axes == 1 && held == 1 && shown == 0 && c[119642] == sUqsFixedAtTake ? "KEPT" : "BAD";
+            }
+            res["line"] = "uniqueobjectback saved " + op + " (switch " + (on ? "on" : "off") + "): " + state + "; would " + would + ", fixed " + done + ", errors " + errors + "; verdict: " + verdict;
         }
     }
 }

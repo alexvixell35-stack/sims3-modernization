@@ -39,4 +39,13 @@ The hooks run the installed bodies, with and without simler90's core.
 
 ## Tests
 
-`uniqueobjectback-force`, `uniqueobjecthome-force`, `uniqueobjectfamily-force`, SIMULATED in one command each, queue `uniqueobject-1225`. To build: `uniqueobjectback-save` (mark taken back, saved, loaded, new axe there).
+`uniqueobjectback-force`, `uniqueobjecthome-force`, `uniqueobjectfamily-force`, SIMULATED in one command each, queue `uniqueobject-1225`.
+
+`uniqueobjectback-save` (same queue, built, NOT RUN) covers the check after loading, with real saves and loads:
+
+1. SIMULATED start: mark set without an axe, EA's spawner placed, saved.
+2. Loaded with the switch off: mark still set, spawner empty (`BROKEN`).
+3. The same save loaded with the switch on: mark gone, the spawner shows one axe (`FIXED`).
+4. The axe is put into the active Sim's inventory with EA's own add (no walk), saved, loaded: mark and axe stay, no second axe (`KEPT`).
+
+The spawner is made by its name, `PanguAxeSpawner` (it is in World Adventures' name map, object 0x989721); if that fails, by a search by type. The setup line says which one worked. The fix finds the spawners by their interface, as EA does for others (`Queries.GetObjects<IMausoleum>`); the test compares that number with a search by class. Not covered by any repro: buy mode itself, a tomb, a real trip.
