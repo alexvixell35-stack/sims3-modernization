@@ -241,9 +241,11 @@ Counters 5700-5704: skipped / skipped household / refused but a player order (pl
 (planned) / refused, scope off. Check: `ReachCensusCheck result` (with `reachcensus` on, skipped plans get their own
 column). Repro: `reachskip-force` (queue `force-pr889-1221`).
 Forced proof (2026-12-21): repro `reachskip-force`, queue `tools/harness/queues/force-pr889-1221.json`. The toilet-room doors
-are locked, and household autonomy runs with low Bladder, once with the skip off and once with it on. Off logs
+are locked, and a household Sim plans EA's own route to a toilet, once with the skip off and once with it on (SIMULATED:
+`ReachCensusCheck force`; a Sim with nothing to do gets EA's autonomous toilet order for that one plan; nobody walks). Off logs
 `reachskip result (switch off): would 5704=N`; on logs `fixed 5700=N (household 5701=N)` and `errors 97921=0`.
-Built from code, not yet run in game.
+The earlier form waited for autonomy and gave no result in r24-sv01 (2026-12-24): the key refused no plan in 75 s.
+This form is built from code and has not run in game yet.
 
 ### 7.1 Off / on [measured]
 

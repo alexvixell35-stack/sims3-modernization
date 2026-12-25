@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-reachskip",
-      "note": "[est 8 min] reachskip-force: toilet-room doors locked Nobody, household autonomy with low Bladder; off arm EA plans the refused routes (would), on arm they are skipped (fixed). Pass: both result lines, errors 0.",
+      "note": "[est 5 min] reachskip-force: toilet-room doors locked Nobody, a household Sim plans EA's route to a toilet (simulated); off arm EA plans the refused route (would), on arm it is skipped (fixed). Pass: both result lines, errors 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

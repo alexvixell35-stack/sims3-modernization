@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
@@ -456,10 +457,63 @@ namespace Ts3Fixes
                 for (int i = 5700; i <= 5709; i++) c[i] = 0;
                 return "reachcensus: reset";
             }
+            if (what == "force") return RskForce();
             if (what == "verdict") return RskVerdict();
             string res = RskResult();
             if (what == "result") DiagLine(res);
             return res + " | " + RccTotals() + " | reachcensus (switch " + (ShortcutOn("reachcensus") ? "on" : "off") + "): " + RccTable(80);
+        }
+
+        // the forced repro's one step (the toilet-room doors are locked by ReachCacheCheck lock): household Sims on the home lot
+        // plan EA's route to a toilet behind the locked doors until the key has refused one plan. SIMULATED: a Sim with no live
+        // interaction gets EA's own autonomous toilet order as his transition interaction for the length of the plan. Nobody walks.
+        static string RskForce()
+        {
+            Sim me = Sims3.Gameplay.Core.PlumbBob.SelectedActor;
+            Lot lot = me != null ? me.LotHome : null;
+            if (lot == null || sRcLocked.Count == 0) return "reachskip force: not ready (no selected Sim with a home, or no locked doors)";
+            System.Reflection.FieldInfo f = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mCurrentTransitionInteraction",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (f == null) return "reachskip force: not ready (EA's field not found)";
+            List<GameObject> toilets = new List<GameObject>();
+            Dictionary<int, bool> behind = new Dictionary<int, bool>();
+            foreach (IToiletOrUrinal t in lot.GetObjects<IToiletOrUrinal>())
+            {
+                GameObject g = t as GameObject;
+                if (g != null && !g.HasBeenDestroyed && g.RoomId > 0) { toilets.Add(g); behind[g.RoomId] = true; }
+            }
+            int[] c = PatchCounters();
+            int was = c[5700] + c[5704], sims = 0, plans = 0;
+            string last = "none";
+            foreach (Sim s in me.Household.Sims)
+            {
+                if (s == null || s.HasBeenDestroyed || s.LotCurrent != lot || s.SimDescription.ToddlerOrBelow || behind.ContainsKey(s.RoomId) || s.InteractionQueue == null) continue;
+                InteractionInstance live = s.CurrentInteraction;
+                if (live != null && live.GetPriority().Level >= InteractionPriorityLevel.UserDirected) continue;  // a player order is never skipped
+                sims++;
+                foreach (GameObject g in toilets)
+                {
+                    object had = f.GetValue(s.InteractionQueue);
+                    try
+                    {
+                        if (live == null)
+                        {
+                            InteractionInstance order = null;
+                            foreach (InteractionObjectPair p in g.Interactions)
+                                if (p.InteractionDefinition.GetType().FullName.Contains("+Use")) { order = p.InteractionDefinition.CreateInstance(g, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true); break; }
+                            if (order == null) continue;
+                            f.SetValue(s.InteractionQueue, order);
+                        }
+                        Route r = s.CreateRoute();
+                        if (r == null) continue;
+                        plans++;
+                        last = r.PlanToSlot(g, Slot.RoutingSlot_0).mType.ToString();
+                    }
+                    finally { if (live == null) f.SetValue(s.InteractionQueue, had); }
+                    if (c[5700] + c[5704] > was) return "reachskip force: Sims " + sims + ", plans " + plans + ", last result " + last + "; the key refused a plan";
+                }
+            }
+            return "reachskip force: Sims " + sims + ", toilets " + toilets.Count + ", plans " + plans + ", last result " + last + "; not reached: no plan refused; " + RccTotals();
         }
 
         static string RskSwitch() { return ShortcutOn("reachskip") || ShortcutOn("reachskiphh") ? "on" : "off"; }
