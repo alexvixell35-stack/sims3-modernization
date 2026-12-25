@@ -1,6 +1,6 @@
 # 12252. What a trip cuts off: a party, a booked visit, an order (2026-12-23)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TripEdges.cs`, checks in `TripEdgesChecks.cs`. A swap is installed, with an
+Status: the three `-force` repros ran in game (r22-new5m: off BROKEN, on FIXED) and `tripedges-save` passed (r34-save01); a real trip and the new `tripedges-trip` have NOT RUN. Source `mods/ts3fixes/src/TripEdges.cs`, checks in `TripEdgesChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -57,7 +57,7 @@ The order at the end of a trip: `GameStates.ReturnFromVacationWorld` puts up the
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
-The party repro calls the step in front of the way home and then ends the party as EA does; it does not start a trip, so the notice and the moodlet at home are only shown by the real trip. The other two call EA's own steps before a trip.
+The party repro calls the step in front of the way home and then ends the party as EA does; it does not start a trip. `tripedges-trip` covers the first minute at home. The other two call EA's own steps before a trip.
 
 - `tripedges-save`: A visit that was kept over the step before a trip has to be there after a save and a load, and the order too. Before and after the load: one visit with one guest and a host, the repairman ordered or on his way; no script error.
-- `tripedges-trip`: A real trip with a booked visit and an order at home, and a party abroad when it ends. At home: the visit is still booked, the repairman is ordered or on his way, a party moodlet is there; no script error. Look for the notice how the party was.
+- `tripedges-trip`: simulated, no trip. A party with one guest, our step before the way home, the moodlet taken away as the change of world does, then our step of the first minute at home. Off: no moodlet. On: the same moodlet is there again. That EA's way home and the return call our two steps is read in EA's code, not forced in game.

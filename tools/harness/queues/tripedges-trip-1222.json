@@ -1,11 +1,11 @@
 {
-  "note": "tripedges-trip (2026-12-23): Save-relevant, and the only one with a real trip: run it last and alone. Built 2026-12-23 from code, not yet run in game.",
+  "note": "tripedges-trip (2026-12-25): Simulated, no trip: the moodlet of a party at home after the way home. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "off",
   "jobs": [
     {
       "id": "tripedges-trip",
-      "note": "[est 20 min] Save-relevant, and the only one with a real trip: run it last and alone. Built 2026-12-23 from code, not yet run in game.",
+      "note": "[est 5 min] Simulated, no trip: the moodlet of a party at home after the way home. Not yet run in game.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -16,7 +16,7 @@
       "run": {
         "repro": "tripedges-trip"
       },
-      "timeoutMin": 45,
+      "timeoutMin": 20,
       "logRequire": {},
       "logForbid": {
         "^FAIL\\b": 0

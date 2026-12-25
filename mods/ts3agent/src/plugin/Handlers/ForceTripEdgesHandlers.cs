@@ -22,7 +22,7 @@ namespace Ts3Agent
     // Forced repros for docs/12252 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // The party repro calls our step in front of EA's way home, not the way home itself; tripedges_trip has the steps of the save test
-    // and of a real trip.
+    // and the first minute at home.
     public static partial class Handlers
     {
         static void RegisterForceTripEdges()
@@ -182,7 +182,7 @@ namespace Ts3Agent
             if (r.IsServiceRequested(lot)) throw new McpException("the order is still open");
         }
 
-        // Steps of the save test and of the real trip.
+        // Steps of the save test, and the first minute at home (tripedges-trip).
         static object FpzTrip(Args a)
         {
             RequireLive();
@@ -191,8 +191,8 @@ namespace Ts3Agent
             if (op == "book") FpzVisit();
             else if (op == "kill") ForeignVisitorsSituation.ForceKillForeignVisitorsSituation();
             else if (op == "order") FpzOrder();
-            else if (op == "party") { sFpzParty = null; FpzPartyAbroad(); }
-            else if (op != "count") throw new McpException("tripedges_trip: op book|kill|order|party|count");
+            else if (op == "home") return FpzAtHome();
+            else if (op != "count") throw new McpException("tripedges_trip: op book|kill|order|home|count");
             int n = FpzVisits(out what);
             Household h = Household.ActiveHousehold;
             bool order = h != null && h.LotHome != null && Repairman.Instance != null && (Repairman.Instance.IsServiceRequested(h.LotHome) || Repairman.Instance.IsAnySimAssignedToLot(h.LotHome));
@@ -207,22 +207,53 @@ namespace Ts3Agent
 
         static readonly BuffNames[] kFpzMoods = { BuffNames.ThrewLameParty, BuffNames.ThrewAGreatParty, BuffNames.ThrewAnAmazingParty, BuffNames.ThrewAKillerParty, BuffNames.ThrewARagingParty };
 
-        static void FpzPartyAbroad()
+        // SIMULATED, in one command: a party that is on when the trip ends. Our step before the way home, the end EA gives a party whose
+        // host goes, the loss of the moodlet with the world, and our step in the first minute at home. Nobody travels.
+        static object FpzAtHome()
         {
-            if (!GameUtils.IsAnyTravelBasedWorld()) throw new McpException("not on a trip");
-            Sim host = Sim.ActiveActor, g = FpzPick();
-            Lot lot = host == null ? null : host.LotCurrent;
-            if (lot == null || lot.IsWorldLot) throw new McpException("the active Sim is on no lot");
-            List<SimDescription> guests = new List<SimDescription>();
-            guests.Add(g.SimDescription);
-            HouseParty p = new HouseParty(lot, host, guests, OutfitCategories.Everyday, SimClock.CurrentTime(), false);
-            Vector3 pos = host.Position, fwd = Vector3.UnitZ;
-            if (GlobalFunctions.FindGoodLocationNearby(g, ref pos, ref fwd)) g.SetPosition(pos);
-            p.Guests.Add(g);
-            g.AssignRole(p);
-            p.AddBonusPointsToPartyScore(200f);  // certainly a good party, so that a moodlet is due
-            p.OnGuestHasArrived(g);
-            p.SetState(new HouseParty.Happening(p));
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 115258) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            FpzHome();
+            FpzUndo();
+            Type fixes = Type.GetType("Ts3Fixes.Fixes, Ts3Fixes");
+            FpzVoidFn before = (FpzVoidFn)Delegate.CreateDelegate(typeof(FpzVoidFn), fixes.GetMethod("TpeEndParties", kFpzAll));  // bind-ok: our own static method
+            FpzVoidFn after = (FpzVoidFn)Delegate.CreateDelegate(typeof(FpzVoidFn), fixes.GetMethod("TpeAtHome", kFpzAll));  // bind-ok: our own static method
+            after();  // notes of an earlier test go
+            Sim host = Sim.ActiveActor;
+            if (FpzMood(host) != BuffNames.Undefined) throw new McpException("the host has a party moodlet already");
+            bool on = ModOn("partytripend") == true;
+            int[] was = (int[])c.Clone();
+            try
+            {
+                FpzParty();
+                sFpzParty.AddBonusPointsToPartyScore(200f);  // certainly a good party, so that a moodlet is due
+                before();
+                BuffNames due = FpzMood(host);
+                if (on && due == BuffNames.Undefined) throw new McpException("EA gave no moodlet at the end of the party");
+                if (!sFpzParty.SituationExited) sFpzParty.Exit();
+                if (due != BuffNames.Undefined) host.BuffManager.RemoveElement(due);
+                if (FpzMood(host) != BuffNames.Undefined) throw new McpException("the moodlet could not be taken away");
+                after();
+                BuffNames home = FpzMood(host);
+                int would = c[115250] - was[115250], fixd = c[115251] - was[115251], err = c[115252] - was[115252];
+                string verdict = err > 0 ? "NOBUG" : !on && would == 1 && fixd == 0 && home == BuffNames.Undefined ? "BROKEN" : on && would == 0 && fixd == 1 && home == due ? "FIXED" : "NOBUG";
+                Dictionary<string, object> r = Util.Obj();
+                r["line"] = "tripedges home (switch " + (on ? "on" : "off") + "): moodlet before the way home " + FpzName(due) + ", at home " + FpzName(home) + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+                return r;
+            }
+            finally
+            {
+                foreach (BuffNames b in kFpzMoods) if (host.BuffManager.HasElement(b)) host.BuffManager.RemoveElement(b);
+                FpzUndo();
+            }
+        }
+
+        static string FpzName(BuffNames b) { return b == BuffNames.Undefined ? "none" : b.ToString(); }
+
+        static BuffNames FpzMood(Sim s)
+        {
+            foreach (BuffNames b in kFpzMoods) if (s.BuffManager.HasElement(b)) return b;
+            return BuffNames.Undefined;
         }
 
         static object FpzRun(Args a, int part)

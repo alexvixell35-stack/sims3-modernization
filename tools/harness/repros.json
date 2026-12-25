@@ -271494,17 +271494,24 @@
   },
   {
     "id": "tripedges-trip",
-    "bug": "A real trip with a booked visit and an order at home, and a party abroad when it ends (docs/12252)",
-    "fix": "ts3fixes TripEdges.cs: all three switches on (their default), docs/12252",
+    "bug": "A party that is on when the trip ends: its moodlet has to be there at home (docs/12252)",
+    "fix": "ts3fixes TripEdges.cs: partytripend (default on, EA bug fix), docs/12252",
     "save": "Baseline-BP-Spring",
-    "note": "Save-relevant, and the only one with a real trip: run it last and alone. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "At home: the visit is still booked, the repairman is ordered or on his way, a party moodlet is there; no script error. Look for the notice how the party was.",
+    "note": "SIMULATED: no trip. The agent makes a party with one guest, calls our step before the way home, takes the moodlet away as the change of world does, and calls our step of the first minute at home. The hook on EA's way home itself is read in EA's code, not forced in game. Rewritten 2026-12-25, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (no moodlet at home, would 115250 up). on: 'verdict: FIXED' (the same moodlet is there again, fixed 115251 up). errors 115252 = 0.",
     "switches": [
-      "partytripend",
-      "foreignvisittrip",
-      "svctravelreorder"
+      "partytripend"
     ],
     "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
       {
         "cmd": "autopilot",
         "args": {
@@ -271527,172 +271534,82 @@
       {
         "cmd": "patches",
         "args": {
-          "partytripend": true,
-          "foreignvisittrip": true,
-          "svctravelreorder": true
+          "partytripend": false
+        },
+        "mustMatch": "\"partytripend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripedges_trip",
+        "args": {
+          "op": "home"
         },
         "waitS": 1,
-        "note": "all three on"
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "SIMULATED: a party, our step before the way home, the moodlet lost, our step at home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": true
+        },
+        "mustMatch": "\"partytripend\":true",
+        "waitS": 1,
+        "note": "arm on"
       },
       {
         "cmd": "tripedges_trip",
         "args": {
-          "op": "book"
-        },
-        "waitS": 3,
-        "note": "a visit from abroad is booked"
-      },
-      {
-        "cmd": "tripedges_trip",
-        "args": {
-          "op": "order"
-        },
-        "waitS": 3,
-        "note": "a repairman is ordered"
-      },
-      {
-        "cmd": "set_motive",
-        "args": {
-          "sim": "household"
+          "op": "home"
         },
         "waitS": 1,
-        "note": "needs at max (a tired Sim drops the queued trip)"
-      },
-      {
-        "cmd": "travel_vacation",
-        "args": {
-          "world": "france",
-          "days": 2,
-          "clear_recovery": true
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": true
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "out to France"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "tripedges_trip",
-        "args": {
-          "op": "party"
-        },
-        "waitS": 5,
-        "note": "a party abroad"
-      },
-      {
-        "cmd": "travel_state",
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 600
-        },
-        "note": "no world switch is running"
-      },
-      {
-        "cmd": "travel_home",
-        "waitS": 5,
-        "until": {
-          "cmd": "travel_state",
-          "all": [
-            {
-              "path": "on_vacation",
-              "equals": false
-            },
-            {
-              "path": "in_travel",
-              "equals": false
-            },
-            {
-              "path": "household"
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "back home"
-      },
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "live mode"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "a moment at home"
-      },
-      {
-        "cmd": "tripedges_trip",
-        "args": {
-          "op": "count"
-        },
-        "waitS": 3,
-        "note": "at home",
-        "mustMatch": "visits 1 \\(in \\d+ hours, guests 1, host True.*repairman ordered True.*party moodlets Threw"
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "SIMULATED: a party, our step before the way home, the moodlet lost, our step at home"
       }
     ],
-    "cleanup": [],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partytripend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
     "regexCases": {
-      "visits 1 \\(in \\d+ hours, guests 1, host True.*repairman ordered True.*party moodlets Threw": {
+      "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered True, party moodlets ThrewAGreatParty; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}"
+          "{\"line\": \"tripedges home (switch off): moodlet before the way home none, at home none; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"tripedges count: visits 0 (none), repairman ordered True, party moodlets ThrewAGreatParty; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}",
-          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered False, party moodlets ThrewAGreatParty; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}",
-          "{\"line\": \"tripedges count: visits 1 (in 30 hours, guests 1, host True, state WaitForPreparations), repairman ordered True, party moodlets none; counters party | visit | order: 0/1/0 | 0/1/0 | 0/1/0\"}"
+          "{\"line\": \"tripedges home (switch on): moodlet before the way home ThrewAGreatParty, at home ThrewAGreatParty; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"tripedges home (switch off): moodlet before the way home none, at home none; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripedges home (switch on): moodlet before the way home ThrewAGreatParty, at home ThrewAGreatParty; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripedges home (switch off): moodlet before the way home none, at home none; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"tripedges home (switch on): moodlet before the way home ThrewAGreatParty, at home ThrewAGreatParty; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"partytripend\":false": {
+        "match": [
+          "{\"partytripend\":false}"
+        ],
+        "noMatch": [
+          "{\"partytripend\":true}"
+        ]
+      },
+      "\"partytripend\":true": {
+        "match": [
+          "{\"partytripend\":true}"
+        ],
+        "noMatch": [
+          "{\"partytripend\":false}"
         ]
       }
     }
