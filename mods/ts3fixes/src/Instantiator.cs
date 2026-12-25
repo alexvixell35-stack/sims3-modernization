@@ -1689,6 +1689,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPartyDeclined = true;    // ON by default; partydeclined (docs/12374): who declined an NPC party is not called about its start or about missing it
         [Tunable] public static bool kPartyHostHome = true;    // ON by default; partyhosthome (docs/12374): the host of an NPC party who is away goes home for it
         [Tunable] public static bool kPartyPlace = true;    // ON by default; partyplace (docs/12374): an NPC who is with a played Sim is not taken away to a party
+        [Tunable] public static bool kPartyTiredGuest = true;    // ON by default; partytiredguest (docs/12374): a played guest who gets tired at an NPC party is not sent home
         [Tunable] public static bool kPortalAsk = true;              // ON in the v0.3.4 RC (fixed-by-us contributor fix, Rodney 2026-12-10); portalask (docs/987 §2): the route planner locks a spiral stair for a toddler and a secret bookcase (front to back) for a Sim that cannot open it, as their OnPortalStart refuses them (NPCs)
         [Tunable] public static bool kPortalAskHousehold = true;     // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); portalaskhh: portalask for household, selected and unknown-scope Sims too
         [Tunable] public static bool kPortalAskLog = false;           // portalasklog: census only (installs the portalask hook, counts refused crossings, never locks)

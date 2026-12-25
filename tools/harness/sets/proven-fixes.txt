@@ -359,7 +359,7 @@ reachmemofirehh
 #   petagingroundhh lifespantext reportsalarmkeep reportsalarmkeephh xplossbuffs xplossbuffshh overmaxgoal overmaxgoalhh
 #   embezzleclamp embezzleclamphh horsethrowrider horsemountltr horsemountltrhh horsesleepspot horsesleepspothh shoostrayroute
 #   shoostrayroutehh littledoggreet littledoggreethh littledoggrowl littledoggrowlhh litterboxnausea litterboxnauseahh feedtreatskittish
-# holidayparty, partydeclined, partyhosthome, partyplace (docs/12374), built 2026-12-25: default ON, so not listed.
+# holidayparty, partydeclined, partyhosthome, partyplace, partytiredguest (docs/12374), built 2026-12-25: default ON, so not listed.
 #   feedtreatskittishhh lazyracing lazyracinghh insideoutsidespam insideoutsidespamhh traitinheritweight traitinheritweighthh traitrandomweight
 #   traitrollconflicts traitrollconflictshh hydrophobicpetpuddle hydrophobicpetpuddlehh vegretchtest vegretchtesthh putawaydestroy putawaydestroyhh
 #   zombieflagswap zombieflagswaphh werewolfvoice werewolfvoicehh mermaidtimer mermaidtimerhh zombiegohomehh inlawmarriedonly

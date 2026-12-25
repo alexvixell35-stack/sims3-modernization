@@ -1,5 +1,5 @@
 {
-  "note": "docs/12374. Four short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "note": "docs/12374. Five short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -243,6 +243,69 @@
           ],
           "noMatch": [
             "ts3fixes: partyplace result (switch on): would 119957=0, fixed 119958=2, errors 119959=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-npcparties-tired",
+      "note": "[est 3 min] partytiredguest off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcparties-tired"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPartyTiredGuest(, |$)": 1,
+        "^ts3fixes: partytiredguest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: partytiredguest result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: partytiredguest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPartyTiredGuest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPartyTiredGuest, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPartyTiredGuestX"
+          ]
+        },
+        "^ts3fixes: partytiredguest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partytiredguest result (switch off): would 119960=2, fixed 119961=0, errors 119962=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partytiredguest result (switch off): would 119960=0, fixed 119961=0, errors 119962=0"
+          ]
+        },
+        "^ts3fixes: partytiredguest result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partytiredguest result (switch on): would 119960=0, fixed 119961=2, errors 119962=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partytiredguest result (switch on): would 119960=0, fixed 119961=0, errors 119962=0"
+          ]
+        },
+        "^ts3fixes: partytiredguest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partytiredguest result (switch on): would 119960=0, fixed 119961=2, errors 119962=3"
+          ],
+          "noMatch": [
+            "ts3fixes: partytiredguest result (switch on): would 119960=0, fixed 119961=2, errors 119962=0"
           ]
         },
         "^FAIL\\b": {

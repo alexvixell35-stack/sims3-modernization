@@ -14158,7 +14158,7 @@
       "from": 12374,
       "to": 12374,
       "by": "npcparties1225",
-      "what": "holidayparty, partydeclined, partyhosthome, partyplace: parties the neighbours give",
+      "what": "holidayparty, partydeclined, partyhosthome, partyplace, partytiredguest: parties the neighbours give",
       "at": "2026-12-25T21:00:00.000Z",
       "worktree": "<worktree>"
     },

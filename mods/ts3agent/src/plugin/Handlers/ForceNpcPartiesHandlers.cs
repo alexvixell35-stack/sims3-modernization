@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
@@ -19,7 +20,7 @@ using Sims3.SimIFace.Enums;
 
 namespace Ts3Agent
 {
-    // Forced repros npcparties-* (docs/12374). npcparties_force {op: holiday | declined | host | place}: EA's own step is called with a prepared party, in one
+    // Forced repros npcparties-* (docs/12374). npcparties_force {op: holiday | declined | host | place | tired}: EA's own step is called with a prepared party, in one
     // command, and everything is put back in the same command. The answer is the verdict line. Nobody walks, nobody is waited for, no Sim is named.
     public static partial class Handlers
     {
@@ -112,8 +113,9 @@ namespace Ts3Agent
             else if (op == "declined") res["line"] = NpaDeclinedTest();
             else if (op == "host") res["line"] = NpaHostTest();
             else if (op == "place") res["line"] = NpaPlaceTest();
+            else if (op == "tired") res["line"] = NpaTiredTest();
             else if (op == "undo") res["line"] = "nothing left to undo: each test puts everything back itself";
-            else throw new McpException("setup: op holiday | declined | host | place | undo");
+            else throw new McpException("setup: op holiday | declined | host | place | tired | undo");
             return res;
         }
 
@@ -293,6 +295,71 @@ namespace Ts3Agent
             finally { played.SocialComponent.Conversation = null; p.Exit(); }
             return "npcparties place (switch " + (on ? "on" : "off") + "): SIMULATED question who is brought to a party; the same guest before the talk " + alone + ", another guest " + free + ", in a talk with a played Sim " + busy
                 + NpaVerdict(on, alone && free, busy, !busy, 119957, was);
+        }
+
+        // EA's own check of the guests, three times at one party: as they are, with the moodlet Tired, with a very bad mood. Moodlet and mood are only set for the call.
+        // A played Sim and a townie are the guests; the townie is sent home both times, on and off.
+        static string NpaTiredTest()
+        {
+            bool on = ModOn("partytiredguest") == true;
+            Sim played = Sim.ActiveActor, host = null, npc = null;
+            if (played == null || Party.GetPartyForSim(played) != null) throw new McpException("setup: no played Sim, or he is at a party");
+            foreach (Sim s in LotManager.Actors)
+            {
+                if (!NpaTownie(s)) continue;
+                if (host == null) host = s; else if (npc == null && s.Household != host.Household) npc = s;
+            }
+            if (npc == null) throw new McpException("setup: not enough townies in town");
+            FieldInfo moods = NpaField(typeof(MoodManager), "mMoodValue"), buffs = NpaField(typeof(BuffManager), "mValues"), liked = NpaField(typeof(NpcParty), "mSimsReceivedLikingChange");
+            ulong[] tired = { (ulong)BuffNames.Tired, (ulong)BuffNames.Exhausted };
+            Sim[] guests = { played, npc };
+            bool[] stays = new bool[6], order = new bool[6];
+            int[] was = NpaWas(119960);
+            for (int k = 0; k < 3; k++)
+            {
+                List<ulong>[] queue = { NpaOrders(played), NpaOrders(npc) };
+                object[] mood = new object[2];
+                BuffInstance[] had = new BuffInstance[4];
+                for (int g = 0; g < 2; g++)
+                {
+                    mood[g] = moods.GetValue(guests[g].MoodManager);
+                    for (int b = 0; b < 2; b++) ((Dictionary<ulong, BuffInstance>)buffs.GetValue(guests[g].BuffManager)).TryGetValue(tired[b], out had[2 * g + b]);
+                }
+                NpcParty p = NpaParty(host, played.SimDescription, npc.SimDescription);
+                try
+                {
+                    for (int g = 0; g < 2; g++)
+                    {
+                        Dictionary<ulong, BuffInstance> own = (Dictionary<ulong, BuffInstance>)buffs.GetValue(guests[g].BuffManager);
+                        own.Remove(tired[0]); own.Remove(tired[1]);
+                        if (k == 1) own[tired[0]] = BuffManager.BuffDictionary[tired[0]];
+                        moods.SetValue(guests[g].MoodManager, k == 2 ? (int)MoodManager.MoodStrongNegativeValue : 0);
+                        p.Guests.Add(guests[g].AssignRole(p));
+                        ((List<SimDescription>)liked.GetValue(p)).Add(guests[g].SimDescription);  // EA's change of liking for a guest who leaves is not wanted here
+                    }
+                    ((NpaVoid)NpaFn(typeof(NpaVoid), p, typeof(NpcParty), "CheckIfGuestsNeedToGoHome"))();
+                    for (int g = 0; g < 2; g++)
+                    {
+                        stays[2 * k + g] = p.Guests.Contains(guests[g]);
+                        foreach (InteractionInstance i in guests[g].InteractionQueue.InteractionList) if (i != null && !queue[g].Contains(i.Id) && i is GoHome) order[2 * k + g] = true;
+                    }
+                }
+                finally
+                {
+                    for (int g = 0; g < 2; g++)
+                    {
+                        Dictionary<ulong, BuffInstance> own = (Dictionary<ulong, BuffInstance>)buffs.GetValue(guests[g].BuffManager);
+                        for (int b = 0; b < 2; b++) { own.Remove(tired[b]); if (had[2 * g + b] != null) own[tired[b]] = had[2 * g + b]; }
+                        moods.SetValue(guests[g].MoodManager, mood[g]);
+                    }
+                    p.Exit();
+                    for (int g = 0; g < 2; g++) NpaDropNew(guests[g], queue[g]);
+                }
+            }
+            bool control = stays[0] && stays[1] && !order[0] && !order[1] && !stays[3] && !stays[5];
+            return "npcparties tired (switch " + (on ? "on" : "off") + "): SIMULATED check of the guests; still a guest: played " + stays[0] + ", townie " + stays[1] + "; when tired: played " + stays[2] + " (sent home " + order[2] + "), townie " + stays[3]
+                + "; in a very bad mood: played " + stays[4] + " (sent home " + order[4] + "), townie " + stays[5]
+                + NpaVerdict(on, control, !stays[2] && !stays[4], stays[2] && stays[4] && !order[2] && !order[4], 119960, was);
         }
     }
 }

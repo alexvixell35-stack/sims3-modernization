@@ -421,7 +421,7 @@ namespace Ts3Fixes
             ApplyTempForecast();   // docs/593 T1 B13 §10
             ApplyMountFishCost();   // docs/593 F1 B13 §11
             ApplyFirefighterCount();   // docs/593 V8 B13 §13
-            ApplyNpcParties();  // NpcParties.cs (docs/12374): holidayparty, partydeclined, partyhosthome, partyplace, ON; always swapped, switches read per call
+            ApplyNpcParties();  // NpcParties.cs (docs/12374): holidayparty, partydeclined, partyhosthome, partyplace, partytiredguest, ON; always swapped, switches read per call
             ApplyRepairmanSkill();   // docs/593 V9 B13 §14
             ApplyRoundUpReturn();   // docs/593 V3 B13 §15
             ApplyServiceFix();   // docs/2040: policeprank, burglarcriminal, maidactiveonly, repoarrivesettle (+ hh), carpoolreset, maidbonehildaquit, EA service NPC bugs
@@ -2053,7 +2053,7 @@ namespace Ts3Fixes
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        // [119946-119959] holidayparty, partydeclined, partyhosthome, partyplace (NpcParties.cs, docs/12374).
+        // [119946-119962] holidayparty, partydeclined, partyhosthome, partyplace, partytiredguest (NpcParties.cs, docs/12374).
         const int kCounterSlots = 119971;  // 119946-119970 NpcParties.cs (docs/12374); 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3142,6 +3142,7 @@ namespace Ts3Fixes
                 case "partydeclined": return Instantiator.kPartyDeclined;  // NpcParties.cs (docs/12374), ON
                 case "partyhosthome": return Instantiator.kPartyHostHome;  // NpcParties.cs (docs/12374), ON
                 case "partyplace": return Instantiator.kPartyPlace;  // NpcParties.cs (docs/12374), ON
+                case "partytiredguest": return Instantiator.kPartyTiredGuest;  // NpcParties.cs (docs/12374), ON
                 case "residentspawnwalk": return Instantiator.kResidentSpawnWalk;
                 case "midlifewishsave": return Instantiator.kMidlifeWishSave;
                 case "innerbeautyonce": return Instantiator.kInnerBeautyOnce;

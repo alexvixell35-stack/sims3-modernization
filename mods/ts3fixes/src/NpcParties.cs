@@ -16,16 +16,17 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Parties the neighbours give (docs/12374). Four switches, all ON by default. No tuning value changes, nothing of ours in the save.
+    // Parties the neighbours give (docs/12374). Five switches, all ON by default. No tuning value changes, nothing of ours in the save.
     // [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   holidayparty   [119946-119949] on a holiday the day's ordinary party waits until the holiday party has had its turn (119949: rolled afterwards)
     //   partydeclined  [119950-119952] who said no to the invitation is not called or texted about the start or about missing the party
     //   partyhosthome  [119953-119956] a host who is not at home goes home, an hour before his party and while it runs (119956: party kept on for him)
     //   partyplace     [119957-119959] a neighbour who is with a played Sim is not taken away to a party elsewhere
+    //   partytiredguest [119960-119962] a played guest who gets tired or uncomfortable is not sent home, the player decides (the user's decision, 2026-12-25)
     public static partial class Fixes
     {
-        const int kNpaHoliday = 119946, kNpaRolled = 119949, kNpaDeclined = 119950, kNpaHost = 119953, kNpaKept = 119956, kNpaPlace = 119957;
+        const int kNpaHoliday = 119946, kNpaRolled = 119949, kNpaDeclined = 119950, kNpaHost = 119953, kNpaKept = 119956, kNpaPlace = 119957, kNpaTired = 119960;
         const BindingFlags kNpaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         delegate void NpaVoidFn();
@@ -64,6 +65,7 @@ namespace Ts3Fixes
             Patch(typeof(NpcParty), "NpcGuestTest", new Type[] { typeof(SimDescription), typeof(SimDescription) }, typeof(NpaGuestHook), "GuestHook", "GuestOrig");
             if (NpaHave("partyplace", sNpaPut, "NpcParty+DisplayInvitation.mPlaceHostFunction"))
                 Patch(typeof(NpcParty.DisplayInvitation), "EnsureHostAtHome", Type.EmptyTypes, typeof(NpaPutHook), "PutHook", "PutOrig");
+            Patch(typeof(NpcParty), "AddSimToGoHome", new Type[] { typeof(Sim), typeof(List<Sim>) }, typeof(NpaTiredHook), "TiredHook", "TiredOrig");
         }
 
         // ---- holidayparty ------------------------------------------------------------------------------------------------
@@ -317,6 +319,48 @@ namespace Ts3Fixes
                 PutOrig();
             }
             public void PutOrig() { }
+        }
+
+        // ---- partytiredguest ---------------------------------------------------------------------------------------------
+
+        // Pure. Does this guest stay? Only a played one, and only when EA's reason is Tired, Exhausted or a very bad mood: at the children's hour
+        // a child and the parent who came along go home as before.
+        internal static bool NpaStays(bool played, bool childrensHour, bool child, bool parentOfChild)
+        {
+            return played && !(childrensHour && (child || parentOfChild));
+        }
+
+        static bool NpaParentHere(NpcParty p, Sim s)
+        {
+            foreach (Sim g in p.Guests)
+                if (g != null && g.SimDescription != null && g.SimDescription.ChildOrBelow && g.Genealogy != null)
+                    foreach (Genealogy parent in g.Genealogy.Parents) if (parent != null && parent.SimDescription == s.SimDescription) return true;
+            return false;
+        }
+
+        // EA's list of guests to send home now. When the party's time is over EA leaves a played guest out by itself, unless he is on this list already:
+        // then he gets EA's "party is over" and is no guest any more. EA's SlumberParty leaves out played guests in the same way.
+        public class NpaTiredHook
+        {
+            public void TiredHook(Sim sim, List<Sim> simsToGoHome)
+            {
+                try
+                {
+                    if (sim != null && sim.IsSelectable && !simsToGoHome.Contains(sim))
+                    {
+                        NpcParty p = (NpcParty)(object)this;
+                        if (NpaStays(true, SimClock.Hours24 >= p.GetParams().HourAtWhichChildrenGoHome, sim.SimDescription.ChildOrBelow, NpaParentHere(p, sim)))
+                        {
+                            bool on = ShortcutOn("partytiredguest");
+                            PatchCounters()[on ? kNpaTired + 1 : kNpaTired]++;
+                            if (on) return;
+                        }
+                    }
+                }
+                catch (Exception) { PatchCounters()[kNpaTired + 2]++; }
+                TiredOrig(sim, simsToGoHome);
+            }
+            public void TiredOrig(Sim sim, List<Sim> simsToGoHome) { }
         }
     }
 }

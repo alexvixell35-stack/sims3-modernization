@@ -1670,6 +1670,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPartyDeclined value="True" />
     <kPartyHostHome value="True" />
     <kPartyPlace value="True" />
+    <kPartyTiredGuest value="True" />
     <kWishGolfRange value="True" />
     <kWishLifetimeLoad value="False" />
     <kWishMealSubject value="True" />
