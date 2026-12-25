@@ -271248,7 +271248,7 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "no free post .*verdict: KEPT",
+        "mustMatch": "no post is free: still in the pocket True.*verdict: KEPT",
         "note": "on, no post: the boat stays in the pocket and no counter moves"
       },
       {
@@ -271346,12 +271346,12 @@
           "boathomepark result (switch on): would 98006=1, fixed 98007=0, errors 98008=0"
         ]
       },
-      "no free post .*verdict: KEPT": {
+      "no post is free: still in the pocket True.*verdict: KEPT": {
         "match": [
-          "{\"line\": \"boathomepark force (switch on): home with a boat in the pocket and no free post (at home True): still in the pocket True; would 0, fixed 0, errors 0; verdict: KEPT\", \"x\": 1}"
+          "{\"line\": \"boathomepark force (switch on): SIMULATED: EA's lot change says he came home with a boat in the pocket, no post is free: still in the pocket True; would 0, fixed 0, errors 0; verdict: KEPT\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"boathomepark force (switch on): home with a boat in the pocket and no free post (at home True): still in the pocket False; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"boathomepark force (switch on): SIMULATED: EA's lot change says he came home with a boat in the pocket, no post is free: still in the pocket False; would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
           "{\"line\": \"boathomepark force (switch on): home with a boat in the pocket and a free post (at home True): still in the pocket True; would 0, fixed 0, errors 0; verdict: FIXED\", \"x\": 1}"
         ]
       }
