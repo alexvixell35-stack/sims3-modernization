@@ -565,6 +565,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetBonusHumanHh value="False" />
     <kDislikesChildrenVisit value="False" />
     <kDislikesChildrenVisitHh value="False" />
+    <kAnimalLoverWave value="True" />
+    <kCoupleWave value="True" />
+    <kGreetNext value="True" />
+    <kClothingKin value="True" />
     <kConsignFeedbackScale value="False" />
     <kConsignFeedbackScaleHh value="False" />
     <kHeckleFailScale value="False" />

@@ -115458,6 +115458,632 @@
     ]
   },
   {
+    "id": "animalloverwave-force",
+    "bug": "An Animal Lover is thrilled by every person as if he were a pet, and never waves to friends: SimUpdate.CheckForPetReaction has no test for people (docs/12407)",
+    "fix": "ts3fixes Greetings.cs: animalloverwave (default on), docs/12407",
+    "save": "any home town",
+    "note": "SIMULATED: Needs Pets. An Animal Lover, a strange person two metres in front, EA's private CheckForPetReaction called directly. Control in both arms: she is thrilled by a dog, a Sim without the trait is not; the dog is a test Sim whose species field says dog for two calls. greetnext is off here, so the flag is EA's. Not covered: the animation. Makes and removes test Sims named Grt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119781 up). on: 'verdict: FIXED' (fixed 119782 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "animalloverwave",
+      "greetnext"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnimalLoverWaveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "greetnext": false
+        },
+        "mustMatch": "\"greetnext\":false",
+        "waitS": 1,
+        "note": "EA's flag as it is, in both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "animalloverwave": false
+        },
+        "mustMatch": "\"animalloverwave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "animalloverwave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "animalloverwave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnimalLoverWaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "animalloverwave": true
+        },
+        "mustMatch": "\"animalloverwave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "animalloverwave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "animalloverwave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AnimalLoverWaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "animalloverwave": true,
+          "greetnext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "animalloverwave check (switch on): rules True, hooks 4 of 4; verdict: OK; would"
+        ],
+        "noMatch": [
+          "animalloverwave check (switch on): rules True, hooks 3 of 4; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "animalloverwave force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "animalloverwave force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "animalloverwave result (switch off): would 119781=3, fixed 119782=0, errors 119783=0"
+        ],
+        "noMatch": [
+          "animalloverwave result (switch off): would 119781=3, fixed 119782=0, errors 119783=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "animalloverwave force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "animalloverwave force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "animalloverwave result (switch on): would 119781=0, fixed 119782=3, errors 119783=0"
+        ],
+        "noMatch": [
+          "animalloverwave result (switch on): would 119781=0, fixed 119782=3, errors 119783=2"
+        ]
+      },
+      "\"greetnext\":false": {
+        "match": [
+          "{\"greetnext\":false}"
+        ],
+        "noMatch": [
+          "{\"greetnext\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "couplewave-force",
+    "bug": "Friends wave to each other in passing, couples never do: SimUpdate.CheckForWave asks AreFriends, which is false for every romantic state (docs/12407)",
+    "fix": "ts3fixes Greetings.cs: couplewave (default on), docs/12407",
+    "save": "any home town",
+    "note": "SIMULATED: Partners who like each other, two metres apart on a community lot, EA's private CheckForWave called directly. Control in both arms: a friend gets the wave, an ex and a disliked partner don't. greetnext is off here, so the flag is EA's. Not covered: the animation, two who live together. Makes and removes test Sims named Grt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119786 up). on: 'verdict: FIXED' (fixed 119787 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "couplewave",
+      "greetnext"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoupleWaveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "greetnext": false
+        },
+        "mustMatch": "\"greetnext\":false",
+        "waitS": 1,
+        "note": "EA's flag as it is, in both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplewave": false
+        },
+        "mustMatch": "\"couplewave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "couplewave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "couplewave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoupleWaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "couplewave": true
+        },
+        "mustMatch": "\"couplewave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "couplewave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "couplewave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoupleWaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "couplewave": true,
+          "greetnext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "couplewave check (switch on): rules True, hooks 4 of 4; verdict: OK; would"
+        ],
+        "noMatch": [
+          "couplewave check (switch on): rules True, hooks 3 of 4; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "couplewave force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "couplewave force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "couplewave result (switch off): would 119786=3, fixed 119787=0, errors 119788=0"
+        ],
+        "noMatch": [
+          "couplewave result (switch off): would 119786=3, fixed 119787=0, errors 119788=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "couplewave force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "couplewave force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "couplewave result (switch on): would 119786=0, fixed 119787=3, errors 119788=0"
+        ],
+        "noMatch": [
+          "couplewave result (switch on): would 119786=0, fixed 119787=3, errors 119788=2"
+        ]
+      },
+      "\"greetnext\":false": {
+        "match": [
+          "{\"greetnext\":false}"
+        ],
+        "noMatch": [
+          "{\"greetnext\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "greetnext-force",
+    "bug": "A friend who was already greeted today silences the greeting of every friend after him: EA's checks set the flag of the round without asking whether anything was played (docs/12407)",
+    "fix": "ts3fixes Greetings.cs: greetnext (default on), docs/12407",
+    "save": "any home town",
+    "note": "SIMULATED: Two friends in front of a Sim, the first one greeted an hour ago; EA's private DoSimEnvironmentUpdateInternal is called for one after the other with one flag. Control in both arms: if nobody was greeted yet, only the first one gets a greeting. Not covered: the animation, how often it happens at a real party. Makes and removes test Sims named Grt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119791 up). on: 'verdict: FIXED' (fixed 119792 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "greetnext"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GreetNextCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "greetnext": false
+        },
+        "mustMatch": "\"greetnext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "greetnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "greetnext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GreetNextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "greetnext": true
+        },
+        "mustMatch": "\"greetnext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "greetnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "greetnext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GreetNextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "greetnext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "greetnext check (switch on): rules True, hooks 4 of 4; verdict: OK; would"
+        ],
+        "noMatch": [
+          "greetnext check (switch on): rules True, hooks 3 of 4; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "greetnext force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "greetnext force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "greetnext result (switch off): would 119791=3, fixed 119792=0, errors 119793=0"
+        ],
+        "noMatch": [
+          "greetnext result (switch off): would 119791=3, fixed 119792=0, errors 119793=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "greetnext force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "greetnext force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "greetnext result (switch on): would 119791=0, fixed 119792=3, errors 119793=0"
+        ],
+        "noMatch": [
+          "greetnext result (switch on): would 119791=0, fixed 119792=3, errors 119793=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "clothingkin-force",
+    "bug": "A grown-up is smitten by a sibling or a teenager in swimwear at the wrong place: Sim.ConsiderReactingToClothing has no test of age or kinship (docs/12407)",
+    "fix": "ts3fixes Greetings.cs: clothingkin (default on), docs/12407",
+    "save": "any home town",
+    "note": "SIMULATED: A man's sister, an unrelated teenager and an unrelated woman, each with the data of a revealing outfit; EA's private ConsiderReactingToClothing is called directly and the reaction is read from the queue. Control in both arms: the unrelated woman still gets EA's reaction. With simler90's core the off arm is right already, so it reads no fault there. Not covered: both at home, the animation. Makes and removes test Sims named Grt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119796 up). on: 'verdict: FIXED' (fixed 119797 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "clothingkin"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothingKinCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clothingkin": false
+        },
+        "mustMatch": "\"clothingkin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clothingkin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "clothingkin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothingKinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clothingkin": true
+        },
+        "mustMatch": "\"clothingkin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clothingkin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "clothingkin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClothingKinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clothingkin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "clothingkin check (switch on): rules True, hooks 4 of 4; verdict: OK; would"
+        ],
+        "noMatch": [
+          "clothingkin check (switch on): rules True, hooks 3 of 4; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "clothingkin force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "clothingkin force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clothingkin result (switch off): would 119796=3, fixed 119797=0, errors 119798=0"
+        ],
+        "noMatch": [
+          "clothingkin result (switch off): would 119796=3, fixed 119797=0, errors 119798=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "clothingkin force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "clothingkin force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clothingkin result (switch on): would 119796=0, fixed 119797=3, errors 119798=0"
+        ],
+        "noMatch": [
+          "clothingkin result (switch on): would 119796=0, fixed 119797=3, errors 119798=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "reactions-check",
     "bug": "docs/2029: seven EA reaction and behaviour defects: the vampire danger reaction fires when a Sim leaves the vampire's range; Feeling Shy counts babies, toddlers and Sims in other rooms; an Evil Sim who laughed at a fire away from home panics a pulse later; one musician stopping ends dances to other instruments; Interview plays its question animations only on cancel; the Mourn guard of the grave's heartbroken reaction is never true; after travel the HeartBroken broadcaster sits on the heartbroken Sim instead of the ex",
     "fix": "ts3fixes Reactions.cs: vampiredangeronenter (default off), shycountfilter, evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (default on) and their hh switches for household and selected Sims (default on except vampiredangeronenterhh), docs/2029",

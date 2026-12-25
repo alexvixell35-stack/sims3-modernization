@@ -1,0 +1,259 @@
+{
+  "note": "docs/12407. Four simulated repros, any home town, about 8 minutes: test Sims off the map, EA's own private methods called directly, all removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-animalloverwave",
+      "note": "[est 2 min] animalloverwave off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "animalloverwave-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAnimalLoverWave(, |$)": 1,
+        "^ts3fixes: animalloverwave result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: animalloverwave result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: animalloverwave result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAnimalLoverWave(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAnimalLoverWave, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAnimalLoverWaveX"
+          ]
+        },
+        "^ts3fixes: animalloverwave result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: animalloverwave result (switch off): would 119781=3, fixed 119782=0, errors 119783=0"
+          ],
+          "noMatch": [
+            "ts3fixes: animalloverwave result (switch off): would 119781=0, fixed 119782=0, errors 119783=0"
+          ]
+        },
+        "^ts3fixes: animalloverwave result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: animalloverwave result (switch on): would 119781=0, fixed 119782=3, errors 119783=0"
+          ],
+          "noMatch": [
+            "ts3fixes: animalloverwave result (switch on): would 119781=0, fixed 119782=0, errors 119783=0"
+          ]
+        },
+        "^ts3fixes: animalloverwave result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: animalloverwave result (switch on): would 119781=0, fixed 119782=3, errors 119783=2"
+          ],
+          "noMatch": [
+            "ts3fixes: animalloverwave result (switch on): would 119781=0, fixed 119782=3, errors 119783=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-couplewave",
+      "note": "[est 2 min] couplewave off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "couplewave-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCoupleWave(, |$)": 1,
+        "^ts3fixes: couplewave result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: couplewave result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: couplewave result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCoupleWave(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCoupleWave, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCoupleWaveX"
+          ]
+        },
+        "^ts3fixes: couplewave result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couplewave result (switch off): would 119786=3, fixed 119787=0, errors 119788=0"
+          ],
+          "noMatch": [
+            "ts3fixes: couplewave result (switch off): would 119786=0, fixed 119787=0, errors 119788=0"
+          ]
+        },
+        "^ts3fixes: couplewave result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couplewave result (switch on): would 119786=0, fixed 119787=3, errors 119788=0"
+          ],
+          "noMatch": [
+            "ts3fixes: couplewave result (switch on): would 119786=0, fixed 119787=0, errors 119788=0"
+          ]
+        },
+        "^ts3fixes: couplewave result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: couplewave result (switch on): would 119786=0, fixed 119787=3, errors 119788=2"
+          ],
+          "noMatch": [
+            "ts3fixes: couplewave result (switch on): would 119786=0, fixed 119787=3, errors 119788=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-greetnext",
+      "note": "[est 2 min] greetnext off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "greetnext-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGreetNext(, |$)": 1,
+        "^ts3fixes: greetnext result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: greetnext result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: greetnext result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGreetNext(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGreetNext, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kGreetNextX"
+          ]
+        },
+        "^ts3fixes: greetnext result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: greetnext result (switch off): would 119791=3, fixed 119792=0, errors 119793=0"
+          ],
+          "noMatch": [
+            "ts3fixes: greetnext result (switch off): would 119791=0, fixed 119792=0, errors 119793=0"
+          ]
+        },
+        "^ts3fixes: greetnext result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: greetnext result (switch on): would 119791=0, fixed 119792=3, errors 119793=0"
+          ],
+          "noMatch": [
+            "ts3fixes: greetnext result (switch on): would 119791=0, fixed 119792=0, errors 119793=0"
+          ]
+        },
+        "^ts3fixes: greetnext result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: greetnext result (switch on): would 119791=0, fixed 119792=3, errors 119793=2"
+          ],
+          "noMatch": [
+            "ts3fixes: greetnext result (switch on): would 119791=0, fixed 119792=3, errors 119793=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-clothingkin",
+      "note": "[est 2 min] clothingkin off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "clothingkin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kClothingKin(, |$)": 1,
+        "^ts3fixes: clothingkin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: clothingkin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: clothingkin result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kClothingKin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kClothingKin, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kClothingKinX"
+          ]
+        },
+        "^ts3fixes: clothingkin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clothingkin result (switch off): would 119796=3, fixed 119797=0, errors 119798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clothingkin result (switch off): would 119796=0, fixed 119797=0, errors 119798=0"
+          ]
+        },
+        "^ts3fixes: clothingkin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clothingkin result (switch on): would 119796=0, fixed 119797=3, errors 119798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clothingkin result (switch on): would 119796=0, fixed 119797=0, errors 119798=0"
+          ]
+        },
+        "^ts3fixes: clothingkin result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clothingkin result (switch on): would 119796=0, fixed 119797=3, errors 119798=2"
+          ],
+          "noMatch": [
+            "ts3fixes: clothingkin result (switch on): would 119796=0, fixed 119797=3, errors 119798=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
