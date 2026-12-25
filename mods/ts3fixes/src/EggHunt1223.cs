@@ -130,7 +130,7 @@ namespace Ts3Fixes
             SeasonalLotMarker[] markers = lot.GetObjects<SeasonalLotMarker>();
             if (markers.Length == 0 || markers[0].MarkerSeason != SeasonalLotMarker.LotSeason.Spring) return false;
             IDictionary items = sEghItems.GetValue(markers[0]) as IDictionary;
-            ICollection spring = items == null ? null : items[SeasonalLotMarker.LotSeason.Spring] as ICollection;
+            ICollection spring = items == null || !items.Contains(SeasonalLotMarker.LotSeason.Spring) ? null : items[SeasonalLotMarker.LotSeason.Spring] as ICollection;
             return spring != null && spring.Count > 0;
         }
 
