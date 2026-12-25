@@ -254,7 +254,7 @@ footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harn
 torchedshared_force,ForceTrapHandlers,Live,"none (forced repro, test set-up): two idle NPCs; sets both on fire as a tomb trap does and puts the first one out",stress,,handler,none
 traploadkeep_force,ForceTrapHandlers,Live,"none (forced repro, test set-up): a floor trap next to an NPC; starts a timed burst and runs the refresh of a load",stress,,handler,none
 hiddenswitchcount_force,ForceTrapHandlers,Live,"none (forced repro, test set-up): a floor switch next to an NPC; hides the switch, puts a statue on it and lets the switch appear",stress,,handler,none
-switchresetnear_force,ForceTrapHandlers,Live,"none (forced repro, test set-up): a floor switch next to an NPC; resets the switch with a statue one metre away",stress,,handler,none
+switchresetnear_force,ForceTrapHandlers,Live,"none (forced repro, test set-up): a floor switch next to an NPC; resets the switch with a statue one metre away and one on it that cannot press switches",stress,,handler,none
 shelldoorsting_force,ForceTrapHandlers,Live,"none (forced repro, test set-up): a tomb door next to an NPC; runs the start of an open tomb door, as a load does",stress,,handler,none
 statuehoveronce_force,ForceTrapHandlers,Live,"none (forced repro, test set-up): a movable statue next to an NPC; sends two mouse events on the same spot",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none

@@ -28,8 +28,8 @@ with an original stub, only when its switch is on at load. No tuning value chang
 - **`hiddenswitchcount`**: a hidden switch counts a statue pushed onto it, but not off it. When it appears, EA looks for a statue on top, but the count is already
   above zero, so the switch counts as pressed: no trigger, "Stand On" refused, puzzle stuck until a reset. Fix: a hidden switch counts
   nothing, and starts at zero when it appears. That also frees such a switch in a save, if it is still hidden. The solution stays the same.
-- **`switchresetnear`**: a reset looks for statues within 1.2 m and ignores "cannot activate switches". Everywhere else EA uses 0.8 m and that flag. So a statue on
-  the next tile presses a switch at a reset. Fix: the same rule everywhere.
+- **`switchresetnear`**: a reset looks for statues within 1.2 m and ignores "cannot activate switches". When a statue is pushed or pulled, EA uses 0.8 m and
+  that flag. So a statue on the next tile, or one that is not meant to press switches, presses a switch at a reset. Fix: a reset uses the rule of a push.
 - **`shelldoorsting`**: an open tomb entrance plays its "mystery" sting at every load. Fix: only when it opens.
 - **`statuehoveronce`**: hovering over a movable statue tests push and pull at every mouse event. Each test creates an object, makes up to four placement tests and
   destroys the object. Fix: the answer is kept for one Sim minute while the statue, the side and the Sim stay where they are. The arrow on the

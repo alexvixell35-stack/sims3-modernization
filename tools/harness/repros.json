@@ -271295,7 +271295,7 @@
     "bug": "FloorSwitch.ResetSwitchState looks for statues within 1.2 m and does not ask whether they can press a switch (docs/7602)",
     "fix": "ts3fixes TrapFixes.cs: switchresetnear (default on, EA bug fix), docs/7602",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: CheckForPushableStatueEffects and CheckForEffectsNewPosition both use 0.8 m; the statue at 1.0 m stands on the next tile. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: CheckForPushableStatueEffects and CheckForEffectsNewPosition both use 0.8 m; the statue at 1.0 m stands on the next tile. SIMULATED: a second statue stands on the switch with EA's flag 'cannot activate switches', because the object search did not find the one at 1.0 m in job r44-new01. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 65049 up). on: 'verdict: FIXED' (fixed 65050 up). errors 65051 = 0.",
     "switches": [
       "switchresetnear"
@@ -271333,7 +271333,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: resets the switch with a statue one metre away"
+        "note": "off arm: resets the switch with a statue one metre away and one on it that cannot press switches"
       },
       {
         "cmd": "switchresetnear_force",
@@ -271385,7 +271385,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: resets the switch with a statue one metre away"
+        "note": "on arm: resets the switch with a statue one metre away and one on it that cannot press switches"
       },
       {
         "cmd": "switchresetnear_force",
@@ -271441,20 +271441,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue one metre away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue that is beside it or cannot press switches True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue one metre away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue one metre away True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue that is beside it or cannot press switches True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue that is beside it or cannot press switches True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue one metre away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue that is beside it or cannot press switches True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue one metre away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue one metre away True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"switchresetnear force (switch off): a reset switch is pressed by a statue that is beside it or cannot press switches True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"switchresetnear force (switch on): a reset switch is pressed by a statue that is beside it or cannot press switches True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"switchresetnear\":false": {

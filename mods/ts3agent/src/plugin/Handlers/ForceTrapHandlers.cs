@@ -24,7 +24,7 @@ namespace Ts3Agent
     //   torchedshared_force:     two Sims burn, the first one is put out; BROKEN = the first one still scares the others.
     //   traploadkeep_force:      a trap in the middle of a timed burst gets EA's refresh at a load; BROKEN = the alarm that ends the burst is gone.
     //   hiddenswitchcount_force: a statue stands on a floor switch that is hidden, then the switch appears; BROKEN = the switch does not light up.
-    //   switchresetnear_force:   a floor switch is reset with a statue one metre away; BROKEN = pressed.
+    //   switchresetnear_force:   a floor switch is reset with a statue one metre away and one on it that cannot press switches; BROKEN = pressed.
     //   shelldoorsting_force:    the start of an open tomb door, as at a load; BROKEN = EA plays the sting.
     //   statuehoveronce_force:   the mouse stays on a movable statue for two events; BROKEN = the second one tests again.
     // undo removes the objects and puts the Sims out.
@@ -85,7 +85,7 @@ namespace Ts3Agent
         }
         static Sim sWtpSim, sWtpB;
         static GameObject sWtpObj;
-        static PushableStatue sWtpStatue;
+        static PushableStatue sWtpStatue, sWtpOnIt;
         delegate bool WtpMovedFn(Vector3 at, Sim s);
         static bool sWtpBug;
         static string sWtpWhat;
@@ -126,16 +126,27 @@ namespace Ts3Agent
         }
 
         // A statue beside the switch. The engine's object search finds it only after the step that placed it, so setup places it.
-        static void WtpStatue(float metres)
+        static void WtpStatue(float metres) { WtpStatue(metres, true); }
+        static void WtpStatue(float metres, bool presses)
         {
             sWtpStatue = WtpNew<PushableStatue>(sWtpSim, false, "PushableStatue");
+            WtpSet(sWtpStatue, typeof(PushableStatue), "mAbleToActivateSwitch", presses);
             sWtpStatue.SetPosition(sWtpObj.Position + new Vector3(metres, 0f, 0f));
             sWtpStatue.AddToWorld();
         }
 
+        static bool WtpFinds(PushableStatue p, float radius) { return Array.IndexOf(Sims3.Gameplay.Queries.GetObjects<PushableStatue>(sWtpObj.Position, radius), p) >= 0; }
+
+        // Where a test statue is and which searches find it.
+        static string WtpWhere(PushableStatue p)
+        {
+            return "at " + (p.Position - sWtpObj.Position).Length().ToString("0.00") + " m, in world " + p.InWorld + ", found within 1.2 m " + WtpFinds(p, 1.2f) + ", within 5 m " + WtpFinds(p, 5f)
+                + ", in the whole world " + (Array.IndexOf(Sims3.Gameplay.Queries.GetObjects<PushableStatue>(), p) >= 0);
+        }
+
         static void WtpNeedStatue(string sw)
         {
-            if (Array.IndexOf(Sims3.Gameplay.Queries.GetObjects<PushableStatue>(sWtpObj.Position, 1.2f), sWtpStatue) < 0) throw new McpException(sw + "_force: the object search does not find the test statue");
+            if (!WtpFinds(sWtpStatue, 1.2f)) throw new McpException(sw + "_force: the object search does not find the test statue: " + WtpWhere(sWtpStatue));
         }
 
         static bool WtpFireproof(Sim s) { return s.TraitManager.HasElement(TraitNames.ImmuneToFire) || s.TraitManager.HasElement(TraitNames.TimeTravelerHiddenTrait) || s.OccultManager.HasAnyOccultType(); }
@@ -178,7 +189,13 @@ namespace Ts3Agent
                     WtpSet(sWtpObj, typeof(HideableTombObject), "mIsVisible", false);
                     WtpStatue(0f);
                     break;
-                case "switchresetnear": sWtpObj = WtpNew<FloorSwitch>(sWtpSim, true, "SwitchFloor"); WtpStatue(1f); break;
+                case "switchresetnear":
+                    sWtpObj = WtpNew<FloorSwitch>(sWtpSim, true, "SwitchFloor");
+                    // the search did not find the statue at 1 m (r44-new01), but does find one at 0 m (hiddenswitchcount): that one gets EA's "cannot activate switches"
+                    WtpStatue(0f, false);
+                    sWtpOnIt = sWtpStatue;
+                    WtpStatue(1f);
+                    break;
                 case "shelldoorsting": sWtpObj = WtpNew<ShellDoor>(sWtpSim, true, "shellDoorEgypt"); break;
                 case "statuehoveronce": sWtpObj = WtpNew<PushableStatue>(sWtpSim, true, "PushableStatue"); break;
             }
@@ -225,10 +242,13 @@ namespace Ts3Agent
                 }
                 case "switchresetnear":
                 {
-                    WtpNeedStatue("switchresetnear");
+                    bool near = WtpFinds(sWtpStatue, 1.2f), onIt = WtpFinds(sWtpOnIt, 1.2f);
+                    string where = "beside it: " + WtpWhere(sWtpStatue) + "; on it, cannot press switches: " + WtpWhere(sWtpOnIt);
+                    if (!near && !onIt) throw new McpException("switchresetnear_force: the object search finds neither test statue; " + where);
+                    if (near && (sWtpStatue.Position - sWtpObj.Position).LengthSqr() < 0.64f) throw new McpException("switchresetnear_force: the statue beside the switch stands on it; " + where);
                     ((FloorSwitch)sWtpObj).ResetSwitchState();
                     sWtpBug = (int)WtpGet(sWtpObj, typeof(FloorSwitch), "mNumPresses") > 0;
-                    sWtpWhat = "a reset switch is pressed by a statue one metre away " + sWtpBug;
+                    sWtpWhat = "a reset switch is pressed by a statue that is beside it or cannot press switches " + sWtpBug + " (" + where + ")";
                     break;
                 }
                 case "shelldoorsting":
@@ -271,7 +291,7 @@ namespace Ts3Agent
                 if (s != null && !s.HasBeenDestroyed) { s.BuffManager.RemoveElement(BuffNames.Torched); s.BuffManager.RemoveElement(BuffNames.Singed); WtpPanics(s, true); s.InteractionQueue.CancelAllInteractions(); }
             foreach (GameObject g in sWtpMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sWtpMade.Clear();
-            sWtpSim = null; sWtpB = null; sWtpObj = null; sWtpStatue = null; sWtpBug = false; sWtpWhat = null;
+            sWtpSim = null; sWtpB = null; sWtpObj = null; sWtpStatue = null; sWtpOnIt = null; sWtpBug = false; sWtpWhat = null;
             sWtpSet = false; sWtpBase = null;
         }
     }
