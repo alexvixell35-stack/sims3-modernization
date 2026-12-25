@@ -91,7 +91,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kUnseenEnvThrottle = false;   // opt-in until measured: unseen high-LOD Sims score their surroundings one time in kUnseenThrottleEvery (UnseenThrottle.cs, docs/144)
         [Tunable] public static bool kUnseenMotiveThrottle = false; // opt-in until measured: unseen high-LOD Sims update needs, moodlets and mood every kUnseenThrottleEvery sim-minutes, same totals (docs/144)
         [Tunable] public static bool kUnseenBroadcastThrottle = false; // opt-in until measured: unseen reaction broadcasters pulse one time in kUnseenBroadcastEvery each, instead of the shared 1 in 4 (docs/144)
-        [Tunable] public static bool kUnseenPark = false;          // opt-in until measured: an idle unseen low-LOD Sim waits kUnseenParkMinutes after its last autonomy search before the next (docs/243 D1)
+        [Tunable] public static bool kUnseenPark = true;           // measured 2026-12-25 (docs/243 §11): an idle unseen low-LOD Sim waits kUnseenParkMinutes after its last autonomy search before the next (docs/243 D1)
         [Tunable] public static int kUnseenParkStaggerTicks = 16;  // kUnseenPark: a held Sim that became seen passes in its own slot of this many ticks (slots of 4); 1 = no stagger (docs/243 §9)
         [Tunable] public static int kUnseenParkMinutes = 30;      // wait for kUnseenPark in sim-minutes; 0 = off, capped at 240
         [Tunable] public static int kUnseenThrottleEvery = 4;      // N for the two Sim throttles above
@@ -109,7 +109,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kBouncerMemo = true;         // ON (PR #478, skipped 71-430 loops a game in 7 Bridgeport games, all PASS): a townie bouncer within 0.25 m of where its last WatchDoor loop routed skips the loop (RouteSources.cs BouncerMemoSkip, docs/801)
         [Tunable] public static int kUnseenCarEvery = 4;           // N for the traffic car rule
         [Tunable] public static bool kRouteSources = false;        // test only: route plans counted by source (docs/151 §2 buckets), repeats, leg-end and bouncer shares; no behaviour change (RouteSources.cs)
-        [Tunable] public static bool kLegReplanSkip = false;       // opt-in until measured: no replan after a boat/vehicle get-out when the planned rest of the route starts within 0.5 m of the Sim (RouteSources.cs, docs/151 D1)
+        [Tunable] public static bool kLegReplanSkip = true;        // measured 2026-12-25 (docs/151 §6.4): no replan after a boat/vehicle get-out when the planned rest of the route starts within 0.5 m of the Sim (RouteSources.cs, docs/151 D1)
         [Tunable] public static bool kBouncerSlotSkip = true;     // opt-in until measured: a velvet-rope bouncer standing on its spot does not re-route to it every 5 s (RouteSources.cs, docs/151 D3)
         [Tunable] public static bool kStuckCheckNear = false;      // opt-in until measured: the 3 AM stuck check plans its random lot points nearest first (same points, same verdict), so fewer failed plans before the first success (FewerPlans.cs, docs/163 §3)
         [Tunable] public static bool kJobYield = true;             // on, same as the shipped tuning (2026-11-14); was: opt-in until measured: a route plan that would wait natively for a running route job sleeps its task a tick at a time instead (needs ts3native [RouteAsync] JobYield; RouteBackoff.cs StepAside, docs/183)
@@ -130,9 +130,9 @@ namespace Ts3Fixes
         // AsyncKindStart, no own-task START) and H4Core.WdRoute returned A1 before the lock check (docs/247 §12.4); both fixed 2026-11-10.
         [Tunable] public static bool kWatchdogAsync = true;
         [Tunable] public static bool kStuckCheckOwn = false;      // opt-in until measured: with stuckcheckasync, the stuck check's plans in our drain task go async as own-task plans (RouteBackoff.cs OwnerTaskStart, docs/163 §7)
-        [Tunable] public static bool kFailRepeat = false;         // opt-in until measured: a Sim's plan that repeats its own no-path failure (same goal, same spot) within 500 ms returns that failure without searching again (RouteBackoff.cs, docs/163 §4)
+        [Tunable] public static bool kFailRepeat = true;          // measured 2026-12-25 (docs/163 §11): a Sim's plan that repeats its own no-path failure (same goal, same spot) within 500 ms returns that failure without searching again (RouteBackoff.cs, docs/163 §4)
         [Tunable] public static bool kDisposeSpread = false;       // opt-in until measured: Sims leaving the world, service Sims and traffic cars at despawn are destroyed one per sim tick by our task instead of in one tick (DisposeSpread.cs, docs/74 §12)
-        [Tunable] public static bool kIdlePlanMemo = false;        // opt-in until measured: the idle watchdog skips Sims that planned a route from their spot since they went still, at most 4 checks a pass (RouteFixes.cs, docs/151 D5)
+        [Tunable] public static bool kIdlePlanMemo = true;         // measured 2026-12-25 (docs/151 §6.4): the idle watchdog skips Sims that planned a route from their spot since they went still, at most 4 checks a pass (RouteFixes.cs, docs/151 D5)
         [Tunable] public static bool kSeasonMarkerCache = false;   // opt-in until measured: Queries.GetGlobalObjects(typeof(SeasonalLotMarker)) (every world-lot object Dispose) answered from a live marker list, 1 in 8 checked against the game (SeasonMarkerCache.cs, docs/74 §11 (a))
         [Tunable] public static bool kOwResetHidden = true; // owresethidden (docs/552 sec 13, OverwatchNotice.cs): an NRaas Overwatch route-fail reset that lands a Sim in a hidden/closed room is re-placed by EA's safe-spot placement
         [Tunable] public static bool kOverwatchStuckNoticeSummary = false; // opt-in until tried: NRaas Overwatch's per-Sim stuck-reset notices held, one summary per 2 sim-hours (OverwatchNotice.cs, docs/145 §13)

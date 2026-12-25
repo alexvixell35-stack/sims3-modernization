@@ -144,6 +144,10 @@ At each of the four IC hooks (`RouteBackoffHook`) the caller is read from up to 
 
 `routesrc-ab.json`: `bp-routesrc-verify` (BP `rare-big-crowd`) and `ip-routesrc-verify` (IP play), 5 min, day/noisy OK, `routesrc` on, the three D switches alternating in 1-min `--ab` slices (the harness flips ts3fixes switches in `--ab`), `fixesRequire routesrc_plans>=1,routesrc_classify_us>=1`; then clean-night pairs (off-first + on-first, 10 min, 2-min slices, `routesrc` off): `legreplanskip` IP play + BP crowd, `bouncerskip` BP crowd, `idlememo` BP crowd + IP play. ~2 h 10 min, 12 jobs. The verify jobs decide which pairs run (share > 30% of the source, §5).
 
+### 6.4 `legreplanskip` and `idlememo` on by default (2026-12-25, run ico-1225bl, measured)
+
+Icopolis at ultra speed, one game load, `--ab failrepeat,legreplanskip,islandmemo,idlememo` as one group (`islandmemo` comes with PR 922) in 3-minute slices, 24 minutes, script samples every 5-13 ms. On against off: script in autonomy searches 198 against 217 ms/s, hitches 29.4 a minute against about 34 (the last off slice left out: 31 passes a second and twice the hitches), idle Sims 0.317 against 0.305 (p 0.56), Sims that changed lots 0.504 against 0.514 (p 0.79). The share of each switch in the group was not measured. Decision: default on.
+
 ## Reproduce
 
 Numbers of §1-§2 come from three short Node passes over `probe-out/profile` (seconds.csv means per world, `byEntry` sums over hitches, stack classification of `*-managed.jsonl` with the regexes in §2's source column); static trees with `node tools/managed-callgraph.ts callers '<Type>::<Method>' --index game-copy/analysis/callgraph/index.json`. The bucket rules: S2 = `CheckAndUpdateForHouseboats` or `*HouseboatThroughGangway` within the first 6 frames above the IC; S1 = first frame `ObjectComponents.RoutingComponent.DoRoute` with a replan entry; S3a = `StuckWatchdog.CheckIdle` within 5 frames; then first-frame matches in table order.

@@ -155,6 +155,10 @@ Jobs `sv-sccap2-nat-off` / `sv-sccap2-nat-on` (Baseline-SV-Spring, 45 min, seed 
 
 **Verdict: not yet ship-on.** The wait half passes (>= 1 s own-job waits 6 -> 0, all remaining waits ~300-410 ms, no last-round wait, 0 watchdogs, no crash). Reset parity (`stuckcheck_reset` / `_rearmed` / `_notstuck` / `_noplan` off vs on) is still unmeasured, and a cut can turn "not stuck" into one more round by design, so it must be shown before default-on. Next: fix the `queue.ts` gate, rerun the SV pair (2 jobs, ~95 min) and compare the counters.
 
+## 11. `failrepeat` on by default (2026-12-25)
+
+Measured in the group of docs/151 §6.4: less script, no more idle Sims, as many trips between lots. Decision: default on.
+
 ## Reproduce
 
 ```

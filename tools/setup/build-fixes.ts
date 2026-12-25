@@ -105,7 +105,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUnseenEnvThrottle value="False" />
     <kUnseenMotiveThrottle value="False" />
     <kUnseenBroadcastThrottle value="False" />
-    <kUnseenPark value="False" />
+    <kUnseenPark value="True" />
     <kUnseenParkMinutes value="30" />
     <kUnseenParkStaggerTicks value="16" />
     <kUnseenThrottleEvery value="4" />
@@ -164,11 +164,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEaSpreadPets value="True" />
     <kEaSpreadDecay value="True" />
     <kRouteSources value="False" />
-    <kLegReplanSkip value="False" />
+    <kLegReplanSkip value="True" />
     <kBouncerSlotSkip value="True" />
-    <kIdlePlanMemo value="False" />
+    <kIdlePlanMemo value="True" />
     <kStuckCheckNear value="False" />
-    <kFailRepeat value="False" />
+    <kFailRepeat value="True" />
     <kJobYield value="True" />
     <kJobYieldRoad value="True" />
     <kJobYieldRoadOw value="True" />

@@ -267,3 +267,20 @@ Separate-load ABBA, 10 min per job, Apex + bridge, build 16c1e6f2d; rows in `doc
 - Counters (on): arrivals 92-184 per job, household exempt 1396-3142 per job (household never parked), held 2e5-3.9e5, snap 353-578. Off arms show arrivals only.
 - Noise: every job "noise medium" (no valid-timing flag), so the deltas are indicative. SV on-1 / on-2 VOID (others 27-31% of game CPUs), replaced by the reruns. IP off-1 hung (EA package-lock deadlock, docs/539 §13.8), retry used (IP off has 2 runs, not 2 + 1). p99.9 not in the verdict output. IP p99 +10 ms and SV max 1080 ms (one run) are within run-to-run spread; the matching off arms show 998 ms and 2510 ms spikes.
 - Verdict: no clear gain (target was 3-5 ms/s), no penalty beyond the ~2% bar (-1.3 / +0.7 / -1.7%), hitches not worse in a stable way. Rule decisions-1115 "unseenpark ON after timing" and the offload goal (no gain, up to ~2% loss if stable): ON. SV -1.7% is the closest to the bar.
+
+## 11. unseenpark on by default (2026-12-25, run ico-1225bm, measured)
+
+Icopolis (185 lots, full households) at ultra speed, one game load, `--ab unseenpark` in 3-minute slices, 24 minutes; script samples every 5-13 ms.
+
+| | on (5 slices, 818 s) | off (4 slices, 620 s) |
+|---|---|---|
+| script in autonomy searches, ms/s | 193 | 219 |
+| simulation passes a second | 46.8 | 44.7 |
+| hitches a minute | 42.8 | 43.6 |
+| Sims idle | 0.327 | 0.331 (p 0.89) |
+| Sims in a bad mood | 0.371 | 0.436 (p 0.06) |
+| Sims that changed lots | 0.493 | 0.470 (p 0.39) |
+
+- The first two slices of the run, one of each arm, have twice the hitches of the others (78 a minute): the town after the load.
+- §10 measured at normal speed, where the searches cost little; at ultra speed the same pause saves 25 ms of script a second.
+- Decision: default on, as §10 already said.
