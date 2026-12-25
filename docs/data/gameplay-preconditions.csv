@@ -276,6 +276,7 @@ boat_getout_stress,BoatGetOutStressHandlers,Live,"none: NPCs + the active Sim te
 boat_nopath_repro,BoatNoPathReproHandlers,Live,"none: NPCs and one NPC horse or dog teleported to a shore, each seated as Driver of a BoatTaxi (CreateTaxiBoat + PutInDriver as GetInBoatRouteAction does) and its boat route to an inland lot (pedestrian planning off) planned and replanned (docs/851 boattaximemo repro)",stress,"NPCs of a known non-active household (teen or older human, adult horse or dog); never household / selected / household-less Sims",handler,live
 leak_census,LeakCensusHandlers,Live,none (read),harness,,handler,live
 townie_trips,TownieTripsHandlers,Live,Go Here / visit a community lot (one Sim at a time),stress,"NPC townies only: household, selectable, role, service and unknown-scope Sims skipped",handler,live
+npc_census,NpcCensusHandlers,Live,"none (read: what the Sims nobody plays do, counted; the switches op turns ts3fixes switches for the session)",harness,,handler,live
 vehicle_census,VehicleCensusHandlers,Live,none (read),harness,,handler,live
 family_tree,FamilyTreeHandlers,Live,opens EA's family tree dialog from the Simology panel and clicks relatives (player flow; stress repeats it),stress,a Sim with relatives in the world,handler,live
 inv_ghost,InvGhostProbe,Live,none: adds two copies of a product to the active family inventory and destroys the stack top (probe),harness,docs/545 §1 familyinvghost,handler,live

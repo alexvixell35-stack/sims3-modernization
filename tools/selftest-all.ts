@@ -84,6 +84,7 @@ const ARGS: Record<string, string[]> = {
   'tools/harness/story-fuzzer.ts': [],
   'tools/harness/stuck-rule.ts': [],
   'tools/harness/gen-fire-rounds.ts': ['--check'], // generator selftest, no writes
+  'tools/harness/gen-npc-census.ts': ['--check'], // generator selftest, no writes
   'tools/hook-sites.ts': ['--check'],          // own self-check, then every native address must be in docs/68
   'tools/probe/g11-check.mjs': [],
   'tools/probe/vcache-check.mjs': [],

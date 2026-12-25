@@ -489,6 +489,7 @@ tools/harness/stuck-rule.ts PURE-TRAP
 tools/harness/fire-round-report.ts PURE
 tools/harness/fire-watch.ts PURE
 tools/harness/gen-fire-rounds.ts PURE
+tools/harness/gen-npc-census.ts PURE
 tools/harness/tests-be.ts PURE-TRAP
 tools/harness/vanilla-steps.ts PURE-TRAP
 tools/harness/vanilla.ts PURE
