@@ -165,7 +165,10 @@ namespace Ts3Fixes
                     // EA wrote the burglar into what these two think of each other: he is taken out, and the officer is the one who gets angry
                     foreach (Dictionary<SimDescription, float> d in ((Dictionary<CommodityTypes, Dictionary<SimDescription, float>>)sStxProgress.GetValue(c)).Values) d.Remove(target.SimDescription);
                     c.Set(actor, cop, kind, want);
-                    StxDone(c.GetSTC(kind, target.SimDescription) == 0f || kind == CommodityTypes.Undefined, kStxCop);
+                    // read back in the table itself: for a feeling the two share, GetSTC gives the shared value whoever is asked about
+                    bool left = false;
+                    foreach (Dictionary<SimDescription, float> d in ((Dictionary<CommodityTypes, Dictionary<SimDescription, float>>)sStxProgress.GetValue(c)).Values) left |= d.ContainsKey(target.SimDescription);
+                    StxDone(!left, kStxCop);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kStxCop + 2]++; }
