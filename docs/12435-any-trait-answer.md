@@ -15,7 +15,7 @@ No text of EA says it. The reasons:
 
 - The sets are alternatives of one kind: Mean Spirited, Rebellious, Evil, Hot-Headed against Over-Emotional, Hopeless Romantic, Coward, Neurotic, Shy. They stand as pairs of opposite rules in the same social.
 - EA's general rule for insults gives the angry answer to Hot-Headed alone.
-- For the reputation: 40 of the 41 rules have a twin for the Casanova reputation (strength `Romance`), with the same liking, mood and answer and a weight 0 to 0.1 lower. The twin asks nothing more of the other Sim, or one trait. The strength's name says "with trait-specific Sims".
+- For the reputation: 40 of the 41 rules have a twin for the Casanova reputation (strength `Romance`), with the same liking, mood and answer and a weight 0.1 lower. The twin asks nothing more of the other Sim, or one trait. The strength's name says "with trait-specific Sims".
 
 ## The rules
 
@@ -46,7 +46,7 @@ Played Sims and neighbours are treated the same: the rules are.
 
 Other mods: a rule is only taken when it still names exactly these traits. If another mod's social data has changed or split it, nothing happens to it.
 
-Counters: 120061-120063 `anytraitanswer`, 120064-120066 `reputationflirt` (rules found while off / rules split / errors). Expected: 7 and 41 rules.
+Counters: 120061-120063 `anytraitanswer`, 120064-120066 `reputationflirt` (rules found while off / rules split / errors). Expected: 7 rules (29 copies) and 41 rules (105 copies).
 
 ## Test
 

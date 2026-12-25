@@ -270779,10 +270779,10 @@
     "regexCases": {
       "verdict: OK": {
         "match": [
-          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: OK"
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 105; verdict: OK"
         ],
         "noMatch": [
-          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: UNEXPECTED"
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 105; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
@@ -270924,10 +270924,10 @@
     "regexCases": {
       "verdict: OK": {
         "match": [
-          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: OK"
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 105; verdict: OK"
         ],
         "noMatch": [
-          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 100; verdict: UNEXPECTED"
+          "anytraitanswer check: anytraitanswer on, rules 7, copies in the lists 29; reputationflirt on, rules 41, copies in the lists 105; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
