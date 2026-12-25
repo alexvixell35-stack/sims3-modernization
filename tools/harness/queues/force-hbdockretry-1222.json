@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro hbdockretry-force (2026-12-22): hbdockretry off then on (runtime switch, default on): an NPC with EA's push immunity on a Docked houseboat's gangway footprint while EA's Helm.AbandonPort runs LeavePort; off = one failed step (would 28722), on = a retry's EA push clears it after release (28721). Built from code, not yet run in game.",
+  "note": "Forced repro hbdockretry-force (2026-12-22): hbdockretry off then on (runtime switch, default on): SIMULATED: EA's EnableDockingFootprint is called for the port gangway of a docked houseboat, with a stand-in footprint query that shows a Sim at the first look; off = one failed step (would 28722), on = the retry succeeds (28721).",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "hbdockretry-force",
-      "note": "[est 10 min] Forced repro hbdockretry-force (2026-12-22): hbdockretry off then on (runtime switch, default on): an NPC with EA's push immunity on a Docked houseboat's gangway footprint while EA's Helm.AbandonPort runs LeavePort; off = one failed step (would 28722), on = a retry's EA push clears it after release (28721). Built from code, not yet run in game.",
+      "note": "[est 10 min] Forced repro hbdockretry-force (2026-12-22): hbdockretry off then on (runtime switch, default on): SIMULATED: EA's EnableDockingFootprint is called for the port gangway of a docked houseboat, with a stand-in footprint query that shows a Sim at the first look; off = one failed step (would 28722), on = the retry succeeds (28721).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

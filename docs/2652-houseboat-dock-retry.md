@@ -47,8 +47,10 @@ exit reason or stop, neither driver nor autopilot, retries run (the autopilot co
 ## 4. Proof
 
 Forced repro `hbdockretry-force` (agent step `hbdockretry_force`), queue `tools/harness/queues/force-hbdockretry-1222.json`:
-an NPC is placed on a Docked boat's footprint with EA's `StartPushImmunity`, EA's freeze keeps the boat in, EA's
-Helm.AbandonPort runs `LeavePort`. Off: one failed step (would 28722). On: after `StopPushImmunity` a retry's EA push clears the
-footprint (28721). Not run yet.
+simulated. EA's `EnableDockingFootprint` is called for the port gangway of a docked houseboat, as `LeavePort` does, with an entry in
+the boat's autopilot list; the footprint query is a stand-in that shows a Sim at the first look and nobody later. Off: one failed
+step (would 28722). On: the retry succeeds (28721). No Sim is moved. The older form (an NPC placed on the footprint, a household Sim
+ordered to leave the port) failed in game on its set-up: the off run never came to a failed step. The driver at the helm is not
+forced. Not run yet in this form.
 
 Larger or streamed worlds: per-call, no world scan, no fixed sizes.

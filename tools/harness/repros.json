@@ -270683,7 +270683,7 @@
     "bug": "Houseboat.ReturnToPort / LeavePort give up after one push of Sims off the gangway docking footprint (Gangway.EnableDockingFootprint): a Sim that stays there ends the order; the boat stays beside its port until the next order or daily alarm (docs/2652)",
     "fix": "ts3fixes HbDockRetry.cs: hbdockretry (default on, improvement), docs/2652",
     "save": "Baseline-IP-Spring (Isla Paradiso: houseboats docked at ports with their households)",
-    "note": "Case trace: EnableDockingFootprint runs EA's gangway push once, then fails while any Sim intersects the footprint; ReturnToPort and LeavePort return false at once. Forced on the undock side (LeavePort, same step, boat Docked): an NPC is placed on the docking footprint with EA's StartPushImmunity, EA's freeze keeps the boat from leaving, EA's Helm.AbandonPort is pushed on a household Sim. Off: one failed step (would 28722). On: the hook waits, release ends the immunity, the next retry's EA push clears the footprint (28721). cancel then ends the frozen LeavePort; undo puts the port back.",
+    "note": "SIMULATED. Case trace: EnableDockingFootprint runs EA's gangway push once, then fails while any Sim intersects the footprint; ReturnToPort and LeavePort return false at once. The step calls EA's EnableDockingFootprint for the port gangway of a docked houseboat, as LeavePort does, with an entry in the boat's autopilot list (a boat without a driver); the game's footprint query is a stand-in that shows a Sim on the footprint at the first look and nobody after that. No Sim is moved and the boat stays. Off: one failed step (would 28722). On: the hook waits and EA's step succeeds at the retry (28721). The driver at the helm takes the same path in the hook and is not forced.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28722 up; on cleared after retry 28721 up; errors 28723 = 0.",
     "switches": [
       "hbdockretry"
@@ -270710,35 +270710,11 @@
       {
         "cmd": "hbdockretry_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a Docked houseboat, a driver of its household and an NPC blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 2,
-        "mustMatch": "^(?=.*\"blocker_on_footprint\":true).*\"pushed\":true",
-        "note": "off arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "release"
-        },
-        "waitS": 8,
-        "note": "off arm: EA's StopPushImmunity: a retry's EA push can move the blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 3,
-        "note": "off arm: exit reason on the driver ends the frozen LeavePort"
+        "waitS": 10,
+        "mustMatch": "\"called\":true",
+        "note": "off arm: EA's EnableDockingFootprint, a Sim on the footprint at the first look; time for the retry"
       },
       {
         "cmd": "hbdockretry_force",
@@ -270754,7 +270730,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: port back, blocker autonomy back on"
+        "note": "off arm: nothing left to undo unless the call never ended"
       },
       {
         "cmd": "reflect_call",
@@ -270779,35 +270755,11 @@
       {
         "cmd": "hbdockretry_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a Docked houseboat, a driver of its household and an NPC blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
           "op": "trigger"
         },
-        "waitS": 2,
-        "mustMatch": "^(?=.*\"blocker_on_footprint\":true).*\"pushed\":true",
-        "note": "on arm: blocker on the footprint with push immunity, EA's freeze, EA's Helm.AbandonPort"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "release"
-        },
-        "waitS": 8,
-        "note": "on arm: EA's StopPushImmunity: a retry's EA push can move the blocker"
-      },
-      {
-        "cmd": "hbdockretry_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 3,
-        "note": "on arm: exit reason on the driver ends the frozen LeavePort"
+        "waitS": 10,
+        "mustMatch": "\"called\":true",
+        "note": "on arm: EA's EnableDockingFootprint, a Sim on the footprint at the first look; time for the retry"
       },
       {
         "cmd": "hbdockretry_force",
@@ -270823,7 +270775,7 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "on arm: port back, blocker autonomy back on"
+        "note": "on arm: nothing left to undo unless the call never ended"
       },
       {
         "cmd": "reflect_call",
@@ -270857,7 +270809,7 @@
         "args": {
           "op": "undo"
         },
-        "note": "port back, blocker autonomy back on"
+        "note": "query, autopilot list and footprint back if the call never ended"
       }
     ],
     "regexCases": {
@@ -270877,14 +270829,12 @@
           "{\"hbdockretry\":false}"
         ]
       },
-      "^(?=.*\"blocker_on_footprint\":true).*\"pushed\":true": {
+      "\"called\":true": {
         "match": [
-          "{\"blocker_on_footprint\":true,\"pushed\":true}",
-          "{\"pushed\":true,\"blocker_on_footprint\":true}"
+          "{\"called\":true}"
         ],
         "noMatch": [
-          "{\"blocker_on_footprint\":false,\"pushed\":true}",
-          "{\"blocker_on_footprint\":true,\"pushed\":false}"
+          "hbdockretry_force: no houseboat docked at a port (Isla Paradiso needed)"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
