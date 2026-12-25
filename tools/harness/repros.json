@@ -270710,18 +270710,10 @@
       {
         "cmd": "resortsparewait_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "off arm: a worker of EA's pool stands on the resort lot"
-      },
-      {
-        "cmd": "resortsparewait_force",
-        "args": {
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA looks for a worker for the object twice"
+        "note": "off arm: in one command a worker of EA's pool is put on the resort lot and EA looks for a worker for the object twice"
       },
       {
         "cmd": "resortsparewait_force",
@@ -270754,18 +270746,10 @@
       {
         "cmd": "resortsparewait_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 3,
-        "note": "on arm: a worker of EA's pool stands on the resort lot"
-      },
-      {
-        "cmd": "resortsparewait_force",
-        "args": {
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA looks for a worker for the object twice"
+        "note": "on arm: in one command a worker of EA's pool is put on the resort lot and EA looks for a worker for the object twice"
       },
       {
         "cmd": "resortsparewait_force",

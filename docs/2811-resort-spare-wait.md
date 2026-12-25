@@ -31,8 +31,8 @@ the active household's Sims instead of the lot.
 30212 fallback (waited already: EA's hire), 30213 errors.
 
 ## Repro `resortsparewait-force` (queue `tools/harness/queues/force-resortsparewait-1222.json`)
-Isla Paradiso (`Baseline-IP-Spring`), 10:00. SIMULATED, agent step `resortsparewait_force`: set-up puts a free Sim of EA's worker pool on a
-resort lot (the worker who is leaving); trigger, in one command, makes him the desired worker of one object without a worker, enters the lot
+Isla Paradiso (`Baseline-IP-Spring`), 10:00. SIMULATED, agent step `resortsparewait_force`: one command puts a free Sim of EA's worker pool on a
+resort lot (the worker who is leaving; his lot is entered by hand), makes him the desired worker of one object without a worker, enters the lot
 as owned and calls EA's `FindAssignmentForObject` twice; object and deed are put back. Off: spare in pass 1, `verdict: BROKEN`, would 30210 up. On: pass 1 waits, pass 2 staffs (fallback),
 `verdict: FIXED`, fixed 30211 up. Errors 0. Check `Ts3Fixes.Fixes.ResortSpareWaitCheck run|result`.
 

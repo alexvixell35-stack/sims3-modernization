@@ -15,9 +15,9 @@ namespace Ts3Agent
 {
     // resortsparewait_force (repro resortsparewait-force, docs/2811): EA hires a spare while an object's desired worker
     // still walks off the lot. SIMULATED: no service pass is waited for, EA's FindAssignmentForObject is called for one object.
-    //   {op: "setup"}   picks a ResortWorker object of an open resort, takes a free Sim of EA's pool (GetHireableSimDescriptions)
-    //                   and puts him on that lot (Service.CreateSim): the desired worker whose service has just ended.
-    //   {op: "trigger"} in one command: the object gets that Sim as desired worker and no worker, the lot counts as owned,
+    //   {op: "trigger"} in one command: picks a ResortWorker object of an open resort, puts a free Sim of EA's pool
+    //                   (GetHireableSimDescriptions) on that lot (Service.CreateSim; his lot is entered by hand): the desired worker
+    //                   whose service has just ended. The object gets him as desired worker and no worker, the lot counts as owned,
     //                   EA's FindAssignmentForObject runs twice (a hire is entered with EA's AddAssignment) and who works the
     //                   object after each is recorded; the hire is ended with EA's EndService, object and deed are put back.
     //   {op: "read"}    line "resortsparewait force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
@@ -86,34 +86,34 @@ namespace Ts3Agent
             sRswfSim = null;
         }
 
+        static void RswfPrepare()
+        {
+            RswfUndo();
+            sRswfLot = null; sRswfBase = null; sRswfEnd = null;
+            foreach (KeyValuePair<ObjectGuid, ResortWorker.WorkerInfo> kv in RswfInfo())
+                if (RswfComp(kv.Key) != null) { sRswfObj = kv.Key; sRswfLot = GameObject.GetObject(kv.Key).LotCurrent; break; }
+            if (sRswfLot == null) throw new McpException("resortsparewait_force: no open resort with an object for a ResortWorker (needs Island Paradise's world)");
+            SimDescription want = ResortWorker.Instance.GetHireableSimDescriptions(1)[0];
+            sRswfWant = want.SimDescriptionId;
+            sRswfSim = ResortWorker.Instance.CreateSim(sRswfLot, want);
+            if (sRswfSim == null) throw new McpException("resortsparewait_force: EA made no Sim for the worker");
+            sRswfSim.SetPosition(Service.GetPositionInRandomLot(sRswfLot));
+            // In r44-newip01 he was off the lot again before the next command. The game enters a Sim's new lot a moment after he is placed.
+            typeof(Sims3.Gameplay.Abstracts.GameObject).GetField("mLotCurrent", kRswfAll).SetValue(sRswfSim, sRswfLot);
+        }
+
         static object ForceResortSpareWait(Args a)
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "setup")
-            {
-                RswfUndo();
-                sRswfLot = null; sRswfBase = null; sRswfEnd = null;
-                foreach (KeyValuePair<ObjectGuid, ResortWorker.WorkerInfo> kv in RswfInfo())
-                    if (RswfComp(kv.Key) != null) { sRswfObj = kv.Key; sRswfLot = GameObject.GetObject(kv.Key).LotCurrent; break; }
-                if (sRswfLot == null) throw new McpException("resortsparewait_force: no open resort with an object for a ResortWorker (needs Island Paradise's world)");
-                SimDescription want = ResortWorker.Instance.GetHireableSimDescriptions(1)[0];
-                sRswfWant = want.SimDescriptionId;
-                sRswfSim = ResortWorker.Instance.CreateSim(sRswfLot, want);
-                if (sRswfSim == null) throw new McpException("resortsparewait_force: EA made no Sim for the worker");
-                sRswfSim.SetPosition(Service.GetPositionInRandomLot(sRswfLot));
-                Dictionary<string, object> r = Util.Obj();
-                r["lot"] = sRswfLot.Name; r["object"] = GameObject.GetObject(sRswfObj).GetType().Name;
-                return r;
-            }
             if (op == "undo") { bool had = sRswfSim != null; RswfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sRswfLot == null) throw new McpException("resortsparewait_force: run op setup first");
             if (op == "trigger")
             {
+                RswfPrepare();
                 ResortStaffedObjectComponent comp = RswfComp(sRswfObj);
                 ResortWorker.WorkerInfo info;
-                if (comp == null || !RswfInfo().TryGetValue(sRswfObj, out info)) throw new McpException("resortsparewait_force: the object is gone or closed (run op setup again)");
-                if (sRswfSim == null || sRswfSim.HasBeenDestroyed || sRswfSim.LotCurrent != sRswfLot) throw new McpException("resortsparewait_force: the leaving worker is not on the lot (run op setup again)");
+                if (comp == null || !RswfInfo().TryGetValue(sRswfObj, out info)) throw new McpException("resortsparewait_force: the object is gone or closed");
+                if (sRswfSim == null || sRswfSim.HasBeenDestroyed || sRswfSim.LotCurrent != sRswfLot) throw new McpException("resortsparewait_force: the leaving worker is not on the lot");
                 SetHoursDialog.Shifts shift = (comp.Shifts & SetHoursDialog.Shifts.Day) != 0 ? SetHoursDialog.Shifts.Day : (comp.Shifts & SetHoursDialog.Shifts.Night) != 0 ? SetHoursDialog.Shifts.Night : SetHoursDialog.Shifts.Graveyard;
                 Sims3.Gameplay.RealEstate.RealEstateManager re = Household.ActiveHousehold.RealEstateManager;
                 List<Sims3.Gameplay.RealEstate.PropertyData> deeds = (List<Sims3.Gameplay.RealEstate.PropertyData>)typeof(Sims3.Gameplay.RealEstate.RealEstateManager).GetField("mAllProperties", kRswfAll).GetValue(re);
@@ -139,10 +139,10 @@ namespace Ts3Agent
                 }
                 sRswfEnd = (int[])RswfCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
-                t["pass1_staffed"] = sRswfStaffed1; t["pass2_staffed"] = sRswfStaffed2;
+                t["object"] = GameObject.GetObject(sRswfObj).GetType().Name; t["pass1_staffed"] = sRswfStaffed1; t["pass2_staffed"] = sRswfStaffed2;
                 return t;
             }
-            if (op != "read") throw new McpException("resortsparewait_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException("resortsparewait_force: op trigger|read|undo");
             if (sRswfEnd == null) throw new McpException("resortsparewait_force: run op trigger before read");
             int[] dl = new int[kRswfSlots.Length];
             for (int i = 0; i < kRswfSlots.Length; i++) dl[i] = sRswfEnd[kRswfSlots[i]] - sRswfBase[kRswfSlots[i]];
