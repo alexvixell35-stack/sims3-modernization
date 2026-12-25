@@ -563,8 +563,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kContextSwitchFunHh value="False" />
     <kPetBonusHuman value="False" />
     <kPetBonusHumanHh value="False" />
-    <kDislikesChildrenVisit value="False" />
-    <kDislikesChildrenVisitHh value="False" />
+    <kDislikesChildrenVisit value="True" />
+    <kDislikesChildrenVisitHh value="True" />
+    <kFriendsTalk value="True" />
+    <kFriendsTalkHh value="False" />
+    <kTalkLonger value="True" />
+    <kDivaAsk value="True" />
     <kConsignFeedbackScale value="False" />
     <kConsignFeedbackScaleHh value="False" />
     <kHeckleFailScale value="False" />

@@ -353,6 +353,7 @@ namespace Ts3Fixes
         // ---- 7. dislikeschildrenvisit ------------------------------------------------------------------------------
         static float SreDislikes(SocialComponent sc, Sim other, Relationship r, float ea)
         {
+            ea = FrtWeight(other, r, ea);  // friendstalk (FriendsTalk.cs, docs/12404)
             if (other == null || other.HasBeenDestroyed || !other.IsHuman || other.SimDescription == null || !other.SimDescription.ChildOrBelow) return ea;
             if (!ShortcutOn("dislikeschildrenvisit")) return ea;
             Sim me = sSreScSim.GetValue(sc) as Sim;
