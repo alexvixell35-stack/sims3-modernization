@@ -17,7 +17,9 @@ namespace Ts3Agent
 {
     // Forced repros for docs/7003 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    //   mermaidnodrown_force:    trigger gives an NPC mermaid EA's Drowning moodlet, as entering a pool while exhausted does. BROKEN = she has it.
+    //   mermaidnodrown_force:    SIMULATED, one command: for one call a household Sim counts as a mermaid in a swimming posture, and EA's own end of the
+    //                            Fatigued moodlet is called (BuffFatigued.OnTimeout, as after 12 hours of swimming). BROKEN = EA orders her death;
+    //                            the order is taken out of the queue in the same call, before it can start. Nobody swims, waits or dies.
     //   rehydrateflag_force:     a dehydration interaction of an NPC mermaid marked as being helped, with no helper; trigger is one pass of
     //                            EA's loop. BROKEN = still marked. The interaction is never queued.
     //   skiswimstate_force:      an NPC mermaid in EA's sea posture as waterskiing leaves it; trigger is the step after a failed Board Boat.
@@ -40,7 +42,7 @@ namespace Ts3Agent
         static int[] sMrfBase;
         static bool sMrfSet;
         // An adult NPC on a lot without an occult; made a mermaid for the test (as a reward, so EA rolls no Evil trait; no outfits are made).
-        static Sim MrfPick(bool mermaid, Dictionary<string, object> r)
+        static Sim MrfPick()
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
@@ -49,8 +51,7 @@ namespace Ts3Agent
                     && s.Household != null && !s.DoesSimHaveTransformationBuff() && s.SimDescription.DeathStyle == SimDescription.DeathType.None)
                 {
                     s.InteractionQueue.CancelAllInteractions();
-                    if (mermaid && !s.OccultManager.AddOccultType(OccultTypes.Mermaid, false, true, false)) continue;
-                    r["sim"] = s.FullName;
+                    if (!s.OccultManager.AddOccultType(OccultTypes.Mermaid, false, true, false)) continue;
                     return s;
                 }
             throw new McpException("no adult NPC without an occult on a lot (or Island Paradise is not installed)");
@@ -87,7 +88,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kMrfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { MrfUndo(); sMrfSet = true; MrfSetup(part, r); return r; }
+            if (op == "setup") { MrfUndo(); sMrfSet = true; MrfSetup(part); return r; }
             if (op == "undo") { r["undone"] = sMrfSet; MrfUndo(); return r; }
             if (!sMrfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -106,19 +107,17 @@ namespace Ts3Agent
             return r;
         }
 
-        static void MrfSetup(int part, Dictionary<string, object> r)
+        static void MrfSetup(int part)
         {
             if (part == 2 && Ocean.Singleton == null) throw new McpException("skiswimstate_force: this world has no sea");
-            sMrfSim = MrfPick(true, r);
+            if (part == 0) sMrfMortal = MrfPickMortal(); else sMrfSim = MrfPick();
         }
 
         static void MrfTrigger(int part, Dictionary<string, object> r)
         {
             if (part == 0)
             {
-                sMrfSim.BuffManager.AddElement(BuffNames.Drowning, Origin.FromSwimming);
-                sMrfBug = sMrfSim.BuffManager.HasElement(BuffNames.Drowning);
-                sMrfWhat = "mermaid got the Drowning moodlet " + sMrfBug;
+                MrfTimerEnds(sMrfMortal);
             }
             else if (part == 1)
             {
@@ -152,6 +151,50 @@ namespace Ts3Agent
             }
         }
 
+        static readonly FieldInfo sMrfPosture = typeof(Sim).GetField("mPosture", kMrfAll), sMrfTypes = typeof(OccultManager).GetField("mCurrentOccultTypes", kMrfAll);
+        static Sim sMrfMortal;
+
+        // A household Sim EA allows to die (an NPC only may with a household Sim near).
+        static Sim MrfPickMortal()
+        {
+            if (sMrfPosture == null || sMrfTypes == null) throw new McpException("mermaidnodrown_force: Sim.mPosture or OccultManager.mCurrentOccultTypes not found");
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsSelectable && s.SimDescription.TeenOrAbove && s.LotCurrent != null
+                    && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.CanBeKilled() && !Sims3.Gameplay.Passport.Passport.IsPassportSim(s.SimDescription)) return s;
+            throw new McpException("mermaidnodrown_force: no household Sim on a lot whom EA allows to die");
+        }
+
+        static void MrfTimerEnds(Sim s)
+        {
+            if (s == null || s.HasBeenDestroyed || !s.CanBeKilled()) throw new McpException("mermaidnodrown_force: EA does not allow the test Sim to die now");
+            BuffInstance bi;
+            if (!BuffManager.BuffDictionary.TryGetValue((ulong)BuffNames.Fatigued, out bi)) throw new McpException("mermaidnodrown_force: no Fatigued moodlet in EA's list");
+            object posture = sMrfPosture.GetValue(s), types = sMrfTypes.GetValue(s.OccultManager);
+            try
+            {
+                sMrfPosture.SetValue(s, System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(SwimmingInPool)));
+                sMrfTypes.SetValue(s.OccultManager, OccultTypes.Mermaid);
+                bi.mBuff.OnTimeout(s.BuffManager, bi, Buff.OnTimeoutReasons.kBuffTimedOut);
+            }
+            finally
+            {
+                sMrfTypes.SetValue(s.OccultManager, types);
+                sMrfPosture.SetValue(s, posture);
+                sMrfBug = MrfSpare(s);
+            }
+            sMrfWhat = "the end of the Fatigued timer in the water orders a mermaid's death " + sMrfBug;
+        }
+
+        // Takes EA's death order out of the queue. True: there was one.
+        static bool MrfSpare(Sim s)
+        {
+            bool found = false;
+            foreach (InteractionInstance i in new List<InteractionInstance>(s.InteractionQueue.InteractionList))
+                if (i is Sims3.Gameplay.Objects.Urnstone.KillSim) { found = true; s.InteractionQueue.RemoveInteractionByRef(i); }
+            if (s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Objects.Urnstone.KillSim.Singleton)) { s.SetObjectToReset(); throw new McpException("mermaidnodrown_force: the death order stayed in the queue, the test Sim is reset"); }
+            return found;
+        }
+
         static string MrfRead(int part, out bool bug)
         {
             bug = sMrfBug;
@@ -162,11 +205,10 @@ namespace Ts3Agent
         {
             if (sMrfSim != null && !sMrfSim.HasBeenDestroyed)
             {
-                sMrfSim.BuffManager.RemoveElement(BuffNames.Drowning);
                 MrfDrop(sMrfSim);
                 if (sMrfSea) sMrfSim.SetObjectToReset();
             }
-            sMrfSim = null; sMrfBug = false; sMrfSea = false; sMrfWhat = null;
+            sMrfSim = null; sMrfMortal = null; sMrfBug = false; sMrfSea = false; sMrfWhat = null;
             sMrfSet = false; sMrfBase = null;
         }
     }

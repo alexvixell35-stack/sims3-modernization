@@ -2775,7 +2775,7 @@ namespace Ts3Fixes
                 case "aptgasleak": return Instantiator.kAptGasLeak;
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
-                case "mermaidnodrown": return Instantiator.kMermaidNoDrown;  // MermaidRescue.cs (docs/7003): an exhausted or fatigued mermaid does not drown while swimming, ON (EA bug fix)
+                case "mermaidnodrown": return Instantiator.kMermaidNoDrown;  // MermaidRescue.cs (docs/7003): a mermaid who went swimming fatigued does not drown after 12 hours, ON (EA bug fix)
                 case "rehydrateflag": return Instantiator.kRehydrateFlag;  // MermaidRescue.cs (docs/7003): a dehydrated mermaid or a frozen Sim can be helped again when the helper was interrupted, ON (EA bug fix)
                 case "skiswimstate": return Instantiator.kSkiSwimState;  // MermaidRescue.cs (docs/7003): a Sim who cannot board the boat after waterskiing swims normally, mermaids with their tail, ON (EA bug fix)
                 case "signalmermaidhome": return Instantiator.kSignalMermaidHome;  // MermaidRescue.cs (docs/7003): a mermaid brought into the world by Signal Mermaid goes home when the call fails, ON (EA bug fix)

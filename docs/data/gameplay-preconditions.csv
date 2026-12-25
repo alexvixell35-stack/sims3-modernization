@@ -251,7 +251,7 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
-mermaidnodrown_force,ForceMermaidRescueHandlers,Live,"none (forced repro, test set-up): an adult NPC made a mermaid; gives a mermaid EA's Drowning moodlet, as entering a pool while exhausted does",stress,,handler,none
+mermaidnodrown_force,ForceMermaidRescueHandlers,Live,"none (forced repro, test set-up): simulated: a household Sim counts as a swimming mermaid for one call and EA's end of the Fatigued moodlet (12 hours of swimming) runs",stress,,handler,none
 rehydrateflag_force,ForceMermaidRescueHandlers,Live,"none (forced repro, test set-up): an adult NPC made a mermaid; runs one pass of EA's dehydration loop with the being-helped mark set and no helper",stress,,handler,none
 skiswimstate_force,ForceMermaidRescueHandlers,Live,"none (forced repro, test set-up): an adult NPC made a mermaid, in a world with a sea; puts the NPC in EA's sea posture as waterskiing leaves it and runs the step after a failed Board Boat",stress,,handler,none
 signalmermaidhome_force,ForceMermaidRescueHandlers,Live,"none (forced repro, test set-up): an adult NPC made a mermaid; runs the step after a failed Signal Mermaid",stress,,handler,none

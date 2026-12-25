@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro mermaidnodrown-force (2026-12-22): mermaidnodrown off then on (runtime switch, default on): gives a mermaid EA's Drowning moodlet, as entering a pool while exhausted does; off = BROKEN (would 59060), on = FIXED (fixed 59061). Built from code, not yet run in game.",
+  "note": "Forced repro mermaidnodrown-force (2026-12-22): mermaidnodrown off then on (runtime switch, default on): simulated: a household Sim counts as a swimming mermaid for one call and EA's end of the Fatigued moodlet (12 hours of swimming) runs; off = BROKEN (would 59060), on = FIXED (fixed 59061). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-mermaidnodrown",
-      "note": "[est 8 min] mermaidnodrown off then on (runtime switch, default on): gives a mermaid EA's Drowning moodlet, as entering a pool while exhausted does; off = BROKEN (would 59060), on = FIXED (fixed 59061).",
+      "note": "[est 8 min] mermaidnodrown off then on (runtime switch, default on): simulated: a household Sim counts as a swimming mermaid for one call and EA's end of the Fatigued moodlet (12 hours of swimming) runs; off = BROKEN (would 59060), on = FIXED (fixed 59061).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

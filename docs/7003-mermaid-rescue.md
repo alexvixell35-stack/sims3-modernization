@@ -15,15 +15,22 @@ redirected. All code claims are [verified, decompiled] unless marked otherwise.
 
 ## mermaidnodrown
 
-`PoolPortalComponent`, `BuffExhausted` and `BuffFatigued` give Drowning to any human who swims while exhausted or fatigued. After 40 minutes
-`BuffDrowning` kills, and `BuffFatigued` kills after its own swimming timer. None asks for a mermaid. EA does ask in four other places:
-swimming does not tire her, starving in the water does not drown her, she has no hold-breath contest, and she is no job for the lifeguard.
+A Sim who starts swimming with the Fatigued moodlet gets a 12-hour timer on it (`StartSwimmingUpdates`, `kSwimFatiguedDeathTimeInHours`).
+When it ends in the water, `BuffFatigued.OnTimeout` drowns the Sim. A mermaid is not asked for. Fatigue comes back at 8 points an hour (motive
+tuning), so from the bottom it takes about 25 hours and the timer ends first. EA spares her everywhere else: swimming does not tire her, starving
+in the water does not drown her, she has no hold-breath contest, and she is no job for the lifeguard.
 
-Fix: `BuffDrowning.ShouldAdd` refuses a mermaid, and the end of the Fatigued moodlet does not kill a swimming one. She can still pass out
-from exhaustion: the interaction needs her to stand, so EA takes her out of the water first.
+The case is rare: she must be fatigued when she goes in, stay 12 hours without a break, and be in a pool. `Sim.CanBeKilled` spares everybody
+outside a lot, so not the open sea, and an NPC only dies with a household Sim on the same lot.
 
-`poolswimtired` (#1396) and `oceanswimtired` (#1391) keep tired Sims from swimming on their own, because they would drown. With this fix that
-reason is gone for mermaids. Both would then be better with a mermaid exception.
+Fix: the end of that timer does not kill a swimming mermaid.
+
+**Corrected 2026-12-25:** the first version also refused her the Drowning moodlet. That was not needed: EA's moodlet data say
+`DisallowedOccults: Mermaid` for Drowning, so `Buff.ShouldAdd` already refuses it. A game run showed it (switch off, no Drowning). That hook is
+removed.
+
+`poolswimtired` (#1396) and `oceanswimtired` (#1391) keep tired Sims from swimming on their own, because they would drown. Both make an
+exception for mermaids while this fix is on.
 
 ## rehydrateflag
 
@@ -77,10 +84,9 @@ Soaked holds a mermaid's hydration at its maximum. `Motives.RestoreDecays()` (jo
 
 | Repro | What it does | Off | On |
 |---|---|---|---|
-| `mermaidnodrown-force` | A mermaid gets EA's Drowning moodlet | has it | refused |
+| `mermaidnodrown-force` | Simulated: a household Sim counts as a swimming mermaid for one call of EA's `BuffFatigued.OnTimeout`; the death order is taken back at once | death ordered | no order |
 | `rehydrateflag-force` | One pass of the dehydration loop, marked, no helper | marked | free |
 | `skiswimstate-force` (Isla Paradiso) | The sea posture as skiing leaves it, then the step after Board Boat | swimming off | on |
 | `signalmermaidhome-force` | The step after a failed Signal Mermaid | nothing queued | goes home |
 
-The last two call the fix's own step, not EA's whole interaction. The thaw half of `rehydrateflag` and the timer half of `mermaidnodrown` are not
-forced.
+The last two call the fix's own step, not EA's whole interaction. The thaw half of `rehydrateflag` is not forced.

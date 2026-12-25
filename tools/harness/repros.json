@@ -270680,10 +270680,10 @@
   },
   {
     "id": "mermaidnodrown-force",
-    "bug": "PoolPortalComponent, BuffExhausted and BuffFatigued add Drowning to any swimming Sim, and BuffDrowning and BuffFatigued kill it when they time out (docs/7003)",
+    "bug": "BuffFatigued.OnTimeout drowns any Sim still swimming when the 12-hour timer of the Fatigued moodlet ends, a mermaid too (docs/7003)",
     "fix": "ts3fixes MermaidRescue.cs: mermaidnodrown (default on, EA bug fix), docs/7003",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: BuffDrowning.ShouldAdd only asks whether the moodlet is there already. Built 2026-12-22 from code, not yet run in game.",
+    "note": "SIMULATED in one command: for one call a household Sim counts as a mermaid in a swimming posture; EA's order to die is taken out of the queue in the same call. The older form gave her the Drowning moodlet; EA's moodlet data already refuse that (r43-ip23). This form has not run in game.",
     "expect": "off: 'verdict: BROKEN' (would 59060 up). on: 'verdict: FIXED' (fixed 59061 up). errors 59062 = 0.",
     "switches": [
       "mermaidnodrown"
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an adult NPC made a mermaid"
+        "note": "off arm: a household Sim on a lot whom EA allows to die is chosen"
       },
       {
         "cmd": "mermaidnodrown_force",
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: gives a mermaid EA's Drowning moodlet, as entering a pool while exhausted does"
+        "note": "off arm: simulated: a household Sim counts as a swimming mermaid for one call and EA's end of the Fatigued moodlet (12 hours of swimming) runs"
       },
       {
         "cmd": "mermaidnodrown_force",
@@ -270765,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an adult NPC made a mermaid"
+        "note": "on arm: a household Sim on a lot whom EA allows to die is chosen"
       },
       {
         "cmd": "mermaidnodrown_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: gives a mermaid EA's Drowning moodlet, as entering a pool while exhausted does"
+        "note": "on arm: simulated: a household Sim counts as a swimming mermaid for one call and EA's end of the Fatigued moodlet (12 hours of swimming) runs"
       },
       {
         "cmd": "mermaidnodrown_force",
@@ -270829,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"mermaidnodrown force (switch off): mermaid got the Drowning moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"mermaidnodrown force (switch off): the end of the Fatigued timer in the water orders a mermaid's death True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mermaidnodrown force (switch on): mermaid got the Drowning moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mermaidnodrown force (switch off): mermaid got the Drowning moodlet True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mermaidnodrown force (switch on): the end of the Fatigued timer in the water orders a mermaid's death True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidnodrown force (switch off): the end of the Fatigued timer in the water orders a mermaid's death True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"mermaidnodrown force (switch on): mermaid got the Drowning moodlet True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"mermaidnodrown force (switch on): the end of the Fatigued timer in the water orders a mermaid's death True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mermaidnodrown force (switch off): mermaid got the Drowning moodlet True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mermaidnodrown force (switch on): mermaid got the Drowning moodlet True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mermaidnodrown force (switch off): the end of the Fatigued timer in the water orders a mermaid's death True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidnodrown force (switch on): the end of the Fatigued timer in the water orders a mermaid's death True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"mermaidnodrown\":false": {

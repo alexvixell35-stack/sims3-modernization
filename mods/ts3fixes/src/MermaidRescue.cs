@@ -13,8 +13,9 @@ namespace Ts3Fixes
 {
     // Mermaids in trouble in and out of the water (docs/7003). Four switches, all ON by default. No tuning value changes, no player order is
     // blocked or redirected. [verified, decompiled] each.
-    //   mermaidnodrown    [59060-59062] an exhausted or fatigued mermaid gets Drowning in a pool and dies of it. EA lets swimming not tire her,
-    //     and not drown her when she starves. She now gets no Drowning, and the Fatigued moodlet's timer does not kill her.
+    //   mermaidnodrown    [59060-59062] a mermaid who goes swimming with the Fatigued moodlet gets EA's 12-hour timer on it like everybody else and
+    //     drowns when it ends in the water, although swimming does not tire her and EA's moodlet data give her no Drowning (DisallowedOccults).
+    //     The end of that timer does not kill her.
     //   rehydrateflag     [59063-59065] a helper marks a dehydrated mermaid as being helped before the water comes. If the helper is reset or
     //     deleted in between, the mark stays: nobody else may help her, and she cannot die or get up. The same with a frozen Sim who is being
     //     thawed. The mark is taken off when nobody is helping.
@@ -51,10 +52,7 @@ namespace Ts3Fixes
         static void ApplyMermaidRescue()
         {
             if (ShortcutOn("mermaidnodrown"))
-            {
-                Patch(typeof(BuffDrowning), "ShouldAdd", new Type[] { typeof(BuffManager), typeof(MoodAxis), typeof(int) }, typeof(MrsDrownHook), "ShouldHook", "ShouldOrig");
                 Patch(typeof(BuffFatigued), "OnTimeout", new Type[] { typeof(BuffManager), typeof(BuffInstance), typeof(Buff.OnTimeoutReasons) }, typeof(MrsTiredHook), "OutHook", "OutOrig");
-            }
             if (ShortcutOn("rehydrateflag"))
             {
                 Type[] loop = { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) };
@@ -72,18 +70,9 @@ namespace Ts3Fixes
                 Patch(typeof(OccultMermaid.SignalMermaid), "Run", Type.EmptyTypes, typeof(MrsSignalHook), "RunHook", "RunOrig");
         }
 
-        public class MrsDrownHook
-        {
-            public bool ShouldHook(BuffManager bm, MoodAxis axisEffected, int moodValue)
-            {
-                return ShouldOrig(bm, axisEffected, moodValue) && !(MrsMermaid(bm) && MrsAct("mermaidnodrown", kMrsDrown));
-            }
-            public bool ShouldOrig(BuffManager bm, MoodAxis axisEffected, int moodValue) { return false; }
-        }
-
         public class MrsTiredHook
         {
-            // EA's body only kills a Sim that is swimming.
+            // EA's body only kills a Sim that is swimming; nothing else in EA's code lets a mermaid drown.
             public void OutHook(BuffManager bm, BuffInstance bi, Buff.OnTimeoutReasons reason)
             {
                 if (MrsMermaid(bm) && bm.Actor.Posture is SwimmingInPool && MrsAct("mermaidnodrown", kMrsDrown)) return;
