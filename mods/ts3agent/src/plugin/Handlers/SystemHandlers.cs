@@ -27,7 +27,6 @@ namespace Ts3Agent
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
-            RegisterForceAnyTraitAnswer(); // ForceAnyTraitAnswerHandlers.cs, repros anytraitanswer-* (docs/12435)
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
@@ -46,6 +45,7 @@ namespace Ts3Agent
             RegisterHouseboatLegRepro(); // HouseboatLegReproHandlers.cs, docs/853 §2-§3
             RegisterBoatRoamRepro(); // BoatRoamReproHandlers.cs, docs/853 §4
             RegisterDishCensus(); // DishCensusHandlers.cs, docs/652
+            RegisterForceAnyTraitAnswer(); // ForceAnyTraitAnswerHandlers.cs, repros anytraitanswer-* (docs/12435)
             RegisterPetRepro(); // PetReproHandlers.cs, docs/656 §6
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
