@@ -49,7 +49,7 @@ throws `TargetException` on a swapped method (docs/312).
 
 ## 3. Forced repro
 
-`resortmgrnull_force` on Isla Paradiso (`Baseline-IP-Spring`): a resort lot (a deed of the active household for it is out of its list during the calls, else site 2
+`resortmgrnull_force` on Isla Paradiso (`Baseline-IP-Spring`): a resort lot, or if no resort door will do any community lot, which then counts as a resort for the calls (SIMULATED; a deed of the active household for it is out of its list during the calls, else site 2
 short-circuits before `Closed`), with a plain door (`IsAllowedThrough` declared by `CommonDoor`), and an NPC human Sim that is
 not a resort worker, Bonehilda or a service Sim. The trigger, in one synchronous stretch, sets the door's `mLockType` to VIPRoom
 with no `mLockOwner` (reflection: no lock events), sets the lot's manager to null, calls the three EA methods directly and puts

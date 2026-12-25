@@ -270683,7 +270683,7 @@
     "bug": "Lot.ResortManager is made lazily by EA's static resort alarms; a resort-type lot without one yet (a resort lot placed from the library, until the next alarm) throws a NullReferenceException in CommonDoor.IsAllowedThrough (VIP lock), InteractionDefinitionUtilities.ResortTests, Sim.RouteToVIPRoom.Definition.AddInteractions and Sim.Kill's check-out loop (docs/2804)",
     "fix": "ts3fixes ResortMgrNull.cs: resortmgrnull (default on, crash guard), docs/2804",
     "save": "Baseline-IP-Spring (Isla Paradiso: a resort lot the active household does not own, with at least one plain door, and an NPC human Sim)",
-    "note": "Case trace: EA's own paths that make a manager (ThoughtBubbleCheck, ResortDegradationCheck, HourlyCheck, SendNPCsToFeed, DailyUpdate, PurchaseLot, ChangeLotTypeHelper, the VIP door's LoadWorldBuilderData) all run later or elsewhere; EditTownModel.EndPlaceLotContents sets the resort subtype alone. The force step makes that state for one synchronous stretch: the lot's ResortManager set to null, a plain door's lock fields set to VIPRoom with no owner (reflection, no other side effect), then EA's three methods called directly for an NPC (not a resort worker) on a lot the household does not own, so each reaches its Closed / GetAssignedVIPGroupId read; manager and lock are put back in a finally block. Sim.Kill (fourth site) is not forced: it would kill a Sim; its guard is the same catch rule. Off: all three throw (would +3). On: no throw, door DoorRestriction, ResortTests true (fixed +3).",
+    "note": "Case trace: EA's own paths that make a manager (ThoughtBubbleCheck, ResortDegradationCheck, HourlyCheck, SendNPCsToFeed, DailyUpdate, PurchaseLot, ChangeLotTypeHelper, the VIP door's LoadWorldBuilderData) all run later or elsewhere; EditTownModel.EndPlaceLotContents sets the resort subtype alone. SIMULATED: the force step makes that state for one synchronous stretch on the lot of a plain door (a resort's, else any community lot that counts as a resort for the calls): the lot's ResortManager set to null, a plain door's lock fields set to VIPRoom with no owner (reflection, no other side effect), then EA's three methods called directly for an NPC (not a resort worker) on a lot the household does not own, so each reaches its Closed / GetAssignedVIPGroupId read; manager and lock are put back in a finally block. Sim.Kill (fourth site) is not forced: it would kill a Sim; its guard is the same catch rule. Off: all three throw (would +3). On: no throw, door DoorRestriction, ResortTests true (fixed +3).",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30140 +3; on fixed 30141 +3; errors 30142 = 0.",
     "switches": [
       "resortmgrnull"
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a resort lot the household does not own with a manager and a plain door, and an NPC human Sim"
+        "note": "off arm: a plain door on a resort or another community lot, and an NPC human Sim"
       },
       {
         "cmd": "resortmgrnull_force",
@@ -270765,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: same choice"
+        "note": "on arm: a plain door on a resort or another community lot, and an NPC human Sim"
       },
       {
         "cmd": "resortmgrnull_force",

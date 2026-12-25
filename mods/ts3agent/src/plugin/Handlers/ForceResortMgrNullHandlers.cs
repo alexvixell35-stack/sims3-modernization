@@ -17,13 +17,13 @@ namespace Ts3Agent
 {
     // resortmgrnull_force (repro resortmgrnull-force, docs/2804): a resort-type lot whose ResortManager the static alarms
     // have not made yet (as after placing a resort lot from the library) throws in three EA sites.
-    //   {op: "setup"}   picks a resort lot, a door on it that answers with CommonDoor.IsAllowedThrough
-    //                   itself, and an NPC human Sim (not a resort worker) as the actor.
-    //   {op: "trigger"} for one synchronous stretch: sets the door's lock to VIPRoom with no owner (fields, by reflection), sets
-    //                   the lot's ResortManager to null and takes a deed of the active household for the lot out of its list, then calls EA's CommonDoor.IsAllowedThrough(0, 0, actor),
+    //   {op: "setup"}   picks a door that answers with CommonDoor.IsAllowedThrough itself, on a resort lot or else on any community
+    //                   lot (which then counts as a resort for the calls), and an NPC human Sim (not a resort worker) as the actor.
+    //   {op: "trigger"} for one synchronous stretch: enters the lot as a resort (field), sets the door's lock to VIPRoom with no owner (fields, by reflection), sets
+    //                   the lot's ResortManager to null and takes a deed of the active household for the lot out of its list, then calls EA's CommonDoor.IsAllowedThrough(room, room, actor),
     //                   InteractionDefinitionUtilities.ResortTests(def, actor, lot, ref cb) and
     //                   Sim.RouteToVIPRoom.Definition.AddInteractions(null, actor, actor, list); each call that throws is
-    //                   caught here and counted. Manager, lock and deed are put back in a finally block. Counters taken right before.
+    //                   caught here and counted. Lot type, manager, lock and deed are put back in a finally block. Counters taken right before.
     //   {op: "read"}    line "resortmgrnull force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the counter deltas.
     //                   BROKEN = the 3 calls threw (would +3); FIXED = none threw, door answered DoorRestriction, tests true
     //                   (fixed +3). Sim.Kill (the fourth site) is not forced: it would kill a Sim.
@@ -37,6 +37,8 @@ namespace Ts3Agent
         static Sim sRmfActor;
         static ResortManager sRmfMgr;
         static bool sRmfDirty;
+        static object sRmfSub;
+        static int sRmfRoom;
         static Sims3.Gameplay.RealEstate.PropertyData sRmfDeed;
         static int sRmfDeedAt;
         static object sRmfLockType, sRmfLockOwner;
@@ -61,16 +63,32 @@ namespace Ts3Agent
             return f;
         }
 
+        // Answers with CommonDoor.IsAllowedThrough itself: EA's own overrides are these three classes (and their children).
         static bool RmfCommonRule(CommonDoor d)
         {
-            MethodInfo m = d.GetType().GetMethod("IsAllowedThrough", kRmfInst, null, new Type[] { typeof(int), typeof(int), typeof(Sim) }, null);
-            return m != null && m.DeclaringType == typeof(CommonDoor);
+            for (Type t = d.GetType(); t != null && t != typeof(CommonDoor); t = t.BaseType)
+                if (t.Name == "SecretDoor" || t.Name == "SlidingBookcase" || t.Name == "Turnstile") return false;
+            return true;
+        }
+
+        // Would EA's method answer before it comes to the lock? (hidden room, one-way door)
+        static bool RmfRestricted(CommonDoor d, int room)
+        {
+            return d.LotCurrent.IsRoomHidden(room) || (int)Convert.ToInt32(RmfField("mOneWayDestinationRoomId").GetValue(d)) != 36863;
+        }
+
+        static FieldInfo RmfSub()
+        {
+            FieldInfo f = typeof(Lot).GetField("mCommercialSubType", kRmfInst);
+            if (f == null) throw new McpException("resortmgrnull_force: Lot.mCommercialSubType not found");
+            return f;
         }
 
         static void RmfRestore()
         {
             if (!sRmfDirty) return;
             try { if (sRmfLot != null && sRmfLot.ResortManager == null) sRmfLot.ResortManager = sRmfMgr; } catch (Exception) { }
+            try { if (sRmfLot != null) RmfSub().SetValue(sRmfLot, sRmfSub); } catch (Exception) { }
             try { if (sRmfDoor != null) { RmfField("mLockType").SetValue(sRmfDoor, sRmfLockType); RmfField("mLockOwner").SetValue(sRmfDoor, sRmfLockOwner); } } catch (Exception) { }
             try { if (sRmfDeed != null) RmfDeeds().Insert(Math.Min(sRmfDeedAt, RmfDeeds().Count), sRmfDeed); } catch (Exception) { }
             sRmfDeed = null;
@@ -97,16 +115,19 @@ namespace Ts3Agent
             {
                 RmfRestore();
                 sRmfLot = null; sRmfDoor = null; sRmfActor = null;
-                int resorts = 0;
-                foreach (Lot l in LotManager.AllLots)
-                {
-                    if (l == null || l.CommercialLotSubType != CommercialLotSubType.kEP10_Resort) continue;
-                    resorts++;
-                    foreach (CommonDoor d in l.GetObjects<CommonDoor>())
-                        if (d != null && !d.HasBeenDestroyed && RmfCommonRule(d)) { sRmfDoor = d; break; }
-                    if (sRmfDoor != null) { sRmfLot = l; break; }
-                }
-                if (sRmfLot == null) throw new McpException("resortmgrnull_force: no resort lot with a plain door among " + resorts + " resorts (needs Island Paradise, e.g. Baseline-IP-Spring)");
+                int doors = 0;
+                for (int pass = 0; pass < 2 && sRmfDoor == null; pass++)  // a resort's door first, else one of any community lot
+                    foreach (CommonDoor d in Sims3.Gameplay.Queries.GetObjects<CommonDoor>())
+                    {
+                        if (d == null || d.HasBeenDestroyed || !d.InWorld || d.LotCurrent == null || d.LotCurrent.IsWorldLot || !d.LotCurrent.IsCommunityLot) continue;
+                        if (pass == 0 && d.LotCurrent.CommercialLotSubType != CommercialLotSubType.kEP10_Resort) continue;
+                        doors++;
+                        int[] rooms = d.GetRoomConnections();
+                        if (!RmfCommonRule(d) || rooms == null || rooms.Length < 1 || RmfRestricted(d, rooms[0])) continue;
+                        sRmfDoor = d; sRmfLot = d.LotCurrent;
+                        break;
+                    }
+                if (sRmfDoor == null) throw new McpException("resortmgrnull_force: no plain door on a community lot, doors looked at: " + doors);
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
                     if (s == null || s.HasBeenDestroyed || s.SimDescription == null || !s.SimDescription.IsHuman || s.IsSelectable) continue;
@@ -119,7 +140,7 @@ namespace Ts3Agent
                 sRmfBase = (int[])RmfCounters().Clone();
                 sRmfAfter = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["lot"] = sRmfLot.Name; r["door"] = sRmfDoor.GetType().Name; r["actor"] = sRmfActor.FullName;
+                r["resort"] = sRmfLot.CommercialLotSubType == CommercialLotSubType.kEP10_Resort; r["door"] = sRmfDoor.GetType().Name;
                 return r;
             }
             if (sRmfLot == null || sRmfDoor == null || sRmfActor == null || sRmfBase == null) throw new McpException("resortmgrnull_force: run op setup first");
@@ -136,16 +157,19 @@ namespace Ts3Agent
                 sRmfLockType = RmfField("mLockType").GetValue(sRmfDoor);
                 sRmfLockOwner = RmfField("mLockOwner").GetValue(sRmfDoor);
                 sRmfBase = (int[])RmfCounters().Clone();  // deltas of these synchronous calls only
+                sRmfSub = RmfSub().GetValue(sRmfLot);
+                sRmfRoom = sRmfDoor.GetRoomConnections()[0];
                 sRmfDirty = true;
                 try
                 {
+                    RmfSub().SetValue(sRmfLot, CommercialLotSubType.kEP10_Resort);  // only the field: no other lot type rule runs
                     RmfField("mLockType").SetValue(sRmfDoor, CommonDoor.tLock.VIPRoom);
                     RmfField("mLockOwner").SetValue(sRmfDoor, null);
                     sRmfLot.ResortManager = null;
                     sRmfDeed = Household.ActiveHousehold.RealEstateManager.FindVenueProperty(sRmfLot);  // ResortTests reads Closed only for a resort that is not owned
                     if (sRmfDeed != null) { sRmfDeedAt = RmfDeeds().IndexOf(sRmfDeed); RmfDeeds().RemoveAt(sRmfDeedAt); }
                     sRmfCalls++;
-                    try { sRmfDoorAns = sRmfDoor.IsAllowedThrough(0, 0, sRmfActor).ToString(); }
+                    try { sRmfDoorAns = sRmfDoor.IsAllowedThrough(sRmfRoom, sRmfRoom, sRmfActor).ToString(); }
                     catch (Exception e) { if (!RmfNre(e)) throw; sRmfThrew++; sRmfDoorAns = "threw"; }
                     sRmfCalls++;
                     try { GreyedOutTooltipCallback cb = null; sRmfTestsAns = InteractionDefinitionUtilities.ResortTests(testDef, sRmfActor, sRmfLot, ref cb).ToString(); }
@@ -169,8 +193,7 @@ namespace Ts3Agent
                 : sRmfThrew == 3 && would == 3 && fix == 0 ? "BROKEN"
                 : sRmfThrew == 0 && fix == 3 && would == 0 && sRmfDoorAns == "DoorRestriction" && sRmfTestsAns == "True" ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "resortmgrnull force (switch " + (on == true ? "on" : "off") + "): " + sRmfCalls + " EA calls on " + sRmfLot.Name + " with its ResortManager null for "
-                + sRmfActor.FullName + ": threw " + sRmfThrew + "; door " + sRmfDoorAns + ", tests " + sRmfTestsAns + ", vipmenu " + sRmfMenuAns
+            res["line"] = "resortmgrnull force (switch " + (on == true ? "on" : "off") + "): " + sRmfCalls + " EA calls on a resort lot (SIMULATED) with its ResortManager null, for an NPC: threw " + sRmfThrew + "; door " + sRmfDoorAns + ", tests " + sRmfTestsAns + ", vipmenu " + sRmfMenuAns
                 + "; would " + would + ", fixed " + fix + ", errors " + err + "; verdict: " + verdict;
             res["would_30140"] = would; res["fixed_30141"] = fix; res["errors_30142"] = err; res["threw"] = sRmfThrew;
             return res;
