@@ -95,8 +95,5 @@ Unbounded worlds: per-event work on the Sim's queue and at most two boats; nothi
 
 ## Proof status
 
-Forced repro `drownboardboat-force`, queue `tools/harness/queues/force-drownboardboat-1222.json` (save Baseline-IP). The
-agent step `drownboardboat_force` gives an NPC its own speedboat ~30 m off the shore, boards it with EA's Board Boat, gets
-out into the water with EA's Get Out Into Water, then adds Fatigued (EA adds Drowning, the hooked `OnAddition` runs). Off
-must show `would` 28882 counting up (GetOutOfPool alone in the queue), on `fixed` 28880 (Board Boat before GetOutOfPool),
-errors 28883 at 0; `DrownBoardBoatCheck result` logs that line. Built from code, not yet run in game.
+Read in EA's code, not forced in game: the test Sim must be aboard its own boat and then swim in the ocean, and in three runs it
+never got aboard. The decision rules are covered offline by `DrownBoardBoatChecks.cs`.
