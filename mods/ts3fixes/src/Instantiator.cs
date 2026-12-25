@@ -658,6 +658,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kPhoneDateCooldown = true;  // phonedatecooldown (docs/2050): the phone's Ask on Date exempts the caller from the bad-date cooldown (Hopeless Romantic, Raspberry Romance) as in person, not the receiver; menu test
         [Tunable] public static bool kGhostSpawnArgs = true;    // ghostspawnargs (docs/563 §2): Urnstone.GhostSpawn overload drops lot and isAngry (Ghost Hunter angry ghosts)
         [Tunable] public static bool kMoveInPartner = true;    // moveinpartner (docs/563 §3): story move-in with partner over the household cap, teen couples (§5)
+        [Tunable] public static bool kStoryWeight = true;    // ON by default; storyweight (docs/12455): Pig Out and Diet change a townie's weight by EA's random draw, not always by the maximum
+        [Tunable] public static bool kPetsMoveAlong = true;    // ON by default; petsmovealong (docs/12455): a townie who moves in with a partner takes the pets along when no human would stay
+        [Tunable] public static bool kChildrenMoveAlong = true;    // ON by default; childrenmovealong (docs/12455): a parent who moves in with a partner takes the own children along when no grown-up would stay with them
+        [Tunable] public static bool kNoTeenWedding = true;    // ON by default; noteenwedding (docs/12455): story progression no longer engages or marries teens
+        [Tunable] public static bool kRoommatePick = true;    // ON by default; roommatepick (docs/12455): story progression takes no child, toddler, baby or pregnant Sim as a roommate
         [Tunable] public static bool kReaperFlow = true;    // reaperflow (docs/563 §4): Grim Reaper stuck after a failed vending-machine soda, Challenge Death to Chess with no grave
         [Tunable] public static bool kServiceLeave = true;    // serviceleave (docs/564 §1): service NPC timeouts lost on a worker reset (never arrive / never leave), repo man with no mailbox
         [Tunable] public static bool kSimResetAlarms = false;     // simresetalarms (docs/352, docs/357): EA bug fix, a Sim reset on the world lot keeps the Sim's repeating NeverPersisted alarms (vampire sunset / sunrise), as on any other lot

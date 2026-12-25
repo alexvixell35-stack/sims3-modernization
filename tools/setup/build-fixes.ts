@@ -875,6 +875,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPhoneDateCooldown value="True" />
     <kGhostSpawnArgs value="True" />
     <kMoveInPartner value="True" />
+    <kStoryWeight value="True" />
+    <kPetsMoveAlong value="True" />
+    <kChildrenMoveAlong value="True" />
+    <kNoTeenWedding value="True" />
+    <kRoommatePick value="True" />
     <kReaperFlow value="True" />
     <kServiceLeave value="True" />
     <kSimResetAlarms value="False" />
