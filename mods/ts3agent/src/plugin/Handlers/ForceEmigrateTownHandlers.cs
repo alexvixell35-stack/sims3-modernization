@@ -90,7 +90,21 @@ namespace Ts3Agent
 
         static Household EmgtHouse() { Household h = Household.Create(); h.Name = "Emf"; return h; }
 
-        static SimDescription EmgtMake(Household h, bool male)
+        // The game goes on while it makes a Sim, and in that time an earlier test Sim can be disposed (r44-new01: EA's SetPartner got
+        // no relationship for the couple). So all of them are made first, and houses and marriages follow without a wait.
+        static SimDescription[] EmgtMakeAll(params bool[] male)
+        {
+            for (int round = 0; round < 3; round++)
+            {
+                SimDescription[] all = new SimDescription[male.Length];
+                for (int i = 0; i < male.Length; i++) all[i] = EmgtMake(male[i]);
+                if (Array.TrueForAll(all, delegate (SimDescription d) { return d.IsValidDescription && d.Genealogy != null; })) return all;
+                EmgtUndo();
+            }
+            throw new McpException("setup: the game disposed a test Sim three times while the others were made");
+        }
+
+        static SimDescription EmgtMake(bool male)
         {
             SimUtils.SimCreationSpec s = new SimUtils.SimCreationSpec();
             s.Age = CASAgeGenderFlags.Adult; s.Gender = male ? CASAgeGenderFlags.Male : CASAgeGenderFlags.Female;
@@ -98,8 +112,6 @@ namespace Ts3Agent
             SimDescription d = s.Instantiate(GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Everyday);
             if (d == null) throw new McpException("setup: the game made no Sim");
             sEmfSims.Add(d);
-            h.Add(d);
-            if (d.Genealogy == null) throw new McpException("setup: a test Sim has no family tree entry");
             return d;
         }
 
@@ -122,8 +134,10 @@ namespace Ts3Agent
 
         static string EmgtMarriage(out bool control, out bool good, out bool bad)
         {
+            SimDescription[] all = EmgtMakeAll(true, false, true, false);
+            SimDescription he = all[0], she = all[1], leaver = all[2], stayer = all[3];
             Household h = EmgtHouse(), h2 = EmgtHouse();
-            SimDescription he = EmgtMake(h, true), she = EmgtMake(h, false), leaver = EmgtMake(h, true), stayer = EmgtMake(h2, false);
+            h.Add(he); h.Add(she); h.Add(leaver); h2.Add(stayer);
             EmgtMarry(he, she);
             EmgtMarry(leaver, stayer);
             Genealogy a = he.Genealogy, b = she.Genealogy, c = leaver.Genealogy, d = stayer.Genealogy;  // disposal takes them off the Sims
@@ -145,9 +159,10 @@ namespace Ts3Agent
             if (player != null && player.Household != null)
                 foreach (SimDescription d in player.Household.SimDescriptions) if (d.IsHuman && d.Genealogy != null) { parent = d; break; }
             if (parent == null) throw new McpException("setup: no human in the played family");
+            SimDescription[] all = EmgtMakeAll(false, true);
+            SimDescription child = all[0];
             Household kin = EmgtHouse(), strangers = EmgtHouse();
-            SimDescription child = EmgtMake(kin, false);
-            EmgtMake(strangers, true);
+            kin.Add(child); strangers.Add(all[1]);
             StoryAction ofKin = EmgtAction(kin), ofStrangers = EmgtAction(strangers);
             float factor = (float)ofKin.GetType().GetField("kMultiplierForEmigratingKnownHousehold", kEmgtAll).GetValue(null);
             if (factor <= 0f || factor >= 0.99f) throw new McpException("setup: the factor for known households is " + factor + " in this game");
