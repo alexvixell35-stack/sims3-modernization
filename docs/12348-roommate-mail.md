@@ -1,6 +1,6 @@
 # 12348: a roommate no longer empties the family's mailbox
 
-Status 2026-12-25: decompiled, checked in the IL, built, NOT RUN. Code: `mods/ts3fixes/src/RoommateMail.cs`. Switch `roommatemail`, default ON (EA bug). No tuning value changes.
+Status 2026-12-25: decompiled, checked in the IL, built. First game run (2026-12-25): the test could not put the order into any queue, so nothing is shown yet. Code: `mods/ts3fixes/src/RoommateMail.cs`. Switch `roommatemail`, default ON (EA bug). No tuning value changes.
 
 ## Cause
 
