@@ -99,6 +99,10 @@ r22-w6 (2026-12-22, Bridgeport): `vehrespecttrip` BROKEN, then FIXED. `groupcars
 already (CarNormal1), and the verdict knew only the two test cars: a wrong rule of the test, it counts seats now. `groupcarsecond` did not start, because the
 selected Sim was not standing; the step brings him outside now and waits.
 
+r43-old19 (2026-12-25), `groupcarseats-force`: off arm BROKEN (sports car, one passenger seat for two riders). On arm: a sedan with three seats, but would 0 / fixed 0, so EA had
+picked it itself and the fix had nothing to do: no verdict. Likely, not proven: the leader used the sports car, or set out, between the step that made the cars and the one that asked.
+The test makes the cars and asks in one command now (SIMULATED: parked cars are marked as taken for the call), stops when EA's own choice is not the sports car, and names both cars. Not run in this form.
+
 r22-gc1 (2026-12-22, Bridgeport), `grouptrip-force`: off arm BROKEN (four in the sports car, two unseen, all arrive). On arm: nobody left. Not the fix and not something
 the off arm left behind: the step itself brought the leader home with the spot search of `repro_ready` (`RrSpot`), without naming the Sim, so that no plan was tested; the search asked EA for a spot on any floor, and the leader was put at 471/1525 at a height of 28.1, 3 m above the
 ground (25.1). Every plan of `VisitCommunityLotWith` failed with FailedBecauseNoDestinationSpecified before a group was made, so none of the hooks ran (would 0, fixed

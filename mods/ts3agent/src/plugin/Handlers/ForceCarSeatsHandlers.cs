@@ -5,6 +5,8 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
 using Sims3.Gameplay.ActorSystems;
@@ -151,7 +153,7 @@ namespace Ts3Agent
             return false;
         }
 
-        static bool FcsNoCar(Sim s) { return s.GetReservedVehicle() == null && s.GetPreferredVehicle() == null && s.Inventory.FindAll<Vehicle>(true).Count == 0 && s.GetObjectInRightHand() == null && s.OccupationAsPerformanceCareer == null; }
+        static bool FcsNoCar(Sim s) { return s.GetReservedVehicle() == null && s.GetPreferredVehicle() == null && s.Inventory.FindAll<Vehicle>(true).Count == 0 && s.GetObjectInRightHand() == null && s.OccupationAsPerformanceCareer == null && !(s.Occupation is ActiveFireFighter) && !(s.Occupation is FortuneTellerCareer) && !(s.CurrentInteraction is Sim.ISelectVehicleInteraction); }
 
         // A family with a home and this many people in the world.
         static Household FcsFamily(int people)
@@ -214,18 +216,7 @@ namespace Ts3Agent
             string sw = kFcsSwitch[part];
             switch (sw)
             {
-                case "groupcarseats":
-                {
-                    Household h = FcsFamily(3);
-                    foreach (Sim s in h.Sims) if (sFcsSims[0] == null && FcsFit(s) && s.SimDescription.YoungAdultOrAbove && FcsNoCar(s)) sFcsSims[0] = s;
-                    if (sFcsSims[0] == null) throw new McpException("groupcarseats_force: no adult without a vehicle in that family");
-                    int n = 1;
-                    foreach (Sim s in h.Sims) if (n < 3 && s != sFcsSims[0] && FcsFit(s)) sFcsSims[n++] = s;
-                    sFcsCars[0] = FcsCar("CarSports", h.LotHome); sFcsCars[1] = FcsCar("CarSedan", h.LotHome);
-                    foreach (CarOwnable c in sFcsCars) if (!sFcsSims[0].Inventory.TryToAdd(c)) throw new McpException("groupcarseats_force: the car does not go into the inventory");
-                    if (sFcsCars[0].Value <= sFcsCars[1].Value) throw new McpException("groupcarseats_force: the sports car is not the dearer one");
-                    break;
-                }
+                case "groupcarseats": break;  // all in the trigger: nobody acts between the making of the cars and the question
                 case "vehrespecttrip":
                 {
                     Household h = FcsFamily(2);
@@ -255,21 +246,7 @@ namespace Ts3Agent
             string sw = kFcsSwitch[part];
             switch (sw)
             {
-                case "groupcarseats":
-                {
-                    Sim lead = sFcsSims[0];
-                    FcsGroup(lead, sFcsSims[1], sFcsSims[2]);
-                    Vehicle v = FcsAsk(lead);
-                    // any car of the family with room for both is right, also one it had before the test
-                    Car c = v as Car;
-                    int seats = c != null ? c.GetPassengerSlots().Length : 0;
-                    sFcsBug = seats < 2;
-                    sFcsWhat = "a leader with two riders takes a car without a seat for each of them " + sFcsBug + " (car " + (v != null ? v.GetType().Name : "none") + ", passenger seats " + seats + ")";
-                    IOwnableVehicle own = v as IOwnableVehicle;
-                    if (own != null) own.PendingUse = false;
-                    else if (v != null) v.Destroy();
-                    break;
-                }
+                case "groupcarseats": FcsSeats(); break;
                 case "vehrespecttrip":
                 {
                     sFcsHome[1] = sFcsSims[1].Position;
@@ -283,6 +260,53 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        // One command: the leader's only cars are a dear one with too few seats and a cheaper one with enough. EA's other sources are ruled
+        // out (reserved, preferred, career, picked car: such a Sim is no leader here) or taken out for the call (parked cars, by EA's PendingUse).
+        static void FcsSeats()
+        {
+            Household h = FcsFamily(3);
+            Sim lead = null;
+            foreach (Sim s in h.Sims) if (lead == null && FcsFit(s) && s.SimDescription.YoungAdultOrAbove && FcsNoCar(s)) lead = s;
+            sFcsSims[0] = lead;
+            int n = 1;
+            foreach (Sim s in h.Sims) if (n < 3 && s != lead && FcsFit(s)) sFcsSims[n++] = s;
+            sFcsCars[0] = FcsCar("CarSports", h.LotHome); sFcsCars[1] = FcsCar("CarSedan", h.LotHome);
+            foreach (CarOwnable c in sFcsCars) if (!lead.Inventory.TryToAdd(c)) throw new McpException("groupcarseats_force: the car does not go into the inventory");
+            int few = sFcsCars[0].GetPassengerSlots().Length, enough = sFcsCars[1].GetPassengerSlots().Length;
+            if (sFcsCars[0].Value <= sFcsCars[1].Value || few >= 2 || enough < 2) throw new McpException("groupcarseats_force: the sports car is not the dearer one with too few seats");
+            FcsGroup(lead, sFcsSims[1], sFcsSims[2]);
+            List<IOwnableVehicle> held = new List<IOwnableVehicle>();
+            Vehicle v = null;
+            try
+            {
+                foreach (Lot l in new Lot[] { lead.LotCurrent, lead.LotHome })
+                    foreach (ParkingSpace p in Sims3.Gameplay.Queries.GetObjects<ParkingSpace>(l))
+                    {
+                        IOwnableVehicle o = p.GetContainedOwnableCar();
+                        if (o != null && !o.PendingUse) { o.PendingUse = true; held.Add(o); }
+                    }
+                bool a = lead.CanUseVehicleRightNow(sFcsCars[0], true, false), b = lead.CanUseVehicleRightNow(sFcsCars[1], true, false);
+                if (!a || !b) throw new McpException("groupcarseats_force: control: the leader may use the sports car " + a + ", the sedan " + b);
+                // EA's own choice, which the fix does not touch; nothing is marked by it
+                Vehicle ea = lead.GetOwnedAndUsableVehicle(lead.LotCurrent, false, false, false, false);
+                if (ea != sFcsCars[0]) throw new McpException("groupcarseats_force: control: EA's own choice is not the sports car but " + (ea != null ? ea.GetType().Name : "none"));
+                v = FcsAsk(lead);
+            }
+            finally
+            {
+                foreach (IOwnableVehicle o in held) o.PendingUse = false;
+                foreach (CarOwnable c in sFcsCars) c.PendingUse = false;
+            }
+            if (v != sFcsCars[0] && v != sFcsCars[1])
+            {
+                string other = v != null ? v.GetType().Name : "none";
+                if (v != null && v.DestroyOnRelease) v.Destroy();
+                throw new McpException("groupcarseats_force: the leader got neither test car but " + other);
+            }
+            sFcsBug = v == sFcsCars[0];
+            sFcsWhat = "a leader with two riders: EA picks CarSports (passenger seats " + few + "), he gets " + v.GetType().Name + " (passenger seats " + (sFcsBug ? few : enough) + ")";
         }
 
         static string FcsRead(int part, out bool bug)
