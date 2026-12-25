@@ -270683,7 +270683,7 @@
     "bug": "the setter of ResortManager.Closed sends every Sim home who is not staff, also the owner who has just closed it, although EA lets the owner use his closed resort (InteractionDefinitionUtilities.ResortTests) (docs/9802)",
     "fix": "ts3fixes ResortOpening.cs: resortcloseowner (default on, the owner may use his closed resort, as EA wrote it elsewhere), docs/9802",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: The player closes the resort to redecorate or to have it for himself: the whole family walks off. With #1150 this also happens at a bankruptcy. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The player closes the resort to redecorate or to have it for himself: the whole family walks off. With #1150 this also happens at a bankruptcy. Built 2026-12-22 from code; r45-ip01: closing asked for the owner, the order did not show in his queue, so the test now asks EA's go-home call itself (SIMULATED, nobody walks).",
     "expect": "off: 'verdict: BROKEN' (would 85060 up). on: 'verdict: FIXED' (fixed 85061 up). errors 85062 = 0.",
     "switches": [
       "resortcloseowner"
@@ -270829,20 +270829,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"resortcloseowner force (switch off): SIMULATED, the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"resortcloseowner force (switch off): SIMULATED, EA's closing asks the owner to go home True (EA's go-home call says yes True, an order in his queue False); nobody walks; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"resortcloseowner force (switch on): SIMULATED, the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"resortcloseowner force (switch off): SIMULATED, the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"resortcloseowner force (switch on): SIMULATED, EA's closing asks the owner to go home True (EA's go-home call says yes True, an order in his queue False); nobody walks; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortcloseowner force (switch off): SIMULATED, EA's closing asks the owner to go home True (EA's go-home call says yes True, an order in his queue False); nobody walks; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"resortcloseowner force (switch on): SIMULATED, the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"resortcloseowner force (switch on): SIMULATED, EA's closing asks the owner to go home True (EA's go-home call says yes True, an order in his queue False); nobody walks; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"resortcloseowner force (switch off): SIMULATED, the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"resortcloseowner force (switch on): SIMULATED, the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"resortcloseowner force (switch off): SIMULATED, EA's closing asks the owner to go home True (EA's go-home call says yes True, an order in his queue False); nobody walks; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortcloseowner force (switch on): SIMULATED, EA's closing asks the owner to go home True (EA's go-home call says yes True, an order in his queue False); nobody walks; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"resortcloseowner\":false": {

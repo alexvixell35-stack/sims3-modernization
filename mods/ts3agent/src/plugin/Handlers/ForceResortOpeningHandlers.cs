@@ -300,12 +300,18 @@ namespace Ts3Agent
                     ResortManager m = sFzcLot.ResortManager;
                     System.Collections.IDictionary guests = (System.Collections.IDictionary)FzcGet(m, t, "mCheckedInSims");
                     Sim owner = sFzcSims[0];
+                    int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                    bool order = false, accepts = false;
                     FzcHere here = new FzcHere(owner, sFzcLot);
                     try
                     {
                         FzcSet(m, t, "mCheckedInSims", Activator.CreateInstance(guests.GetType()));
                         m.Closed = true;
-                        sFzcBug = here.TakeNewOrders(null) > 0;
+                        order = here.TakeNewOrders(null) > 0;
+                        // The order does not show in the owner's queue (r45-ip01), so the case is EA's own call: closing asks for the owner
+                        // (our hook on Sim.MakeSimGoHome counts it), and the same call made here says whether EA would send him.
+                        if (c[kFzcWould[0]] > sFzcBase[kFzcWould[0]]) accepts = Sim.MakeSimGoHome(owner, true);
+                        sFzcBug = order || accepts;
                     }
                     finally
                     {
@@ -314,7 +320,7 @@ namespace Ts3Agent
                         FzcSet(m, t, "mClosed", false);
                         FzcSet(m, t, "mCheckedInSims", guests);
                     }
-                    sFzcWhat = "SIMULATED, the owner who closes the resort is sent home " + sFzcBug;
+                    sFzcWhat = "SIMULATED, EA's closing asks the owner to go home " + sFzcBug + " (EA's go-home call says yes " + accepts + ", an order in his queue " + order + "); nobody walks";
                     break;
                 }
                 case "resortreopen":
