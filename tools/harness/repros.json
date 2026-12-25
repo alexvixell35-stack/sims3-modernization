@@ -271295,7 +271295,7 @@
     "bug": "the handler OnHouseholdChanged refills every chest at each kHouseholdSelected, which PlumbBob also sends when the same household is selected again by force (docs/8302)",
     "fix": "ts3fixes IslandFixes.cs: chestrefill (default on, EA bug fix; players lose a free refill), docs/8302",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: A birthday of the selected Sim, a move or a visit to Edit Town closes and fills every treasure chest in the world. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: A birthday of the selected Sim, a move or a visit to Edit Town closes and fills every treasure chest in the world. Forced in one command: a chest that EA's own query lists is marked as opened, EA's ForceSelectActor selects the selected Sim again, the chest is read and every chest gets its state back. r43-ip21 (off arm): the handler ran (would 1), but a chest made by the test stayed opened, so the test now takes one of the world's.",
     "expect": "off: 'verdict: BROKEN' (would 70069 up). on: 'verdict: FIXED' (fixed 70070 up). errors 70071 = 0.",
     "switches": [
       "chestrefill"

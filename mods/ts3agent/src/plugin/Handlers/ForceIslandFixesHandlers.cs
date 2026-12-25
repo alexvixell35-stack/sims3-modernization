@@ -189,15 +189,33 @@ namespace Ts3Agent
                 }
                 case "chestrefill":
                 {
-                    GameObject g = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.Miscellaneous.TreasureChestEP10Land", null) as GameObject;  // any model will do
-                    if (g == null) throw new McpException("chestrefill_force: no TreasureChestEP10Land (Island Paradise missing?)");
-                    sFilMade.Add(g);
-                    g.SetPosition(PlumbBob.SelectedActor.Position); g.AddToWorld();
-                    FilSet(g, typeof(TreasureChestEP10), "bHasBeenOpened", true);
-                    Util.SelectGuard(PlumbBob.SelectedActor, a);
-                    PlumbBob.ForceSelectActor(PlumbBob.SelectedActor);  // what a birthday of the selected Sim does
-                    sFilBug = !(bool)FilGet(g, typeof(TreasureChestEP10), "bHasBeenOpened");
-                    sFilWhat = "the opened chest is full again after the same Sim was selected again " + sFilBug;
+                    // EA's handler goes through the chests its own query lists: the test chest is the first of them. In r43-ip21 a chest made here stayed opened.
+                    TreasureChestEP10[] chests = Sims3.Gameplay.Queries.GetObjects<TreasureChestEP10>();
+                    if (chests.Length == 0)
+                    {
+                        GameObject g = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.Miscellaneous.TreasureChestEP10Land", null) as GameObject;  // any model will do
+                        if (g == null) throw new McpException("chestrefill_force: no TreasureChestEP10Land (Island Paradise missing?)");
+                        sFilMade.Add(g);
+                        g.SetPosition(PlumbBob.SelectedActor.Position); g.AddToWorld();
+                        chests = Sims3.Gameplay.Queries.GetObjects<TreasureChestEP10>();
+                        if (chests.Length == 0) throw new McpException("chestrefill_force: no treasure chest in this world, and EA's query does not list a new one");
+                    }
+                    Type tc = typeof(TreasureChestEP10);
+                    bool[] was = new bool[chests.Length];
+                    for (int k = 0; k < chests.Length; k++) was[k] = (bool)FilGet(chests[k], tc, "bHasBeenOpened");
+                    try
+                    {
+                        FilSet(chests[0], tc, "bHasBeenOpened", true);
+                        Util.SelectGuard(PlumbBob.SelectedActor, a);
+                        PlumbBob.ForceSelectActor(PlumbBob.SelectedActor);  // what a birthday of the selected Sim does
+                        sFilBug = !(bool)FilGet(chests[0], tc, "bHasBeenOpened");
+                        sFilWhat = "the opened chest is full again after the same Sim was selected again " + sFilBug + ", chests listed " + chests.Length;
+                    }
+                    finally
+                    {
+                        for (int k = 0; k < chests.Length; k++)
+                            if (!chests[k].HasBeenDestroyed) { FilSet(chests[k], tc, "bHasBeenOpened", was[k]); chests[k].SetGeometryState(was[k] ? "Open" : "Closed"); }
+                    }
                     break;
                 }
             }
