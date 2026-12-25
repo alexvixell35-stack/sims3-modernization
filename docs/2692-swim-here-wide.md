@@ -73,8 +73,6 @@ branch:
 
 ## Proof status
 
-Forced repro `swimherewide-force`, queue `tools/harness/queues/force-swimherewide-1222.json`. The agent step
-`swimherewide_force` blocks a 2.6 m square around a point of a real pool with EA's own impassable discourage footprint (the
-pattern `LotManager` uses to hold a Sim's spot), checks with plans only that EA's 1 m ring fails on the goal side while the
-1-4 m ring reaches the same pool, then queues EA's SwimHere on an NPC at the pool edge, off then on. Off must show `would`
-29171, on `fixed` 29170, errors 29173 at 0; `SwimHereWideCheck result` logs that line. Built from code, not yet run in game.
+Read in EA's code, not forced in game, so neither the bug nor the fix has been seen there. Three set-ups failed; in the last one
+(r45-ip01) 8 pools were asked at 40 points, 9 could be reached while free, and at none of them did EA's 1 m ring fail with the point
+blocked while the wider ring still reached the same pool. The decision rules are covered offline by `SwimHereWideChecks.cs`.
