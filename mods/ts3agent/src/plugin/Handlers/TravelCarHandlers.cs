@@ -52,6 +52,43 @@ namespace Ts3Agent
             return list;
         }
 
+        // op find: the test cars in the whole town. Read-only. Cars are told apart by type and by the lot they belong to: "driven" = one of
+        // the household's is in use, "elsewhere" = it is on another lot, on the road or in somebody else's inventory, "gone" = no car of
+        // this type belongs to the household; cars of the same type that belong to others are only counted.
+        static string TcFind(string arm, string when, Household hh)
+        {
+            List<KeyValuePair<CarOwnable, string>> all = new List<KeyValuePair<CarOwnable, string>>(TcCars(hh));
+            Dictionary<CarOwnable, bool> seen = new Dictionary<CarOwnable, bool>();
+            foreach (KeyValuePair<CarOwnable, string> kv in all) seen[kv.Key] = true;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s.Inventory != null && s.Household != hh)
+                    foreach (CarOwnable c in s.Inventory.FindAll<CarOwnable>(false)) if (!seen.ContainsKey(c)) { seen[c] = true; all.Add(new KeyValuePair<CarOwnable, string>(c, "another Sim's inventory")); }
+            foreach (Household h in Household.sHouseholdList)
+                if (h != hh && h.SharedFamilyInventory != null && h.SharedFamilyInventory.Inventory != null)
+                    foreach (CarOwnable c in h.SharedFamilyInventory.Inventory.FindAll<CarOwnable>(false)) if (!seen.ContainsKey(c)) { seen[c] = true; all.Add(new KeyValuePair<CarOwnable, string>(c, "another family's inventory")); }
+            foreach (CarOwnable c in Sims3.Gameplay.Queries.GetObjects<CarOwnable>())
+                if (!seen.ContainsKey(c)) { seen[c] = true; all.Add(new KeyValuePair<CarOwnable, string>(c, c.InInventory ? "an inventory" : c.LotCurrent == null || c.LotCurrent.IsWorldLot ? "on the road" : "another lot")); }
+            List<string> parts = new List<string>();
+            foreach (KeyValuePair<string, string> lab in sTcLabel)
+            {
+                string best = null;
+                int others = 0;
+                foreach (KeyValuePair<CarOwnable, string> kv in all)
+                {
+                    CarOwnable c = kv.Key;
+                    if (c.HasBeenDestroyed || c.GetType().FullName != lab.Key) continue;
+                    bool home = kv.Value == "a Sim's inventory" || kv.Value == "family inventory";
+                    if (!home && (hh.LotHome == null || c.GetOwnerLot() != hh.LotHome)) { others++; continue; }
+                    string at = (c.InUse ? "driven" : home || kv.Value == "home lot" ? "at home" : "elsewhere") + " (" + kv.Value + ", age " + TcAge(c).ToString("0.00") + " d)";
+                    best = best == null ? at : best + " + " + at;
+                }
+                parts.Add(lab.Value + " car " + (best ?? "gone") + ", same type of others " + others);
+            }
+            if (parts.Count == 0) throw new McpException("no labelled car (travel_car add first)");
+            string line = "travel_car find (switch " + arm + ", " + when + "): " + string.Join("; ", parts.ToArray()) + "; cars in town " + all.Count + "; world " + GameUtils.GetCurrentWorld();
+            return line;
+        }
+
         static float TcAge(CarOwnable c) { return SimClock.ElapsedTime(TimeUnit.Days, c.TimeOfPurchase); }
 
         static object TravelCar(Args a)
@@ -61,6 +98,7 @@ namespace Ts3Agent
             if (hh == null) throw new McpException("no active household");
             string op = a.Str("op", "check");
             if (op == "add") return TcAdd(a, hh);
+            if (op == "find") return TcFind(a.Str("arm", "?"), a.Str("when", "now"), hh);
             if (op == "age")
             {
                 int n = 0;
@@ -73,7 +111,7 @@ namespace Ts3Agent
                 }
                 if (n == 0) throw new McpException("no labelled car in the household (travel_car add first)");
             }
-            else if (op != "check") throw new McpException("op must be add, age or check");
+            else if (op != "check") throw new McpException("op must be add, age, check or find");
             return TcCheck(a.Str("arm", "?"), hh);
         }
 

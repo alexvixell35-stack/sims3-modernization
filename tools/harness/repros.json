@@ -270824,6 +270824,17 @@
         "note": "off arm: live mode in France"
       },
       {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "off",
+          "when": "France"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "off arm: where the two test cars are, whole town"
+      },
+      {
         "cmd": "trip_watch",
         "args": {
           "op": "report"
@@ -270880,6 +270891,17 @@
         "note": "off arm: no world switch running before the trip home (the 12-19 refusal)"
       },
       {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "off",
+          "when": "before the trip home"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "off arm: where the two test cars are, right before the trip home (a car that is being driven then is in nobody's inventory)"
+      },
+      {
         "cmd": "travel_home",
         "waitS": 5,
         "until": {
@@ -270918,12 +270940,34 @@
         "note": "off arm: live mode at home"
       },
       {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "off",
+          "when": "just home"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "off arm: where the two test cars are, whole town, right after the trip home"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
         "waitS": 30,
         "note": "half a minute at home"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "off",
+          "when": "later at home"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "off arm: the same half a minute later (driven, elsewhere or gone)"
       },
       {
         "cmd": "trip_watch",
@@ -271052,6 +271096,17 @@
         "note": "on arm: live mode in France"
       },
       {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "on",
+          "when": "France"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "on arm: where the two test cars are, whole town"
+      },
+      {
         "cmd": "trip_watch",
         "args": {
           "op": "report"
@@ -271108,6 +271163,17 @@
         "note": "on arm: no world switch running before the trip home (the 12-19 refusal)"
       },
       {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "on",
+          "when": "before the trip home"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "on arm: where the two test cars are, right before the trip home (a car that is being driven then is in nobody's inventory)"
+      },
+      {
         "cmd": "travel_home",
         "waitS": 5,
         "until": {
@@ -271146,12 +271212,34 @@
         "note": "on arm: live mode at home"
       },
       {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "on",
+          "when": "just home"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "on arm: where the two test cars are, whole town, right after the trip home"
+      },
+      {
         "cmd": "set_speed",
         "args": {
           "speed": "normal"
         },
         "waitS": 30,
         "note": "half a minute at home"
+      },
+      {
+        "cmd": "travel_car",
+        "args": {
+          "op": "find",
+          "arm": "on",
+          "when": "later at home"
+        },
+        "max": 1500,
+        "optional": true,
+        "note": "on arm: the same half a minute later (driven, elsewhere or gone)"
       },
       {
         "cmd": "trip_watch",
