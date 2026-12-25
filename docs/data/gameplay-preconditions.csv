@@ -200,6 +200,7 @@ camera_jumps,MainThreadReproHandlers,Live,map view clicks / camera moves,natural
 vfx_burst,MainThreadReproHandlers,Live,none (20+ effects at once),stress,,handler,live
 travel_vacation,TravelHandlers,Live,travel agent / phone > Travel,natural,EP World Adventures; YA+ traveller (Teens and younger only with an adult); not pregnant past the bump,handler + R-TRAV-1,live
 travel_university,TravelHandlers,Live,phone / computer / city hall > Go to University,natural,EP University Life; YA+ student (Teens cannot enroll),handler + R-TRAV-2,live
+visittoddler_force,ForceVisitToddlerHandlers,Live,"none (forced repro, simulated): lends an empty lot to a test family, makes test Sims there, runs EA's own step and removes them in one call",stress,,handler,live
 travel_future,TravelHandlers,Live,time portal (Into the Future),natural,EP Into the Future; portal on the lot; YA+ (Teen with an adult),handler + R-TRAV-1,live
 portal_prepare,TravelHandlers,Live,none (places the portal),cheat,,handler,live
 travel_home,TravelHandlers,Travel;Live,phone > Return Home,natural,on vacation / university / future,handler + R-TRAV-1,none
@@ -343,4 +344,3 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-visittoddler_force,ForceVisitToddlerHandlers,Live,"none (forced repro, simulated): lends an empty lot to a test family, makes test Sims there, runs EA's own step and removes them in one call",stress,,handler,live

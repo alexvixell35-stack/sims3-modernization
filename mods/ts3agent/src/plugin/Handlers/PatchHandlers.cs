@@ -467,6 +467,7 @@ namespace Ts3Agent
             if (c.Length > 2009) { r["outfitwaitpoll_clear_instant"] = c[2008]; r["outfitwaitpoll_clear_delayed"] = c[2009]; } // OutfitWait.cs
             if (c.Length > 2011) { r["outfitwaitpoll_cb_dropped"] = c[2010]; r["outfitwaitpoll_cause_dropped"] = c[2011]; } // OutfitWait.cs
             if (c.Length > 2013) { r["outfitwaitpoll_stale_onscreen"] = c[2012]; r["outfitwaitpoll_ended_onscreen"] = c[2013]; } // OutfitWait.cs, docs/224 §5
+            if (c.Length > 120010) { r["visittoddlerkeep_would"] = c[120001]; r["visittoddlerkeep_fixed"] = c[120002]; r["visittoddlerkeep_errors"] = c[120003]; r["visittoddlerkeep_away"] = c[120004]; } // VisitToddlerKeep.cs (docs/12414)
             if (c.Length > 2005) { r["outfitwaitpoll_cause_own"] = c[2003]; r["outfitwaitpoll_cause_replaced"] = c[2004]; r["outfitwaitpoll_cause_cleared"] = c[2005]; } // OutfitWait.cs, docs/224 §5
             if (c.Length > 684) { r["bakesaleseller_reads"] = c[683]; r["bakesaleseller_rearmed"] = c[684]; } // BakeSale.cs, issue #102
             if (c.Length > 817)
@@ -696,7 +697,6 @@ namespace Ts3Agent
                 for (int i = 0; i < sc.Length; i++) r[sc[i]] = c[957 + i];
             }
             if (c.Length > 987) { r["autoff_env_pick_overdue"] = c[985]; r["autoff_env_asked_expired"] = c[986]; r["autoff_env_never_asked"] = c[987]; } // AutOffload.cs env pickup loss (docs/208 §11)
-            if (c.Length > 120010) { r["visittoddlerkeep_would"] = c[120001]; r["visittoddlerkeep_fixed"] = c[120002]; r["visittoddlerkeep_errors"] = c[120003]; r["visittoddlerkeep_away"] = c[120004]; } // VisitToddlerKeep.cs (docs/12414)
             if (c.Length > 1048) { r["autoff_env_pick_scoped"] = c[1047]; r["autoff_bcast_pick_scoped"] = c[1048]; } // AutOffload.cs autoffunseen pick scope (docs/208 §12)
             if (c.Length > 1114) // EnvBcProbes.cs (docs/274 R1 envlistmemo, R2 bcposdry): dry probes, counts only
             {
