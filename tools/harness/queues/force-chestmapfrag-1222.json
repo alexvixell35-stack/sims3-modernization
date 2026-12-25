@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro chestmapfrag-force (2026-12-22): chestmapfrag off then on (runtime switch, default on): gives the NPC the content of a chest with a map fragment; off = BROKEN (would 70066), on = FIXED (fixed 70067). Built from code, not yet run in game.",
+  "note": "Forced repro chestmapfrag-force (2026-12-22): chestmapfrag off then on (runtime switch, default on): gives the selected Sim the content of a chest with a map fragment; off = BROKEN (would 70066), on = FIXED (fixed 70067). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-chestmapfrag",
-      "note": "[est 8 min] chestmapfrag off then on (runtime switch, default on): gives the NPC the content of a chest with a map fragment; off = BROKEN (would 70066), on = FIXED (fixed 70067).",
+      "note": "[est 8 min] chestmapfrag off then on (runtime switch, default on): gives the selected Sim the content of a chest with a map fragment; off = BROKEN (would 70066), on = FIXED (fixed 70067).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

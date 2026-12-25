@@ -270887,7 +270887,7 @@
     "bug": "right after the last discovery CheckIfAllMarkersDiscovered destroys every marker, also the one whose five-minute fade has just begun (docs/8302)",
     "fix": "ts3fixes IslandFixes.cs: islandfogfade (default on, EA bug fix), docs/8302",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: The fog of the last island pops away under the camera that has just flown there. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The fog of the last island pops away under the camera that has just flown there. SIMULATED: a test marker is the only hidden island EA's check gets to see, for one call. In r43-ip22 the check did not see the test marker; this form has not run in game yet.",
     "expect": "off: 'verdict: BROKEN' (would 70063 up). on: 'verdict: FIXED' (fixed 70064 up). errors 70065 = 0.",
     "switches": [
       "islandfogfade"
@@ -271091,7 +271091,7 @@
     "bug": "the bottle path sends kFoundMapFrag after the fragment, the chest path does not (docs/8302)",
     "fix": "ts3fixes IslandFixes.cs: chestmapfrag (default on, EA bug fix), docs/8302",
     "save": "Baseline-IP-Spring",
-    "note": "Case trace: \"Find a Map Fragment\" and \"Find 3 Map Fragments\" stay open when the fragments come from chests. With a full inventory the chest also lists a fragment it has just destroyed. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: \"Find a Map Fragment\" and \"Find 3 Map Fragments\" stay open when the fragments come from chests. With a full inventory the chest also lists a fragment it has just destroyed. In r43-ip22 the test Sim was an NPC, whose inventory destroys every new thing; now the selected Sim, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 70066 up). on: 'verdict: FIXED' (fixed 70067 up). errors 70068 = 0.",
     "switches": [
       "chestmapfrag"
@@ -271121,7 +271121,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an adult NPC"
+        "note": "off arm: the selected Sim"
       },
       {
         "cmd": "chestmapfrag_force",
@@ -271129,7 +271129,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: gives the NPC the content of a chest with a map fragment"
+        "note": "off arm: gives the Sim the content of a chest with a map fragment"
       },
       {
         "cmd": "chestmapfrag_force",
@@ -271173,7 +271173,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an adult NPC"
+        "note": "on arm: the selected Sim"
       },
       {
         "cmd": "chestmapfrag_force",
@@ -271181,7 +271181,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: gives the NPC the content of a chest with a map fragment"
+        "note": "on arm: gives the Sim the content of a chest with a map fragment"
       },
       {
         "cmd": "chestmapfrag_force",

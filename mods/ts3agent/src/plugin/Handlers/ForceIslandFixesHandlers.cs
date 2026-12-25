@@ -21,7 +21,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/8302 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // Test Sims are NPCs; chestrefill selects the selected Sim again, as EA does at a birthday, and changes nothing else.
+    // Test Sims are NPCs, for chestmapfrag the selected Sim; chestrefill selects the selected Sim again, as EA does at a birthday, and changes nothing else.
     public static partial class Handlers
     {
         static void RegisterForceIslandFixes()
@@ -63,6 +63,24 @@ namespace Ts3Agent
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        // The game's object query, with one marker as the only hidden island (islandfogfade_force, for the length of one call).
+        class FilOnly : IQueries
+        {
+            internal IQueries Real;
+            readonly UnchartedIslandMarker mOne;
+            internal FilOnly(UnchartedIslandMarker one) { mOne = one; }
+            public uint CountObjects(Type type) { return type == typeof(UnchartedIslandMarker) ? 1u : Real.CountObjects(type); }
+            public uint CountObjects(Type type, ulong lotId, int roomId) { return Real.CountObjects(type, lotId, roomId); }
+            public uint CountObjects(Type type, Vector3 center, float radius) { return Real.CountObjects(type, center, radius); }
+            public uint CountGlobalObjects(Type type) { return Real.CountGlobalObjects(type); }
+            public Array GetObjects(Type type) { return type == typeof(UnchartedIslandMarker) ? new UnchartedIslandMarker[] { mOne } : Real.GetObjects(type); }
+            public Array GetObjects(Type type, ulong lotId, int roomId) { return Real.GetObjects(type, lotId, roomId); }
+            public Array GetObjects(Type type, Vector3 center, float radius) { return Real.GetObjects(type, center, radius); }
+            public Array GetGlobalObjects(Type type) { return Real.GetGlobalObjects(type); }
+            public Array GetSimsIntersectingFootprint(Type type, ObjectGuid objId, uint footprintNameHash, float simRadius) { return Real.GetSimsIntersectingFootprint(type, objId, footprintNameHash, simRadius); }
+            public Array GetObjectsIntersectingObject(Type type, ObjectGuid objId) { return Real.GetObjectsIntersectingObject(type, objId); }
         }
 
         static readonly List<GameObject> sFilMade = new List<GameObject>();
@@ -129,7 +147,9 @@ namespace Ts3Agent
                 }
                 case "chestmapfrag":
                 {
-                    sFilSims[0] = FilPick();
+                    // Not an NPC: EA's Inventory destroys what an NPC gets, so nothing would be left to count (r43-ip22). Only played Sims open chests.
+                    sFilSims[0] = PlumbBob.SelectedActor;
+                    if (sFilSims[0] == null) throw new McpException("chestmapfrag_force: no selected Sim");
                     break;
                 }
                 case "chestrefill":
@@ -164,15 +184,26 @@ namespace Ts3Agent
                     UnchartedIslandMarker m = (UnchartedIslandMarker)g;
                     m.SetPosition(sFilSims[0].Position); m.AddToWorld();
                     Type t = typeof(UnchartedIslandMarker);
-                    foreach (UnchartedIslandMarker o in Sims3.Gameplay.Queries.GetObjects<UnchartedIslandMarker>()) FilSet(o, t, "mDiscoveryType", UnchartedIslandMarker.DiscoveryType.None);  // the world is not saved
+                    FilSet(m, t, "mDiscoveryType", UnchartedIslandMarker.DiscoveryType.None);
                     FilSet(m, t, "mEffect", VisualEffect.Create("ep10KrakenSwimby"));  // the last island: found just now, its fog still fades
                     List<Pair<ulong, UnchartedIslandMarker.DiscoveryType>> found = (List<Pair<ulong, UnchartedIslandMarker.DiscoveryType>>)FilGet(null, t, "sDiscoveredLots");
                     if (found == null) { found = new List<Pair<ulong, UnchartedIslandMarker.DiscoveryType>>(); FilSet(null, t, "sDiscoveredLots", found); }
                     found.Add(new Pair<ulong, UnchartedIslandMarker.DiscoveryType>(m.LotCurrent.LotId, UnchartedIslandMarker.DiscoveryType.TreasureHunt));
-                    ((FilVoidFn)Delegate.CreateDelegate(typeof(FilVoidFn), t.GetMethod("CheckIfAllMarkersDiscovered", kFilAll)))();
+                    // SIMULATED: the game's query does not list a marker made here (r43-ip22: would 0, marker left alone), so for this one call
+                    // it answers with the test marker only. That also keeps the world's own markers: EA's check destroys all it is given.
+                    int listed;
+                    FilOnly q = new FilOnly(m);
+                    Type tq = typeof(Sims3.SimIFace.Queries);
+                    q.Real = (IQueries)FilGet(null, tq, "Instance");
+                    FilSet(null, tq, "Instance", q);
+                    try
+                    {
+                        listed = Sims3.Gameplay.Queries.GetObjects<UnchartedIslandMarker>().Length;
+                        ((FilVoidFn)Delegate.CreateDelegate(typeof(FilVoidFn), t.GetMethod("CheckIfAllMarkersDiscovered", kFilAll)))();
+                    }
+                    finally { FilSet(null, tq, "Instance", q.Real); found.RemoveAt(found.Count - 1); }
                     sFilBug = m.HasBeenDestroyed;
-                    found.RemoveAt(found.Count - 1);
-                    sFilWhat = "the last island's fog is gone at once " + sFilBug;
+                    sFilWhat = "the last island's fog is gone at once " + sFilBug + ", markers seen by the check " + listed;
                     break;
                 }
                 case "chestmapfrag":
@@ -180,9 +211,13 @@ namespace Ts3Agent
                     TreasureChestEP10Data d = (TreasureChestEP10Data)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(TreasureChestEP10Data));
                     FilSet(d, typeof(TreasureChestEP10Data), "mGiveMapFragment", true);
                     FilHear(EventTypeId.kFoundMapFrag);
+                    List<IGameObject> own = new List<IGameObject>();  // the Sim's own fragments stay
+                    foreach (IGameObject f in sFilSims[0].Inventory.FindAllOfType(typeof(IslandMapFragment))) own.Add(f);
                     d.TryAddTreasureToSim(sFilSims[0], null);
                     int got = 0;
-                    foreach (IGameObject f in sFilSims[0].Inventory.FindAllOfType(typeof(IslandMapFragment))) { got++; if (sFilSims[0].Inventory.TryToRemove(f)) f.Destroy(); }
+                    List<IGameObject> now = new List<IGameObject>();
+                    foreach (IGameObject f in sFilSims[0].Inventory.FindAllOfType(typeof(IslandMapFragment))) if (!own.Contains(f)) now.Add(f);
+                    foreach (IGameObject f in now) { got++; if (sFilSims[0].Inventory.TryToRemove(f)) f.Destroy(); }
                     sFilBug = got > 0 && sFilHeard == 0;
                     sFilWhat = "map fragments from the chest " + got + ", events for the wishes " + sFilHeard;
                     break;
