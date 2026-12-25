@@ -78,9 +78,9 @@ family talk with nobody else around says nothing about townspeople keeping to th
 
 ## The two arms
 
-`tools/harness/sets/npc-census-switches.txt` lists the 50 switches. **Both arms run on the combined build**, which holds all of these fixes.
+`tools/harness/sets/npc-census-switches.txt` lists the switches (88 since 2026-12-25). **Both arms run on the combined build**, which holds all of these fixes.
 ts3fixes says nothing about a switch it does not know, so on another build the arms could be the same without anyone noticing. The first step
-(`op: check`) therefore looks up the setting of each name in the loaded ts3fixes, writes `npc census switches: 50 of 50 are in this build`,
+(`op: check`) therefore looks up the setting of each name in the loaded ts3fixes, writes `npc census switches: 88 of 88 are in this build`,
 and fails the repro with the missing names otherwise. The second step sets the arm and asks ts3fixes for the state of each switch. The switches
 go back at the end (`op: restore`).
 

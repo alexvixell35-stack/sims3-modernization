@@ -1,5 +1,5 @@
 {
-  "note": "Townie census (docs/12403): the same day twice from the same save, first with the 50 NPC switches off, then on, in two worlds; then two shorter pairs on why they do nothing, camera on them and away. Needs the combined build with all these fixes: a job fails at its first step otherwise. Built from code, not yet run in game.",
+  "note": "Townie census (docs/12403): the same day twice from the same save, first with the 88 NPC switches off, then on, in two worlds; then two shorter pairs on why they do nothing, camera on them and away. Needs the combined build with all these fixes: a job fails at its first step otherwise. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -18,7 +18,7 @@
       },
       "timeoutMin": 110,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": 24,
         "^ts3fixes: npc census \\(off\\) total acts: ": 1
       },
@@ -27,12 +27,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": {
@@ -87,7 +87,7 @@
       },
       "timeoutMin": 110,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": 24,
         "^ts3fixes: npc census \\(on\\) total acts: ": 1
       },
@@ -96,12 +96,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": {
@@ -156,7 +156,7 @@
       },
       "timeoutMin": 110,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": 24,
         "^ts3fixes: npc census \\(off\\) total acts: ": 1
       },
@@ -165,12 +165,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": {
@@ -225,7 +225,7 @@
       },
       "timeoutMin": 110,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": 24,
         "^ts3fixes: npc census \\(on\\) total acts: ": 1
       },
@@ -234,12 +234,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": {
@@ -294,7 +294,7 @@
       },
       "timeoutMin": 45,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": 8,
         "^ts3fixes: npc census \\(off\\) total acts: ": 1
       },
@@ -303,12 +303,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": {
@@ -363,7 +363,7 @@
       },
       "timeoutMin": 45,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": 8,
         "^ts3fixes: npc census \\(on\\) total acts: ": 1
       },
@@ -372,12 +372,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": {
@@ -432,7 +432,7 @@
       },
       "timeoutMin": 45,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": 8,
         "^ts3fixes: npc census \\(off\\) total acts: ": 1
       },
@@ -441,12 +441,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(off\\) hour \\d+ time: ": {
@@ -501,7 +501,7 @@
       },
       "timeoutMin": 45,
       "logRequire": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": 1,
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": 1,
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": 8,
         "^ts3fixes: npc census \\(on\\) total acts: ": 1
       },
@@ -510,12 +510,12 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: npc census switches: 50 of 50 are in this build$": {
+        "^ts3fixes: npc census switches: 88 of 88 are in this build$": {
           "match": [
-            "ts3fixes: npc census switches: 50 of 50 are in this build"
+            "ts3fixes: npc census switches: 88 of 88 are in this build"
           ],
           "noMatch": [
-            "ts3fixes: npc census switches: 49 of 50 are in this build, missing: npcgossip"
+            "ts3fixes: npc census switches: 87 of 88 are in this build, missing: npcgossip"
           ]
         },
         "^ts3fixes: npc census \\(on\\) hour \\d+ time: ": {
