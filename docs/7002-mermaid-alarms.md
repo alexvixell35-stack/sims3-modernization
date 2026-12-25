@@ -1,6 +1,6 @@
 # 7002. Mermaid timers and the NPC mermaid household (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MermaidAlarms.cs`, checks in `MermaidAlarmsChecks.cs`. A swap is
+Status: built from code; of the forced tests only `mermaidreact-force` has shown both results in the game (see the end). Source `mods/ts3fixes/src/MermaidAlarms.cs`, checks in `MermaidAlarmsChecks.cs`. A swap is
 installed, with an original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified,
 decompiled] unless marked otherwise.
 
@@ -72,4 +72,8 @@ a new one.
 |---|---|---|---|
 | `mermaidrefill-force` | EA's daily refill of a full household without a mermaid | none | one |
 | `mermaidteenalarm-force` | The occult added again, as at a teen birthday | 2 alarms | 1 alarm |
-| `mermaidreact-force` | EA's setup of a mermaid whose old broadcaster ended | none for her | a new one |
+| `mermaidreact-force` | Simulated, one command: EA's setup with an occult object whose old broadcaster ended | none for her | a new one |
+
+`mermaidreact-force` gave both results in the game (r43-ip21) in its first form, which made an NPC a mermaid. Turning her human again then
+threw inside EA's `OnRemoval` and left her with part of the mermaid state for that session. Now the NPC is never made a mermaid. The new form
+has not run in the game yet. The undo of the other two tests finishes the removal itself when EA's code throws.

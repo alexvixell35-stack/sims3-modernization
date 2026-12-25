@@ -271091,21 +271091,12 @@
     "bug": "OccultMermaid.StartMermaidReactionBroadcaster makes a broadcaster only when the field is null, and the field keeps the one of the old Sim object (docs/7002)",
     "fix": "ts3fixes MermaidAlarms.cs: mermaidreact (default on, EA bug fix), docs/7002",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The occult object lives in the SimDescription and outlives the Sim; only OnRemoval and putting the tail on clear the field. Built 2026-12-22 from code, not yet run in game.",
+    "note": "SIMULATED, one command per arm. Case trace: the occult object lives in the SimDescription and outlives the Sim; only OnRemoval and putting the tail on clear the field. The step gives an occult object of its own (never added to the NPC) a broadcaster that has ended, calls EA's SetupInstantiatedSim for the NPC and puts her motives, topic and the alarm back in the same command. The first form made the NPC a mermaid: both verdicts came out right in r43-ip21, but turning her human again threw inside EA's OnRemoval.",
     "expect": "off: 'verdict: BROKEN' (would 59046 up). on: 'verdict: FIXED' (fixed 59047 up). errors 59048 = 0.",
     "switches": [
       "mermaidreact"
     ],
     "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
       {
         "cmd": "patches",
         "args": {
@@ -271118,26 +271109,10 @@
       {
         "cmd": "mermaidreact_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC made a mermaid"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "read"
+          "op": "run"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "note": "off arm in one command: ended broadcaster, EA's SetupInstantiatedSim, verdict, everything put back"
       },
       {
         "cmd": "reflect_call",
@@ -271151,14 +271126,6 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
         "cmd": "patches",
         "args": {
           "mermaidreact": true
@@ -271170,26 +271137,10 @@
       {
         "cmd": "mermaidreact_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC made a mermaid"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends her reaction broadcaster as leaving the world does and runs EA's SetupInstantiatedSim"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "read"
+          "op": "run"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "note": "on arm in one command: ended broadcaster, EA's SetupInstantiatedSim, verdict, everything put back"
       },
       {
         "cmd": "reflect_call",
@@ -271201,14 +271152,6 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
       },
       {
         "cmd": "patches",
@@ -271225,32 +271168,25 @@
           "mermaidreact": true
         },
         "note": "switch back to the default"
-      },
-      {
-        "cmd": "mermaidreact_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"mermaidreact force (switch off): SIMULATED, returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; NPC as before True; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mermaidreact force (switch on): SIMULATED, returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; NPC as before True; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mermaidreact force (switch off): SIMULATED, returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; NPC as before True; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"mermaidreact force (switch on): SIMULATED, returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; NPC as before True; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mermaidreact force (switch off): returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mermaidreact force (switch on): returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mermaidreact force (switch off): SIMULATED, returned mermaid without a working broadcaster True; would 1, fixed 0, errors 0; NPC as before True; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mermaidreact force (switch on): SIMULATED, returned mermaid without a working broadcaster True; would 0, fixed 1, errors 0; NPC as before True; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"mermaidreact\":false": {
