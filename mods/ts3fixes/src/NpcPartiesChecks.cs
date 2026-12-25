@@ -19,7 +19,7 @@ namespace Ts3Fixes
                 && !NpaWaits(true, 6f, 11, false, true, false) && !NpaWaits(true, 6f, 11, true, false, true)
                 && NpaStays(true, false, false, false) && NpaStays(true, false, true, false) && NpaStays(true, true, false, false) && !NpaStays(true, true, true, false) && !NpaStays(true, true, false, true) && !NpaStays(false, false, false, false);
             int hooks = 0, n;
-            System.Type[] all = { typeof(NpaRollHook), typeof(NpaSeasonHook), typeof(NpaCallHook), typeof(NpaMissedHook), typeof(NpaSoonHook), typeof(NpaLeftHook), typeof(NpaGuestHook), typeof(NpaPutHook), typeof(NpaTiredHook) };
+            System.Type[] all = { typeof(NpaRollHook), typeof(NpaSeasonHook), typeof(NpaCallHook), typeof(NpaMissedHook), typeof(NpaSoonHook), typeof(NpaLeftHook), typeof(NpaGuestHook), typeof(NpaPutHook), typeof(NpaTiredHook), typeof(NpaLateHook) };
             foreach (System.Type t in all) if (sSwapsByHook.TryGetValue(t, out n) && n > 0) hooks++;
             return "npcparties check: rows " + rows + ", hooks " + hooks + " of " + all.Length + "; verdict: " + (rows && hooks == all.Length ? "OK" : "UNEXPECTED");
         }

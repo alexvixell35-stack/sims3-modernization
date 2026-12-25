@@ -297,6 +297,38 @@ namespace Ts3Agent
                 + NpaVerdict(on, alone && free, busy, !busy, 119957, was);
         }
 
+        // EA's own half-hourly question of a visit (CheckIfItsTimeToLeave), at an hour that counts as late for the length of the call. The visit is an empty one of EA's
+        // class with the played Sim as guest; nobody is asked for real, because nobody of his house stands in that home.
+        static bool NpaAskedOut(Sim host, Sim played, Sim npc, bool invited, bool over)
+        {
+            foreach (Sim s in played.Household.Sims) if (s.LotCurrent == host.LotHome) throw new McpException("setup: one of the house is at the host's home");
+            FieldInfo from = NpaField(typeof(VisitSituation), "kStartUnacceptableVisitTime"), to = NpaField(typeof(VisitSituation), "kEndUnacceptableVisitTime");
+            ConstructorInfo make = typeof(VisitSituation).GetConstructor(kNpaAll, null, Type.EmptyTypes, null);
+            if (make == null) throw new McpException("setup: no VisitSituation constructor");
+            object from0 = from.GetValue(null), to0 = to.GetValue(null);
+            float hour = SimClock.HoursPassedOfDay;
+            if (hour < 1f || hour > 22f) throw new McpException("setup: wrong hour for this test");
+            NpcParty p = NpaParty(host, (invited ? played : npc).SimDescription);
+            VisitSituation v = null;
+            try
+            {
+                NpaField(typeof(HostedSituation), "StartTime").SetValue(p, SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Hours, 1f));
+                NpaField(typeof(NpcParty), "mEndTime").SetValue(p, over ? SimClock.CurrentTime() : SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 1f));
+                v = (VisitSituation)make.Invoke(null);
+                NpaField(typeof(RootSituation), "mLot").SetValue(v, host.LotHome);
+                NpaField(typeof(VisitSituation), "mGuest").SetValue(v, played);
+                from.SetValue(null, hour - 1f); to.SetValue(null, hour + 1f);
+                ((NpaVoid)NpaFn(typeof(NpaVoid), v, typeof(VisitSituation), "CheckIfItsTimeToLeave"))();
+                return v.Child != null && v.Child.GetType().Name == "TimeForGuestToLeave";
+            }
+            finally
+            {
+                from.SetValue(null, from0); to.SetValue(null, to0);
+                if (v != null) v.Exit();
+                p.Exit();
+            }
+        }
+
         // EA's own check of the guests, three times at one party: as they are, with the moodlet Tired, with a very bad mood. Moodlet and mood are only set for the call.
         // A played Sim and a townie are the guests; the townie is sent home both times, on and off.
         static string NpaTiredTest()
@@ -315,6 +347,7 @@ namespace Ts3Agent
             Sim[] guests = { played, npc };
             bool[] stays = new bool[6], order = new bool[6];
             int[] was = NpaWas(119960);
+            bool late = NpaAskedOut(host, played, npc, true, false), lateAfter = NpaAskedOut(host, played, npc, true, true), lateCrash = NpaAskedOut(host, played, npc, false, false);
             for (int k = 0; k < 3; k++)
             {
                 List<ulong>[] queue = { NpaOrders(played), NpaOrders(npc) };
@@ -356,10 +389,11 @@ namespace Ts3Agent
                     for (int g = 0; g < 2; g++) NpaDropNew(guests[g], queue[g]);
                 }
             }
-            bool control = stays[0] && stays[1] && !order[0] && !order[1] && !stays[3] && !stays[5];
+            bool control = stays[0] && stays[1] && !order[0] && !order[1] && !stays[3] && !stays[5] && lateAfter && lateCrash;
             return "npcparties tired (switch " + (on ? "on" : "off") + "): SIMULATED check of the guests; still a guest: played " + stays[0] + ", townie " + stays[1] + "; when tired: played " + stays[2] + " (sent home " + order[2] + "), townie " + stays[3]
                 + "; in a very bad mood: played " + stays[4] + " (sent home " + order[4] + "), townie " + stays[5]
-                + NpaVerdict(on, control, !stays[2] && !stays[4], stays[2] && stays[4] && !order[2] && !order[4], 119960, was);
+                + "; after midnight, asked out: invited " + late + ", after the party " + lateAfter + ", not invited " + lateCrash
+                + NpaVerdict(on, control, !stays[2] && !stays[4] && late, !late && stays[2] && stays[4] && !order[2] && !order[4], 119960, was);
         }
     }
 }

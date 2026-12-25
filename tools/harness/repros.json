@@ -270785,10 +270785,10 @@
     "regexCases": {
       "verdict: OK": {
         "match": [
-          "npcparties check: rows True, hooks 9 of 9; verdict: OK"
+          "npcparties check: rows True, hooks 10 of 10; verdict: OK"
         ],
         "noMatch": [
-          "npcparties check: rows True, hooks 8 of 9; verdict: UNEXPECTED"
+          "npcparties check: rows True, hooks 9 of 10; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
@@ -270936,10 +270936,10 @@
     "regexCases": {
       "verdict: OK": {
         "match": [
-          "npcparties check: rows True, hooks 9 of 9; verdict: OK"
+          "npcparties check: rows True, hooks 10 of 10; verdict: OK"
         ],
         "noMatch": [
-          "npcparties check: rows True, hooks 8 of 9; verdict: UNEXPECTED"
+          "npcparties check: rows True, hooks 9 of 10; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
@@ -271087,10 +271087,10 @@
     "regexCases": {
       "verdict: OK": {
         "match": [
-          "npcparties check: rows True, hooks 9 of 9; verdict: OK"
+          "npcparties check: rows True, hooks 10 of 10; verdict: OK"
         ],
         "noMatch": [
-          "npcparties check: rows True, hooks 8 of 9; verdict: UNEXPECTED"
+          "npcparties check: rows True, hooks 9 of 10; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
@@ -271238,10 +271238,10 @@
     "regexCases": {
       "verdict: OK": {
         "match": [
-          "npcparties check: rows True, hooks 9 of 9; verdict: OK"
+          "npcparties check: rows True, hooks 10 of 10; verdict: OK"
         ],
         "noMatch": [
-          "npcparties check: rows True, hooks 8 of 9; verdict: UNEXPECTED"
+          "npcparties check: rows True, hooks 9 of 10; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
@@ -271287,7 +271287,7 @@
     "bug": "A played Sim who gets tired or uncomfortable at a neighbour's party is sent home by the game, although the player gave no order (docs/12374)",
     "fix": "ts3fixes NpcParties.cs: partytiredguest (default on), docs/12374",
     "save": "Baseline-BP-Spring (any home town with NPC households)",
-    "note": "SIMULATED: a party of EA's class with a played Sim and a townie as guests; EA's own check of the guests (CheckIfGuestsNeedToGoHome) runs three times: as they are, with the moodlet Tired, with a very bad mood. Moodlet, mood, orders and party exist only for the call. Controls: with neither, both stay; the townie is sent home both times, on and off. The children's hour is covered by the pure rule only. Not covered: the end of the party and the way home. Not yet run in game.",
+    "note": "SIMULATED: a party of EA's class with a played Sim and a townie as guests; EA's own check of the guests (CheckIfGuestsNeedToGoHome) runs three times: as they are, with the moodlet Tired, with a very bad mood. Moodlet, mood, orders and party exist only for the call. Controls: with neither, both stay; the townie is sent home both times, on and off. Second row: EA's half-hourly question of a visit (CheckIfItsTimeToLeave) on an empty visit with the played Sim as guest, at an hour made late for the call; controls: after the party's end, and without an invitation, he is asked out, on and off. The children's hour is covered by the pure rule only. Not covered: the end of the party and the way home. Not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 119960 up). on: 'verdict: FIXED' (fixed 119961 up). Errors 119962 = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
     "switches": [
       "partytiredguest"
@@ -271389,19 +271389,19 @@
     "regexCases": {
       "verdict: OK": {
         "match": [
-          "npcparties check: rows True, hooks 9 of 9; verdict: OK"
+          "npcparties check: rows True, hooks 10 of 10; verdict: OK"
         ],
         "noMatch": [
-          "npcparties check: rows True, hooks 8 of 9; verdict: UNEXPECTED"
+          "npcparties check: rows True, hooks 9 of 10; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"npcparties tired (switch off): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played False (sent home True), townie False; in a very bad mood: played False (sent home True), townie False; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"npcparties tired (switch off): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played False (sent home True), townie False; in a very bad mood: played False (sent home True), townie False; after midnight, asked out: invited True, after the party True, not invited True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"npcparties tired (switch off): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played False (sent home True), townie False; in a very bad mood: played False (sent home True), townie False; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
-          "{\"line\": \"npcparties tired (switch on): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played True (sent home False), townie False; in a very bad mood: played True (sent home False), townie False; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"npcparties tired (switch off): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played False (sent home True), townie False; in a very bad mood: played False (sent home True), townie False; after midnight, asked out: invited True, after the party True, not invited True; control ok; would 2, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties tired (switch on): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played True (sent home False), townie False; in a very bad mood: played True (sent home False), townie False; after midnight, asked out: invited False, after the party True, not invited True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
@@ -271415,11 +271415,11 @@
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"npcparties tired (switch on): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played True (sent home False), townie False; in a very bad mood: played True (sent home False), townie False; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
+          "{\"line\": \"npcparties tired (switch on): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played True (sent home False), townie False; in a very bad mood: played True (sent home False), townie False; after midnight, asked out: invited False, after the party True, not invited True; control ok; would 0, fixed 2, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"npcparties tired (switch on): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played True (sent home False), townie False; in a very bad mood: played True (sent home False), townie False; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
-          "{\"line\": \"npcparties tired (switch off): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played False (sent home True), townie False; in a very bad mood: played False (sent home True), townie False; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"line\": \"npcparties tired (switch on): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played True (sent home False), townie False; in a very bad mood: played True (sent home False), townie False; after midnight, asked out: invited False, after the party True, not invited True; control ok; would 0, fixed 2, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"npcparties tired (switch off): SIMULATED check of the guests; still a guest: played True, townie True; when tired: played False (sent home True), townie False; in a very bad mood: played False (sent home True), townie False; after midnight, asked out: invited True, after the party True, not invited True; control ok; would 2, fixed 0, errors 0; verdict: BROKEN\"}"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {

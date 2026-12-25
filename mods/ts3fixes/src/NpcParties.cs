@@ -23,7 +23,7 @@ namespace Ts3Fixes
     //   partydeclined  [119950-119952] who said no to the invitation is not called or texted about the start or about missing the party
     //   partyhosthome  [119953-119956] a host who is not at home goes home, an hour before his party and while it runs (119956: party kept on for him)
     //   partyplace     [119957-119959] a neighbour who is with a played Sim is not taken away to a party elsewhere
-    //   partytiredguest [119960-119962] a played guest who gets tired or uncomfortable is not sent home, the player decides (the user's decision, 2026-12-25)
+    //   partytiredguest [119960-119962] a played guest who gets tired or uncomfortable is not sent home, an invited one not asked out at midnight either (the user's decision, 2026-12-25)
     public static partial class Fixes
     {
         const int kNpaHoliday = 119946, kNpaRolled = 119949, kNpaDeclined = 119950, kNpaHost = 119953, kNpaKept = 119956, kNpaPlace = 119957, kNpaTired = 119960;
@@ -66,6 +66,7 @@ namespace Ts3Fixes
             if (NpaHave("partyplace", sNpaPut, "NpcParty+DisplayInvitation.mPlaceHostFunction"))
                 Patch(typeof(NpcParty.DisplayInvitation), "EnsureHostAtHome", Type.EmptyTypes, typeof(NpaPutHook), "PutHook", "PutOrig");
             Patch(typeof(NpcParty), "AddSimToGoHome", new Type[] { typeof(Sim), typeof(List<Sim>) }, typeof(NpaTiredHook), "TiredHook", "TiredOrig");
+            Patch(typeof(VisitSituation), "CheckIfItsTimeToLeave", Type.EmptyTypes, typeof(NpaLateHook), "LateHook", "LateOrig");
         }
 
         // ---- holidayparty ------------------------------------------------------------------------------------------------
@@ -361,6 +362,37 @@ namespace Ts3Fixes
                 TiredOrig(sim, simsToGoHome);
             }
             public void TiredOrig(Sim sim, List<Sim> simsToGoHome) { }
+        }
+
+        // Would EA now ask this played guest out only because it is late (from midnight), while the party his household was invited to runs?
+        static bool NpaLateGuest(VisitSituation v)
+        {
+            Sim g = v.Guest;
+            if (g == null || !g.IsSelectable || v.AllowedToStayOver || !VisitSituation.IsTooLateToVisit() || (v.Child != null && v.Child.GetType().Name == "TimeForGuestToLeave")) return false;
+            NpcParty p = NpcParty.TryGetNpcPartyOnLot(v.Lot);
+            if (p == null || p.IsPartyEndTimeReached() || SimClock.CurrentTime().Ticks < p.StartTime.Ticks) return false;
+            foreach (SimDescription d in p.InvitedGuests()) if (d != null && d.Household == g.Household) return true;  // not who came without an invitation
+            return false;
+        }
+
+        // EA asks every half hour. For such a guest "it is late" is all that is left to do in this step; after the party he is asked as before.
+        public class NpaLateHook
+        {
+            public void LateHook()
+            {
+                try
+                {
+                    if (NpaLateGuest((VisitSituation)(object)this))
+                    {
+                        bool on = ShortcutOn("partytiredguest");
+                        PatchCounters()[on ? kNpaTired + 1 : kNpaTired]++;
+                        if (on) return;
+                    }
+                }
+                catch (Exception) { PatchCounters()[kNpaTired + 2]++; }
+                LateOrig();
+            }
+            public void LateOrig() { }
         }
     }
 }
