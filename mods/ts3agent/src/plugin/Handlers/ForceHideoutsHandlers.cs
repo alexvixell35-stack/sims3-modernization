@@ -22,8 +22,8 @@ using Sims3.UI;
 namespace Ts3Agent
 {
     // Forced repro for docs/12319: plumbobkeep_force, ops setup|trigger|read|undo; setup takes case = rift|worm|ownrift|ownworm.
-    // rift: a Sim made for the test gets EA's own order to explore a geyser rift put on the active family's lot; the plumbob is
-    // watched for the whole order. worm: EA's two handlers of the stasis chamber's wormhole are called directly for that Sim, because
+    // SIMULATED. rift: a Sim made for the test gets an order of EA's class ExploreRift whose Run holds only EA's two calls (hide, show):
+    // no walk, no climbing. worm: EA's two handlers of the stasis chamber's wormhole are called directly for that Sim, because
     // the real order first opens a map dialog. ownrift / ownworm (controls): the same with the Sim who is played.
     // read prints "plumbobkeep force <case> (switch off|on): ...; verdict: BROKEN|FIXED|CONTROL|NOBUG".
     //
@@ -39,8 +39,21 @@ namespace Ts3Agent
 
         delegate void HidWormHandler(StateMachineClient smc, IEvent evt);
         const BindingFlags kHidAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly BuffNames[] kHidRiftBuffs = { BuffNames.NotSoHealthyGlow, BuffNames.Cloudy, BuffNames.LightningMagnet, BuffNames.Giddy, BuffNames.Nauseous, BuffNames.Singed };  // what EA's rift can give
-        static bool sHidSet, sHidStarted, sHidDone, sHidGone, sHidBack;
+
+        // EA's order to explore a rift, without the walk and the climbing: only what Run does with the plumbob, in the Sim's own task.
+        sealed class HidRiftOrder : GeyserRift.ExploreRift
+        {
+            protected override bool Run()
+            {
+                PlumbBob.HidePlumbBob();
+                sHidGone = !PlumbBob.IsInWorld();
+                PlumbBob.ShowPlumbBob();
+                sHidRan = true;
+                return true;
+            }
+        }
+
+        static bool sHidSet, sHidStarted, sHidDone, sHidRan, sHidGone, sHidBack;
         static int sHidRun;  // number of the setup: a watcher of an older one stops
         static string sHidCase;
         static int[] sHidBase;
@@ -48,8 +61,6 @@ namespace Ts3Agent
         static Household sHidFamily;
         static GeyserRift sHidRift;
         static InteractionInstance sHidOrder;
-        static List<BuffNames> sHidHadBuffs;
-        static List<RockGemMetalBase> sHidHadGems;
 
         static int[] HidCounters(int need)
         {
@@ -131,6 +142,7 @@ namespace Ts3Agent
             }
             if (op != "read") throw new McpException("plumbobkeep_force: op setup|trigger|read|undo");
             if (!sHidStarted) throw new McpException("plumbobkeep_force: run op trigger before read");
+            if (sHidRift != null && sHidDone && !sHidRan) throw new McpException("VOID: the order ended before it ran");
             bool on = ModOn("plumbobkeep") == true, own = sHidWho == sHidActive;
             int would = c[116846] - sHidBase[116846], fixd = c[116847] - sHidBase[116847], err = c[116848] - sHidBase[116848];
             string verdict = err > 0 || !sHidDone || !sHidBack || PlumbBob.SelectedActor != sHidActive ? "NOBUG"
@@ -161,9 +173,6 @@ namespace Ts3Agent
                 at = sHidRift.Position;
             }
             if (!kind.StartsWith("own")) { sHidWho = HidMakeSim(ref sHidFamily, "Rift", at); return; }
-            sHidHadBuffs = new List<BuffNames>();
-            foreach (BuffNames b in kHidRiftBuffs) if (sHidActive.BuffManager.HasElement(b)) sHidHadBuffs.Add(b);
-            sHidHadGems = sHidActive.Inventory.FindAll<RockGemMetalBase>(false);
             sHidActive.InteractionQueue.CancelAllInteractions();
             sHidWho = sHidActive;
         }
@@ -173,7 +182,9 @@ namespace Ts3Agent
             InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
             if (sHidRift != null)
             {
-                sHidOrder = GeyserRift.ExploreRift.Singleton.CreateInstance(sHidRift, sHidWho, p, false, true);
+                InteractionInstanceParameters with = new InteractionInstanceParameters(new InteractionObjectPair(GeyserRift.ExploreRift.Singleton, sHidRift), sHidWho, p, false, true);
+                sHidOrder = new HidRiftOrder();
+                sHidOrder.Init(ref with);
                 if (!sHidWho.InteractionQueue.Add(sHidOrder)) throw new McpException("the order to explore the rift was refused");
                 int run = sHidRun;
                 RunAsync("plumbobkeep_force watch", delegate { HidWatch(run); });
@@ -192,15 +203,12 @@ namespace Ts3Agent
             sHidDone = true;
         }
 
-        // From the start of the order to its end: was the plumbob ever gone, is it there at the end
+        // Waits for the end of the order: is the plumbob there
         static void HidWatch(int run)
         {
             Sim who = sHidWho; InteractionInstance order = sHidOrder;
             while (run == sHidRun && !who.HasBeenDestroyed && who.InteractionQueue.HasInteraction(order))
-            {
-                if (!PlumbBob.IsInWorld()) sHidGone = true;
                 Simulator.Sleep(1u);
-            }
             if (run != sHidRun) return;
             sHidBack = PlumbBob.IsInWorld();
             sHidDone = true;
@@ -212,21 +220,13 @@ namespace Ts3Agent
             if (sHidWho != null && !sHidWho.HasBeenDestroyed)
             {
                 if (sHidOrder != null && sHidWho.InteractionQueue.HasInteraction(sHidOrder)) sHidWho.InteractionQueue.CancelAllInteractions();
-                if (sHidWho == sHidActive)
-                {
-                    sHidWho.SetOpacity(1f, 0f);
-                    if (sHidRift != null)
-                    {
-                        foreach (BuffNames b in kHidRiftBuffs) if (!sHidHadBuffs.Contains(b) && sHidWho.BuffManager.HasElement(b)) sHidWho.BuffManager.RemoveElement(b);
-                        foreach (RockGemMetalBase g in sHidWho.Inventory.FindAll<RockGemMetalBase>(false)) if (!sHidHadGems.Contains(g)) { sHidWho.Inventory.TryToRemove(g); g.Destroy(); }
-                    }
-                }
+                if (sHidWho == sHidActive) sHidWho.SetOpacity(1f, 0f);
             }
             HidRemoveFamily(ref sHidFamily);
             if (sHidRift != null && !sHidRift.HasBeenDestroyed) sHidRift.Destroy();
             if (sHidSet && !PlumbBob.IsInWorld()) PlumbBob.ShowPlumbBob();
-            sHidRift = null; sHidWho = sHidActive = null; sHidOrder = null; sHidBase = null; sHidCase = null; sHidHadBuffs = null; sHidHadGems = null;
-            sHidSet = sHidStarted = sHidDone = sHidGone = sHidBack = false;
+            sHidRift = null; sHidWho = sHidActive = null; sHidOrder = null; sHidBase = null; sHidCase = null;
+            sHidSet = sHidStarted = sHidDone = sHidRan = sHidGone = sHidBack = false;
         }
 
         // ---- gemcutown_force ---------------------------------------------------------------------------------------------------
