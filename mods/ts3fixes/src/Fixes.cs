@@ -753,7 +753,6 @@ namespace Ts3Fixes
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
-            try { AtaSync(); } catch (Exception) { }  // AnyTraitAnswer.cs (docs/12435): the split social rules follow their switches
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2220,6 +2219,7 @@ namespace Ts3Fixes
         {
             SwTable();
             unchecked { sSwGen[0]++; }
+            try { AtaSync(); } catch (Exception) { }  // AnyTraitAnswer.cs (docs/12435): the split social rules follow their switches
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: the comparer swaps follow their switches
         }
 
