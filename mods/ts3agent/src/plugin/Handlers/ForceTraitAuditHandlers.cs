@@ -501,7 +501,12 @@ namespace Ts3Agent
                     if (m == null) throw new McpException("TraitManager.MakeOpposite not found");
                     List<ulong> before = new List<ulong>();
                     foreach (Trait t in copy.List) if (t != null) before.Add((ulong)t.Guid);
-                    ((TfVoidFn)Delegate.CreateDelegate(typeof(TfVoidFn), copy, m))();  // bind-ok: internal concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                    // cloneopposite (docs/6900) hooks the same method, picks by its own rules and never asks this fix: off for the call
+                    Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
+                    bool had = false, was = false;
+                    if (sw != null) { had = sw.TryGetValue("cloneopposite", out was); sw["cloneopposite"] = false; Util.SwitchesChanged(); }
+                    try { ((TfVoidFn)Delegate.CreateDelegate(typeof(TfVoidFn), copy, m))(); }  // bind-ok: internal concrete method; MethodInfo.Invoke on the swapped body throws TargetException
+                    finally { if (had) sw["cloneopposite"] = was; else if (sw != null) sw.Remove("cloneopposite"); Util.SwitchesChanged(); }
                     int same = 0;
                     foreach (Trait t in copy.List) if (t != null && before.Contains((ulong)t.Guid)) same++;
                     int[] c = TfCounters();
@@ -613,15 +618,17 @@ namespace Ts3Agent
                 {
                     IFestivalTicket t = (IFestivalTicket)st.Obj;
                     Inventory inv = st.Sim.Inventory;
-                    if (!inv.TryToAdd(t)) throw new McpException("traitfestivaltickets_force: ticket not added");
+                    // TryToAdd destroys what a Sim nobody plays gets and still says yes; the no-purge twin runs the same add and the same event
+                    if (!inv.TryToAddTemporary(t) || !inv.Contains(t)) throw new McpException("traitfestivaltickets_force: setup: ticket not added");
                     int n1 = t.NumTickets;
+                    if (n1 <= 3) throw new McpException("traitfestivaltickets_force: setup: EA's step for the first add did not multiply the tickets");
                     // out without placing it in the world (TryToRemove's default adds it to the scene, and the 12-21b
                     // loads refused the move there); RemoveByForce when the stack or item is marked in use
                     bool outOk = inv.TryToRemove(t, false);
                     if (!outOk) { inv.RemoveByForce(t); outOk = !inv.Contains(t); }
                     if (!outOk) throw new McpException("traitfestivaltickets_force: ticket not taken out (in use)");
-                    // back in: EA's TryToAdd (Inventory.AddInternal, the path that fires OnAddToInventoryEvent), or its no-purge twin
-                    if (!inv.TryToAdd(t) && !inv.TryToAddTemporary(t))
+                    // back in: Inventory.AddInternal, the path that fires OnAddToInventoryEvent
+                    if (!inv.TryToAddTemporary(t) || !inv.Contains(t))
                         throw new McpException("traitfestivaltickets_force: ticket taken out but not added back (CanAdd " + inv.CanAdd(t) + ")");
                     int n2 = t.NumTickets;
                     st.Broken = n2 > n1 ? 1 : n2 == n1 ? 0 : -1;
