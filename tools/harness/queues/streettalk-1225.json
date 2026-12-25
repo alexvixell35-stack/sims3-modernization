@@ -1,0 +1,133 @@
+{
+  "note": "docs/12415. Two simulated repros, any home town, about 4 minutes: test Sims, EA's own methods called directly, all removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-streettalk",
+      "note": "[est 2 min] streettalk off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "streettalk-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStreetTalk(, |$)": 1,
+        "^ts3fixes: streettalk result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: streettalk result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: streettalk result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStreetTalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStreetTalk, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kStreetTalkX"
+          ]
+        },
+        "^ts3fixes: streettalk result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streettalk result (switch off): would 120011=3, fixed 120012=0, errors 120014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streettalk result (switch off): would 120011=0, fixed 120012=0, errors 120014=0"
+          ]
+        },
+        "^ts3fixes: streettalk result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streettalk result (switch on): would 120011=0, fixed 120012=3, errors 120014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streettalk result (switch on): would 120011=0, fixed 120012=0, errors 120014=0"
+          ]
+        },
+        "^ts3fixes: streettalk result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streettalk result (switch on): would 120011=0, fixed 120012=3, errors 120014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: streettalk result (switch on): would 120011=0, fixed 120012=3, errors 120014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-talkjoin",
+      "note": "[est 2 min] talkjoin off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "talkjoin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTalkJoin(, |$)": 1,
+        "^ts3fixes: talkjoin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: talkjoin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: talkjoin result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTalkJoin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTalkJoin, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kTalkJoinX"
+          ]
+        },
+        "^ts3fixes: talkjoin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: talkjoin result (switch off): would 120021=3, fixed 120022=0, errors 120024=0"
+          ],
+          "noMatch": [
+            "ts3fixes: talkjoin result (switch off): would 120021=0, fixed 120022=0, errors 120024=0"
+          ]
+        },
+        "^ts3fixes: talkjoin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: talkjoin result (switch on): would 120021=0, fixed 120022=3, errors 120024=0"
+          ],
+          "noMatch": [
+            "ts3fixes: talkjoin result (switch on): would 120021=0, fixed 120022=0, errors 120024=0"
+          ]
+        },
+        "^ts3fixes: talkjoin result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: talkjoin result (switch on): would 120021=0, fixed 120022=3, errors 120024=2"
+          ],
+          "noMatch": [
+            "ts3fixes: talkjoin result (switch on): would 120021=0, fixed 120022=3, errors 120024=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

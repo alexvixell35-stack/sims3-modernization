@@ -381,6 +381,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kAkttFixHh = false;   // akttfixhh: akttfix for household and selected Sims too (with akttfix)
         [Tunable] public static bool kJuicedRomance = false;  // juicedromance (docs/2032): Juiced Kiss / Juiced Make Out need EA's CanHaveRomanceWith (no teen and adult); never household, selected or unknown-scope Sims
         [Tunable] public static bool kJuicedRomanceHh = false;   // juicedromancehh: juicedromance for household and selected Sims too (with juicedromance)
+        [Tunable] public static bool kStreetTalk = true;    // ON by default (beyond EA); streettalk (docs/12415): a Sim on the street or open beach also considers a talk with friends nearby
+        [Tunable] public static bool kTalkJoin = true;    // ON by default (beyond EA); talkjoin (docs/12415): the wish to talk to a friend is not halved because the friend is in a talk
         [Tunable] public static bool kFrankenTopicBot = false;  // frankentopicbot (docs/2032): Show Off Features, Talk About Oil Brands and Boast About Computing Power pass the Frankenstein test for a plumbot; never household, selected or unknown-scope Sims
         [Tunable] public static bool kFrankenTopicBotHh = false;   // frankentopicbothh: frankentopicbot for household and selected Sims too (with frankentopicbot)
         [Tunable] public static bool kLtwCashCount = false;  // ltwcashcount (docs/2031): the "$n simoleons in cash" LTW progress text shows the target the LTW tests (EA shows its base number); display only

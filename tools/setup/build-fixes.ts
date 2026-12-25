@@ -593,6 +593,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAkttFixHh value="False" />
     <kJuicedRomance value="False" />
     <kJuicedRomanceHh value="False" />
+    <kStreetTalk value="True" />
+    <kTalkJoin value="True" />
     <kFrankenTopicBot value="False" />
     <kFrankenTopicBotHh value="False" />
     <kLtwCashCount value="False" />

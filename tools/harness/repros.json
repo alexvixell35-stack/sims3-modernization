@@ -95764,6 +95764,300 @@
     ]
   },
   {
+    "id": "streettalk-force",
+    "bug": "Friends who meet on the street or an open beach are never a candidate for a talk: Autonomy.ScoreInteractionsForLocalAutonomy scores only the Sims of the closest lot (docs/12415)",
+    "fix": "ts3fixes StreetTalk.cs: streettalk (default on), docs/12415",
+    "save": "any home town",
+    "note": "SIMULATED: six test Sims stood on a road spot. EA's whole local scoring runs once for one of them with an empty Social need; the candidates are read. Controls in both arms: a friend out of reach, a stranger, and a friend who is flirting with somebody are not candidates. Not covered: the walk and the talk itself. Makes and removes test Sims named Stt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 120011 up). on: 'verdict: FIXED' (fixed 120012 up). Errors = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "streettalk"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreetTalkCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "rules, both hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streettalk": false
+        },
+        "mustMatch": "\"streettalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "streettalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "streettalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreetTalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streettalk": true
+        },
+        "mustMatch": "\"streettalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "streettalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "streettalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreetTalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "streettalk": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "streettalk check (switch on): rules and hooks True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "streettalk check (switch on): rules and hooks False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "streettalk force (switch off), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "streettalk force (switch off), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "streettalk force (switch on), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "streettalk force (switch on), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "streettalk result (switch off): would 120011=3, fixed 120012=0, left alone 1=0, errors 120014=0"
+        ],
+        "noMatch": [
+          "streettalk result (switch off): would 120011=3, fixed 120012=0, left alone 1=0, errors 120014=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "streettalk result (switch on): would 120011=0, fixed 120012=3, left alone 1=0, errors 120014=0"
+        ],
+        "noMatch": [
+          "streettalk result (switch on): would 120011=0, fixed 120012=3, left alone 1=0, errors 120014=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "talkjoin-force",
+    "bug": "A third friend hardly ever joins a running talk: SocialComponent.DesireToSocializeWith halves the wish to talk to a Sim who is in a talk, for friends too (docs/12415)",
+    "fix": "ts3fixes StreetTalk.cs: talkjoin (default on), docs/12415",
+    "save": "any home town",
+    "note": "SIMULATED: EA's DesireToSocializeWith is called directly for a friend alone, in a talk, in a talk of four and in a flirt, and for a stranger. Controls in both arms: stranger, talk of four and flirt keep EA's half. Not covered: the walk over and EA's placing of the third Sim. Makes and removes test Sims named Stt in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 120021 up). on: 'verdict: FIXED' (fixed 120022 up). Errors = 0. 'setup:' = no verdict, 'BAD' = a control failed or an error.",
+    "switches": [
+      "talkjoin"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkJoinCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "rules, both hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkjoin": false
+        },
+        "mustMatch": "\"talkjoin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "talkjoin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "talkjoin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkJoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkjoin": true
+        },
+        "mustMatch": "\"talkjoin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "talkjoin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "talkjoin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkJoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "talkjoin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "talkjoin check (switch on): rules and hooks True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "talkjoin check (switch on): rules and hooks False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "talkjoin force (switch off), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "talkjoin force (switch off), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "talkjoin force (switch on), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "talkjoin force (switch on), simulated: x; control ok; would 1, fixed 1, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "talkjoin result (switch off): would 120021=3, fixed 120022=0, left alone 1=0, errors 120024=0"
+        ],
+        "noMatch": [
+          "talkjoin result (switch off): would 120021=3, fixed 120022=0, left alone 1=0, errors 120024=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "talkjoin result (switch on): would 120021=0, fixed 120022=3, left alone 1=0, errors 120024=0"
+        ],
+        "noMatch": [
+          "talkjoin result (switch on): would 120021=0, fixed 120022=3, left alone 1=0, errors 120024=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "wildhorselot-check",
     "bug": "Wild horses weight big parks as tuned and respect stray-wildlife gnomes in the fallback (household-visible) (docs/587 EP4 §10.2)",
     "fix": "ts3fixes EpBatch4bLogic.cs: wildhorselot (default off), docs/587 EP4 §10.2",
