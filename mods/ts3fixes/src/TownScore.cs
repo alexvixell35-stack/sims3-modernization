@@ -27,7 +27,7 @@ namespace Ts3Fixes
     //   nightday       [102046-102048] after midnight a bar has the pull of the day it opened on
     //   venuenowant    [102049-102051] a lot that wants nobody now is not tested and scored for every Sim (same answer)
     //   familyfits     [102052-102054] OFF: a townie brings only as many along as the place still wants
-    //   staffguests    [102055-102057] OFF: staff does not take the places of the guests in EA's count
+    //   staffguests    [102055-102057] staff does not take the places of the guests in EA's count
     // would / fixed / errors each, in that order. venuenowantverify (off): every skipped lot is scored as well: [102058] checked,
     // [102059] a score above 0 was there (must stay 0).
     public static partial class Fixes
@@ -323,7 +323,7 @@ namespace Ts3Fixes
             public List<Sim> WithOrig(Sim leader) { return null; }
         }
 
-        // ---- staffguests (off) -------------------------------------------------------------------------------------------
+        // ---- staffguests -------------------------------------------------------------------------------------------------
 
         // Works here: a role (bartender, bouncer, pianist, merchant ...) or a service job that is running.
         static bool TscStaff(Sim s)
@@ -331,19 +331,24 @@ namespace Ts3Fixes
             return s.SimDescription != null && (s.SimDescription.HasActiveRole || s.Service != null && ServiceSituation.FindServiceSituationInvolving(s) != null);
         }
 
+        static volatile bool sTscStaffOn;  // the worker may not ask the switch table: the last answer of the sim thread
+
         public class TscStaffHook
         {
             public int CountHook()
             {
                 int r = CountOrig();
-                if (r <= 0 || OnWorker()) { if (r > 0 && ((Lot)(object)this).IsCommunityLot) AutShadowNative.Abort(kReasonModType); return r; }
+                if (r <= 0) return r;
                 try
                 {
                     Lot l = (Lot)(object)this;
                     if (!l.IsCommunityLot) return r;
                     int staff = 0;
                     foreach (Sim s in l.GetSims()) if (s != null && TscStaff(s)) staff++;  // people only, as EA counts (deer and raccoons have a role, too)
-                    if (staff == 0 || !TscTry("staffguests", kTscStaff)) return r;
+                    if (staff == 0) return r;
+                    bool worker = OnWorker(), on = sTscStaffOn, go = TscPure("staffguests", kTscStaff, ref on, worker);  // managed fields only, so the worker counts as well
+                    if (!worker) sTscStaffOn = on;
+                    if (!go) return r;
                     TscDone(staff <= r, kTscStaff);
                     return Math.Max(0, r - staff);
                 }

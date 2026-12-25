@@ -221,7 +221,7 @@ namespace Ts3Agent
                 }
                 case "staffguests":
                 {
-                    if (!FtsqHooked("TscStaffHook")) throw new McpException("staffguests_force trigger: no result: the hook is not in this game; staffguests is off by default and goes in only when it is on at load (package with --on kStaffguests)");
+                    if (!FtsqHooked("TscStaffHook")) throw new McpException("staffguests_force trigger: no result: the hook is not in this game; staffguests goes in only when it is on at load (the default)");
                     sFtsqText = null;
                     foreach (Lot l in LotManager.AllLots)
                     {

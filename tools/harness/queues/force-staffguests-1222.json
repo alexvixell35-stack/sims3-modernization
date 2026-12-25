@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro staffguests-force (2026-12-22): staffguests off then on (runtime switch, default off, turned on at load for the job): EA's count of the Sims at a place with staff; off = BROKEN (would 102055), on = FIXED (fixed 102056). Built from code, not yet run in game.",
+  "note": "Forced repro staffguests-force (2026-12-22): staffguests off then on (runtime switch, default on): EA's count of the Sims at a place with staff; off = BROKEN (would 102055), on = FIXED (fixed 102056). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-staffguests",
-      "note": "[est 8 min] staffguests off then on (runtime switch, default off, turned on at load for the job): EA's count of the Sims at a place with staff; off = BROKEN (would 102055), on = FIXED (fixed 102056).",
+      "note": "[est 8 min] staffguests off then on (runtime switch, default on): EA's count of the Sims at a place with staff; off = BROKEN (would 102055), on = FIXED (fixed 102056).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -75,9 +75,7 @@
             "SKIP uaf check: x"
           ]
         }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.staffguests",
-      "pinReason": "staffguests is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kStaffguests"
+      }
     }
   ]
 }

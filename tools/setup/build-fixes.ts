@@ -32,7 +32,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNightday value="True" />
     <kVenuenowant value="True" />
     <kFamilyfits value="False" />
-    <kStaffguests value="False" />
+    <kStaffguests value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

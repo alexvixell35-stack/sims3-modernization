@@ -1,5 +1,5 @@
 {
-  "note": "Evening soak (docs/11503): the same evening twice from the same save, first with laundryleave, venuelastplace, nightday, venuenowant off, then on. Compare the hourly lines. Best on a package with all town fixes in it. Built from code, not yet run in game. Third job: staffguests on, to see guests and staff per hour.",
+  "note": "Evening soak (docs/11503): the same evening twice from the same save, first with laundryleave, venuelastplace, nightday, venuenowant, staffguests off, then on. Compare the hourly lines. Best on a package with all town fixes in it. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -109,57 +109,6 @@
           ]
         }
       }
-    },
-    {
-      "id": "town-scores-staff",
-      "note": "[est 25 min] one evening in Bridgeport, 18:00 to 04:00, arm staff (staffguests on): guests, staff, idle Sims and lost groups per hour and venue.",
-      "asi": "tested",
-      "noiseCheck": false,
-      "gameArgs": [
-        "-disablestoryprogression"
-      ],
-      "scriptErrorsMax": 0,
-      "save": "Baseline-BP-Spring",
-      "run": {
-        "repro": "town-scores-staff"
-      },
-      "timeoutMin": 60,
-      "logRequire": {
-        "^ts3fixes: town evening \\(staff\\) \\w+ hour \\d+: all: guests ": 10
-      },
-      "logForbid": {
-        "^ts3fixes: town evening error": 0,
-        "^FAIL\\b": 0
-      },
-      "regexCases": {
-        "^ts3fixes: town evening \\(staff\\) \\w+ hour \\d+: all: guests ": {
-          "match": [
-            "ts3fixes: town evening (staff) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
-          ],
-          "noMatch": [
-            "ts3fixes: town evening (before) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1",
-            "ts3fixes: town evening (staff) Saturday hour 23: DanceClubRave \"The Grind\": guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
-          ]
-        },
-        "^ts3fixes: town evening error": {
-          "match": [
-            "ts3fixes: town evening error: NullReferenceException x"
-          ],
-          "noMatch": [
-            "ts3fixes: town evening (staff) Saturday hour 23: all: guests 11.5 (max 13), staff 4.0, played 1.0, wanted 13.0, idle 0.3, lost groups 0.0, at closed doors 0.0, arrivals 5, short visits 1"
-          ]
-        },
-        "^FAIL\\b": {
-          "match": [
-            "FAIL uaf check: ring (err 8)"
-          ],
-          "noMatch": [
-            "FAILED to open x"
-          ]
-        }
-      },
-      "fixesPackage": "game-copy/ts3fixes.package.staffguests",
-      "pinReason": "staffguests is off by default and its hook installs only when it is on at load: package built with build-fixes.ts --on kStaffguests"
     }
   ]
 }

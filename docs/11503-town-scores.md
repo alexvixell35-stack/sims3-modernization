@@ -22,7 +22,7 @@ More counters: 102058 lots that `venuenowant` skipped and the shadow scored as w
 | `nightday` | on | 102046 / 102047 / 102048 | after midnight a bar or club has the pull of the day it opened on |
 | `venuenowant` | on | 102049 / 102050 / 102051 | a lot that wants nobody now is not tested and scored for every Sim that looks for a place; the answer is 0 for all of them |
 | `familyfits` | off | 102052 / 102053 / 102054 | a townie takes only as many of the family along as the place still wants, by EA's rule for buildings |
-| `staffguests` | off | 102055 / 102056 / 102057 | bartenders, bouncers and other staff do not take the places of the guests in EA's count of a lot |
+| `staffguests` | on | 102055 / 102056 / 102057 | bartenders, bouncers and other staff do not take the places of the guests in EA's count of a lot |
 
 102058-102079 are spare.
 
@@ -60,7 +60,7 @@ More counters: 102058 lots that `venuenowant` skipped and the shadow scored as w
 
 - Cause: staff counts as guests: a club that wants four has four people at work, so nobody comes before the player does.
 - When: Lot.NumSimsGoingToOrAtThisLot.
-- Fix: Sims with an active role on that lot, or in a service job that is running, are taken out of the count (people only: deer and raccoons have a role, too, but EA does not count animals). The wanted numbers and EA's cap for them stay. Off by default: guests and staff together are then more than EA's column says. The player's family still counts.
+- Fix: Sims with an active role on that lot, or in a service job that is running, are taken out of the count (people only: deer and raccoons have a role, too, but EA does not count animals). The wanted numbers and EA's cap for them stay. On by default because the user wants fuller venues: EA's count includes the staff, so guests and staff together are now more than EA's column says. It brings no new Sims to town, the same townies are only elsewhere, and bed time and work still hold. `nightlifestay` (docs/11501) reads the same count, so nobody is kept whom EA would not call. The player's family still counts.
 
 ## Overlap
 
@@ -75,7 +75,7 @@ More counters: 102058 lots that `venuenowant` skipped and the shadow scored as w
 ## Looked at and left alone
 
 - **Only the selected Sim makes a place attractive (2000), a family member who is there alone does not.** Not changed. The wanted number already counts the whole family, so a place with any of them wants its high number. With a pull of 2000 for each of them, two or three places would compete for the same townies. The price of EA's rule: switching between two Sims in different places moves the crowd.
-- Staff in buildings (`GetNumUniqueReferences`): the same as `staffguests`, left until that one has been seen in game.
+- Staff in buildings (`GetNumUniqueReferences`): the same as `staffguests`, left as it is until that one has been seen in game.
 - Visits that are too short, rain on an empty town, disliked venues at 2000: checked, EA's design or not true.
 
 ## Repros
@@ -87,7 +87,7 @@ unwatched for the call, EA's own check is asked, then he is put back. How a town
 
 ## Evening soak and shadow
 
-Queue `town-scores-1222`, one evening in Bridgeport (18:00 to 04:00, the player's Sim in a club), three loads: the four switches off; on, with
-`venuenowantverify`; and `staffguests` on. The agent step `town_evening` (docs/11501) writes guests, staff, idle Sims and lost groups per hour and venue.
+Queue `town-scores-1222`, one evening in Bridgeport (18:00 to 04:00, the player's Sim in a club), two loads: the switches off (`familyfits` is off in both); on, with
+`venuenowantverify`. The agent step `town_evening` (docs/11501) writes guests, staff, idle Sims and lost groups per hour and venue.
 In the second load every lot that `venuenowant` skips is scored as well: `venuenowant shadow: checked N, mismatches 0` is required.
-The third one shows how many more Sims `staffguests` brings: compare guests and staff with the second.
+How many more guests `staffguests` brings together with the other night switches: queue `nightbars-1225` (docs/11501).

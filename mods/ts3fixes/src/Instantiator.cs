@@ -15,7 +15,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kNightday = true;  // ON by default (better logic, no number of our own); nightday (docs/11503): after midnight a bar or club has the pull of the day it opened on
         [Tunable] public static bool kVenuenowant = true;  // ON by default (same answer, less work); venuenowant (docs/11503): a lot that wants nobody now is not tested and scored for every Sim that looks for a place; the answer is 0 for all of them
         [Tunable] public static bool kFamilyfits = false;  // off by default; familyfits (docs/11503): a townie takes only as many of the family along as the place still wants, by EA's rule for buildings
-        [Tunable] public static bool kStaffguests = false;  // off by default; staffguests (docs/11503): bartenders, bouncers and other staff do not take the places of the guests in EA's count of a lot
+        [Tunable] public static bool kStaffguests = true;  // ON by default (fuller venues); staffguests (docs/11503): bartenders, bouncers and other staff do not take the places of the guests in EA's count of a lot
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -2781,7 +2781,7 @@ namespace Ts3Fixes
                 case "nightday": return Instantiator.kNightday;  // TownScore.cs (docs/11503): after midnight a bar or club has the pull of the day it opened on, ON (better logic, no number of our own)
                 case "venuenowant": return Instantiator.kVenuenowant;  // TownScore.cs (docs/11503): a lot that wants nobody now is not tested and scored for every Sim that looks for a place; the answer is 0 for all of them, ON (same answer, less work)
                 case "familyfits": return Instantiator.kFamilyfits;  // TownScore.cs (docs/11503): a townie takes only as many of the family along as the place still wants, by EA's rule for buildings, off
-                case "staffguests": return Instantiator.kStaffguests;  // TownScore.cs (docs/11503): bartenders, bouncers and other staff do not take the places of the guests in EA's count of a lot, off
+                case "staffguests": return Instantiator.kStaffguests;  // TownScore.cs (docs/11503): bartenders, bouncers and other staff do not take the places of the guests in EA's count of a lot, ON (fuller venues)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
