@@ -582,7 +582,7 @@ namespace Ts3Agent
         // ---------------------------------------------------------------- dreammanagerfirst
         static Sim sDrSim;
         static SleepDreamManager sDrSaved;
-        static bool sDrEaNull;
+        static bool sDrEaNull, sDrTeen;
         static int[] sDrBase, sDrAfter;
 
         static void DrUndo()
@@ -603,14 +603,16 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 DrUndo();
-                bool madeDr;
-                sDrSim = ScfHouseKid(delegate(Sim s) { return s.CanSleepDream; }, out madeDr);
-                if (sDrSim == null) throw new McpException("dreammanagerfirst_force: no household child or teen that can sleep-dream, and no room to make one");
+                if (Household.ActiveHousehold != null)
+                    foreach (Sim s in Household.ActiveHousehold.AllActors)
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman && (sDrSim == null || s.CanSleepDream && !sDrSim.CanSleepDream)) sDrSim = s;
+                if (sDrSim == null) throw new McpException("dreammanagerfirst_force: no household human Sim in the world");
+                sDrTeen = !sDrSim.CanSleepDream;  // nobody of the right age: the trigger lets a grown one count as a teen for its one call
                 sDrSaved = sDrSim.SleepDreamManager;
                 sDrSim.SleepDreamManager = null;  // as before EA's first call for this Sim
                 sDrBase = ScfCounters(); sDrAfter = null;
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sDrSim.FullName; r0["had_manager"] = sDrSaved != null; r0["made"] = madeDr;
+                r0["sim"] = sDrSim.FullName; r0["had_manager"] = sDrSaved != null; r0["counts_as_teen"] = sDrTeen;
                 return r0;
             }
             if (sDrSim == null) throw new McpException("dreammanagerfirst_force: run op setup first");
@@ -618,9 +620,18 @@ namespace Ts3Agent
             {
                 if (sDrSim.SleepDreamManager != null && sDrSim.SleepDreamManager != sDrSaved) sDrSim.SleepDreamManager.Shutdown();
                 sDrSim.SleepDreamManager = null;
-                sDrBase = ScfCounters();
-                SleepDreamManager got = SleepDreamManager.GetSleepDreamManagerForSim(sDrSim);
-                sDrAfter = ScfCounters();
+                FieldInfo flags = typeof(SimDescription).GetField("mSimFlags", kScfInst);
+                object age = flags.GetValue(sDrSim.SimDescription);
+                SleepDreamManager got;
+                try
+                {
+                    if (sDrTeen) flags.SetValue(sDrSim.SimDescription, (CASAgeGenderFlags)((uint)(CASAgeGenderFlags)age & ~0x7Fu) | CASAgeGenderFlags.Teen);  // SIMULATED: the field only, no birthday
+                    if (!sDrSim.CanSleepDream) throw new McpException("dreammanagerfirst_force: EA lets no Sim of the household dream (Generations missing?)");
+                    sDrBase = ScfCounters();
+                    got = SleepDreamManager.GetSleepDreamManagerForSim(sDrSim);
+                    sDrAfter = ScfCounters();
+                }
+                finally { flags.SetValue(sDrSim.SimDescription, age); }
                 sDrEaNull = got == null;
                 Dictionary<string, object> t = Util.Obj();
                 t["returned_null"] = sDrEaNull;
@@ -629,7 +640,7 @@ namespace Ts3Agent
             if (op != "read") throw new McpException("dreammanagerfirst_force: op setup|trigger|read|undo");
             if (sDrAfter == null) throw new McpException("dreammanagerfirst_force: run op trigger before read");
             return ScfRead("dreammanagerfirst", sDrBase, sDrAfter, 23260, 23261, 23262,
-                sDrSim.FullName + " with no dream manager: first GetSleepDreamManagerForSim returned null " + sDrEaNull + ", manager made " + (sDrSim.SleepDreamManager != null),
+                sDrSim.FullName + (sDrTeen ? " (SIMULATED: counts as a teen for the call)" : "") + " with no dream manager: first GetSleepDreamManagerForSim returned null " + sDrEaNull + ", manager made " + (sDrSim.SleepDreamManager != null),
                 sDrEaNull, !sDrEaNull);
         }
     }
