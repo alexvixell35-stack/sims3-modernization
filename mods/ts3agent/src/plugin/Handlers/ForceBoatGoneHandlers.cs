@@ -47,8 +47,9 @@ namespace Ts3Agent
 
         // test restore only: a Sim still in the dead seat is stood up and reset (EA's own last resort in Boat.GetOut); the boat gets its
         // proxy back and is destroyed for real
-        static void FbgRestore(Sim s, Boat b, IScriptProxy proxy)
+        static void FbgRestore(Sim s, Boat b, IScriptProxy proxy, FieldInfo parts, object all)
         {
+            if (parts != null) parts.SetValue(b, all);
             if (s != null)
             {
                 try { s.Posture = s.Standing; } catch (Exception) { }
@@ -99,13 +100,22 @@ namespace Ts3Agent
                 // RoutingComponent. Afterwards it gets its proxy back and is destroyed.
                 IScriptProxy proxy = b.Proxy;
                 s.Posture = new SittingInBoat(b, s, default(Slot), "");
-                b.RemoveComponent<RoutingComponent>();
+                // EA's RemoveComponent makes a component by reflection to learn its base type, the only such call in this step (r45-ip01:
+                // TargetInvocationException). So the boat gets a parts list without it for this call.
+                FieldInfo parts = typeof(GameObject).GetField("mObjComponents", BindingFlags.Instance | BindingFlags.NonPublic);
+                List<ObjectComponent> all = parts == null ? null : parts.GetValue(b) as List<ObjectComponent>;
+                if (all != null)
+                {
+                    List<ObjectComponent> rest = new List<ObjectComponent>();
+                    foreach (ObjectComponent o in all) if (!(o is RoutingComponent)) rest.Add(o);
+                    parts.SetValue(b, rest);
+                }
                 b.Proxy = null;
                 bool seated = s.Posture is SittingInBoat;
                 if (!seated || !b.HasBeenDestroyed || b.RoutingComponent != null)
                 {
                     string why = "seated " + seated + ", destroyed " + b.HasBeenDestroyed + ", routing " + (b.RoutingComponent != null);
-                    FbgRestore(s, b, proxy);
+                    FbgRestore(s, b, proxy, parts, all);
                     throw new McpException("boatgone_force trigger: the dead seat could not be made (" + why + ")");
                 }
                 string outcome;
@@ -115,7 +125,7 @@ namespace Ts3Agent
                 bool stillSeated = seat != null && seat.Container == b;
                 sFbgFacts = "SIMULATED, a Sim (" + sFbgWho + ") seated in destroyed " + b.GetType().Name + ": " + outcome + ", " + (stillSeated ? "still in the dead seat" : "out of the dead seat (posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ")");
                 sFbgVerdict = stillSeated ? "BROKEN" : "FIXED";
-                FbgRestore(stillSeated ? s : null, b, proxy);
+                FbgRestore(stillSeated ? s : null, b, proxy, parts, all);
                 r["facts"] = sFbgFacts;
                 return r;
             }
