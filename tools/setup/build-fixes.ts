@@ -806,6 +806,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDnpDisposeListener value="True" />
     <kSeasonDup value="True" />
     <kDreamRootOrphan value="True" />
+    <kWishTargetAge value="True" />
     <kBlogOrphan value="True" />
     <kDnpUpdateGuard value="True" />
     <kBuyCellRecycle value="True" />

@@ -61,6 +61,22 @@ namespace Ts3Fixes
         {
             public ActiveNodeBase.CheckResult TestHook()
             {
+                ActiveNodeBase.CheckResult r = WtaAfter(this, TestOrig());  // wishtargetage (WishTargetAge.cs): shared hook, one patch per method
+                if (r != ActiveNodeBase.CheckResult.kThrowAway && r != ActiveNodeBase.CheckResult.kNotSupported) return r;
+                try
+                {
+                    ActiveDreamNode n = (ActiveDreamNode)(object)this;
+                    if (sWlListener.GetValue(n) == null || WlInManager(n)) return r;
+                    int[] c = PatchCounters();
+                    c[2260]++;
+                    if (ShortcutOn("dreamrootorphan")) { n.RemoveListenerFromTracker(); c[2261]++; }
+                }
+                catch (Exception) { PatchCounters()[2262]++; }
+                return r;
+            }
+            // TestHook as released in v0.3.6 (before docs/12410): a Sim saved inside it finds its own body here. Nothing else calls it.
+            public ActiveNodeBase.CheckResult TestHook_v036()
+            {
                 ActiveNodeBase.CheckResult r = TestOrig();
                 if (r != ActiveNodeBase.CheckResult.kThrowAway && r != ActiveNodeBase.CheckResult.kNotSupported) return r;
                 try

@@ -270679,6 +270679,153 @@
     ]
   },
   {
+    "id": "wishtargetage-force",
+    "bug": "A wish names a Sim whose age makes it impossible (\"Sing Karaoke With <baby>\"): ActiveDreamNode.RunCheckFunction never tests the age of the named Sim (docs/12410)",
+    "fix": "ts3fixes WishTargetAge.cs: wishtargetage (default on), docs/12410",
+    "save": "any home town, a grown-up in the played household, Showtime installed",
+    "note": "SIMULATED: a baby and an adult without a body are named in wishes from EA's loaded trees; EA's Test (at the offer) and EA's RetestNode (the two-hour retest of a shown and of a promised wish) are called directly. Control in both arms: karaoke and date with the adult and \"snuggle\" with the baby stay. Not covered: the wish panel itself, how often such wishes come up. Makes and removes test Sims named Wta in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119871 up). on: 'verdict: FIXED' (hidden 119872 and promised 119874 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "wishtargetage"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTargetAgeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "rules and hook"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtargetage": false
+        },
+        "mustMatch": "\"wishtargetage\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishtargetage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own test and retest"
+      },
+      {
+        "cmd": "wishtargetage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTargetAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtargetage": true
+        },
+        "mustMatch": "\"wishtargetage\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishtargetage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the same calls"
+      },
+      {
+        "cmd": "wishtargetage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTargetAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*hidden \\d+=[1-9].*promised \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishtargetage": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "wishtargetage check (switch on): rules and hook True; verdict: OK; would"
+        ],
+        "noMatch": [
+          "wishtargetage check (switch on): rules and hook False; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "wishtargetage force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "wishtargetage force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishtargetage result (switch off): would 119871=3, hidden 119872=0, thrown 119873=0, promised 119874=0, errors 119875=0"
+        ],
+        "noMatch": [
+          "wishtargetage result (switch off): would 119871=3, hidden 119872=0, thrown 119873=0, promised 119874=0, errors 119875=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "wishtargetage force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wishtargetage force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*hidden \\d+=[1-9].*promised \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishtargetage result (switch on): would 119871=3, hidden 119872=4, thrown 119873=0, promised 119874=1, errors 119875=0"
+        ],
+        "noMatch": [
+          "wishtargetage result (switch on): would 119871=3, hidden 119872=4, thrown 119873=0, promised 119874=1, errors 119875=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

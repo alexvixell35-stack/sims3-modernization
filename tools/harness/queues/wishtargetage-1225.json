@@ -1,0 +1,70 @@
+{
+  "note": "docs/12410. One simulated repro, any home town, about 2 minutes: two test Sims without a body, EA's own methods called directly, all removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wishtargetage",
+      "note": "[est 2 min] wishtargetage off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishtargetage-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishTargetAge(, |$)": 1,
+        "^ts3fixes: wishtargetage result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishtargetage result \\(switch on\\): .*hidden \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishtargetage result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishTargetAge(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishTargetAge, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kWishTargetAgeX"
+          ]
+        },
+        "^ts3fixes: wishtargetage result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishtargetage result (switch off): would 119871=3, hidden 119872=0, errors 119875=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishtargetage result (switch off): would 119871=0, hidden 119872=0, errors 119875=0"
+          ]
+        },
+        "^ts3fixes: wishtargetage result \\(switch on\\): .*hidden \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishtargetage result (switch on): would 119871=0, hidden 119872=3, errors 119875=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishtargetage result (switch on): would 119871=0, hidden 119872=0, errors 119875=0"
+          ]
+        },
+        "^ts3fixes: wishtargetage result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishtargetage result (switch on): would 119871=0, hidden 119872=3, errors 119875=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishtargetage result (switch on): would 119871=0, hidden 119872=3, errors 119875=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
