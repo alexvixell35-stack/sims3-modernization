@@ -270679,6 +270679,288 @@
     ]
   },
   {
+    "id": "casplay-age",
+    "bug": "After a stylist, a tattoo or plastic surgery the birthday moves to a random day (docs/12510)",
+    "fix": "ts3fixes CasPlay.cs: casagekeep (default on), docs/12510",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: an adult made for the test stands at 90 % of the life stage, then EA's own step that takes over the changed copy is called. Controls: an age changed on purpose stays changed with the copy's own progress, and a Sim put into a household in Create-a-Sim brings its own progress.",
+    "expect": "off: 'verdict: BROKEN' (would 120391 up). on: 'verdict: FIXED' (fixed 120392 up). Errors 120393 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "casagekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "casagekeep": false
+        },
+        "mustMatch": "\"casagekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casplay_force",
+        "args": {
+          "op": "age"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasPlayCheck",
+          "args": [
+            "result",
+            "casagekeep"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casagekeep": true
+        },
+        "mustMatch": "\"casagekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casplay_force",
+        "args": {
+          "op": "age"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasPlayCheck",
+          "args": [
+            "result",
+            "casagekeep"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "casagekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casplay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"casagekeep\":false": {
+        "match": [
+          "{\"casagekeep\":false}"
+        ],
+        "noMatch": [
+          "{\"casagekeep\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"casagekeep (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"casagekeep (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"casagekeep (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "casagekeep result (switch off): would 120391=1, fixed 120392=0, errors 120393=0"
+        ],
+        "noMatch": [
+          "casagekeep result (switch off): would 120391=0, fixed 120392=0, errors 120393=0",
+          "casagekeep result (switch off): would 120391=1, fixed 120392=0, errors 120393=3"
+        ]
+      },
+      "\"casagekeep\":true": {
+        "match": [
+          "{\"casagekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"casagekeep\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"casagekeep (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"casagekeep (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"casagekeep (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "casagekeep result (switch on): would 120391=1, fixed 120392=1, errors 120393=0"
+        ],
+        "noMatch": [
+          "casagekeep result (switch on): would 120391=1, fixed 120392=0, errors 120393=0",
+          "casagekeep result (switch on): would 120391=1, fixed 120392=1, errors 120393=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casplay-gear",
+    "bug": "A new collar or tack wipes what a pet has learned, its trained traits and its breed name (docs/12510)",
+    "fix": "ts3fixes CasPlay.cs: petgearkeep (default on), docs/12510",
+    "save": "Baseline-BP-Spring (any home town)",
+    "note": "SIMULATED: a dog and a horse made for the test learn something, then EA's own step that takes over the changed copy is called. Controls: the horse's new mane arrives, a trait taken away stays away, and a pet turned into another species starts anew.",
+    "expect": "off: 'verdict: BROKEN' (would 120394 up). on: 'verdict: FIXED' (fixed 120395 up). Errors 120396 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "petgearkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petgearkeep": false
+        },
+        "mustMatch": "\"petgearkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casplay_force",
+        "args": {
+          "op": "gear"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasPlayCheck",
+          "args": [
+            "result",
+            "petgearkeep"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petgearkeep": true
+        },
+        "mustMatch": "\"petgearkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casplay_force",
+        "args": {
+          "op": "gear"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasPlayCheck",
+          "args": [
+            "result",
+            "petgearkeep"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petgearkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casplay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\"petgearkeep\":false": {
+        "match": [
+          "{\"petgearkeep\":false}"
+        ],
+        "noMatch": [
+          "{\"petgearkeep\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petgearkeep (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petgearkeep (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"petgearkeep (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petgearkeep result (switch off): would 120394=1, fixed 120395=0, errors 120396=0"
+        ],
+        "noMatch": [
+          "petgearkeep result (switch off): would 120394=0, fixed 120395=0, errors 120396=0",
+          "petgearkeep result (switch off): would 120394=1, fixed 120395=0, errors 120396=3"
+        ]
+      },
+      "\"petgearkeep\":true": {
+        "match": [
+          "{\"petgearkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"petgearkeep\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petgearkeep (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petgearkeep (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"petgearkeep (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petgearkeep result (switch on): would 120394=1, fixed 120395=1, errors 120396=0"
+        ],
+        "noMatch": [
+          "petgearkeep result (switch on): would 120394=1, fixed 120395=0, errors 120396=0",
+          "petgearkeep result (switch on): would 120394=1, fixed 120395=1, errors 120396=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

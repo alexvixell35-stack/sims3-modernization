@@ -1,0 +1,133 @@
+{
+  "note": "docs/12510. Two short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-casplay-age",
+      "note": "[est 3 min] casagekeep off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casplay-age"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCasAgeKeep(, |$)": 1,
+        "^ts3fixes: casagekeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: casagekeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: casagekeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCasAgeKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCasAgeKeep, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kCasAgeKeepX"
+          ]
+        },
+        "^ts3fixes: casagekeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: casagekeep result (switch off): would 120391=1, fixed 120392=1, errors 120393=0"
+          ],
+          "noMatch": [
+            "ts3fixes: casagekeep result (switch off): would 120391=0, fixed 120392=1, errors 120393=0"
+          ]
+        },
+        "^ts3fixes: casagekeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: casagekeep result (switch on): would 120391=1, fixed 120392=2, errors 120393=0"
+          ],
+          "noMatch": [
+            "ts3fixes: casagekeep result (switch on): would 120391=1, fixed 120392=0, errors 120393=0"
+          ]
+        },
+        "^ts3fixes: casagekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: casagekeep result (switch on): would 120391=1, fixed 120392=2, errors 120393=3"
+          ],
+          "noMatch": [
+            "ts3fixes: casagekeep result (switch on): would 120391=1, fixed 120392=2, errors 120393=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-casplay-gear",
+      "note": "[est 3 min] petgearkeep off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casplay-gear"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetGearKeep(, |$)": 1,
+        "^ts3fixes: petgearkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petgearkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petgearkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetGearKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetGearKeep, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPetGearKeepX"
+          ]
+        },
+        "^ts3fixes: petgearkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petgearkeep result (switch off): would 120394=1, fixed 120395=1, errors 120396=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petgearkeep result (switch off): would 120394=0, fixed 120395=1, errors 120396=0"
+          ]
+        },
+        "^ts3fixes: petgearkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petgearkeep result (switch on): would 120394=1, fixed 120395=2, errors 120396=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petgearkeep result (switch on): would 120394=1, fixed 120395=0, errors 120396=0"
+          ]
+        },
+        "^ts3fixes: petgearkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petgearkeep result (switch on): would 120394=1, fixed 120395=2, errors 120396=3"
+          ],
+          "noMatch": [
+            "ts3fixes: petgearkeep result (switch on): would 120394=1, fixed 120395=2, errors 120396=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
