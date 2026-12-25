@@ -39,12 +39,13 @@ namespace Ts3Agent
         static int[] sFctBase;
         static bool sFctSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FctPick(params Sim[] not)
+        static Sim FctPick(params Sim[] not) { return FctPickIf(false, not); }
+        static Sim FctPickIf(bool single, params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && (!single || s.Partner == null))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -99,7 +100,6 @@ namespace Ts3Agent
         static readonly List<MiniSimDescription> sFctOld = new List<MiniSimDescription>();
         static readonly List<ulong> sFctMate = new List<ulong>();
         static Dictionary<ulong, MiniSimDescription> sFctMinis;
-        static bool sFctAdded;
         static bool sFctBug;
         static string sFctWhat;
 
@@ -168,10 +168,9 @@ namespace Ts3Agent
                 }
                 case "askbreakupabroad":
                 {
-                    sFctSims[0] = FctPick(); sFctSims[1] = FctPick(sFctSims);
-
+                    sFctSims[1] = FctPickIf(true, sFctSims);  // nobody in town may be his partner, else EA takes its other branch
+                    sFctSims[0] = FctPick(sFctSims);
                     sFctSims[2] = FctPick(sFctSims);
-                    if (sFctSims[1].Partner != null) throw new McpException("this NPC has a partner in town");
                     sFctMinis = (Dictionary<ulong, MiniSimDescription>)typeof(MiniSimDescription).GetField("sMiniSims", kFctAll).GetValue(null);
                     if (sFctMinis == null) { sFctMinis = new Dictionary<ulong, MiniSimDescription>(); typeof(MiniSimDescription).GetField("sMiniSims", kFctAll).SetValue(null, sFctMinis); }
                     foreach (Sim s in sFctSims)
@@ -189,9 +188,6 @@ namespace Ts3Agent
                 case "dramaticpartner":
                 {
                     sFctSims[0] = FctPick(); sFctSims[1] = FctPick(sFctSims);
-
-                    sFctAdded = !sFctSims[1].HasTrait(TraitNames.Dramatic);
-                    if (sFctAdded) sFctSims[1].TraitManager.AddElement(TraitNames.Dramatic);
                     break;
                 }
                 case "almamaternone":
@@ -273,9 +269,22 @@ namespace Ts3Agent
                 case "dramaticpartner":
                 {
                     int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-                    int was = c[89073];
-                    FctCall("OnKiss", sFctSims[0], sFctSims[1], "First Kiss", FctSocial("First Kiss", sFctSims[0], sFctSims[1]));
+                    // SIMULATED: he has the trait for this one call. AddElement refuses it without a word when his trait slots are full.
+                    int seen = c[89072], was = c[89073];
+                    TraitManager t = sFctSims[1].TraitManager;
+                    System.Collections.IDictionary values = FctGet(t, typeof(TraitManager), "mValues") as System.Collections.IDictionary;
+                    Trait data = TraitManager.GetTraitFromDictionary(TraitNames.Dramatic);
+                    if (values == null || data == null) throw new McpException("the list of traits or the trait was not found");
+                    bool own = t.HasElement(TraitNames.Dramatic);
+                    if (!own) values.Add((ulong)TraitNames.Dramatic, data);
+                    try
+                    {
+                        if (!sFctSims[1].HasTrait(TraitNames.Dramatic)) throw new McpException("the trait was not added");
+                        FctCall("OnKiss", sFctSims[0], sFctSims[1], "First Kiss", FctSocial("First Kiss", sFctSims[0], sFctSims[1]));
+                    }
+                    finally { if (!own) values.Remove((ulong)TraitNames.Dramatic); }
                     sFctSims[0].InteractionQueue.CancelAllInteractions(); sFctSims[1].InteractionQueue.CancelAllInteractions();
+                    if (c[89072] == seen && c[89073] == was) throw new McpException("EA's crying of joy never came to the hook");
                     sFctBug = c[89073] == was;
                     sFctWhat = "the first kiss of a dramatic Sim, he cries of joy at himself " + sFctBug;
                     break;
@@ -312,8 +321,7 @@ namespace Ts3Agent
                 if (n < sFctOld.Count) { if (sFctOld[n] != null) sFctMinis[s.SimDescription.SimDescriptionId] = sFctOld[n]; else sFctMinis.Remove(s.SimDescription.SimDescriptionId); }
             }
             for (int n = 0; n < sFctOld.Count; n++) if (sFctOld[n] != null) sFctOld[n].PartnerSimDescriptionId = sFctMate[n];
-            if (sFctAdded && sFctSims[1] != null) sFctSims[1].TraitManager.RemoveElement(TraitNames.Dramatic);
-            sFctOld.Clear(); sFctMate.Clear(); sFctMinis = null; sFctAdded = false;
+            sFctOld.Clear(); sFctMate.Clear(); sFctMinis = null;
             for (int n = 0; n < 3; n++) { sFctSims[n] = null; sFctMoved[n] = false; }
             sFctSchool[0] = null; sFctSchool[1] = null;
             sFctWhat = null; sFctBug = false;

@@ -271529,7 +271529,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: two adult NPCs, one of them Dramatic"
+        "note": "off arm: two adult NPCs"
       },
       {
         "cmd": "dramaticpartner_force",
@@ -271537,7 +271537,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: ends a first kiss"
+        "note": "off arm: gives one of them the trait Dramatic for the call and ends a first kiss (SIMULATED)"
       },
       {
         "cmd": "dramaticpartner_force",
@@ -271581,7 +271581,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: two adult NPCs, one of them Dramatic"
+        "note": "on arm: two adult NPCs"
       },
       {
         "cmd": "dramaticpartner_force",
@@ -271589,7 +271589,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: ends a first kiss"
+        "note": "on arm: gives one of them the trait Dramatic for the call and ends a first kiss (SIMULATED)"
       },
       {
         "cmd": "dramaticpartner_force",
