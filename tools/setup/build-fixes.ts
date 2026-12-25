@@ -789,6 +789,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kVehGetInLeak value="False" />
     <kVehSeatDestroy value="False" />
     <kVehFrankenTaxi value="False" />
+    <kBegJobBack value="True" />
+    <kBabyCongrats value="True" />
     <kVehProtestCar value="False" />
     <kBuyIconLeak value="True" />
     <kUnseenTraffic value="True" />

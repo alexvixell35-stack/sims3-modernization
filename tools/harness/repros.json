@@ -270679,6 +270679,252 @@
     ]
   },
   {
+    "id": "workbaby-beg",
+    "bug": "A fired Sim cannot beg the former boss for the job back (docs/12460)",
+    "fix": "ts3fixes WorkBaby.cs: begjobback (default on), docs/12460",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own list of socials for the topics of a talk (Conversation.GetActiveTopicInteractions) for two townies: one is given the Fired moodlet and a lost job, the other is made his former boss, for the call only. Controls: free will, no moodlet, not the boss, a job again. Not covered: the firing itself, the social with its animation and the rehiring. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120121 up). on: 'verdict: FIXED' (fixed 120122 up). Errors 120123 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "begjobback"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "begjobback": false
+        },
+        "mustMatch": "\"begjobback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "workbaby_force",
+        "args": {
+          "op": "beg"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkBabyCheck",
+          "args": [
+            "begjobback"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "begjobback": true
+        },
+        "mustMatch": "\"begjobback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "workbaby_force",
+        "args": {
+          "op": "beg"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkBabyCheck",
+          "args": [
+            "begjobback"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "begjobback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "workbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"workbaby beg (switch off): SIMULATED list of socials for a fired Sim towards the former boss; Beg For Job Back in the menu: no; with EA's topic from quitting face to face: yes; by free will: no, not fired: no, not the boss: no, has a job: no; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"workbaby beg (switch off): SIMULATED list of socials for a fired Sim towards the former boss; Beg For Job Back in the menu: no; with EA's topic from quitting face to face: yes; by free will: no, not fired: no, not the boss: no, has a job: no; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"workbaby beg (switch on): SIMULATED list of socials for a fired Sim towards the former boss; Beg For Job Back in the menu: yes; with EA's topic from quitting face to face: yes; by free will: no, not fired: no, not the boss: no, has a job: no; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"workbaby beg (switch on): SIMULATED list of socials for a fired Sim towards the former boss; Beg For Job Back in the menu: yes; with EA's topic from quitting face to face: yes; by free will: no, not fired: no, not the boss: no, has a job: no; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"workbaby beg (switch on): SIMULATED list of socials for a fired Sim towards the former boss; Beg For Job Back in the menu: yes; with EA's topic from quitting face to face: yes; by free will: no, not fired: no, not the boss: no, has a job: no; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"workbaby beg (switch off): SIMULATED list of socials for a fired Sim towards the former boss; Beg For Job Back in the menu: no; with EA's topic from quitting face to face: yes; by free will: no, not fired: no, not the boss: no, has a job: no; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "begjobback result (switch off): would 120121=1, fixed 120122=0, errors 120123=0"
+        ],
+        "noMatch": [
+          "begjobback result (switch off): would 120121=0, fixed 120122=0, errors 120123=0",
+          "begjobback result (switch off): would 120121=1, fixed 120122=0, errors 120123=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "begjobback result (switch on): would 120121=1, fixed 120122=2, errors 120123=0"
+        ],
+        "noMatch": [
+          "begjobback result (switch on): would 120121=1, fixed 120122=0, errors 120123=0",
+          "begjobback result (switch on): would 120121=1, fixed 120122=2, errors 120123=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "workbaby-baby",
+    "bug": "Nobody congratulates a Sim on a new baby (docs/12460)",
+    "fix": "ts3fixes WorkBaby.cs: babycongrats (default on), docs/12460",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "SIMULATED: EA's own list of socials for the topics of a talk (Conversation.GetActiveTopicInteractions) for two townies; one gets EA's topic 'Recently Had Baby' with EA's own call, for the call only. Controls: before the topic, from the parent, a Sim who dislikes children. Not covered: the birth and the social with its animation. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120124 up). on: 'verdict: FIXED' (fixed 120125 up). Errors 120126 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "babycongrats"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babycongrats": false
+        },
+        "mustMatch": "\"babycongrats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "workbaby_force",
+        "args": {
+          "op": "baby"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkBabyCheck",
+          "args": [
+            "babycongrats"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babycongrats": true
+        },
+        "mustMatch": "\"babycongrats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "workbaby_force",
+        "args": {
+          "op": "baby"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkBabyCheck",
+          "args": [
+            "babycongrats"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babycongrats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "workbaby_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"workbaby baby (switch off): SIMULATED list of socials towards a Sim who has just had a baby; Congratulate by free will: no, in the menu: no; before the birth: no, from the parent: no, by free will from a Sim who dislikes children: no; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"workbaby baby (switch off): SIMULATED list of socials towards a Sim who has just had a baby; Congratulate by free will: no, in the menu: no; before the birth: no, from the parent: no, by free will from a Sim who dislikes children: no; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"workbaby baby (switch on): SIMULATED list of socials towards a Sim who has just had a baby; Congratulate by free will: yes, in the menu: yes; before the birth: no, from the parent: no, by free will from a Sim who dislikes children: no; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"workbaby baby (switch on): SIMULATED list of socials towards a Sim who has just had a baby; Congratulate by free will: yes, in the menu: yes; before the birth: no, from the parent: no, by free will from a Sim who dislikes children: no; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"workbaby baby (switch on): SIMULATED list of socials towards a Sim who has just had a baby; Congratulate by free will: yes, in the menu: yes; before the birth: no, from the parent: no, by free will from a Sim who dislikes children: no; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"workbaby baby (switch off): SIMULATED list of socials towards a Sim who has just had a baby; Congratulate by free will: no, in the menu: no; before the birth: no, from the parent: no, by free will from a Sim who dislikes children: no; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babycongrats result (switch off): would 120124=1, fixed 120125=0, errors 120126=0"
+        ],
+        "noMatch": [
+          "babycongrats result (switch off): would 120124=0, fixed 120125=0, errors 120126=0",
+          "babycongrats result (switch off): would 120124=1, fixed 120125=0, errors 120126=3"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babycongrats result (switch on): would 120124=1, fixed 120125=2, errors 120126=0"
+        ],
+        "noMatch": [
+          "babycongrats result (switch on): would 120124=1, fixed 120125=0, errors 120126=0",
+          "babycongrats result (switch on): would 120124=1, fixed 120125=2, errors 120126=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -1,0 +1,133 @@
+{
+  "note": "docs/12460. Two short tests in a home town, each one command per arm. Nothing is saved. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-workbaby-beg",
+      "note": "[est 3 min] begjobback off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "workbaby-beg"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBegJobBack(, |$)": 1,
+        "^ts3fixes: begjobback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: begjobback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: begjobback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBegJobBack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBegJobBack, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBegJobBackX"
+          ]
+        },
+        "^ts3fixes: begjobback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: begjobback result (switch off): would 120121=1, fixed 120122=0, errors 120123=0"
+          ],
+          "noMatch": [
+            "ts3fixes: begjobback result (switch off): would 120121=0, fixed 120122=1, errors 120123=0"
+          ]
+        },
+        "^ts3fixes: begjobback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: begjobback result (switch on): would 120121=1, fixed 120122=2, errors 120123=0"
+          ],
+          "noMatch": [
+            "ts3fixes: begjobback result (switch on): would 120121=1, fixed 120122=0, errors 120123=0"
+          ]
+        },
+        "^ts3fixes: begjobback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: begjobback result (switch on): would 120121=1, fixed 120122=2, errors 120123=3"
+          ],
+          "noMatch": [
+            "ts3fixes: begjobback result (switch on): would 120121=1, fixed 120122=2, errors 120123=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-workbaby-baby",
+      "note": "[est 3 min] babycongrats off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "workbaby-baby"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBabyCongrats(, |$)": 1,
+        "^ts3fixes: babycongrats result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: babycongrats result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: babycongrats result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBabyCongrats(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBabyCongrats, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBabyCongratsX"
+          ]
+        },
+        "^ts3fixes: babycongrats result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babycongrats result (switch off): would 120124=1, fixed 120125=0, errors 120126=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babycongrats result (switch off): would 120124=0, fixed 120125=1, errors 120126=0"
+          ]
+        },
+        "^ts3fixes: babycongrats result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babycongrats result (switch on): would 120124=1, fixed 120125=2, errors 120126=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babycongrats result (switch on): would 120124=1, fixed 120125=0, errors 120126=0"
+          ]
+        },
+        "^ts3fixes: babycongrats result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babycongrats result (switch on): would 120124=1, fixed 120125=2, errors 120126=3"
+          ],
+          "noMatch": [
+            "ts3fixes: babycongrats result (switch on): would 120124=1, fixed 120125=2, errors 120126=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
