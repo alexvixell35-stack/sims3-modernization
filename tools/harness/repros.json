@@ -270919,7 +270919,7 @@
     "bug": "EA gives the job to the one on the lot whom the baby likes best: also when he sleeps, works or is a guest, and whoever got the order (docs/10401)",
     "fix": "ts3fixes CakeBirthday.cs: cakecarrierawake (default on, EA bug fix), docs/10401",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: You tell the father to hold the birthday, and the mother gets out of bed for it. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: You tell the father to hold the birthday, and the mother gets out of bed for it. SIMULATED: the baby, the cake and both Sims stand on free places of the home lot, one Sim only counts as asleep, and EA's HaveBirthdayFor.Run is called directly; the carrier's order is read in the same step and called off, nobody walks. The run of 2026-12-25 ended in the setup (no room for the cake at the lot's entrance); not yet run in this form.",
     "expect": "off: 'verdict: BROKEN' (would 91060 up). on: 'verdict: FIXED' (fixed 91061 up). errors 91062 = 0.",
     "switches": [
       "cakecarrierawake"
@@ -270948,7 +270948,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 2,
         "note": "off arm: a baby, a cake, a Sim with the order, and a sleeping Sim whom the baby likes better"
       },
       {
@@ -271000,7 +271000,7 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 1,
+        "waitS": 2,
         "note": "on arm: a baby, a cake, a Sim with the order, and a sleeping Sim whom the baby likes better"
       },
       {

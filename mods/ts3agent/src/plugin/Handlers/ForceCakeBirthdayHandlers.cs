@@ -104,36 +104,17 @@ namespace Ts3Agent
             sFcbKids.Clear();
         }
 
-        // Grown Sims for a test on the player's home lot: NPCs from town (npc), else members of the household. Their own choices are
-        // off until undo, unless auto is given.
-        static readonly List<Sim> sFcbHeld = new List<Sim>();
-        static Sim FcbGrown(Vector3 near, bool auto)
+        // Grown Sims for a test on the player's home lot: members of the household, else NPCs from town. They stand on the shared stage
+        // (TestStage.cs) until undo; a running order ends by a reset that comes a moment later, so the trigger is a later step.
+        static Sim FcbGrown()
         {
+            Sim g = null;
             foreach (Sim s in Household.ActiveHousehold.Sims)
-            {
-                if (s.HasBeenDestroyed || !s.InWorld || !s.SimDescription.YoungAdultOrAbove || !s.IsHuman || s.SimDescription.IsPregnant || s.SimDescription.IsRobot || Array.IndexOf(sFcbSims, s) >= 0) continue;
-                s.InteractionQueue.CancelAllInteractions();
-                FcbTo(s, near);
-                if (!auto) { s.Autonomy.IncrementAutonomyDisabled(); sFcbHeld.Add(s); }
-                return s;
-            }
-            Sim n = FcbPick(sFcbSims);
-            FcbTo(n, near);
-            if (!auto) { n.Autonomy.IncrementAutonomyDisabled(); sFcbHeld.Add(n); }
-            return n;
-        }
-
-        static void FcbTo(GameObject s, Vector3 near)
-        {
-            Vector3 at = near, to = Vector3.UnitZ;
-            if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) throw new McpException("no room there for " + s.GetType().Name);
-            s.SetPosition(at); s.SetForward(to);
-        }
-
-        static void FcbLetGo()
-        {
-            foreach (Sim s in sFcbHeld) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); }
-            sFcbHeld.Clear();
+                if (g == null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription.YoungAdultOrAbove && s.IsHuman && !s.SimDescription.IsPregnant && !s.SimDescription.IsRobot && Array.IndexOf(sFcbSims, s) < 0) g = s;
+            if (g == null) g = FcbPick(sFcbSims);
+            TstgHold(g, true);
+            TstgPlace(g, Household.ActiveHousehold.LotHome);
+            return g;
         }
 
         // An object of this class on the player's home lot (the repro's buy_object step buys one).
@@ -180,14 +161,13 @@ namespace Ts3Agent
             {
                 case "cakecarrierawake":
                 {
-                    Vector3 at = Household.ActiveHousehold.LotHome.EntryPoint();
-                    Sim kid = FcbKid(CASAgeGenderFlags.Baby, at);
-                    sFcbSims[0] = FcbGrown(kid.Position, false);
-                    sFcbSims[1] = FcbGrown(kid.Position, false);
+                    Lot lot = Household.ActiveHousehold.LotHome;
+                    TstgPlace(FcbKid(CASAgeGenderFlags.Baby, lot.EntryPoint()), lot);
+                    sFcbSims[0] = FcbGrown();
+                    sFcbSims[1] = FcbGrown();
                     sFcbCake = FcbObj<Cake>("FoodBirthdayCake");
                     sFcbCake.AddToWorld();
-                    FcbTo(sFcbCake, kid.Position);
-                    sFcbSims[1].SetIsSleeping(true);  // as the sleep actions do
+                    TstgPlace(sFcbCake, lot);
                     break;
                 }
                 case "birthdaykeepview":
@@ -210,6 +190,7 @@ namespace Ts3Agent
                 {
                     Sim a = sFcbSims[0], b = sFcbSims[1], kid = sFcbKids[0];
                     if (sFcbCake.LotCurrent != kid.LotCurrent || a.LotCurrent != kid.LotCurrent || b.LotCurrent != kid.LotCurrent) throw new McpException("cakecarrierawake_force: not everybody is on the lot of the cake");
+                    b.SetIsSleeping(true);  // as the sleep actions do; nobody lies down
                     Relationship.Get(a, kid, true).LTR.SetLiking(20f);
                     Relationship.Get(b, kid, true).LTR.SetLiking(100f);
                     Type t = typeof(Cake).GetNestedType("HaveBirthdayFor", kFcbAll);
@@ -221,7 +202,7 @@ namespace Ts3Agent
                     if (who == null) throw new McpException("cakecarrierawake_force: nobody got the action");
                     sFcbBug = who != a;
                     sFcbWhat = "somebody else than the Sim with the order has to fetch the baby, out of bed " + sFcbBug;
-                    r["carrier"] = who.FullName; r["asleep"] = who.IsSleeping;
+                    r["asleep"] = who.IsSleeping;
                     who.InteractionQueue.CancelAllInteractions();
                     break;
                 }
@@ -252,7 +233,7 @@ namespace Ts3Agent
         {
             if (sFcbWas != null && !sFcbWas.HasBeenDestroyed && PlumbBob.SelectedActor != sFcbWas && sFcbWas.Household == Household.ActiveHousehold) { Util.SelectGuard(sFcbWas, a); PlumbBob.SelectActor(sFcbWas); }
             if (sFcbCake != null && sFcbSims[1] != null && !sFcbSims[1].HasBeenDestroyed) sFcbSims[1].SetIsSleeping(false);
-            FcbLetGo();
+            TstgBack();
             FcbKidsAway();
             foreach (GameObject o in sFcbMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFcbMade.Clear();
