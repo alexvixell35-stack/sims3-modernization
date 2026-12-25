@@ -342,5 +342,6 @@ ungreeted_go_in,UngreetedReproHandlers,Live,"none: picks an adult NPC not greete
 social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the way EA socials do (CreateObjectOutOfWorld, RegisterParticipants, AddToWorld); clear destroys objects near the place (test set-up, docs/761 §4; moveobjects cheat)",cheat,,handler,live
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 townstory_force,ForceTownStoryHandlers,Live,"none (forced repro): EA's own story actions are built and run for stand-in Sims and households, everything removed again in the same call",stress,,handler,live
+townstory_save,ForceTownStorySaveHandlers,Live,"none (forced repro, test set-up): moves a stand-in family with EA's Move in with Partner action, its ids in the played bio of a save of its own; undo removes it",stress,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none

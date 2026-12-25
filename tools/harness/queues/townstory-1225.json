@@ -1,5 +1,5 @@
 {
-  "note": "docs/12455. Five short tests in a home town, one command per arm. Nothing is saved. pets, children and wedding need a load without simler90's core. Not yet run in game.",
+  "note": "docs/12455. Five short tests in a home town, one command per arm, and a save test that writes and deletes a save of its own. pets, children, wedding and move-save need a load without simler90's core. Not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -306,6 +306,51 @@
           ],
           "noMatch": [
             "ts3fixes: roommatepick result (switch on): would 120113=1, fixed 120114=2, errors 120115=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "townstory-move-save",
+      "note": "[est 8 min] a family moves with child and pets, save, load, compare; needs a load without simler90's core. Alone and last: it loads another save. Not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townstory-move-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetsMoveAlong(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kChildrenMoveAlong(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetsMoveAlong(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetsMoveAlong, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPetsMoveAlongX"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kChildrenMoveAlong(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChildrenMoveAlong, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kChildrenMoveAlongX"
           ]
         },
         "^FAIL\\b": {

@@ -258340,16 +258340,9 @@
       {
         "cmd": "patches",
         "args": {
-          "reboundkiss": true
+          "petsmovealong": true
         },
         "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialslips_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "nothing left to undo"
       }
     ],
     "regexCases": {
@@ -258485,16 +258478,9 @@
       {
         "cmd": "patches",
         "args": {
-          "reboundkiss": true
+          "childrenmovealong": true
         },
         "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialslips_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "nothing left to undo"
       }
     ],
     "regexCases": {
@@ -258630,16 +258616,9 @@
       {
         "cmd": "patches",
         "args": {
-          "reboundkiss": true
+          "storyweight": true
         },
         "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialslips_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "nothing left to undo"
       }
     ],
     "regexCases": {
@@ -258775,16 +258754,9 @@
       {
         "cmd": "patches",
         "args": {
-          "reboundkiss": true
+          "noteenwedding": true
         },
         "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialslips_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "nothing left to undo"
       }
     ],
     "regexCases": {
@@ -258920,16 +258892,9 @@
       {
         "cmd": "patches",
         "args": {
-          "reboundkiss": true
+          "roommatepick": true
         },
         "note": "switch back to the default"
-      },
-      {
-        "cmd": "socialslips_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "nothing left to undo"
       }
     ],
     "regexCases": {
@@ -258975,6 +258940,177 @@
         "noMatch": [
           "roommatepick result (switch on): would 120113=1, fixed 120114=0, errors 120115=0",
           "roommatepick result (switch on): would 120113=1, fixed 120114=2, errors 120115=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "townstory-move-save",
+    "bug": "A family that moved in with the partner together with its small child and pets must still be one household in the new home after a save and a load (docs/12455)",
+    "fix": "ts3fixes MoveInPartner.cs: petsmovealong, childrenmovealong (default on), docs/12455",
+    "save": "Baseline-BP-Spring",
+    "note": "Switches on only. SIMULATED up to the move: a parent with a small child, a dog and a cat in one free house, the partner in another; then EA's own story action Move in with Partner runs. The ids are noted in the played household's bio. Writes a save of its own (Repro-tss1225), deleted in the clean-up. Needs a load WITHOUT simler90's core, two free houses and the Pets expansion. Not covered: a restart of the game, the off arm, Sims who are out in the world. Not yet run in game.",
+    "expect": "'verdict: OK' after the move and again after the load. 'WRONG' names what changed. 'setup:' = no verdict.",
+    "switches": [
+      "petsmovealong",
+      "childrenmovealong"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "run",
+            "petsmovealong"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hooks"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TownStoryCheck",
+          "args": [
+            "run",
+            "childrenmovealong"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "the rules and the hooks"
+      },
+      {
+        "cmd": "townstory_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "townstory save \\(plant\\): .*verdict: OK",
+        "note": "the family really moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-tss1225"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-tss1225.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-tss1225.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-tss1225.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
+      },
+      {
+        "cmd": "townstory_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "townstory save \\(check\\): .*verdict: OK",
+        "note": "household, home, couple, child and pets as before, nobody in two households"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "townstory_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone, bio back"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-tss1225"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: OK"
+        ],
+        "noMatch": [
+          "townstory check: room True, children True, weight True, teens True, pick True, hooks True, simler90's core False; verdict: UNEXPECTED"
+        ]
+      },
+      "townstory save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"townstory save (plant): moved True, with pets 1, with children 1, errors 0; all five together True, in the new home True, old house empty True, still a couple True, child of both True, still like each other True, test Sims in two households 0, in town 0 (before 0); verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"townstory save (check): all five together True, in the new home True, old house empty True, still a couple True, child of both True, still like each other True, test Sims in two households 0, in town 0 (before 0); verdict: OK\"}",
+          "{\"line\": \"townstory save (plant): moved True, with pets 0, with children 1, errors 0; all five together True, in the new home True, old house empty True, still a couple True, child of both True, still like each other True, test Sims in two households 0, in town 0 (before 0); verdict: WRONG\"}"
+        ]
+      },
+      "townstory save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"townstory save (check): all five together True, in the new home True, old house empty True, still a couple True, child of both True, still like each other True, test Sims in two households 0, in town 0 (before 0); verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"townstory save (check): all five together True, in the new home False, old house empty True, still a couple True, child of both True, still like each other True, test Sims in two households 0, in town 0 (before 0); verdict: WRONG\"}",
+          "{\"line\": \"townstory save (check): test Sims found 4 of 5; verdict: WRONG\"}"
         ]
       }
     }

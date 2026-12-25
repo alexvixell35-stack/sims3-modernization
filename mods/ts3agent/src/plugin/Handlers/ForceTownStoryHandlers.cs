@@ -20,7 +20,7 @@ namespace Ts3Agent
     // story action for stand-in Sims, runs what is asked and removes everything again in the same call. Nothing is saved.
     public static partial class Handlers
     {
-        static void RegisterForceTownStory() { Dispatcher.Register("townstory_force", ForceTownStory); }
+        static void RegisterForceTownStory() { Dispatcher.Register("townstory_force", ForceTownStory); Dispatcher.Register("townstory_save", TownStorySave); }
 
         const BindingFlags kTsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
         const int kTsfBuilds = 60;
