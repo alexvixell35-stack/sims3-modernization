@@ -104543,6 +104543,300 @@
     ]
   },
   {
+    "id": "invitecomeover-force",
+    "bug": "A friend calls and asks to hang out, the player takes \"I'll Come Over\", and nobody goes anywhere: RandomInvitationCall.OnAnswered acts only for a caller without a home (docs/12380)",
+    "fix": "ts3fixes NpcVisits.cs: invitecomeover (default on), docs/12380",
+    "save": "any home town",
+    "note": "SIMULATED: EA's own call object with a townsperson who is at home, EA's private OnAnswered called directly with the answer yes; the visits in the queue of the Sim who answered are counted. EA's visiting hours are moved for the call. Control in both arms: no visit after \"No Thanks\", no second one if the visit is already ordered (what simler90's core does), and EA's queue takes the same visit when it is ordered directly. With simler90's core the off arm is right already. Not covered: the phone, the dialog, the trip, the notice when the visit is not possible. Makes and removes test Sims named Nvs in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119921 up). on: 'verdict: FIXED' (fixed 119922 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "invitecomeover"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InviteComeOverCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitecomeover": false
+        },
+        "mustMatch": "\"invitecomeover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "invitecomeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "invitecomeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InviteComeOverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invitecomeover": true
+        },
+        "mustMatch": "\"invitecomeover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "invitecomeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "invitecomeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InviteComeOverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invitecomeover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "invitecomeover check (switch on): rules True, hooks 2 of 2; verdict: OK; would"
+        ],
+        "noMatch": [
+          "invitecomeover check (switch on): rules True, hooks 1 of 2; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "invitecomeover force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "invitecomeover force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "invitecomeover result (switch off): would 119921=3, fixed 119922=0, errors 119923=0"
+        ],
+        "noMatch": [
+          "invitecomeover result (switch off): would 119921=3, fixed 119922=0, errors 119923=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "invitecomeover force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "invitecomeover force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "invitecomeover result (switch on): would 119921=0, fixed 119922=3, errors 119923=0"
+        ],
+        "noMatch": [
+          "invitecomeover result (switch on): would 119921=0, fixed 119922=3, errors 119923=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partyanimalguest-force",
+    "bug": "A Party Animal turns down a party invitation, although the trait's text says that he never passes on a friendly get together: CallThrowParty.WillSimComeToParty asks only for the host's trait (docs/12380)",
+    "fix": "ts3fixes NpcVisits.cs: partyanimalguest (default on), docs/12380",
+    "save": "any home town",
+    "note": "SIMULATED: A Party Animal with a liking of -15 for the host is asked 200 times by EA's private WillSimComeToParty, called directly. Control in both arms: without the trait, and a Party Animal who dislikes the host, both refuse sometimes; a friend always comes. Not covered: the phone, the party itself. Makes and removes test Sims named Nvs in one call: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119931 up). on: 'verdict: FIXED' (fixed 119932 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "partyanimalguest"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyAnimalGuestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyanimalguest": false
+        },
+        "mustMatch": "\"partyanimalguest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partyanimalguest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "partyanimalguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyAnimalGuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyanimalguest": true
+        },
+        "mustMatch": "\"partyanimalguest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partyanimalguest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared test Sims"
+      },
+      {
+        "cmd": "partyanimalguest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyAnimalGuestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyanimalguest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "partyanimalguest check (switch on): rules True, hooks 2 of 2; verdict: OK; would"
+        ],
+        "noMatch": [
+          "partyanimalguest check (switch on): rules True, hooks 1 of 2; verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "partyanimalguest force (switch off), simulated: x; control ok, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "partyanimalguest force (switch off), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyanimalguest result (switch off): would 119931=3, fixed 119932=0, errors 119933=0"
+        ],
+        "noMatch": [
+          "partyanimalguest result (switch off): would 119931=3, fixed 119932=0, errors 119933=2"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "partyanimalguest force (switch on), simulated: x; control ok, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "partyanimalguest force (switch on), simulated: x; control ok, errors 0; verdict: UNCLEAR"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyanimalguest result (switch on): would 119931=0, fixed 119932=3, errors 119933=0"
+        ],
+        "noMatch": [
+          "partyanimalguest result (switch on): would 119931=0, fixed 119932=3, errors 119933=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "invitecallreply-check",
     "bug": "Declining a random invitation call plays the accept reply; a household-less caller throws (docs/573 §5)",
     "fix": "ts3fixes PhoneLogic.cs: invitecallreply (default off), docs/573 §5",

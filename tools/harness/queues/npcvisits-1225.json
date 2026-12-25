@@ -1,0 +1,133 @@
+{
+  "note": "docs/12380. Two simulated repros, any home town, about 4 minutes: test Sims off the map, EA's own private methods called directly, all removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-invitecomeover",
+      "note": "[est 2 min] invitecomeover off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "invitecomeover-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kInviteComeOver(, |$)": 1,
+        "^ts3fixes: invitecomeover result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: invitecomeover result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: invitecomeover result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kInviteComeOver(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInviteComeOver, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kInviteComeOverX"
+          ]
+        },
+        "^ts3fixes: invitecomeover result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: invitecomeover result (switch off): would 119921=3, fixed 119922=0, errors 119923=0"
+          ],
+          "noMatch": [
+            "ts3fixes: invitecomeover result (switch off): would 119921=0, fixed 119922=0, errors 119923=0"
+          ]
+        },
+        "^ts3fixes: invitecomeover result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: invitecomeover result (switch on): would 119921=0, fixed 119922=3, errors 119923=0"
+          ],
+          "noMatch": [
+            "ts3fixes: invitecomeover result (switch on): would 119921=0, fixed 119922=0, errors 119923=0"
+          ]
+        },
+        "^ts3fixes: invitecomeover result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: invitecomeover result (switch on): would 119921=0, fixed 119922=3, errors 119923=2"
+          ],
+          "noMatch": [
+            "ts3fixes: invitecomeover result (switch on): would 119921=0, fixed 119922=3, errors 119923=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-partyanimalguest",
+      "note": "[est 2 min] partyanimalguest off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "partyanimalguest-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPartyAnimalGuest(, |$)": 1,
+        "^ts3fixes: partyanimalguest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: partyanimalguest result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: partyanimalguest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPartyAnimalGuest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPartyAnimalGuest, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kPartyAnimalGuestX"
+          ]
+        },
+        "^ts3fixes: partyanimalguest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyanimalguest result (switch off): would 119931=3, fixed 119932=0, errors 119933=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyanimalguest result (switch off): would 119931=0, fixed 119932=0, errors 119933=0"
+          ]
+        },
+        "^ts3fixes: partyanimalguest result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyanimalguest result (switch on): would 119931=0, fixed 119932=3, errors 119933=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyanimalguest result (switch on): would 119931=0, fixed 119932=0, errors 119933=0"
+          ]
+        },
+        "^ts3fixes: partyanimalguest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyanimalguest result (switch on): would 119931=0, fixed 119932=3, errors 119933=2"
+          ],
+          "noMatch": [
+            "ts3fixes: partyanimalguest result (switch on): would 119931=0, fixed 119932=3, errors 119933=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

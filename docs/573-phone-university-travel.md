@@ -87,7 +87,7 @@ Default ON since 2026-11-18 (docs/289): an EA hang fix; the 400-poll cap is a lo
 - "No" returns `RespondNegatively`.
 - The household-less case runs EA's relationship and event steps, then ends instead of throwing.
 
-**Parked [inferred].** Accepting the "YesOut" variant (the caller has a home) queues no action.
+**Was parked here, now fixed.** Accepting when the caller has a home queues no action. The shipped text of that button is "I'll Come Over", so this is a fault and no choice of EA: `invitecomeover` in docs/12380 sends the Sim there.
 
 ## §6 gradvisitors: the graduation visitor list
 
