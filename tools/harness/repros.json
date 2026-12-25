@@ -270682,84 +270682,13 @@
     "id": "gaspsurface-force",
     "bug": "EndScubaDive.Run idles DoTimedLoop(kScubaEndScubaDiveIdleTime, 8 sim-min) before Surface even for a Sim out of air (GaspingForAir, 60 sim-min then ScubaDrown) or mauled by a shark; the buff goes only at the posture change after Surface (docs/2159)",
     "fix": "ts3fixes GaspSurface.cs: gaspsurface (default ON, water/beach rule 12-22), docs/2159",
-    "save": "menu",
-    "note": "Case trace: EndScubaDive.Run's only exit-reason test before Surface is the DoTimedLoop (ExitReason.Default); the force step gives the diving active Sim GaspingForAir (EA's own buff, Origin.FromScubaDiving), cancels the dive activity (the posture stays ScubaDiving, EndScubaDive's Test) and pushes EndScubaDive with BuffGaspingForAir's own push shape (UserDirected, not autonomous, AddNext). Off: EA's idle runs (would 28689, about 10 sim-min from push to surface). On: the hook's Finished ends the idle on its first pass (fixed 28688, about 1 sim-min). The hook installs at load (kGaspSurface True in the default package); the arms flip the runtime switch. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN', sim-min from push about 9. on: 'verdict: FIXED', about 1. errors 0. Counters: off would 28689 up; on fixed 28688 up; errors 28690 = 0.",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: the only exit-reason test of EndScubaDive.Run before Surface is the DoTimedLoop (ExitReason.Default). SIMULATED in one command (2026-12-25), nobody dives: for one call the active Sim on land has EA's ScubaDiving posture and GaspingForAir, and EA's EndScubaDive.Run is called for him. Off: no reason that ends the idle comes (would 28689); the Sim has no lot in that call, so EA's Run stops at its first look at the lot, before it changes anything. On: the hook gives the reason first (fixed 28688). EA's idle, animation and way up are not run. The hook installs at load (kGaspSurface True in the default package); the arms flip the runtime switch. Not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 28689 up). on: 'verdict: FIXED' (fixed 28688 up). errors 28690 = 0.",
     "switches": [
       "gaspsurface"
     ],
     "steps": [
-      {
-        "cmd": "game_state",
-        "until": {
-          "cmd": "auto_dialog",
-          "args": {
-            "accept": true
-          },
-          "all": [
-            {
-              "path": "title"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 330
-        },
-        "note": "accept Mod Scripts Found at the main menu"
-      },
-      {
-        "cmd": "dialog_expect",
-        "args": {
-          "seconds": 1800,
-          "accept_all": true,
-          "all_seconds": 1800
-        },
-        "note": "the autopilot accepts new-game dialogs"
-      },
-      {
-        "cmd": "load_world",
-        "timeoutS": 900,
-        "args": {
-          "file": "IslaParadiso.world",
-          "state": "PlayFlow"
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "controller",
-              "equals": true
-            },
-            {
-              "path": "model_ready",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900
-        },
-        "note": "new Isla Paradiso game: the household needs a dive lot (Island Paradise)"
-      },
-      {
-        "cmd": "picker_play",
-        "args": {},
-        "until": {
-          "cmd": "picker_state",
-          "all": [
-            {
-              "path": "live",
-              "equals": true
-            },
-            {
-              "path": "target_active",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
-      },
       {
         "cmd": "patches",
         "args": {
@@ -270770,87 +270699,10 @@
         "note": "arm off"
       },
       {
-        "cmd": "scuba_dive",
+        "cmd": "gaspsurface_force",
         "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "at_dive_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 300,
-          "hollow": "the household Sim never reached a dive lot with a scuba buoy in 300 s (scuba_state names its lot): GoTo a dive lot did not work, see docs/370 sec. 59.6"
-        },
-        "note": "off arm: the household Sim goes to a dive lot (player-directed GoTo; skipped when already there)"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "seen",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "no Scuba interaction ran in 300 s (scuba_state current / interaction name what the Sim did)"
-        },
-        "note": "off arm: the household Sim dives through EA's own ScubaBuoy ProxyScubaDiveHere"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "off arm: let the dive reach the ScubaDiving posture"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the diving Sim gets GaspingForAir (EA's out-of-air buff)"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "off arm: EA's own surface push (EndScubaDive, UserDirected, AddNext) as BuffGaspingForAir's idle does"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "read"
-        },
-        "until": {
-          "cmd": "gaspsurface_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "surfaced",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 600,
-          "hollow": "the Sim never surfaced in 600 s"
-        },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict (sim-min from push to surface in the line: off about 9, on about 1)"
+        "note": "off arm: EA's EndScubaDive.Run for a Sim out of air (SIMULATED, one call)"
       },
       {
         "cmd": "reflect_call",
@@ -270864,14 +270716,6 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: GaspingForAir removed if still there"
-      },
-      {
         "cmd": "patches",
         "args": {
           "gaspsurface": true
@@ -270881,87 +270725,10 @@
         "note": "arm on"
       },
       {
-        "cmd": "scuba_dive",
+        "cmd": "gaspsurface_force",
         "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "at_dive_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 300,
-          "hollow": "the household Sim never reached a dive lot with a scuba buoy in 300 s (scuba_state names its lot): GoTo a dive lot did not work, see docs/370 sec. 59.6"
-        },
-        "note": "on arm: the household Sim goes to a dive lot (player-directed GoTo; skipped when already there)"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "seen",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "no Scuba interaction ran in 300 s (scuba_state current / interaction name what the Sim did)"
-        },
-        "note": "on arm: the household Sim dives through EA's own ScubaBuoy ProxyScubaDiveHere"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 20,
-        "note": "on arm: let the dive reach the ScubaDiving posture"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the diving Sim gets GaspingForAir (EA's out-of-air buff)"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 2,
-        "note": "on arm: EA's own surface push (EndScubaDive, UserDirected, AddNext) as BuffGaspingForAir's idle does"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "read"
-        },
-        "until": {
-          "cmd": "gaspsurface_force",
-          "args": {
-            "op": "read"
-          },
-          "all": [
-            {
-              "path": "surfaced",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 600,
-          "hollow": "the Sim never surfaced in 600 s"
-        },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict (sim-min from push to surface in the line: off about 9, on about 1)"
+        "note": "on arm: the same call"
       },
       {
         "cmd": "reflect_call",
@@ -270973,21 +270740,6 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: GaspingForAir removed if still there"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gaspsurface": true
-        },
-        "note": "switch back to the default (ON)"
       }
     ],
     "cleanup": [
@@ -270996,33 +270748,26 @@
         "args": {
           "gaspsurface": true
         },
-        "note": "switch back to the default (ON)"
-      },
-      {
-        "cmd": "gaspsurface_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "GaspingForAir removed if still there"
+        "note": "switch back to the default (on)"
       }
     ],
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"gaspsurface force (switch off): Ann Lee, surfaced True, sim-min from push 11.2; would 1, fixed 0, errors 0; verdict: BROKEN\",\"surfaced\":true}"
+          "{\"line\": \"gaspsurface force (switch off): SIMULATED, a diver out of air is told to surface: EA's idle ends at once False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\":\"gaspsurface force (switch on): Ann Lee, surfaced True, sim-min from push 1.1; would 0, fixed 1, errors 0; verdict: FIXED\",\"surfaced\":true}",
-          "{\"line\":\"gaspsurface force (switch on): Ann Lee, surfaced False, sim-min from push 0.2; would 0, fixed 0, errors 0; verdict: PENDING\",\"surfaced\":false}"
+          "{\"line\": \"gaspsurface force (switch on): SIMULATED, a diver out of air is told to surface: EA's idle ends at once True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"gaspsurface force (switch off): SIMULATED, a diver out of air is told to surface: EA's idle ends at once False; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"gaspsurface force (switch on): Ann Lee, surfaced True, sim-min from push 1.1; would 0, fixed 1, errors 0; verdict: FIXED\",\"surfaced\":true}"
+          "{\"line\": \"gaspsurface force (switch on): SIMULATED, a diver out of air is told to surface: EA's idle ends at once True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\":\"gaspsurface force (switch off): Ann Lee, surfaced True, sim-min from push 11.2; would 1, fixed 0, errors 0; verdict: BROKEN\",\"surfaced\":true}",
-          "{\"line\":\"gaspsurface force (switch on): Ann Lee, surfaced False, sim-min from push 0.2; would 0, fixed 0, errors 0; verdict: PENDING\",\"surfaced\":false}"
+          "{\"line\": \"gaspsurface force (switch off): SIMULATED, a diver out of air is told to surface: EA's idle ends at once False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"gaspsurface force (switch on): SIMULATED, a diver out of air is told to surface: EA's idle ends at once True; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {

@@ -32,7 +32,9 @@ Whole-method wrap of `EndScubaDive.Run` (EA's body runs unchanged; installed at 
 
 ## 4. Forced repro
 
-Repro `gaspsurface-force`, queue `tools/harness/queues/force-gaspsurface-1222.json`: new Isla Paradiso game, the household Sim scuba-dives through EA's own buoy interaction (`scuba_dive`), agent step `gaspsurface_force` (ForceGaspSurfaceHandlers.cs) adds `GaspingForAir`, cancels the dive activity (posture stays ScubaDiving) and pushes `EndScubaDive` with the buff's own push shape, then polls until the Sim surfaced. Off: `verdict: BROKEN`, about 9 sim-minutes from push to surface, would 28689 up. On: `verdict: FIXED`, about 1 sim-minute, fixed 28688 up. Errors 0.
+Repro `gaspsurface-force`, queue `tools/harness/queues/force-gaspsurface-1222.json`, agent step `gaspsurface_force` (ForceGaspSurfaceHandlers.cs). SIMULATED, one command, nobody dives: for one call the active Sim on land has EA's `ScubaDiving` posture and `GaspingForAir`, and EA's `EndScubaDive.Run` is called for him. The step listens for the exit reason that ends EA's idle. Off: none comes, `verdict: BROKEN`, would 28689 up. On: the hook gives it before EA's Run, `verdict: FIXED`, fixed 28688 up. Errors 0.
+
+This tests that the fix ends the idle. The idle itself, the animation and the way up are read in EA's code, not run.
 
 ## 5. Unbounded worlds
 
