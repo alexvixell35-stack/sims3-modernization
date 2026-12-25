@@ -156,6 +156,7 @@ namespace Ts3Agent
             {
                 one.ParentToRightHand(plate);
                 if (one.GetObjectInRightHand() != plate || !(plate is IFoodContainer)) throw new McpException("the Sim does not hold the plate");
+                plate.AddToUseList(one);  // as EA's CarrySystem.EnterWhileHolding does; without it the order FinishEatingOutside refuses a plate in his hand
                 FdnrTakeTables(hole.RabbitHoleProxy.LotCurrent);
                 party.Clear();
                 party.Add(one);
@@ -205,6 +206,7 @@ namespace Ts3Agent
         {
             FdnrFreeTables();
             foreach (InteractionInstance i in new List<InteractionInstance>(one.InteractionQueue.InteractionList)) if (i != null && i.Target == plate) one.InteractionQueue.RemoveInteractionByRef(i);
+            plate.RemoveFromUseList(one);
             plate.UnParent();
             plate.Destroy();
             one.ModifyFunds(sFdnrFunds - one.FamilyFunds);
