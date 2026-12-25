@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro cakecarrierawake-force (2026-12-22): cakecarrierawake off then on (runtime switch, default on): gives the order \"Have Birthday For\" and looks who has to carry the baby; off = BROKEN (would 91060), on = FIXED (fixed 91061). Built from code, not yet run in game.",
+  "note": "Forced repro cakecarrierawake-force (2026-12-22): cakecarrierawake off then on (runtime switch, default on): gives the order \"Have Birthday For\" and looks who has to carry the baby; off = BROKEN (would 91060), on = FIXED (fixed 91061). The run of 2026-12-25 failed on the test's own set-up; not yet run in the new form.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [

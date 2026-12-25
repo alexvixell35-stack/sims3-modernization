@@ -39,4 +39,5 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. Both are simulated: `cakecarrierawake` calls EA's `HaveBirthdayFor.Run`
+and reads who got the order; `birthdaykeepview` runs only EA's calls that take selection and camera, on a toddler's own task.

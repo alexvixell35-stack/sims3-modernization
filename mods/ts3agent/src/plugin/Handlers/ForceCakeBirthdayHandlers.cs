@@ -148,7 +148,7 @@ namespace Ts3Agent
             bool bug;
             string detail = FcbRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug && !sFcbHalf ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -172,10 +172,15 @@ namespace Ts3Agent
                 }
                 case "birthdaykeepview":
                 {
-                    Sim kid = FcbKid(CASAgeGenderFlags.Toddler, Household.ActiveHousehold.LotHome.EntryPoint());
-                    if (kid.SimDescription.AgingState == null) AgingManager.Singleton.AddSimDescription(kid.SimDescription);
+                    Lot lot = Household.ActiveHousehold.LotHome;
                     sFcbWas = PlumbBob.SelectedActor;
-                    if (sFcbWas == null || sFcbWas == kid) throw new McpException("birthdaykeepview_force: no Sim is selected");
+                    if (sFcbWas == null) throw new McpException("birthdaykeepview_force: no Sim is selected");
+                    Sim kid = FcbKid(CASAgeGenderFlags.Toddler, lot.EntryPoint());
+                    TstgPlace(kid, lot);
+                    sFcbCamPos = CameraController.GetPosition(); sFcbCamTo = CameraController.GetTarget(); sFcbCam = true;
+                    // the player looks at a place well away from the kid
+                    Vector3 far = kid.Position + new Vector3(2f * kFcbFar, 0f, 0f);
+                    CameraController.SetPositionAndTarget(far + new Vector3(0f, 12f, -12f), far);
                     break;
                 }
             }
@@ -209,11 +214,60 @@ namespace Ts3Agent
                 case "birthdaykeepview":
                 {
                     Sim kid = sFcbKids[0];
-                    Sims3.Gameplay.ActorSystems.AgeUp.Execute(kid.SimDescription, false, true, null);
-                    if (!kid.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.ActorSystems.AgeUp.Singleton)) throw new McpException("birthdaykeepview_force: the birthday did not start");
-                    sFcbWhat = "no birthday yet";
+                    if (PlumbBob.SelectedActor == null || PlumbBob.SelectedActor == kid) throw new McpException("birthdaykeepview_force: no other Sim is selected");
+                    if (FcbCamAway(kid) < kFcbFar) throw new McpException("birthdaykeepview_force: the camera is not away from the kid (" + FcbCamAway(kid).ToString("0") + " m)");
+                    sFcbShown = false; sFcbError = null;
+                    kid.InteractionQueue.CancelAllInteractions();
+                    InteractionInstance i = FcbBirthday.Singleton.CreateInstance(kid, kid, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+                    if (!kid.InteractionQueue.Add(i)) throw new McpException("birthdaykeepview_force: the game refused the test action");
                     break;
                 }
+            }
+        }
+
+        // birthdaykeepview: how far the camera looks from the kid
+        const float kFcbFar = 8f;  // our number, metres
+        static bool sFcbShown, sFcbTook, sFcbHalf, sFcbCam;
+        static string sFcbError;
+        static Vector3 sFcbCamPos, sFcbCamTo;
+        static float FcbCamAway(Sim kid) { Vector3 d = CameraController.GetTarget() - kid.Position; d.y = 0f; return d.Length(); }
+
+        // EA's lines of AgeUp.RunNonPersistable that take selection and camera, on the kid's own task with an AgeUp as its current action:
+        // the fix looks at both. The AgeUp itself never runs: no growing up, no notice, no ban on saving.
+        static void FcbShow(Sim kid)
+        {
+            List<InteractionInstance> q = (List<InteractionInstance>)FcbGet(kid.InteractionQueue, typeof(InteractionQueue), "mInteractionList");
+            InteractionInstance mine = q[0];
+            InteractionInstance age = Sims3.Gameplay.ActorSystems.AgeUp.Singleton.CreateInstance(kid, kid, new InteractionPriority(InteractionPriorityLevel.High), false, true);
+            Sim before = PlumbBob.SelectedActor;
+            q[0] = age;
+            try
+            {
+                Util.SelectGuard(kid, new Args(new Dictionary<string, object>()));
+                PlumbBob.SelectActor(kid);
+                Camera.LerpParams p = AgingManager.AgeUpCameraLerp;
+                Camera.FocusOnSim(kid, p.Zoom, p.Pitch, p.Time, false, false);
+            }
+            finally { int at = q.IndexOf(age); if (at >= 0) q[at] = mine; }
+            sFcbTook = before != kid && PlumbBob.SelectedActor == kid;
+            sFcbShown = true;
+        }
+
+        public sealed class FcbBirthday : Interaction<Sim, Sim>
+        {
+            public sealed class Definition : InteractionDefinition<Sim, Sim, FcbBirthday>
+            {
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "birthdaykeepview test"; }
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
+            }
+
+            public static readonly InteractionDefinition Singleton = new Definition();
+
+            protected override bool Run()
+            {
+                try { FcbShow(Actor); return true; }
+                catch (ResetException) { throw; }
+                catch (Exception e) { sFcbError = e.GetType().Name; return false; }
             }
         }
 
@@ -221,9 +275,12 @@ namespace Ts3Agent
         {
             if (kFcbSwitch[part] == "birthdaykeepview")
             {
-                if (!sFcbKids[0].SimDescription.Child) throw new McpException("birthdaykeepview_force: the toddler has not grown up yet");
-                sFcbBug = PlumbBob.SelectedActor != sFcbWas;
-                sFcbWhat = "a birthday without a cake took selection and camera " + sFcbBug;
+                if (sFcbError != null) throw new McpException("birthdaykeepview_force: the test action threw " + sFcbError);
+                if (!sFcbShown) throw new McpException("birthdaykeepview_force: the test action has not run yet");
+                bool camera = FcbCamAway(sFcbKids[0]) < kFcbFar / 2;
+                sFcbBug = sFcbTook && camera;
+                sFcbHalf = sFcbTook != camera;
+                sFcbWhat = "SIMULATED birthday without a cake: selection taken " + sFcbTook + ", camera taken " + camera;
             }
             bug = sFcbBug;
             return sFcbWhat;
@@ -232,6 +289,8 @@ namespace Ts3Agent
         static void FcbUndo(Args a)
         {
             if (sFcbWas != null && !sFcbWas.HasBeenDestroyed && PlumbBob.SelectedActor != sFcbWas && sFcbWas.Household == Household.ActiveHousehold) { Util.SelectGuard(sFcbWas, a); PlumbBob.SelectActor(sFcbWas); }
+            if (sFcbCam) { CameraController.SetPositionAndTarget(sFcbCamPos, sFcbCamTo); sFcbCam = false; }
+            sFcbHalf = false;
             if (sFcbCake != null && sFcbSims[1] != null && !sFcbSims[1].HasBeenDestroyed) sFcbSims[1].SetIsSleeping(false);
             TstgBack();
             FcbKidsAway();
