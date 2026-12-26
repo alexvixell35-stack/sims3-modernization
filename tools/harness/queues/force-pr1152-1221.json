@@ -1,0 +1,81 @@
+{
+  "note": "Forced repros for PR 1152 (2026-12-21): giganorphan-force. Each job flips the runtime switch off then on. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-giganorphan",
+      "note": "[est 8 min] giganorphan off then on: a dropped gig (no career holds it) of an NPC performer times out; off = EA sends kOccupationJobMissed (would 24480), on = EA's Cleanup only (fixed 24481).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "giganorphan-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGigOrphan(, |$)": 1,
+        "^ts3fixes: giganorphan result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: giganorphan result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: giganorphan result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGigOrphan(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGigOrphan, kZzz",
+            "ts3fixes: settings on: kGigOrphan"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGigOrphanX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: giganorphan result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giganorphan result (switch off): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giganorphan result (switch off): would 24480=0, fixed 24481=0, fixed hh 24482=0, errors 24483=0",
+            "ts3fixes: giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=0",
+            "giganorphan result (switch off): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0"
+          ]
+        },
+        "^ts3fixes: giganorphan result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giganorphan result (switch on): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0",
+            "ts3fixes: giganorphan result (switch off): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0",
+            "giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=0"
+          ]
+        },
+        "^ts3fixes: giganorphan result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=2"
+          ],
+          "noMatch": [
+            "ts3fixes: giganorphan result (switch on): would 24480=1, fixed 24481=1, fixed hh 24482=0, errors 24483=0",
+            "ts3fixes: giganorphan result (switch off): would 24480=1, fixed 24481=0, fixed hh 24482=0, errors 24483=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
