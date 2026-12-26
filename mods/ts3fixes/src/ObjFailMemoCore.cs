@@ -7,9 +7,9 @@ namespace Ts3Fixes
     // A (Sim, object) pair collects route-plan failures with no path (RoutePlanResultType 16), no destination (10) or a
     // locked destination portal (18). Plans of one interaction instance count once (EA replans the same attempt several
     // times). K failures inside the window (from the first counted one) start a block of blockTicks; while it lives, the
-    // pair's autonomous picks are refused. User-directed and pushed picks always pass. Exempt Sims (household, selected,
-    // unknown scope) are never recorded, and a blocked pair whose Sim turned exempt is not refused. A failure during a
-    // block does not extend it; after the block the pair starts again from zero.
+    // pair's autonomous picks are refused. User-directed and pushed picks always pass. A caller may pass a Sim as exempt:
+    // never recorded, never refused (the game side exempts nobody, docs/1024). A failure during a block does not extend
+    // it; after the block, or after a successful route (Forget), the pair starts again from zero.
     public sealed class ObjFailMemoCore
     {
         public const int kMax = 512;
@@ -85,6 +85,15 @@ namespace Ts3Fixes
             if (!mMemo.TryGetValue(key, out e) || e.Until == 0) return kPass;
             if (now < e.BlockFrom || now >= e.Until) { Unblock(e); mMemo.Remove(key); return kPass; }
             return exempt ? kPassExempt : kRefuse;
+        }
+
+        public void Forget(ulong sim, ulong obj)
+        {
+            Key key = new Key(sim, obj);
+            Entry e;
+            if (!mMemo.TryGetValue(key, out e)) return;
+            Unblock(e);
+            mMemo.Remove(key);
         }
 
         void Unblock(Entry e)
