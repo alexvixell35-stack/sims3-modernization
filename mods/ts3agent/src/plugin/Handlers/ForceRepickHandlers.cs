@@ -102,6 +102,10 @@ namespace Ts3Agent
                     try { i = p.InteractionDefinition.CreateInstance(o, s, new InteractionPriority(autonomous ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.High), autonomous, true); }
                     catch (Exception) { continue; }
                     if (i == null || i.Hidden || i.InteractionObjectPair == null) continue;
+                    // a pushed instance goes through EA's Test in InteractionQueue.Add: one that fails or throws there tells nothing
+                    // (GetJobInRabbitHole.Test throws on a rabbit hole without that career)
+                    try { if (!autonomous && !i.Test()) continue; }
+                    catch (Exception) { continue; }
                     sRpfTarget = o; sRpfPair = p;
                     sRpfUsed[o.ObjectId.Value] = true;
                     return;
@@ -240,7 +244,7 @@ namespace Ts3Agent
                     if (borrowed != null) s.SimDescription.AssignedRole = null;
                     s.ClearExitReasons();
                 }
-                sRpfFacts = s.FullName + " (role " + (own != null ? own.GetType().Name : "lent " + borrowed.GetType().Name) + ") " + sRpfPair.InteractionDefinition.GetType().Name
+                sRpfFacts = sRpfWho + " (role " + (own != null ? own.GetType().Name : "lent " + borrowed.GetType().Name) + ") " + sRpfPair.InteractionDefinition.GetType().Name
                     + " on " + sRpfTarget.GetType().Name + ": 2 role pushes failed their route, next push " + (added ? "queued" : "refused");
                 Dictionary<string, object> r = Util.Obj();
                 r["facts"] = sRpfFacts;
