@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro carryboost-force (2026-12-22): carryboostexit + carryboostonce off then on (runtime switches, default on): EA's carry calls on an NPC carrier; off = boost doubled and left after the crib-style and pet put-down exits (would 38203/38204), on = tuned 100 and removed at exit (fixed 38200-38202). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-carryboost",
+      "note": "[est 8 min] carryboostexit + carryboostonce off then on (runtime switches, default on): EA's carry calls on an NPC carrier; off = boost doubled and left after the crib-style and pet put-down exits (would 38203/38204), on = tuned 100 and removed at exit (fixed 38200-38202).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "carryboost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCarryBoostExit(, |$)": 1,
+        "^ts3fixes: carryboost result \\(exit off, once off\\): would exit \\d+=[1-9]": 1,
+        "^ts3fixes: carryboost result \\(exit on, once on\\): .*fixed child \\d+=[1-9], fixed pet \\d+=[1-9], fixed once \\d+=[1-9], errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: carryboost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCarryBoostExit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCarryBoostExit, kZzz",
+            "ts3fixes: settings on: kCarryBoostExit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCarryBoostExitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: carryboost result \\(exit off, once off\\): would exit \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carryboost result (exit off, once off): would exit 38203=2, would once 38204=1, fixed child 38200=0, fixed pet 38201=0, fixed once 38202=0, errors 38205=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carryboost result (exit off, once off): would exit 38203=0, would once 38204=1, fixed child 38200=0, fixed pet 38201=0, fixed once 38202=0, errors 38205=0",
+            "ts3fixes: carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0",
+            "carryboost result (exit off, once off): would exit 38203=2, would once 38204=1, fixed child 38200=0, fixed pet 38201=0, fixed once 38202=0, errors 38205=0"
+          ]
+        },
+        "^ts3fixes: carryboost result \\(exit on, once on\\): .*fixed child \\d+=[1-9], fixed pet \\d+=[1-9], fixed once \\d+=[1-9], errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0"
+          ],
+          "noMatch": [
+            "ts3fixes: carryboost result (exit off, once off): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0",
+            "ts3fixes: carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=0, fixed pet 38201=0, fixed once 38202=0, errors 38205=0",
+            "carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0"
+          ]
+        },
+        "^ts3fixes: carryboost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=3"
+          ],
+          "noMatch": [
+            "ts3fixes: carryboost result (exit on, once on): would exit 38203=2, would once 38204=1, fixed child 38200=1, fixed pet 38201=1, fixed once 38202=1, errors 38205=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
