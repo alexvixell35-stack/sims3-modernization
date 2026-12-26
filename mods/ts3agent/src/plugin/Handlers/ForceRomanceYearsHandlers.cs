@@ -335,8 +335,9 @@ namespace Ts3Agent
                     i.mTimeoutCount = -1f;
                     i.OnTimeOutUpdated();
                     string end = GryEnding(sGryB.CreatedSim);
-                    sGryBug = end != "none";
-                    sGryWhat = "70 at the betrayal, 90 when the time is up: the victim is ordered to " + end;
+                    bool couple = sGryRel.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.MakeCommitment);  // EA parts them itself when the order is refused
+                    sGryBug = end != "none" || !couple;
+                    sGryWhat = "70 at the betrayal, 90 when the time is up: the victim is ordered to " + end + ", still a couple " + couple;
                     break;
                 }
                 case "betrayalover":
