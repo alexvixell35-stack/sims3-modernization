@@ -280,9 +280,9 @@ export const EXEMPT: Record<string, string> = {
   doorseat: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   doorseathh: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   seatreach: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
-  simupdatewait: 'docs/2063: measured in on/off runs at ultra speed; a pace, no bug to force',
-  simupdatepace: 'docs/2063: measured in an on/off run at ultra speed (Sim updates 24 ms of script a second less); a pace, no bug to force',
-  looppace: 'docs/2063: measured in the same on/off run (interaction loops 5 ms of script a second less); a pace, no bug to force',
+  simupdatewait: 'docs/2088: measured in on/off runs at ultra speed; a pace, no bug to force',
+  simupdatepace: 'docs/2088: measured in an on/off run at ultra speed (Sim updates 24 ms of script a second less); a pace, no bug to force',
+  looppace: 'docs/2088: measured in the same on/off run (interaction loops 5 ms of script a second less); a pace, no bug to force',
   seatreachhh: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   seatsnap: 'the forced repro doorseat-force (docs/686 §39, s682: off 26/36 seated, on 36/36) needs the build_layout doors list of the combo branch (feat/taskserve-1117); exempt here until that lands upstream',
   // 2026-11-17: these were missing from the agent's names list (so no repro could set them); exempt until a repro lands

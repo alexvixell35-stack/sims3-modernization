@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // docs/2063. EA counts its pauses in sim time, so at the fast speeds every loop comes round up to ten times as often a real second.
+    // docs/2088. EA counts its pauses in sim time, so at the fast speeds every loop comes round up to ten times as often a real second.
     // simupdatewait (tuning kSimUpdateWait): SimUpdate.Simulate asks on every pass whether its Sim is due. It asks every 5th pass now, and a
     // Sim with nothing to do that waits for its autonomy looks at its queue every 3rd pass (at normal speed EA's 10 ticks are longer).
     // simupdatepace (tuning kSimUpdatePace): a Sim near the camera has its needs, moodlets and surroundings updated about once a second at

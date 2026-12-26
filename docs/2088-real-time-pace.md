@@ -1,4 +1,4 @@
-# 2063: Real-time pace for Sim updates and interaction loops
+# 2088: Real-time pace for Sim updates and interaction loops
 
 Status: built, default on, measured in game (2026-12-23, Icopolis, ultra speed, about 119 active Sims). Code: `SimPace.cs`,
 `NpcLoopExit.cs`.

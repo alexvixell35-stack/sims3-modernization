@@ -1333,9 +1333,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kCarTripLog = false;  // cartriplog: track and measure NPC drives and count what cartrip would cut, behaviour unchanged
         [Tunable] public static bool kNpcStallEndLog = false;  // npcstallendlog (docs/719 §9, NpcStallEndLog.cs): log only, one line per npcstallend cancel with the instance / queue state before and after, EA's cancel path, posture, exit reason and the next 10 sim-minutes
         [Tunable] public static bool kNpcLoopExit = true;  // ON in the v0.3.5 import (#1028, in-game proof by the contributor);  // npcloopexit (docs/719, NpcLoopExit.cs): EA's 3 sim-hour exit for NPC fun/stress loops reads the local-autonomy state now instead of the flag left from when the loop was chosen (hook swapped only when on)
-        [Tunable] public static bool kSimUpdateWait = true; // simupdatewait (docs/2063): Sims with no update due ask every 5th pass, not every pass
-        [Tunable] public static bool kSimUpdatePace = true; // simupdatepace (docs/2063): at fast speeds a Sim near the camera is updated twice a second
-        [Tunable] public static bool kLoopPace = true; // looppace (docs/2063): at fast speeds an NPC's interaction loop makes a pass every 0.4 s
+        [Tunable] public static bool kSimUpdateWait = true; // simupdatewait (docs/2088): Sims with no update due ask every 5th pass, not every pass
+        [Tunable] public static bool kSimUpdatePace = true; // simupdatepace (docs/2088): at fast speeds a Sim near the camera is updated twice a second
+        [Tunable] public static bool kLoopPace = true; // looppace (docs/2088): at fast speeds an NPC's interaction loop makes a pass every 0.4 s
         [Tunable] public static bool kPostureCastGuard = false;  // posturecastguard (docs/719, PostureCastGuard.cs): EA's unchecked SittingPosture / HotTubPosture casts (eat, newspaper, alien brain power, hot tub seat change and fun exit) take EA's nearest branch instead of a NullReferenceException; NPCs (hooks swapped only when on)
         [Tunable] public static bool kPostureCastGuardHousehold = false;  // posturecastguardhh: the same for household and selected Sims (needs posturecastguard)
         [Tunable] public static bool kCelebWaitReact = true;  // ON in the v0.3.4 RC (offline-proven, Rodney 2026-12-10); celebwaitreact (docs/701, CelebrityFans.cs): an NPC stuck in an NPC celebrity's waiting-to-react list with nothing pending leaves it (reacts again)
