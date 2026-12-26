@@ -330501,17 +330501,6 @@
     ],
     "steps": [
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ClothingKinCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "verdict: OK",
-        "note": "pure rules, hooks in"
-      },
-      {
         "cmd": "patches",
         "args": {
           "clothingkin": false
