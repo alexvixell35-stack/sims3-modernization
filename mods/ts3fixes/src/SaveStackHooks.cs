@@ -94,7 +94,7 @@ namespace Ts3Fixes
             // the next deciding hooks (docs/1016 §16): crowdport's exit wait runs before the body, every path ends `return ExitOrig(...)`
             typeof(CpExitHook),
             // rhentryrelax: after a failed body an unseen NPC's relaxed entry (Relaxed returns false for IsPlayerSim and the selected
-            // Sim before it acts); skipped = EA's failure. With a beforeEntering the body holds our wrapper: refused as "object of ours"
+            // Sim before it acts); skipped = EA's failure. sRheEntry is our memory: gone at a load, then EA's result stands (docs/12531)
             typeof(RheEnterHook),
             typeof(CbTruckHook), typeof(IceCreamHook),  // food trucks (no Sim): the page-in and icecreamdirect's skip run before the body
             typeof(DanceFloorDiagHook),   // counters after the body; dancefloorlistguard / -diag run EA's steps from a helper: refused

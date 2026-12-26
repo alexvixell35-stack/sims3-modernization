@@ -166,6 +166,51 @@ namespace Ts3Fixes
             return nearOn ? kRheNear : kRheEa;
         }
 
+        // Entries under way with a beforeEntering: Sim object id -> the building's object id, or kRheRan once EA got to the callback.
+        // EA calls beforeEntering exactly when its RouteOutside(cancellable, not forced onto the lot) inside the entry succeeded
+        // [verified, decompiled], so OutsideHook notes that; EA's own delegate goes through unchanged (docs/12531).
+        // Emptied at world quit and load. No entry = the Sim was loaded inside the walk: EA's result stands.
+        static readonly Dictionary<ulong, ulong> sRheEntry = new Dictionary<ulong, ulong>();
+        const ulong kRheRan = ulong.MaxValue;
+
+        // Returns the Sim's outer entry (0 = none), for RheDisarm. id 0 = no callback, nothing to note.
+        static ulong RheArm(ulong id, ulong building)
+        {
+            if (id == 0) return 0;
+            ulong prev;
+            sRheEntry.TryGetValue(id, out prev);
+            sRheEntry[id] = building;
+            return prev;
+        }
+
+        static void RheDisarm(ulong id, ulong prev)
+        {
+            if (id == 0 || !sRheEntry.ContainsKey(id)) return;
+            if (prev == 0) sRheEntry.Remove(id); else sRheEntry[id] = prev;
+        }
+
+        static bool RheActed(ulong id)
+        {
+            ulong v;
+            return !sRheEntry.TryGetValue(id, out v) || v == kRheRan;
+        }
+
+        // After RouteOutside succeeded for this Sim at this building.
+        static void RheOutsideDone(Sim s, ulong building)
+        {
+            ulong v;
+            if (s != null && sRheEntry.Count > 0 && sRheEntry.TryGetValue(s.ObjectId.Value, out v) && v == building) sRheEntry[s.ObjectId.Value] = kRheRan;
+        }
+
+        // Is this the callback of an entry under way in EnterHook?
+        static bool RheIsArmed(RabbitHole.BeforeEnteringRabbitHoleDelegate d)
+        {
+            InteractionInstance i = d.Target as InteractionInstance;
+            return i != null && i.InstanceActor != null && sRheEntry.ContainsKey(i.InstanceActor.ObjectId.Value);
+        }
+
+        public static void RheWorldClear() { sRheEntry.Clear(); }
+
         // The only hook on RouteNearEntranceAndEnterRabbitHole (issue #92, docs/130 §11): RabbitHoleHook's trip steps
         // (EnterPre: rabbitholedirect, the rabbithole shortcut) run first, as when they were a second hook under this one.
         // A Sim saved inside the old two-layer bodies is refused once at the first load after the update (docs/242 §2).
@@ -174,6 +219,33 @@ namespace Ts3Fixes
             public override RabbitHoleTuningClass RabbitHoleTuning { get { return null; } } // never instantiated; required by the base class
 
             public bool EnterHook(Sim a, IRabbitHoleFollowers inst, BeforeEnteringRabbitHoleDelegate beforeEntering, bool canUseCar, Route.RouteMetaType routeMetaType, bool playRouteFailure)
+            {
+                // switch off: RabbitHoleHook's steps and EA's body only (no wrapper delegate, no extra game calls)
+                int d;
+                if (sRheMissing.Length > 0 || a == null || !ShortcutOn("rhentryrelax"))
+                {
+                    d = EnterPre(a, inst, beforeEntering, routeMetaType);
+                    if (d != kRhdPass) return d == kRhdEntered;
+                    return EnterOrig(a, inst, beforeEntering, canUseCar, routeMetaType, playRouteFailure);
+                }
+                // Nothing of ours may be held while EA's method runs: the Sim walks in it and the game can be saved (docs/12531).
+                // Whether EA got to beforeEntering is noted by Sim in sRheEntry (OutsideHook), not by a delegate of ours.
+                ulong id = beforeEntering == null ? 0 : a.ObjectId.Value;
+                ulong prev = RheArm(id, ObjectId.Value);
+                bool acted;
+                try
+                {
+                    d = EnterPre(a, inst, beforeEntering, routeMetaType);
+                    if (d != kRhdPass ? d == kRhdEntered : EnterOrig(a, inst, beforeEntering, canUseCar, routeMetaType, playRouteFailure)) return true;
+                    acted = id != 0 && (d == kRhdFailed || RheActed(id));  // rabbitholedirect fails only after it asked beforeEntering
+                }
+                finally { RheDisarm(id, prev); }
+                try { return Relaxed(a, inst, beforeEntering, routeMetaType, acted); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[3587]++; return false; }
+            }
+            // EnterHook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool EnterHook_v037(Sim a, IRabbitHoleFollowers inst, BeforeEnteringRabbitHoleDelegate beforeEntering, bool canUseCar, Route.RouteMetaType routeMetaType, bool playRouteFailure)
             {
                 // switch off: RabbitHoleHook's steps and EA's body only (no wrapper delegate, no extra game calls)
                 int d;

@@ -92,6 +92,16 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 c[1453]++;
                 if (ShortcutOn("rhoutside")) RhOutside(c, s, followers, slot);
+                if (!OutsideOrig(s, followers, slot, ignoreSlotFootprint, cancellable, faceaway, forceOnLot)) return false;
+                if (cancellable && !forceOnLot) RheOutsideDone(s, ObjectId.Value);  // inside an entry EA asks beforeEntering next (docs/12531)
+                return true;
+            }
+            // OutsideHook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool OutsideHook_v037(Sim s, List<Sim> followers, Slot slot, bool ignoreSlotFootprint, bool cancellable, bool faceaway, bool forceOnLot)
+            {
+                int[] c = PatchCounters();
+                c[1453]++;
+                if (ShortcutOn("rhoutside")) RhOutside(c, s, followers, slot);
                 return OutsideOrig(s, followers, slot, ignoreSlotFootprint, cancellable, faceaway, forceOnLot);
             }
             public bool OutsideOrig(Sim s, List<Sim> followers, Slot slot, bool ignoreSlotFootprint, bool cancellable, bool faceaway, bool forceOnLot)
@@ -124,6 +134,8 @@ namespace Ts3Fixes
                 if (d == null) return true;
                 try
                 {
+                    // rhentryrelax on: until v0.3.7 this saw our wrapper, never the base no-op, so a door in view kept the old path. Kept so (docs/12531).
+                    if (RheIsArmed(d)) return false;
                     object target = d.Target;
                     if (target == null || d.Method == null || d.Method.Name != "BeforeEnteringRabbitHole") return false;
                     Type t = target.GetType();
