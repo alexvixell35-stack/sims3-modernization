@@ -27,6 +27,7 @@ namespace Ts3Agent
             Dispatcher.Register("catalog_objects", CatalogObjects);
             Dispatcher.Register("place_objects", PlaceObjects);
             Dispatcher.Register("remove_objects", RemoveObjects);
+            Dispatcher.Register("bcastdispose_force", BcastDisposeForce);  // BcastDisposeForceHandlers.cs
             Dispatcher.Register("cas_parts", CasParts);
             Dispatcher.Register("wear_parts", WearParts);
             Dispatcher.Register("cas_pool", CasPool);
