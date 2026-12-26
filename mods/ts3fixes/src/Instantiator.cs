@@ -1382,6 +1382,7 @@ namespace Ts3Fixes
         [Tunable] public static int kSpawnerSkipFails = 3; // spawnerskip: full searches failed in a row before the skip arms
         [Tunable] public static int kSpawnerSkipRetry = 8; // spawnerskip: every Nth spawn of an armed spawner runs the full search again (0 = only after a change)
         [Tunable] public static bool kMapTagTaskAlive = true; // maptagtaskalive (docs/610 §3): the map tag visibility and controller tasks restart on a forced update or inactive toggle instead of ending until the next UI load
+        [Tunable] public static bool kRiderStyle = true; // riderstyle (docs/2068, EA-003): a style change on the way reaches every rider of a boat
         [Tunable] public static bool kLotMgrCallbacks = true; // lotmgrcallbacks (docs/611 §2): LotManager.Shutdown removes the six world callbacks PreWorldLoad adds (portal lock, door visibility, walls, clone x2, group saving) and PreWorldLoad never stacks a second copy
         [Tunable] public static bool kFireplaceHerb = true; // fireplaceherb (docs/611 §3): Fireplace.AddHerb removes a burning herb first (EA leaked the first herb's VFX and haze broadcaster)
         [Tunable] public static bool kRummageBcast = true; // rummagebcast (docs/611 §4): a reset outdoor-trash rummage disposes the can's rummage broadcaster (EA left it queueing reactions)

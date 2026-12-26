@@ -135,6 +135,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDataDiscPutBack value="True" />
     <kSpawnerSkip value="True" />
     <kMapTagTaskAlive value="True" />
+    <kRiderStyle value="True" />
     <kLotMgrCallbacks value="True" />
     <kFireplaceHerb value="True" />
     <kRummageBcast value="True" />
