@@ -174,7 +174,7 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
-                if (ShortcutOn("ghostjoblot")) GhoAdopt(this);
+                GhoAdopt(this);
                 if (!sGhoTunedRead) { sGhoTuned = (float)sGhoLength.GetValue(null); sGhoTunedRead = true; }
                 float before = (float)sGhoLength.GetValue(null);
                 if (!ShortcutOn("spiritspeed"))
@@ -308,10 +308,11 @@ namespace Ts3Fixes
                 DownOrig();
                 try
                 {
-                    // EA takes the bodies away but keeps the Sims; a banished ghost is disposed of with this same call
+                    // EA takes the bodies away but keeps the Sims; a banished ghost is disposed of with this same call. The body is
+                    // still there now (the game ends a destroyed object at its next tick), so there is no test for that.
                     if (ghosts == null) return;
                     foreach (SimDescription d in ghosts)
-                        if (d.IsValidDescription && (d.CreatedSim == null || d.CreatedSim.HasBeenDestroyed) && GhoTry("ghostgone", kGhoGone)) { d.Dispose(); GhoDone(!d.IsValidDescription, kGhoGone); }
+                        if (d.IsValidDescription && GhoTry("ghostgone", kGhoGone)) { d.Dispose(); GhoDone(!d.IsValidDescription, kGhoGone); }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kGhoGone + 2]++; }

@@ -129,6 +129,7 @@ namespace Ts3Agent
         static LightGameObject.LightColor sFgjColour;
         static SimDescription sFgjGhost;
         static int sFgjPart;
+        static bool sFgjWorked, sFgjCounts;
         static float sFgjWas;
         static bool sFgjBug;
         static string sFgjWhat;
@@ -252,6 +253,15 @@ namespace Ts3Agent
                     Sim s = sFgjHired;
                     InteractionInstance i = FgjMake(typeof(Sims3.Gameplay.Objects.Spawners.Spirit).GetNestedType("CaptureSpirit", kFgjAll), sFgjSpirit, s);
                     if (!s.InteractionQueue.AddNext(i)) throw new McpException("ghostjoblot_force: the capture was not queued");
+                    Job here = sFgjJob;
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate  // which job counts while he works; the finished job is gone from the list
+                    {
+                        for (int n = 0; n < 6000 && s.InteractionQueue != null && s.InteractionQueue.HasInteraction(i); n++)
+                        {
+                            if (s.CurrentInteraction == i && i.StandardEntryCalled) { sFgjWorked = true; if (s.Occupation != null && s.Occupation.CurrentJob == here) { sFgjCounts = true; return; } }
+                            Simulator.Sleep(0u);
+                        }
+                    }));
                     break;
                 }
                 case "spiritspeed":
@@ -267,14 +277,20 @@ namespace Ts3Agent
                     float due = ((float[])FgjGet(null, t, "kTimeToShowTns"))[sFgjPart];
                     FgjSet(sFgjJob, typeof(GhostHunter.GhostHunterJob), "mTotalTime", 100f);
                     FgjSet(sFgjJob, typeof(GhostHunter.GhostHunterJob), "mProgress", due - 0.005f);  // just before the message is due
+                    bool kept = sFgjHired.Occupation.CurrentJob == sFgjJob;
+                    FgjBook(sFgjJob, sFgjHole.LotCurrent, TaskId.RabbitHoleInvestigation);  // again: the game may have dropped the hand-made job since setup
+                    FgjSet(sFgjHired.Occupation, typeof(Occupation), "mCurrentJobLocation", sFgjHole.LotCurrent);
+                    bool current = sFgjHired.OccupationAsActiveCareer.CurrentJob == sFgjJob;
+                    bool bare = Sims3.Gameplay.Utilities.Localization.HasLocalizationString("Investigation" + sFgjHole.Guid + sFgjPart);  // EA's own test
                     InteractionInstance i = FgjMake(t, sFgjHole, sFgjHired);
                     InteractionInstance.LoopData d = new InteractionInstance.LoopData();
                     d.mDeltaTime = 1f;
                     int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
                     int before = c[75007];
                     ((FgjUpdateFn)FgjFn(typeof(FgjUpdateFn), i, t, "Update"))(null, d);
-                    sFgjBug = c[75007] == before;
-                    sFgjWhat = "the text of part " + sFgjPart + " exists, message sent " + !sFgjBug;
+                    sFgjBug = c[75007] == before && !bare;
+                    sFgjWhat = "the text of part " + sFgjPart + " for " + sFgjHole.Guid + " exists, message sent " + !sFgjBug + " (EA finds its short key " + bare + ", job kept since setup " + kept + ", job current " + current
+                        + ", due " + due + ", progress after " + sFgjJob.GetProgress() + ")";
                     break;
                 }
                 case "ghostlamps":
@@ -291,7 +307,7 @@ namespace Ts3Agent
                     Sim s = sFgjHired;
                     ((FgjVoidFn)FgjFn(typeof(FgjVoidFn), sFgjJob, typeof(GhostHunter.GhostHunterJob), "ShutDown"))();  // as when the time is up
                     sFgjBug = sFgjGhost.IsValidDescription && Relationship.Get(s.SimDescription, sFgjGhost, false) != null;
-                    sFgjWhat = "the hunter keeps a relationship with the ghost that is gone " + sFgjBug;
+                    sFgjWhat = "the hunter keeps a relationship with the ghost that is gone " + sFgjBug + " (ghost flag " + sFgjGhost.IsGhost + ")";
                     if (sFgjBug) sFgjGhost.Dispose();
                     break;
                 }
@@ -314,8 +330,9 @@ namespace Ts3Agent
         {
             if (part == 0)
             {
-                bug = sFgjHired.Occupation.CurrentJob != sFgjJob;
-                return "work at a second job lot counts for the job of another lot " + bug;
+                if (!sFgjWorked) throw new McpException("ghostjoblot_force: the capture has not begun yet (the hunter does " + (sFgjHired.CurrentInteraction == null ? "nothing" : sFgjHired.CurrentInteraction.GetType().Name) + ")");
+                bug = !sFgjCounts;
+                return "work at a second job lot counts for the job of another lot " + bug + " (the hunter does " + (sFgjHired.CurrentInteraction == null ? "nothing" : sFgjHired.CurrentInteraction.GetType().Name) + ")";
             }
             if (part == 1)
             {
@@ -335,7 +352,7 @@ namespace Ts3Agent
             if (sFgjLamp != null) { LightGameObject.SetColorLight(sFgjLamp, sFgjColour == LightGameObject.LightColor.Default ? LightGameObject.LightColor.White : sFgjColour); sFgjLamp.Intensity = sFgjWas; }
             foreach (GameObject g in sFgjMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFgjMade.Clear();
-            sFgjSims[0] = null; sFgjLot = null; sFgjJob = null; sFgjSpirit = null; sFgjHole = null; sFgjLamp = null; sFgjGhost = null; sFgjWas = 0f; sFgjWhat = null; sFgjBug = false;
+            sFgjSims[0] = null; sFgjLot = null; sFgjJob = null; sFgjSpirit = null; sFgjHole = null; sFgjLamp = null; sFgjGhost = null; sFgjWas = 0f; sFgjWhat = null; sFgjBug = false; sFgjWorked = false; sFgjCounts = false;
             sFgjSet = false; sFgjBase = null;
         }
     }
