@@ -78,11 +78,33 @@ export function clean(user: string): string {
   return `clean: noted ${Object.keys(m.own).length}, deleted by the game ${Object.keys(m.own).length - removed}, by us ${removed}; the ${Object.keys(m.before).length} file(s) from before are unchanged`;
 }
 
-export async function libraryGuard(user: string, args: { op?: string; maxS?: number }, sleep: (ms: number) => Promise<unknown>): Promise<string> {
+// The save after a move to another town (movesavename): did it go into the file the player named, or over the save that was loaded?
+//   save_mark {start}              SHA-256 of the loaded start save, kept for this run
+//   save_check {start, typed, arm} the start save is compared, the typed name's file looked for; reads only
+const marks: Record<string, string> = {};
+const saveFile = (user: string, n?: string) => {
+  if (!/^Repro-[A-Za-z0-9-]+$/.test(n ?? '')) throw new Error('library_guard: Repro-* save names only');
+  return join(user, 'Saves', `${n}.sims3`);
+};
+export function saveMark(user: string, start?: string): string {
+  if (existsSync(saveFile(user, start))) marks[start!] = sha(saveFile(user, start)); else throw new Error('library_guard save_mark: setup: no start save');
+  return `start save marked, sha256 ${marks[start!].slice(0, 12)}`;
+}
+export function saveCheck(user: string, args: { start?: string; typed?: string; arm?: string }): string {
+  const p = saveFile(user, args.start), named = existsSync(saveFile(user, args.typed));
+  if (!marks[args.start!]) throw new Error('library_guard save_check: setup: no mark');
+  const kept = existsSync(p) && sha(p) === marks[args.start!];
+  const verdict = args.arm === 'on' && kept && named ? 'FIXED' : args.arm === 'off' && !kept && !named ? 'BROKEN' : kept && named ? 'NOBUG' : 'BAD';
+  return `movesavename real move (switch ${args.arm}): the loaded save's file is unchanged ${kept}, a file with the typed name is there ${named}; verdict: ${verdict}`;
+}
+
+export async function libraryGuard(user: string, args: { op?: string; maxS?: number; start?: string; typed?: string; arm?: string }, sleep: (ms: number) => Promise<unknown>): Promise<string> {
   if (args.op === 'mark') return mark(user);
   if (args.op === 'note') return note(user, args.maxS ?? 300, sleep);
   if (args.op === 'clean') return clean(user);
-  throw new Error('library_guard: op mark | note | clean');
+  if (args.op === 'save_mark') return saveMark(user, args.start);
+  if (args.op === 'save_check') return saveCheck(user, args);
+  throw new Error('library_guard: op mark | note | clean | save_mark | save_check');
 }
 
 if (process.argv[2] === '--self-test') {
@@ -112,6 +134,15 @@ if (process.argv[2] === '--self-test') {
     assert.ok(existsSync(at('other.package')));
     rmSync(at('other.package')); writeFileSync(at('player.package'), 'other');
     assert.throws(() => clean(user), /from before the test is changed/);
+    mkdirSync(join(user, 'Saves'));
+    const save = (n: string, t: string) => writeFileSync(join(user, 'Saves', `${n}.sims3`), t), ask = (arm: string) => saveCheck(user, { start: 'Repro-a', typed: 'Repro-b', arm });
+    save('Repro-a', 'old town');
+    assert.throws(() => ask('on'), /no mark/);
+    assert.throws(() => saveMark(user, 'Mine'), /Repro-\* save names only/);
+    saveMark(user, 'Repro-a');
+    assert.match(ask('on'), /verdict: BAD/); // nothing was saved at all
+    save('Repro-a', 'new town'); assert.match(ask('off'), /verdict: BROKEN/); assert.match(ask('on'), /verdict: BAD/);
+    save('Repro-a', 'old town'); save('Repro-b', 'new town'); assert.match(ask('on'), /verdict: FIXED/); assert.match(ask('off'), /verdict: NOBUG/);
   } finally { rmSync(root, { recursive: true, force: true }); }
   console.log('library-guard selftest: PASS');
 }

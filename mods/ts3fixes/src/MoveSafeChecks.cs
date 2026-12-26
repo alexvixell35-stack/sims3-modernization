@@ -16,6 +16,7 @@ namespace Ts3Fixes
         public static object MoveBoardPocketsCheck(string what) { return MsfReport("moveboardpockets", what, sMbpSwaps == 1, kMbpWould); }
         public static object MoveRoommateCheck(string what) { return MsfReport("moveroommate", what, sMbpSwaps == 1 && sMrmSwaps == 1, kMrmWould); }
         public static object MoveGraveWarnCheck(string what) { return MsfReport("movegravewarn", what, sMrmSwaps == 1, kMgwWould); }
+        public static object MoveSaveNameCheck(string what) { return MsfReport("movesavename", what, sMsnSwaps == 1, kMsnWould); }
         public static object MoveOwnedLotCheck(string what) { return MsfReport("moveownedlot", what, sMolSwaps == 1, kMolWould); }
         public static object EvictBulldozeCheckCheck(string what) { return MsfReport("evictbulldozecheck", what, sEbcSwaps == 1, kEbcWould); }
         public static object CancelPlaceTypeCheck(string what) { return MsfReport("cancelplacetype", what, sCptSwaps == 1, kCptWould); }

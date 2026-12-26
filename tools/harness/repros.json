@@ -271578,14 +271578,15 @@
   },
   {
     "id": "movesafe-worldmove",
-    "bug": "After a move to another town the pupil from boarding school has empty pockets, and an NPC roommate is a member nobody can select or dismiss (docs/12485)",
-    "fix": "ts3fixes MoveSafe.cs: moveboardpockets, moveroommate (default on), docs/12485",
+    "bug": "After a move to another town the pupil from boarding school has empty pockets, and an NPC roommate is a member nobody can select or dismiss; the save EA asks for after the move goes over the loaded save whatever name is typed (docs/12485)",
+    "fix": "ts3fixes MoveSafe.cs: moveboardpockets, moveroommate, movesavename (default on), docs/12485",
     "save": "Baseline-SV-Spring",
-    "note": "A REAL move of the played family of a scratch save, twice from two saves of the same moment: both switches off, then on. SIMULATED start: a teen of the family is sent to boarding school with a guitar, an NPC roommate is added by EA's AddRoommate, a guitar goes into the family inventory. The move is EA's GameStates.MoveToNewWorld without the phone, the question and the taxi ride; the arrival is EA's PlayBinHousehold without the clicks. Read after the arrival and again after a save and a load in the other town. EA's move writes one package into the Library folder and deletes it on arrival: library_guard keeps a manifest with hashes, removes only that package if it is left, and checks that all other files are unchanged. The four scratch saves are deleted. After an arrival EA makes the player save, and that save goes over the save the game was loaded from, so each half has a start save of its own. Not covered: EA's question about the roommates, packed furniture, pets. Run r51-move01 (2026-12-26): the half with the switches off showed both faults, after the arrival and after a save and a load; the half with the switches on has not run yet.",
-    "expect": "off: 'verdict: BROKEN' for both switches, after the arrival and after the load. on: 'verdict: FIXED' for both, both times. Errors 0. Library clean. 'setup:' = no verdict, 'BAD' = not everybody or not the thing in the family inventory arrived.",
+    "note": "A REAL move of the played family of a scratch save, twice from two saves of the same moment: the switches off, then on. SIMULATED start: a teen of the family is sent to boarding school with a guitar, an NPC roommate is added by EA's AddRoommate, a guitar goes into the family inventory. The move is EA's GameStates.MoveToNewWorld without the phone, the question and the taxi ride; the arrival is EA's PlayBinHousehold without the clicks. Read after the arrival and again after a save and a load in the other town. EA's move writes one package into the Library folder and deletes it on arrival: library_guard keeps a manifest with hashes, removes only that package if it is left, and checks that all other files are unchanged. The six scratch saves are deleted. After an arrival EA makes the player save, and that save goes over the save the game was loaded from, (movesavename off), so each half has a start save of its own; its file is hashed before the move and compared after that save. The name typed there is a Repro-* name. Not covered: EA's question about the roommates, packed furniture, pets. Run r51-move01 (2026-12-26): the half with the switches off showed both faults, after the arrival and after a save and a load; the half with the switches on has not run yet.",
+    "expect": "off: 'verdict: BROKEN' for moveboardpockets and moveroommate after the arrival and after the load, for movesavename after the arrival. on: 'verdict: FIXED' at the same places. Errors 0. Library clean. 'setup:' = no verdict, 'BAD' = not everybody or not the thing in the family inventory arrived.",
     "switches": [
       "moveboardpockets",
-      "moveroommate"
+      "moveroommate",
+      "movesavename"
     ],
     "steps": [
       {
@@ -271666,12 +271667,13 @@
         "cmd": "patches",
         "args": {
           "moveboardpockets": false,
-          "moveroommate": false
+          "moveroommate": false,
+          "movesavename": false
         },
         "waitS": 1,
         "timeoutS": 60,
         "mustMatch": "\"moveboardpockets\":false",
-        "note": "both switches off"
+        "note": "all three switches off"
       },
       {
         "cmd": "load_save",
@@ -271718,6 +271720,14 @@
         "timeoutS": 60,
         "mustMatch": "\"moveboardpockets\":false",
         "note": "the runtime switches survived the load (read only)"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "save_mark",
+          "start": "Repro-h1225-mvstart"
+        },
+        "note": "off: hash of the loaded save's file, before the move"
       },
       {
         "cmd": "library_guard",
@@ -271770,7 +271780,8 @@
       {
         "cmd": "movesafe_arrive",
         "args": {
-          "op": "place"
+          "op": "place",
+          "saveas": "Repro-h1225-typedoff"
         },
         "waitS": 10,
         "timeoutS": 90,
@@ -271856,6 +271867,34 @@
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 1,
+        "mustMatch": "\"save_name\":\"Repro-h1225-typedoff",
+        "note": "off: control, EA's save dialog was answered with this name"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "save_check",
+          "start": "Repro-h1225-mvstart",
+          "typed": "Repro-h1225-typedoff",
+          "arm": "off"
+        },
+        "mustMatch": "movesavename real move \\(switch off\\): .*verdict: BROKEN",
+        "note": "off: did EA's save after the move go over the loaded save?"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveSaveNameCheck",
           "args": [
             "result"
           ]
@@ -271975,12 +272014,13 @@
         "cmd": "patches",
         "args": {
           "moveboardpockets": true,
-          "moveroommate": true
+          "moveroommate": true,
+          "movesavename": true
         },
         "waitS": 1,
         "timeoutS": 60,
         "mustMatch": "\"moveboardpockets\":true",
-        "note": "both switches on"
+        "note": "all three switches on"
       },
       {
         "cmd": "load_save",
@@ -272027,6 +272067,14 @@
         "timeoutS": 60,
         "mustMatch": "\"moveboardpockets\":true",
         "note": "the runtime switches survived the load (read only)"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "save_mark",
+          "start": "Repro-h1225-mvstart2"
+        },
+        "note": "on: hash of the loaded save's file, before the move"
       },
       {
         "cmd": "library_guard",
@@ -272079,7 +272127,8 @@
       {
         "cmd": "movesafe_arrive",
         "args": {
-          "op": "place"
+          "op": "place",
+          "saveas": "Repro-h1225-typedon"
         },
         "waitS": 10,
         "timeoutS": 90,
@@ -272165,6 +272214,34 @@
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 1,
+        "mustMatch": "\"save_name\":\"Repro-h1225-typedon",
+        "note": "on: control, EA's save dialog was answered with this name"
+      },
+      {
+        "cmd": "library_guard",
+        "args": {
+          "op": "save_check",
+          "start": "Repro-h1225-mvstart2",
+          "typed": "Repro-h1225-typedon",
+          "arm": "on"
+        },
+        "mustMatch": "movesavename real move \\(switch on\\): .*verdict: FIXED",
+        "note": "on: did EA's save after the move go over the loaded save?"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveSaveNameCheck",
           "args": [
             "result"
           ]
@@ -272287,7 +272364,9 @@
             "Repro-h1225-mvstart",
             "Repro-h1225-mvstart2",
             "Repro-h1225-mvoff",
-            "Repro-h1225-mvon"
+            "Repro-h1225-mvon",
+            "Repro-h1225-typedoff",
+            "Repro-h1225-typedon"
           ]
         },
         "note": "the scratch saves go",
@@ -272306,10 +272385,11 @@
         "cmd": "patches",
         "args": {
           "moveboardpockets": true,
-          "moveroommate": true
+          "moveroommate": true,
+          "movesavename": true
         },
         "waitS": 1,
-        "note": "both switches on"
+        "note": "all three switches on"
       },
       {
         "cmd": "delete_scratch",
@@ -272318,7 +272398,9 @@
             "Repro-h1225-mvstart",
             "Repro-h1225-mvstart2",
             "Repro-h1225-mvoff",
-            "Repro-h1225-mvon"
+            "Repro-h1225-mvon",
+            "Repro-h1225-typedoff",
+            "Repro-h1225-typedon"
           ]
         },
         "note": "the scratch saves go",
@@ -272430,6 +272512,38 @@
         "noMatch": [
           "{\"line\": \"moveroommate real move loaded (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control ok; verdict: NOBUG\"}",
           "{\"line\": \"moveroommate real move loaded (switch on): roommate still a member False, never selectable False, known to EA as a roommate False; other town True, family 2 of 2, pupil with a body True, guitars in the family inventory 1 of 1; control failed; verdict: BAD\"}"
+        ]
+      },
+      "movesavename real move \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "movesavename real move (switch off): the loaded save's file is unchanged false, a file with the typed name is there false; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "movesavename real move (switch off): the loaded save's file is unchanged false, a file with the typed name is there false; verdict: NOBUG"
+        ]
+      },
+      "\"save_name\":\"Repro-h1225-typedoff": {
+        "match": [
+          "{\"save_name\":\"Repro-h1225-typedoff.sims3\"}"
+        ],
+        "noMatch": [
+          "{\"save_name\":\"Repro-h1225-mvstart.sims3\"}"
+        ]
+      },
+      "movesavename real move \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "movesavename real move (switch on): the loaded save's file is unchanged true, a file with the typed name is there true; verdict: FIXED"
+        ],
+        "noMatch": [
+          "movesavename real move (switch on): the loaded save's file is unchanged true, a file with the typed name is there true; verdict: NOBUG"
+        ]
+      },
+      "\"save_name\":\"Repro-h1225-typedon": {
+        "match": [
+          "{\"save_name\":\"Repro-h1225-typedon.sims3\"}"
+        ],
+        "noMatch": [
+          "{\"save_name\":\"Repro-h1225-mvstart.sims3\"}"
         ]
       }
     }

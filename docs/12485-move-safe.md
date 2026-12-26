@@ -1,6 +1,6 @@
 # 12485: moving and Edit Town without losses
 
-Status 2026-12-25: decompiled, built. The forced tests of `moveownedlot`, `evictbulldozecheck`, `cancelplacetype` and `canceldormmove` showed the fault with the switch off and the repair with it on (run r48-new01). `moveboardpockets` and `moveroommate` showed the fault in a real move with the switches off (run r51-move01), after the arrival and after a save and a load; their half with the switches on, and `movegravewarn`, HAVE NO RESULT YET. Code: `mods/ts3fixes/src/MoveSafe.cs`. Six EA bugs and one missing question (`movegravewarn`), each with its own switch, default ON.
+Status 2026-12-25: decompiled, built. The forced tests of `moveownedlot`, `evictbulldozecheck`, `cancelplacetype` and `canceldormmove` showed the fault with the switch off and the repair with it on (run r48-new01). `moveboardpockets` and `moveroommate` showed the fault in a real move with the switches off (run r51-move01), after the arrival and after a save and a load; their half with the switches on, and `movegravewarn`, HAVE NO RESULT YET; `movesavename` (2026-12-26) has not run at all, its fault was seen in r51-move01. Code: `mods/ts3fixes/src/MoveSafe.cs`. Seven EA bugs and one missing question (`movegravewarn`), each with its own switch, default ON.
 
 | Switch | EA | Now |
 |---|---|---|
@@ -10,6 +10,7 @@ Status 2026-12-25: decompiled, built. The forced tests of `moveownedlot`, `evict
 | `evictbulldozecheck` | `EvictConfirmTask` asks `CanModifyHousehold` (Reaper or child-abuse social worker on the lot, a dying Sim, no teen or older). `EvictAndBulldozeTask` does not. | It asks first. EA's check shows its own message. |
 | `cancelplacetype` | `CancelPlaceLotContents` puts the type of the lot back and then bulldozes it. The bulldoze sets every community lot to No Visitors. | Type and subtype are set again after EA's method. |
 | `canceldormmove` | `BeginMoveRotateLotContents` makes the target a dormitory, fraternity or sorority house; `CancelMoveRotateLotContents` never puts the type back, and its bulldoze sets community lots to No Visitors. | The type from before the move is set again after the cancel, or when EA gives up at the start. This covers every cancelled move to another lot, not only dormitories. |
+| `movesavename` | After a move to another town the player must name a save ("Please Save Your Game"). `LiveModeState.SaveWhenModalExits` sets the name but calls `SaveGame` without `forceUseSaveName`, and `SaveGameSynchronous` then takes the name of the loaded save: the old town's save is overwritten, whatever was typed. | Another name than the loaded save's is saved with `forceUseSaveName`, as Save As does. |
 
 ## moveboardpockets: when it runs
 
@@ -26,6 +27,14 @@ Status 2026-12-25: decompiled, built. The forced tests of `moveownedlot`, `evict
 - As in EA's move in town, a family in an apartment is neither asked nor changed.
 - Our loop uses EA's `KickRoommate` and not `KickExistingRoommates`, which never ends when the list holds a Sim who no longer exists.
 - That the roommates arrive as members was read in the export and import code, not seen in a game.
+
+## movesavename
+
+- Save As (`PuckCommon.OnSaveAs`) and the save before the move (`SaveGameForWorldMove`) pass `forceUseSaveName`; the save after the move does not.
+- If the typed name is another existing save, EA asks and deletes that file first, and then writes over the loaded save too: two saves gone, one written. With the fix only the save the player agreed to replace is replaced.
+- The same name as the loaded save (case ignored) goes through EA's method: it asks, and overwrites on purpose.
+- A town that was started new and never saved has no loaded save; EA uses the typed name then, and so do we.
+- Only this save is changed. `Passport.SaveWhenModalExits` has the same lines (a save after a Sim was sent away by the online passport) and is left alone.
 
 ## moveownedlot
 
@@ -51,7 +60,7 @@ No type or field of ours is stored. For the last two switches the lot gets the t
 
 "Still enrolled False" in the results is right with the switch off and on: the enrolment ends with the move in EA's game too, and our switch does not keep it. The switch saves the things of the pupil.
 
-Why two start saves: after the arrival EA makes the player save (`LiveModeState`, "Please Save Your Game"). In run r51-move01 that save went over the save the game had been loaded from, although another name was entered: `LiveModeState.SaveWhenModalExits` sets the new name, but calls `SaveGame` without `forceUseSaveName`, and `SaveGameSynchronous` then takes the name of the current save. The second load of the start save therefore came up in the other town. Not repaired here.
+Why two start saves: after the arrival EA makes the player save (`LiveModeState`, "Please Save Your Game"). In run r51-move01 that save went over the save the game had been loaded from, although another name was entered: `LiveModeState.SaveWhenModalExits` sets the new name, but calls `SaveGame` without `forceUseSaveName`, and `SaveGameSynchronous` then takes the name of the current save. The second load of the start save therefore came up in the other town. This is what `movesavename` repairs; the test hashes the start save's file before the move and compares it after that save, off and on. The harness types a `Repro-*` name there, and the file is deleted at the end.
 
 What the move writes: `Bin.ExportHousehold` makes one package in the player's `Library` folder, and EA deletes it when the family has moved in (`PlayBinHouseholdScreenMaskedFunc`). The step `library_guard` (`tools/harness/library-guard.ts`) writes a manifest with the SHA-256 of every Library file before the move, notes the new package with its hash, deletes only that one if it is left, and fails if any other file changed. If the game dies in the seconds between the export and the note, one package stays; the step reports it and does not delete it.
 

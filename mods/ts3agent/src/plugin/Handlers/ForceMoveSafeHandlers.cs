@@ -358,6 +358,8 @@ namespace Ts3Agent
                 + "; verdict: " + (!control ? "BAD" : !on && bad ? "BROKEN" : on && good ? "FIXED" : "NOBUG");
         }
 
+        static string sMsftSaveAs;  // the name for EA's "Please Save Your Game", entered by the harness's dialog handler (HarnessHandlers.cs)
+
         // Runs in the family picker, where nobody is played yet.
         static object MoveSafeArrive(Args a)
         {
@@ -384,6 +386,8 @@ namespace Ts3Agent
                 if (m.GetLotPrice(l.LotId, ref bare, ref furnished) && bare <= moved.HouseholdFunds) best = l;
             }
             if (best == null) throw new McpException("setup: no free lot the family can buy");
+            sMsftSaveAs = a.Str("saveas", "");
+            if (!sMsftSaveAs.StartsWith("Repro-")) { sMsftSaveAs = null; throw new McpException("setup: saveas must be a Repro-* name"); }
             RunAsync("movesafe_arrive", delegate { m.PlayBinHousehold(moved, best.LotId, false); });
             res["placing"] = true;
             return res;

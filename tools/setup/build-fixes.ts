@@ -1259,6 +1259,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMoveBoardPockets value="True" />
     <kMoveRoommate value="True" />
     <kMoveGraveWarn value="True" />
+    <kMoveSaveName value="True" />
     <kMoveOwnedLot value="True" />
     <kEvictBulldozeCheck value="True" />
     <kCancelPlaceType value="True" />

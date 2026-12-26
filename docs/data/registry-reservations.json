@@ -14181,6 +14181,16 @@
       "what": "MoveSafe.cs, docs/12485; written by hand",
       "at": "2026-12-25T20:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-120440",
+      "kind": "fixes",
+      "from": 120440,
+      "to": 120449,
+      "by": "movesafe1225",
+      "what": "MoveSafe.cs movesavename, docs/12485; written by hand",
+      "at": "2026-12-25T20:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

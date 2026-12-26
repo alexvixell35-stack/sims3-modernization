@@ -1449,6 +1449,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kMoveBoardPockets = true;    // ON by default (EA bug fix); moveboardpockets (docs/12485): pupils at boarding school come home before the family moves to another town, so that what they carry comes along
         [Tunable] public static bool kMoveRoommate = true;    // ON by default (EA bug fix); moveroommate (docs/12485): NPC roommates are asked about and let go before a move to another town, as in a move in town
         [Tunable] public static bool kMoveGraveWarn = true;    // ON by default; movegravewarn (docs/12485): a move to another town asks first if graves on the home lot would stay behind
+        [Tunable] public static bool kMoveSaveName = true;    // ON by default (EA bug fix); movesavename (docs/12485): the save after a move to another town gets the name the player typed and no longer goes over the loaded save
         [Tunable] public static bool kMoveOwnedLot = true;    // ON by default (EA bug fix); moveownedlot (docs/12485): Edit Town does not move a lot that a household owns: the move sold the property
         [Tunable] public static bool kEvictBulldozeCheck = true;    // ON by default (EA bug fix); evictbulldozecheck (docs/12485): Evict and bulldoze asks EA's check for a dying Sim, the Reaper and the social worker, as Evict does
         [Tunable] public static bool kCancelPlaceType = true;    // ON by default (EA bug fix); cancelplacetype (docs/12485): a cancelled placement leaves the empty lot its type

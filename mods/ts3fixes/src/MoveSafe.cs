@@ -44,23 +44,29 @@ namespace Ts3Fixes
     // cancelplacetype, canceldormmove: a cancelled placement or move bulldozes the target after its type was put back (or, for a
     // move, without putting it back). Fix: type and subtype are set again after EA's method.
     //
+    // movesavename (kMoveSaveName): after a move to another town EA makes the player name a save, but LiveModeState.SaveWhenModalExits calls SaveGame
+    // without forceUseSaveName, and SaveGameSynchronous then writes over the save that was loaded: the old town is lost. Fix: a name other
+    // than the loaded save's is saved with forceUseSaveName, as Save As does. The same name goes through EA's method.
+    //
     // Counters (would = switch off): [120231-120233] moveboardpockets would, pupils brought home, errors; [120241-120243]
     // moveownedlot would, refused, errors; [120251-120253] evictbulldozecheck would, stopped, errors; [120261-120263]
     // cancelplacetype would, lots put back, errors; [120271-120273] canceldormmove the same; [120281-120283] moveroommate would,
-    // roommates let go, errors; [120284-120286] movegravewarn would, questions asked, errors.
+    // roommates let go, errors; [120284-120286] movegravewarn would, questions asked, errors; [120441-120443] movesavename would, saved
+    // under the new name, errors.
     public static partial class Fixes
     {
         const int kMbpWould = 120231, kMbpFixed = 120232, kMbpErrors = 120233, kMolWould = 120241, kMolFixed = 120242, kMolErrors = 120243,
             kEbcWould = 120251, kEbcFixed = 120252, kEbcErrors = 120253, kCptWould = 120261, kCptFixed = 120262, kCptErrors = 120263,
             kCdmWould = 120271, kCdmFixed = 120272, kCdmErrors = 120273, kMrmWould = 120281, kMrmFixed = 120282, kMrmErrors = 120283,
-            kMgwWould = 120284, kMgwFixed = 120285, kMgwErrors = 120286;
+            kMgwWould = 120284, kMgwFixed = 120285, kMgwErrors = 120286,
+            kMsnWould = 120441, kMsnFixed = 120442, kMsnErrors = 120443;
         const BindingFlags kMsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type sMsfTown = typeof(Lot).Assembly.GetType("Sims3.Gameplay.EditTownModel");  // not public
         static readonly Type sMsfMoveTool = typeof(UIBinInfo).Assembly.GetType("Sims3.UI.GameEntry.EditTownMoveRotateTool");  // not public
         static readonly FieldInfo sMsfLot = MsfField("mPlacementLot"), sMsfType = MsfField("mPrePlacementLotType"),
             sMsfCom = MsfField("mPrePlacementCommercialLotType"), sMsfRes = MsfField("mPrePlacementResidentialLotType");
         static readonly FieldInfo[] sMsfLists = { MsfField("mInWorldHouseholdBin"), MsfField("mInWorldCommunityLotBin"), MsfField("mInWorldLotBin") };
-        static int sMbpSwaps, sMrmSwaps, sMolSwaps, sEbcSwaps, sCptSwaps, sCdmSwaps;
+        static int sMbpSwaps, sMrmSwaps, sMolSwaps, sEbcSwaps, sCptSwaps, sCdmSwaps, sMsnSwaps;
 
         static FieldInfo MsfField(string name) { return sMsfTown == null ? null : sMsfTown.GetField(name, kMsfAll); }
 
@@ -68,6 +74,7 @@ namespace Ts3Fixes
         {
             if (Patch(typeof(GameStates), "MoveToNewWorld", new Type[] { typeof(string), typeof(List<ulong>), typeof(bool), typeof(bool) }, typeof(MbpHook), "LeaveHook", "LeaveOrig")) sMbpSwaps++;
             if (Patch(typeof(MovingWorldUtil), "VerifyWorldMove", Type.EmptyTypes, typeof(MrmHook), "AskHook", "AskOrig")) sMrmSwaps++;
+            if (Patch(typeof(LiveModeState), "SaveWhenModalExits", Type.EmptyTypes, typeof(MsnHook), "SaveHook", "SaveOrig")) sMsnSwaps++;
             if (sMsfMoveTool == null) AppliedLog().Add("moveownedlot: EditTownMoveRotateTool not found");
             else if (Patch(sMsfMoveTool, "OnSelection", new Type[] { typeof(UIBinInfo) }, typeof(MolHook), "PickHook", "PickOrig")) sMolSwaps++;
             if (Patch(typeof(EditTownController), "EvictAndBulldozeTask", new Type[] { typeof(object) }, typeof(EbcHook), "TaskHook", "TaskOrig")) sEbcSwaps++;
@@ -188,6 +195,45 @@ namespace Ts3Fixes
                 LeaveOrig(newWorldName, travelerIds, wasGameSaved, packFurniture);
             }
             public static void LeaveOrig(string newWorldName, List<ulong> travelerIds, bool wasGameSaved, bool packFurniture) { }
+        }
+
+        // ---- movesavename ----
+
+        static string MsnBare(string save)
+        {
+            string s = save.Substring(save.LastIndexOfAny(new char[] { '\\', '/', ':' }) + 1);
+            return s.EndsWith(".sims3", StringComparison.OrdinalIgnoreCase) ? s.Substring(0, s.Length - 6) : s;
+        }
+
+        // Would EA write over another save than the one the player named?
+        static bool MsnOther(string typed)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(typed)) return false;
+                string loaded;
+                using (LoadSaveFileInfo info = LoadSaveManager.GetCurrentSaveGameInfo()) loaded = info.ID;
+                if (string.IsNullOrEmpty(loaded) || string.Equals(MsnBare(loaded), MsnBare(typed), StringComparison.OrdinalIgnoreCase)) return false;
+                bool on = ShortcutOn("movesavename");
+                PatchCounters()[on ? kMsnFixed : kMsnWould]++;
+                return on;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kMsnErrors]++; return false; }  // saved as in EA
+        }
+
+        public class MsnHook
+        {
+            public void SaveHook()
+            {
+                LiveModeState live = (LiveModeState)(object)this;
+                // EA waits while a dialog is open: its own method does that and comes back here
+                if (UIManager.GetModalWindow() != null || Simulator.YieldingDisabled || !MsnOther(live.mForcedSaveFilename)) { SaveOrig(); return; }
+                Sims3.Gameplay.UI.Responder.Instance.OptionsModel.SaveName = live.mForcedSaveFilename;
+                Sims3.Gameplay.UI.Responder.Instance.OptionsModel.SaveGame(true, true, false);
+                live.mForcedSaveFilename = null;
+            }
+            public void SaveOrig() { }
         }
 
         // ---- moveownedlot ----

@@ -699,7 +699,10 @@ namespace Ts3Agent
                 foreach (TextEdit te in edits)
                 {
                     if (!string.IsNullOrEmpty(te.Caption)) continue;
-                    string name = kNames[sNameIndex++ % kNames.Length];
+                    string name;
+                    // the save after a move to another town: a scratch name, so that the run leaves no save it does not delete (repro movesafe-worldmove)
+                    if (sMsftSaveAs != null && allText.IndexOf(Sims3.Gameplay.Utilities.Localization.LocalizeString("Gameplay/Passport/Passport:ForceSaveTitle"), StringComparison.OrdinalIgnoreCase) >= 0) { name = sMsftSaveAs; sMsftSaveAs = null; }
+                    else name = kNames[sNameIndex++ % kNames.Length];
                     te.Caption = name;
                     filled.Add(name);
                 }
