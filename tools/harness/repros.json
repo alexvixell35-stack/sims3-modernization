@@ -330058,6 +330058,17 @@
         "args": {
           "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
           "args": [
+            "grey"
+          ]
+        },
+        "note": "a stack with the mark of a cut-off drag, as such a save has it, after the pass of a world load",
+        "mustMatch": "stack still grey False"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
             "clean"
           ]
         },

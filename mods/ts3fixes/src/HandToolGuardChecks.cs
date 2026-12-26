@@ -24,6 +24,7 @@ namespace Ts3Fixes
         //   plain  the last jar goes through the game's own "placed" listener chain while the UI holds it
         //   dead   the same with a disposed broadcaster in EA's saved list, as a cleaned-up lot leaves it
         //   item   a jar whose own code throws leaves the family inventory
+        //   grey   the first stack of the Sim's inventory gets the mark of a cut-off drag, then the pass of a world load runs
         //   clean  the jars are deleted
         // "stuck True" = the UI still holds the jar afterwards, so inventories ignore clicks.
         public static string HandToolGuardCheck(string what)
@@ -34,6 +35,19 @@ namespace Ts3Fixes
             int c0 = PatchCounters()[kHtg], c1 = PatchCounters()[kHtg + 1];
             string head = "switch " + (SwOn(kSwHandGuard) ? "on" : "off") + ", " + what + ": ";
             if (what == "clean") { foreach (CollectableRelic j in sHtgJars) j.Destroy(); sHtgJars.Clear(); return head + "done"; }
+            if (what == "grey")
+            {
+                Inventory inv = a.Inventory;
+                foreach (InventoryStack k in inv.InventoryItems.Values)
+                {
+                    k.InUse = true;
+                    HtgWorldLoaded(null, null);
+                    bool still = k.InUse;
+                    k.InUse = false;
+                    return head + "stack still grey " + still;
+                }
+                return head + "the Sim's inventory is empty";
+            }
             if (what == "place")
             {
                 Vector3 p = a.Position;

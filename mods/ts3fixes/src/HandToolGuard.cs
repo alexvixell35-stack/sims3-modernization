@@ -3,7 +3,9 @@ using System.Collections;
 using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.Spawners;
@@ -28,7 +30,9 @@ namespace Ts3Fixes
     // the listeners after it always run. The same cut-off exists in two more places, guarded the same way: an item's own code when it goes
     // into or out of an inventory (ItemComponent.TriggerOn..InventoryEvent: Inventory then tells no window about the change, and Buy
     // mode, which unhooks its own update listener around that call, never hooks it up again) and an object's code when something is
-    // dropped on it. Switch off: EA's behaviour. Counters: [2175] exceptions stopped, [2176] dead relic entries dropped.
+    // dropped on it. A stack that is being dragged is marked "in use" (grey, not clickable), and that mark is saved with the inventory: a
+    // cut-off drag left stacks grey for good. Only a drag marks a whole stack, so after a load, when nothing is dragged, every such mark
+    // is a leftover and goes. Switch off: EA's behaviour. Counters: [2175] exceptions stopped, [2176] dead relic entries dropped.
     public static partial class Fixes
     {
         const int kHtg = 2175;
@@ -53,8 +57,39 @@ namespace Ts3Fixes
             Patch(typeof(ItemComponent), "TriggerOnAddToInventoryEvent", new Type[] { typeof(Inventory) }, typeof(HtgItemHook), "AddHook", "AddOrig");
             Patch(typeof(ItemComponent), "TriggerOnRemoveFromInventoryEvent", new Type[] { typeof(Inventory), typeof(bool) }, typeof(HtgItemHook), "RemoveHook", "RemoveOrig");
             Patch(typeof(LiveDragHelperModel), "HandToolDropOnObject", new Type[] { typeof(ObjectGuid) }, typeof(HtgDropHook), "DropHook", "DropOrig");
+            World.OnWorldLoadFinishedEventHandler -= HtgWorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += HtgWorldLoaded;
             if (sHtgRelics == null) { AppliedLog().Add("handtoolguard: CollectableRelic.sCollectionReactionBroadcasters not found"); return; }
             Patch(typeof(CollectableRelic), "StopBroadcasterInRoom", new Type[] { typeof(Lot), typeof(int) }, typeof(HtgHook), "RelicHook", "RelicOrig");
+        }
+
+        static void HtgWorldLoaded(object sender, EventArgs e)
+        {
+            try { if (SwOn(kSwHandGuard)) HtgFreeAll(); }
+            catch (Exception x) { DiagLine("handtoolguard: stuck stacks: " + x); }
+        }
+
+        // Takes the leftover drag mark off every stack in the inventories of all Sims and families. Returns how many.
+        // shortcut: chests and other objects with an inventory are not searched; add them when a stuck stack is reported there.
+        static int HtgFreeAll()
+        {
+            int n = 0;
+            foreach (Household h in Household.sHouseholdList)
+            {
+                if (h == null) continue;
+                if (h.SharedFamilyInventory != null) n += HtgFree(h.SharedFamilyInventory.Inventory);
+                foreach (Sim s in h.AllActors) if (s != null) n += HtgFree(s.Inventory);
+            }
+            if (n > 0) DiagLine("handtoolguard: " + n + " inventory stacks were stuck in a drag of an earlier session, freed");
+            return n;
+        }
+
+        static int HtgFree(Inventory inv)
+        {
+            int n = 0;
+            if (inv != null && inv.InventoryItems != null)
+                foreach (InventoryStack k in inv.InventoryItems.Values) if (k != null && k.InUse) { k.InUse = false; n++; }
+            return n;
         }
 
         // Removes the entries whose broadcaster was disposed elsewhere. Returns how many.
