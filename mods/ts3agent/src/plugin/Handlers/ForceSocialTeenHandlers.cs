@@ -67,11 +67,12 @@ namespace Ts3Agent
                     SimDescription d = s.SimDescription;
                     if (kid == null && d.Child && s.LotHome != null) kid = s;
                     else if (teen == null && d.Teen) teen = s;
-                    else if (worker == null && d.YoungAdultOrAbove) worker = s;
                 }
-                if (kid == null || teen == null || worker == null) throw new McpException("socialteen_force: need an NPC child, an NPC teen and a free NPC adult");
-                if (worker.Household == kid.Household || worker.Household == teen.Household)
-                    throw new McpException("socialteen_force: the worker lives with the child or the teen");
+                // a worker from the home of the child or the teen would be one of the visit's own household Sims
+                if (kid != null && teen != null)
+                    foreach (Sim s in LotManager.Actors)
+                        if (FstNpc(s) && s.SimDescription.YoungAdultOrAbove && s.Household != kid.Household && s.Household != teen.Household) { worker = s; break; }
+                if (kid == null || teen == null || worker == null) throw new McpException("socialteen_force: need an NPC child, an NPC teen and a free NPC adult from another home");
                 sFstKid = kid; sFstTeen = teen; sFstVerified = false;
                 int[] c = FstCounters();
                 sFstBase = new int[sFstSlots.Length];
@@ -80,7 +81,7 @@ namespace Ts3Agent
                 List<Sim> l = FstCollect();
                 if (sFstSit.SituationExited || l == null || !l.Contains(teen) || !l.Contains(kid))
                     throw new McpException("socialteen_force: EA's visit does not hold the child and the teen on mSimsToCollect");
-                r["line"] = "socialteen force setup: visit on " + kid.LotHome.Name + " to collect child " + kid.FullName + " and teen " + teen.FullName;
+                r["line"] = "socialteen force setup: visit on " + kid.LotHome.Name + " to collect a child and a teen";
                 return r;
             }
             if (sFstSit == null) throw new McpException("socialteen_force: run op setup first");
