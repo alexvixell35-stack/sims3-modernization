@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro culturedraw-force (2026-12-22): culturedraw off then on (runtime switch, default on): EA's AddElement(CultureEgypt, hidden) for an NPC; off = no trait motive (would 30616), on = EA's TraitEgyptianCulture motive created (fixed 30614). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-culturedraw",
+      "note": "[est 8 min] culturedraw off then on (runtime switch, default on): EA's AddElement(CultureEgypt, hidden) for an NPC; off = no trait motive (would 30616), on = EA's TraitEgyptianCulture motive created (fixed 30614).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "culturedraw-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCultureDraw(, |$)": 1,
+        "^ts3fixes: culturedraw result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: culturedraw result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: culturedraw result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCultureDraw(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCultureDraw, kZzz",
+            "ts3fixes: settings on: kCultureDraw"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCultureDrawX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: culturedraw result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: culturedraw result (switch off): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0"
+          ],
+          "noMatch": [
+            "ts3fixes: culturedraw result (switch off): would 30616=0, fixed 30614=0, sims 30615=0, errors 30617=0",
+            "ts3fixes: culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=0"
+          ]
+        },
+        "^ts3fixes: culturedraw result \\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=0"
+          ],
+          "noMatch": [
+            "ts3fixes: culturedraw result (switch on): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0",
+            "ts3fixes: culturedraw result (switch off): would 30616=2, fixed 30614=0, sims 30615=0, errors 30617=0"
+          ]
+        },
+        "^ts3fixes: culturedraw result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=1"
+          ],
+          "noMatch": [
+            "ts3fixes: culturedraw result (switch on): would 30616=2, fixed 30614=2, sims 30615=0, errors 30617=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
