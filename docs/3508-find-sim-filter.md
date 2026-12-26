@@ -17,9 +17,11 @@ spare).
 ## Fix
 
 A swap of the 6-arg overload (only when on at load): `TimeTraveler` runs EA's body; otherwise EA's
-`FindAllSimsOfRelationshipType`, EA's single `Remove(disallowedSim)`, one `List.RemoveAll` with EA's test (pure reads),
-and EA's `GetRandomObjectFromList`. `RemoveAll` keeps the order, so the list and the draw equal EA's. If the one-pass
+`FindAllSimsOfRelationshipType`, EA's single `Remove(disallowedSim)`, one loop with EA's test (pure reads),
+and EA's `GetRandomObjectFromList`. The loop keeps the order, so the list and the draw equal EA's. If the one-pass
 part throws (where EA's body would throw too), EA's body runs. No tuning changes.
+
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
 
 ## Counters
 

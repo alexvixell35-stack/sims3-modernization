@@ -61,12 +61,16 @@ namespace Ts3Fixes
                     list.Remove(disallowedSim);
                     WorldName world = GameUtils.GetCurrentWorld();
                     bool ghostType = simType == OpportunityRelationshipTypes.GhostAcquaintanceOrHigher;
-                    removed = list.RemoveAll(delegate (Sim s)
+                    List<Sim> keep = new List<Sim>(list.Count);  // a loop, no RemoveAll: its closure would be held while FindOrig waits, and the game cannot save it
+                    for (int i = 0; i < list.Count; i++)
                     {
+                        Sim s = list[i];
                         SimDescription d = s.SimDescription;
-                        return FsfReject(s.IsPet, d.IsGhost, d.IsPlayableGhost, ghostType, d.IsMummy, d.IsServicePerson,
-                            (d.Gender & genderRequirement) != 0, mustLiveInCurrentWorld, d.HomeWorld == world);
-                    });
+                        if (!FsfReject(s.IsPet, d.IsGhost, d.IsPlayableGhost, ghostType, d.IsMummy, d.IsServicePerson,
+                            (d.Gender & genderRequirement) != 0, mustLiveInCurrentWorld, d.HomeWorld == world)) keep.Add(s);
+                    }
+                    removed = list.Count - keep.Count;
+                    list = keep;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kFsfErrors]++; return FindOrig(simType, data, targetLTR, disallowedSim, genderRequirement, mustLiveInCurrentWorld); }
