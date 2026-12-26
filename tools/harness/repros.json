@@ -330011,6 +330011,322 @@
     "cleanup": []
   },
   {
+    "id": "giftpileorder-force",
+    "bug": "at a gift-giving party the Sim whose turn it is cancels. GetGift.Cleanup takes him off the list (RemoveSim) before OpenNextGift looks him up in it. He is not found, so the round starts again at the first Sim: the first ones open a second present and the last ones may get none (docs/12539)",
+    "fix": "ts3fixes GiftLetter.cs: giftpileorder (default on, EA bug fix), docs/12539",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Four guests are ready at a gift pile made for the test, the third one has his turn. EA's RemoveSim and OpenNextGift run as in GetGift.Cleanup; the current Sim is read. IndexOf gives -1, + 1 = 0, no other path to the fourth. Built 2026-12-26 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120491 up). on: 'verdict: FIXED' (fixed 120492 up). errors 120493 = 0.",
+    "switches": [
+      "giftpileorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileorder": false
+        },
+        "mustMatch": "\"giftpileorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "giftpileorder_force",
+        "args": {
+          "op": "force"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the third of four guests cancels on his turn, with EA's own RemoveSim and OpenNextGift; set-up, call and reading in one step",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftpileorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileorder": true
+        },
+        "mustMatch": "\"giftpileorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "giftpileorder_force",
+        "args": {
+          "op": "force"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the third of four guests cancels on his turn, with EA's own RemoveSim and OpenNextGift; set-up, call and reading in one step",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiftpileorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giftpileorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giftpileorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take away what a stopped test left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giftpileorder force (switch off): 4 guests, the 3rd cancels on his turn: ready 3, next is guest 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftpileorder force (switch on): 4 guests, the 3rd cancels on his turn: ready 3, next is guest 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"giftpileorder force (switch off): 4 guests, the 3rd cancels on his turn: ready 3, next is guest 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giftpileorder force (switch on): 4 guests, the 3rd cancels on his turn: ready 3, next is guest 4; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giftpileorder force (switch off): 4 guests, the 3rd cancels on his turn: ready 3, next is guest 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"giftpileorder force (switch on): 4 guests, the 3rd cancels on his turn: ready 3, next is guest 4; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"giftpileorder\":false": {
+        "match": [
+          "{\"giftpileorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giftpileorder\":true}"
+        ]
+      },
+      "\"giftpileorder\":true": {
+        "match": [
+          "{\"giftpileorder\":true}"
+        ],
+        "noMatch": [
+          "{\"giftpileorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giftpileorder result (switch off): would 120491=1, fixed 120492=0, errors 120493=0"
+        ],
+        "noMatch": [
+          "giftpileorder result (switch on): would 120491=1, fixed 120492=1, errors 120493=0",
+          "giftpileorder result (switch off): would 120491=0, fixed 120492=0, errors 120493=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giftpileorder result (switch on): would 120491=1, fixed 120492=1, errors 120493=0"
+        ],
+        "noMatch": [
+          "giftpileorder result (switch off): would 120491=1, fixed 120492=0, errors 120493=0",
+          "giftpileorder result (switch on): would 120491=1, fixed 120492=1, errors 120493=2",
+          "giftpileorder result (switch on): would 120491=1, fixed 120492=0, errors 120493=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "letterdeadreply-force",
+    "bug": "the reply to a love letter comes 1 to 2 days after it was sent. EA tests only at sending whether the other Sim is dead; one who died in between still accepts or refuses, and the liking changes (docs/12539)",
+    "fix": "ts3fixes GiftLetter.cs: letterdeadreply (default on, EA bug fix), docs/12539",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A person made for the test is dead and has a grave on the home lot. A reply from this person is taken with EA's OnRemovalFromMailbox. The writer has no body, so EA decides by the liking (0, a refusal) and takes 10 off it. Built 2026-12-26 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120494 up). on: 'verdict: FIXED' (fixed 120495 up). errors 120496 = 0.",
+    "switches": [
+      "letterdeadreply"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letterdeadreply": false
+        },
+        "mustMatch": "\"letterdeadreply\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "letterdeadreply_force",
+        "args": {
+          "op": "force"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the active Sim takes a reply whose writer is dead, with EA's own OnRemovalFromMailbox; set-up, call and reading in one step",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterdeadreplyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letterdeadreply": true
+        },
+        "mustMatch": "\"letterdeadreply\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "letterdeadreply_force",
+        "args": {
+          "op": "force"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the active Sim takes a reply whose writer is dead, with EA's own OnRemovalFromMailbox; set-up, call and reading in one step",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LetterdeadreplyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "letterdeadreply": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "letterdeadreply": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "letterdeadreply_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take away what a stopped test left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"letterdeadreply force (switch off): a reply whose writer is dead is taken from the mailbox: liking changed by -10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"letterdeadreply force (switch on): a reply whose writer is dead is taken from the mailbox: liking changed by 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"letterdeadreply force (switch off): a reply whose writer is dead is taken from the mailbox: liking changed by -10; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"letterdeadreply force (switch on): a reply whose writer is dead is taken from the mailbox: liking changed by 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"letterdeadreply force (switch off): a reply whose writer is dead is taken from the mailbox: liking changed by -10; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"letterdeadreply force (switch on): a reply whose writer is dead is taken from the mailbox: liking changed by 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"letterdeadreply\":false": {
+        "match": [
+          "{\"letterdeadreply\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"letterdeadreply\":true}"
+        ]
+      },
+      "\"letterdeadreply\":true": {
+        "match": [
+          "{\"letterdeadreply\":true}"
+        ],
+        "noMatch": [
+          "{\"letterdeadreply\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "letterdeadreply result (switch off): would 120494=1, fixed 120495=0, errors 120496=0"
+        ],
+        "noMatch": [
+          "letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=0",
+          "letterdeadreply result (switch off): would 120494=0, fixed 120495=0, errors 120496=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=0"
+        ],
+        "noMatch": [
+          "letterdeadreply result (switch off): would 120494=1, fixed 120495=0, errors 120496=0",
+          "letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=2",
+          "letterdeadreply result (switch on): would 120494=1, fixed 120495=0, errors 120496=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

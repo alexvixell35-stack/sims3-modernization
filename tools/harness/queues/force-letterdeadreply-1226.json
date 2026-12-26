@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro letterdeadreply-force (2026-12-26): letterdeadreply off then on (runtime switch, default on): the active Sim takes a reply whose writer is dead, with EA's own OnRemovalFromMailbox; off = BROKEN (would 120494), on = FIXED (fixed 120495). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-letterdeadreply",
+      "note": "[est 8 min] letterdeadreply off then on (runtime switch, default on): the active Sim takes a reply whose writer is dead, with EA's own OnRemovalFromMailbox; off = BROKEN (would 120494), on = FIXED (fixed 120495).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "letterdeadreply-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLetterdeadreply(, |$)": 1,
+        "^ts3fixes: letterdeadreply result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: letterdeadreply result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: letterdeadreply result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLetterdeadreply(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLetterdeadreply, kZzz",
+            "ts3fixes: settings on: kLetterdeadreply"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLetterdeadreplyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: letterdeadreply result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: letterdeadreply result (switch off): would 120494=1, fixed 120495=0, errors 120496=0"
+          ],
+          "noMatch": [
+            "ts3fixes: letterdeadreply result (switch off): would 120494=0, fixed 120495=0, errors 120496=0",
+            "ts3fixes: letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=0",
+            "letterdeadreply result (switch off): would 120494=1, fixed 120495=0, errors 120496=0"
+          ]
+        },
+        "^ts3fixes: letterdeadreply result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=0"
+          ],
+          "noMatch": [
+            "ts3fixes: letterdeadreply result (switch on): would 120494=1, fixed 120495=0, errors 120496=0",
+            "ts3fixes: letterdeadreply result (switch off): would 120494=1, fixed 120495=0, errors 120496=0",
+            "letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=0"
+          ]
+        },
+        "^ts3fixes: letterdeadreply result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=2"
+          ],
+          "noMatch": [
+            "ts3fixes: letterdeadreply result (switch on): would 120494=1, fixed 120495=1, errors 120496=0",
+            "ts3fixes: letterdeadreply result (switch off): would 120494=1, fixed 120495=0, errors 120496=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
