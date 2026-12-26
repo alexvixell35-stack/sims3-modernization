@@ -35,9 +35,10 @@ namespace Ts3Agent
     //   1, state HangAroundThenExtinguish) = BROKEN, not counted = FIXED.
     // firegonetile_force: one of EA's fire tiles (FireTile) made out of world and destroyed, then EA's Fire.TimeToExtinguish
     //   for an NPC / household Sim (what ExtinguishBase.RemoveFire asks after the walk). read: EA's spray time = BROKEN, 0 = FIXED.
-    // firewatchlist_force: EA's FireSource on the active lot (emergency type set, so WatchFire's test lets every Sim watch),
-    //   WatchFire pushed on an idle NPC / household Sim; once EA listed the Sim the watch gets ExitReason.CanceledByScript, so
-    //   its route fails and Run returns false. read: the Sim still in mSimsWatchingFire = BROKEN, removed = FIXED.
+    // firewatchlist_force: EA's FireSource (no emergency type: only that branch of WatchFire.Run ends on a failed walk) on a
+    //   lot that is not the watcher's home (WatchFire's test refuses home Sims there), WatchFire pushed on an idle NPC /
+    //   household Sim; from the tick EA listed the Sim the watch gets ExitReason.CanceledByScript, so its route fails and Run
+    //   returns false. read: the Sim still in mSimsWatchingFire and counted as would = BROKEN, removed by the fix = FIXED.
     public static partial class Handlers
     {
         delegate void FfsFailFn(Sim actor, float x);
@@ -440,7 +441,7 @@ namespace Ts3Agent
                 while (gen == sFwlGen && !sFwlDone)
                 {
                     List<Sim> list = FwlList();
-                    if (!sFwlCanceled && list != null && list.Contains(sFwlSim) && sFwlSim.CurrentInteraction == sFwlInst)
+                    if (list != null && list.Contains(sFwlSim) && sFwlSim.CurrentInteraction == sFwlInst)  // every tick: planning may clear it
                     {
                         sFwlListed = true;
                         sFwlSim.AddExitReason(ExitReason.CanceledByScript);  // the walk to the watching spot fails (as a blocked route does)
@@ -453,6 +454,20 @@ namespace Ts3Agent
             }
             catch (ResetException) { throw; }
             catch (Exception e) { sFwlNote = "watch error " + e.GetType().Name; sFwlDone = true; }
+        }
+
+        // the lot nearest to the household's home that is neither the world lot nor a boat, dive or apartment lot
+        static Lot FwlOtherLot(Lot home)
+        {
+            Lot best = null;
+            float bestD = float.MaxValue;
+            foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
+            {
+                if (l == null || l == home || l.IsWorldLot || l.IsHouseboatLot() || l.IsDivingLot || l.HasVirtualResidentialSlots) continue;
+                float d = (l.Position - home.Position).Length();
+                if (d < bestD) { bestD = d; best = l; }
+            }
+            return best;
         }
 
         static void FwlDropSource()
@@ -471,16 +486,20 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 bool hh = a.Str("who", "npc") == "hh";
-                Lot lot = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
-                if (lot == null) throw new McpException(step + " setup: the active household has no home lot");
-                Sim s = FfPick(hh, null, null, null, step);
+                Lot home = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
+                if (home == null) throw new McpException(step + " setup: the active household has no home lot");
+                // the household watches a fire on the nearest other lot, an NPC one on the household's lot: nobody at home
+                Lot lot = hh ? FwlOtherLot(home) : home;
+                if (lot == null) throw new McpException(step + " setup: no other lot in this world");
+                // FfBurnable: a Brave / Daredevil / Blizzard Sim leaves the watch by EA's own exit, which does remove it
+                Sim s = FfPick(hh, null, null, delegate(Sim x) { return x.LotHome != lot && FfBurnable(x); }, step);
                 sFwlGen++;
                 FwlDropSource();
                 sFwlSim = s; sFwlWho = hh ? "household" : "npc"; sFwlInst = null; sFwlListed = false; sFwlCanceled = false; sFwlDone = false; sFwlNote = ""; sFwlStart = -1;
-                // the watcher stands at the lot's centre, away from the road spot EA's emergency watch walks to
-                r["sims"] = SetupSimsAt(new List<Sim> { s }, lot, lot.GetCenterPosition(), true, true, true, false);
+                // the watcher stands at the lot's centre, where trigger puts the fire: EA's watching spot is a walk away from it
+                SetupSimsAt(new List<Sim> { s }, lot, lot.GetCenterPosition(), true, true, true, false);
                 sFwlC0 = (int[])c.Clone();
-                r["sim"] = s.FullName; r["who"] = sFwlWho; r["lot"] = lot.Name;
+                r["who"] = sFwlWho; r["other_lot"] = hh;  // no Sim names in test output
                 return r;
             }
             if (op == "trigger")
@@ -488,17 +507,17 @@ namespace Ts3Agent
                 Sim s = sFwlSim;
                 if (sFwlC0 == null || !FfIdle(s)) throw new McpException(step + " trigger: run setup first (the picked Sim is gone or busy)");
                 Lot lot = s.LotCurrent;
-                if (lot == null || lot.IsWorldLot) throw new McpException(step + " trigger: " + s.FullName + " is on no lot (teleport not done)");
+                if (lot == null || lot.IsWorldLot) throw new McpException(step + " trigger: the watcher is on no lot (teleport not done)");
                 Vector3 p = s.Position;
                 sFwlSrc = GlobalFunctions.CreateObject("FireSource", p, s.Level, Vector3.UnitZ) as FireSource;
                 if (sFwlSrc == null) throw new McpException(step + " trigger: EA's FireSource could not be made");
-                sFwlSrc.EmergencyFireType = FireManager.FireSituationTypes.Limitied;  // as FireManager sets it; WatchFire's test then lets home Sims watch
+                sFwlSrc.EmergencyFireType = FireManager.FireSituationTypes.None;  // the emergency branch ignores a failed walk and never returns false
                 sFwlInst = FireSource.WatchFire.Singleton.CreateInstance(sFwlSrc, s, new InteractionPriority(InteractionPriorityLevel.Fire, 10f), false, true);
-                if (sFwlInst == null || !s.InteractionQueue.AddNext(sFwlInst)) { FwlDropSource(); throw new McpException(step + " trigger: the game refused WatchFire for " + s.FullName); }
+                if (sFwlInst == null || !s.InteractionQueue.AddNext(sFwlInst)) { FwlDropSource(); throw new McpException(step + " trigger: the game refused WatchFire for the watcher"); }
                 sFwlStart = SimClock.CurrentTicks;
                 int gen = sFwlGen;
                 Simulator.AddObject(new OneShotFunctionTask(delegate { FwlWatch(gen); }));
-                r["sim"] = s.FullName; r["lot"] = lot.Name;
+                r["queued"] = true; r["outside"] = sFwlSrc.IsOutside;
                 return r;
             }
             if (op == "poll") { r["done"] = sFwlDone; r["note"] = sFwlNote; return r; }
@@ -506,9 +525,9 @@ namespace Ts3Agent
             List<Sim> l = FwlList();
             bool still = l != null && l.Contains(sFwlSim);
             int dWould = c[7185] - sFwlC0[7185], dFixed = c[7184] - sFwlC0[7184], dErr = c[7186] - sFwlC0[7186];
-            string facts = sFwlSim.FullName + " (" + sFwlWho + ") watch " + (sFwlCanceled ? "cancelled on the walk after EA listed the Sim" : "never listed") + ", "
+            string facts = "watcher (" + sFwlWho + ") watch " + (sFwlCanceled ? "cancelled on the walk after EA listed the Sim" : "never listed") + ", "
                 + (sFwlDone ? "watch ended" : "watch still running") + ", " + (still ? "still in the watcher list" : "not in the watcher list") + (sFwlNote.Length > 0 ? ", " + sFwlNote : "");
-            string verdict = !sFwlListed || !sFwlDone ? "NOBUG" : still ? "BROKEN" : "FIXED";
+            string verdict = !sFwlListed || !sFwlDone ? "NOBUG" : still && dWould > 0 ? "BROKEN" : !still && dFixed > 0 ? "FIXED" : "NOBUG";
             r = FfLineMerge(r, FfLine("firewatchlist", "firewatchlisthh", facts, verdict, "would +" + dWould + " fixed +" + dFixed + " errors +" + dErr));
             r["would"] = dWould; r["fixed"] = dFixed; r["errors"] = dErr;
             sFwlGen++;
