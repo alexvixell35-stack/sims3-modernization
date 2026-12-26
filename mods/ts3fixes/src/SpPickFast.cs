@@ -75,8 +75,10 @@ namespace Ts3Fixes
                 {
                     bool bucket = actionParams.ForcedBucketNumber != -1, major = IsMajorAction;
                     int n = 0;
-                    foreach (Household h in Household.sHouseholdList)
+                    List<Household> all = new List<Household>(Household.sHouseholdList);  // index loop: a hook may not hold an enumerator across a game call
+                    for (int i = 0; i < all.Count; i++)
                     {
+                        Household h = all[i];
                         if (PqSkipHousehold(h) || (bucket && !IsInBucket(h, actionParams)) || (predicate != null && !predicate(h)) || (major && PqProtected(h))) continue;
                         n++;
                         if (PqTakes(n, n == 1 ? 0 : RandomUtil.GetInt(n - 1))) pick = h;
@@ -98,11 +100,15 @@ namespace Ts3Fixes
                 {
                     bool bucket = actionParams.ForcedBucketNumber != -1, major = IsMajorAction;
                     int n = 0;
-                    foreach (Household h in Household.sHouseholdList)
+                    List<Household> all = new List<Household>(Household.sHouseholdList);
+                    for (int i = 0; i < all.Count; i++)
                     {
+                        Household h = all[i];
                         if (PqSkipHousehold(h)) continue;
-                        foreach (SimDescription sd in useAllSimDescriptions ? h.AllSimDescriptions : h.SimDescriptions)
+                        List<SimDescription> sims = useAllSimDescriptions ? h.AllSimDescriptions : h.SimDescriptions;
+                        for (int k = 0; k < sims.Count; k++)
                         {
+                            SimDescription sd = sims[k];
                             if ((bucket && !IsInBucket(sd, actionParams)) || (predicate != null && !predicate(sd)) || (major && PqProtected(sd))) continue;
                             n++;
                             if (PqTakes(n, n == 1 ? 0 : RandomUtil.GetInt(n - 1))) pick = sd;

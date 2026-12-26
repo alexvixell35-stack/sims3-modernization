@@ -33,6 +33,8 @@ Existing hooks: upstream's `spoccultpick` (`BSpOccultHook`, Batch588Logic.cs) al
 `StoryAction` is not changed by simler90's core mod (docs/data/mod-method-diff.csv); its predicates (for example its
 `GetJob+SimSearchContext.IsValid`) still run as the caller's predicate.
 
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
+
 ## Counters
 
 | Slot | Meaning |
