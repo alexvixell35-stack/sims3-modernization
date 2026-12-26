@@ -76,3 +76,17 @@ A stress job on the release pair (`freeze-stress-1112-01`, ts3fixes rc1111c, swi
   `ageupabort rethrow: <Sim>, <exception>, task null, deferred, switch, decision, created, scope`. A line with
   `deferred False` and `created True` confirms the reading above.
 - **Self-test**: both 11-12 cases (still deferred: caught; deferred cleared: rethrown).
+
+## 6. The leftover aging alarm after a deferred age-up (v0.3.7 port, 2026-12-25, same switch)
+
+**Fault** (from reading EA's code, never seen in game). A Sim without a body gets its age-up deferred; a later aging day pass re-arms the repeating age alarm. `PreInstantiateSim` then ages the Sim once and returns without cancelling it, so it ages again; a new Elder is killed. **[verified in code; that EA has this without us: inferred]**
+
+**Fix.** `AgeUpAbortHook.PreHook`: EA returned normally, the flag was set before and is clear now, switch on: `CancelAgingAlarmsForSim`. Not on the caught abort (the regular age-up needs the alarm). Counters [9875] cancelled, [9876] failed. All Sims, household included: the cancel changes which alarms are saved; approved by Rodney 2026-12-25 as an EA bug fix (docs/1024 §4). Ported from 70e1a21ae, 9101628fe, d2b29b93c. The alarm is EA's own save data: after the cancel a save holds no aging alarm until EA arms the next one; no mod data.
+
+**Static review.** The cancel is after the `catch` and needs `returned`, so a throw or a caught abort never reaches it; `TryCancel` swallows a failing cancel; a second instantiation waiting on the same build throws and cancels nothing. `PreHook_v035`/`_v036` unchanged (hookbodies PASS).
+
+**Pre-mortem.** The cancel also drops the next stage's alarm. Only `AgingManager.DayPassedCallback` arms the aging alarms, on its daily pass (0.1 h after midnight), and it arms a cancelled one again once the Sim is old enough and aging is on **[verified, static, 1.67 and 1.69]**. **[inferred]**: a daily pass during our wait can make that alarm at most about one day late; a Sim younger than Elder gets a full second age-up without the cancel. A save already holding the armed alarm and a clear flag is not repaired. With `ageupabort` off the double age-up stays.
+
+**Tests.** `ageupabort` selftest (models EA's alarm, pins the call site). In game: not run. Queues `v037-alarm-cancel-ea-1225` / `-steam-1225` (not run) hold the caught-abort job (regression) and the jobs that reach the cancel: `ageup-leftover`, `ageup-leftover-save` with its save matrix, `ageup-alarm-save` / `-reload`, `ageup-abort-*` and `ageup-outfits-*`, with the check code in the test agent.
+
+**Check state (2026-12-26).** Verified offline: queue `v037-alarm-cancel-ea-1225` dry run exit 0, fixes set `v037alarm-1225-ea169`, test agent `v037ageup3-1226-ea169`. Steam queue `v037-alarm-cancel-steam-1225` (same jobs, steam167 pins) is written, not run. Nothing of the cancel has run in game. Repros `ageup-alarm-save` / `-reload` read both Sims' alarms with the test agent's `aging_alarm` after the cancel, after a reload and after a day pass (expected `handle=invalid alarms=0`, same age), with a control Sim (`ageupabort` off) that must read `alarms=1`. Membership in AgingManager's list is not readable.
