@@ -324,7 +324,7 @@ namespace Ts3Agent
             fish.CatHuntingComponent.SetCatcher(cat);
             fish.UpdateVisualState(CatHuntingComponent.CatHuntingModelState.InInventory);
             if (!cat.Inventory.TryToAdd(fish) || PtlfFish(cat).Count != before.Count + 1) throw new McpException("setup: the fish did not go into the cat's inventory");
-            if (noted) PtlfFix("PtlBring").Invoke(null, new object[] { trip, before });
+            if (noted) PtlfFix("PtlBring").Invoke(null, new object[] { order, cat, PtlfField(trip, "For"), before });
             bring = PtlfFind(cat, "PresentTo");
             return learn;
         }
