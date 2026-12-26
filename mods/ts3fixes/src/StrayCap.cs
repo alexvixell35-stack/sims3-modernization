@@ -319,6 +319,14 @@ namespace Ts3Fixes
         {
             public static SimDescription StrayHook(Lot lot, out float visitLength)
             {
+                SimDescription d = SepPick(lot, out visitLength);  // strayemptypick (StrayEmptyPick.cs, docs/5600): EA's empty pick is no visit
+                if (d == null || !ShortcutOn("straycap")) return d;
+                return ScStrayMay(d) ? d : null;  // null: no visit this hour, as when EA finds no free stray
+            }
+
+            // StrayHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static SimDescription StrayHook_v036(Lot lot, out float visitLength)
+            {
                 SimDescription d = StrayOrig(lot, out visitLength);
                 if (d == null || !ShortcutOn("straycap")) return d;
                 return ScStrayMay(d) ? d : null;  // null: no visit this hour, as when EA finds no free stray
