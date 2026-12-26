@@ -152,7 +152,20 @@ namespace Ts3Fixes
             if (sim == null || lot == null || lot.IsWorldLot) return "rakeroom force (switch " + (on ? "on" : "off") + "): the active Sim is not on a lot; verdict: NOBUG";
             LotLocation[] tiles = World.GetLeavesTiles(lot.LotId, LotLocation.Invalid);
             for (int i = 0; i < 5 && (tiles == null || tiles.Length == 0); i++) { World.DropLeavesFromTrees(lot.LotId, 1f); tiles = World.GetLeavesTiles(lot.LotId, LotLocation.Invalid); }
-            if (tiles == null || tiles.Length == 0) return "rakeroom force (switch " + (on ? "on" : "off") + "): no leaf tiles on " + lot.Name + " (no trees?); verdict: NOBUG";
+            List<LotLocation> laid = new List<LotLocation>();
+            if (tiles == null || tiles.Length == 0)  // no trees: leaves on a few outdoor tiles he can reach, taken away again below
+            {
+                for (int d = 0; d < 1600 && laid.Count < 4; d++)
+                {
+                    LotLocation t = LotLocation.Invalid;
+                    Vector3 at = lot.Position; at.x += d % 40 - 20; at.z += d / 40 - 20;
+                    if (World.GetLotLocationAtFloor(at, ref t) != lot.LotId || t.mRoom != 0 || t.mLevel != 0 || !RkrqRakeable(sim, lot, t)) continue;
+                    World.SetLeaves(lot.LotId, t, true);
+                    laid.Add(t);
+                }
+                tiles = World.GetLeavesTiles(lot.LotId, LotLocation.Invalid);
+            }
+            if (tiles == null || tiles.Length == 0) return "rakeroom force (switch " + (on ? "on" : "off") + "): no leaf tiles on " + lot.Name + " (no trees, " + laid.Count + " tiles tried); verdict: NOBUG";
             LotLocation start = LotLocation.Invalid;
             World.GetLotLocationAtFloor(sim.Position, ref start);
             short room = 0;
@@ -166,8 +179,9 @@ namespace Ts3Fixes
             if (a == 1) c[on ? kRkrqFixed : kRkrqWould]++;
             int fixd = c[kRkrqFixed] - f0, would = c[kRkrqWould] - w0, err = c[kRkrqErrors] - e0;
             string verdict = err > 0 || ea != LotLocation.Invalid || a != 1 ? "NOBUG" : on ? (fixd > 0 ? "FIXED" : "NOBUG") : (would > 0 ? "BROKEN" : "NOBUG");
-            string line2 = "rakeroom force (switch " + (on ? "on" : "off") + "): " + sim.FullName + " on " + lot.Name + ", " + tiles.Length + " leaf tiles, start room " + room
+            string line2 = "rakeroom force (switch " + (on ? "on" : "off") + "): " + tiles.Length + " leaf tiles (" + laid.Count + " laid by the test), start room " + room
                 + ", EA tile " + (ea == LotLocation.Invalid ? "none" : "found") + ", rakeable tile " + (tile == LotLocation.Invalid ? "none" : "found") + "; would +" + would + ", fixed +" + fixd + ", errors +" + err + "; verdict: " + verdict;
+            foreach (LotLocation t in laid) World.SetLeaves(lot.LotId, t, false);
             DiagLine(line2);
             return line2;
         }
