@@ -42,8 +42,10 @@ mkdirSync(outDir, { recursive: true });
 const src = join(ROOT, 'mods', 'ts3agent', 'src');
 const refs = REFS.map(r => `/reference:${join(REF_DIR, `${r}.dll`)}`);
 function csc(out: string, files: string[], extra: string[] = []) {
+  // the sources go through a response file: on one command line they pass Windows' 32k limit
+  writeFileSync(`${out}.rsp`, [`/out:${out}`, ...refs, ...extra, ...files].map(x => `"${x}"`).join('\n'));
   execFileSync(CSC, ['/nologo', '/nostdlib+', '/noconfig', '/target:library', '/optimize+', '/langversion:5', '/warn:4',
-    '/nowarn:414,169,649', `/out:${out}`, ...refs, ...extra, ...files], { windowsHide: true, stdio: 'inherit' });
+    '/nowarn:414,169,649', `@${out}.rsp`], { windowsHide: true, stdio: 'inherit' });
   writeFileSync(out, deterministicDll(readFileSync(out))); // csc 4.0 has no /deterministic: fixed timestamp, MVID and type GUID from the content (docs/data/change-ledger/ noise)
 }
 const loaderDll = join(outDir, `${ASSEMBLY}.dll`);

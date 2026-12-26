@@ -1,0 +1,22 @@
+{
+  "note": "Forced repro(s) of #1051: reachcache-locked-bath; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-reachcache-locked-bath",
+      "note": "[est 6 min] reachcache-locked-bath: off: refuse verdicts > 0, verified right = refuse verdicts, WRONG 0; on: refusals acted > 0 (household), autonomy pairs left out > 0, no RouteFail balloons for the locked toilets, WRONG 0, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "reachcache-locked-bath"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}
