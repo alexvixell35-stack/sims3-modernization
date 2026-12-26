@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro seedidrestack-force (2026-12-22): seedidrestack off then on (runtime switch, default on): two concealed seeds of different plants in one stack, EA's Identify Seeds; off = one seed can no longer be found (would 28784), on = the stack is taken apart and added again (fixed 28785). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-seedidrestack",
+      "note": "[est 8 min] seedidrestack off then on (runtime switch, default on): two concealed seeds of different plants in one stack, EA's DoIdentifySeeds; off = a seed EA's FindItem misses (would 28784), on = restacked (fixed 28785).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "seedidrestack-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSeedIdRestack(, |$)": 1,
+        "^ts3fixes: seedidrestack result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: seedidrestack result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: seedidrestack result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSeedIdRestack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSeedIdRestack, kZzz",
+            "ts3fixes: settings on: kSeedIdRestack"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSeedIdRestackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: seedidrestack result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seedidrestack result (switch off): would 28784=1, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seedidrestack result (switch off): would 28784=0, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0",
+            "ts3fixes: seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=0, in use 28788=0",
+            "seedidrestack result (switch off): would 28784=1, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0"
+          ]
+        },
+        "^ts3fixes: seedidrestack result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=0, in use 28788=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seedidrestack result (switch on): would 28784=1, fixed 28785=0, items 28786=2, errors 28787=0, in use 28788=0",
+            "ts3fixes: seedidrestack result (switch off): would 28784=1, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0",
+            "seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=0, in use 28788=0"
+          ]
+        },
+        "^ts3fixes: seedidrestack result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=2, in use 28788=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seedidrestack result (switch on): would 28784=1, fixed 28785=1, items 28786=2, errors 28787=0, in use 28788=0",
+            "ts3fixes: seedidrestack result (switch off): would 28784=1, fixed 28785=0, items 28786=0, errors 28787=0, in use 28788=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

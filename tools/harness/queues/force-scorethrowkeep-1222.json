@@ -1,0 +1,76 @@
+{
+  "note": "Forced repro scorethrowkeep-force (2026-12-22): scorethrowkeep off then on (runtime switch, default on) on a private commodity map. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-scorethrowkeep",
+      "note": "[est 8 min] scorethrowkeep off then on: off = pair removed after one actor (would 32851), on = kept after A, removed after B (32849, 32850).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "scorethrowkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kScoreThrowKeep(, |$)": 1,
+        "^ts3fixes: scorethrowkeep result \\(switch off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: scorethrowkeep result \\(switch on\\): .*kept \\d+=[1-9]\\d*, removed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: scorethrowkeep check .*verdict: (NOOBJ|UNEXPECTED)": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kScoreThrowKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kScoreThrowKeep, kZzz",
+            "ts3fixes: settings on: kScoreThrowKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kScoreThrowKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: scorethrowkeep result \\(switch off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scorethrowkeep result (switch off): throws 32848=1, kept 32849=0, removed 32850=0, would 32851=1, capped 32852=0"
+          ],
+          "noMatch": [
+            "scorethrowkeep result (switch off): throws 32848=1, kept 32849=0, removed 32850=0, would 32851=1, capped 32852=0"
+          ]
+        },
+        "^ts3fixes: scorethrowkeep result \\(switch on\\): .*kept \\d+=[1-9]\\d*, removed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scorethrowkeep result (switch on): throws 32848=3, kept 32849=1, removed 32850=1, would 32851=1, capped 32852=0"
+          ],
+          "noMatch": [
+            "ts3fixes: scorethrowkeep result (switch on): throws 32848=3, kept 32849=0, removed 32850=1, would 32851=1, capped 32852=0"
+          ]
+        },
+        "^ts3fixes: scorethrowkeep check .*verdict: (NOOBJ|UNEXPECTED)": {
+          "match": [
+            "ts3fixes: scorethrowkeep check (switch on): no object with a commodity ad on the active lot; verdict: NOOBJ"
+          ],
+          "noMatch": [
+            "ts3fixes: scorethrowkeep check (switch on): object Fridge, pairs 4, after A 1, after B 0; kept +1, removed +1, would +0; verdict: FIXED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
