@@ -96,7 +96,7 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 |---|---|---|---|
 | `plantcurepays-force` | EA's cure in the building, one minute long for the test | money unchanged | 3000 less |
 | `plantcurehair-force` | cures an NPC PlantSim whose old hairstyle is stored | other hair in the outfits | the old hair in all |
-| `plantcureborn-force` | cures an NPC with green skin and no stored look | human skin, shade 0 | a parent's or a random shade |
+| `plantcureborn-force` (SIMULATED, one command) | cures an NPC with green skin whose stored look was cleared | human skin, shade 0 | a parent's or a random shade |
 | `cureplant-force` | gives an infected NPC EA's Feeling Cured moodlet | still infected | not infected |
 | `plantspecialoutfits-force` (queue `plantoutfits-1225`, SIMULATED) | EA's method on a Sim made for the call, with three special outfits, values of the turn and of the cure | outfits lost or mixed up | six of six right |
 

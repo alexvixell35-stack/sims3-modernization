@@ -271091,8 +271091,8 @@
     "bug": "ForbiddenFruitTree and ScientificSample add the occult with addOutfit false, so OccultPlantSim keeps no old skin, and the cure falls back to human skin with shade 0 (docs/7101)",
     "fix": "ts3fixes PlantSimCure.cs: plantcureborn (default on, EA bug fix), docs/7101",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: OnAddition fills mOldSkinToneKey only with addOutfit true or from the saved copy, which is empty here; OnRemoval then uses HumanSkinTone and mOldSkinIndex 0. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 60026 up). on: 'verdict: FIXED' (fixed 60027 up). errors 60028 = 0.",
+    "note": "SIMULATED, one command per arm: an NPC gets green skin and is made a PlantSim as a birth does, and whatever look the occult or its saved copy holds is cleared, as in a Sim born before the fix. EA's OccultManager.RemoveOccultType cures it, the skin is read and the NPC is put back. An NPC with a parent of shade 0 or a PlantSim parent is not taken. Case trace: OnRemoval uses HumanSkinTone and mOldSkinIndex 0 when mOldSkinToneKey is invalid.",
+    "expect": "off: 'verdict: BROKEN' (would 60026 up). on: 'verdict: FIXED' (fixed 60027 up). errors 60028 = 0. 'setup:' = no verdict.",
     "switches": [
       "plantcureborn"
     ],
@@ -271118,26 +271118,10 @@
       {
         "cmd": "plantcureborn_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with green skin made a PlantSim without a stored look, as a birth does"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "read"
+          "op": "run"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "note": "off arm: set-up, cure, reading and undo in one command"
       },
       {
         "cmd": "reflect_call",
@@ -271151,14 +271135,6 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
         "cmd": "patches",
         "args": {
           "plantcureborn": true
@@ -271170,26 +271146,10 @@
       {
         "cmd": "plantcureborn_force",
         "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with green skin made a PlantSim without a stored look, as a birth does"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cures the PlantSim with EA's OccultManager.RemoveOccultType"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "read"
+          "op": "run"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "note": "on arm: set-up, cure, reading and undo in one command"
       },
       {
         "cmd": "reflect_call",
@@ -271201,14 +271161,6 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "plantcureborn_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
       },
       {
         "cmd": "patches",

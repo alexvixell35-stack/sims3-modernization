@@ -21,8 +21,8 @@ namespace Ts3Agent
     //   plantcurepays_force: an NPC with the PlantSim infection and money, and a science lab or college; trigger runs EA's cure inside the
     //                        building (one minute long for the test). BROKEN = cured for nothing.
     //   plantcurehair_force: an NPC PlantSim whose stored hairstyle is its own; trigger cures it. BROKEN = an outfit with other hair.
-    //   plantcureborn_force: an NPC PlantSim with green skin and no stored look, as one born from a fruit; trigger cures it.
-    //                        BROKEN = the palest skin.
+    //   plantcureborn_force: op run only, all in one command and simulated: an NPC PlantSim with green skin and no stored look, as one born
+    //                        from a fruit before the fix, is cured and put back. BROKEN = human skin of shade 0, the palest.
     //   cureplant_force:     an NPC with the PlantSim infection; trigger gives it EA's Feeling Cured moodlet. BROKEN = still infected.
     // undo cures the NPC, puts its skin back, and gives its household the money it had.
     public static partial class Handlers
@@ -47,7 +47,7 @@ namespace Ts3Agent
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
                     && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsAlien && s.Service == null && s.SimDescription.AssignedRole == null
                     && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsOutfitPending() && !s.IsSleeping
-                    && s.Household != null && !s.DoesSimHaveTransformationBuff() && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.LotHome != null)
+                    && !PcfqPaleParent(s.SimDescription) && s.Household != null && !s.DoesSimHaveTransformationBuff() && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.LotHome != null)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     if (plant && !s.OccultManager.AddOccultType(OccultTypes.PlantSim, false, false, false)) continue;
@@ -55,6 +55,15 @@ namespace Ts3Agent
                     return s;
                 }
             throw new McpException("no adult NPC without an occult on a lot (or University Life is not installed)");
+        }
+
+        // A parent of shade 0 or a PlantSim parent could give the palest skin rightly, and the test could not tell.
+        static bool PcfqPaleParent(SimDescription d)
+        {
+            if (d.Genealogy == null || d.Genealogy.Parents == null) return false;
+            foreach (Sims3.Gameplay.Socializing.Genealogy g in d.Genealogy.Parents)
+                if (g != null && g.SimDescription != null && (g.SimDescription.SkinToneIndex == 0f || g.SimDescription.IsPlantSim)) return true;
+            return false;
         }
 
         static void PcfqDrop(Sim s)
@@ -69,6 +78,8 @@ namespace Ts3Agent
         static RabbitHole sPcfqPlace;
         static ResourceKey sPcfqSkin, sPcfqHair;
         static float sPcfqIndex;
+        static GeneticColor[] sPcfqHairColors, sPcfqBeardColors;
+        static GeneticColor sPcfqBodyHair, sPcfqBrows;
         static int sPcfqFunds, sPcfqAfter, sPcfqLength, sPcfqOther, sPcfqOutfits;
         static bool sPcfqDone, sPcfqCured, sPcfqSkinSet;
         static string sPcfqError;
@@ -98,19 +109,70 @@ namespace Ts3Agent
             sPcfqDone = true;
         }
 
+        static GeneticColor PcfqCopy(GeneticColor g)
+        {
+            if (g == null) return null;
+            GeneticColor n = new GeneticColor();
+            n.BaseColor = g.BaseColor; n.ActiveColor = g.ActiveColor; n.DyeColor = g.DyeColor;
+            return n;
+        }
+
+        static GeneticColor[] PcfqCopy(GeneticColor[] g)
+        {
+            GeneticColor[] n = new GeneticColor[g.Length];
+            for (int i = 0; i < n.Length; i++) n[i] = PcfqCopy(g[i]);
+            return n;
+        }
+
+        // The occult holds no old look, as after a birth without the fix, whatever an earlier change left in the Sim's saved copy.
+        static void PcfqForget(SimDescription d)
+        {
+            object o = d.OccultManager.GetOccultType(OccultTypes.PlantSim);
+            FieldInfo skin = PcfqField(typeof(OccultPlantSim), "mOldSkinToneKey"), index = PcfqField(typeof(OccultPlantSim), "mOldSkinIndex");
+            skin.SetValue(o, ResourceKey.kInvalidResourceKey);
+            index.SetValue(o, 0f);
+            PcfqField(typeof(OccultPlantSim), "mOldHairStyle").SetValue(o, ResourceKey.kInvalidResourceKey);
+            PcfqField(typeof(OccultPlantSim), "mOldHairColor").SetValue(o, new Color[4]);
+            if ((ResourceKey)skin.GetValue(o) != ResourceKey.kInvalidResourceKey || (float)index.GetValue(o) != 0f) throw new McpException("plantcureborn_force: setup: the stored skin was not cleared");
+            CASPlantSimData data = d.SupernaturalData as CASPlantSimData;
+            if (data == null) return;
+            data.OriginalSkinToneKey = ResourceKey.kInvalidResourceKey; data.OriginalSkinToneIndex = 0f; data.OriginalHairStyleKey = ResourceKey.kInvalidResourceKey;
+            for (int i = 0; i < 4; i++) data.OriginalHairColor[i] = new Color(0u);
+        }
+
         static object PcfqRun(Args a, int part)
         {
             RequireLive();
             string sw = kPcfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
+            if (part == 2 && op == "setup" || part == 2 && op == "trigger" || part == 2 && op == "read") throw new McpException("plantcureborn_force: op run|undo");
             if (op == "setup") { PcfqUndo(); sPcfqSet = true; PcfqSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sPcfqSet; PcfqUndo(); return r; }
-            if (!sPcfqSet) throw new McpException(sw + "_force: run op setup first");
+            bool whole = part == 2 && op == "run";
+            if (!whole && !sPcfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 60031) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sPcfqBase = (int[])c.Clone(); PcfqTrigger(part, r); return r; }
+            if (whole)
+            {
+                PcfqUndo();
+                sPcfqSet = true;
+                try
+                {
+                    sPcfqBase = (int[])c.Clone();
+                    PcfqSetup(part, r);
+                    PcfqTrigger(part, r);
+                    return PcfqVerdict(sw, part, c, r);
+                }
+                finally { PcfqUndo(); }
+            }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sPcfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            return PcfqVerdict(sw, part, c, r);
+        }
+
+        static object PcfqVerdict(string sw, int part, int[] c, Dictionary<string, object> r)
+        {
             int ws = kPcfqWould[part];
             int would = c[ws] - sPcfqBase[ws], fixd = c[ws + 1] - sPcfqBase[ws + 1], err = c[ws + 2] - sPcfqBase[ws + 2];
             bool bug;
@@ -147,8 +209,11 @@ namespace Ts3Agent
             if (part == 2)
             {
                 sPcfqSkin = d.SkinToneKey; sPcfqIndex = d.SkinToneIndex; sPcfqSkinSet = true;
+                sPcfqHair = PcfqHairOf(d.GetOutfit(OutfitCategories.Everyday, 0));
+                sPcfqHairColors = PcfqCopy(d.HairColors); sPcfqBeardColors = PcfqCopy(d.FacialHairColors); sPcfqBodyHair = PcfqCopy(d.BodyHairColor); sPcfqBrows = PcfqCopy(d.EyebrowColor);
                 d.SetSkinToneForAllOutfits(d.Age, CASSkinTones.GreenSkinTone, 0.7f);
                 if (!sPcfqSim.OccultManager.AddOccultType(OccultTypes.PlantSim, false, false, false)) throw new McpException("plantcureborn_force: could not make the NPC a PlantSim");
+                PcfqForget(d);
             }
         }
 
@@ -187,7 +252,7 @@ namespace Ts3Agent
             if (part == 3) { bug = !sPcfqCured; return "infection left after the Cure moodlet " + bug; }
             SimDescription d = sPcfqSim.SimDescription;
             bug = d.SkinToneKey.InstanceId == (ulong)CASSkinTones.HumanSkinTone && d.SkinToneIndex == 0f;
-            return "skin after the cure " + d.SkinToneKey.InstanceId + " shade " + d.SkinToneIndex;
+            return "simulated, no stored skin; skin after the cure " + d.SkinToneKey.InstanceId + " shade " + d.SkinToneIndex;
         }
 
         static void PcfqUndo()
@@ -200,9 +265,19 @@ namespace Ts3Agent
                 sPcfqSim.InteractionQueue.CancelAllInteractionsByType((InteractionDefinition)Sim.BecomePlantSim.Singleton);
                 sPcfqSim.BuffManager.RemoveElement(BuffNames.FeelingCured);
                 if (sPcfqPlace != null) sPcfqSim.ModifyFunds(sPcfqFunds - sPcfqSim.FamilyFunds);
-                if (sPcfqSkinSet) sPcfqSim.SimDescription.SetSkinAndHairForAllOutfits(sPcfqSim.SimDescription.Age, sPcfqSkin, sPcfqIndex, ResourceKey.kInvalidResourceKey, false, null);
+                if (sPcfqSkinSet)
+                {
+                    SimDescription d = sPcfqSim.SimDescription;
+                    Color[] hair = null;
+                    if (sPcfqHairColors != null)
+                    {
+                        d.HairColors = sPcfqHairColors; d.FacialHairColors = sPcfqBeardColors; d.BodyHairColor = sPcfqBodyHair; d.EyebrowColor = sPcfqBrows;
+                        hair = new Color[] { sPcfqHairColors[0].ActiveColor, sPcfqHairColors[1].ActiveColor, sPcfqHairColors[2].ActiveColor, sPcfqHairColors[3].ActiveColor };
+                    }
+                    d.SetSkinAndHairForAllOutfits(d.Age, sPcfqSkin, sPcfqIndex, sPcfqHair, false, hair);
+                }
             }
-            sPcfqSim = null; sPcfqPlace = null; sPcfqDone = false; sPcfqCured = false; sPcfqSkinSet = false; sPcfqError = null; sPcfqOther = 0; sPcfqOutfits = 0;
+            sPcfqSim = null; sPcfqPlace = null; sPcfqDone = false; sPcfqCured = false; sPcfqSkinSet = false; sPcfqHairColors = null; sPcfqError = null; sPcfqOther = 0; sPcfqOutfits = 0;
             sPcfqSet = false; sPcfqBase = null;
         }
     }
