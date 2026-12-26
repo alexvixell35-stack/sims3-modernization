@@ -161,6 +161,29 @@ namespace Ts3Fixes
         // Pure (also used by the check): may the Sim get up on this side although it is blocked?
         internal static bool AewLetGo(float waited, float grace, bool ownSide) { return ownSide && waited >= grace; }
 
+        // The note stays in here: the hook waits while it pushes Sims, and a save cannot write an object of ours.
+        // 0 = first question of this sleep, 1 = still blocked, 2 = let him go.
+        static int AewStep(ulong id, InteractionInstance i, Slot slotName, bool on, int[] c)
+        {
+            AewWait w;
+            if (!sAewWaits.TryGetValue(id, out w) || w.Sleep != i)
+            {
+                // EA asks for the Sim's own side first
+                w = new AewWait(); w.Sleep = i; w.Side = slotName; w.Start = SimClock.CurrentTime();
+                sAewWaits[id] = w;
+                return 0;
+            }
+            if (!AewLetGo(SimClock.ElapsedTime(TimeUnit.Minutes, w.Start), Instantiator.kClipGraceMinutes, slotName == w.Side)) return 1;
+            if (!on)
+            {
+                if (!w.Counted) { w.Counted = true; c[kAewWould]++; }
+                return 1;
+            }
+            sAewWaits.Remove(id);
+            c[kAewFixed]++;
+            return 2;
+        }
+
         public class AewHook
         {
             public bool BlockedHook(Sim s, Slot slotName)
@@ -172,26 +195,11 @@ namespace Ts3Fixes
                 {
                     InteractionInstance i = s.CurrentInteraction;
                     if (i == null || i.GetType() != sAewSleep || !s.IsSleeping) return true;  // only the wait at the end of Altar.Sleep.Run
-                    ulong id = s.SimDescription.SimDescriptionId;
                     bool on = ShortcutOn("altarexitwait");
-                    AewWait w;
-                    if (!sAewWaits.TryGetValue(id, out w) || w.Sleep != i)
-                    {
-                        // EA asks for the Sim's own side first
-                        w = new AewWait(); w.Sleep = i; w.Side = slotName; w.Start = SimClock.CurrentTime();
-                        sAewWaits[id] = w;
-                        if (on) foreach (Slot side in kAewSides) ((GameObject)(object)this).PushSimsFromFootprint((uint)side, s, null, false);  // as GetOutOfBed does
-                        return true;
-                    }
-                    if (!AewLetGo(SimClock.ElapsedTime(TimeUnit.Minutes, w.Start), Instantiator.kClipGraceMinutes, slotName == w.Side)) return true;
-                    if (!on)
-                    {
-                        if (!w.Counted) { w.Counted = true; c[kAewWould]++; }
-                        return true;
-                    }
-                    sAewWaits.Remove(id);
-                    c[kAewFixed]++;
-                    return false;
+                    int step = AewStep(s.SimDescription.SimDescriptionId, i, slotName, on, c);
+                    if (step == 2) return false;
+                    if (step == 0 && on)
+                        foreach (Slot side in kAewSides) ((GameObject)(object)this).PushSimsFromFootprint((uint)side, s, null, false);  // as GetOutOfBed does
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kAewErrors]++; }

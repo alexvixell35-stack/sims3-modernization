@@ -82,3 +82,5 @@ test:
 `undo` puts the chairs, the stone and the NPC back and cures it.
 
 `eclipsefog-force`: Run r22-rt3a (2026-12-23) with the old default: off BROKEN, on FIXED. Whether the others have run is not said here.
+
+Save (2026-12-26): the hook of `altarexitwait` holds nothing of ours while it moves Sims off the altar's sides, so a save made meanwhile can write it. After a load the wait is measured again from its start.
