@@ -276103,7 +276103,6 @@
         "waitS": 1,
         "until": {
           "cmd": "savewait_saveload",
-          "max": 1800,
           "args": {
             "op": "held"
           },
@@ -276198,7 +276197,6 @@
         "waitS": 1,
         "until": {
           "cmd": "savewait_saveload",
-          "max": 1800,
           "args": {
             "op": "loaded"
           },
