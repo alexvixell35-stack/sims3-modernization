@@ -330011,6 +330011,164 @@
     "cleanup": []
   },
   {
+    "id": "bbfreset-force",
+    "bug": "The Charisma best-friend reward wipes what the pair remembers and counts the friend twice (docs/12533)",
+    "fix": "ts3fixes BestFriendReward.cs: bbfreset (default on, EA bug fix), docs/12533",
+    "save": "Baseline-BP-Spring",
+    "note": "ltrhistorybits (default on) already keeps the three friendship bits, which hides the double count, so it is off in both arms and put back in cleanup. Case trace: a Friend pair with a WooHoo mark rises to Good Friend while one of them has the reward; the control is a direct ForceChangeState on a second pair in the same state, which must still lose its mark. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120456 up). on: 'verdict: FIXED' (120457 up).",
+    "switches": [
+      "bbfreset"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BestFriendRewardCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "bbfreset check: hooks 3 of 3; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bbfreset": false,
+          "ltrhistorybits": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"bbfreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bbfreset_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "bbfreset force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, call, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BestFriendRewardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bbfreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bbfreset": true,
+          "ltrhistorybits": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"bbfreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bbfreset_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "bbfreset force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, call, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BestFriendRewardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bbfreset result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bbfreset": true,
+          "ltrhistorybits": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "bbfreset check: hooks 3 of 3; verdict: OK": {
+        "match": [
+          "bbfreset check: hooks 3 of 3; verdict: OK"
+        ],
+        "noMatch": [
+          "bbfreset check: hooks 2 of 3; verdict: UNEXPECTED"
+        ]
+      },
+      "\"bbfreset\":false": {
+        "match": [
+          "{\"bbfreset\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"bbfreset\":true}"
+        ]
+      },
+      "bbfreset force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "bbfreset force (switch off): WooHoo mark gone, friends counted again 1/1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "bbfreset force (switch on): WooHoo mark kept, friends counted again 0/0; verdict: FIXED"
+        ]
+      },
+      "bbfreset result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "bbfreset result (switch off): would 120456=1, fixed 120457=0, errors 120458=0"
+        ],
+        "noMatch": [
+          "bbfreset result (switch off): would 120456=0, fixed 120457=0, errors 120458=0"
+        ]
+      },
+      "\"bbfreset\":true": {
+        "match": [
+          "{\"bbfreset\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"bbfreset\":false}"
+        ]
+      },
+      "bbfreset force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "bbfreset force (switch on): WooHoo mark kept, friends counted again 0/0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "bbfreset force (switch off): WooHoo mark gone, friends counted again 1/1; verdict: BROKEN"
+        ]
+      },
+      "bbfreset result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "bbfreset result (switch on): would 120456=2, fixed 120457=1, errors 120458=0"
+        ],
+        "noMatch": [
+          "bbfreset result (switch on): would 120456=2, fixed 120457=0, errors 120458=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

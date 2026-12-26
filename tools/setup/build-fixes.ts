@@ -1153,6 +1153,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSpLotDensity value="True" />
     <kSpRoommateJob value="True" />
     <kSpOccultPick value="True" />
+    <kBbfreset value="True" />
     <kTownMatch value="True" />
     <kTownJobs value="True" />
     <kSpJobAtWork value="True" />

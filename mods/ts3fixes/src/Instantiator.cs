@@ -1455,6 +1455,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSpLotDensity = true;    // splotdensity (docs/588 B10 §7): lot density counts households only on the lots it counts
         [Tunable] public static bool kSpRoommateJob = true;    // sproommatejob (docs/588 B10 §8): story roommates outside University get the job EA picked for them
         [Tunable] public static bool kSpOccultPick = true;    // spoccultpick (docs/588 B10 §9): story occult removals pick a random occult Sim, not always the first
+        [Tunable] public static bool kBbfreset = true;  // ON by default (EA bug); bbfreset (docs/12533): the Charisma best-friend reward keeps the pair's remembered bits and never lowers the liking
         [Tunable] public static bool kTownMatch = true;    // ON by default (better choice for NPCs); townmatch (docs/12385): befriend, antagonize and romance actions choose among up to 4 valid Sims by EA's own random + trait + star sign score
         [Tunable] public static bool kTownJobs = true;    // ON by default (better choice for NPCs); townjobs (docs/12385): the story job draw multiplies EA's weight by how the career suits the Sim (skills it measures, degree, traits of EA's degree table)
         [Tunable] public static bool kSpJobAtWork = true;    // spjobatwork (docs/588 B10 §10): a Sim who takes a new job while at work keeps it when the old job's deferred leave runs (household-visible)
