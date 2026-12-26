@@ -222,10 +222,65 @@ namespace Ts3Fixes
             return false;
         }
 
+        // Takes the Sim's armed skip out as plain values. False = none, stale or an error: the game's own answer.
+        static bool EskTake(Sim s, out ElevatorDoors exit, out Vector3 pos, out Vector3 fwd, out bool fade)
+        {
+            exit = null; pos = fwd = Vector3.Invalid; fade = false;
+            try
+            {
+                EskArm arm = null;
+                if (s != null && sEskArmed.TryGetValue(s.ObjectId.Value, out arm)) sEskArmed.Remove(s.ObjectId.Value);
+                if (arm == null || OjsMinutes(arm.At) > 0.5f) return false;  // a stale arm (the line returned some other way)
+                exit = arm.Exit; pos = arm.Pos; fwd = arm.Fwd; fade = arm.Fade;
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { EskError(e); return false; }
+        }
+        static float EskWaited(Sim s, ElevatorDoors doors)
+        {
+            CpElev e;
+            return doors != null && sCpElev.TryGetValue(s.ObjectId.Value, out e) ? OjsMinutes(e.First) : 0f;
+        }
+
         // `this` is the game's doors portal component. EA's WaitInLine calls it after a timed-out line.
         public class EskSkipHook : ElevatorDoors.ElevatorDoorsPortalComponent
         {
             public bool SkipHook(Sim s)
+            {
+                // plain values only: the fade waits, and the game cannot save an object of ours in a waiting frame (docs/1016 §20)
+                ElevatorDoors exit;
+                Vector3 pos, fwd;
+                bool fade;
+                if (!EskTake(s, out exit, out pos, out fwd, out fade)) return SkipOrig(s);
+                ElevatorDoors doors = Owner as ElevatorDoors;
+                int[] c = PatchCounters();
+                try
+                {
+                    float waited = EskWaited(s, doors);
+                    sCpElev.Remove(s.ObjectId.Value);
+                    // camsafe: armed unseen, but the Sim or its exit spot came into view since: set through behind a fade (the
+                    // end state elevskiphh uses for Sims in view) instead of a visible jump
+                    if (!fade && CsSnap(s, pos)) fade = true;
+                    if (fade) s.FadeOut(true, false);
+                    s.SetPosition(pos);
+                    s.SetForward(fwd);
+                    if (fade) s.FadeIn();
+                    if (sEskLastSkip.Count > 256) sEskLastSkip.Clear();
+                    sEskLastSkip[s.ObjectId.Value] = SimClock.CurrentTicks;
+                    bool npc = !IsPlayerSim(s);
+                    c[fade ? kEskHh : npc ? kEskNpc : kEskHhUnseen]++;
+                    EskLine(s.FullName + " " + ShlWho(s) + " goes through the elevator from level " + (doors == null ? -1 : EskLevel(doors)) + " to level " + EskLevel(exit)
+                        + " after " + waited.ToString("0.0") + " sim-min (" + (fade ? (npc ? "fade" : "fade, household") : (npc ? "unseen" : "household, unseen")) + "), car "
+                        + (doors != null && doors.InteriorObj != null && doors.InteriorObj.InUse ? "in use" : "free") + ", doors " + (doors != null && doors.mIsOpen ? "open" : "closed") + ", at " + V(pos));
+                    return true;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { EskError(e); }
+                return SkipOrig(s);
+            }
+            // SkipHook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool SkipHook_v037(Sim s)
             {
                 EskArm arm = null;
                 try

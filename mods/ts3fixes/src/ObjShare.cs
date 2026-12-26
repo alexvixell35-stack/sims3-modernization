@@ -420,6 +420,9 @@ namespace Ts3Fixes
             sOjsArmed = sOjsServe.Count;
         }
 
+        // null after a load: nothing to end here
+        static void OjsServeEndHeld(long t) { OjsServe k = SaveHold.Get<OjsServe>(t); if (k != null) OjsServeEnd(k); }
+
         // Sims of other runs that are taking from this platter now.
         static int OjsServeTaking(ServingContainerGroup target, OjsServe but)
         {
@@ -499,6 +502,23 @@ namespace Ts3Fixes
         public abstract class OjsServeHook : ServingContainerGroup
         {
             public bool GrabHook(Sim Actor, ServingContainerGroup Target, ServingContainerGroup_GrabAServing instance, bool bInInventory)
+            {
+                // the run is held by its number only (SaveHold, docs/1016 §20): the grab walks and waits, and the game can save meanwhile
+                long t = 0;
+                try { t = SaveHold.Put(OjsServeBegin(Actor, Target, bInInventory)); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { OjsError(4, e); }
+                if (t == 0) return GrabOrig(Actor, Target, instance, bInInventory);
+                try { return GrabOrig(Actor, Target, instance, bInInventory); }
+                finally
+                {
+                    try { OjsServeEndHeld(t); }
+                    catch (Exception e) { OjsError(5, e); }
+                    finally { SaveHold.Drop(t); }
+                }
+            }
+            // GrabHook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool GrabHook_v037(Sim Actor, ServingContainerGroup Target, ServingContainerGroup_GrabAServing instance, bool bInInventory)
             {
                 OjsServe k = null;
                 try { k = OjsServeBegin(Actor, Target, bInInventory); }

@@ -236,6 +236,13 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
+                long t = FwBegin(1, this);
+                if (t == 0) return Orig();
+                try { return Orig(); } finally { FwEnd(t); }
+            }
+            // Hook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v037()
+            {
                 FwEntry e = FwAdd(1, (object)this as InteractionInstance);
                 if (e == null) return Orig();
                 try { return Orig(); } finally { FwRemove(e); }
@@ -280,6 +287,13 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
+                long t = FwBegin(3, this);
+                if (t == 0) return Orig();
+                try { return Orig(); } finally { FwEnd(t); }
+            }
+            // Hook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v037()
+            {
                 FwEntry e = FwAdd(3, (object)this as InteractionInstance);
                 if (e == null) return Orig();
                 try { return Orig(); } finally { FwRemove(e); }
@@ -306,6 +320,13 @@ namespace Ts3Fixes
         public class FwTattooHook
         {
             public bool Hook()
+            {
+                long t = FwBegin(5, this);
+                if (t == 0) return Orig();
+                try { return Orig(); } finally { FwEnd(t); }
+            }
+            // Hook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool Hook_v037()
             {
                 FwEntry e = FwAdd(5, (object)this as InteractionInstance);
                 if (e == null) return Orig();

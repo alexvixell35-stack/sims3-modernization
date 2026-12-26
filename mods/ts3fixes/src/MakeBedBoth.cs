@@ -156,6 +156,9 @@ namespace Ts3Fixes
             MbLine(q.Head + ": kept, the run from the " + q.Stand.Area + " side ended early");
         }
 
+        // null after a load: the game's own result stands
+        static void MbEndHeld(long t, bool runOk) { MbCase q = SaveHold.Get<MbCase>(t); if (q != null) MbEnd(q, runOk); }
+
         static void MbParam(object part, StateMachineClient smc)
         {
             if (sMbOpen.Count == 0 || smc == null) return;
@@ -201,6 +204,40 @@ namespace Ts3Fixes
         public class MbRunHook
         {
             public bool RunHook()
+            {
+                // the case is held by its number only (SaveHold, docs/1016 §20): the run walks and animates, and the game can save meanwhile
+                long t = 0;
+                Sim sim = null;
+                Bed bed = null;
+                try
+                {
+                    InteractionInstance ia = (object)this as InteractionInstance;
+                    if (ia != null) { sim = ia.InstanceActor as Sim; bed = ia.Target as Bed; }
+                    t = SaveHold.Put(MbBegin(sim, bed));
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { MbError(0, e); }
+                if (t == 0)
+                {
+                    bool made = RunOrig();
+                    try
+                    {
+                        if (made && sim != null && bed != null) { sMbLastSim = sim.ObjectId.Value; sMbLastBed = bed.ObjectId.Value; }
+                    }
+                    catch (Exception e) { MbError(3, e); }
+                    return made;
+                }
+                bool ok = false;
+                try { ok = RunOrig(); return ok; }
+                finally
+                {
+                    try { MbEndHeld(t, ok); }
+                    catch (Exception e) { MbError(1, e); }
+                    finally { SaveHold.Drop(t); }
+                }
+            }
+            // RunHook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool RunHook_v037()
             {
                 MbCase q = null;
                 Sim sim = null;
