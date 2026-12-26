@@ -19,6 +19,8 @@ namespace Ts3Agent
     //   trigger: one delivery as Service.CheckForAssignment makes it (FindSimForAssignment, CreateSim, CreateSituation,
     //     AddAssignment; the NeedsAssignment time/mail gate skipped), DogChaser = the dog as PutMail's broadcaster sets it,
     //     the carrier put in DogBark (EA's own state, "Growl At" forced), then the situation Exit()s, as a worker reset does.
+    //     The dog is at its own home, so EA may refuse the growl at once and DogBark.OnFinished goes on to DogChase in the same
+    //     step. Both states come before DogChase.Finished, so an exit in either one is the case.
     //   read: DogChaser after the exit: still the dog = BROKEN (next delivery barks), null = FIXED; counter deltas.
     //   cleanup: DogChaser = null.
     public static partial class Handlers
@@ -74,7 +76,7 @@ namespace Ts3Agent
                 if (c.Length <= 13372) throw new McpException("maildogchaser_force: ts3fixes counters missing or too short (" + c.Length + ")");
                 for (int i = 0; i < kMdfSlots.Length; i++) sMdfBase[i] = c[kMdfSlots[i]];
                 sMdfState = sMdfAfter = "";
-                r["lot"] = sMdfLot.Name; r["dog"] = sMdfDog.FullName; r["switch"] = sw;
+                r["lot"] = sMdfLot.Name; r["dog"] = "found"; r["switch"] = sw;
                 return r;
             }
             if (op == "trigger")
@@ -116,7 +118,8 @@ namespace Ts3Agent
                 r[kMdfNames[i]] = delta;
                 d.Append(i == 0 ? "" : ", ").Append(kMdfNames[i]).Append(" +").Append(delta);
             }
-            string verdict = sMdfState != "DogBark" ? "NOBUG" : sMdfAfter == "the dog" ? "BROKEN" : sMdfAfter == "null" ? "FIXED" : "NOBUG";
+            bool before = sMdfState == "DogBark" || sMdfState == "DogChase";   // not yet past DogChase.Finished
+            string verdict = !before ? "NOBUG" : sMdfAfter == "the dog" ? "BROKEN" : sMdfAfter == "null" ? "FIXED" : "NOBUG";
             r["line"] = "maildogchaser force (switch " + sw + "): delivery exited in " + sMdfState + ", DogChaser after the exit " + sMdfAfter
                 + " (EA's next OnDelivery goes to DogBark while it is set); verdict: " + verdict + "; " + d;
             return r;
