@@ -113,7 +113,7 @@ namespace Ts3Agent
                 List<InteractionInstance> trips = BcfTrips();
                 if (trips.Count == 0) throw new McpException("basecamprepush_force: EA's SimulateRole queued no VisitCommunityLot for " + pick.FullName);
                 sBcfTrip = trips[0];
-                r["line"] = "basecamprepush force setup (switch " + (on.Value ? "on" : "off") + "): " + pick.FullName + " on " + pick.LotCurrent.Name
+                r["line"] = "basecamprepush force setup, switch " + (on.Value ? "on" : "off") + ": Sim on " + pick.LotCurrent.Name
                     + ", camp " + camp.Name + " (" + (int)(camp.GetCenterPosition() - pick.Position).Length() + " m), trip queued";
                 return r;
             }
@@ -121,7 +121,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sBcfRole.SimulateRole(30f);  // EA's next role tick (RoleManagerTask, every ~30 sim-min)
-                r["line"] = "basecamprepush force trigger (switch " + (on.Value ? "on" : "off") + "): second SimulateRole done";
+                r["line"] = "basecamprepush force trigger, switch " + (on.Value ? "on" : "off") + ": second SimulateRole done";
                 return r;
             }
             if (op != "read") throw new McpException("basecamprepush_force: op must be setup, trigger, read or cleanup");
@@ -130,7 +130,7 @@ namespace Ts3Agent
             int others = now.Count - (kept ? 1 : 0);
             int dWould = BcfAt(kBcfWould) - sBcfBase[0], dKept = BcfAt(kBcfKept) - sBcfBase[1], dErr = BcfAt(kBcfErrors) - sBcfBase[2];
             string verdict = kept && others == 0 ? "FIXED" : !kept ? "BROKEN" : "NOBUG";
-            r["line"] = "basecamprepush force (switch " + (on.Value ? "on" : "off") + "): " + sBcfSim.FullName + " first trip "
+            r["line"] = "basecamprepush force (switch " + (on.Value ? "on" : "off") + "): first trip "
                 + (kept ? "kept" : "cancelled") + ", other trips " + others + ", would +" + dWould + ", fixed +" + dKept + ", errors +" + dErr
                 + "; verdict: " + verdict;
             r["would"] = dWould; r["fixed"] = dKept; r["errors"] = dErr;
