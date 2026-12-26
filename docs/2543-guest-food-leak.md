@@ -1,6 +1,6 @@
 # 2543. Party guest food orphaned when the trip is cancelled (guestfoodleak, 2026-12-21)
 
-Status: built from code, the corrected build is NOT RUN in game. Switch `guestfoodleak` (tuning `kGuestFoodLeak`), default off. Source
+Status: proven in game 2026-12-26 (forced repro, off broken, on fixed). Switch `guestfoodleak` (tuning `kGuestFoodLeak`), default on since 2026-12-26. Source
 `mods/ts3fixes/src/GuestFoodLeak.cs` (called from the existing `InteractionInstance.Cleanup` swap in `Batch592Logic.cs`),
 check `Fixes.GuestFoodLeakCheck run|result` (`GuestFoodLeakChecks.cs`).
 
@@ -46,8 +46,8 @@ other queued interaction of the Sim uses the same definition.
 
 ## Proof status
 
-Built from code; the fixed build has not run in game yet. Offline: build and the repo self-checks. Forced repro `guestfoodleak-force`, queue
-`tools/harness/queues/force-guestfoodleak-1221.json` (package built with `--on kGuestFoodLeak`). The agent step
+Built from code; the forced repro passed in game on 2026-12-26. Offline: build and the repo self-checks. Forced repro `guestfoodleak-force`, queue
+`tools/harness/queues/force-guestfoodleak-1221.json`. The agent step
 `guestfoodleak_force` makes EA's group meal and trip for an NPC guest and removes the trip before Run, off then on.
 Off: the meal stays out of the world and `guestfoodleak_would` (14180) counts. On: the meal is destroyed, `guestfoodleak_fixed`
 (13425) counts and `guestfoodleak_errors` (13427) stays 0. The `GuestFoodLeakCheck result` line goes to ts3native.log.
