@@ -33,8 +33,10 @@ namespace Ts3Agent
     //   no fire department visit, in EA's ExtinguishSim state for a Sim who is not on fire; EA's private FailedToExtinguish
     //   callback is run in a simulator task (EA's yielding test). read: a fail walk counted (mFailedAttemptsToReachBurningObject
     //   1, state HangAroundThenExtinguish) = BROKEN, not counted = FIXED.
-    // firegonetile_force: one of EA's fire tiles (FireTile) made out of world and destroyed, then EA's Fire.TimeToExtinguish
-    //   for an NPC / household Sim (what ExtinguishBase.RemoveFire asks after the walk). read: EA's spray time = BROKEN, 0 = FIXED.
+    // firegonetile_force: a Sim puts out a tile on an empty lot with EA's Extinguish and runs on to a second one, which goes out
+    //   (EA's ExtinguishFire, as a sprinkler) during that run. The second one matters: when the interaction's own target goes,
+    //   EA purges the interaction (GameObject.Dispose, PurgeInteractions). read: sim-minutes the Sim uses the gone tile; EA's
+    //   time for the live tile or more = BROKEN, less = FIXED.
     public static partial class Handlers
     {
         delegate void FfsFailFn(Sim actor, float x);
@@ -368,10 +370,13 @@ namespace Ts3Agent
             return r;
         }
 
-        // ---------------- firegonetile_force: EA's spray time for a destroyed fire tile ----------------
+        // ---------------- firegonetile_force: the next fire tile goes out while the Sim runs to it ----------------
         static Sim sFgtSim;
         static int[] sFgtC0;
-        static string sFgtWho = "", sFgtFacts = "", sFgtVerdict = "";
+        static string sFgtWho = "", sFgtFacts = "", sFgtNote = "";
+        static bool sFgtDone;
+        static int sFgtGen;
+        static float sFgtEa, sFgtSpray;
 
         static object ForceFireGoneTile(Args a)
         {
@@ -383,34 +388,137 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 bool hh = a.Str("who", "npc") == "hh";
-                sFgtSim = FfPick(hh, null, null, null, step);
-                sFgtWho = hh ? "household" : "npc"; sFgtFacts = ""; sFgtVerdict = "";
+                sFgtGen++;
+                sFgtSim = FfPick(hh, null, null, FfBurnable, step);
+                sFgtWho = hh ? "household" : "npc"; sFgtFacts = ""; sFgtNote = ""; sFgtDone = false;
                 sFgtC0 = (int[])c.Clone();
-                r["sim"] = sFgtSim.FullName; r["who"] = sFgtWho;
+                r["who"] = sFgtWho;
                 return r;
             }
             if (op == "trigger")
             {
                 Sim s = sFgtSim;
                 if (sFgtC0 == null || s == null || s.HasBeenDestroyed) throw new McpException(step + " trigger: run setup first");
-                Fire f = GlobalFunctions.CreateObjectOutOfWorld("FireTile") as Fire;
-                if (f == null) throw new McpException(step + " trigger: EA's FireTile could not be made");
-                f.Destroy();  // as a tile put out by someone else while this Sim walked to it
-                if (!f.HasBeenDestroyed) throw new McpException(step + " trigger: the fire tile was not destroyed");
-                float t = f.TimeToExtinguish(s);  // ExtinguishBase.RemoveFire's question after the walk
-                sFgtFacts = s.FullName + " (" + sFgtWho + ") at a destroyed fire tile: spray time " + t.ToString("0.##") + " sim-minutes";
-                sFgtVerdict = t > 0f ? "BROKEN" : "FIXED";
-                r["facts"] = sFgtFacts;
+                int gen = ++sFgtGen;
+                Simulator.AddObject(new OneShotFunctionTask(delegate
+                {
+                    Vector3 home = s.Position;
+                    for (int i = 1; i <= 3 && gen == sFgtGen && sFgtFacts.Length == 0; i++)
+                    {
+                        Lot lot = null;
+                        try { lot = FgtLot(); FgtTry(s, lot, gen); }
+                        catch (Exception e) { sFgtNote += " try " + i + ": " + e.GetType().Name + " " + e.Message + ";"; }
+                        FgtClean(s, lot, home);
+                        Simulator.Sleep(30);
+                    }
+                    if (gen == sFgtGen) sFgtDone = true;
+                }));
                 return r;
             }
-            if (op == "poll") { r["done"] = sFgtFacts.Length > 0; return r; }
+            if (op == "poll") { r["done"] = sFgtDone; r["note"] = sFgtNote; return r; }
             if (sFgtC0 == null) throw new McpException(step + " read: run setup and trigger first");
             int dWould = c[7181] - sFgtC0[7181], dFixed = c[7180] - sFgtC0[7180], dErr = c[7182] - sFgtC0[7182];
-            r = FfLineMerge(r, FfLine("firegonetile", "firegonetilehh", sFgtFacts.Length > 0 ? sFgtFacts : "not triggered",
-                FfVerdict(sFgtFacts, sFgtVerdict), "would +" + dWould + " fixed +" + dFixed + " errors +" + dErr));
+            // a short stay counts as fixed only when the fix answered: an interrupted Sim leaves early too
+            string verdict = sFgtFacts.Length == 0 ? "NOBUG" : sFgtSpray >= sFgtEa ? "BROKEN" : dFixed > 0 ? "FIXED" : "NOBUG";
+            r = FfLineMerge(r, FfLine("firegonetile", "firegonetilehh", sFgtFacts.Length > 0 ? sFgtFacts : "not triggered:" + sFgtNote,
+                verdict, "would +" + dWould + " fixed +" + dFixed + " errors +" + dErr));
             r["would"] = dWould; r["fixed"] = dFixed; r["errors"] = dErr;
             sFgtC0 = null;
             return r;
+        }
+
+        // A lot without Sims and without fire: nobody else puts the tiles out, flees or catches fire. Unowned houses first.
+        static Lot FgtLot()
+        {
+            List<Lot> busy = new List<Lot>();
+            foreach (Sim x in new List<Sim>(LotManager.Actors)) if (x != null && !x.HasBeenDestroyed && x.LotCurrent != null) busy.Add(x.LotCurrent);
+            Lot other = null;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.IsWorldLot || l.IsHouseboatLot() || busy.Contains(l) || l.FireManager == null || l.FireManager.FireCount != 0) continue;
+                try { FffqSpot(l, Vector3.Zero); } catch (McpException) { continue; }
+                if (l.IsResidentialLot && l.Household == null) return l;
+                if (other == null) other = l;
+            }
+            if (other == null) throw new McpException("no lot without Sims");
+            return other;
+        }
+
+        // The nearest of some free outdoor tiles that is more than min metres from "from".
+        static Vector3 FgtNear(Lot lot, Vector3 from, float min)
+        {
+            Vector3 best = Vector3.Zero;
+            for (int i = 0; i < 40; i++)
+            {
+                Vector3 p = FffqSpot(lot, Vector3.Zero);
+                float d = (p - from).Length();
+                if (d > min && (best == Vector3.Zero || d < (best - from).Length())) best = p;
+            }
+            if (best == Vector3.Zero) throw new McpException("no second empty tile on the lot");
+            return best;
+        }
+
+        static void FgtWait(string what, int gen, float maxMinutes, Predicate<Sim> done)
+        {
+            float t0 = SimClock.ElapsedTime(TimeUnit.Minutes);
+            while (!done(sFgtSim))
+            {
+                if (gen != sFgtGen) throw new McpException("a newer run started");
+                if (sFgtSim.HasBeenDestroyed) throw new McpException("the Sim is gone");
+                if (SimClock.ElapsedTime(TimeUnit.Minutes) - t0 > maxMinutes) throw new McpException("timeout: " + what);
+                Simulator.Sleep(1);
+            }
+        }
+
+        static void FgtTry(Sim s, Lot lot, int gen)
+        {
+            FieldInfo cur = typeof(Sims3.Gameplay.Objects.FireFightingObjects.ExtinguishBase).GetField("mCurrentExtinguishable", kFfAll);
+            if (cur == null) throw new McpException("ExtinguishBase.mCurrentExtinguishable not found");
+            Vector3 at = FffqSpot(lot, Vector3.Zero), next = FgtNear(lot, at, 5f);
+            s.InteractionQueue.CancelAllInteractions();
+            Terrain.Teleport(s, FgtNear(lot, at, 2f), Vector3.Invalid, null, false, false, false, false, false);
+            FgtWait("the Sim on the lot", gen, 20f, delegate(Sim x) { return x.LotCurrent == lot; });
+            Fire first = FireManager.AddFire(at, true);
+            if (first == null) throw new McpException("no first fire");
+            s.InteractionQueue.AddNext(Fire.Extinguish.Singleton.CreateInstance(first, s, new InteractionPriority(InteractionPriorityLevel.Fire, 5f), false, true));
+            FgtWait("the Sim at the first tile", gen, 30f, delegate(Sim x) { return first.IsActorUsingMe(x); });
+            if (FireManager.AddFire(next, true) == null) throw new McpException("no second fire");
+            Fire tile = null;
+            FgtWait("the Sim on the way to the next tile", gen, 40f, delegate(Sim x)
+            {
+                object ii = x.CurrentInteraction as Sims3.Gameplay.Objects.FireFightingObjects.ExtinguishBase;
+                Fire f = ii != null ? cur.GetValue(ii) as Fire : null;
+                if (f != null && f != first) tile = f;
+                return tile != null;
+            });
+            if (tile.IsActorUsingMe(s)) throw new McpException("the Sim was already at the next tile");
+            // a full fire: EA's 15 minutes stand out against the time of the animation
+            ((FffqVoid)FffqFn(typeof(FffqVoid), tile, typeof(Fire), "BurstIntoFlame"))();
+            float ea = tile.TimeToExtinguish(s);
+            tile.ExtinguishFire();
+            FgtWait("the tile gone", gen, 5f, delegate(Sim x) { return tile.HasBeenDestroyed; });  // takes effect after a yield
+            if (tile.IsActorUsingMe(s)) throw new McpException("the Sim reached the tile before it was gone");
+            FgtWait("the Sim at the gone tile", gen, 30f, delegate(Sim x) { return tile.IsActorUsingMe(x); });
+            float t0 = SimClock.ElapsedTime(TimeUnit.Minutes);
+            FgtWait("the Sim done with the gone tile", gen, 60f, delegate(Sim x) { return !tile.IsActorUsingMe(x); });
+            sFgtSpray = SimClock.ElapsedTime(TimeUnit.Minutes) - t0;
+            sFgtEa = ea;
+            sFgtFacts = "a Sim (" + sFgtWho + ") at a fire tile that went out during the run to it: sprayed " + sFgtSpray.ToString("0.#")
+                + " sim-minutes, EA's time for the live tile " + ea.ToString("0.#");
+        }
+
+        static void FgtClean(Sim s, Lot lot, Vector3 home)
+        {
+            try { if (lot != null) foreach (Fire f in lot.GetObjects<Fire>()) if (!f.HasBeenDestroyed) f.ExtinguishFireNow(true); }
+            catch (Exception e) { sFgtNote += " cleanup: " + e.GetType().Name + ";"; }
+            try
+            {
+                if (s == null || s.HasBeenDestroyed) return;
+                s.BuffManager.RemoveElement(BuffNames.OnFire);
+                s.InteractionQueue.CancelAllInteractions();
+                Terrain.Teleport(s, home, Vector3.Invalid, null, false, false, false, false, false);
+            }
+            catch (Exception e) { sFgtNote += " cleanup: " + e.GetType().Name + ";"; }
         }
     }
 }

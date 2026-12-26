@@ -188,7 +188,7 @@
     },
     {
       "id": "force-firegonetile",
-      "note": "[est 4 min] firegonetile-force on Baseline-SV-Spring: EA's TimeToExtinguish for a destroyed FireTile; NPC off (would), NPC on and household with firegonetilehh on (fixed). Pass: off would and hh-on result lines, no errors.",
+      "note": "[est 4 min] firegonetile-force on Baseline-SV-Spring: the next fire tile goes out while the Sim runs to it; NPC off (would), NPC on and household with firegonetilehh on (fixed). Pass: off would and hh-on result lines, no errors.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -199,7 +199,7 @@
       "run": {
         "repro": "firegonetile-force"
       },
-      "timeoutMin": 12,
+      "timeoutMin": 20,
       "logRequire": {
         "^ts3fixes: firegonetile result \\(switch off\\): would \\d+=[1-9]": 1,
         "^ts3fixes: firegonetile result \\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": 1

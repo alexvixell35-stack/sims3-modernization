@@ -93,6 +93,8 @@ This changes gameplay as EA intended it: such a put-out takes 7.5 sim-minutes, n
 [verified] After the walk, `ExtinguishBase.RemoveFire` tests the tile only for `UseCount != 0` (someone else is on it: go
 on to the next tile). A tile destroyed during the walk has `UseCount` 0, so the Sim sprays the empty spot for the full
 `Fire.TimeToExtinguish` (15 sim-minutes for a full fire, 5 for a smolder).
+This concerns the second and later tiles of one run: when the interaction's own target goes, EA purges the interaction
+(`GameObject.Dispose`, `InteractionQueue.PurgeInteractions`).
 
 Fix (`FireSmallFixes.cs`, counters 7180-7182): `Fire.TimeToExtinguish` answers 0 for a destroyed tile. EA's timed loop
 ends on its next tick and the Sim goes on to the next tile, as it does for a tile in use. Not changed: EA's code after
@@ -148,8 +150,8 @@ with their own animation or load [inferred, not read one by one]. Leads, a flag 
 
 Queue `tools/harness/queues/force-pr937-1221.json`, one job per repro, agent steps in `ForceFireHandlers.cs`:
 `fireputout-force` (helper interrupted after EA's pause), `firebrave-force` (loop time of an OddlyPowerful helper),
-`firefalsefail-force` (EA's failure callback for a Sim who no longer burns), `firegonetile-force` (EA's spray time for a
-destroyed tile). Off arm: `verdict: BROKEN` and a `would` count; on
+`firefalsefail-force` (EA's failure callback for a Sim who no longer burns), `firegonetile-force` (the next tile
+goes out while the Sim runs to it). Off arm: `verdict: BROKEN` and a `would` count; on
 arm (and the hh arm): `verdict: FIXED` and a `fixed` count, errors 0. Each `XxxCheck result` (`FireGoneTileCheck` is new) logs `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n`.
 fireputout now keeps counting with the switch off after a dead outfit wait (the row was dropped before its frozen buff was
 counted). Built from code, not yet run in game.

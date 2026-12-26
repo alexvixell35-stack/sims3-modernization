@@ -330883,7 +330883,7 @@
     "bug": "A Sim sprays a fire tile that was destroyed during its walk for the full time: ExtinguishBase.RemoveFire tests the tile only for UseCount (docs/985 bug 5)",
     "fix": "ts3fixes FireSmallFixes.cs: firegonetile (NPC) / firegonetilehh (household): Fire.TimeToExtinguish answers 0 for a destroyed tile",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled ExtinguishBase.RemoveFire / Fire.TimeToExtinguish): after the walk EA skips the tile only when UseCount != 0, then loops for Fire.TimeToExtinguish(actor), which reads only the actor's traits and the tile's spread alarm, never HasBeenDestroyed; no later step ends the loop early. The force step makes one of EA's FireTile objects out of world, destroys it (as a tile put out by someone else) and asks EA's TimeToExtinguish for an NPC / household Sim, the question RemoveFire asks. Arms: NPC off (spray time > 0, BROKEN), NPC on (0, FIXED), household with firegonetilehh on. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace (decompiled): ExtinguishBase.Run puts out its target, then runs on to the lot's next tile. RemoveFire skips that tile only when UseCount != 0, then loops for Fire.TimeToExtinguish(actor), which never reads HasBeenDestroyed. The interaction's own target is no case: EA purges the interaction when it goes (GameObject.Dispose, PurgeInteractions). The force step does this live on a lot without Sims: the Sim puts out one tile, the next one goes out (EA's ExtinguishFire) while he runs to it, and the time he uses the gone tile is measured (up to 3 tries). Arms: NPC off (EA's 15 minutes, BROKEN), NPC on (FIXED), household with firegonetilehh on. First version (2026-12-21) read HasBeenDestroyed in the call that destroyed the tile, before it takes effect; rebuilt 2026-12-26, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. firegonetile_would >= 1, firegonetile_skipped >= 2",
     "switches": [
       "firegonetile",
@@ -330922,8 +330922,8 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+        "waitS": 1,
+        "note": "pick the Sim, snapshot the counters"
       },
       {
         "cmd": "firegonetile_force",
@@ -330931,6 +330931,26 @@
           "op": "trigger"
         },
         "waitS": 1
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firegonetile_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 240
+        }
       },
       {
         "cmd": "firegonetile_force",
@@ -330962,8 +330982,8 @@
           "op": "setup",
           "who": "npc"
         },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+        "waitS": 1,
+        "note": "pick the Sim, snapshot the counters"
       },
       {
         "cmd": "firegonetile_force",
@@ -330971,6 +330991,26 @@
           "op": "trigger"
         },
         "waitS": 1
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firegonetile_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 240
+        }
       },
       {
         "cmd": "firegonetile_force",
@@ -331002,8 +331042,8 @@
           "op": "setup",
           "who": "hh"
         },
-        "waitS": 20,
-        "note": "pick the Sims, snapshot the counters (teleports are queued: wait)"
+        "waitS": 1,
+        "note": "pick the Sim, snapshot the counters"
       },
       {
         "cmd": "firegonetile_force",
@@ -331011,6 +331051,26 @@
           "op": "trigger"
         },
         "waitS": 1
+      },
+      {
+        "cmd": "firegonetile_force",
+        "args": {
+          "op": "poll"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "firegonetile_force",
+          "args": {
+            "op": "poll"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "maxS": 240
+        }
       },
       {
         "cmd": "firegonetile_force",
@@ -331081,21 +331141,21 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN"
+          "firegonetile force (switch off): hh off, a Sim (npc) at a fire tile that went out during the run to it: sprayed 17.2 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: BROKEN"
         ],
         "noMatch": [
-          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED",
-          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: NOBUG"
+          "firegonetile force (switch on): hh off, a Sim (npc) at a fire tile that went out during the run to it: sprayed 2.1 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: FIXED",
+          "firegonetile force (switch off): hh off, a Sim (npc) at a fire tile that went out during the run to it: sprayed 17.2 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\): hh off, [^(]*\\(npc\\).*verdict: FIXED": {
         "match": [
-          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+          "firegonetile force (switch on): hh off, a Sim (npc) at a fire tile that went out during the run to it: sprayed 2.1 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "firegonetile force (switch off): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firegonetile force (switch on): hh off, Bob Sim (npc) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firegonetile force (switch on): hh off, Bob Sim (household) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+          "firegonetile force (switch off): hh off, a Sim (npc) at a fire tile that went out during the run to it: sprayed 17.2 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firegonetile force (switch on): hh off, a Sim (npc) at a fire tile that went out during the run to it: sprayed 17.2 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firegonetile force (switch on): hh off, a Sim (household) at a fire tile that went out during the run to it: sprayed 2.1 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
@@ -331119,11 +331179,11 @@
       },
       "\\(switch on\\): hh on, [^(]*\\(household\\).*verdict: FIXED": {
         "match": [
-          "firegonetile force (switch on): hh on, Bob Sim (household) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+          "firegonetile force (switch on): hh on, a Sim (household) at a fire tile that went out during the run to it: sprayed 2.1 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "firegonetile force (switch on): hh off, Bob Sim (household) at a destroyed fire tile: spray time 15 sim-minutes, counters would +1 fixed +0 errors +0; verdict: BROKEN",
-          "firegonetile force (switch on): hh on, Bob Sim (npc) at a destroyed fire tile: spray time 0 sim-minutes, counters would +1 fixed +0 errors +0; verdict: FIXED"
+          "firegonetile force (switch on): hh off, a Sim (household) at a fire tile that went out during the run to it: sprayed 17.2 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: BROKEN",
+          "firegonetile force (switch on): hh on, a Sim (npc) at a fire tile that went out during the run to it: sprayed 2.1 sim-minutes, EA's time for the live tile 15, counters would +1 fixed +0 errors +0; verdict: FIXED"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on": {
