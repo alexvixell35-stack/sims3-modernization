@@ -1,0 +1,112 @@
+{
+ "note": "SimNoTexture back on Steam (bugfix/simnotexture-steam-1224, v0.3.7 publish condition): off arm must crash at 0x5EBE31, on arm must reach the world with hit lines. Correctness only.",
+ "independentJobs": true,
+ "rewind": "auto",
+ "gateBranch": "bugfix/simnotexture-steam-1224",
+ "agentPackage": "game-copy/ts3agent.package.simnotexture-steam-1224",
+ "edition": "steam",
+ "regexCases": {
+  "^ts3native 0\\.36\\.373-v037 ": {
+   "match": [
+    "ts3native 0.36.373-v037 2026-12-25 01:40:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.372-v037 2026-12-25 01:40:00"
+   ]
+  },
+  "^OK   ea fix: SimNoTextureRepro \\(TEST KEY\\)": {
+   "match": [
+    "OK   ea fix: SimNoTextureRepro (TEST KEY): every create number 1 of a Sim composite texture fails"
+   ],
+   "noMatch": [
+    "SKIP ea fix: SimNoTextureRepro: call at 0x005CFB7C differs: not installed"
+   ]
+  },
+  "^OK   ea fix: SimNoTexture \\(docs": {
+   "match": [
+    "OK   ea fix: SimNoTexture (docs/67 §34): a Sim request whose composite texture is missing skips the composite"
+   ],
+   "noMatch": [
+    "SKIP ea fix: SimNoTexture: bytes at 0x005EBE2D differ: not installed"
+   ]
+  },
+  "ea fix: SimNoTexture #1: request ": {
+   "match": [
+    "ea fix: SimNoTexture #1: request 0ABC1234 (size tier 2, second texture present): first texture missing, composite skipped; 900 MB address space free"
+   ],
+   "noMatch": [
+    "ea fix: SimNoTextureAtlas #1: builder 0ABC1234 (second texture present): first texture missing"
+   ]
+  },
+  "ea fix: SimNoTextureRepro: forced create failure #1": {
+   "match": [
+    "ea fix: SimNoTextureRepro: forced create failure #1"
+   ],
+   "noMatch": [
+    "OK   ea fix: SimNoTextureRepro (TEST KEY): every create number 1 of a Sim composite texture fails"
+   ]
+  },
+  "exception C0000005 at 0x005EBE31 \\(info 00000000 00000014\\)": {
+   "match": [
+    "exception C0000005 at 0x005EBE31 (info 00000000 00000014) thread 1234 eip 005EBE31 esp 0012F000; stack code refs:"
+   ],
+   "noMatch": [
+    "exception C0000005 at 0x005EBE38 (info 00000000 00000014) thread 1234 eip 005EBE38 esp 0012F000; stack code refs:"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "simnotex-off-crash",
+   "note": "[est 6 min] Fix off, every Sim composite texture create fails, a new Sim forces a build. EXPECTED: CRASH (AV read 0x14 at 0x5EBE31). A run without that AV fails logRequire, so it cannot pass hollow; any other crash address is a failure.",
+   "asi": "game-copy/ts3native.asi.simnotexture-steam-1224b",
+   "iniBase": "game-copy/ts3native.ini.simnotexture-steam-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.simnotexture-steam-1224",
+   "pinReason": "bugfix/simnotexture-steam-1224: SimNoTexture back in the Steam asi; own asi, ini and packages, v037 sets untouched; keep this pin",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "ini": {
+    "EaCrashFixes.SimNoTexture": 0,
+    "EaCrashFixes.SimNoTextureRepro": 1
+   },
+   "run": {
+    "repro": "ea-sim-no-texture"
+   },
+   "noiseCheck": false,
+   "timeoutMin": 12,
+   "logRequire": {
+    "^ts3native 0\\.36\\.373-v037 ": 1,
+    "^OK   ea fix: SimNoTextureRepro \\(TEST KEY\\)": 1,
+    "ea fix: SimNoTextureRepro: forced create failure #1": 1,
+    "exception C0000005 at 0x005EBE31 \\(info 00000000 00000014\\)": 1
+   }
+  },
+  {
+   "id": "simnotex-on-world",
+   "note": "[est 8 min] Fix on, same forced failure. PASS: world reached, no crash, hit lines.",
+   "asi": "game-copy/ts3native.asi.simnotexture-steam-1224b",
+   "iniBase": "game-copy/ts3native.ini.simnotexture-steam-1224",
+   "fixesPackage": "game-copy/ts3fixes.package.simnotexture-steam-1224",
+   "pinReason": "bugfix/simnotexture-steam-1224: SimNoTexture back in the Steam asi; own asi, ini and packages, v037 sets untouched; keep this pin",
+   "releaseDefaults": true,
+   "save": "Baseline-BP",
+   "ini": {
+    "EaCrashFixes.SimNoTexture": 1,
+    "EaCrashFixes.SimNoTextureRepro": 1
+   },
+   "run": {
+    "repro": "ea-sim-no-texture"
+   },
+   "noiseCheck": false,
+   "timeoutMin": 12,
+   "scriptErrorsMax": 0,
+   "logRequire": {
+    "^ts3native 0\\.36\\.373-v037 ": 1,
+    "^OK   ea fix: SimNoTextureRepro \\(TEST KEY\\)": 1,
+    "^OK   ea fix: SimNoTexture \\(docs": 1,
+    "ea fix: SimNoTexture #1: request ": 1,
+    "ea fix: SimNoTextureRepro: forced create failure #1": 1
+   }
+  }
+ ]
+}
