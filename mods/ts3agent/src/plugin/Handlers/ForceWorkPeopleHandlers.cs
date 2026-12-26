@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Objects.RabbitHoles.PrivateEyePoliceWorkTones;
+using Sims3.Gameplay.Socializing;
+using Sims3.SimIFace;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12535, one command per switch: it picks the NPCs, gives two of them a job, plays the controls and
+    // the case, reads and takes the jobs away again. It prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".
+    // "setup:" errors say nothing about the fix, "control failed" ends the run. FtmqGet / FtmqMake: ForceTalkMemoryHandlers.cs.
+    // Never save afterwards.
+    public static partial class Handlers
+    {
+        delegate string FwpFn(int slot, out bool bug, out bool good);
+
+        static void RegisterForceWorkPeople()
+        {
+            Dispatcher.Register("exbosstown_force", Gate(kLiveOnly, delegate (Args a) { return FwpRun("exbosstown", 120470, FwpBoss); }));
+            Dispatcher.Register("hangswitch_force", Gate(kLiveOnly, delegate (Args a) { return FwpRun("hangswitch", 120473, FwpHang); }));
+        }
+
+        static readonly List<Career> sFwpJobs = new List<Career>();  // jobs the command gave out, ended ones too
+
+        static int FwpCount(int slot) { return ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[slot]; }
+
+        static object FwpRun(string sw, int slot, FwpFn play)
+        {
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 120475) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            FwpUndo();
+            int errors = FwpCount(slot + 2);
+            try
+            {
+                bool bug, good;
+                string what = play(slot, out bug, out good);
+                errors = FwpCount(slot + 2) - errors;
+                Dictionary<string, object> r = Util.Obj();
+                r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + what + "; control ok; errors " + errors
+                    + "; verdict: " + (errors != 0 ? "NOBUG" : bug ? "BROKEN" : good ? "FIXED" : "NOBUG");
+                return r;
+            }
+            finally { FwpUndo(); }
+        }
+
+        static void FwpUndo()
+        {
+            foreach (Career job in sFwpJobs)
+            {
+                SimDescription owner = job.OwnerDescription;
+                if (owner == null || owner.CareerManager == null) continue;
+                job.SetBoss(null);
+                foreach (SimDescription s in new List<SimDescription>(job.Coworkers)) job.RemoveCoworker(s);
+                if (owner.Occupation == job) job.LeaveJob(false, Career.LeaveJobReason.kDebug);
+                owner.CareerManager.QuitCareers.Remove(job.Guid);  // he never had this career before (FwpHire)
+            }
+            sFwpJobs.Clear();
+        }
+
+        // ---- people --------------------------------------------------------------------------------------------------------
+
+        static bool FwpAdult(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.IsValidDescription && s.SimDescription.YoungAdultOrAdult && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                && s.Service == null && s.SimDescription.AssignedRole == null && s.Household != null && !s.Household.IsSpecialHousehold && s.CareerManager != null;
+        }
+
+        // An NPC with a workplace whom nobody has as boss or colleague yet. A boss is level 5 or higher: EA promotes a lower one.
+        static Sim FwpWorker(int level, Sim not)
+        {
+            int workers = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == not || !FwpAdult(s)) continue;
+                Career job = s.CareerManager.OccupationAsCareer;
+                if (job == null || job is School || job.CareerLoc == null || job.CareerLoc.Owner == null || job.CurLevel == null) continue;
+                workers++;
+                if (job.CurLevel.Level >= level && !s.CareerManager.IsBoss && !s.CareerManager.IsCoworker) return s;
+            }
+            throw new McpException("setup: no NPC at level " + level + " or higher who is nobody's boss or colleague (NPCs with a workplace: " + workers + ")");
+        }
+
+        // An NPC without a job and never in this career gets one at the place.
+        static Career FwpHire(CareerLocation place, OccupationNames career)
+        {
+            int seen = 0;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FwpAdult(s) || s.Occupation != null || s.CareerManager.QuitCareers.ContainsKey(career)) continue;
+                seen++;
+                AcquireOccupationParameters p = new AcquireOccupationParameters(place, false, false);
+                p.CharacterImportRequest = false;
+                bool got = s.AcquireOccupation(p);
+                Career job = s.OccupationAsCareer;
+                if (job != null) sFwpJobs.Add(job);
+                if (got && job != null && job.Guid == career) return job;
+            }
+            throw new McpException("setup: no NPC took a job as " + career + " (NPCs without a job asked: " + seen + ", jobs given before: " + sFwpJobs.Count + ")");
+        }
+
+        // ---- exbosstown ----------------------------------------------------------------------------------------------------
+
+        static string FwpTies(Sim boss, Sim mate) { return "boss " + (boss.CareerManager.IsBoss ? "yes" : "no") + ", colleague " + (mate.CareerManager.IsCoworker ? "yes" : "no"); }
+
+        static void FwpWant(string when, string want, string ties, int would)
+        {
+            if (ties != want || would != 0) throw new McpException("control failed: " + when + ": " + ties + " (wanted " + want + "), would " + would);
+        }
+
+        static string FwpBoss(int slot, out bool bug, out bool good)
+        {
+            Sim boss = FwpWorker(5, null), mate = FwpWorker(1, boss);
+            Career place = boss.CareerManager.OccupationAsCareer;
+            int would = FwpCount(slot);
+            // classmates: a school is not the owner's Occupation, its colleagues count all the same
+            School school = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (school == null && s != null && s.IsHuman && !s.IsSelectable && s.CareerManager != null && s.SimDescription.IsValidDescription) school = s.CareerManager.School;
+            if (school == null) throw new McpException("setup: no NPC goes to school");
+            school.AddCoworker(mate.SimDescription);
+            string ties = FwpTies(boss, mate);
+            school.RemoveCoworker(mate.SimDescription);
+            FwpWant("a classmate", "boss no, colleague yes", ties, FwpCount(slot) - would);
+
+            Career job = FwpHire(place.CareerLoc, place.Guid);
+            Sim worker = job.OwnerDescription.CreatedSim;
+            job.SetBoss(boss.SimDescription);
+            job.AddCoworker(mate.SimDescription);
+            if (job.Boss != boss.SimDescription || !job.Coworkers.Contains(mate.SimDescription)) throw new McpException("setup: the new job did not take the boss or the colleague");
+            FwpWant("he works with them", "boss yes, colleague yes", FwpTies(boss, mate), FwpCount(slot) - would);
+
+            job.LeaveJob(false, Career.LeaveJobReason.kQuit);
+            if (job.OwnerDescription.Occupation != null) throw new McpException("setup: he still has the job");
+            would = FwpCount(slot); int done = FwpCount(slot + 1);
+            string after = FwpTies(boss, mate);
+            would = FwpCount(slot) - would; done = FwpCount(slot + 1) - done;
+
+            GreyedOutTooltipCallback tip = null;
+            if (!SocialTest.TestBegForJobBack(worker, boss, null, false, ref tip))
+                throw new McpException("control failed: he cannot beg for the job back: old boss kept " + (job.Boss == boss.SimDescription) + ", careers he left " + worker.CareerManager.QuitCareers.Count);
+            Career other = FwpHire(place.CareerLoc, place.Guid);  // somebody else, who stays
+            if (other.OwnerDescription == job.OwnerDescription) throw new McpException("setup: the same Sim got the second job");
+            other.SetBoss(boss.SimDescription);
+            other.AddCoworker(mate.SimDescription);
+            int before = FwpCount(slot);
+            FwpWant("a second one works with them", "boss yes, colleague yes", FwpTies(boss, mate), FwpCount(slot) - before);
+
+            bug = after == "boss yes, colleague yes" && would == 2 && done == 0;
+            good = after == "boss no, colleague no" && would == 2 && done == 2;
+            return "after he quit, still protected: " + after + ", would " + would + ", fixed " + done;
+        }
+
+        // ---- hangswitch ----------------------------------------------------------------------------------------------------
+
+        // Four of EA's intervals in 32 steps; a change of partners sets the tone's time back to 0. No time passes for the liking.
+        static string FwpChanges(TimedTone tone, InteractionInstance work)
+        {
+            float every = (float)FtmqGet(null, tone.GetType(), "kNumMinutesBetweenSocializeSwitch");
+            string at = "";
+            for (int i = 1; i <= 32; i++)
+            {
+                float total = (float)FtmqGet(tone, typeof(TimedTone), "mTotalTime") + every / 8f;
+                FtmqSet(tone, typeof(TimedTone), "mTotalTime", total);
+                tone.OnTimePassed(work, total, 0f);
+                if ((float)FtmqGet(tone, typeof(TimedTone), "mTotalTime") == 0f) at += (at == "" ? "" : " ") + i / 8f;
+            }
+            if (!at.StartsWith("1 ")) throw new McpException("control failed: the first change is not after one interval (" + every + " min), changes at intervals: " + (at == "" ? "none" : at));
+            return at;
+        }
+
+        static string FwpHang(int slot, out bool bug, out bool good)
+        {
+            Sim mate = FwpWorker(1, null);
+            Career place = mate.CareerManager.OccupationAsCareer;
+            Career job = FwpHire(place.CareerLoc, place.Guid);
+            job.AddCoworker(mate.SimDescription);
+            Relationship.Get(job.OwnerDescription, mate.SimDescription, true).MakeAcquaintances();
+            int would = FwpCount(slot), done = FwpCount(slot + 1);
+            HangWithCoworkersTone chat = new HangWithCoworkersTone();
+            chat.Career = job;
+            string mates = FwpChanges(chat, null);
+
+            // the Private Eye with the police officers he knows
+            Sim eye = job.OwnerDescription.CreatedSim;
+            PoliceStation station = null;
+            SimDescription officer = null;
+            foreach (PoliceStation p in Sims3.Gameplay.Queries.GetObjects<PoliceStation>())
+                foreach (CareerLocation l in p.CareerLocations.Values)
+                    foreach (SimDescription s in l.Workers)
+                        if (officer == null && s != null && s.IsValidDescription && s != eye.SimDescription) { officer = s; station = p; }
+            if (officer == null) throw new McpException("setup: no police station with an officer");
+            Relationship.Get(eye.SimDescription, officer, true).MakeAcquaintances();
+            string cops = FwpChanges(new PrivateEyeHangWithCopsTone(), FtmqMake(typeof(PoliceStation.LowLevelPoliceWork), station, eye));
+            would = FwpCount(slot) - would; done = FwpCount(slot + 1) - done;
+            bug = mates == "1 3" && cops == "1 3" && would > 0 && done == 0;
+            good = mates == "1 2 3 4" && cops == "1 2 3 4" && would == 6 && done == 6;
+            return "partners change at intervals " + mates + " (colleagues), " + cops + " (police), would " + would + ", fixed " + done;
+        }
+    }
+}
