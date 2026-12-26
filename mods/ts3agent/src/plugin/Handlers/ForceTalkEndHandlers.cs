@@ -46,6 +46,7 @@ namespace Ts3Agent
         // ---- leftbadtalk ---------------------------------------------------------------------------------------------------
 
         // The other one walks off from a talk of two in this mood. asked: how often EA's reaction was asked for (the leaver too).
+        static string sFteState;  // why he shows nothing: said when a control fails
         static bool FteLeave(Sim leaves, Sim stays, CommodityTypes mood, float value, out int asked, out int would)
         {
             FtmqTalk(leaves, stays);
@@ -61,6 +62,7 @@ namespace Ts3Agent
             if (stays.Conversation != null) throw new McpException("setup: the talk goes on");
             asked = FteCount(120462) - asked; would = FteCount(120459) - would;
             bool reacts = stays.InteractionQueue.HasInteractionOfType(ReactionInteraction.Singleton);
+            sFteState = "posture " + (stays.Posture == null ? "none" : stays.Posture.GetType().Name) + ", asleep " + stays.IsSleeping + ", doing " + (stays.CurrentInteraction == null ? "nothing" : stays.CurrentInteraction.GetType().Name) + ", waiting " + stays.InteractionQueue.Count + ", badtalkreact " + FteCount(87135) + "/" + FteCount(87135 + 1) + "/" + FteCount(87135 + 2);
             stays.InteractionQueue.CancelAllInteractions();
             return reacts;
         }
@@ -76,7 +78,7 @@ namespace Ts3Agent
             bool reacts = FteLeave(leaves, stays, CommodityTypes.Friendly, 150f, out asked, out would);
             if (reacts || asked != 0 || would != 0) throw new McpException("control failed: after a friendly talk asked " + asked + ", would " + would + ", reacts " + reacts);
             reacts = FteLeave(leaves, stays, CommodityTypes.Insulting, 250f, out asked, out would);
-            if (!reacts || asked != 2 || would != 0) throw new McpException("control failed: after a very bad talk asked " + asked + ", would " + would + ", reacts " + reacts);
+            if (!reacts || asked != 2 || would != 0) throw new McpException("control failed: after a very bad talk asked " + asked + ", would " + would + ", reacts " + reacts + "; " + sFteState);
             int done = FteCount(slot + 1);
             reacts = FteLeave(leaves, stays, CommodityTypes.Insulting, 150f, out asked, out would);
             done = FteCount(slot + 1) - done;
