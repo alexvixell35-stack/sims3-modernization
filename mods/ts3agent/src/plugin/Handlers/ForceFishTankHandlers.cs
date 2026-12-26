@@ -14,6 +14,7 @@ using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Decorations;
+using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.Fishing;
 
 namespace Ts3Agent
@@ -181,7 +182,8 @@ namespace Ts3Agent
             {
                 case "tankstockfish":
                 {
-                    sFftSim = FftPick();
+                    sFftSim = Sim.ActiveActor;  // EA deletes a fish that goes into the pocket of a Sim who is not in the active household
+                    if (sFftSim == null) throw new McpException("no active Sim");
                     FftFill(5);
                     break;
                 }
@@ -198,8 +200,15 @@ namespace Ts3Agent
                 }
                 case "feedallgoeson":
                 {
-                    sFftSim = FftPick();
+                    // The bowls go into the middle of a double bed: a bowl on the open floor can be reached and is fed.
+                    BedDouble bed = null;
+                    for (List<Sim> not = new List<Sim>(); bed == null; not.Add(sFftSim))
+                    {
+                        sFftSim = FftPick(not.ToArray());
+                        foreach (BedDouble b in sFftSim.LotCurrent.GetObjects<BedDouble>()) bed = b;
+                    }
                     FftBowls(2);
+                    for (int k = 0; k < 2; k++) sFftBowls[k].SetPosition(bed.Position + new Vector3(0.1f * k, 0f, 0f));
                     break;
                 }
                 case "bowldeadskip":
