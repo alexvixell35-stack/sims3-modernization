@@ -32,6 +32,7 @@ function removeOwn(user: string, m: Manifest): { removed: number; problems: stri
 }
 
 export function mark(user: string): string {
+  if (!existsSync(user)) throw new Error('library_guard mark: the game\'s user folder is not where it was looked for (set TS3_USER): no move without the guard');
   let old = 0;
   if (existsSync(manifestFor(user))) {
     const r = removeOwn(user, load(user));
