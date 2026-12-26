@@ -185,6 +185,8 @@ export async function mustMatchRetry<R extends { ok?: boolean; result?: unknown 
 // "expect" verdicts: an answer that names its switch state ("check (switch off)") and a verdict must give the verdict the
 // repro's expect text names for that state ("off: 'verdict: BROKEN'. on: 'verdict: FIXED'."). 2026-12-09: five docs/623
 // checks PASSed on "steps done" while their verdicts were cut from the 160-char log line and never tested.
+// A "<switch> result (switch on|off): would N=, ..." counter line carries no verdict by contract (its mustMatch judges it);
+// 2026-12-25 fireblastbake-force FAILed on one as "verdict is missing".
 // mutant: ["wrong verdict passes", "want && got !== want ?", "false ?"]
 // mutant: ["missing verdict passes", "want && got !== want ?", "want && got && got !== want ?"]
 export function verdictFail(expect: string | undefined, r: { ok?: boolean; result?: unknown }): string | null {
@@ -193,6 +195,7 @@ export function verdictFail(expect: string | undefined, r: { ok?: boolean; resul
   const st = /\(switch (off|on)\)/.exec(text)?.[1];
   const want = st ? new RegExp(`\\b${st}: 'verdict: ([A-Z][A-Z ]*?)'`).exec(expect)?.[1] : undefined;
   const got = /verdict: ([A-Z][A-Z ]*[A-Z])/.exec(text)?.[1];
+  if (!got && /\bresult \(switch (?:off|on)\):/.test(text)) return null;
   return want && got !== want ? `switch ${st} verdict is ${got ?? 'missing'}, expect says ${want}` : null;
 }
 
@@ -317,6 +320,8 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch off): verdict: NO CASE' }), 'switch off verdict is NO CASE, expect says BROKEN');
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): no verdict' }), 'switch on verdict is missing, expect says FIXED');
   assert.equal(verdictFail(ex, { ok: true, result: 'x: counters 1=0' }), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0' }), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'x result (switch on): would 1=0; verdict: BROKEN' }), 'switch on verdict is BROKEN, expect says FIXED');
   assert.equal(verdictFail("live check ok; X off 'verdict: BROKEN'", { ok: true, result: 'x check (switch off): verdict: FIXED' }), null);
   const mm = (re: string, result: unknown) => mustMatchFail({ cmd: 'reflect_call', mustMatch: re }, { ok: true, result });
   assert.match(mm('\\(in the room\\) hidden=True exit=closed', 'trap: N/A (lot Air Spray - 2br, 2ba has no hidden room; lots ...') ?? '', /does not match/);
