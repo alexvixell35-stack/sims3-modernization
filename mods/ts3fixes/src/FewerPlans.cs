@@ -40,6 +40,24 @@ namespace Ts3Fixes
                 sInRoutableCheck = true;
                 Vector3 rfpPrev;
                 bool rfpHad = RfpEnter(pos, out rfpPrev);  // routefailprobe (docs/627 §2): the spot this check plans from
+                Sim sim = (Sim)(object)this;
+                ulong owId, owTask;
+                bool ow = OwSpawnEnter(sim, pos, out owId, out owTask);  // owprobespawn (docs/2075): a spawn-spot probe, hidden from Overwatch
+                try
+                {
+                    if (RsOwnPlan(sim)) return RsAdjust(sim, RoutableOrig(lot, pos), lot, pos);  // residentspawnslot (docs/582 B5 §8)
+                    return RsAdjust(sim, RoutableCheck(lot, pos), lot, pos);  // residentspawnwalk too (docs/582 B8 §8)
+                }
+                finally { sInRoutableCheck = was; RfpLeave(rfpHad, rfpPrev); if (ow) OwProbeExit(owId, owTask); }
+            }
+
+            // RoutableHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public bool RoutableHook_v036(Lot lot, Vector3 pos)
+            {
+                bool was = sInRoutableCheck;  // docs/202: unseenfbplan never marks these plans (a cut "false" sends the game to its safe-location logic)
+                sInRoutableCheck = true;
+                Vector3 rfpPrev;
+                bool rfpHad = RfpEnter(pos, out rfpPrev);  // routefailprobe (docs/627 §2): the spot this check plans from
                 try
                 {
                     Sim sim = (Sim)(object)this;
