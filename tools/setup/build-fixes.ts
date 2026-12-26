@@ -89,6 +89,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kFriendicon value="True" />
     <kDaylecture value="True" />
     <kBadtalkreact value="True" />
+    <kLeftbadtalk value="True" />
+    <kDramaticslap value="True" />
+    <kMergetopics value="True" />
     <kChildleavestalk value="True" />
     <kPetsaveorphan value="True" />
     <kMournghosthome value="True" />

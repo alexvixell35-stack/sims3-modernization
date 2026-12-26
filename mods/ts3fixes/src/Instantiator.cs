@@ -74,6 +74,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kFriendicon = true;  // ON by default (EA bug fix); friendicon (docs/10002): the icon for a new relationship shows after the social that made it
         [Tunable] public static bool kDaylecture = true;  // ON by default (EA bug fix); daylecture (docs/10002): a lecture in the daytime gives no "Caught After Curfew" moodlet
         [Tunable] public static bool kBadtalkreact = true;  // ON by default (EA bug fix); badtalkreact (docs/10002): a bad talk ends with the reaction EA gave to hot-headed, unlucky, neurotic and vain Sims
+        [Tunable] public static bool kLeftbadtalk = true;  // ON by default (EA bug); leftbadtalk (docs/12534): the Sim left standing after a bad talk reacts like the one who walks off
+        [Tunable] public static bool kDramaticslap = true;  // ON by default (EA bug); dramaticslap (docs/12534): a Dramatic Sim does not slap for an insult he took well
+        [Tunable] public static bool kMergetopics = true;  // ON by default (EA bug); mergetopics (docs/12534): used-up topics stay used up when two talks merge
         [Tunable] public static bool kChildleavestalk = true;  // ON by default (EA bug fix); childleavestalk (docs/10002): a Family-Oriented parent gets the good of a talk with a child, also when the child leaves first
         [Tunable] public static bool kPetsaveorphan = true;  // ON by default (EA bug fix); petsaveorphan (docs/12220): when Death's own step of a pet's rescue fails, the social worker comes for the children
         [Tunable] public static bool kMournghosthome = true;  // ON by default (EA bug fix); mournghosthome (docs/12220): a ghost keeps its household when somebody mourns at its grave, so it can go back
