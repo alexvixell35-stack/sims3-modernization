@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
@@ -17,27 +16,30 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // objfailmemo (tuning kObjFailMemo, default off; docs/650). poolfailmemo (docs/645 §2) for any object: NPC autonomy
-    // keeps scoring an object the NPC cannot route to, so the same NPC re-picks it all day (OFF logs, phase-20261111..19:
+    // objfailmemo (tuning kObjFailMemo; docs/650). poolfailmemo (docs/645 §2) for any object: autonomy
+    // keeps scoring an object a Sim cannot route to, so the same Sim re-picks it all day (OFF logs, phase-20261111..19:
     // Isla Paradiso ServingContainerGroup_GrabAServing on a Plate 1459 NoPath plans, Bridgeport GetInPool).
     // Record: RouteFailLog.RflPlan calls OfmPlan for each failed plan of a Sim follower (after the routefailprobe filter).
     // When the result is NoPath (16), NoDestinationSpecified (10) or DestinationPortalLocked (18) and the Sim's current
     // interaction targets a plain object, the (Sim, object) pair counts one failure per interaction instance (replans of
     // the same attempt count once). kObjFailMemoFails failures within kObjFailMemoWindowHours start a block of
-    // kObjFailMemoHours sim-hours. Refuse: the autonomy candidate hook (AutRoomMemo.cs ArmPairHook on
+    // kObjFailMemoHours sim-hours. A plan of the same Sim that succeeds towards the object (Route.DestObj)
+    // clears the pair; so does a world load. Refuse: the autonomy candidate hook (AutRoomMemo.cs ArmPairHook on
     // Autonomy.CalculateScoreAndAddToCandidates, always patched) drops the pair from the scoring only while the search type
     // is Autonomy; pie menus, posture transitions, buff solves, social searches and pushed interactions never pass here,
     // so user-directed and pushed actions run EA's code. This is a per-Sim memo, unlike EA's per-object UpdateBlockTime
-    // that autonomyinuseblock uses (that one would also steer household Sims).
+    // that autonomyinuseblock uses (that one blocks every Sim at once).
     // Left to others (counted [4125], never recorded): Sim targets (social routing), Terrain (MopPuddle is mopunreachable's;
     // GoHere, puddles), Lot (GoHome / visits; the trip shortcuts own them), GetInPool (poolfailmemo's, unchanged),
     // DisposeOutside / EmptyTrash (trashoutsidefallback's, docs/646 §2).
-    // Household, selected and unknown-scope Sims (HouseholdExempt or IsPlayerSim) are never recorded and never refused.
+    // No household exemption (docs/1024): household and selected Sims are recorded and refused like any other (OfmExempt is
+    // false), so the objfailmemohh motive-object filter below is never reached.
     // Rule: ObjFailMemoCore. Counters [4120] failures counted, [4121] pairs blocked, [4122] autonomous candidates refused,
     // [4123] exempt, [4124] errors, [4125] failures left to other switches. Log at each block, capped at 10 a minute.
     public static partial class Fixes
     {
         static readonly ObjFailMemoCore sOfm = new ObjFailMemoCore();
+        static readonly IdentitySerialCore sOfmInst = new IdentitySerialCore();  // the attempt key: a serial per instance, not its hash code
         static int sOfmMinute = -1, sOfmLogged;
 
         static void OfmLog(string s)
@@ -57,8 +59,8 @@ namespace Ts3Fixes
             return IaNamedOrSub(ia, "DisposeOutside", 5826) || IaNamedOrSub(ia, "EmptyTrash", 5826);  // trashoutsidefallback's (docs/646 §2)
         }
 
-        // objfailmemohh: objects a motive depends on are never blocked for a household Sim (a busy toilet or bed must never
-        // turn into an accident or a night on the floor; their fails are mostly transient: slot in use, privacy lock)
+        // Motive objects a household Sim would never be blocked from if OfmExempt answered true. It answers false
+        // (docs/1024), so this guard does not run now.
         static bool OfmHhMotiveObject(IGameObject t)
         {
             return t is Toilet || t is IShowerable || t is Bathtub || t is Sink || t is Fridge || t is Bed || t is Crib
@@ -66,6 +68,23 @@ namespace Ts3Fixes
         }
 
         static float OfmHours(float v, float dflt) { return v > 0f && v <= 1000f ? v : dflt; }
+
+        // world load (Instantiator): the blocks name Sims and objects of the old world
+        public static void ObjFailMemoWorldLoad() { sOfm.Clear(); }
+
+        // from RflPlan (RouteFailLog.cs), a successful plan of a Sim follower
+        static void OfmSuccess(ScriptCore.Route r, Sim sim, int kind)
+        {
+            if (sOfm.Count == 0) return;
+            try
+            {
+                Vector3 spot;
+                if (RfpSpot(sim, kind, out spot)) return;  // a probe says nothing about this Sim's route
+                IGameObject t = r.DestObj as IGameObject;  // where this plan led, not the interaction's Target: it may be a second object
+                if (t != null) sOfm.Forget(sim.ObjectId.Value, t.ObjectId.Value);
+            }
+            catch (Exception ex) { PatchCounters()[4124]++; OfmLog("error " + ex.GetType().Name); }
+        }
 
         // from RflPlan (RouteFailLog.cs), failed plans of a Sim follower only
         static void OfmPlan(Sim sim, RoutePlanResult res)
@@ -94,7 +113,7 @@ namespace Ts3Fixes
                 long block = SimClock.ConvertToTicks(hours, TimeUnit.Hours);
                 int k = Instantiator.kObjFailMemoFails >= 1 && Instantiator.kObjFailMemoFails <= 100 ? Instantiator.kObjFailMemoFails : 2;
                 int fails;
-                int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, RuntimeHelpers.GetHashCode(ia),
+                int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, sOfmInst.Of(ia),
                     SimClock.CurrentTicks, window, block, k, out fails);
                 if (r == ObjFailMemoCore.kExempt) { c[4123]++; return; }
                 if (r == ObjFailMemoCore.kCounted) { c[4120]++; return; }
