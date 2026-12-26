@@ -160,14 +160,14 @@ namespace Ts3Agent
                 case "poolodds":
                 {
                     foreach (PoolTable t in Sims3.Gameplay.Queries.GetObjects<PoolTable>()) if (t.InWorld && !t.InUse && !t.IsTableInUse()) { sFsrTable = t; break; }
-                    if (sFsrTable == null) throw new McpException("no free pool table (the repro's buy_object step buys one)");
+                    if (sFsrTable == null) throw new McpException("no free pool table yet (the repro's buy_object step buys one)");
                     sFsrSims[0] = FsrPick(); sFsrSims[1] = FsrPick(sFsrSims);
                     break;
                 }
                 case "pooljoin":
                 {
                     foreach (PoolTable t in Sims3.Gameplay.Queries.GetObjects<PoolTable>()) if (t.InWorld && !t.InUse && !t.IsTableInUse()) { sFsrTable = t; break; }
-                    if (sFsrTable == null) throw new McpException("no free pool table (the repro's buy_object step buys one)");
+                    if (sFsrTable == null) throw new McpException("no free pool table yet (the repro's buy_object step buys one)");
                     sFsrSims[0] = FsrPick(); sFsrSims[1] = FsrPick(sFsrSims);
                     break;
                 }

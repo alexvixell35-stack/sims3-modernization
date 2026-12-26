@@ -270708,7 +270708,7 @@
           "max_tries": 4000,
           "must_place": true
         },
-        "waitS": 8,
+        "waitS": 2,
         "timeoutS": 90,
         "setup": true,
         "note": "a pool table on the home lot"
@@ -270927,7 +270927,7 @@
           "max_tries": 4000,
           "must_place": true
         },
-        "waitS": 8,
+        "waitS": 2,
         "timeoutS": 90,
         "setup": true,
         "note": "a pool table on the home lot"
