@@ -58,3 +58,5 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+Save (2026-12-26): while EA's death and bystander methods wait, the hooks of `secondgrief` hold only a `SaveHold` number and `kinmourn` no enumerator, so a save made meanwhile can write them. After a load in between EA's own grief stays.

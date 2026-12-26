@@ -136,24 +136,43 @@ namespace Ts3Fixes
             }
         }
 
+        // The griefs before EA's add: of this one Sim, or of everybody who knew the dead. EA's method waits, so a hook holds only the
+        // SaveHold number: a save cannot write a list of ours. After a load the number is unknown and EA's result stays.
+        static long SgrBefore(Sim one, SimDescription dead)
+        {
+            List<SgrWas> list = new List<SgrWas>();
+            try
+            {
+                if (dead != null && one != null) SgrNote(list, one, dead);
+                else if (dead != null)
+                    foreach (Relationship r in Relationship.Get(dead))
+                    {
+                        SimDescription o = r == null ? null : r.GetOtherSimDescription(dead);
+                        if (o != null) SgrNote(list, o.CreatedSim, dead);
+                    }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSgrGrief + 2]++; }
+            return list.Count == 0 ? 0 : SaveHold.Put(list);
+        }
+
+        static void SgrAfter(long held, SimDescription dead)
+        {
+            List<SgrWas> list = SaveHold.Get<List<SgrWas>>(held);
+            if (list != null) SgrMergeAll(list, dead);
+        }
+
         public class SgrDeathHook
         {
             public static void DeathHook(SimDescription deadSim, Household originalHousehold, bool requestSocialWorkerIfNeeded)
             {
-                List<SgrWas> list = new List<SgrWas>();
+                long held = SgrBefore(null, deadSim);
                 try
                 {
-                    if (deadSim != null)
-                        foreach (Relationship r in Relationship.Get(deadSim))
-                        {
-                            SimDescription o = r == null ? null : r.GetOtherSimDescription(deadSim);
-                            if (o != null) SgrNote(list, o.CreatedSim, deadSim);
-                        }
+                    DeathOrig(deadSim, originalHousehold, requestSocialWorkerIfNeeded);
+                    SgrAfter(held, deadSim);
                 }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kSgrGrief + 2]++; }
-                DeathOrig(deadSim, originalHousehold, requestSocialWorkerIfNeeded);
-                SgrMergeAll(list, deadSim);
+                finally { SaveHold.Drop(held); }
             }
             public static void DeathOrig(SimDescription deadSim, Household originalHousehold, bool requestSocialWorkerIfNeeded) { }
         }
@@ -163,18 +182,15 @@ namespace Ts3Fixes
         {
             public bool SeeHook()
             {
-                List<SgrWas> list = new List<SgrWas>();
-                SimDescription dead = null;
+                SimDescription dead = Target == null ? null : Target.SimDescription;
+                long held = Actor == null ? 0 : SgrBefore(Actor, dead);
                 try
                 {
-                    dead = Target == null ? null : Target.SimDescription;
-                    if (dead != null) SgrNote(list, Actor, dead);
+                    bool r = SeeOrig();
+                    SgrAfter(held, dead);
+                    return r;
                 }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kSgrGrief + 2]++; }
-                bool r = SeeOrig();
-                SgrMergeAll(list, dead);
-                return r;
+                finally { SaveHold.Drop(held); }
             }
             public bool SeeOrig() { return false; }
         }

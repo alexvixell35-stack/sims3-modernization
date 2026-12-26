@@ -111,9 +111,9 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kKmnMourn + 2]++; }
                 DeathOrig(deadSim, originalHousehold, requestSocialWorkerIfNeeded);
                 if (kin == null) return;
-                foreach (Sim s in kin)
+                for (int i = 0; i < kin.Count; i++)  // no enumerator: the moodlet's order can wait, and a save cannot write one
                 {
-                    try { KmnGive(s, deadSim); }
+                    try { KmnGive(kin[i], deadSim); }
                     catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kKmnMourn + 2]++; }
                 }
