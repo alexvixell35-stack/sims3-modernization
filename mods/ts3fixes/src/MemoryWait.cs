@@ -40,8 +40,8 @@ namespace Ts3Fixes
             sMwDelayedOwner = sMwDelayed != null ? sMwDelayed.GetField("mManager", kMwAll) : null;
         static readonly MethodInfo sMwProcess = typeof(LifeEventManager).GetMethod("ProcessPendingLifeEvents", kMwAll, null, new Type[] { typeof(bool) }, null),
             sMwMakeVisible = sMwEvent != null ? sMwEvent.GetMethod("MakeVisible", kMwAll, null, new Type[] { typeof(Sim) }, null) : null;
-        static readonly Type sMwImport = typeof(LifeEventManager).Assembly.GetType("Sims3.Gameplay.WorldBuilderUtil.CharacterImportOnGameLoad", false);  // not public
-        static readonly FieldInfo sMwImporting = sMwImport != null ? sMwImport.GetField("sbIsCharacterImportOnGameLoadInProgress", kMwAll) : null;
+        static readonly Type sMwImport = typeof(LifeEventManager).Assembly.GetType("Sims3.Gameplay.WorldBuilderUtil.CharacterImportOnGameLoad");  // not public
+        static readonly FieldInfo sMwImporting = sMwImport != null ? sMwImport.GetField("sbIsCharacterImportOnGameLoadInProgress", BindingFlags.Static | BindingFlags.NonPublic) : null;
         static readonly List<long> sMwRefused = new List<long>();  // sim times at which EA dropped a page
         static bool sMwReady, sMwBusy, sMwExporting;
 
