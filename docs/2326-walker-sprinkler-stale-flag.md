@@ -26,7 +26,7 @@ Counters:
 - 12649 household left to EA;
 - 12650 errors.
 
-Check: `StaleFlagClearCheck run|result` (decision rows with controls, off BROKEN / on FIXED, and a live count of flagged walkers and sprinklers). Exempt from a forced repro in `fix-repro-check`, because it needs a Sim reset or an exception during the walk.
+Check: `StaleFlagClearCheck run|result` (decision rows with controls, off BROKEN / on FIXED, and a live count of flagged walkers and sprinklers). Forced repro (not yet run in game): `repro_staleflag` (repros.json `staleflagclear-forced`) is one command that stops walk planning in EA's `UpgradeMakeAutoWater` after `Run` set the flag, restores everything and prints one line; both switches off must say `verdict: BROKEN`, on `verdict: FIXED`.
 
 Not covered: a flag that was already saved stale before the switch is on (no save/load work).
 
