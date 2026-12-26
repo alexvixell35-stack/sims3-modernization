@@ -133,6 +133,23 @@ namespace Ts3Fixes
 
         // ---- the trip
 
+        // The hook around CatFishHere.Run holds nothing of ours while the cat fishes: a save could not write it. The trip is found again
+        // by its task; after a load there is none, and the order ends the way EA wrote it. Returns the fish the cat had, if somebody asked.
+        static List<Fish> PtlBegin(InteractionInstance order)
+        {
+            PtlTrip t = PtlStart(order);
+            return t.For != 0 ? PtlFish(t.Cat) : null;
+        }
+
+        // The trip is over: did the cat catch a fish, ate it, and who asked for it?
+        static bool PtlEnded(out bool ate, out ulong who)
+        {
+            PtlTrip t;
+            if (!sPtlTrips.TryGetValue(Simulator.CurrentTask.Value, out t)) { ate = false; who = 0; return false; }
+            ate = t.Ate; who = t.For;
+            return t.Caught;
+        }
+
         static PtlTrip PtlStart(InteractionInstance order)
         {
             PtlTrip t = new PtlTrip();
@@ -169,30 +186,40 @@ namespace Ts3Fixes
             return ea != null && ea.Length > 1 && ea[0] == a && ea[1] == b ? t : null;
         }
 
+        // True: the roll of a running CatFishHere, with the chances of an Alpha pet if the cat is one.
+        static bool PtlAlpha(ref float chanceAtMin, ref float chanceAtMax)
+        {
+            PtlTrip t = null;
+            try
+            {
+                t = PtlRoll(chanceAtMin, chanceAtMax);
+                if (t != null && t.Cat.TraitManager.HasElement(TraitNames.AlphaPet) && PtlCase("alphafish", kPtlAlpha))
+                {
+                    chanceAtMin *= TraitTuning.AlphaPetTraitHuntingSkillMultiplier;
+                    chanceAtMax *= TraitTuning.AlphaPetTraitHuntingSkillMultiplier;
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { PtlError("alphafish", kPtlAlpha, e); }
+            return t != null;
+        }
+
+        static void PtlCaught()
+        {
+            PtlTrip t;
+            if (!sPtlTrips.TryGetValue(Simulator.CurrentTask.Value, out t)) return;
+            // EA asks for the hunger right after this roll, without a pause in between.
+            t.Caught = true;
+            t.Ate = t.Cat.Motives.GetValue(CommodityKind.Hunger) <= (float)sPtlHungry.GetValue(null);
+        }
+
         public class PtlRollHook
         {
             public static bool Hook(float min, float max, float chanceAtMin, float chanceAtMax, float value)
             {
-                if (sPtlTrips.Count == 0) return Orig(min, max, chanceAtMin, chanceAtMax, value);
-                PtlTrip t = null;
-                try
-                {
-                    t = PtlRoll(chanceAtMin, chanceAtMax);
-                    if (t != null && t.Cat.TraitManager.HasElement(TraitNames.AlphaPet) && PtlCase("alphafish", kPtlAlpha))
-                    {
-                        chanceAtMin *= TraitTuning.AlphaPetTraitHuntingSkillMultiplier;
-                        chanceAtMax *= TraitTuning.AlphaPetTraitHuntingSkillMultiplier;
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception e) { PtlError("alphafish", kPtlAlpha, e); }
+                bool mine = sPtlTrips.Count > 0 && PtlAlpha(ref chanceAtMin, ref chanceAtMax);
                 bool caught = Orig(min, max, chanceAtMin, chanceAtMax, value);
-                if (t != null && caught)
-                {
-                    // EA asks for the hunger right after this roll, without a pause in between.
-                    t.Caught = true;
-                    t.Ate = t.Cat.Motives.GetValue(CommodityKind.Hunger) <= (float)sPtlHungry.GetValue(null);
-                }
+                if (mine && caught) PtlCaught();
                 return caught;
             }
             public static bool Orig(float min, float max, float chanceAtMin, float chanceAtMax, float value) { return false; }  // receives RandomUtil.InterpolatedChance's original body
@@ -204,49 +231,51 @@ namespace Ts3Fixes
         }
 
         // CatchPrey.TryPushPresentTo for a fish. EA's own list for "Present to..." says who is near enough: a pond can be on another lot.
-        static void PtlBring(PtlTrip t, List<Fish> before)
+        static void PtlBring(InteractionInstance order, Sim cat, ulong who, List<Fish> before)
         {
-            SimDescription human = SimDescription.Find(t.For);
+            SimDescription human = SimDescription.Find(who);
             Sim to = human == null ? null : human.CreatedSim;
-            if (to == null || to.HasBeenDestroyed || t.Cat.LotCurrent == null) return;
+            if (to == null || to.HasBeenDestroyed || cat.LotCurrent == null) return;
             Fish fish = null;
-            foreach (Fish f in PtlFish(t.Cat))
+            foreach (Fish f in PtlFish(cat))
                 if (!before.Contains(f) && f.CatHuntingComponent != null) fish = f;
             if (fish == null) return;
-            List<Sim> near = sPtlNear(t.Cat, t.Cat.LotCurrent);
+            List<Sim> near = sPtlNear(cat, cat.LotCurrent);
             if (near == null || !near.Contains(to) || !PtlCase("catfishpresent", kPtlPresent)) return;
-            InteractionInstance bring = sPtlPresentDef.CreateInstance(fish, t.Cat, t.Cat.InheritedPriority(), t.Order.Autonomous, true);
+            InteractionInstance bring = sPtlPresentDef.CreateInstance(fish, cat, cat.InheritedPriority(), order.Autonomous, true);
             if (bring == null) return;
             sPtlPresentSim.SetValue(bring, to);
-            t.Cat.InteractionQueue.TryPushAsContinuation(t.Order, bring);
+            cat.InteractionQueue.TryPushAsContinuation(order, bring);
         }
 
         public class PtlFishHook  // `this` is the CatFishHere
         {
             protected bool Hook()
             {
-                PtlTrip t = null;
+                InteractionInstance me = (InteractionInstance)(object)this;
+                Sim cat = me.InstanceActor;
                 List<Fish> before = null;
-                try
-                {
-                    t = PtlStart((InteractionInstance)(object)this);
-                    if (t.For != 0) before = PtlFish(t.Cat);
-                }
+                try { before = PtlBegin(me); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { PtlError("catfishpresent", kPtlPresent, e); }
-                bool done;
-                try { done = Orig(); }
-                finally { sPtlTrips.Remove(Simulator.CurrentTask.Value); }
-                if (t == null || !t.Caught) return done;
-                if (t.Ate)
+                bool done, caught, ate;
+                ulong who;
+                try
                 {
-                    try { if (PtlCase("catfishmeal", kPtlMeal)) t.Cat.BuffManager.AddElement(BuffNames.Tasty, Origin.FromEatingFish); }
+                    done = Orig();
+                    caught = PtlEnded(out ate, out who);
+                }
+                finally { sPtlTrips.Remove(Simulator.CurrentTask.Value); }
+                if (!caught) return done;
+                if (ate)
+                {
+                    try { if (PtlCase("catfishmeal", kPtlMeal)) cat.BuffManager.AddElement(BuffNames.Tasty, Origin.FromEatingFish); }
                     catch (ResetException) { throw; }
                     catch (Exception e) { PtlError("catfishmeal", kPtlMeal, e); }
                 }
                 else if (before != null)
                 {
-                    try { PtlBring(t, before); }
+                    try { PtlBring(me, cat, who, before); }
                     catch (ResetException) { throw; }
                     catch (Exception e) { PtlError("catfishpresent", kPtlPresent, e); }
                 }
@@ -302,8 +331,9 @@ namespace Ts3Fixes
                 try
                 {
                     FairyHouse h = (FairyHouse)(object)this;
-                    foreach (InteractionObjectPair p in h.Interactions)
-                        if (p.InteractionDefinition == PetSingAlong.Singleton) return;
+                    List<InteractionObjectPair> all = h.Interactions;
+                    for (int i = 0; i < all.Count; i++)
+                        if (all[i].InteractionDefinition == PetSingAlong.Singleton) return;
                     if (PtlCase("petsingmore", kPtlSing)) h.AddInteraction(PetSingAlong.Singleton);
                 }
                 catch (ResetException) { throw; }

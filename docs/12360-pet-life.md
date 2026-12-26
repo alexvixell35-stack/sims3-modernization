@@ -51,3 +51,5 @@ That switch changes which fish is caught (`GetCaughtFishType`). This branch does
 - `loyaldog-force`: EA's check is called directly with the chance set to 1. Controls: neither trait, Friendly, Loyal below and above both limits. It does not show how long it takes in play.
 - `catfishmeal-force`: a real trip with a hungry cat. Control: a cat that is not hungry keeps the fish and gets no moodlet.
 - `petsingmore-force`: a fairy house from the catalog with a stand-in party; with the switch on a dog has to walk there and start to sing. It does not show that pets do it on their own.
+
+Save (2026-12-26): while the cat fishes, the hook holds only EA's own objects and finds its note again by the task, so a save made meanwhile can write the action. After a load the note is gone and the order ends as in EA.
