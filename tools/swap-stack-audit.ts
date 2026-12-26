@@ -31,12 +31,18 @@ export type Row = Patch & { yields: string; proof: string; purpose: string; acti
 
 // a target held in a variable: variable name in that file -> the class it names
 const TARGET_VARS: Record<string, string> = {
+  'FirewalkSkill.cs:sFwsType': 'Sims3.Gameplay.Objects.Miscellaneous.FirewalkPit+Firewalk',
+  'ContemplateRoom.cs:sCtrDef': 'Sims3.Gameplay.Core.ContemplateSomethingAutonomous+Definition',
+  'BeeAttackStale.cs:feed': 'Sims3.Gameplay.Objects.Insect.BeekeepingBox+Feed+Definition', 'BeeAttackStale.cs:clean': 'Sims3.Gameplay.Objects.Insect.BeekeepingBox+Clean+Definition', 'BeeAttackStale.cs:harvest': 'Sims3.Gameplay.Objects.Insect.BeekeepingBox+Harvest+Definition', 'BeeAttackStale.cs:smoke': 'Sims3.Gameplay.Objects.Insect.BeekeepingBox+SmokeOut+Definition',
+  'PregReveal.cs:def': 'Sims3.Gameplay.ActorSystems.Pregnancy+ShowPregnancy+Definition',
+  'TreehouseTrait.cs:tfb': 'Sims3.Gameplay.Objects.Environment.Treehouse+TryForBaby',
   'PenWait.cs:wkDef': 'Sims3.Store.Objects.WalkerClassic+TakeOut+Definition',
+  'TowelOutdoors.cs:sToDef': 'Sims3.Gameplay.Objects.Island.BeachTowelPosture+AutonomousEnterBeachTowel+Definition',
   'SeasonsWeather596.cs:sOwIntoDef': 'Sims3.Gameplay.Actors.Sim+ChangeIntoOuterwear+Definition', 'SeasonsWeather596.cs:sOwOutDef': 'Sims3.Gameplay.Actors.Sim+ChangeOutOfOuterwear+Definition', 'SeasonsWeather596.cs:sOwTodDef': 'Sims3.Gameplay.ActorSystems.Children.ChangeToddlerClothes+ChangeToddlerClothesDefinition', 'SeasonsWeather596.cs:sOwIntoRun': 'Sims3.Gameplay.Actors.Sim+ChangeIntoOuterwear', 'SeasonsHunt594b.cs:sRfRain': 'Sims3.Gameplay.Seasons.SeasonsManager+WeatherManager+RainEvent',
   'HoverTrain598.cs:sHtDef': 'Sims3.Gameplay.Actors.Sim+NPCUseHoverTrain+Definition', 'HoverTrain598.cs:sHtRun': 'Sims3.Gameplay.Actors.Sim+NPCUseHoverTrain',
   'Batch582fLogic.cs:sNcType': 'Sims3.Gameplay.Objects.Vehicles.CarNpcWithNoDriver+LiteDriver', 'Batch582fLogic.cs:sPlWait': 'Sims3.Gameplay.Situations.NpcParty+WaitForSelectableGuestToArrive', 'Batch582fLogic.cs:sPlHappen': 'Sims3.Gameplay.Situations.NpcParty+Happening', 'Batch582eLogic.cs:sPgType': 'Sims3.Gameplay.ActorSystems.Pregnancy+InternalHaveBabyHome', 'Batch582dLogic.cs:sSdType': 'Sims3.Gameplay.Objects.Door.BigLotShellDoor+SummonProprietor', 'Batch582cLogic.cs:waiter': 'Sims3.Gameplay.Objects.Appliances.FutureFoodSynthesizer+OrderFoodOnWaiter+Definition', 'Batch582cLogic.cs:def': 'Sims3.Gameplay.Objects.Rewards.Teleporter+TeleportToCommunityLot+Definition', 'Batch582bLogic.cs:star': 'Sims3.Gameplay.Objects.Lighting.StarLight',
   'Batch588Logic.cs:sCdBig': 'Sims3.Gameplay.StoryProgression.Demographics+HouseholdTooBigDemographic', 'Batch588Logic.cs:sCdSmall': 'Sims3.Gameplay.StoryProgression.Demographics+HouseholdTooSmallDemographic', 'Batch588Logic.cs:sLlHorse': 'Sims3.Gameplay.StoryProgression.Demographics+HorsePopulationDemographic', 'Batch588Logic.cs:sSpHist': 'Sims3.Gameplay.StoryProgression.Demographics+HistogramDemographic', 'Batch588Logic.cs:sLdType': 'Sims3.Gameplay.StoryProgression.Demographics+LotDensity', 'NpcPop2.cs:sNpRoommateType': 'Sims3.Gameplay.StoryProgression.AddRoommate', 'Batch588Logic.cs:sRjType': 'Sims3.Gameplay.StoryProgression.AddRoommate',
-  'Batch589Logic.cs:sCsType': 'Sims3.Gameplay.Objects.Vehicles.CarpoolManager+CarpoolData+DoCarpoolPickupAndDropoff', 'Batch589cLogic.cs:sFtDefType': 'Sims3.Gameplay.Objects.Appliances.Fridge_OpenFridge+Definition', 'Batch589dLogic.cs:sGgPlay': 'Sims3.Gameplay.Objects.HobbiesSkills.Guitar+Play',
+  'Batch589Logic.cs:sCsType': 'Sims3.Gameplay.Objects.Vehicles.CarpoolManager+CarpoolData+DoCarpoolPickupAndDropoff', 'LeftoverSoonest.cs:sLsType': 'Sims3.Gameplay.Objects.Appliances.Fridge_EatLeftovers', 'Batch589cLogic.cs:sFtDefType': 'Sims3.Gameplay.Objects.Appliances.Fridge_OpenFridge+Definition', 'Batch589dLogic.cs:sGgPlay': 'Sims3.Gameplay.Objects.HobbiesSkills.Guitar+Play',
   'Batch590Logic.cs:sGbState': 'Sims3.Gameplay.Objects.Vehicles.GoHereWithSituation+GoToPointState', 'Batch590Logic.cs:sGbChild': 'Sims3.Gameplay.Objects.Vehicles.GoHereWithSituation+GoHereWithChildSituation', 'Batch590Logic.cs:sBrAsk': 'Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes+AskToGetIn', 'Batch590Logic.cs:sBrBribe': 'Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes+BribeBouncer', 'Batch590Logic.cs:sChType': 'Sims3.Gameplay.Objects.Miscellaneous.Homework+CopyHomework', 'Batch590Logic.cs:sFtgType': 'Sims3.Gameplay.Objects.CookingObjects.FoodTray_Prepare',
   'Batch591Logic.cs:sPoUnd': 'Sims3.Gameplay.Situations.GenericPrivacySituation+Undisturbed', 'Batch591Logic.cs:sLbBurn': 'Sims3.Gameplay.Objects.Environment.LeafPile+Burn', 'Batch591Logic.cs:sCpType': 'Sims3.Gameplay.ObjectComponents.CatHuntingComponent+CatchPrey',
   'Batch593Logic.cs:sLwRain': 'Sims3.Gameplay.Seasons.SeasonsManager+WeatherManager+RainEvent', 'Batch593Logic.cs:sWsDef': 'Sims3.Store.Objects.WishingWell+StealCoins+Definition', 'Batch593Logic.cs:sTfMgr': 'Sims3.Gameplay.Seasons.SeasonsManager+TemperatureManager', 'Batch593Logic.cs:sMfType': 'Sims3.Gameplay.Objects.Fishing.HaveFishMounted', 'Batch593Logic.cs:sPvType': 'Sims3.Gameplay.Objects.Gardening.HarvestPlant+EatFromHarvestPlantPet', 'Batch592Logic.cs:sLtDef': 'Sims3.Gameplay.Objects.RabbitHoles.Grocery+BuyLottoTicket+Definition',
@@ -49,6 +55,8 @@ const TARGET_VARS: Record<string, string> = {
   'CachedReflection.cs:db': 'ScriptCore.PersistedClassDB', 'FewerPlans.cs:helper': 'LotManager+RunStuckCheckHelper',
   'RouteSources.cs:watch': 'VelvetRopes+WatchDoor', 'PlayTrace.cs:flow': 'Sims3.UI.GameEntry.PlayFlowInWorldFlow',
   'UiCaches.cs:bar': 'MotivesPanel+MotiveBar', 'MapViewKeep.cs:mvc': 'Sims3.UI.Hud.MapViewController', 'UiCaches.cs:panel': 'MotivesPanel', 'EaVacation.cs:sVacBack': 'ParentsLeavingTownSituation+ParentsAreBack',
+  'BarBrawlExit.cs:sBbxStart': 'Sims3.Gameplay.Situations.BarBrawlSituation+StartBrawl',
+  'SnorkelShellCount.cs:sSscType': 'Sims3.Gameplay.Pools.Snorkeling',
   'Fixes.cs:t': 'mod-subclass:VisitCommunityLot', 'typeof:AutonomyT': 'Sims3.Gameplay.Autonomy.Autonomy',
   'AutShadow.cs:soil': 'Sims3.Gameplay.Objects.Gardening.Soil', 'AutShadow.cs:hoop': 'Sims3.Store.Objects.BBallHoop+BBallHoopBall',
   'AutShadow.cs:arcade': 'Sims3.Store.Objects.BBallArcade+BBallArcadeBall', 'AutShadow.cs:skewer': 'Sims3.Store.Objects.ChocolateFountain+ChocolateFountainSkewer',
@@ -84,6 +92,8 @@ const TARGET_VARS: Record<string, string> = {
   'StoreBatch1Logic.cs:sVfType': 'VoodooDoll+TransformSim',
   'EpBatch1bLogic.cs:sGpType': 'Sims3.Gameplay.Objects.Appliances.MakeGourmetFoodForPet',
   'BowlingLane.cs:sBlLane': 'BowlingLane', 'BowlingLane.cs:sBlBowl': 'BowlingLane+BowlInBowlingLane', 'CleanFlag.cs:pitPutAway': 'FirePit+PutAway',
+  'RakePick.cs:sRkpDef': 'Sims3.Gameplay.Objects.Environment.LeafPile+AutonomousRake+Definition',
+  'SnackBowlFunds.cs:def': 'Sims3.Gameplay.Objects.Counters.BarAdvanced+PlaceSnackBowl+Definition',
 };
 // reviewed in docs/242: hooks that may have no stub
 const kNoStub = new Set<string>();
