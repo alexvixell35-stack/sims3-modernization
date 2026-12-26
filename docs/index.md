@@ -903,4 +903,4 @@ One entry per doc or doc group, moved from `CLAUDE.md` (2026-10-31) so sessions 
 - [rakepickhh-static-1224](handoff/rakepickhh-static-1224.md): static review behind `rakepickhh` ON (kRakePickHh).
 - [v037-hook-waits-1224](handoff/v037-hook-waits-1224.md): family-fire loss moved off the start hook's frame (FamilyFire.cs, waitinglocals).
 - [v037-switch-audit-1224](handoff/v037-switch-audit-1224.md): which v0.3.7 switches have a game job, and the 18 Steam jobs.
-- `docs/12002-couples-break-up.md` (2026-12-22, decompiled, built, NOT RUN): `spcouplesplit` (107080-107082, ON): a quarrel in EA's story progression can end a couple of the town. Never near the player, off beside simler90's core. Repro `spcouplesplit-force`.
+- `docs/12002-couples-break-up.md` (2026-12-22): `spcouplesplit` was removed, simler90's core already does this.
