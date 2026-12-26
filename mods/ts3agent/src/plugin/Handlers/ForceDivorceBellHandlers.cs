@@ -70,12 +70,18 @@ namespace Ts3Agent
             SocialCallback.BreakUpRequestSucceded(asker, couple[0].CreatedSim, null, null, null);
             if (couple[0].Partner != null) throw new McpException("setup: the two are still a couple");
             bool now = child.BuffManager.HasElement(BuffNames.WitnessedDivorce), later = FdbDelayed(child);
-            bool near = Array.IndexOf(Sims3.Gameplay.Queries.GetObjects<Sim>(couple[0].CreatedSim.Position, 10f), child) >= 0;
-            sFdbSeen = "moodlet now " + now + ", on its way " + later + ", EA's search finds the child " + near + ", related " + child.Genealogy.IsBloodRelated(couple[0].Genealogy);
+            sFdbSeen = "moodlet now " + now + ", on its way " + later + ", related " + child.Genealogy.IsBloodRelated(couple[0].Genealogy);
             return now || later;
         }
 
         static string sFdbSeen = "";
+
+        static bool FdbNear(SimDescription[] couple)
+        {
+            Sim parent = couple[0].CreatedSim, child = couple[2].CreatedSim;
+            if (parent == null || child == null) throw new McpException("setup: a test Sim lost the body");
+            return Array.IndexOf(Sims3.Gameplay.Queries.GetObjects<Sim>(parent.Position, 10f), child) >= 0;
+        }
 
         // EA holds some moodlets back for a few minutes: AddElement puts them in this list first.
         static bool FdbDelayed(Sim s)
@@ -103,6 +109,13 @@ namespace Ts3Agent
                 FdbBody(asker, at);
                 foreach (SimDescription[] couple in new SimDescription[][] { unmarried, away, married })
                     foreach (SimDescription d in couple) if (d != away[1]) FdbBody(d, at);  // away: the partner has no body
+                // EA's search for Sims nearby does not know a body made in this very moment: wait until it finds the children
+                int frames = 0;
+                while (!(FdbNear(unmarried) && FdbNear(away) && FdbNear(married)))
+                {
+                    if (++frames > 120) throw new McpException("setup: EA's search does not find the children next to their parents");
+                    Simulator.Sleep(1);
+                }
 
                 int would = FdbCount(slot);
                 bool saw = FdbAsk(asker.CreatedSim, unmarried);
