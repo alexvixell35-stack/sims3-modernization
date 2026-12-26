@@ -60,6 +60,14 @@ namespace Ts3Agent
             Dispatcher.Register("tick_status", TickStatus);
 
             AddRoot("sim", delegate { return PlumbBob.SelectedActor; });
+            // the selected Sim, or any living human in the world when none is selected (a call that only needs a Sim)
+            AddRoot("anysim", delegate
+            {
+                if (PlumbBob.SelectedActor != null) return PlumbBob.SelectedActor;
+                foreach (Sim s in LotManager.Actors)
+                    if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.IsHuman && s.SkillManager != null) return s;
+                return null;
+            });
             AddRoot("household", delegate { return Household.ActiveHousehold; });
             AddRoot("lot", delegate { return PlumbBob.SelectedActor != null ? PlumbBob.SelectedActor.LotCurrent : null; });
             AddRoot("far", delegate { return FindLotByName("far"); });  // the community lot farthest from the active Sim (docs/267 repros)

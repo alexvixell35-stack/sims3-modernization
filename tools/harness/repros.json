@@ -270758,7 +270758,7 @@
         "args": {
           "path": "Sims3.Gameplay.Objects.HobbiesSkills.Telescope.CreateStar",
           "args": [
-            "@sim"
+            "@anysim"
           ]
         },
         "note": "OFF: EA's Telescope.CreateStar for the selected Sim (the star a Search the Galaxy find makes)"
@@ -270768,7 +270768,7 @@
         "args": {
           "path": "Sims3.Gameplay.Objects.HobbiesSkills.Telescope.CreateStar",
           "args": [
-            "@sim"
+            "@anysim"
           ]
         },
         "note": "OFF: EA's Telescope.CreateStar for the selected Sim (the star a Search the Galaxy find makes)"
@@ -270778,7 +270778,7 @@
         "args": {
           "path": "Sims3.Gameplay.Objects.HobbiesSkills.Telescope.CreateStar",
           "args": [
-            "@sim"
+            "@anysim"
           ]
         },
         "note": "OFF: EA's Telescope.CreateStar for the selected Sim (the star a Search the Galaxy find makes)"
@@ -270805,7 +270805,7 @@
         "args": {
           "path": "Sims3.Gameplay.Objects.HobbiesSkills.Telescope.CreateStar",
           "args": [
-            "@sim"
+            "@anysim"
           ]
         },
         "note": "ON: EA's Telescope.CreateStar for the selected Sim (the star a Search the Galaxy find makes)"
@@ -270815,7 +270815,7 @@
         "args": {
           "path": "Sims3.Gameplay.Objects.HobbiesSkills.Telescope.CreateStar",
           "args": [
-            "@sim"
+            "@anysim"
           ]
         },
         "note": "ON: EA's Telescope.CreateStar for the selected Sim (the star a Search the Galaxy find makes)"
@@ -270825,7 +270825,7 @@
         "args": {
           "path": "Sims3.Gameplay.Objects.HobbiesSkills.Telescope.CreateStar",
           "args": [
-            "@sim"
+            "@anysim"
           ]
         },
         "note": "ON: EA's Telescope.CreateStar for the selected Sim (the star a Search the Galaxy find makes)"
