@@ -16,7 +16,6 @@ namespace Ts3Fixes
     {
         static void ApplyParcelName()
         {
-            if (!ShortcutOn("parcelname")) return;  // the swap only when on at load
             // not get_CatalogName: the game has compiled that one before script mods load, so a swap is refused
             Patch(typeof(GameObject), "BaseGetLocalizedName", Type.EmptyTypes, typeof(ParcelNameHook), "NameHook", "NameOrig");
         }

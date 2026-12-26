@@ -35,7 +35,6 @@ namespace Ts3Fixes
 
         static void ApplyGradRestart()
         {
-            if (!ShortcutOn("gradrestart")) return;  // the swaps only when on at load
             if (sGradTable == null) { AppliedLog().Add("gradrestart: School.sGraduatingSims not found, not patched"); return; }
             Patch(typeof(School), "GraduateSim", new Type[] { typeof(SimDescription) }, typeof(GrsSimHook), "SimHook", "SimOrig");
             World.OnWorldLoadFinishedEventHandler -= GrsWorldLoaded;
