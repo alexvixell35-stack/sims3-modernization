@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro pregreveal-force (2026-12-22): pregreveal off then on (runtime switch, default on): an NPC woman made pregnant with EA's Pregnancy.Start, set to hour 30 unrevealed with no reveal queued, then EA's HourlyCallback; off = nothing pushes the reveal (would 43631), on = EA's ShowPregnancy queued or run (fixed 43630). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pregreveal",
+      "note": "[est 8 min] pregreveal off then on (runtime switch, default on): an NPC woman made pregnant with EA's Pregnancy.Start, set to hour 30 unrevealed with no reveal queued, then EA's HourlyCallback; off = nothing pushes the reveal (would 43631), on = EA's ShowPregnancy queued or run (fixed 43630).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "pregreveal-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPregReveal(, |$)": 1,
+        "^ts3fixes: pregreveal result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: pregreveal result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: pregreveal result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPregReveal(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPregReveal, kZzz",
+            "ts3fixes: settings on: kPregReveal"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPregRevealX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: pregreveal result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pregreveal result (switch off): would 43631=1, fixed 43630=0, errors 43632=0, guard 43633=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pregreveal result (switch off): would 43631=0, fixed 43630=0, errors 43632=0, guard 43633=0",
+            "ts3fixes: pregreveal result (switch on): would 43631=1, fixed 43630=1, errors 43632=0, guard 43633=0",
+            "pregreveal result (switch off): would 43631=1, fixed 43630=0, errors 43632=0, guard 43633=0"
+          ]
+        },
+        "^ts3fixes: pregreveal result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pregreveal result (switch on): would 43631=0, fixed 43630=1, errors 43632=0, guard 43633=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pregreveal result (switch on): would 43631=0, fixed 43630=0, errors 43632=0, guard 43633=0",
+            "ts3fixes: pregreveal result (switch off): would 43631=1, fixed 43630=0, errors 43632=0, guard 43633=0",
+            "pregreveal result (switch on): would 43631=0, fixed 43630=1, errors 43632=0, guard 43633=0"
+          ]
+        },
+        "^ts3fixes: pregreveal result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pregreveal result (switch on): would 43631=0, fixed 43630=1, errors 43632=2, guard 43633=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pregreveal result (switch on): would 43631=0, fixed 43630=1, errors 43632=0, guard 43633=0",
+            "ts3fixes: pregreveal result (switch off): would 43631=1, fixed 43630=0, errors 43632=0, guard 43633=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
