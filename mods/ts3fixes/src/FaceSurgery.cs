@@ -106,9 +106,19 @@ namespace Ts3Fixes
         }
 
         // Every shape the worn outfit has. A special outfit can have a face of its own (werewolf), then the first everyday outfit is read.
+        // So it is when the body wears no outfit the game can load (a change of clothes still on its way): all everyday outfits have the Sim's face.
         static SimOutfit.BlendInfo[] FsgFace(Sim sim)
         {
-            SimOutfit worn = sim.CurrentOutfitCategory == OutfitCategories.Special ? sim.SimDescription.GetOutfit(OutfitCategories.Everyday, 0) : sim.CurrentOutfit;
+            if (sim.CurrentOutfitCategory != OutfitCategories.Special)
+            {
+                SimOutfit.BlendInfo[] face = FsgShapesOf(sim.CurrentOutfit);
+                if (face != null && face.Length > 0) return face;
+            }
+            return FsgShapesOf(sim.SimDescription.GetOutfit(OutfitCategories.Everyday, 0));
+        }
+
+        static SimOutfit.BlendInfo[] FsgShapesOf(SimOutfit worn)
+        {
             if (worn == null || !worn.IsValid) return null;
             List<SimOutfit.BlendInfo> face = new List<SimOutfit.BlendInfo>();
             foreach (SimOutfit.BlendInfo b in worn.Blends)
