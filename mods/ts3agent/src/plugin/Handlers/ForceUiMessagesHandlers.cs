@@ -41,12 +41,17 @@ namespace Ts3Agent
         static readonly List<StyledNotification> sFumSent = new List<StyledNotification>();
 
         // One message with a time of 6 s; while it is open, one more in its tab and one in another tab. Then looks who gets a turn.
+        static bool sFumDone;
         static void FumMessages()
         {
-            FumSend(NotificationManager.TNSCategory.Information);
             int[] seen = new int[3];
             StopWatch w = StopWatch.Create(StopWatch.TickStyles.Seconds);
             w.Start();
+            FieldInfo open = typeof(NotificationManager).GetField("mOpen", kFumAll);
+            while (w.GetElapsedTimeFloat() < 30f && (bool)open.GetValue(NotificationManager.Instance)) Simulator.Sleep(0u);  // the game's own messages first
+            sFumWhat = "the messages of the test are not through yet (waited " + (int)w.GetElapsedTimeFloat() + " s for the game's own)";
+            w.Restart();
+            FumSend(NotificationManager.TNSCategory.Information);
             while (w.GetElapsedTimeFloat() < 40f && sFumSent.Count > 0)
             {
                 for (int i = 0; i < sFumSent.Count && i < 3; i++) if (sFumSent[i].Visible) seen[i]++;
@@ -54,9 +59,10 @@ namespace Ts3Agent
                 Simulator.Sleep(0u);
             }
             w.Dispose();
-            if (seen[0] == 0 || sFumSent.Count < 3) return;
+            if (seen[0] == 0 || sFumSent.Count < 3) { sFumWhat = "the first message was on screen for " + seen[0] + " frames, sent " + sFumSent.Count; return; }
             sFumBug = seen[1] == 0 || seen[2] == 0;
             sFumWhat = "a message that came while another was open was never on screen " + sFumBug;
+            sFumDone = true;
         }
 
         static void FumSend(NotificationManager.TNSCategory tab)
@@ -116,6 +122,7 @@ namespace Ts3Agent
                 case "tnsqueue":
                 {
                     sFumWhat = "no message was shown";
+                    sFumDone = false;
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FumMessages));
                     break;
                 }
@@ -145,6 +152,7 @@ namespace Ts3Agent
 
         static string FumRead(int part, out bool bug)
         {
+            if (kFumSwitch[part] == "tnsqueue" && !sFumDone) throw new McpException("tnsqueue_force: " + sFumWhat);  // the repro asks again
             bug = sFumBug;
             return sFumWhat;
         }
@@ -160,7 +168,7 @@ namespace Ts3Agent
                 sFumFood.Destroy();
                 sFumFood = null;
             }
-            sFumWhat = null; sFumBug = false;
+            sFumWhat = null; sFumBug = false; sFumDone = false;
             sFumSet = false; sFumBase = null;
         }
     }

@@ -166,9 +166,8 @@ namespace Ts3Fixes
                     Inventory inv = o != null ? Inventory.ParentInventory(o) : null;
                     IGameObject owner = inv != null ? inv.Owner : null;
                     Sim s = owner as Sim;
-                    if (s != null ? s.IsSelectable && s != Sim.ActiveActor : owner != null && h.FamilyInventory == null)
+                    if ((s != null ? s.IsSelectable && s != Sim.ActiveActor : owner != null && h.FamilyInventory == null) && UmgTry("tnsclickinv", kUmgClick))
                     {
-                        if (!UmgTry("tnsclickinv", kUmgClick)) return OpenOrig(objGuid);
                         if (s != null) h.MoveCameraToSim(s.ObjectId);  // the item itself is in a pocket that is not on screen
                         else if (!(owner is SharedFamilyInventory)) HudModel.OpenObjectInventoryForOwner(owner);  // the family inventory opens in buy mode only
                         UmgDone(true, kUmgClick);
