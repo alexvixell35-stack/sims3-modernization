@@ -316,8 +316,12 @@ namespace Ts3Agent
                 case "professorwait":
                 {
                     InteractionInstance i = FlcMake(typeof(AnswerQuestion), sFlcSims[1], sFlcSims[0]);  // the student has given up asking
+                    if (((AnswerQuestion)i).mStudentFinishedAsking) throw new McpException("professorwait_force: a new AnswerQuestion says the student has finished");
                     sFlcSims[0].ClearExitReasons();
-                    ((FlcLoopFn)FlcFn(typeof(FlcLoopFn), i, typeof(AnswerQuestion), "WaitingForStudent"))(null, new InteractionInstance.LoopData());
+                    AnswerQuestion q = (AnswerQuestion)i;
+                    bool f0 = q.mStudentFinishedAsking;
+                    try { ((FlcLoopFn)FlcFn(typeof(FlcLoopFn), i, typeof(AnswerQuestion), "WaitingForStudent"))(null, new InteractionInstance.LoopData()); }
+                    catch (NullReferenceException) { throw new McpException("professorwait_force: EA's loop took the finished branch; flag before " + f0 + ", after " + q.mStudentFinishedAsking + ", finished " + sFlcSims[0].HasExitReason(ExitReason.Finished)); }
                     sFlcBug = !sFlcSims[0].HasExitReason(ExitReason.Finished);
                     sFlcSims[0].ClearExitReasons();
                     sFlcWhat = "the professor still waits for a student who no longer asks " + sFlcBug;
