@@ -276096,12 +276096,14 @@
       },
       {
         "cmd": "savewait_saveload",
+        "max": 1800,
         "args": {
           "op": "held"
         },
         "waitS": 1,
         "until": {
           "cmd": "savewait_saveload",
+          "max": 1800,
           "args": {
             "op": "held"
           },
@@ -276118,6 +276120,7 @@
       },
       {
         "cmd": "savewait_saveload",
+        "max": 1800,
         "args": {
           "op": "held"
         },
@@ -276150,6 +276153,7 @@
       },
       {
         "cmd": "savewait_saveload",
+        "max": 1800,
         "args": {
           "op": "saved"
         },
@@ -276187,12 +276191,14 @@
       },
       {
         "cmd": "savewait_saveload",
+        "max": 1800,
         "args": {
           "op": "loaded"
         },
         "waitS": 1,
         "until": {
           "cmd": "savewait_saveload",
+          "max": 1800,
           "args": {
             "op": "loaded"
           },
@@ -276219,6 +276225,7 @@
       },
       {
         "cmd": "savewait_saveload",
+        "max": 1800,
         "args": {
           "op": "read"
         },
