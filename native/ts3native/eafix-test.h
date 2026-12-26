@@ -159,7 +159,6 @@ static int MdtCase(const void* stub, DWORD a, DWORD b) {
     return (int)g_mdtKind;
 }
 
-#ifdef TS3N_EA_PORT
 // SimNoTexture: SnStub runs with the game's stack slot [esp+74h] = the first texture; the targets are landing pads. The
 // flags of the stub's compare reach the game's `ja`, so the continue pad records "above".
 static DWORD g_sntSp, g_sntKind, g_sntAbove, g_sntEsi, g_sntEbp, g_sntEdi;
@@ -242,7 +241,6 @@ static int SatCase(void* first, void* builder, void* second) {
     assert(g_sntEsi == (DWORD)(uintptr_t)builder && g_sntEbp == 0x5A5A5A5A && g_sntEdi == 0x5A5A5A5A);
     return (int)g_sntKind;
 }
-#endif
 
 // GeomNoMaterial: GnStub runs with ebx = &part.mesh and esi = a fake builder; the two targets are landing pads
 static DWORD g_gntSp, g_gntKind, g_gntEbx, g_gntEsi, g_gntEdi, g_gntEbp;
@@ -781,7 +779,6 @@ static void TestEaCrashFixes() {
     VirtualFree(ncode, 0, MEM_RELEASE);
     g_gnSkip = gn0[0], g_gnCont = gn0[1], g_gnGet = gn0[2], g_gnBad = 0;
 
-#ifdef TS3N_EA_PORT
     // ---- SimNoTexture ----
     const DWORD sn0[2] = {g_snCont, g_snSkip};
     g_snCont = (DWORD)(uintptr_t)&SntCont, g_snSkip = (DWORD)(uintptr_t)&SntSkip, g_snBad = 0;
@@ -819,7 +816,6 @@ static void TestEaCrashFixes() {
     assert(!SaPatch(sacode));  // ours now
     VirtualFree(sacode, 0, MEM_RELEASE);
     g_saCont = sa0[0], g_saSkip = sa0[1], g_saBad = 0;
-#endif
 
     // ---- MintDivGuard ----
     static_assert(offsetof(Ts3nCounters, mdOn) == 0x5520 && offsetof(Ts3nCounters, mdDivOverflow) == 0x5524 &&
