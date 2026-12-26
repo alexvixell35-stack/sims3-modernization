@@ -47,6 +47,15 @@ namespace Ts3Fixes
         static readonly Dictionary<LkmKey, string> sLkmMemo = new Dictionary<LkmKey, string>();
         static bool sLkmBypass;  // the probe's fresh EA answer
 
+        // The key object lives only in these two helpers, which have returned before EA's method runs: a hook frame asleep at a
+        // save may not hold an object of ours.
+        static bool LkmFind(Type target, InteractionTuning tuning, Type def, out string kept) { return sLkmMemo.TryGetValue(new LkmKey(target, tuning, def), out kept); }
+        static void LkmKeep(Type target, InteractionTuning tuning, Type def, string r)
+        {
+            if (sLkmMemo.Count >= kLkmMax) sLkmMemo.Clear();
+            sLkmMemo[new LkmKey(target, tuning, def)] = r;
+        }
+
         static void ApplyLocKeyMemo()
         {
             if (!ShortcutOn("lockeymemo")) return;
@@ -64,17 +73,15 @@ namespace Ts3Fixes
                 if (sLkmBypass || !LkmKeyable(iop != null, tuning != null) || iop.InteractionDefinition == null) return KeyOrig(targetType, iop);
                 string shortName = tuning.ShortInteractionName;
                 Type def = string.IsNullOrEmpty(shortName) ? iop.InteractionDefinition.GetType() : null;
-                LkmKey k = new LkmKey(targetType, tuning, def);
                 string kept;
-                if (sLkmMemo.TryGetValue(k, out kept))
+                if (LkmFind(targetType, tuning, def, out kept))
                 {
                     if (ShortcutOn("lockeymemo")) { PatchCounters()[kLkmFixed]++; return kept; }
                     PatchCounters()[kLkmWould]++;
                     return KeyOrig(targetType, iop);
                 }
                 string r = KeyOrig(targetType, iop);  // throws as EA does; nothing kept then
-                if (sLkmMemo.Count >= kLkmMax) sLkmMemo.Clear();
-                sLkmMemo[k] = r;
+                LkmKeep(targetType, tuning, def, r);
                 return r;
             }
             public static string KeyOrig(Type targetType, InteractionObjectPair iop) { return null; } // the original

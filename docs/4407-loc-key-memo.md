@@ -40,3 +40,5 @@ Forced repro `lockeymemo-force`, queue `tools/harness/queues/force-lockeymemo-12
 `Fixes.LocKeyMemoProbe(active Sim, object)`: each tuned pair's key asked twice, then EA's fresh answer with the memo
 bypassed. Off: `would` 40073 rises (BROKEN). On: `fixed` 40070 rises and mismatches are 0 (FIXED). Errors 40072 at 0.
 Built from code, not yet run in game.
+
+Save safety: the key object is made and used only inside `LkmFind` and `LkmKeep`, which have returned before EA's method runs, so the hook's frame holds only game types (`waitinglocals`). A repeat costs the same as before; a first ask makes one more small key object.
