@@ -1,6 +1,7 @@
 using System;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.SimIFace;
 
@@ -63,7 +64,10 @@ namespace Ts3Fixes
                 GlobalFunctions.FindGoodLocationStrategies searches, FindGoodLocationBooleans fglBools)
             {
                 // FglFamily.cs (docs/931): fglcensus, fglnmemo, fglnadjroom wrap the chain below; with all three off it calls NearbyChain at once
-                return FgfNearby(obj, objIdsToIgnore, ref position, ref forward, offset, searches, fglBools);
+                bool found = FgfNearby(obj, objIdsToIgnore, ref position, ref forward, offset, searches, fglBools);
+                if (found && obj is SocialJigOnePerson && SwOn(kSwQuietSpot) && QsMove((SocialJigOnePerson)obj, objIdsToIgnore, fglBools, ref position, ref forward)) return true;  // QuietSpot.cs (docs/2082)
+                if (found && obj is SocialJig && SwOn(kSwJigDoor)) JdMove((SocialJig)obj, objIdsToIgnore, fglBools, ref position, ref forward);  // SocialJigDoor.cs (docs/2082)
+                return found;
             }
 
             // the chain: RouteRelax.cs (fglnonescan / fglnnearspot), then fglinbound, then EA's body

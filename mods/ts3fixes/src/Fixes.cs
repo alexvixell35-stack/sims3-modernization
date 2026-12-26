@@ -98,6 +98,7 @@ namespace Ts3Fixes
             ApplyDoorShare();     // DoorShare.cs (docs/674): Sim class and shareable door answers for ts3native DoorShare (switch doorshare, off)
             ApplyNearestLot();    // NearestLot.cs (docs/677): nearestlotlazy (on)
             ApplyFglInBound();    // FglInBound.cs (docs/682 §9): FindGoodLocationNearby swap, the indoors stage announced to ts3native [FglInside] (switch fglinbound, off)
+            ApplyQuietSpot();     // QuietSpot.cs (docs/2082): SocialJigOnePerson.PlaceJig swap for the sketchbook
             ApplyRouteRelax();    // RouteRelax.cs (docs/675): fglnonescan, fglnnearspot (inside FglInBound.cs's FindGoodLocationNearby swap), followerlasttry (all off)
             ApplyOverwatchStuck(false);
             ApplyOverwatchSpread(false);
@@ -3495,6 +3496,8 @@ namespace Ts3Fixes
                 case "doorstophh": return Instantiator.kDoorStopHh;  // the same for household and selected Sims, off (acts only with doorstop), off
                 case "doorseatopen": return Instantiator.kDoorSeatOpen;  // DoorSeat.cs (docs/737): doorseat also finds a door by its opening (routing slots), not only by its Position, off
                 case "frontroomonce": return Instantiator.kFrontRoomOnce;  // FrontRoom.cs (docs/737): the front-door room walk counts each linked room once (EA's visited table), NPC lots, off
+                case "jigdoor": return Instantiator.kJigDoor;  // SocialJigDoor.cs (docs/2082): a big social is not put right behind a doorway
+                case "quietspot": return Instantiator.kQuietSpot;  // QuietSpot.cs (docs/2082): instruments, sketching, laptop, performing: not in a bathroom, not in a doorway
                 case "frontroomoncehh": return Instantiator.kFrontRoomOnceHh;  // the same on the player's household lot, off
                 case "socialjigclip": return Instantiator.kSocialJigClip;  // SocialJigClip.cs (docs/761): an NPC's route that only another pair's social jig blocks walks through the jig after the grace, ON in the v0.3.5 RC
                 case "socialjigcliphh": return Instantiator.kSocialJigClipHousehold;  // SocialJigClip.cs: the same for household and selected Sims (needs socialjigclip), off

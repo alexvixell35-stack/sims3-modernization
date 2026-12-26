@@ -947,6 +947,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDoorStopHh = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); doorstophh: the same for household and selected Sims (acts only with doorstop)
         [Tunable] public static bool kDoorSeatOpen = false;  // doorseatopen (docs/737): doorseat finds doors by their opening too, not only by Position
         [Tunable] public static bool kFrontRoomOnce = false;  // frontroomonce (docs/737): EA front-door room walk counts each linked room once (swap only when on at load)
+        [Tunable] public static bool kJigDoor = true;    // jigdoor (docs/2082): a big two-Sim social indoors stands a metre off doors, arches and gaps when the room has such a spot
+        [Tunable] public static bool kQuietSpot = true;  // quietspot (docs/2082): an instrument, sketchbook, laptop or performance starts outside bathrooms (own choice) and off doorways
         [Tunable] public static bool kFrontRoomOnceHh = false;  // frontroomoncehh: the same on the player household lot (needs frontroomonce)
         [Tunable] public static bool kSocialJigClip = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  socialjigclip (docs/761): an NPC whose route fails only against another pair social jig (TeachToWalk, talk, dance) walks through that jig after the shared grace
         [Tunable] public static bool kSocialJigClipHousehold = true;  // ON since 2026-12-16, clip accepted (Rodney 12-16), household repro still wanted as proof (docs/handoff/household-on-1215.md); socialjigcliphh: socialjigclip for household and selected Sims (needs socialjigclip)

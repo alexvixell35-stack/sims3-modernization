@@ -330011,6 +330011,51 @@
     "cleanup": []
   },
   {
+    "id": "quietspot-check",
+    "bug": "A Sim who sketches, plays, performs or uses a laptop on the spot starts where it stands: in the bathroom or in a doorway; a pillow fight closes the only door (docs/2082)",
+    "fix": "ts3fixes quietspot + jigdoor: the game's spot is refused near doorways, and in a bathroom when the Sim chose it alone; one more search with that check",
+    "save": "Baseline-BP",
+    "switches": [
+      "quietspot",
+      "jigdoor"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuietSpotCheck",
+          "args": [
+            12
+          ]
+        },
+        "note": "every toilet and every door of 12 lots: no spot in a bathroom, none nearer to a doorway than the game's",
+        "mustMatch": "OK: "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuietSpotPush",
+          "args": [
+            0,
+            false
+          ]
+        },
+        "note": "the selected Sim beside a toilet of its lot sketches as its own pick",
+        "mustMatch": "OK: ",
+        "waitS": 30
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuietSpotWhere",
+          "args": []
+        },
+        "note": "it sits in another room, off the doorway",
+        "mustMatch": "room \\d+, [\\d.]+ m from a doorway, PracticeSketching"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
