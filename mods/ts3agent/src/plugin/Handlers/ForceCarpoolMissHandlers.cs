@@ -32,7 +32,7 @@ namespace Ts3Agent
 
         static Sim sFcmSim;
         static Career sFcmJob;
-        static bool sFcmSchool, sFcmDone;
+        static bool sFcmSchool, sFcmDone, sFcmRan;
         static CarNpc sFcmCar;
         static List<object> sFcmBox;
         static InteractionInstance sFcmRide;
@@ -104,12 +104,12 @@ namespace Ts3Agent
                     q["sim"] = pick.FullName;
                     Dictionary<string, object> b = BoxIn(new Args(q)) as Dictionary<string, object>;
                     sFcmBox = b["ids"] as List<object>;
-                    if (!(bool)b["boxed"]) { FcmRemove(); throw new McpException("carpoolmisshh_force setup: the fridge ring did not box " + pick.FullName + " in (plan out " + b["plan_out"] + ")"); }
+                    if (!(bool)b["boxed"]) { FcmRemove(); throw new McpException("carpoolmisshh_force setup: the fridge ring did not box the Sim in (plan out " + b["plan_out"] + ")"); }
                 }
                 sFcmC0 = (int[])c.Clone();
                 sFcmAlarm0 = FcmAlarm(sFcmJob);
                 sFcmRide = null; sFcmDone = false; sFcmFacts = ""; sFcmVerdict = "";
-                r["sim"] = pick.FullName;
+                r["sim"] = "household Sim";
                 r["ride"] = sFcmSchool ? "school bus" : "carpool";
                 r["allowed_now"] = sFcmJob.IsAllowedToWork();
                 r["boxed"] = true;
@@ -122,7 +122,9 @@ namespace Ts3Agent
                 if (s == null || sFcmC0 == null || FcmJob(s, out school) != sFcmJob) throw new McpException("carpoolmisshh_force trigger: run setup first (the picked Sim is gone, busy or off work)");
                 if (sFcmCar == null || sFcmCar.HasBeenDestroyed)
                 {
-                    sFcmCar = CarNpcManager.Singleton.CreateNpcCar(sFcmSchool ? CarNpcManager.NpcCars.CarBusSchool : CarNpcManager.NpcCars.CarSedan);
+                    sFcmCar = CarNpcManager.Singleton.CreateNpcCar(sFcmSchool ? CarNpcManager.NpcCars.CarBusSchool : sFcmJob.CarpoolType);
+                    // CarSedan is a CarOwnable, no NPC car: a job level without its own car pool type gets EA's taxi
+                    if (sFcmCar == null && !sFcmSchool) sFcmCar = CarNpcManager.Singleton.CreateNpcCar(CarNpcManager.NpcCars.Taxi);
                     if (sFcmCar == null) throw new McpException("carpoolmisshh_force trigger: EA's NPC car could not be created");
                     Vector3 at = Vector3.Invalid;
                     float[] dirs = { 15f, 0f, -15f, 0f, 0f, 15f, 0f, -15f };
@@ -132,16 +134,20 @@ namespace Ts3Agent
                         p.y = World.GetTerrainHeight(p.x, p.z);
                         if (Terrain.ArePointsConnectedByLand(s.Position, p)) at = p;
                     }
-                    if (at == Vector3.Invalid) { FcmRemove(); throw new McpException("carpoolmisshh_force trigger: no land 15 m from " + s.FullName + " connected to it (GetInCarpool would teleport)"); }
+                    if (at == Vector3.Invalid) { FcmRemove(); throw new McpException("carpoolmisshh_force trigger: no land 15 m from the Sim connected to him (GetInCarpool would teleport)"); }
                     sFcmCar.SetPosition(at);
                     sFcmCar.AddToWorld();
                 }
                 // EA's own ride, as DoCarpoolPickupAndDropoff.Run builds it: riders = the Sim, pick-up (the Sim's home lot)
                 CarpoolManager.GetInCarpool.Definition def = new CarpoolManager.GetInCarpool.Definition(new List<Sim>(new Sim[] { s }), "Gameplay/Careers/Career:GoToWork", true);
                 InteractionInstance ride = def.CreateInstance(sFcmCar, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                sFcmRan = false;
+                r["routing"] = sFcmCar.CarRoutingComponent == null ? "no routing component" : sFcmCar.CarRoutingComponent.IsRouting ? "car still routing" : "car stands";
+                r["passengers"] = sFcmCar.Passengers == null ? 0 : sFcmCar.Passengers.Length;
+                r["test"] = ride.Test();   // EA asks this again when the ride comes up; false = GetInCarpool.Run never runs
                 if (!s.InteractionQueue.Add(ride)) throw new McpException("carpoolmisshh_force trigger: the queue refused GetInCarpool");
                 sFcmRide = ride;
-                r["sim"] = s.FullName;
+                r["sim"] = "household Sim";
                 r["car"] = sFcmCar.GetType().Name;
                 r["metres"] = Math.Round((sFcmCar.Position - s.Position).Length(), 1);
                 return r;
@@ -150,6 +156,7 @@ namespace Ts3Agent
             {
                 Sim s = sFcmSim;
                 if (sFcmRide == null || s == null) throw new McpException("carpoolmisshh_force poll: run trigger first");
+                if (s.CurrentInteraction == sFcmRide) sFcmRan = true;
                 if (!sFcmDone && !s.HasBeenDestroyed && !s.InteractionQueue.HasInteraction(sFcmRide) && s.CurrentInteraction != sFcmRide)
                 {
                     // the ride ended: the fix (on) has already run inside GetInCarpool.Run, before the queue dropped the ride
@@ -159,7 +166,7 @@ namespace Ts3Agent
                     AlarmHandle h = FcmAlarm(sFcmJob);
                     bool alarm = h != AlarmHandle.kInvalidHandle && h != sFcmAlarm0;
                     bool seated = s.Posture is SittingInVehicle;
-                    sFcmFacts = s.FullName + " (household, " + (sFcmSchool ? "school bus" : "carpool") + ") boxed in at home: ride ended " + (seated ? "seated in the car" : "without a seat")
+                    sFcmFacts = "a Sim (household, " + (sFcmSchool ? "school bus" : "carpool") + ") boxed in at home: ride " + (sFcmRan ? "ran and" : "never seen running,") + " ended " + (seated ? "seated in the car" : "without a seat")
                         + ", exit " + s.ExitReason + ", work queued " + work + ", go-to-work alarm set " + alarm;
                     sFcmVerdict = seated ? "NOBUG" : work || alarm ? "FIXED" : "BROKEN";
                     sFcmDone = true;
