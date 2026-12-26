@@ -176,6 +176,7 @@ namespace Ts3Fixes
         // ---- stormjigleak ------------------------------------------------------------------------------------------------
 
         static bool sTtfBolt;  // a bolt has made its object and not used it yet (no sleep in between)
+        static GameObject sTtfJig;  // the last bolt's object, for the forced test
 
         public class TtfBoltHook
         {
@@ -194,6 +195,7 @@ namespace Ts3Fixes
             {
                 bool bolt = sTtfBolt;
                 sTtfBolt = false;
+                if (bolt) sTtfJig = o;
                 Vector3 r = SpotOrig(o);
                 try
                 {

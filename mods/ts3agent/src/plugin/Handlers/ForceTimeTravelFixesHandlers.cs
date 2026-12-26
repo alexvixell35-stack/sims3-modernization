@@ -84,15 +84,11 @@ namespace Ts3Agent
         static MeteorShower sFttStorm;
         static TimeStatueRecordData sFttRecord;
         static ulong sFttId;
+        static readonly List<BuffNames> sFttBuffs = new List<BuffNames>();  // moodlets the test gave
+        static readonly List<SocialJigOnePerson> sFttJigs = new List<SocialJigOnePerson>();  // jigs that came with the bolts
+        static bool sFttBolts;
 
-        // The leftovers: this jig, in the world, exactly at the origin.
-        static List<SocialJigOnePerson> FttJigs()
-        {
-            List<SocialJigOnePerson> l = new List<SocialJigOnePerson>();
-            foreach (SocialJigOnePerson j in Sims3.Gameplay.Queries.GetObjects<SocialJigOnePerson>()) if (j != null && !j.HasBeenDestroyed && j.Position == Vector3.Empty) l.Add(j);
-            return l;
-        }
-
+        // A jig of a social that runs meanwhile has its Sims; the one of a bolt belongs to nobody.
         static MethodInfo FttFixes(string name)
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
@@ -180,12 +176,20 @@ namespace Ts3Agent
                 {
                     Sim s = sFttSim;
                     sFttTrait = !s.HasTrait(TraitNames.PortalImmunity);
-                    if (sFttTrait) s.TraitManager.AddHiddenElement(TraitNames.PortalImmunity);
+                    if (sFttTrait && !s.TraitManager.AddHiddenElement(TraitNames.PortalImmunity)) s.TraitManager.AddElement(TraitNames.PortalImmunity);
                     if (!s.HasTrait(TraitNames.PortalImmunity)) throw new McpException("portalimmuneeach_force: the reward trait did not stick (Into the Future missing?)");
-                    s.BuffManager.RemoveElement(BuffNames.TimeParadoxSickness);
-                    s.BuffManager.AddElement(BuffNames.TimeParadoxSickness, Origin.FromTimePortal);  // what the arrival gives each companion
-                    sFttBug = s.BuffManager.HasElement(BuffNames.TimeParadoxSickness);
-                    sFttWhat = "a companion with Portal Immunity is sick after the arrival " + sFttBug;
+                    // what the arrival gives each companion; TimeParadoxSickness.ShouldAdd takes only the active Sim, so another one of EA's lists
+                    string tried = "";
+                    foreach (string f in new string[] { "kSicknessBuffs", "kSicknessBuffsDumpsterLand", "kSicknessBuffsRainbowLand" })
+                        foreach (BuffNames b in (BuffNames[])FttGet(null, typeof(TimePortal), f))
+                        {
+                            if (sFttBug || b == BuffNames.TimeParadoxSickness || s.BuffManager.HasElement(b)) continue;
+                            s.BuffManager.AddElement(b, Origin.FromTimePortal);
+                            sFttBug = s.BuffManager.HasElement(b);
+                            if (sFttBug) sFttBuffs.Add(b);
+                            tried += " " + b;
+                        }
+                    sFttWhat = "a companion with Portal Immunity is sick after the arrival " + sFttBug + " (tried" + tried + ")";
                     break;
                 }
                 case "embracingdone":
@@ -221,14 +225,19 @@ namespace Ts3Agent
                 case "stormjigleak":
                 {
                     MeteorShower m = sFttStorm;
-                    int was = FttJigs().Count;
+                    FieldInfo last = FttFixes("ShortcutOn").DeclaringType.GetField("sTtfJig", kFttAll);  // no query of the game lists these objects
                     sFttWhat = "the bolts have not finished";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
-                        for (int n = 0; n < 3; n++) { m.MeteorShowerLightningCallback(); m.StopBroadcasterAndAlarm(); }
-                        int more = FttJigs().Count - was;
-                        sFttBug = more > 0;
-                        sFttWhat = "after 3 lightning bolts: invisible objects left at the corner of the world " + more;
+                        for (int n = 0; n < 3; n++)
+                        {
+                            m.MeteorShowerLightningCallback();
+                            m.StopBroadcasterAndAlarm();
+                            SocialJigOnePerson j = last.GetValue(null) as SocialJigOnePerson;
+                            if (j != null && !sFttJigs.Contains(j)) sFttJigs.Add(j);
+                        }
+                        sFttWhat = "objects made " + sFttJigs.Count;
+                        sFttBolts = true;
                     }));
                     break;
                 }
@@ -237,6 +246,14 @@ namespace Ts3Agent
 
         static string FttRead(int part, out bool bug)
         {
+            if (sFttBolts)
+            {
+                int left = 0;
+                string at = "";
+                foreach (SocialJigOnePerson j in sFttJigs) if (!j.HasBeenDestroyed) { left++; at += " " + j.Position; }
+                bug = left > 0;
+                return "after 3 lightning bolts: invisible objects left " + left + at + "; " + sFttWhat;
+            }
             bug = sFttBug;
             return sFttWhat;
         }
@@ -245,7 +262,7 @@ namespace Ts3Agent
         {
             if (sFttSim != null && !sFttSim.HasBeenDestroyed)
             {
-                sFttSim.BuffManager.RemoveElement(BuffNames.TimeParadoxSickness);
+                foreach (BuffNames b in sFttBuffs) sFttSim.BuffManager.RemoveElement(b);
                 sFttSim.BuffManager.RemoveElement(BuffNames.EmbracingTheFuture);
                 if (sFttTrait) sFttSim.TraitManager.RemoveElement(TraitNames.PortalImmunity);
             }
@@ -259,7 +276,8 @@ namespace Ts3Agent
             if (sFttStorm != null) sFttStorm.StopBroadcasterAndAlarm();
             if (sFttStatue != null) FttSet(sFttStatue, typeof(TimeStatue), "mStatue", ObjectGuid.InvalidObjectGuid);
             foreach (GameObject g in sFttMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFttMade.Clear();
+            foreach (SocialJigOnePerson j in sFttJigs) if (!j.HasBeenDestroyed) j.Destroy();
+            sFttMade.Clear(); sFttJigs.Clear(); sFttBuffs.Clear(); sFttBolts = false;
             sFttSim = null; sFttTrait = false; sFttRecord = null; sFttStorm = null; sFttStatue = null; sFttWhat = null; sFttBug = false;
             sFttSet = false; sFttBase = null;
         }
