@@ -270679,6 +270679,46 @@
     ]
   },
   {
+    "id": "rider-style-force",
+    "bug": "A change of the walk style on the way gives all riders but one of a boat no style, and the first one a wrong age (EA-003 of issue #2099, docs/2068)",
+    "fix": "ts3fixes riderstyle (kRiderStyle, default on), docs/2068",
+    "save": "any live game with three Sims of teen age or older in the world",
+    "expect": "off: rider_style answers WRONG for the Sim and the boat; on: PASS",
+    "note": "The route is made but never started: nobody moves.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "riderstyle": false
+        },
+        "waitS": 1,
+        "note": "EA's packing"
+      },
+      {
+        "cmd": "rider_style",
+        "args": {},
+        "waitS": 1,
+        "note": "control: both must be wrong",
+        "mustMatch": "by Sim [0-9A-F][^;]*WRONG; by boat [0-9A-F][^;]*WRONG"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "riderstyle": true
+        },
+        "waitS": 1,
+        "note": "the fix"
+      },
+      {
+        "cmd": "rider_style",
+        "args": {},
+        "waitS": 1,
+        "note": "every rider with its own style",
+        "mustMatch": "PASS"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,45 +273903,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "rider-style-force",
-    "bug": "A change of the walk style on the way gives all riders but one of a boat no style, and the first one a wrong age (EA-003 of issue #2099, docs/2068)",
-    "fix": "ts3fixes riderstyle (kRiderStyle, default on), docs/2068",
-    "save": "any live game with three Sims of teen age or older in the world",
-    "expect": "off: rider_style answers WRONG for the Sim and the boat; on: PASS",
-    "note": "The route is made but never started: nobody moves.",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "riderstyle": false
-        },
-        "waitS": 1,
-        "note": "EA's packing"
-      },
-      {
-        "cmd": "rider_style",
-        "args": {},
-        "waitS": 1,
-        "note": "control: both must be wrong",
-        "mustMatch": "by Sim [0-9A-F][^;]*WRONG; by boat [0-9A-F][^;]*WRONG"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "riderstyle": true
-        },
-        "waitS": 1,
-        "note": "the fix"
-      },
-      {
-        "cmd": "rider_style",
-        "args": {},
-        "waitS": 1,
-        "note": "every rider with its own style",
-        "mustMatch": "PASS"
-      }
-    ]
   }
 ]
