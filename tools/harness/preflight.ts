@@ -25,6 +25,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { csFormatToRegex, escapeRe, isCsFormat, lineNfa, literalWords, minWildLetters, printfToRegex, ruleAnchor, ruleLetters, ruleNfa, rulePairs, ruleWords, Unsupported, WILD } from './regex-intersect.ts';
 import { s3saImages } from '../extract-assemblies.ts';
+import { rewindExeState } from './queue-rewind.ts';
+import { EXE as REWIND_EXE } from './rewind-smoke.ts';
 
 const HERE = import.meta.dirname, ROOT = resolve(HERE, '..', '..');
 export type Level = 'OK' | 'WARN' | 'FAIL';
@@ -222,12 +224,18 @@ const pathIn = (root: string, p: string) => { const a = resolve(root, p); if (ex
 export const atlasRepo = () => process.env.ATLAS_REPO ?? resolve(mainRoot, '..', 'boundless-atlas');
 
 const PIN_PATH_KEYS = ['asi', 'iniBase', 'fixesPackage', 'agentPackage', 'd3d9Dll', 'defaultIni', 'optionsIni', 's3ppIni'];
-export type Opts = { cwd?: string; atlasRepo?: string };
+export type Opts = { cwd?: string; atlasRepo?: string; rewindExe?: boolean | 'stale' };
+// a queue that rewinds (top.rewind not off, or a rewindGames job) with a missing or stale rewind-spike.exe: its snapshots refuse (chain c12 12-06)
+export function rewindExeRow(q: any, jobs: any[], exe: boolean | 'stale'): Row | null {
+  const used = (q.rewind && q.rewind !== 'off') || jobs.some(j => j.run?.rewindGames);
+  return used && exe !== true ? { job: '(queue)', level: 'FAIL', what: `rewind-spike.exe ${exe === 'stale' ? 'older than its sources or built from other sources' : 'missing'}: run tools\\harness\\rewind\\build.cmd` } : null;
+}
 const requireLevelRaw = requireLevel, matchRuleRaw = matchRule;
 const candCache = new Map<string, [Cand[], Cand[] | null]>(), verdicts = new Map<string, Map<string, any>>(); // per process: pins are files on disk
 export function preflight(queueFile: string, o: Opts = {}): Row[] {
   const q = JSON.parse(readFileSync(queueFile, 'utf8')), jobs: any[] = Array.isArray(q) ? q : q.jobs, top = Array.isArray(q) ? {} : q;
   const root = o.cwd ?? repoOf(queueFile), repo = o.atlasRepo ?? atlasRepo(), rows: Row[] = [];
+  const rw = rewindExeRow(top, jobs, o.rewindExe ?? rewindExeState(REWIND_EXE)); if (rw) rows.push(rw);
   for (const j of jobs) {
     const add = (level: Level, what: string) => rows.push({ job: j.id, level, what });
     const gone: string[] = [...(top.preflightGone ?? []), ...(j.preflightGone ?? [])];
@@ -327,6 +335,8 @@ export const failed = (rows: Row[]) => rows.some(r => r.level === 'FAIL');
 
 // ---- self-check: fixtures for a stale regex, a moved string, a wrong sha, a missing commit, a forbid with no match ----
 function selfCheck() {
+  assert.equal(rewindExeRow({ rewind: 'auto' }, [], 'stale')?.level, 'FAIL'); assert.equal(rewindExeRow({}, [{ run: { rewindGames: {} } }], false)?.level, 'FAIL');
+  assert.equal(rewindExeRow({ rewind: 'auto' }, [], true), null); assert.equal(rewindExeRow({}, [{}], 'stale'), null); assert.equal(rewindExeRow({ rewind: 'off' }, [], false), null);
   const d = mkdtempSync(join(tmpdir(), 'preflight-'));
   try {
     const asiBytes = Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from('atlas 0.3.21 p1=%d built Dec  4 2026 10:00:00, %s link stamp 0x%08X, commit abc1234\0', 'latin1'),

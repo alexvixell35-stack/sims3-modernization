@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro autoskilldesire-force (2026-12-22): autoskilldesire off then on (runtime switch, default on): EA's AddAutomaticSkill for a skill with a desire commodity a Sim lacks; off = skill added without the desire motive (would 40631), on = motive added as EA's AddElement does (fixed 40630). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-autoskilldesire",
+      "note": "[est 8 min] autoskilldesire off then on (runtime switch, default on): EA's AddAutomaticSkill for a skill with a desire commodity a Sim lacks; off = skill added without the desire motive (would 40631), on = motive added as EA's AddElement does (fixed 40630).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "autoskilldesire-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAutoSkillDesire(, |$)": 1,
+        "^ts3fixes: autoskilldesire result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: autoskilldesire result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: autoskilldesire result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAutoSkillDesire(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAutoSkillDesire, kZzz",
+            "ts3fixes: settings on: kAutoSkillDesire"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAutoSkillDesireX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: autoskilldesire result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autoskilldesire result (switch off): would 40631=1, fixed 40630=0, missing 40632=0, errors 40633=0"
+          ],
+          "noMatch": [
+            "ts3fixes: autoskilldesire result (switch off): would 40631=0, fixed 40630=0, missing 40632=0, errors 40633=0",
+            "ts3fixes: autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0",
+            "autoskilldesire result (switch off): would 40631=1, fixed 40630=0, missing 40632=0, errors 40633=0"
+          ]
+        },
+        "^ts3fixes: autoskilldesire result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0"
+          ],
+          "noMatch": [
+            "ts3fixes: autoskilldesire result (switch on): would 40631=1, fixed 40630=0, missing 40632=0, errors 40633=0",
+            "ts3fixes: autoskilldesire result (switch off): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0",
+            "autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0"
+          ]
+        },
+        "^ts3fixes: autoskilldesire result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=1"
+          ],
+          "noMatch": [
+            "ts3fixes: autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0",
+            "ts3fixes: autoskilldesire result (switch off): would 40631=1, fixed 40630=0, missing 40632=0, errors 40633=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

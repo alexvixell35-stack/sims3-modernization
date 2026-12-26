@@ -28,13 +28,13 @@ not repeated by us; **[inferred]** = our reading, not yet checked.
   age-up throws `ArgumentException("Invalid SimDesc used to age.")` when there is no Naked and no Everyday outfit
   **[verified]**. The tourist and townie sightings are **[community]**.
 - EA's own age-up paths already stop on `Failed`: `AgeUp` and `AgeDown` exit, and `AgingQueue` drops the state
-  **[verified]**. `PreInstantiateSim` sets the new age only after reading the swap map, so a failed build never changes
-  the age there **[verified]**.
+  **[verified]**. `PreInstantiateSim` does not read `Failed`. A build that failed before it made an Everyday outfit
+  throws there before the age is set; one that failed later gets the next age (§1.5) **[verified, EA 1.69 IL]**.
 
 ### 1.2 Fix: `ageupkeepoutfits` (EaFixes.cs)
 
 `FinishOutfitSwap` is hooked. When the task `Failed`, or when `NewOutfits` holds no outfit at all, it returns without
-touching the description. The old outfits stay and the Sim keeps its current age. One log line names the Sim and the
+touching the description. The old outfits stay. The Sim keeps its current age, except in the case of §1.5. One log line names the Sim and the
 exception. Nothing else is skipped: the method only swaps outfits and fills the old-to-new key map **[verified]**.
 
 `PreInstantiateSim` still throws as before when there is no Everyday outfit in `NewOutfits`. That is left alone on
@@ -57,6 +57,38 @@ old one. We do not do that. We only count and name these descriptions:
 
 [391] swaps skipped (failed or empty build), [392] no-outfit descriptions at the last count. Agent names
 `ageupkeepoutfits_kept`, `ageupkeepoutfits_nooutfit`.
+
+### 1.5 Two faults in our shipped age-up fixes (2026-12-23)
+
+Line numbers: EA 1.69 IL of `Sims3GameplaySystems`. Nothing here was run live.
+
+**A second age-up after `ageupabort`.** `SimBuilderTaskDeferred` has two writers: `AgeTransitionWhileUninstantiated` sets
+it (1222977), `PreInstantiateSim` clears it (1223813) **[verified]**. `AgeTransitionCompleted` and `set_Age` do not touch
+it, and `PreInstantiateSim` has no age check (1223788) **[verified]**. `ageupabort` made the Sim at its old age with the
+flag on. The regular age-up follows, and the next creation ages the Sim again **[inferred from the verified steps]**.
+The aging class is persistable, so the flag is saved too **[inferred]**. Without our fix EA throws and makes no Sim, so
+this double age-up is ours.
+Fix: a caught abort clears the flag. The aging day tick starts the regular age-up, since the aging years are unchanged
+(1219470-1219720) **[verified]**. The age loop of `AgingState.MergeTravelInformation` requests the age-up again in each
+round (1222146, 1222162), so it does not hang on the cleared flag **[verified]**.
+
+**The next age with old outfits.** The builder makes all outfit categories, Everyday included, before the career, martial
+arts and imaginary friend outfits (1226133 on) **[verified]**. When one of those throws, `Failed` is set and `NewOutfits`
+has an Everyday outfit. `ageupkeepoutfits` keeps the old outfits, and `PreInstantiateSim` takes the new Everyday key and
+sets the next age (1223847-1223882) **[verified]**. The Sim starts in the right body and shows an old-age outfit at a later
+outfit change **[inferred]**. Without our fix it would keep only the new outfits that were made, all of the right age.
+Fix: for a failed build of a Sim that is not made, the partial outfits are dropped. `PreInstantiateSim` then throws before
+the age is set, as after an early failure (§1.2): that one creation fails, and the next one makes the Sim at its old age.
+
+Both fixes change saved age data. Rodney approved them for household, selected and unknown-scope Sims too on
+2026-12-23 ("Household age-up fix: ok", counters, no separate game test; docs/1024 §4). A Sim that already carries the flag from an older version is not repaired: a stale flag
+looks the same as a real deferred age-up.
+
+Self-check: `tools/selftest/ageupabort`. Repro for the first: `age-up-abort-check` (now also checks the flag).
+
+Pre-mortem: aging turned off right after the abort leaves the Sim at its age until aging is on again; a creation that
+fails after the catch leaves no flag, and the day tick requests the age-up again; a caller that cannot take the
+exception of the second fix loses one creation, as with EA's early failure.
 
 ## 2. Issue #91: EA holders that keep disposed descriptions and destroyed Sims
 

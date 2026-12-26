@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro moodferalgate-force (2026-12-22): moodferalgate off then on (runtime switch, default on). EA's MoodManager.UpdateMoodLerp on an NPC human (not a werewolf) whose mood axes are set to a settled -60, one lerp Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-moodferalgate",
+      "note": "[est 6 min] moodferalgate off then on: off: 'verdict: BROKEN' (would 44810 +1). on: 'verdict: FIXED' (fixed 44811 +1). mood -60 in both; errors 44813 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moodferalgate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoodFeralGate(, |$)": 1,
+        "^ts3fixes: moodferalgate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moodferalgate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moodferalgate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoodFeralGate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoodFeralGate, kZzz",
+            "ts3fixes: settings on: kMoodFeralGate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoodFeralGateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: moodferalgate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moodferalgate result (switch off): would 44810=1, fixed 44811=0, errors 44813=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moodferalgate result (switch off): would 44810=0, fixed 44811=0, errors 44813=0",
+            "ts3fixes: moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=0",
+            "moodferalgate result (switch off): would 44810=1, fixed 44811=0, errors 44813=0"
+          ]
+        },
+        "^ts3fixes: moodferalgate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moodferalgate result (switch on): would 44810=1, fixed 44811=0, errors 44813=0",
+            "ts3fixes: moodferalgate result (switch off): would 44810=1, fixed 44811=0, errors 44813=0",
+            "moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=0"
+          ]
+        },
+        "^ts3fixes: moodferalgate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moodferalgate result (switch on): would 44810=1, fixed 44811=1, errors 44813=0",
+            "ts3fixes: moodferalgate result (switch off): would 44810=1, fixed 44811=0, errors 44813=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
