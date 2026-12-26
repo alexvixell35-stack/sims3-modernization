@@ -164,10 +164,27 @@ export async function valueWindowStep(s: { cmd: string; args?: any; hollow?: str
 // Repro step "mustMatch": "<regex>": the step's answer (result text, or JSON when not a string) must match, else the step FAILs
 // (2026-11-15 bp-unseen-tp-goal PASSed hollow: trap "N/A", mark "no trapped NPC", cleanup "moved 0" were only logged)
 // "hollow": "<text>" next to mustMatch names the case that never happened: "hollow repro: <text>; ..." (profile-world FAIL line)
+// The values of the keys a mustMatch names ("abc_would":...): the answer in the FAIL line is cut, and the key is often past the cut.
+function mustMatchRead(mustMatch: string, text: string): string {
+  const keys = [...new Set([...mustMatch.matchAll(/"(\w+)":/g)].map((m) => m[1]))];
+  const read = keys.map((k) => k + '=' + (new RegExp('"' + k + '":("[^"]{0,80}"|[^,}\\]]*)').exec(text)?.[1] ?? 'not in the answer'));
+  return read.length ? ` [read ${read.join(', ')}]` : '';
+}
+
+// The game does not keep the order of an answer's keys. A mustMatch made only of "key":value parts (joined by , or .*) holds when each
+// part holds for that top-level key, in any order. Anything else (groups, alternatives, free text) stays one regex over the text.
+function mustMatchKeys(mustMatch: string, result: unknown): boolean {
+  if (typeof result !== 'object' || result === null || Array.isArray(result) || /[()|]/.test(mustMatch)) return false;
+  const parts = mustMatch.replace(/^\\?\{/, '').replace(/\\?\}$/, '').split(/(?:,|\.\*)(?=")/).map((x) => /^"(\w+)":(.+)$/.exec(x));
+  if (parts.length < 2) return false;
+  return parts.every((m) => m !== null && Object.hasOwn(result, m[1]) && new RegExp('^(?:' + m[2] + ')').test(JSON.stringify((result as Record<string, unknown>)[m[1]])));
+}
+
 export function mustMatchFail(s: { cmd: string; mustMatch?: string; hollow?: string }, r: { ok?: boolean; result?: unknown }): string | null {
   if (!s.mustMatch || !r?.ok) return null;
   const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
-  return new RegExp(s.mustMatch).test(text) ? null : `${s.hollow ? `hollow repro: ${s.hollow}; ` : ''}repro step ${s.cmd} answer does not match /${s.mustMatch}/: ${String(text).slice(0, 300)}`;
+  if (new RegExp(s.mustMatch).test(text) || mustMatchKeys(s.mustMatch, r.result)) return null;
+  return `${s.hollow ? `hollow repro: ${s.hollow}; ` : ''}repro step ${s.cmd} answer does not match /${s.mustMatch}/:${mustMatchRead(s.mustMatch, String(text))} ${String(text).slice(0, 300)}`;
 }
 
 // "left 0" race (2026-12-11, ~150 repros): a mustMatch that wants `status left 0` can read while a second mark re-clouds lots
@@ -346,6 +363,12 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.match(mm(lsd, 'lineswitch: switched 1; off: would 0; kept 1; plans 1; errors 0') ?? '', /does not match/);
   assert.equal(mm('x', { a: 'x' }), null);  // object answers match against their JSON
   assert.equal(mustMatchFail({ cmd: 'c', mustMatch: 'x' }, { ok: false }), null);
+  // keys in another order: the same answer; a wrong value, a nested key or a missing key still fails, and the FAIL line shows what was read
+  assert.equal(mm('"queued":true,"stress":true', { stress: true, queued: true }), null);
+  assert.equal(mm('"b":true.*"a":false', { a: false, x: 1, b: true }), null);
+  assert.match(mm('"a":true,"b":[1-9]', { b: 0, a: true }) ?? '', /\[read a=true, b=0\]/);
+  assert.notEqual(mm('"a":true,"b":1', { x: { b: 1 }, a: true }), null);
+  assert.match(mm('"a":true,"c":1', { a: true }) ?? '', /c=not in the answer/);
   // hollow names the case (2026-11-24 bp-dmx2-venueclock-1: pet_adopt adopted [] and venue_hours crossings never flipped)
   const hol = mustMatchFail({ cmd: 'pet_adopt', mustMatch: '"adopted":\\[\\{', hollow: 'no adoptable pet' }, { ok: true, result: { adopted: [], skipped: ['AdoptDog pool empty'] } });
   assert.match(hol ?? '', /^hollow repro: no adoptable pet; repro step pet_adopt answer does not match/);
