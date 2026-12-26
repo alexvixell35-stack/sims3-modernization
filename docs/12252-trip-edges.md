@@ -61,3 +61,5 @@ The party repro calls the step in front of the way home and then ends the party 
 
 - `tripedges-save`: A visit that was kept over the step before a trip has to be there after a save and a load, and the order too. Before and after the load: one visit with one guest and a host, the repairman ordered or on his way; no script error.
 - `tripedges-trip`: simulated, no trip. A party with one guest, our step before the way home, the moodlet taken away as the change of world does, then our step of the first minute at home. Off: no moodlet. On: the same moodlet is there again. That EA's way home and the return call our two steps is read in EA's code, not forced in game.
+
+Save (2026-12-26): the hook on the end of the foreign visits keeps no list enumerator while EA's method waits, so a save made meanwhile can write it.

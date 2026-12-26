@@ -224,18 +224,24 @@ namespace Ts3Fixes
                 List<ForeignVisitorsSituation> keep = new List<ForeignVisitorsSituation>();
                 try
                 {
-                    foreach (ForeignVisitorsSituation v in Situation.GetSituations<ForeignVisitorsSituation>())
+                    // No enumerator in this hook: EA's method waits while it packs up the guests, and a save cannot write one.
+                    List<ForeignVisitorsSituation> all = Situation.GetSituations<ForeignVisitorsSituation>();
+                    for (int i = 0; i < all.Count; i++)
+                    {
+                        ForeignVisitorsSituation v = all[i];
                         if (v != null && TpeKeep(sTpeMoving, TpeHosted(v), v.Guests.Count, v.InvitedGuests().Count, v.SomeGuestsHaveArrived, v.SituationExited) && TpeTry("foreignvisittrip", kTpeVisit)) keep.Add(v);
+                    }
                     // EA's loop asks this list; what is not in it is not ended.
-                    foreach (ForeignVisitorsSituation v in keep) Situation.sAllSituations.Remove(v);
+                    for (int i = 0; i < keep.Count; i++) Situation.sAllSituations.Remove(keep[i]);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kTpeVisit + 2]++; }
                 try { KillOrig(); }
                 finally
                 {
-                    foreach (ForeignVisitorsSituation v in keep)
+                    for (int i = 0; i < keep.Count; i++)
                     {
+                        ForeignVisitorsSituation v = keep[i];
                         if (!Situation.sAllSituations.Contains(v)) Situation.sAllSituations.Add(v);
                         TpeDone(!v.SituationExited, kTpeVisit);
                     }
