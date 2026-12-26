@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro resvehdead-force (2026-12-22): resvehdead off then on (runtime switch, default on): an NPC with no reserved vehicle reserves a limo made for the test, owned by nobody, then the limo is destroyed; off = the bug (would 49603), on = fixed (49604). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resvehdead",
+      "note": "[est 8 min] resvehdead off then on (runtime switch, default on): an NPC with no reserved vehicle reserves a limo made for the test, owned by nobody, then the limo is destroyed; off = the bug (would 49603), on = fixed (49604).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "resvehdead-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResVehDead(, |$)": 1,
+        "^ts3fixes: resvehdead result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resvehdead result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resvehdead result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResVehDead(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResVehDead, kZzz",
+            "ts3fixes: settings on: kResVehDead"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResVehDeadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resvehdead result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resvehdead result (switch off): would 49603=1, fixed 49604=0, errors 49605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resvehdead result (switch off): would 49603=0, fixed 49604=0, errors 49605=0",
+            "ts3fixes: resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=0",
+            "resvehdead result (switch off): would 49603=1, fixed 49604=0, errors 49605=0"
+          ]
+        },
+        "^ts3fixes: resvehdead result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resvehdead result (switch on): would 49603=1, fixed 49604=0, errors 49605=0",
+            "ts3fixes: resvehdead result (switch off): would 49603=1, fixed 49604=0, errors 49605=0",
+            "resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=0"
+          ]
+        },
+        "^ts3fixes: resvehdead result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resvehdead result (switch on): would 49603=1, fixed 49604=1, errors 49605=0",
+            "ts3fixes: resvehdead result (switch off): would 49603=1, fixed 49604=0, errors 49605=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
