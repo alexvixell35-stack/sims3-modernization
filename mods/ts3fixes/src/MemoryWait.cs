@@ -7,7 +7,6 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Utilities;
-using Sims3.Gameplay.WorldBuilderUtil;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CustomContent;
 
@@ -41,6 +40,8 @@ namespace Ts3Fixes
             sMwDelayedOwner = sMwDelayed != null ? sMwDelayed.GetField("mManager", kMwAll) : null;
         static readonly MethodInfo sMwProcess = typeof(LifeEventManager).GetMethod("ProcessPendingLifeEvents", kMwAll, null, new Type[] { typeof(bool) }, null),
             sMwMakeVisible = sMwEvent != null ? sMwEvent.GetMethod("MakeVisible", kMwAll, null, new Type[] { typeof(Sim) }, null) : null;
+        static readonly Type sMwImport = typeof(LifeEventManager).Assembly.GetType("Sims3.Gameplay.WorldBuilderUtil.CharacterImportOnGameLoad", false);  // not public
+        static readonly FieldInfo sMwImporting = sMwImport != null ? sMwImport.GetField("sbIsCharacterImportOnGameLoadInProgress", kMwAll) : null;
         static readonly List<long> sMwRefused = new List<long>();  // sim times at which EA dropped a page
         static bool sMwReady, sMwBusy, sMwExporting;
 
@@ -51,7 +52,7 @@ namespace Ts3Fixes
         {
             bool flush = ShortcutOn("memorywaitflush"), once = ShortcutOn("memoryonceback");
             if (!flush && !once) return;
-            object[] need = { sMwGroup, sMwLater, sMwLast, sMwSpan, sMwQueue, sMwAll, sMwLookup, sMwOwner, sMwStamp, sMwVisible, sMwTimeout, sMwDelayedEvent, sMwDelayedOwner, sMwProcess, sMwMakeVisible };
+            object[] need = { sMwGroup, sMwLater, sMwLast, sMwSpan, sMwQueue, sMwAll, sMwLookup, sMwOwner, sMwStamp, sMwVisible, sMwTimeout, sMwDelayedEvent, sMwDelayedOwner, sMwProcess, sMwMakeVisible, sMwImporting };
             if (Array.IndexOf(need, null) >= 0) { AppliedLog().Add("memorywaitflush, memoryonceback: not found: a member of LifeEventManager"); return; }
             if (flush) Patch(typeof(LifeEventManager), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(MwExportHook), "ExportHook", "ExportOrig");
             if (once) Patch(typeof(LifeEventManager), "ShouldEnqueueLifeEvent", Type.EmptyTypes, typeof(MwRefuseHook), "RefuseHook", "RefuseOrig");
@@ -210,7 +211,7 @@ namespace Ts3Fixes
             public static bool RefuseHook()
             {
                 bool may = RefuseOrig();
-                try { if (!may && !CharacterImportOnGameLoad.InProgress) MemoryWaitRefused(); }
+                try { if (!may && !(bool)sMwImporting.GetValue(null)) MemoryWaitRefused(); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kMwOnce + 2]++; }
                 return may;

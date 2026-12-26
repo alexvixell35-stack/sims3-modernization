@@ -330011,6 +330011,154 @@
     "cleanup": []
   },
   {
+    "id": "memorywaitflush-force",
+    "bug": "A memory that waits (3 sim minutes, or a delay) is looked at only when the next tracked event of that Sim comes, and a delayed one is written hidden on a trip or a move (docs/12538)",
+    "fix": "ts3fixes MemoryWait.cs: memorywaitflush (default on, EA bug fix), docs/12538",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the test uses empty lists of the selected Sim, so no other path of EA can show or remove the scratch memory; the Sim's lists are put back in the same command. Built 2026-12-26 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120485 up). on: 'verdict: FIXED' (fixed 120486 up). errors 120487 = 0.",
+    "switches": [
+      "memorywaitflush"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorywaitflush": false
+        },
+        "mustMatch": "\"memorywaitflush\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "memorywaitflush_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: shows a memory whose wait is over and writes one with a delay for a trip; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemorywaitflushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorywaitflush": true
+        },
+        "mustMatch": "\"memorywaitflush\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "memorywaitflush_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: shows a memory whose wait is over and writes one with a delay for a trip; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemorywaitflushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
+    "id": "memoryonceback-force",
+    "bug": "Outside live mode EA drops the page of a memory but keeps a hidden record, which blocks a once-only memory for good (docs/12538)",
+    "fix": "ts3fixes MemoryWait.cs: memoryonceback (default on, EA bug fix), docs/12538",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the test uses empty lists of the selected Sim, so no other path of EA can show or remove the scratch memory; the Sim's lists are put back in the same command. Built 2026-12-26 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120488 up). on: 'verdict: FIXED' (fixed 120489 up). errors 120490 = 0.",
+    "switches": [
+      "memoryonceback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memoryonceback": false
+        },
+        "mustMatch": "\"memoryonceback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "memoryonceback_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: a hidden once-only record made at a dropped page, then the minute pass; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemoryoncebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memoryonceback": true
+        },
+        "mustMatch": "\"memoryonceback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "memoryonceback_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: a hidden once-only record made at a dropped page, then the minute pass; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemoryoncebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
