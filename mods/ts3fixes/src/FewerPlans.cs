@@ -68,6 +68,35 @@ namespace Ts3Fixes
             }
             bool RoutableCheck(Lot lot, Vector3 pos)
             {
+                if (sInOwnCheck || lot == null || lot.IsWorldLot || !ShortcutOn("routablecache")) return SemRoutable(this, lot, pos);
+                bool ok;
+                long hold;
+                if (Cached((Sim)(object)this, lot, pos, out ok, out hold)) return ok;
+                if (hold == 0) return SemRoutable(this, lot, pos);
+                try
+                {
+                    ok = SemRoutable(this, lot, pos);
+                    SpvStore(hold, pos, ok, false);
+                }
+                finally { SaveHold.Drop(hold); }
+                PatchCounters()[66]++;
+                return ok;
+            }
+            // The plan above can sleep, and a frame that holds the lot's verdicts fails the Sim's save: they wait in SaveHold (docs/12532).
+            // true = ok is the cached verdict; else hold = the place for the new one, 0 = not cacheable (profile not exact)
+            static bool Cached(Sim sim, Lot lot, Vector3 pos, out bool ok, out long hold)
+            {
+                ok = false; hold = 0;
+                RouteProfile p = ProfileOf(sim);
+                if (!p.Ok) return false;
+                SpotVerdicts v = Verdicts(lot);
+                if (v.Cells.TryGetValue(KeyOf(p, pos), out ok)) { PatchCounters()[65]++; return true; }
+                hold = SaveHold.Put(new SpotHold(v, p));
+                return false;
+            }
+            // RoutableCheck as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen.
+            bool RoutableCheck_v037(Lot lot, Vector3 pos)
+            {
                 Sim sim = (Sim)(object)this;
                 if (sInOwnCheck || lot == null || lot.IsWorldLot || !ShortcutOn("routablecache")) return SemRoutable(this, lot, pos);
                 RouteProfile p = ProfileOf(sim);
