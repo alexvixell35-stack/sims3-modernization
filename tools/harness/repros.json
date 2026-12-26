@@ -330204,7 +330204,7 @@
     "bug": "The store ice cream maker (batch done, IceCreamMaker.IceCreamMadeCallback) and chocolate fountain (refill, ChocolateFountain.ChangeChocolate.Run) push GetIceCream / HaveSome at High priority with AddNext on every hungry actor of the lot (Lot.GetAllActors): service Sims, ungreeted walk-bys and other households are pulled off what they do, past EA's own Call To Meal rule.",
     "fix": "ts3fixes StoreFoodShout.cs: storefoodshout (default on, restores EA intent), docs/2112",
     "save": "Baseline-BP-Spring (any save with an active Sim on a lot and another household's Sim instantiated)",
-    "note": "Case trace: the shout's only test on the way into the queue is the dish's Definition.Test (InteractionQueue.InsertInteraction calls entry.Test); the fix answers false there for a shout push outside EA's rule. The store objects are not in the repro saves, so the step runs the swapped Tests by reflection (Fixes.StoreFoodShoutProbe) on bare IceCreamMaker / ChocolateFountain instances inside a shout scope for the active Sim's lot. The outsider is a human of another household who is not greeted on that lot, so EA's rule leaves it out; the cook's household member (if any) stays inside. EA's own Test may throw on the bare ice cream maker once the push is let through (listed as 'ea threw'); the counters move before it.",
+    "note": "Case trace: the shout's only test on the way into the queue is the dish's Definition.Test (InteractionQueue.InsertInteraction calls entry.Test); the fix answers false there for a shout push outside EA's rule. The store objects are not in the repro saves, so the step runs the swapped Tests (Fixes.StoreFoodShoutProbe) on bare IceCreamMaker / ChocolateFountain instances, filled with servings and a flavor as EA does before the shout (both Tests refuse an empty dish: the reason of the NOBUG run of 2026-12-26), inside a shout scope for the active Sim's lot. The outsider is a human of another household who is not greeted on that lot, so EA's rule leaves it out; the cook's household member (if any) stays inside. 'ea threw' = EA's own Test threw; the verdict is then NOBUG.",
     "expect": "off: 'verdict: BROKEN' (outsider allowed on both dishes, would 29600 +2). on: 'verdict: FIXED' (outsider refused on both, fixed 29601 +2, insider never refused). errors 29603 = 0.",
     "switches": [
       "storefoodshout"
@@ -330300,6 +330300,7 @@
           "{\"storefoodshout\":false,\"counters\":{}}"
         ],
         "noMatch": [
+          "{\"line\":\"storefoodshout force (switch off): cook, outsider, insider; IceCreamMaker: outsider refused, insider refused; ChocolateFountain: outsider refused, insider refused; would 2, refused 0, kept 2, errors 0; verdict: NOBUG\"}",
           "{\"storefoodshout\":true,\"counters\":{}}",
           "{\"storefoodshoutx\":false}"
         ]
@@ -330314,18 +330315,18 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"storefoodshout force (switch off): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider ea threw, insider ea threw; ChocolateFountain: outsider allowed, insider allowed; would 2, refused 0, kept 2, errors 0; verdict: BROKEN\"}"
+          "{\"line\":\"storefoodshout force (switch off): cook, outsider, insider; IceCreamMaker: outsider allowed, insider allowed; ChocolateFountain: outsider allowed, insider allowed; would 2, refused 0, kept 2, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\":\"storefoodshout force (switch on): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider refused, insider ea threw; ChocolateFountain: outsider refused, insider allowed; would 0, refused 2, kept 2, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"storefoodshout force (switch on): cook, outsider, insider; IceCreamMaker: outsider refused, insider allowed; ChocolateFountain: outsider refused, insider allowed; would 0, refused 2, kept 2, errors 0; verdict: FIXED\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"storefoodshout force (switch on): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider refused, insider ea threw; ChocolateFountain: outsider refused, insider allowed; would 0, refused 2, kept 2, errors 0; verdict: FIXED\"}"
+          "{\"line\":\"storefoodshout force (switch on): cook, outsider, insider; IceCreamMaker: outsider refused, insider allowed; ChocolateFountain: outsider refused, insider allowed; would 0, refused 2, kept 2, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\":\"storefoodshout force (switch off): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider ea threw, insider ea threw; ChocolateFountain: outsider allowed, insider allowed; would 2, refused 0, kept 2, errors 0; verdict: BROKEN\"}"
+          "{\"line\":\"storefoodshout force (switch off): cook, outsider, insider; IceCreamMaker: outsider allowed, insider allowed; ChocolateFountain: outsider allowed, insider allowed; would 2, refused 0, kept 2, errors 0; verdict: BROKEN\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {

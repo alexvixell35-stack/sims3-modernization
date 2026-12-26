@@ -117,8 +117,8 @@ the shout is autonomous.
 
 Forced repro `storefoodshout-force`, queue `tools/harness/queues/force-storefoodshout-1222.json`, agent step
 `storefoodshout_force` (`ForceStoreFoodShoutHandlers.cs`). The store objects are not in the repro saves, so the step calls
-`Fixes.StoreFoodShoutProbe`: the swapped `Definition.Test` run by reflection on bare `IceCreamMaker` / `ChocolateFountain`
-instances inside a shout scope for the active Sim's lot. Outsider: a human of another household not greeted there;
+`Fixes.StoreFoodShoutProbe`: the swapped `Definition.Test` run on bare `IceCreamMaker` / `ChocolateFountain`
+instances (filled with servings and a flavor, as EA fills them before the shout: both Tests refuse an empty dish) inside a shout scope for the active Sim's lot. Outsider: a human of another household not greeted there;
 insider: another member of the cook's household. Off arm `verdict: BROKEN` (outsider let through, would 29600 +2); on arm
 `verdict: FIXED` (outsider refused on both dishes, fixed 29601 +2, insider never refused); errors 0. Not covered: the real
 callback scope and the fountain's task test (they need the store objects placed).
