@@ -228,6 +228,7 @@ namespace Ts3Fixes
                 PatchCounters()[ring ? 2327 : protest ? 2338 : 2334]++;
                 return r;
             }
+            catch (ResetException e) { if (TrpPass()) throw; EvrError("crowd route", e); return null; }  // trippassreset (TripResetPass.cs)
             catch (Exception e) { EvrError("crowd route", e); return null; }
         }
 

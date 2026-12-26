@@ -73,6 +73,7 @@ namespace Ts3Fixes
             int placedSlot = visit ? 4179 : 4622, refusedSlot = visit ? 4180 : 4623;
             try
             {
+                if (sTrpTask.IsValid && TrpTestWait()) return;  // harness only (TripResetPass.cs)
                 if (lot.IsWorldLot) return;
                 ulong id = sim.ObjectId.Value;
                 long now = SimClock.CurrentTicks;
@@ -150,6 +151,7 @@ namespace Ts3Fixes
                 PlhLog("placed " + sim.FullName + " (" + d.Species + ") at " + lot.Name + " via " + via + ", " + (int)dist + " m away, trip "
                     + (int)tripMin + " sim-min" + (shared ? ", herd spot shared" : ""));
             }
+            catch (ResetException) { if (TrpPass()) throw; c[4625]++; }  // trippassreset (TripResetPass.cs, docs/12520)
             catch (Exception ex) { c[4625]++; PlhLog("error " + ex.GetType().Name); }
         }
     }

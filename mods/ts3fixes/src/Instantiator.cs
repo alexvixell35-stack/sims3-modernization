@@ -1390,6 +1390,7 @@ namespace Ts3Fixes
         [Tunable] public static float kStairWaitEndHhMinutes = 5f; // stairwaitendhh: sim-minutes of a household stair wait before (and between) the walk-throughs (at least 1)
         [Tunable] public static float kStairWaitEndHhPassMinutes = 5f; // stairwaitendhh: sim-minutes the ignore-obstacles timer runs per walk-through (the game's own value after a portal)
         [Tunable] public static bool kFightSlotLost = true;    // ON by default (EA bug); fightslotlost (docs/12520): a snowball fight move without a place, or onto a taken one, is dropped
+        [Tunable] public static bool kTripPassReset = true;       // ON by default (our bug); trippassreset (docs/12520): a reset during the route search of an unseen trip reaches the game
         [Tunable] public static bool kToddlerCareEmpty = true;    // ON by default (EA bug); toddlercareempty (docs/12520): no toddler step in front of an order that is gone
         [Tunable] public static bool kPrivacyRoom = true; // privacyroom (PrivacyRoom.cs): autonomy no longer picks objects in a bathroom another Sim uses with privacy (EA let every Sim "in" after a minute, then the door refused the route)
         [Tunable] public static bool kBathroomWait = true; // bathroomwait (BathroomWait.cs): a household Sim who needs the toilet while every toilet at home is busy goes as soon as one frees (use with privacyroom)

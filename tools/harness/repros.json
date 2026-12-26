@@ -270779,6 +270779,159 @@
     ]
   },
   {
+    "id": "petwatertaxi-force",
+    "bug": "our petlonghome eats a reset that comes while it waits for a route search: the pet's Go Home goes on in a task that may not wait and EA's fade at the water taxi throws NotSupportedException",
+    "fix": "ts3fixes TripResetPass.cs: trippassreset (default on), docs/12520",
+    "save": "any home town with an NPC pet that has a home",
+    "note": "SIMULATED: a task of our own calls petlonghome's step for a real NPC pet (a kitten or puppy if there is one), is ended by the game while it waits there, and then calls EA's FadeOut(true) as the taxi does. No taxi ride. ts3native.log must hold the 'yieldrefuse' line with 'state+0x148 clear' for the off arm.",
+    "expect": "off: 'verdict: BROKEN' (would 120428 up). on: 'verdict: FIXED' (fixed 120429 up). 'verdict: CONTROL OK' in both arms without a reset. 'setup:' = no verdict.",
+    "switches": [
+      "trippassreset"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the fade only waits while the clock runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trippassreset": false
+        },
+        "mustMatch": "\"trippassreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "control"
+          ]
+        },
+        "mustMatch": "started",
+        "waitS": 5,
+        "note": "no reset: the trip step and EA's fade run through"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "petwatertaxi control \\(switch off\\).*verdict: CONTROL OK",
+        "note": "control"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "started",
+        "waitS": 5,
+        "note": "the task is ended while the trip step waits"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "petwatertaxi reset \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "trippassreset result \\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trippassreset": true
+        },
+        "mustMatch": "\"trippassreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "control"
+          ]
+        },
+        "mustMatch": "started",
+        "waitS": 5,
+        "note": "no reset: the trip step and EA's fade run through"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "petwatertaxi control \\(switch on\\).*verdict: CONTROL OK",
+        "note": "control"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "mustMatch": "started",
+        "waitS": 5,
+        "note": "the task is ended while the trip step waits"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "petwatertaxi reset \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripResetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "trippassreset result \\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters"
+      }
+    ]
+  },
+  {
     "id": "toddlercareempty-force",
     "bug": "InteractionQueue.InsertBabyOrToddlerTransition reads the first order of a list that can be empty by then: ArgumentOutOfRangeException, the Sim drops out",
     "fix": "ts3fixes PlayerLogs1226.cs: toddlercareempty (default on), docs/12520",

@@ -128,6 +128,78 @@
           ]
         }
       }
+    },
+    {
+      "id": "force-petwatertaxi",
+      "note": "[est 2 min] trippassreset off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petwatertaxi-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripPassReset(, |$)": 1,
+        "^ts3fixes: petwatertaxi reset \\(switch off\\).*verdict: BROKEN": 1,
+        "^ts3fixes: petwatertaxi reset \\(switch on\\).*verdict: FIXED": 1,
+        "yieldrefuse: EA yield refused .*state\\+0x148 clear": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petwatertaxi .*UNEXPECTED": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTripPassReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripPassReset, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kTripPassResetX"
+          ]
+        },
+        "^ts3fixes: petwatertaxi reset \\(switch off\\).*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: petwatertaxi reset (switch off), simulated, young Cat: NotSupportedException thrown, last step EA's fade; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: petwatertaxi reset (switch off), simulated, young Cat: nothing thrown, last step EA's fade; setup: the abort did not reach the task"
+          ]
+        },
+        "^ts3fixes: petwatertaxi reset \\(switch on\\).*verdict: FIXED": {
+          "match": [
+            "ts3fixes: petwatertaxi reset (switch on), simulated, young Cat: ResetException thrown, last step the trip step; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: petwatertaxi reset (switch on), simulated, young Cat: nothing thrown, last step EA's fade; setup: the abort did not reach the task"
+          ]
+        },
+        "yieldrefuse: EA yield refused .*state\\+0x148 clear": {
+          "match": [
+            "yieldrefuse: EA yield refused #1 (thread 1): cause state+0x148 clear (not a yieldable state); depth"
+          ],
+          "noMatch": [
+            "yieldrefuse: EA yield refused #1 (thread 1): cause record +0x128 set (a finally running)"
+          ]
+        },
+        "^ts3fixes: petwatertaxi .*UNEXPECTED": {
+          "match": [
+            "ts3fixes: petwatertaxi reset (switch on), simulated, young Cat: NullReferenceException thrown, last step EA's fade; verdict: UNEXPECTED"
+          ],
+          "noMatch": [
+            "ts3fixes: petwatertaxi reset (switch on), simulated, young Cat: ResetException thrown, last step the trip step; verdict: FIXED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
-# 12520: two script errors from a player's log
+# 12520: three script errors from a player's log
 
-Decompiled, built, not run in game. `fightslotlost` and `toddlercareempty`, both default ON (EA bugs). Code and check `PlayerLogs1226.cs`, counters 120421-120427. No tuning value of EA changes. simler90's core changes neither method (docs/data/mod-method-diff.csv).
+Decompiled, built, not run in game. `fightslotlost` and `toddlercareempty` (EA bugs) and `trippassreset` (our bug), all default ON. Code and check `PlayerLogs1226.cs`, counters 120421-120427; `TripResetPass.cs`, 120428-120429. No tuning value of EA changes. simler90's core changes neither method (docs/data/mod-method-diff.csv).
 
 ## fightslotlost
 
@@ -17,13 +17,15 @@ Decompiled, built, not run in game. `fightslotlost` and `toddlercareempty`, both
 - When [inferred]: on this path a route is planned first. In EA's game that is one step. With ts3native's route planning in the background (`JobYield`) the Sim waits there, and an order can be cancelled meanwhile. So our own option may well open the gap; the log does not say.
 - Now the step is dropped with the order it was for. `ProcessOneInteraction` asks for an empty list right after and ends as after any cancelled order.
 
-## Not fixed: a pet at the water taxi
+## trippassreset: a pet at the water taxi (our bug)
 
-- Log, three times: `NotSupportedException` "Attempting to yield in a non-yielding context!" in `GameObject.FadeOut`, from `GetInBoatRouteAction.PerformAction`. Each time a puppy or kitten on its own way home (`GoHome`).
-- Our hooks are on the stack, but as plain calls: no delegate, no `Invoke`, and none of them calls EA's body from a `finally` [verified, source]. Those are the ways a managed hook could forbid the wait.
-- The interpreter's reason (docs/537 §40: task not yieldable, a `finally` running, a constructor) is not in the script error. The `yieldrefuse:` line of ts3native.log has it; the log of those sessions was gone. Without it the cause is open, ts3native not ruled out.
-- Next time: keep ts3native.log before the game is started again.
+- Log, three times: `NotSupportedException` "Attempting to yield in a non-yielding context!" in `GameObject.FadeOut`, from `GetInBoatRouteAction.PerformAction`. Each time a puppy or kitten of a town household on its own way home (`GoHome`).
+- When the game resets a sleeping Sim, `ScriptHost_RunTask` (`0xD7F000`) wakes the task with a `ResetException` and clears its may-wait flag `state+0x148` (`0xD7F03D`-`0xD7F059`) [verified, disassembly]. The order is meant to unwind.
+- `petlonghome` (ON in the package, NPC pets only) runs before EA's `GoHome.Run`. Its spot search waits for the route worker, inside a `catch (Exception)`. That catch ate the reset, EA's order went on, and EA's next wait threw [verified, source]. The fade is the first such wait at the taxi.
+- That these three pets were reset in that wait is [inferred]: it fits the pets-only pattern and every frame of the log. Who reset them is not in the log. The interpreter's 64-frame limit (docs/873) is ruled out: 17 frames.
+- Now the reset goes on to the game. The same catch stood in three more places with a route search: `rhoutside`, `visitwalkfinish` and the event crowd route (`EventRouteRetry.cs`). Same switch `kTripPassReset`, default ON.
+- Not changed: EA's boarding. A pet that is not reset fades and boards as before.
 
 ## Proof
 
-Queue `playerlogs-1226`, repros `fightslotlost-force` and `toddlercareempty-force`, simulated: EA's own method on prepared values, off and on, with a control.
+Queue `playerlogs-1226`, repros `fightslotlost-force`, `toddlercareempty-force` and `petwatertaxi-force`, simulated: EA's own method on prepared values, off and on, with a control.

@@ -209,6 +209,7 @@ namespace Ts3Fixes
                     + Math.Round(SimClock.ConvertFromTicks(SimClock.CurrentTicks - t.Start, TimeUnit.Minutes)) + " sim-min)");
                 return false;
             }
+            catch (ResetException) { if (TrpPass()) throw; c[2728]++; return true; }  // trippassreset (TripResetPass.cs)
             catch (Exception) { c[2728]++; return true; }
         }
     }

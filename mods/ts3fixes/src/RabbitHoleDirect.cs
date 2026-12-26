@@ -111,6 +111,7 @@ namespace Ts3Fixes
                     PlaceSim(s, pos, fwd, "rhoutside " + proxy.CatalogName);
                     c[1454]++;
                 }
+                catch (ResetException) { if (TrpPass()) throw; }  // trippassreset (TripResetPass.cs)
                 catch (Exception) { }  // any doubt: EA's whole trip, as before
             }
 
