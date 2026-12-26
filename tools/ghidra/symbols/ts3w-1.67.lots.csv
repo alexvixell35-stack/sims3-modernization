@@ -1,0 +1,111 @@
+address,name,type,comment
+0x00AAB320,ResourceKeyFilter_ctor,function,[unverified: a second check did not confirm the name] sets vtable 0x106459C and copies a 16-byte key to +8
+0x00AAB350,ResourceKeyFilter_Matches,function,[unverified: a second check did not confirm the name] compares the 4 key dwords at +8 with the given key
+0x00AAB380,LoadSaveManager_Get,function,"[unverified: inferred from callers, callees and body] returns global 0x11EB490; 34 callers, the save icalls among them"
+0x00AAB3A0,LoadSaveManager_HandlesMessage,function,"[unverified: inferred from callers, callees and body] true for message id 0x38E3C6C, which vf_06 unregisters"
+0x00AAB3D0,Save_EnsureFolderOrError15,function,"[unverified: a second check did not confirm the name] 0 when 0x4DCFF0 finds or makes the folder, else error 15"
+0x00AAB3F0,Save_EnsureUserFolder,function,"[unverified: inferred from callers, callees and body] takes the user folder string of the resource system and calls the folder check 0x4DCFF0"
+0x00AAB430,Save_GetSavesFolderPath,function,"[verified: body read in the Ghidra decompile, Steam 1.67] user folder plus ""Saves"", each checked or made with 0x4DCFF0"
+0x00AAB610,WideStr_FindCharBackward,function,[unverified: a second check did not confirm the name] steps back from the end until the character matches or the begin is passed
+0x00AAB650,StreamWrapper_CreateFrom,function,"[unverified: inferred from callers, callees and body] makes a temporary holder, fills it through 0xC60CC0 and returns the pointer or null"
+0x00AAB820,SaveMetadata_WriteToFile,function,"[unverified: inferred from callers, callees and body] takes the path of the save info, tests the file, drops the images at +0x2C on failure"
+0x00AAB9E0,SaveMetadata_ReleaseImage2C,function,"[verified: body read in the Ghidra decompile, Steam 1.67] releases and clears the ref-counted pointer at +0x2C"
+0x00AABA10,SaveMetadata_ReleaseImage30,function,"[verified: body read in the Ghidra decompile, Steam 1.67] releases and clears the ref-counted pointer at +0x30"
+0x00AABAE0,IntrusivePtr_ReleaseAndClear,function,"[unverified: a second check did not confirm the name] clears the slot, drops the count at +4, deletes at zero"
+0x00AABB10,LoadSaveFileInfo_FreeStrings,function,"[unverified: a second check did not confirm the name] frees the heap strings at +0x410, +0x420 and +0xC50"
+0x00AABB80,LoadSaveManager_NotifyPreSave,function,"[verified: body read in the Ghidra decompile, Steam 1.67] calls slot +0xC of each listener in the list at +0x20 until one fails"
+0x00AABBC0,LoadSaveManager_NotifyPostSave,function,"[verified: body read in the Ghidra decompile, Steam 1.67] calls slot +0x14 of each listener in the list at +0x20 until one fails"
+0x00AABC00,LoadSaveManager_NotifyLoad,function,"[verified: body read in the Ghidra decompile, Steam 1.67] calls slot +0x10 of each listener with the load context"
+0x00AABC50,LoadSaveManager_NotifyLotSave,function,"[verified: body read in the Ghidra decompile, Steam 1.67] calls slot +0x1C of each listener with 3 arguments; called by Lot_Save"
+0x00AABCA0,LoadSaveManager_NotifyLotLoad,function,"[unverified: inferred from callers, callees and body] twin of 0xAABC50 on slot +0x20"
+0x00AAC380,LoadSaveFileInfo_CopyNameTo,function,[unverified: a second check did not confirm the name] copies the wide string at +8/+0xC into the vector passed as argument; disassembly checked
+0x00AAC680,LoadSaveFileInfo_SetWString410,function,[unverified: a second check did not confirm the name] measures a zero-terminated wide string and assigns it to the vector at +0x410; disassembly checked
+0x00AACBD0,LoadSaveManager_AddListener,function,"[verified: body read in the Ghidra decompile, Steam 1.67] queries the interface, returns false when already in the list, else inserts it at 0x5D9920; disassembly checked"
+0x00AACCC0,LoadSaveManager_ClearListeners,function,"[verified: body read in the Ghidra decompile, Steam 1.67] frees the listener list and resets it to empty"
+0x00AAEFA0,LoadSaveManager_ResetWorkingFolder,function,"[unverified: inferred from callers, callees and body] builds the user folder path and retries up to 10 times with a sleep between tries"
+0x00AAF0F0,SaveMetadata_FillAndWrite,function,"[unverified: inferred from callers, callees and body] fills a save info with Save_FillInfo and passes it to 0xAAB820"
+0x00AAF400,LoadSaveManager_Shutdown,function,"[unverified: inferred from callers, callees and body] unregisters message 0x38E3C6C, clears the list at +0x20, then calls 0xAAEFA0 when byte +0x1E is set"
+0x00AAF450,LoadSaveManager_ResetSaveLocation,function,[unverified: a second check did not confirm the name] drops the current location at +0x18 and calls 0xAAEFA0; body of the icall
+0x00AB0BC0,Save_ListSaveFolders,function,"[unverified: inferred from callers, callees and body] clears the vector, builds the Saves path and scans it for ""sims3"" entries"
+0x00AB1790,Lot_SetWorldAndUpdate,function,"[unverified: inferred from callers, callees and body] stores the argument at +0xC then calls a shared no-op style helper"
+0x00AB17B0,Lot_RebuildAllRooms,function,"[unverified: inferred from callers, callees and body] calls 0xB54850(0, 0) of the PartitionManager at +0x298 when it exists"
+0x00AB17D0,Lot_IsWorldStateC9,function,[unverified: a second check did not confirm the name] true when the world object at +0xC has state 0xC9 at +0x154
+0x00AB17F0,Lot_IsWorldStateC9CACC,function,"[verified: body read in the Ghidra decompile, Steam 1.67] true when the world object at +0xC has state 0xC9, 0xCA or 0xCC at +0x154"
+0x00AB1820,LotManager_UnregisterMessages,function,"[unverified: inferred from callers, callees and body] unregisters message 0x8BF4AE9 from the script message server"
+0x00AB1880,Lot_SetDetailPriority,function,"[verified: body read in the Ghidra decompile, Steam 1.67] writes +0xC4; body of IC_World_LotSetDetailPriority"
+0x00AB1890,Lot_HasPartitionManager,function,[unverified: a second check did not confirm the name] true when +0x298 is set
+0x00AB18A0,Lot_GetOutlineVec190AndFloat1A0,function,"[verified: body read in the Ghidra decompile, Steam 1.67] copies the vector at +0x190 and the float at +0x1A0"
+0x00AB1900,Lot_IsVertexUnderPondWater,function,"[unverified: inferred from callers, callees and body] level 0 vertices only: asks the LotTerrain at +0x294 if height grid A is above the terrain grid"
+0x00AB1950,Lot_IsVertexUnderSea,function,"[unverified: inferred from callers, callees and body] level 0 vertices only: asks the LotTerrain at +0x294 if the sea level is above the terrain"
+0x00AB19A0,Lot_IsVertexUnderAnyWater,function,"[unverified: inferred from callers, callees and body] level 0 vertices only: pond grid or sea level above the terrain (0xAEC2B0)"
+0x00AB1BB0,Lot_UpdateRainPuddles,function,"[unverified: inferred from callers, callees and body] forwards to the RainPuddleManager at +0x2E0"
+0x00AB1BC0,Lot_RainPuddleQuery,function,"[unverified: inferred from callers, callees and body] forwards one argument to 0xB6F930 of the RainPuddleManager at +0x2E0"
+0x00AB1BF0,Lot_GetValidRainPuddles,function,"[unverified: inferred from callers, callees and body] forwards to 0xB6FB00 of the RainPuddleManager; used by the two rain puddle icalls"
+0x00AB1C10,Lot_UpdateTerrainFloorFootprint,function,"[unverified: inferred from callers, callees and body] forwards to 0xAEDC50 of the LotTerrain; called by RoutingWorld_UpdateLotFloorFootprint"
+0x00AB1C20,Lot_TerrainOp_AEDAE0,function,"[unverified: inferred from callers, callees and body] forwards to 0xAEDAE0 of the LotTerrain at +0x294"
+0x00AB1C40,Lot_GetFloorHeight3m,function,"[unverified: inferred from callers, callees and body] returns the constant 3.0 (value read); floor height is the inferred meaning"
+0x00AB1C50,Lot_GetFloorThickness_1182EE8,function,"[unverified: inferred from callers, callees and body] returns a constant that starts at 0.1875"
+0x00AB1C60,Lot_GetConst0_1875,function,[unverified: a second check did not confirm the name] returns the constant 0.1875
+0x00AB1C70,Lot_GetMinTerrainOffset,function,"[unverified: inferred from callers, callees and body] returns the constant -30.0"
+0x00AB1C80,Lot_GetMaxTerrainOffset,function,"[unverified: inferred from callers, callees and body] returns the constant 30.0"
+0x00AB1C90,Lot_GetMaxUnchartedRadius,function,"[unverified: inferred from callers, callees and body] returns the global 0x11EB4A8 that Lot_SetUncharted raises"
+0x00AB1CA0,Lot_SetUncharted,function,[unverified: a second check did not confirm the name] writes +0x4B8 and raises the global maximum 0x11EB4A8; body of IC_World_SetUnchartedLot
+0x00AB1CD0,Lot_QueryInterface,function,"[unverified: inferred from callers, callees and body] returns this for id 0x90566B0E, else asks the base class"
+0x00AB1D80,Lot_GetHouseboatParentId,function,"[unverified: inferred from callers, callees and body] returns the 8-byte id at +0x460; used by the houseboat parent icall"
+0x00AB1E60,Lot_SaveRouting,function,"[verified: body read in the Ghidra decompile, Steam 1.67] calls the routing system and routing world lot save when the stream is good and the world exists"
+0x00AB1EB0,Lot_RemoveFromRoutingWorld,function,"[verified: body read in the Ghidra decompile, Steam 1.67] RoutingWorld_RemoveLot inside a script message scope"
+0x00AB1F00,Lot_IsApartmentTower,function,"[unverified: inferred from callers, callees and body] true when lot type +0x408 is 1 and subtype +0x40C is 0x50"
+0x00AB1F30,TilePos_Equals3,function,[unverified: a second check did not confirm the name] compares the 3 position bytes
+0x00AB1F60,TilePos_Equals4,function,[unverified: a second check did not confirm the name] compares the 4 position bytes
+0x00AB2180,Lot_GetHalfTile,function,[unverified: a second check did not confirm the name] returns the constant 0.5
+0x00AB2330,DesignPreset_Apply,function,"[unverified: inferred from callers, callees and body] forwards to 0xAD40D0 of the CompositorManager"
+0x00AB2340,DesignPreset_LoadSync,function,"[unverified: inferred from callers, callees and body] calls the CompositorManager load 0xAD4250 with flag 1"
+0x00AB2360,CompositorManager_AddRef_Thunk,function,"[unverified: a second check did not confirm the name] forwards to 0xAD4390, which adds one to the entry count"
+0x00AB2370,Lot_AreEditsRestricted,function,"[unverified: inferred from callers, callees and body] true when +0x410 is not 3, the world is in state C9, CA or CC or +0x414 is set"
+0x00AB23B0,Lot_IsEditAllowed,function,"[unverified: inferred from callers, callees and body] true when edits are not restricted, else tests the mask against +0x410"
+0x00AB2400,Lot_MarkWorthDirty,function,"[unverified: a second check did not confirm the name] sets the 4 dirty flags +0x328, +0x334, +0x33C, +0x33D; docs/26"
+0x00AB2420,Lot_Query2AC,function,"[unverified: inferred from callers, callees and body] forwards to 0xB96380 of the object at +0x2AC when set"
+0x00AB25D0,LotSettings_GetFloat08,function,"[unverified: a second check did not confirm the name] loads the ini on first use, returns the float at +8"
+0x00AB25F0,LotSettings_GetFloat0C,function,"[unverified: a second check did not confirm the name] loads the ini on first use, returns the float at +0xC"
+0x00AB2610,LotSettings_GetFloat10,function,"[unverified: a second check did not confirm the name] loads the ini on first use, returns the float at +0x10"
+0x00AB2630,LotSettings_GetFloat14,function,"[unverified: a second check did not confirm the name] loads the ini on first use, returns the float at +0x14"
+0x00AB2650,LotSettings_GetInt18,function,"[unverified: a second check did not confirm the name] loads the ini on first use, returns the value at +0x18"
+0x00AB2670,RefPtr_Assign_Addref8_ReleaseC,function,[unverified: a second check did not confirm the name] assigns with AddRef slot +8 and Release slot +0xC
+0x00AB26B0,KeyRange64_Equals,function,[unverified: a second check did not confirm the name] compares two ranges of 8-byte ids
+0x00AB2780,Vec16_CopyBackward,function,[unverified: a second check did not confirm the name] copies 16-byte elements from the end
+0x00AB2870,ObjectList_SetVisualStateForModels,function,"[unverified: inferred from callers, callees and body] for each object with a loaded model and a visual state calls 0x95FCD0"
+0x00AB2910,Lot_ReadByteC0Locked,function,"[verified: body read in the Ghidra decompile, Steam 1.67] reads byte +0xC0 under the critical section at +0xD0"
+0x00AB32B0,Lot_SetRef70IfEmpty,function,"[verified: body read in the Ghidra decompile, Steam 1.67] sets the ref-counted pointer at +0x70 only when it is empty"
+0x00AB3300,Lot_OnIdChanged,function,"[unverified: inferred from callers, callees and body] calls the base then copies the lot id to the object at +0x36C"
+0x00AB3330,Lot_SetBuildBuyEnabled,function,"[verified: body read in the Ghidra decompile, Steam 1.67] writes +0x41C and sets the dirty flags; body of the icall"
+0x00AB3380,Lot_GetSeaLevelLocalY,function,[unverified: a second check did not confirm the name] sea height minus the lot height from its position slot +0x64
+0x00AB4630,Lot_OnObjectAdded,function,"[unverified: inferred from callers, callees and body] updates the object's lot membership, sets +0x425 and +0x334, raises handler event 9"
+0x00AB49C0,Lot_SavePartitions,function,"[unverified: inferred from callers, callees and body] writes chunk 0xC0A9F3 with the lot id, then the slot +0x28 save write"
+0x00AB4B50,Lot_ApplyLevelVisibilityToObject,function,"[unverified: inferred from callers, callees and body] object with bit 0x4000000 at +0x98: sets its visual state from 0xC97AF0"
+0x00AB4BC0,Lot_PostRendererMessage,function,"[verified: body read in the Ghidra decompile, Steam 1.67] posts a message for the renderer at +0x364 unless the lot is being removed (+0xC9)"
+0x00AB4ED0,Copy32Bytes,function,[unverified: a second check did not confirm the name] copies 8 dwords
+0x00AB5290,Lot_IsPosInsideGreenhouse,function,"[verified: body read in the Ghidra decompile, Steam 1.67] runs 0xAFEFB0 under the lock at +0xF0 when the greenhouse data at +0x31C exists"
+0x00AB55C0,Lot_HasRooms,function,"[unverified: inferred from callers, callees and body] true when the vector at +0x120 of the PartitionManager is not empty"
+0x00AB56D0,Lot_RendererQuery_AE0660,function,"[unverified: inferred from callers, callees and body] forwards to 0xAE0660 of the renderer, 0 without one"
+0x00AB56F0,Lot_GetEmptyLotWorth,function,"[verified: body read in the Ghidra decompile, Steam 1.67] width x depth x the price per tile of LotSettings, rounded"
+0x00AB5740,LotTileGrid_GetCell,function,"[verified: body read in the Ghidra decompile, Steam 1.67] 4x4 block index with a flag for uniform blocks, returns the 16-byte cell"
+0x00AB5AA0,Deque4_Size,function,[unverified: a second check did not confirm the name] element count of a deque with 64 pointers per block
+0x00AB5AD0,DequeRefPtr_PopFront,function,[unverified: a second check did not confirm the name] releases the front element and frees the block when it was the last one in it
+0x00AB5B30,Vec4f_Fill,function,[unverified: a second check did not confirm the name] fills a range with one 16-byte value
+0x00AB5B60,Vec4f_UninitializedFillN,function,"[unverified: a second check did not confirm the name] fills n 16-byte slots, null slots skipped"
+0x00AB5BA0,Vec4f_UninitializedCopy,function,[unverified: a second check did not confirm the name] copies a 16-byte element range and returns the end
+0x00AB5BF0,Vec16_UninitializedCopy,function,"[unverified: a second check did not confirm the name] same body as 0xAB5BA0, other element type"
+0x00AB5C90,DequeRefPtr_CopyRange,function,[unverified: a second check did not confirm the name] assigns ref-counted elements across 64-entry blocks
+0x00AB5E60,Lot_RefreshVisualStateIfActive,function,"[unverified: inferred from callers, callees and body] when this lot is the active lot and world field +0x1B4 is 1, runs 0xAB2870"
+0x00AB5EC0,Lot_RefreshIfActive_AB55F0,function,"[unverified: inferred from callers, callees and body] when this lot is the active lot in the edit states calls 0xAB55F0(1)"
+0x00AB5F00,Lot_GetTileObjectCount,function,"[verified: body read in the Ghidra decompile, Steam 1.67] bounds check, then the size of the 8-byte element vector in the tile cell"
+0x00AB5FA0,Lot_FindPondRepresentativePos,function,"[unverified: a second check did not confirm the name] forwards to 0xB65910 of the object at +0x2C8, else returns an empty range"
+0x00AB69F0,Lot_PostLotSizeMessage,function,"[unverified: inferred from callers, callees and body] posts a pooled message with the lot id and a value of 0xAFFD80"
+0x00AB6B10,Lot_BeginRemove,function,[unverified: a second check did not confirm the name] sets +0xC9 and runs 0xAB5DB0; called by World_RemoveLotCommon
+0x00AB83A0,Lot_BasementTileHasBit,function,[unverified: a second check did not confirm the name] negative levels only: tests one bit of the foundation byte of the tile at +0x2A8
+0x00AB8410,Lot_BasementTileHasAnyFlag,function,[unverified: a second check did not confirm the name] negative levels only: any flag of the 4th position byte is set
+0x00AB8470,Lot_BasementTileHasAllFlags,function,[unverified: a second check did not confirm the name] negative levels only: all flags of the 4th position byte are set
+0x00AB84D0,Lot_GetBasementTileFlags,function,"[unverified: a second check did not confirm the name] copies the tile position and its foundation byte, true when not zero"
+0x00AD40D0,CompositorManager_ApplyByKey,function,"[unverified: inferred from callers, callees and body] passes the compositor of the entry (+0x14), or a temporary loaded one, to the same helper"
+0x00AD4390,CompositorManager_AddRef,function,"[unverified: a second check did not confirm the name] finds the entry by key and adds one to +0x10, or loads it and inserts it with count 1; disassembly checked"
+0x00AFFD80,Lot_HasRoomsOr2E8,function,[unverified: a second check did not confirm the name] true when the lot is not null and +0x2E8 is set or Lot_HasRooms; disassembly checked
