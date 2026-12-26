@@ -602,7 +602,8 @@ namespace Ts3Fixes
                 List<Sim> list = ListOrig(lot);
                 Household h = SorFamily(lot);
                 if (h == null || list == null || list.Count > 0 || !SorOn()) return list;
-                foreach (Sim s in h.Sims) if (s.SimDescription.ChildOrAbove) list.Add(s);
+                List<Sim> family = h.Sims;
+                for (int i = 0; i < family.Count; i++) if (family[i].SimDescription.ChildOrAbove) list.Add(family[i]);
                 return list;
             }
             public static List<Sim> ListOrig(Lot lot) { return null; }
@@ -703,7 +704,10 @@ namespace Ts3Fixes
                 {
                     Bed b = (object)this as Bed;
                     if (b != null && SorFamily(b.LotCurrent) != null && ShortcutOn(kSorName))
-                        foreach (Sim s in b.BedOwners()) if (s.Bed != b) b.RelinquishOwnership(s);
+                    {
+                        List<Sim> owners = new List<Sim>(b.BedOwners());
+                        for (int i = 0; i < owners.Count; i++) if (owners[i].Bed != b) b.RelinquishOwnership(owners[i]);
+                    }
                 }
                 catch (Exception e) { SorError("bed gone", e); }
                 GoneOrig();
@@ -740,14 +744,21 @@ namespace Ts3Fixes
                 m.EnterState("AlarmClock", "Enter");
                 if (s.LotCurrent == c.LotCurrent && s.RoomId == c.RoomId) { if (s.IsSleeping) s.AddExitReason(ExitReason.Canceled); }
                 else
-                    foreach (Sim o in c.LotCurrent.GetSims())
+                {
+                    List<Sim> near = new List<Sim>(c.LotCurrent.GetSims());
+                    for (int i = 0; i < near.Count; i++)
+                    {
+                        Sim o = near[i];
                         if (o.RoomId == c.RoomId && o.IsSleeping) ReactToDisturbance.NoiseBroadcastCallback(o, c, true, Origin.FromAlarmClock, false);
+                    }
+                }
                 m.RequestState("AlarmClock", "Ring");
                 m.RequestState("AlarmClock", "Exit");
             }
             finally { c.IsRinging = false; }
         }
 
+        // The rings wait, so no loop here keeps an enumerator: a save could not write it.
         public class SorRingHook  // AlarmClock.SetAlarmClock.AlarmWakeUp.AlarmWakeUpCallback
         {
             public void RingHook()
@@ -756,9 +767,9 @@ namespace Ts3Fixes
                 List<AlarmClock> there = SorClocks(s);
                 if (there.Count == 0 || !SorOn()) { RingOrig(); return; }
                 AlarmHandle old = s.WakeupAlarm;
-                foreach (AlarmClock c in there) s.WakeupAlarmClocks.Remove(c);
+                for (int i = 0; i < there.Count; i++) s.WakeupAlarmClocks.Remove(there[i]);
                 try { if (s.WakeupAlarmClocks.Count > 0) RingOrig(); }  // the clocks at home
-                finally { foreach (AlarmClock c in there) if (!s.WakeupAlarmClocks.Contains(c)) s.WakeupAlarmClocks.Add(c); }
+                finally { for (int i = 0; i < there.Count; i++) if (!s.WakeupAlarmClocks.Contains(there[i])) s.WakeupAlarmClocks.Add(there[i]); }
                 if (s.HasBeenDestroyed) return;
                 if (s.WakeupAlarm == old || s.WakeupAlarm == AlarmHandle.kInvalidHandle)  // EA's part has not set tomorrow's
                 {
@@ -766,8 +777,10 @@ namespace Ts3Fixes
                     if (hours == float.MaxValue) hours = SimClock.HoursUntil(Sim.DefaultWakeupTime);
                     s.WakeupAlarm = s.AddAlarm(hours, TimeUnit.Hours, (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), this, sSorRing), "Alarm Clock: Wake Up Time", AlarmType.AlwaysPersisted);
                 }
-                foreach (AlarmClock c in there)
-                    try { if (!c.HasBeenDestroyed) SorRing(c, s); } catch (Exception e) { SorError("alarm ring", e); }
+                for (int i = 0; i < there.Count; i++)
+                    try { if (!there[i].HasBeenDestroyed) SorRing(there[i], s); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { SorError("alarm ring", e); }
             }
             public void RingOrig() { }
         }

@@ -49,3 +49,5 @@ Both switches ask the installed body first, so simler90's versions of the bed sc
 ## Test
 
 Queue `secondorders-1223`: `secondhomeorders-rows-force`, `-bed-force`, `-alarm-force`, `-lock-force`, `-sale-force`, `secondhomesleep-force`. A lot is made to look like the second home for one call. Rows ask each order on a thing anywhere in the world that offers it at home, with a house that is not theirs, a community lot and a Sim of another family as controls; the report names rows nothing in the world can show.
+
+Save (2026-12-26): the hooks of this file keep no list enumerator while an alarm clock rings, so a save made meanwhile can write the ring that waits.
