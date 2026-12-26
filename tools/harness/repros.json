@@ -270690,15 +270690,6 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {
-          "sims": [
-            "active"
-          ]
-        },
-        "setup": true
-      },
-      {
         "cmd": "patches",
         "args": {
           "afraiddarkocc": false
