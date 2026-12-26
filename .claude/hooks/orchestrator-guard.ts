@@ -572,7 +572,7 @@ function selfCheck(): number {
   let fail = 0;
   const t = (name: string, ok: boolean) => { if (!ok) { fail++; console.error('FAIL ' + name); } };
   const H = 'C:/Users/Default', TMP = 'C:/Users/Default/AppData/Local/Temp';
-  const mk = (over: Partial<Ctx> = {}): Ctx => { let n = 0; return { subCtx: () => null, off: false, home: H, tmp: TMP, env: {}, lines: () => 50, bump: () => ++n, ...over }; };
+  const mk = (over: Partial<Ctx> = {}): Ctx => { let n = 0; return { subCtx: () => null, off: false, home: H, tmp: TMP, env: {}, now: () => new Date('2026-12-13T04:00:00Z'), lines: () => 50, bump: () => ++n, ...over }; };
   // allowlist: [command, expected]
   const sh: [string, boolean][] = [
     ['git status', true], ['git -C C:/x/y status', true], ['git log --oneline -5', true], ['git show abc123', true], ['git diff --stat', true],
@@ -708,7 +708,7 @@ function selfCheck(): number {
   t('main Edit docs/../x.ts denied', !decide(edit('Edit', 'C:/ts3wt/w/docs/../x.ts'), mk()).allow);
   t('main chain allowed, bad chain denied', decide(main('Bash', { command: 'git status && git log -1' }), mk()).allow && !decide(main('Bash', { command: 'git status && rm -rf x' }), mk()).allow);
   t('main chain: public post alone keeps its note', /approved/.test((decide(main('Bash', { command: 'GH_TOKEN="$PERSONAL_GITHUB_TOKEN" gh api repos/rodneypantonial/sims3-modernization/issues/9/comments -f body=x' }), mk()) as any).note ?? ''));
-  t('subagent: chain and doc edit rules do not apply (same verdict as before)', decide(main('Bash', { command: 'git status && rm -rf x' }, { agent_id: 'a1', agent_type: 'general-purpose' }), mk()).allow && decide(main('Edit', { file_path: 'C:/ts3wt/w/x.ts', new_string: 'x'.repeat(9000) }, { agent_id: 'a1', agent_type: 'general-purpose' }), mk()).allow);
+  t('subagent: chain and doc edit rules do not apply (same verdict as before)', decide(main('Bash', { command: 'git status && make x' }, { agent_id: 'a1', agent_type: 'general-purpose' }), mk()).allow && decide(main('Edit', { file_path: 'C:/ts3wt/w/x.ts', new_string: 'x'.repeat(9000) }, { agent_id: 'a1', agent_type: 'general-purpose' }), mk()).allow);
   t('main notebook edit denied', !decide(main('NotebookEdit', { notebook_path: 'C:/Users/Default/repo/a.ipynb' }), mk()).allow);
   t('off file allows', decide(main('Bash', { command: 'msbuild x.sln' }), mk({ off: true })).allow);
   t('read limit 200 allowed', decide(main('Read', { file_path: 'x', limit: 200 }), mk({ lines: () => 5000 })).allow);
