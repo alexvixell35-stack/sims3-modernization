@@ -32,6 +32,8 @@ taken out: the same test EA applies to the asker and in `PlayTogether.Run`. With
 agree. All Sims. The hook goes in only when the switch is on at load; flipped off at run time it keeps EA's list and
 counts the case as "would".
 
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
+
 ## Counters
 
 | slot | meaning |

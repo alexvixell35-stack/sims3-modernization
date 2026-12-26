@@ -58,7 +58,7 @@ namespace Ts3Fixes
                 try
                 {
                     int n = 0;
-                    foreach (SimDescription d in list) if (HfgFatigued(d)) n++;
+                    for (int i = 0; i < list.Count; i++) if (HfgFatigued(list[i])) n++;  // index loop: a hook may not hold an enumerator across a game call
                     if (n == 0) return list;
                     bool on = ShortcutOn("hoopfatigued");
                     if (!on) { c[kHfgWould]++; return list; }
