@@ -38,7 +38,6 @@ namespace Ts3Fixes
 
         static void ApplyRelicSets()
         {
-            if (!ShortcutOn("relicsets")) return;  // the swaps only when on at load
             Patch(typeof(CollectableRelic), "StartBroadcasterIfNecessary", Type.EmptyTypes, typeof(RlsHook), "StartHook", "StartOrig");
             Patch(typeof(CollectableRelic), "Dispose", Type.EmptyTypes, typeof(RlsHook), "DisposeHook", "DisposeOrig");
             Patch(typeof(RelicItemComponent), "OnAddToInventory", new Type[] { typeof(Inventory) }, typeof(RlsItemHook), "AddHook", "AddOrig");
