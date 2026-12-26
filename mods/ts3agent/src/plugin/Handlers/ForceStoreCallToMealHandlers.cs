@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
@@ -143,7 +144,15 @@ namespace Ts3Agent
                 if (n.IndexOf("wedding") < 0) continue;
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
                 WeddingCake cake = g as WeddingCake;
-                if (cake != null) { made = p.ObjectInstanceName; return cake; }
+                if (cake != null)
+                {
+                    // EA cuts the cake (CutWeddingCake: SetToServed) before the partner's CallToMeal; on an uncut cake Grab A Serving's Test refuses every Sim
+                    FieldInfo served = typeof(WeddingCake).GetField("mbIsServed", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (served == null) { cake.Destroy(); throw new McpException("storecalltomeal_force: WeddingCake.mbIsServed not found"); }
+                    served.SetValue(cake, true);
+                    made = p.ObjectInstanceName;
+                    return cake;
+                }
                 if (g != null) g.Destroy();
             }
             throw new McpException("storecalltomeal_force: no WeddingCake in the buy catalog");
