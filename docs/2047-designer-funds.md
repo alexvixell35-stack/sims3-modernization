@@ -5,8 +5,8 @@
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
 Switch: `designerfunds` (default on). Code: `mods/ts3fixes/src/MoneyFix1214.cs`, rules in `MoneyFix1214Core.cs`,
-self-check `tools/selftest/moneyfix1214` (19 rows), repro `moneyfix1214-check`, status op `MoneyFix1214Check`. No
-counters, nothing saved, no save format change.
+self-check `tools/selftest/moneyfix1214` (19 rows), repro `moneyfix1214-check`, status op `MoneyFix1214Check`.
+Counters 23400-23403 (see Status), nothing saved, no save format change.
 
 ## The bug [verified]
 
@@ -60,7 +60,15 @@ is that household's funds [verified]. So `designerfunds` covers the household, a
 `MoneyFix1214Check status`: `hooks=N/3 missed=<refused swaps or none> available=<readouts that differed from EA's>
 could=<lock tests that differed> errors= overbudget-tunable=<EA's tunable> not-found=<missing reflection handles>
 switches=<designerfunds>`. Repro `moneyfix1214-check` arms and reads it with the switch off then on; it does not enter
-renovation buy mode, so the corrected numbers are untested in game.
+renovation buy mode. `MoneyFix1214Check result` logs "designerfunds result (switch on|off): would 23400=, fixed 23401=,
+fixed lock 23402=, errors 23403=" (counters: 23400 would with the switch off, 23401 fixed readouts, 23402 fixed lock tests, 23403 errors).
+
+## Proof status
+
+Forced repro `designerfunds-force`, queue `tools/harness/queues/force-pr1125-1221.json`. The agent step `designerfunds_force`
+makes a Renovation with EA's constructor, 500 over budget and already debited, and reads `AvailableFunds`, off then on.
+Off must show family funds - 500 and `would` 23400 up; on shows the family funds and `fixed` 23401 up, errors 23403 at 0.
+Built from code, not yet run in game.
 
 ## Not done
 
