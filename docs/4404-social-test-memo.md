@@ -46,3 +46,5 @@ Forced repro `socialtestmemo-force`, queue `tools/harness/queues/force-socialtes
 inside the memo scope the OnPick hook opens, then every social pair tested again outside the scope. Off: `would` 40043
 rises (BROKEN). On: `fixed` 40041 rises and mismatches are 0 (FIXED). Errors 40042 at 0. A timing number needs the
 `pie-menu-cost` repro (docs/302) with a Sim target; not part of this job. Built from code, not yet run in game.
+
+Save safety: the memo and its entries are read and written only in `StmLook` and `StmStore`, which have returned before or start after EA's Test; the hook's frame holds the pair, the result and the scope's number (`waitinglocals`). An answer is stored only in the pie build it began in, as before.

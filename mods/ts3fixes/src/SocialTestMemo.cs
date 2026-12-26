@@ -32,6 +32,7 @@ namespace Ts3Fixes
         sealed class StmEntry { public object Actor; public InteractionTestResult Result; public GreyedOutTooltipCallback Tip; }
         static Dictionary<InteractionObjectPair, StmEntry> sStmMemo;  // non-null only inside one pie build on a Sim
         static int sStmDepth;
+        static long sStmScope = DateTime.UtcNow.Ticks;  // number of the open scope; starts at the clock, so a number from a saved frame never fits a later one
 
         static void ApplySocialTestMemo()
         {
@@ -43,11 +44,34 @@ namespace Ts3Fixes
         }
 
         // The scope of one pie build: the memo lives from the first Begin to the matching End.
-        internal static void StmBegin() { if (sStmDepth++ == 0) sStmMemo = new Dictionary<InteractionObjectPair, StmEntry>(); }
+        internal static void StmBegin() { if (sStmDepth++ == 0) { sStmMemo = new Dictionary<InteractionObjectPair, StmEntry>(); sStmScope++; } }
         internal static void StmEnd() { if (--sStmDepth <= 0) { sStmDepth = 0; sStmMemo = null; } }
 
         // Pure (also used by the check): may this Test's answer be stored? Only when no tooltip was carried in.
         internal static bool StmStorable(bool carriedIn, bool autonomous) { return !carriedIn && !autonomous; }
+
+        // The memo and its entries are touched only in these two helpers, which have returned before EA's Test runs: a hook frame
+        // asleep at a save may not hold an object of ours. StmLook: true = answered from the memo (r and the tooltip set).
+        static bool StmLook(InteractionObjectPair key, object actor, ref GreyedOutTooltipCallback tip, out InteractionTestResult r)
+        {
+            r = InteractionTestResult.GenericFail;
+            StmEntry e;
+            if (!sStmMemo.TryGetValue(key, out e) || e.Actor != actor) return false;
+            if (!ShortcutOn("socialtestmemo")) { PatchCounters()[kStmWould]++; return false; }
+            PatchCounters()[IsPlayerSim(actor as Sim) ? kStmFixedHh : kStmFixed]++;
+            if (e.Tip != null) tip = e.Tip;
+            r = e.Result;
+            return true;
+        }
+
+        // Stores only in the scope the Test began in; that scope may have ended meanwhile.
+        static void StmStore(long scope, InteractionObjectPair key, object actor, InteractionTestResult r, GreyedOutTooltipCallback tip)
+        {
+            if (sStmMemo == null || sStmScope != scope) return;
+            StmEntry n = new StmEntry();
+            n.Actor = actor; n.Result = r; n.Tip = tip;
+            sStmMemo[key] = n;
+        }
 
         public class StmPickHook
         {
@@ -65,28 +89,14 @@ namespace Ts3Fixes
         {
             public InteractionTestResult TestHook(ref InteractionInstanceParameters parameters, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
-                Dictionary<InteractionObjectPair, StmEntry> memo = sStmMemo;
                 InteractionObjectPair key = parameters.InteractionObjectPair;
-                if (memo == null || key == null || parameters.Autonomous || !(parameters.Target is Sim)) return TestOrig(ref parameters, ref greyedOutTooltipCallback);
-                StmEntry e;
-                if (memo.TryGetValue(key, out e) && e.Actor == (object)parameters.Actor)
-                {
-                    if (ShortcutOn("socialtestmemo"))
-                    {
-                        PatchCounters()[IsPlayerSim(parameters.Actor as Sim) ? kStmFixedHh : kStmFixed]++;
-                        if (e.Tip != null) greyedOutTooltipCallback = e.Tip;
-                        return e.Result;
-                    }
-                    PatchCounters()[kStmWould]++;
-                }
+                if (sStmMemo == null || key == null || parameters.Autonomous || !(parameters.Target is Sim)) return TestOrig(ref parameters, ref greyedOutTooltipCallback);
+                InteractionTestResult r;
+                if (StmLook(key, parameters.Actor, ref greyedOutTooltipCallback, out r)) return r;
+                long scope = sStmScope;
                 bool carried = greyedOutTooltipCallback != null;
-                InteractionTestResult r = TestOrig(ref parameters, ref greyedOutTooltipCallback);
-                if (StmStorable(carried, parameters.Autonomous))
-                {
-                    StmEntry n = new StmEntry();
-                    n.Actor = parameters.Actor; n.Result = r; n.Tip = greyedOutTooltipCallback;
-                    memo[key] = n;
-                }
+                r = TestOrig(ref parameters, ref greyedOutTooltipCallback);
+                if (StmStorable(carried, parameters.Autonomous)) StmStore(scope, key, parameters.Actor, r, greyedOutTooltipCallback);
                 return r;
             }
             public InteractionTestResult TestOrig(ref InteractionInstanceParameters parameters, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return InteractionTestResult.GenericFail; } // the original
