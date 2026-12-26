@@ -330211,7 +330211,7 @@
     "bug": "Sink.mDisgustedEffectBroadcast (sponge bath), Urnstone.mHeartBrokenBroadcaster and MoodLamp's two broadcasters are never ended when the object is destroyed, so the ReactionBroadcaster stays on the lot's reaction list holding a destroyed object until a full-lot update (docs/2470)",
     "fix": "ts3fixes BcastDispose.cs bcastdispose: a hook at the top of GameObject.Dispose (installed when on at load) ends these fields with EA's StopDisgustEffect / CleanupBroadcasters or a plain Dispose. Counters [13080] ended, [16350] would (switch off at runtime), [13081] errors",
     "save": "Baseline-BP (home lot of the active household, base game)",
-    "note": "Case trace [decompiled Sink / GameObject]: Sink.SpongeBath.Run calls Target.StartDisgustEffect (mDisgustedEffectBroadcast = new ReactionBroadcaster(this, ...)) and only StopDisgustEffect at the end of the same Run, with no finally; Sink.Dispose does not touch the field. The repro creates the mid-bath state with EA's own StartDisgustEffect on a bought pedestal sink (buy_object type SinkPedestal; @type:Sink is the newest bought sink on the lot), then destroys the sink with EA's GameObject.Destroy (what Buy mode's sell does), whose engine delete runs Sink.Dispose -> GameObject.Dispose, where the hook sits. The job keeps release defaults, so the hook is installed at load (kBcastDispose true on this branch) and the OFF arm flips the switch at runtime: BcdEnd counts [16350] and leaves EA's leak; ON arm: a fresh sink, StopDisgustEffect + Dispose, [13080] +1. Sims are not needed (the broadcaster lives on the lot either way).",
+    "note": "Case trace [decompiled Sink / GameObject]: Sink.SpongeBath.Run calls Target.StartDisgustEffect (mDisgustedEffectBroadcast = new ReactionBroadcaster(this, ...)) and only StopDisgustEffect at the end of the same Run, with no finally; Sink.Dispose does not touch the field. The step bcastdispose_force makes that state on an own copy of a sink of the world (EA's StartDisgustEffect), destroys it with EA's GameObject.Destroy (what Buy mode's sell does) and reads in a later step, since the engine runs Sink.Dispose -> GameObject.Dispose, where the hook sits, only after the script yields. The generic steps before it used two different sinks (2026-12-26: the bought sink stood off the home lot, @type:Sink took a household sink), so would stayed 0. The job keeps release defaults, so the hook is installed at load (kBcastDispose true on this branch) and the OFF arm flips the switch at runtime: BcdEnd counts [16350] and leaves EA's leak; ON arm: a fresh sink, StopDisgustEffect + Dispose, [13080] +1. Sims are not needed (the broadcaster lives on the lot either way).",
     "expect": "OFF: bcastdispose_would >= 1 with EA's behaviour; ON: bcastdispose_ended >= 1; bcastdispose_errors 0; 0 script errors",
     "fixesRequire": "bcastdispose_would>=1,bcastdispose_ended>=1,bcastdispose_errors<1",
     "regexCases": {
@@ -330257,12 +330257,22 @@
           "{\"applied\":\"ok\",\"bcastdispose\":true,\"bcastdispose_errors\":10}"
         ]
       },
-      "ReactionBroadcaster> ": {
+      "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "\"<ReactionBroadcaster> Sims3.Gameplay.ActorSystems.ReactionBroadcaster\""
+          "{\"line\":\"bcastdispose force (switch off): sink gone True, broadcaster holds it True; would 1, ended 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "null"
+          "{\"line\":\"bcastdispose force (switch on): sink gone True, broadcaster holds it False; would 0, ended 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"bcastdispose force (switch off): sink gone True, broadcaster holds it True; would 1, ended 0, errors 0; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"bcastdispose force (switch on): sink gone True, broadcaster holds it False; would 0, ended 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bcastdispose force (switch off): sink gone True, broadcaster holds it True; would 1, ended 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"bcastdispose force (switch on): sink gone True, broadcaster holds it False; would 0, ended 1, errors 0; verdict: VOID\"}"
         ]
       }
     },
@@ -330277,41 +330287,29 @@
         "waitS": 1
       },
       {
-        "cmd": "buy_object",
+        "cmd": "bcastdispose_force",
         "args": {
-          "type": "Sink",
-          "name": "sink",
-          "free": true,
-          "near": "home",
-          "must_place": true
+          "op": "place"
+        },
+        "waitS": 1,
+        "note": "an own sink on the home lot"
+      },
+      {
+        "cmd": "bcastdispose_force",
+        "args": {
+          "op": "destroy"
         },
         "waitS": 2,
-        "note": "any base-game catalogue sink on the home lot (the pedestal sink content is not installed on the test machine)"
+        "note": "EA's StartDisgustEffect, then EA's Destroy; the engine disposes the sink after the step"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "bcastdispose_force",
         "args": {
-          "path": "@type:Sink.StartDisgustEffect",
-          "args": []
+          "op": "read"
         },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
         "waitS": 1,
-        "note": "EA's sponge-bath broadcaster start (the state a bath cut short leaves)"
-      },
-      {
-        "cmd": "reflect_get",
-        "args": {
-          "path": "@type:Sink.mDisgustedEffectBroadcast",
-          "depth": 0
-        },
-        "mustMatch": "ReactionBroadcaster> ",
-        "waitS": 1,
-        "note": "precondition: the broadcaster is set"
-      },
-      {
-        "cmd": "remove_objects",
-        "args": { "bought": true },
-        "waitS": 3,
-        "note": "EA's object delete through the agent's remove_objects (GameObject.Destroy; the engine runs Sink.Dispose -> GameObject.Dispose); a reflect_call on the hooked Destroy threw TargetException in the 12-22 load"
+        "note": "OFF: would-fix counted (16350), the broadcaster still holds the destroyed sink"
       },
       {
         "cmd": "patches",
@@ -330330,41 +330328,29 @@
         "waitS": 1
       },
       {
-        "cmd": "buy_object",
+        "cmd": "bcastdispose_force",
         "args": {
-          "type": "Sink",
-          "name": "sink",
-          "free": true,
-          "near": "home",
-          "must_place": true
+          "op": "place"
+        },
+        "waitS": 1,
+        "note": "an own sink on the home lot"
+      },
+      {
+        "cmd": "bcastdispose_force",
+        "args": {
+          "op": "destroy"
         },
         "waitS": 2,
-        "note": "any base-game catalogue sink on the home lot (the pedestal sink content is not installed on the test machine)"
+        "note": "EA's StartDisgustEffect, then EA's Destroy; the engine disposes the sink after the step"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "bcastdispose_force",
         "args": {
-          "path": "@type:Sink.StartDisgustEffect",
-          "args": []
+          "op": "read"
         },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
         "waitS": 1,
-        "note": "EA's sponge-bath broadcaster start (the state a bath cut short leaves)"
-      },
-      {
-        "cmd": "reflect_get",
-        "args": {
-          "path": "@type:Sink.mDisgustedEffectBroadcast",
-          "depth": 0
-        },
-        "mustMatch": "ReactionBroadcaster> ",
-        "waitS": 1,
-        "note": "precondition: the broadcaster is set"
-      },
-      {
-        "cmd": "remove_objects",
-        "args": { "bought": true },
-        "waitS": 3,
-        "note": "EA's object delete through the agent's remove_objects (GameObject.Destroy; the engine runs Sink.Dispose -> GameObject.Dispose); a reflect_call on the hooked Destroy threw TargetException in the 12-22 load"
+        "note": "ON: broadcaster ended (13080)"
       },
       {
         "cmd": "patches",
@@ -330382,12 +330368,6 @@
       }
     ],
     "cleanup": [
-      {
-        "cmd": "remove_objects",
-        "args": { "bought": true },
-        "waitS": 2,
-        "note": "anything left of the bought sinks"
-      },
       {
         "cmd": "patches",
         "args": {
