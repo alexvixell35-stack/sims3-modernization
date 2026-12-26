@@ -330011,6 +330011,260 @@
     "cleanup": []
   },
   {
+    "id": "spotsearch-saves",
+    "bug": "a townsperson saved while our search for a free spot waits loses the running action at load: a frame of the search holds an object the game cannot write (docs/12532)",
+    "fix": "ts3fixes: the search keeps a SaveHold number in its frames (docs/12532)",
+    "save": "Baseline-BP-Spring",
+    "note": "Six saves over one day in a town on the move; no load. Read in ts3native.log: one line \"savefail: savefail_ours N ...\" per save and one \"savefail: task=... frames=...SafeSpotLoop...\" per lost Sim. No switch separates old and new code: compare with the released v0.3.7 package. How many Sims search at a save is chance, so no save alone is a verdict.",
+    "expect": "no savefail line with SafeSpotLoop on a build with the fix; some on v0.3.7",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 8
+        },
+        "waitS": 2,
+        "note": "many townspeople set out or go home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8,
+        "note": "the town moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-spotsaves1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-spotsaves1226.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 2,
+        "note": "many townspeople set out or go home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8,
+        "note": "the town moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-spotsaves1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-spotsaves1226.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "waitS": 2,
+        "note": "many townspeople set out or go home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8,
+        "note": "the town moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-spotsaves1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-spotsaves1226.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 14
+        },
+        "waitS": 2,
+        "note": "many townspeople set out or go home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8,
+        "note": "the town moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-spotsaves1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-spotsaves1226.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16
+        },
+        "waitS": 2,
+        "note": "many townspeople set out or go home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8,
+        "note": "the town moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-spotsaves1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-spotsaves1226.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "waitS": 2,
+        "note": "many townspeople set out or go home"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 8,
+        "note": "the town moves"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-spotsaves1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-spotsaves1226.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
