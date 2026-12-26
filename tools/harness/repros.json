@@ -270679,6 +270679,206 @@
     ]
   },
   {
+    "id": "fightslotlost-force",
+    "bug": "A snowball fight player who is told to move but has no place any more throws IndexOutOfRangeException in SnowWaterFightWait.IdleLoop, and a move onto a place somebody else took pushes that player out",
+    "fix": "ts3fixes PlayerLogs1226.cs: fightslotlost (default on), docs/12520",
+    "save": "any home town with a lot nobody lives on",
+    "note": "SIMULATED: a fight object out of the world, one test Sim made and removed in the same call, places and planned moves written in; EA's IdleLoop is called three times (free place = control, no place, taken place). Needs Seasons. Nobody plays a fight.",
+    "expect": "off: 'verdict: BROKEN' (would 120421 up). on: 'verdict: FIXED' (fixed 120422 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "fightslotlost"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlayerLogs1226Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fightslotlost": false
+        },
+        "mustMatch": "\"fightslotlost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "trigger",
+          "what": "fight"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared values"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "read",
+          "what": "fight"
+        },
+        "mustMatch": "fightslotlost force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlayerLogs1226Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fightslotlost result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fightslotlost": true
+        },
+        "mustMatch": "\"fightslotlost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "trigger",
+          "what": "fight"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared values"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "read",
+          "what": "fight"
+        },
+        "mustMatch": "fightslotlost force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlayerLogs1226Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fightslotlost result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ]
+  },
+  {
+    "id": "toddlercareempty-force",
+    "bug": "InteractionQueue.InsertBabyOrToddlerTransition reads the first order of a list that can be empty by then: ArgumentOutOfRangeException, the Sim drops out",
+    "fix": "ts3fixes PlayerLogs1226.cs: toddlercareempty (default on), docs/12520",
+    "save": "any home town with a lot nobody lives on",
+    "note": "SIMULATED: a queue of its own for a townie, his real one is not touched; EA's method is called with an empty list and, as control, with one order waiting. How the list gets empty in play is not shown.",
+    "expect": "off: 'verdict: BROKEN' (would 120425 up). on: 'verdict: FIXED' (fixed 120426 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "toddlercareempty"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlayerLogs1226Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlercareempty": false
+        },
+        "mustMatch": "\"toddlercareempty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "trigger",
+          "what": "toddler"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's own method on prepared values"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "read",
+          "what": "toddler"
+        },
+        "mustMatch": "toddlercareempty force \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlayerLogs1226Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "toddlercareempty result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlercareempty": true
+        },
+        "mustMatch": "\"toddlercareempty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "trigger",
+          "what": "toddler"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's own method on prepared values"
+      },
+      {
+        "cmd": "playerlogs1226_force",
+        "args": {
+          "op": "read",
+          "what": "toddler"
+        },
+        "mustMatch": "toddlercareempty force \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlayerLogs1226Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "toddlercareempty result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

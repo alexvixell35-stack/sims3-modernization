@@ -1,0 +1,133 @@
+{
+  "note": "docs/12520. Two simulated repros, about 2 minutes each; the game must run, not pause. Everything made is removed in the same call. Nothing to save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fightslotlost",
+      "note": "[est 2 min] fightslotlost off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fightslotlost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFightSlotLost(, |$)": 1,
+        "^ts3fixes: fightslotlost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fightslotlost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fightslotlost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFightSlotLost(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFightSlotLost, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFightSlotLostX"
+          ]
+        },
+        "^ts3fixes: fightslotlost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fightslotlost result (switch off): would 120421=2, fixed 120422=0, taken 120423=0, errors 120424=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fightslotlost result (switch off): would 120421=0, fixed 120422=0, taken 120423=0, errors 120424=0"
+          ]
+        },
+        "^ts3fixes: fightslotlost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fightslotlost result (switch on): would 120421=0, fixed 120422=1, taken 120423=0, errors 120424=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fightslotlost result (switch on): would 120421=0, fixed 120422=0, taken 120423=0, errors 120424=0"
+          ]
+        },
+        "^ts3fixes: fightslotlost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fightslotlost result (switch on): would 120421=0, fixed 120422=1, taken 120423=0, errors 120424=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fightslotlost result (switch on): would 120421=0, fixed 120422=1, taken 120423=0, errors 120424=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-toddlercareempty",
+      "note": "[est 2 min] toddlercareempty off then on, simulated",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "toddlercareempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kToddlerCareEmpty(, |$)": 1,
+        "^ts3fixes: toddlercareempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: toddlercareempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: toddlercareempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kToddlerCareEmpty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kToddlerCareEmpty, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kToddlerCareEmptyX"
+          ]
+        },
+        "^ts3fixes: toddlercareempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toddlercareempty result (switch off): would 120425=2, fixed 120426=0, errors 120427=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toddlercareempty result (switch off): would 120425=0, fixed 120426=0, errors 120427=0"
+          ]
+        },
+        "^ts3fixes: toddlercareempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toddlercareempty result (switch on): would 120425=0, fixed 120426=1, errors 120427=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toddlercareempty result (switch on): would 120425=0, fixed 120426=0, errors 120427=0"
+          ]
+        },
+        "^ts3fixes: toddlercareempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toddlercareempty result (switch on): would 120425=0, fixed 120426=1, errors 120427=2"
+          ],
+          "noMatch": [
+            "ts3fixes: toddlercareempty result (switch on): would 120425=0, fixed 120426=1, errors 120427=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

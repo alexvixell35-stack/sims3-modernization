@@ -142,6 +142,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kStairWaitEndHh value="False" />
     <kStairWaitEndHhMinutes value="5" />
     <kStairWaitEndHhPassMinutes value="5" />
+    <kFightSlotLost value="True" />
+    <kToddlerCareEmpty value="True" />
     <kPrivacyRoom value="True" />
     <kBathroomWait value="True" />
     <kPrivacyShoo value="False" />

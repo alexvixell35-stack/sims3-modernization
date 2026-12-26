@@ -201,6 +201,7 @@ vfx_burst,MainThreadReproHandlers,Live,none (20+ effects at once),stress,,handle
 travel_vacation,TravelHandlers,Live,travel agent / phone > Travel,natural,EP World Adventures; YA+ traveller (Teens and younger only with an adult); not pregnant past the bump,handler + R-TRAV-1,live
 travel_university,TravelHandlers,Live,phone / computer / city hall > Go to University,natural,EP University Life; YA+ student (Teens cannot enroll),handler + R-TRAV-2,live
 travel_future,TravelHandlers,Live,time portal (Into the Future),natural,EP Into the Future; portal on the lot; YA+ (Teen with an adult),handler + R-TRAV-1,live
+playerlogs1226_force,ForcePlayerLogs1226Handlers,Live,"none (forced repro, simulated): calls EA's own method on prepared values in one call and removes what it made",stress,,handler,live
 portal_prepare,TravelHandlers,Live,none (places the portal),cheat,,handler,live
 travel_home,TravelHandlers,Travel;Live,phone > Return Home,natural,on vacation / university / future,handler + R-TRAV-1,none
 travel_state,TravelHandlers,Any,none (read),harness,,handler,none
