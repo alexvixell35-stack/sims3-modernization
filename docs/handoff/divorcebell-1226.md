@@ -3,7 +3,7 @@
 Branch `fix/divorcebell1226` from upstream/main 790682275a, worktree `s3m-divorcebell`. Pattern for everything left: branch `fix/workpeople1226` (docs/12535).
 
 ## Done
-- 171897282a: `mods/ts3fixes/src/DivorceBell.cs` with both fixes, `DivorceBellCheck` (`run` | switch name), switches (default ON), CheckLiveMap, counters 120479-120484 (`kCounterSlots` 120485), tuning XML rows, agent `patches` names. `build-fixes.ts` builds, 0 unresolved references. Not run in game; the other checks have NOT been run.
+- 171897282b: `mods/ts3fixes/src/DivorceBell.cs` with both fixes, `DivorceBellCheck` (`run` | switch name), switches (default ON), CheckLiveMap, counters 120479-120484 (`kCounterSlots` 120485), tuning XML rows, agent `patches` names. `build-fixes.ts` builds, 0 unresolved references. Not run in game; the other checks have NOT been run.
 - `askdivorcewitness`: hook on `BreakUpRequestSucceded` remembers a Spouse couple before EA's body; hook on `BreakUpDescriptions` turns `isMarriage` to true for that couple once. One body missing: EA's break-up reaction stays, nothing counted. EA's body takes one reaction or the other, so never both.
 - With PR 1810: it hooks `BreakUpRequestSucceded` (acts only when `target.Partner == null`, where this fix does nothing) and `ReactToDivorce` (not touched here). Different hook classes stack, so the order does not matter [read in code, not run].
 - `descendantbell`: hook on `AskToStayOverDescendantHome.Run`, `finally` sets `bRingDoorbell` back to true when it is false. Known limit: if two such visits overlap, the one that ends first turns the bell on for the other too, which then rings.
