@@ -9,7 +9,7 @@ using Sims3.Gameplay.CAS;
 namespace Ts3Agent
 {
     // perfectdayxp_force (repro perfectdayxp-force, docs/4800): test set-up only.
-    //   {op: "setup"}: an instantiated NPC adult with no job (not the active household, not a service Sim) joins EA's Stylist
+    //   {op: "setup"}: an instantiated adult with no job (of the active household first, never a service Sim) joins EA's Stylist
     //     career by name, as EA's join path does (a job-tracker career with a daily perfect-job bonus); its XP and level are noted
     //     with the counters. No job is finished, so the bonus is not earned.
     //   {op: "trigger"}: EA's protected RegularWorkDayEndAlarmHandler on that career (Stylist's override, then ActiveCareer's:
@@ -37,9 +37,12 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 PdfUndo();
+                // the played household first: simler90's core gives an NPC no career XP at all (UpdateXp returns), so only a played Sim shows the bonus with it
+                List<Sim> pool = new List<Sim>();
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && !s.IsPet) pool.Insert(s.Household == Household.ActiveHousehold ? 0 : pool.Count, s);
+                foreach (Sim s in pool)
                 {
-                    if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.Household == Household.ActiveHousehold || s.IsPet) continue;
                     if (!s.SimDescription.YoungAdultOrAdult || s.Household == null || s.Household.IsServiceNpcHousehold || s.SimDescription.Occupation != null) continue;
                     AcquireOccupationParameters p = new AcquireOccupationParameters(OccupationNames.Stylist, false, true);
                     p.CharacterImportRequest = false;
@@ -47,7 +50,7 @@ namespace Ts3Agent
                     sPdfSim = s.SimDescription;
                     break;
                 }
-                if (sPdfSim == null) throw new McpException("perfectdayxp_force setup: no instantiated NPC adult could join the Stylist career (Late Night not installed?)");
+                if (sPdfSim == null) throw new McpException("perfectdayxp_force setup: no adult without a job could join the Stylist career (Late Night not installed?)");
                 ActiveCareer ac = sPdfSim.Occupation as ActiveCareer;
                 if (ac == null || !ac.UsesJobTracker || ac.GetCurrentLevelStaticDataForActiveCareer() == null)
                 {
@@ -63,6 +66,7 @@ namespace Ts3Agent
                 sPdfRan = false;
                 r["bonus"] = ac.GetCurrentLevelStaticDataForActiveCareer().DailyPerfectJobBonusExperience;
                 r["activeJobs"] = ac.NumActiveJobs;
+                r["played"] = sPdfSim.Household == Household.ActiveHousehold;
                 return r;
             }
             if (op == "trigger")
