@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of spoilnever (2026-12-22, docs/5107): one forced spoil stage of a plate in a fridge inventory at multiplier -1; EA re-arms the alarm due at once, the fix parks it. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-spoilnever",
+      "note": "[est 14 min] spoilnever off then on: forced spoil in a never-spoils fridge",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "spoilnever-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: spoilnever result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: spoilnever result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: spoilnever result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: spoilnever result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spoilnever result (switch off): would 44271=1, fixed 44270=0, errors 44272=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spoilnever result (switch on): would 44271=1, fixed 44270=0, errors 44272=0",
+            "ts3fixes: spoilnever result (switch off): would 44271=0, fixed 44270=0, errors 44272=0"
+          ]
+        },
+        "^ts3fixes: spoilnever result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spoilnever result (switch on): would 44271=1, fixed 44270=1, errors 44272=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spoilnever result (switch off): would 44271=1, fixed 44270=1, errors 44272=0",
+            "ts3fixes: spoilnever result (switch on): would 44271=0, fixed 44270=0, errors 44272=0"
+          ]
+        },
+        "^ts3fixes: spoilnever result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spoilnever result (switch on): would 44271=1, fixed 44270=1, errors 44272=2"
+          ],
+          "noMatch": [
+            "ts3fixes: spoilnever result (switch on): would 44271=1, fixed 44270=1, errors 44272=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
