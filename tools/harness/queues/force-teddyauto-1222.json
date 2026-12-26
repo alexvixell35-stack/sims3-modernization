@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro teddyauto-force (2026-12-22): teddyauto off then on (runtime switch, default on): the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself; off = BROKEN (would 112106), on = FIXED (fixed 112107). Built from code, proven in game (r22-new2e: off BROKEN, on FIXED).",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-teddyauto",
+      "note": "[est 8 min] teddyauto off then on (runtime switch, default on): the pass that follows a load is run, then the child asks EA's own test whether he may play with it by himself; off = BROKEN (would 112106), on = FIXED (fixed 112107).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "teddyauto-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTeddyauto(, |$)": 1,
+        "^ts3fixes: teddyauto result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: teddyauto result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: teddyauto result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTeddyauto(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTeddyauto, kZzz",
+            "ts3fixes: settings on: kTeddyauto"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTeddyautoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: teddyauto result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teddyauto result (switch off): would 112106=0, fixed 112107=0, errors 112108=0",
+            "ts3fixes: teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0",
+            "teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0"
+          ]
+        },
+        "^ts3fixes: teddyauto result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teddyauto result (switch on): would 112106=1, fixed 112107=0, errors 112108=0",
+            "ts3fixes: teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0",
+            "teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0"
+          ]
+        },
+        "^ts3fixes: teddyauto result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=2"
+          ],
+          "noMatch": [
+            "ts3fixes: teddyauto result (switch on): would 112106=1, fixed 112107=1, errors 112108=0",
+            "ts3fixes: teddyauto result (switch off): would 112106=1, fixed 112107=0, errors 112108=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
