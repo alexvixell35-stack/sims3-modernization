@@ -258,11 +258,14 @@ async function takeCensus(agent: (cmd: string, args?: object) => Promise<any>, l
     simsHh: sims.filter(s => s.active_household).map(s => String(s.name)).sort(), simsOther: sims.filter(s => !s.active_household).map(s => String(s.name)).sort() };
 }
 
+const probeDone = (r: any) => r?.sim_gone_load_done === true;
 const CORE_NEEDS = ['Hunger', 'Bladder', 'Energy', 'Social', 'Hygiene', 'Fun'];
 if (values['self-check']) {
   const lw = lowNeeds({ Tiara: { Hygiene: 60.4, Hunger: 95, Mood: 10 } });
   if (lw.join() !== 'Tiara Hygiene 60.4') throw new Error(`lowNeeds ${lw}`);
   const assert = (await import('node:assert')).strict;
+  assert.equal(probeDone({ sim_gone_load_armed: true, sim_gone_load_done: false }), false, 'probe still running');
+  assert.equal(probeDone({ sim_gone_load_done: true }), true);
   const text = [
     'OK   footprint index: 0x00666488, 0x0082C940, 0x00AAC320 (Mode=1 Verify=0)',
     'footprint: levels 120 entries 5000 matched 5000 calls 40 ms 12 verify ok (mode 1 fallbacks 0 worldSave ms 900)',
@@ -1148,6 +1151,9 @@ await ag('autopilot', { enabled: true, speed: 'none', dialogs: true });
 const alive = watchGame(() => { record({ id: 'run', desc: 'game alive' }, null, 'game died', null, null); writeMd(`${new Date().toISOString().slice(0, 16)} ${world}, build ${build} (game died)`); });
 const started = new Date().toISOString().slice(0, 16);
 
+// sim_gone_load drops its delegates on household Sims 60 s after world load: a save before and one after differ, so no case starts before it is done
+{ const armed = async () => (await ag('sim_gone_load')).result;
+  if ((await armed())?.sim_gone_load_armed) await until('sim_gone_load probe to finish (no save before it does)', 180, async () => probeDone(await armed()), 5000); }
 for (const id of want) {
   const c = CASES.find(x => x.id === id)!;
   if ((id === 'identical' || id === 'per-fix') && !unstable) { record(c, null, 'control did not produce a baseline', null, null); continue; }
