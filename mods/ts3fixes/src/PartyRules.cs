@@ -185,7 +185,8 @@ namespace Ts3Fixes
                     // EA's rule for these parties asks for the types of the player's own parties, which never come here
                     if (d != null || type != Party.PartyType.NPCJuiceKeggerParty && type != Party.PartyType.NPCBonfire || Household.ActiveHousehold == null) return d;
                     List<SimDescription> all = new List<SimDescription>();
-                    foreach (SimDescription s in Household.ActiveHousehold.SimDescriptions) if (s != null && PtySocialite(s)) all.Add(s);
+                    List<SimDescription> home = Household.ActiveHousehold.SimDescriptions;
+                    for (int i = 0; i < home.Count; i++) if (home[i] != null && PtySocialite(home[i])) all.Add(home[i]);
                     if (sPtyTestSocialite != null && !all.Contains(sPtyTestSocialite)) all.Add(sPtyTestSocialite);
                     if (all.Count == 0 || !PtyTry("socialiteinvite", kPtySocial)) return d;
                     d = RandomUtil.GetRandomObjectFromList(all);
@@ -270,7 +271,12 @@ namespace Ts3Fixes
                 {
                     // the fiancee EA adds after the lot was rented, and guests who were invited later
                     HouseParty p = ((HouseParty.Prepare)(object)this).Parent;
-                    if (ShortcutOn("invitelate") && p != null && p.Host != null && p.Host.IsSelectable) foreach (SimDescription d in (List<SimDescription>)sPtyList.GetValue(p)) if (d != null) PtyRent(p, d);
+                    if (ShortcutOn("invitelate") && p != null && p.Host != null && p.Host.IsSelectable)
+                    {
+                        // No list enumerator in the hooks of this file whose loop can wait: a save made meanwhile cannot write one.
+                        List<SimDescription> all = (List<SimDescription>)sPtyList.GetValue(p);
+                        for (int i = 0; i < all.Count; i++) if (all[i] != null) PtyRent(p, all[i]);
+                    }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kPtyLate + 2]++; }
@@ -292,12 +298,13 @@ namespace Ts3Fixes
                     if (PtyTooSoon(now.DayOfWeek != p.StartTime.DayOfWeek, now.Hour, (int)sPtyHour.GetValue(null), now.Ticks, p.EarliestPossibleEndTime.Ticks))
                     {
                         bool any = false;
-                        foreach (Sim s in p.Guests) if (!s.IsSelectable) any = true;
+                        for (int i = 0; i < p.Guests.Count; i++) if (!p.Guests[i].IsSelectable) any = true;
                         if (any && PtyTry("poolpartylate", kPtyPool))
                         {
                             // EA's other reasons to leave stay
                             bool died = (bool)sPtyDied.GetValue(p);
-                            foreach (Sim s in new List<Sim>(p.Guests)) if (!s.IsSelectable && (died || s.MoodManager.IsInNegativeMood)) p.MakeGuestGoHome(s);
+                            List<Sim> all = new List<Sim>(p.Guests);
+                            for (int i = 0; i < all.Count; i++) if (!all[i].IsSelectable && (died || all[i].MoodManager.IsInNegativeMood)) p.MakeGuestGoHome(all[i]);
                             PtyDone(true, kPtyPool);
                             return;
                         }
@@ -451,8 +458,9 @@ namespace Ts3Fixes
                 {
                     FeastParty p = (object)this as FeastParty;
                     if (p != null)
-                        foreach (Sim s in p.Guests)
+                        for (int i = 0; i < p.Guests.Count; i++)
                         {
+                            Sim s = p.Guests[i];
                             Motive m = s != null && s.Motives != null ? s.Motives.GetMotive(CommodityKind.Hunger) : null;
                             if (m == null || !(bool)sPtyOff.GetValue(m) || !PtyTry("feastcancel", kPtyFeast)) continue;
                             ((PtyHungerFn)Bind(typeof(PtyHungerFn), p, sPtyHungerM))(s, false);
@@ -533,8 +541,10 @@ namespace Ts3Fixes
                     return;
                 }
                 PromSituation p = (PromSituation)(object)this;
-                foreach (SimDescription d in new List<SimDescription>(Household.ActiveHousehold.SimDescriptions))
+                List<SimDescription> all = new List<SimDescription>(Household.ActiveHousehold.SimDescriptions);
+                for (int i = 0; i < all.Count; i++)
                 {
+                    SimDescription d = all[i];
                     try
                     {
                         SimDescription date = d.Teen ? PtyDate(d) : null;
@@ -563,8 +573,10 @@ namespace Ts3Fixes
                 PromSituation p = (PromSituation)(object)this;
                 RabbitHole where = (RabbitHole)sPtyWhere.GetValue(p);
                 int n = 0;
-                foreach (SimDescription d in Household.EveryHumanSimDescription())
+                List<SimDescription> all = Household.EveryHumanSimDescription();
+                for (int i = 0; i < all.Count; i++)
                 {
+                    SimDescription d = all[i];
                     if (sPtyProm.GetValue(null) == null) break;
                     if (!d.Teen || d.IsEnrolledInBoardingSchool()) continue;
                     bool fresh = d.CreatedSim == null, sent = false;

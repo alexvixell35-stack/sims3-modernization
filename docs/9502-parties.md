@@ -103,3 +103,5 @@ otherwise.
 `poolpartylate-force` is SIMULATED and has no op setup: one command makes a pool party of two NPCs that begins now, sets EA's hour to go home to 0 for
 that moment and calls EA's `CheckIfGuestsNeedToGoHome`. The guest has an empty queue of the test's own meanwhile, so nobody walks. A control in the same
 command: with the shortest time of the party over, the guest is sent home in both arms. Still to do by hand: a real pool party at 20:00.
+
+Save (2026-12-26): the hooks on the prom, the late guests, the pool party and the feast keep no list enumerator while EA's methods wait, so a save made meanwhile can write them.
