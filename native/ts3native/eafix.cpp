@@ -59,9 +59,6 @@
 // its old lot's level; on a lot with fewer levels the getter returns the word past its Group table, and Realm_MoveShape
 // 0x682480 then moves a shape into it (Bridgeport AVs at 0x6824D0 / 0x6824F3 / 0x8621EA) [verified: logs + disassembly].
 // Fix: the vtable slot points to LlGroup, which answers the lot's top Group for such a level; in-range asks are unchanged.
-//
-// EA build only (TS3N_EA_PORT, ts3addr.h): ported from hotfix/v0.2.10-ea169, not in the Steam asi; the EA addresses are
-// table rows checked on the decrypted exe (docs/data/ea169-overrides.csv).
 // SimNoTexture (0.36.152a, docs/67 §34, crash Z). SimService_Process 0x5EBC50 (request state 11) looks up the request's two
 // composite textures in the builder's table (key 0x1F/4 and 0x1F/8) and reads the first one's width at 0x5EBE31 with no null
 // check; the second is checked. The texture is missing when its create in state 9 failed (call 0x5CFB7C -> 0x619C80 returned
@@ -680,7 +677,6 @@ static bool ApplyMintDivGuard(const wchar_t* ini) {
     return true;  // keep the log open for the hit lines
 }
 
-#ifdef TS3N_EA_PORT
 // ---- SimNoTexture ----
 static const DWORD SN_SITE = TS3A(0x005EBE2D), SN_CONT = TS3A(0x005EBE38), SN_SKIP = TS3A(0x005EBED4);  // load + cmp, the `ja`, its target
 static const DWORD SN_CREATE_SITE = TS3A(0x005CFB7C), SN_CREATE = TS3A(0x00619C80);  // state 9's texture create (thiscall, 6 args, bool)
@@ -727,10 +723,13 @@ static bool SnPatch(u8* site) {
 // game's call; the caller then releases the good texture as it does on a real failure.
 typedef bool(__fastcall* SnCreateFn)(void* img, void*, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD);
 static SnCreateFn g_snCreate = (SnCreateFn)(uintptr_t)SN_CREATE;
-static LONG g_snEvery, g_snCreates;
+static LONG g_snEvery, g_snCreates, g_snForced;
 static bool __fastcall SnCreateRepro(void* img, void*, DWORD a, DWORD b, DWORD c, DWORD d, DWORD e, DWORD f) {
     const bool ok = g_snCreate(img, NULL, a, b, c, d, e, f);
-    return ok && InterlockedIncrement(&g_snCreates) % g_snEvery != 0;
+    if (!ok || InterlockedIncrement(&g_snCreates) % g_snEvery != 0) return ok;
+    const LONG n = InterlockedIncrement(&g_snForced);  // proof the fault was injected: without it a run is hollow
+    if (n <= 8) Log("ea fix: SimNoTextureRepro: forced create failure #%ld", n);
+    return false;
 }
 
 static bool ApplySimNoTexture(const wchar_t* ini) {
@@ -798,7 +797,6 @@ static bool ApplySimNoTextureAtlas(const wchar_t* ini) {
     Log("OK   ea fix: SimNoTextureAtlas (docs/67 §34.6): a household atlas build whose composite texture is missing skips the composite");
     return true;
 }
-#endif
 
 // ---- SlaveUnlink + DeadSlaveTrip (2026-11-18, docs/143 §8.11, ledger I-212-16) ----
 // A route with slaves (BoatWaterScooter.IsSlaveRoute adds its Driver; other boats, strollers, led horses alike) reaches
@@ -1162,9 +1160,7 @@ static bool ApplyEaCrashFixes(const wchar_t* ini) {
     keep = ApplyMintDivGuard(ini) || keep;
     keep = ApplySlaveLink(ini) || keep;
     keep = ApplyVbFreeDelay(ini) || keep;
-#ifdef TS3N_EA_PORT
     keep = ApplySimNoTexture(ini) || keep;
     keep = ApplySimNoTextureAtlas(ini) || keep;
-#endif
     return keep;
 }
