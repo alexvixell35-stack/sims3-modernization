@@ -2169,3 +2169,10 @@ HtgItemHook.AddHook,ItemComponent,TriggerOnAddToInventoryEvent,HandToolGuard.cs,
 HtgItemHook.RemoveHook,ItemComponent,TriggerOnRemoveFromInventoryEvent,HandToolGuard.cs,RemoveOrig,yes,"hand: about 90 item handlers run below it, a sleep is not ruled out",handtoolguard (docs/2083): an exception of the object's own code ends here,"keep, stub remap (SavedStacks.cs)"
 HtgDropHook.DropHook,LiveDragHelperModel,HandToolDropOnObject,HandToolGuard.cs,DropOrig,no,"hand: called by the UI and the hand tool from the main thread, outside any script task, so nothing below it can sleep",handtoolguard (docs/2083): an exception of the object's own code ends here,keep
 HtgHook.RelicHook,CollectableRelic,StopBroadcasterInRoom,HandToolGuard.cs,RelicOrig,no,"hand: a loop over a list, ReactionBroadcaster.Dispose calls exit callbacks without a yield",handtoolguard (docs/2083): dead entries leave the list first,keep
+RlsHook.StartHook,CollectableRelic,StartBroadcasterIfNecessary,RelicSets.cs,StartOrig,no,room list + broadcaster start / stop; no wait,RelicSets,keep
+RlsHook.DisposeHook,CollectableRelic,Dispose,RelicSets.cs,DisposeOrig,no,Dispose never yields,RelicSets,keep
+RlsItemHook.AddHook,RelicItemComponent,OnAddToInventory,RelicSets.cs,AddOrig,no,inventory add never yields,RelicSets,keep
+RlsRelicHook.CollectHook,Relic,OnTreasureCollected,RelicSets.cs,CollectOrig,no,message and sting only,RelicSets,keep
+RlsStatHook.FoundHook,RelicStatTracking,RegisterCollectableFound,RelicSets.cs,FoundOrig,no,journal maps and a notice,RelicSets,keep
+RlsCultureHook.CultureHook,Relic,GetCultureForCurrentWorld,RelicSets.cs,CultureOrig,no,a switch over the world,RelicSets,keep
+RlsFactoryHook.WorldHook,RelicFactory,GetCultureForCurrentWorld,RelicSets.cs,WorldOrig,no,a switch over the world,RelicSets,keep

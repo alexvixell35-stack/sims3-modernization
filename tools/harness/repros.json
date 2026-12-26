@@ -330078,6 +330078,95 @@
     ]
   },
   {
+    "id": "relicsets-check",
+    "bug": "A relic set that lost a piece keeps its moodlet, a relic without data counts as a jar, the hoarder reward misses relics in tombs, dig sites in a home world give no relic (docs/2085)",
+    "fix": "ts3fixes relicsets",
+    "save": "Baseline-BP",
+    "switches": [
+      "relicsets"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
+            "place"
+          ]
+        },
+        "note": "a set of canopic jars around the selected Sim",
+        "mustMatch": "5 jars",
+        "waitS": 6
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "blank"
+          ]
+        },
+        "note": "the last jar has no guid, the first one is placed",
+        "mustMatch": "whole jars in room 4, set counts False"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "note": "the last jar has its guid again and is placed",
+        "mustMatch": "whole jars in room 5, set counts True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "take"
+          ]
+        },
+        "note": "the last jar goes into the Sim's inventory",
+        "mustMatch": "whole jars in room 4, set counts False, taken True"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "hoard"
+          ]
+        },
+        "note": "a Historical Hoarder collects a relic that lies in a tomb",
+        "mustMatch": "hoarder True, value (\\d+) to (?!\\1$)\\d+"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "note": "the jars are deleted",
+        "mustMatch": "done"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "dig"
+          ]
+        },
+        "note": "60 finds of a generic dig site in a home world for a Historical Hoarder",
+        "mustMatch": "threw 0, nothing \\d+, relics [1-9]"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

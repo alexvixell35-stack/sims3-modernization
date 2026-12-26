@@ -99,6 +99,7 @@ namespace Ts3Fixes
             ApplyNearestLot();    // NearestLot.cs (docs/677): nearestlotlazy (on)
             ApplyFglInBound();    // FglInBound.cs (docs/682 §9): FindGoodLocationNearby swap, the indoors stage announced to ts3native [FglInside] (switch fglinbound, off)
             ApplyHandToolGuard();  // HandToolGuard.cs (docs/2083): LotManager.OnHandTool*, item in/out of an inventory, relic broadcasters
+            ApplyRelicSets();      // RelicSets.cs (docs/2085): CollectableRelic, RelicItemComponent, Relic, RelicStatTracking
             ApplyRouteRelax();    // RouteRelax.cs (docs/675): fglnonescan, fglnnearspot (inside FglInBound.cs's FindGoodLocationNearby swap), followerlasttry (all off)
             ApplyOverwatchStuck(false);
             ApplyOverwatchSpread(false);
@@ -3497,6 +3498,7 @@ namespace Ts3Fixes
                 case "doorseatopen": return Instantiator.kDoorSeatOpen;  // DoorSeat.cs (docs/737): doorseat also finds a door by its opening (routing slots), not only by its Position, off
                 case "frontroomonce": return Instantiator.kFrontRoomOnce;  // FrontRoom.cs (docs/737): the front-door room walk counts each linked room once (EA's visited table), NPC lots, off
                 case "handtoolguard": return Instantiator.kHandToolGuard;  // HandToolGuard.cs (docs/2083): an object's error while placed, lifted, stored or dropped on no longer jams the hand and the inventories
+                case "relicsets": return Instantiator.kRelicSets;  // RelicSets.cs (docs/2085): an unfinished relic set gives no moodlet, blank relics do not count, hoarder bonus in tombs
                 case "frontroomoncehh": return Instantiator.kFrontRoomOnceHh;  // the same on the player's household lot, off
                 case "socialjigclip": return Instantiator.kSocialJigClip;  // SocialJigClip.cs (docs/761): an NPC's route that only another pair's social jig blocks walks through the jig after the grace, ON in the v0.3.5 RC
                 case "socialjigcliphh": return Instantiator.kSocialJigClipHousehold;  // SocialJigClip.cs: the same for household and selected Sims (needs socialjigclip), off

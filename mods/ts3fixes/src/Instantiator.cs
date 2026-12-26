@@ -948,6 +948,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDoorSeatOpen = false;  // doorseatopen (docs/737): doorseat finds doors by their opening too, not only by Position
         [Tunable] public static bool kFrontRoomOnce = false;  // frontroomonce (docs/737): EA front-door room walk counts each linked room once (swap only when on at load)
         [Tunable] public static bool kHandToolGuard = true;  // handtoolguard (docs/2083): an object's error while it is placed, lifted or stored no longer leaves it in the hand and the inventories dead
+        [Tunable] public static bool kRelicSets = true;  // relicsets (docs/2085): a relic set that lost a piece gives no moodlet, a blank relic does not count as a jar, relics in tombs get the hoarder bonus
         [Tunable] public static bool kFrontRoomOnceHh = false;  // frontroomoncehh: the same on the player household lot (needs frontroomonce)
         [Tunable] public static bool kSocialJigClip = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  socialjigclip (docs/761): an NPC whose route fails only against another pair social jig (TeachToWalk, talk, dance) walks through that jig after the shared grace
         [Tunable] public static bool kSocialJigClipHousehold = true;  // ON since 2026-12-16, clip accepted (Rodney 12-16), household repro still wanted as proof (docs/handoff/household-on-1215.md); socialjigcliphh: socialjigclip for household and selected Sims (needs socialjigclip)
