@@ -271260,7 +271260,7 @@
     "fix": "ts3fixes CareerFix.cs: xplossbuffs + xplossbuffshh (default off since v0.3.6, EA bug), docs/2035",
     "save": "Baseline-BP-Spring (Bridgeport: Business and Journalism workplaces, self-employed jobs)",
     "note": "Case trace: XpBasedCareer.UpdateXp multiplies xp by kJobtasticMultiple / Basil for any CreatedSim (NPCs included, no NPC test) before its xp >= 0 || kApplyXpBonusToXpLoss test, so a loss grows with the buffs; mXp is set to half the goal first (no level up, no clamp at 0). Three arms on a household Sim: both switches off (BROKEN, would 22890); xplossbuffs alone (still BROKEN: household Sims untouched without xplossbuffshh); both on (FIXED, fixed hh 22892). Each trigger also runs the same loss without Jobtastic as a control and the verdict is the ratio to it, so a core's own xp factors divide out. 12-21 load: the NPC arm read 'xp changed by 0' because the user's game runs simler90's core, whose UpdateXp returns at once for an NPC (createdSim.IsNPC), so NPC arms cannot show the case there and were dropped; the base switch's NPC path is covered by its counters only. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off/NPC: 'verdict: BROKEN', would 22890 up. on/NPC (base only): 'verdict: FIXED', fixed 22891 up. on/household, hh off: 'verdict: BROKEN' (EA's result kept). on/household, hh on: 'verdict: FIXED', fixed hh 22892 up. errors 22903 = 0.",
+    "expect": "Switch off: BROKEN, would 22890 up. Switch on without the household switch: still BROKEN for the household (EA's result kept). With the household switch: FIXED, fixed hh 22892 up. errors 22903 = 0.",
     "switches": [
       "xplossbuffs",
       "xplossbuffshh"
