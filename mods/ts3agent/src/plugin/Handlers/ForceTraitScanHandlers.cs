@@ -32,7 +32,7 @@ namespace Ts3Agent
     //                        asked (max 600 rolls, the other trait removed each time). BROKEN = Mean Spirited added next to Good.
     //   couchpotatojog       an NPC (not selectable, not the active household) with Couch Potato (added when missing); EA's
     //                        WorkOut gate tunable kCouchPotatoMoodForWorkOut is raised above the Sim's mood for the step
-    //                        (restored by undo); EA's Terrain.GoJogging Definition.Test (JogHere also wants a routable
+    //                        (restored by undo); EA's Terrain.JogHere Definition.Test as a player's click (it wants a routable
     //                        point 20 m away). Both want Athletic kAthleticSkillLevelToJog: an NPC that has it is taken
     //                        first, else the tunable is 0 for the step. BROKEN = passes, FIXED = refused.
     //   hydrophobicpetpuddle a cat or dog NPC with Hydrophobic (added when missing; a new dog in a townie home when the world
@@ -315,7 +315,7 @@ namespace Ts3Agent
             bool skilled = false;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!TsfFree(s) || s.SkillManager == null || !s.SimDescription.IsHuman || !s.SimDescription.TeenOrAbove || s.MoodManager == null || s.BuffManager == null) continue;
+                if (!TsfFree(s) || s.SkillManager == null || !s.SimDescription.IsHuman || !s.SimDescription.TeenOrAbove || s.SimDescription.Elder || s.MoodManager == null || s.BuffManager == null) continue;
                 if (s.BuffManager.HasElement(BuffNames.Fatigued) || !OccultVampire.IsNotVampireOrAllowedToFastRun(s)) continue;
                 if (!s.TraitManager.HasElement(TraitNames.CouchPotato) && !s.TraitManager.CanAddTrait((ulong)TraitNames.CouchPotato)) continue;
                 skilled = s.SkillManager.GetSkillLevel(SkillNames.Athletic) >= Terrain.JogHere.AthleticSkillLevelToJog;
@@ -406,25 +406,41 @@ namespace Ts3Agent
         {
             Sim s = sTsfSim;
             if (s == null || s.HasBeenDestroyed) throw new McpException("trait force: the Sim of setup is gone");
-            Type outer = typeof(Terrain).GetNestedType(jog ? "GoJogging" : "PlayInPuddle", BindingFlags.Public | BindingFlags.NonPublic);
+            Type outer = typeof(Terrain).GetNestedType(jog ? "JogHere" : "PlayInPuddle", BindingFlags.Public | BindingFlags.NonPublic);
             Type def = outer == null ? null : outer.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
             FieldInfo single = outer == null ? null : outer.GetField("Singleton", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             InteractionDefinition inst = single == null ? null : single.GetValue(null) as InteractionDefinition;
-            if (def == null || inst == null || (!jog && Terrain.Singleton == null)) throw new McpException("trait force: Terrain." + (jog ? "GoJogging" : "PlayInPuddle") + ".Definition not found");
-            bool autonomous = true;  // the puddle gate is autonomous only, and EA's tuning disallows a user-directed GoJogging
+            if (def == null || inst == null || Terrain.Singleton == null) throw new McpException("trait force: Terrain." + (jog ? "JogHere" : "PlayInPuddle") + ".Definition not found");
+            bool autonomous = !jog;  // the puddle gate is autonomous only; Jog Here is the player's own click (EA's tuning disallows GoJogging both ways)
             if (autonomous && s.Motives != null) s.Motives.SetValue(CommodityKind.Fun, 0f);  // EA's FunExit pre-test refuses a Sim whose fun is maxed
-            GameObjectHit hit = new GameObjectHit(jog ? GameObjectHitType.Object : GameObjectHitType.LotTerrain);  // the puddle test wants a terrain hit on the puddle
+            GameObjectHit hit = new GameObjectHit(jog ? GameObjectHitType.Terrain : GameObjectHitType.LotTerrain);  // the puddle test wants a terrain hit on the puddle
             hit.mPoint = jog ? s.Position : sTsfPuddle;
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(inst, jog ? (IGameObject)s : Terrain.Singleton), s,
-                new InteractionPriority(autonomous ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
-                autonomous ? AutonomySearchType.Autonomy : AutonomySearchType.None, autonomous ? InteractionFlags.Autonomous : InteractionFlags.UserDirected, hit, null, false);
             GreyedOutTooltipCallback tip = null;
-            InteractionTestResult res = inst.Test(ref p, ref tip);
+            InteractionTestResult res = InteractionTestResult.GenericFail;
+            // Jog Here wants a routable point at least 20 m away: 16 directions, 22 to 62 m, until EA's typed Test (the hooked one) has run
+            for (int i = 0; i < (jog ? 80 : 1); i++)
+            {
+                if (jog)
+                {
+                    double turn = (i % 16) * Math.PI / 8.0, dist = 22 + 10 * (i / 16);
+                    Vector3 to = s.Position;
+                    to.x += (float)(dist * Math.Cos(turn)); to.z += (float)(dist * Math.Sin(turn));
+                    to.y = World.GetTerrainHeight(to.x, to.z);
+                    hit.mPoint = to;
+                }
+                tip = null;
+                InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(inst, Terrain.Singleton), s,
+                    new InteractionPriority(autonomous ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
+                    autonomous ? AutonomySearchType.Autonomy : AutonomySearchType.None, autonomous ? InteractionFlags.Autonomous : InteractionFlags.UserDirected, hit, null, false);
+                res = inst.Test(ref p, ref tip);
+                int[] c = TsfCounters();
+                if (IUtil.IsPass(res) || (jog && (c[22490] > sTsfBase[22490] || c[22491] > sTsfBase[22491]))) break;
+            }
             bool pass = IUtil.IsPass(res);
             // the counters say whether the typed Test (and the hook) ran: an earlier generic test that fails leaves them at 0 (NOBUG)
             sTsfVerdict = pass ? "BROKEN" : "FIXED";
             sTsfFacts = (jog ? "NPC (Couch Potato, mood " + s.MoodManager.MoodValue + " below the WorkOut gate " + TraitTuning.CouchPotatoMoodForWorkOut + ")" : "Hydrophobic pet at a puddle")
-                + ": EA's " + (jog ? "GoJogging" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + res + (tip != null ? ", tooltip set" : "");
+                + ": EA's " + (jog ? "JogHere" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + res + (tip != null ? ", tooltip set" : "");
         }
     }
 }
