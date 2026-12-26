@@ -1,0 +1,85 @@
+{
+  "note": "Forced repro foreigndead-force (2026-12-22): foreigndead off then on (runtime switch, default on): EA's CanCallForeignSim on a dead, contactable foreign Sim; off = callable (would 35220), on = refused with CanCallSim's rule (fixed 35221). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "gateBranch": "merge/v037-final-1224",
+  "jobs": [
+    {
+      "id": "force-foreigndead",
+      "note": "[est 8 min] foreigndead off then on: EA's CanCallForeignSim on a dead, contactable foreign Sim; off = callable (would 35220), on = refused with CanCallSim's rule (fixed 35221).",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "foreigndead-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kForeignDead(, |$)": 1,
+        "^ts3fixes: foreigndead result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: foreigndead result \\(switch on\\): .*fixed[a-z ]* \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: foreigndead result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kForeignDead(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kForeignDead, kZzz",
+            "ts3fixes: settings on: kForeignDead"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kForeignDeadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: foreigndead result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foreigndead result (switch off): would 35220=0, fixed 35221=0, errors 35222=0",
+            "ts3fixes: foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0",
+            "foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0"
+          ]
+        },
+        "^ts3fixes: foreigndead result \\(switch on\\): .*fixed[a-z ]* \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foreigndead result (switch on): would 35220=1, fixed 35221=0, errors 35222=0",
+            "ts3fixes: foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0",
+            "foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0"
+          ]
+        },
+        "^ts3fixes: foreigndead result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=2"
+          ],
+          "noMatch": [
+            "ts3fixes: foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0",
+            "ts3fixes: foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
