@@ -121,7 +121,8 @@ namespace Ts3Agent
                 case "drilltravelback":
                 {
                     sFmtSim = FmtPick();
-                    sFmtHole = FmtObj<DrillHole>("DrillHole");
+                    sFmtHole = GlobalFunctions.CreateObjectOutOfWorld("minerHole", ProductVersion.EP2) as DrillHole;
+                    if (sFmtHole != null) sFmtMade.Add(sFmtHole); else sFmtHole = FmtObj<DrillHole>("DrillHole");
                     break;
                 }
                 case "preytagnull":
