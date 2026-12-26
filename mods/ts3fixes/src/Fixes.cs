@@ -181,6 +181,7 @@ namespace Ts3Fixes
             ApplyGhostSpawnArgs();    // docs/563 §2 (GhostSpawnArgs.cs)
             ApplyMoveInPartner();    // docs/563 §3 (MoveInPartner.cs)
             ApplyReaperFlow();    // docs/563 §4 (ReaperFlow.cs)
+            ApplyPetSaveChess();    // docs/2172 (PetSaveChess.cs): petsavechess, off by default
             ApplyServiceLeave();    // docs/564 §1 (ServiceLeave.cs)
             ApplySimResetAlarms();  // docs/352, docs/357 (SimResetAlarms.cs)
             ApplyVisitGreetAlarm();    // docs/565 §1 (VisitGreetAlarm.cs)
@@ -197,6 +198,7 @@ namespace Ts3Fixes
             ApplyPicnicCamera();    // docs/566 §5 (PicnicCamera.cs)
             ApplyUpgradeFailAlarm();    // docs/567 §1 (UpgradeFailAlarm.cs)
             ApplyRepairTimeCache();    // docs/567 §2 (RepairTimeCache.cs)
+            ApplyStatueArrowQuit();    // docs/2103 (StatueArrowQuit.cs)
             ApplyBurglarIdle();    // docs/568 §1 (BurglarIdle.cs)
             ApplySituWatch();      // docs/964 (SituWatch.cs): wwagonexit, burglarreact, copbreakleave, off by default
             ApplyBurglarApt();     // docs/866 (BurglarApt.cs)
@@ -318,6 +320,7 @@ namespace Ts3Fixes
             ApplySpLotDensity();   // docs/588 B10 §7
             ApplySpRoommateJob();   // docs/588 B10 §8
             ApplySpOccultPick();   // docs/588 B10 §9
+            ApplyTownMatch();   // TownMatch.cs (docs/12385): townmatch, townjobs, ON; always swapped, switches read per call
             ApplySpJobAtWork();   // docs/588 B10 §10
             ApplySpRecheck();   // docs/588 B10 §11
             ApplySpPensionPrompt();   // docs/588 B10 §12
@@ -360,6 +363,8 @@ namespace Ts3Fixes
             ApplyDistressGate();   // docs/589 B11 §25
             ApplyMoodIdleFlavor();   // docs/589 B11 §26
             ApplyProtestExit();   // docs/590 B2 B12 §1
+            ApplyBonfireSmall();  // BonfireSmall.cs (docs/12377): bonfirecold, firepitjoin, ghoststoryend, calljarsfree (ON), read per call
+            ApplyFamilyKeep();  // FamilyKeep.cs (docs/12379): revivedmemories, marrysurname, purgeurnhome (ON), read per call
             ApplyJogTerrain();   // docs/590 B3 B12 §2
             ApplyLifeguardQuit();   // docs/590 B4 B12 §3
             ApplyFrolicExit();   // docs/590 B5 B12 §4
@@ -538,6 +543,7 @@ namespace Ts3Fixes
             ApplyEpBatch5b();   // docs/587 EP5 §11.2
             ApplyBuffFix();  // docs/2041: fulfilledaxis, zeromoodbuffs, meditatementalcat, singedreact, travelbuffsideeffects (+ hh), EA buff and moodlet bugs
             ApplySocialRel();  // docs/2026: ltrgainloss, kissmakeupliking, petbffactor, stcdecayoffender, contextswitchfun, petbonushuman, dislikeschildrenvisit (+ hh), EA social and relationship bugs
+            ApplyTubWooHoo();  // TubWooHoo.cs (docs/12306): tubboombox, woohoopartnernext, both ON, read per call
             ApplyMathScan();  // docs/2028: consignfeedbackscale, hecklefailscale, ufogemweights, horsethoughtballoon (+ hh), EA chance-scale and weight-list bugs
             ApplyReactions();  // docs/2029: vampiredangeronenter (off), shycountfilter (off), evilfirelaugh, dancetargetexit, interviewanims, mournguard, heartbrokentravel (+ hh), EA reaction and behaviour bugs
             ApplySocialAvail();  // docs/2032: saaallgroups, akttfix, juicedromance, frankentopicbot (+ hh), EA social availability bugs
@@ -557,6 +563,10 @@ namespace Ts3Fixes
             ApplyFamilyFix();  // docs/2030: marrymovefunds, movesharegiver, inlawmarriedonly, newbornparentltr, paparazzizeroweight (+ hh), EA family-tie, moving-money and paparazzi bugs
             ApplyMoveFix();  // docs/2042: marrymovehomevalue, marrymoveinventory, boardingmovein, automovelotpick, privatelotcarpool, automoveinventory, kickoutofflot, movebiokeep (+ hh), EA household-move bugs
             ApplyMoveHang();  // docs/2048: movefinish, movereachguard (+ hh), moveflagkeep, household moves that end in place or never end
+            ApplySeasonsFix1215();  // docs/2064 (SeasonsFix1215.cs): springdancemail, ON (EA bugs, hh twins ON)
+            ApplyDaycareFix1215();  // docs/2065 (DaycareFix1215.cs): problemchildclear, ON (EA bug, hh twin ON)
+            ApplyGhostHunterFix1215();  // docs/2069 (GhostHunterFix1215.cs): ghosthunterscan, ON (EA bug, hh twin ON)
+            ApplyPerformerFix1216();  // docs/2073 (PerformerFix1216.cs): performernoshow, ON (EA bug, hh twin ON)
             ApplyFakeMetaSeen();  // docs/854: fakemetaseen / fakemetabackoff (ON since the 2026-12-10 import): fake meta-autonomy NPCs only onto seen / not failing lots
             ApplyPlaceholderUnseen();  // docs/854: placeholderunseen (opt-in, NPC households): children stay placeholders on unseen home lots
             ApplyDeadTuning();  // docs/2024: consignskillcurve, studybuffbonus, geniusiqboost, lunacychance (+ hh)
@@ -567,6 +577,7 @@ namespace Ts3Fixes
             ApplyWeddingCleanup();  // WeddingCleanup.cs, default on (EA CleanUp NRE guard)
             ApplyGraduationKeep();  // docs/546 §12, off by default (hsgradkeep, unigradkeep)
             ApplyBoardingRefund();  // docs/546 §12, off by default
+            ApplyBoobyTrapSnitch();  // docs/2149 (BoobyTrapSnitch.cs): boobytrapsnitch / boobytrapsnitchhh, off
             ApplyHiddenRoomNpc();  // docs/552, off by default (no hook: a sweep alarm started at world load)
             ApplyHiddenRoomSpawn();  // docs/552, off by default (hiddenroomspawn)
             ApplyAptLeave();  // docs/553, off by default (household guests: exact, deferred to the real lot exit)
@@ -589,6 +600,7 @@ namespace Ts3Fixes
             ApplyIceCreamDirect();  // docs/805: icecreamdirect (ON 2026-11-20): an unseen ice cream truck skips its plan and drive
             ApplyAutShadow();
             ApplyAutRoomMemo();  // docs/97 AM-1 H1-H3/H5 (AutRoomMemo.cs), off by default; after AutShadow (rides on its IsAllowedInRoom swap)
+            ApplyBcastOrder();       // BcastOrder.cs (docs/3208): bcastorder, on; must stay BEFORE ApplyAutOffload so AutBcastHook wraps it (its RadiusOrig gets our same set)
             ApplyAutOffload();
             ApplyReplanDefer();
             ApplyUnseenThrottle();
@@ -625,13 +637,18 @@ namespace Ts3Fixes
             ApplySibFix();             // docs/950 (SibFix.cs): turnrealwalk, the reproduced docs/905 sibling lead
             ApplyFamilyBath();    // docs/686 §44 (FamilyBath.cs): familybath / familybathhh / familybathlog, familybath and familybathhh ON, familybathlog off (changes an EA rule for household members, never past a player lock); swaps GenericPrivacySituation.OtherSimCanIgnorePrivacy
             ApplyMoneyFix1214();  // docs/2047 (MoneyFix1214.cs): designerfunds, ON; Interior Designer renovation funds (AvailableFunds, the World funds query, CouldChangeBalance)
+            ApplyCelFix1214();  // docs/2054 (CelFix1214.cs): impressdecayonce, ON (EA bugs, hh twins ON)
             ApplyCloudedBorn();    // docs/370 P2 (CloudedBorn.cs): cloudedborn, off; world-load handler + pre-hooks Lot.MoveIn, LotManager.SelectRandomLotForNPCMoveIn, RealEstateManager.ChooseLot, MovingDialog.Show (inert without native born lots)
+            ApplyOppFix1215();  // docs/2060 (OppFix1215.cs): oppshareditems, ON (EA bug, hh twin ON)
             ApplyCloudedVenues();  // docs/370 sec. 43 (CloudedVenues.cs): kCloudedVenues, off; destination page-in hooks
+            ApplyImaginaryFriendFix1215();  // docs/2057 (ImaginaryFriendFix1215.cs): cuddledollload, ON (EA bug, hh twin ON)
+            ApplyFairyFix1215();  // docs/2059 (FairyFix1215.cs): fairygiftweights, fairypartymood, ON (EA bugs, hh twins ON)
             ApplyCloudedProxy();   // docs/370 sec. 52 (CloudedProxy.cs): pre-hook CareerManager.OnLoadFixup (rabbit-hole job hold; inert without a born proxy row)
             ApplyCloudedRabbitHoleHousehold();   // docs/370 sec. 74 (CloudedRabbitHoleHousehold.cs): job-building reader guards + on-demand page-in (inert while nothing is parked)
             ApplyFoodData();  // docs/2049 (FoodData.cs): registeradultonly, putawaydestroy (+ hh); ingrpickfirst rides ApplyFood's UseUpIngredientsForOneServing swap; data items at world load
             ApplyFood();  // docs/2044 (FoodFix.cs): foodenhancekeep, menumavenbuff, naturalcooklearn, vegretchtest, foodstandveg, culinarydiscount, nectarmealstack, restaurantcompanionmeal, butlerfridge (+ hh), favfoodrange; after ApplyCloudedRabbitHoleHousehold: Restaurant.GetCostForSim is swapped once (RhHhCostHook)
             ApplyCloudedRabbitHoleLive();   // docs/370 sec. 68 (CloudedRabbitHoleLive.cs): rabbit-hole query / job-list page-in, GetJob held-Sim guard (inert while no rabbit-hole row is out)
+            ApplyShowFix1215();  // docs/2063 (ShowFix1215.cs): giganorphan, ON (EA bug, hh twin ON)
             ApplyUnloadDesim();    // docs/370 sec. 42 (UnloadDesim.cs): unloaddesim, off; pre-hooks SimDescription.Instantiate(Lot|Vector3)/InstantiateOffScreen(Lot), Sim.MakeSimGoHome (inert without born lots)
             ApplyCloudedCensus();  // docs/370 P1 (CloudedCensus.cs): cloudedcensus, off; measurement only, a world-load handler
         }
@@ -657,14 +674,24 @@ namespace Ts3Fixes
             if (sTunedDone) return;
             sTunedDone = true;
             AppliedLog().Add("tuned: tuning-gated patches at " + when + (Instantiator.TuningSet ? "" : " (tuning not set: kInstantiator False)"));
+            ApplyWeddingStateCleanup();     // WeddingStateCleanup.cs (docs/2544): weddingstatecleanup, ON; swaps WeddingCeremony.RouteToWeddingArch/GatherRound.CleanUp only when on at load
             ApplyVenueScore();
+            ApplySeashellFade();  // SeashellFade.cs (docs/2154): seashellfade, ON (EA intent); swaps Seashell.CollectSeaShellCommon only when on at load
+            ApplySnorkelShellCount();  // SnorkelShellCount.cs (docs/2151): snorkelshellcount, ON (EA intent); swaps Snorkeling.GiveObject and MakeSeaShell only when on at load
             ApplyWakePark();
             ApplyUnseenLoopSkipStep();   // docs/632 option (a), after WakePark: its WaitForExitReason hook chains under ours
             ApplyAutLiveB14();
             ApplyHitchCause();
+            ApplyDesignerCookMetric(); // DesignerCookMetric.cs (docs/2226): designercookmetric, off; swaps InteriorDesigner+Renovation.Metric_Trait_NaturalCook only when on
+            ApplyRegRoleNull();        // docs/2280 (RegRoleNull.cs): regrolenull, ON (EA intent); swaps ShoppingRegister.BuyWithRegister.TryGetRegister only when on at load
             ApplyPaparazziRadius();    // PaparazziRadius.cs (docs/960 �4.6): paparazziradius, off; swaps FollowCelebrity.RouteCloseToSim
             ApplyCarpetFailMemo();     // CarpetFailMemo.cs (docs/960 �4.4): carpetfailmemo / carpetfailmemohh, off; swaps Sim+PetPlayOnCarpet.GetCarpetLocation
+            ApplyNullSimGuard();       // docs/2235 (NullSimGuard.cs): boatsamenull / daycaresitnull, ON (EA intent); swaps Boat.AreSimsUsingTheSameBoat / DaycareSituation.GetDaycareSituationForSim only when on at load
+            ApplyDishBcastEnd();       // DishBcastEnd.cs (docs/2450): dishbcastend, ON (EA intent); swaps ServingContainer.Dispose
+            ApplyContemplateRoom();     // ContemplateRoom.cs (docs/2430): contemplateroom / contemplateroomhh, on; swaps ContemplateSomethingAutonomous+Definition.Test
+            ApplyBeeAttackStale();     // docs/2345 (BeeAttackStale.cs): beeattackstale (+hh), ON (EA intent); swaps BeekeepingBox Feed / Clean / Harvest / SmokeOut Definition.Test and DoReset
             ApplyHotCallCensus();      // HotCallCensus.cs (docs/960): FindGoodLocation / Queries.GetObjects caller census, swaps only with tuning kHotCallCensus (off)
+            ApplyMusicBoxReset();      // docs/2411 (MusicBoxReset.cs): musicboxreset, ON (EA intent); swaps MusicBox.DoReset
             ApplyStandWait();          // docs/686 (StandWait.cs): standwaitfix / standwaitfixhh, and §7 standwaitlocked / standwaitlockedhh (StandWaitLocked.cs), off by default (counts either way)
             ApplyUfFinishHook();       // docs/202 §3.4.2 (UnseenFallbackFinish.cs): unseenfbfinish, off; swaps FollowSubPathRouteAction.PerformAction only when it is on at load (docs/1016 §13.1)
             ApplyStairFlow();          // docs/686 §32 (StairFlow.cs): stairflow / stairflowhh, stairtimelog, off by default (counts either way); swaps FollowRouteAction.PerformRoute and PortalAnimateThroughAction.UseStartAnimWhenExitingPortal
@@ -673,13 +700,81 @@ namespace Ts3Fixes
             ApplyPetIdleTrace();       // docs/891 §7 (PetIdleTrace.cs): petidletrace, off; swaps Sim.ChooseStandingIdle only when kPetIdleTrace is True at load
             ApplyShareLanes();         // docs/686 §8 (ShareLanes.cs): sharelanes / laddershare / spiralshare ON, simpass / angleentry and the household switches off by default (counts either way)
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
+            ApplyLifeguardRelist();    // LifeguardRelist.cs (docs/2257): lifeguardrelist ON; swaps Lifeguard.PanicAttack.Cleanup, FakeInjury.Cleanup and BeachSurvey.GetLifeguardEventCandidates only when on at load
+            ApplyHiddenRoomAmbience();  // HiddenRoomAmbience.cs (docs/4603): hiddenroomambience, ON (EA intent); hooks go in only when on at load
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
+            ApplyRakePick();            // RakePick.cs (docs/2503): rakepick and rakepickhh ON (restore EA intent); swaps LeafPile.AutonomousRake.Definition.Test only when one is on at load
+            ApplyBroomPickUsable();     // BroomPickUsable.cs (docs/2526): broompickusable, off; swaps Sim.GetBroomOrMostExpensiveUsableVehicle only when on at load
+            ApplyTechnophobeGame();  // TechnophobeGame.cs (docs/2600): technophobegame, ON; swaps the computer/poker/tablet game LoopDel only when on at load
+            ApplyBarBrawlExit();   // BarBrawlExit.cs (docs/2566): barbrawlexit, ON; swaps BarBrawlSituation+StartBrawl.Cleanup only when on at load
+            ApplyUnicornAlarm();  // UnicornAlarm.cs (docs/2624): unicornalarm, ON (restores EA intent); hook only when on at load
+            ApplyCooldownQuit();  // CooldownQuit.cs (docs/2132): cooldownquit, ON (restores EA intent); handlers / hooks only when on at load
+            ApplyFishFeeder();  // FishFeeder.cs (docs/2129): fishfeeder, ON (restores EA intent); handlers / hooks only when on at load
+            ApplyLeftoverSoonest();    // LeftoverSoonest.cs (docs/2186): leftoversoonest, on; swaps Fridge_EatLeftovers.Init only when on at load
+            ApplyNpcPartyStatic();  // NpcPartyStatic.cs (docs/2126): npcpartystatic, ON (restores EA intent); handlers / hooks only when on at load
+            ApplySteadyGigNull();  // SteadyGigNull.cs (docs/2757): steadygignull, ON; swaps PerformanceCareer.GetSteadyGigProprietors only when on at load
+            ApplyShellBottle();  // ShellBottle.cs (docs/2951): shellbottle, ON; swaps ChallengeDelegateFunctions.ForcedMatchSeashellTypeIfNotBottle only when on at load
+            ApplyFairyAuraOverlap(); // FairyAuraOverlap.cs (docs/3300): fairyauraoverlap, ON; swaps BuffAuraInstanceBase.OnExitBroadcastCallback only when on at load
+            ApplyPetFoodTest(); // PetFoodTest.cs (docs/3301): petfoodtest, ON; swaps PetFood+FeedPetGourmetFood+Definition.Test only when on at load
+            ApplyCaregiverMonitorLazy();  // CaregiverMonitorLazy.cs (docs/4104): caregivermonitorlazy, ON; swaps CaregiverRoutingMonitor.StartMonitoring(Household, Lot) only when on at load
+            ApplyHhBirthCap();  // HhBirthCap.cs (docs/3803): hhbirthcap ON; swaps Household.GetAllowableNumChildren only when on at load
+            ApplyHomeCountMemo();      // HomeCountMemo.cs (docs/4304): homecountmemo, ON (performance); swaps Sim.CalculateNumSimsAtHomeOrGoingHome only when on at load
+            ApplySocialTipReset();  // SocialTipReset.cs (docs/4400): socialtipreset, ON; swaps SocialComponent.AddSocials and SocialInteractionA.Definition.Test only when on at load
+            ApplyShortNameGuard();  // ShortNameGuard.cs (docs/4401): shortnameguard, ON; swaps InteractionDefinitionUtilities.GuessShortInteractionNameFromType only when on at load
+            ApplyPieCacheFacts();  // PieCacheFacts.cs (docs/4405): piecachefacts, ON; swaps GameObject.OnPick and Autonomy.CacheValuesToOptimizeTestFunctions only when on at load
+            ApplyRandomCallRecheck();  // RandomCallRecheck.cs (docs/3604): randomcallrecheck, ON; swaps PhoneCall.Pickup only when on at load
+            ApplyPhoneListFast();  // PhoneListFast.cs (docs/3608): phonelistfast, partyinviteeset, ON; swaps the phone contact-list builders only when on at load
+            ApplyChaseVoxName();  // ChaseVoxName.cs (docs/5603): chasevoxname, ON (restores EA intent); hooks only when on at load
+            ApplyArtSoldNull();  // ArtSoldNull.cs (docs/6001): artsoldnull, ON; hook only when on at load
+            ApplyDiscourageTrait();     // DiscourageTrait.cs (docs/2480): discouragetrait, off; swaps InteractionScorer.ScoreList only when on at load
+            ApplyLetterMailNull();     // LetterMailNull.cs (docs/2529): lettermailnull, ON; swaps LoveLetter/KrakenInsuranceLetter.CreateLetterAndPlaceInMailbox only when on at load
+            ApplyCelebGatePet();   // CelebGatePet.cs (docs/2562): celebgatepet, ON; swaps Lot.CanVisitCelebrityLot only when on at load
+            ApplyCelebPickFilter();  // CelebPickFilter.cs (docs/4408): celebpickfilter, ON; swaps PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary only when on at load
+            ApplySimulonVLoad();       // SimulonVLoad.cs (docs/2181): simulonvload, ON; swaps AbstractArtObject.OnStartup only when on at load
+            ApplyFriendVisitDecline();  // FriendVisitDecline.cs (docs/2620): friendvisitdecline, ON (restores EA intent); hook only when on at load
+            ApplyPregLeaveRefill();  // PregLeaveRefill.cs (docs/2621): pregleaverefill, ON (restores EA intent); hook only when on at load
+            ApplyBartenderCount(); // BartenderCount.cs (docs/2581): bartendercount, ON; swaps BartenderService.NeedsAssignment only when on at load
+            ApplyResortWorkerMotive(); // ResortWorkerMotive.cs (docs/2584): resortworkermotive, ON; swaps ResortWorkerSituation.Working.CleanUp only when on at load
+            ApplyBoatSkiReboard();  // BoatSkiReboard.cs (docs/2643): boatskireboard ON; swaps Boat.BecomeDriver only when on at load
+            ApplyBuffLoadListen();     // BuffLoadListen.cs (docs/2171): buffloadlisten, ON; swaps BuffInstance.OnLoadFixup only when on at load
+            ApplyMeteorTimer();  // MeteorTimer.cs (docs/2124): meteortimer, ON (restores EA intent); handlers / hooks only when on at load
+            ApplyRoleKillRelisten();  // RoleKillRelisten.cs (docs/2750): rolekillrelisten, ON; no swap, a world-load handler added only when on at load
+            ApplySeedIdRestack();      // SeedIdRestack.cs (docs/2174): seedidrestack, ON; swaps GardenStation.IdentifySeeds.DoIdentifySeeds only when on at load
+            ApplyTakeAllRefused();  // TakeAllRefused.cs (docs/3701): takeallrefused, ON; swaps UI InventoryPanel.OnTakeAllButtonClick only when on at load
+            ApplyCarryBoost();  // CarryBoost.cs (docs/4100): carryboostexit / carryboostonce, ON; swaps the carry postures' OnExitPosture / AddSocialBoost only when on at load
+            ApplyFundsNoChange();  // FundsNoChange.cs (docs/3804): fundsnochange ON; swaps Household.SetFamilyFunds(int, bool) only when on at load
+            ApplyHhBabyMotive();  // HhBabyMotive.cs (docs/3808): hhbabymotive ON; swaps the private Household.Remove(SimDescription, bool) only when on at load
+            ApplyInsertTraitOrder();  // InsertTraitOrder.cs (docs/4403): inserttraitorder, ON; swaps Autonomy.AssignTraitDeterminingLastDecision and InteractionQueue.InsertInteraction only when on at load
+            ApplyComputerTeardown();  // ComputerTeardown.cs (docs/5501): computerteardown, ON; hook only when on at load
+            ApplyGhostLife();  // GhostLife.cs (docs/5801): ghostspawnresurrect / ghostageupgrave / resurrectevent, ON; hooks only when on at load
+            ApplyVehOwnership();  // VehOwnership.cs (docs/6000): joinboatlot, ON; hook only when on at load
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
+            ApplyPunisherBot();  // PunisherBot.cs (docs/2145): punisherbot, ON; swaps Punishment.GetValidPunisher only when on at load
+            ApplyDecorRoomSize();  // DecorRoomSize.cs (docs/2111): decorroomsize, ON; swaps SimUpdate.CalculateContributingObjectScore only when on at load
+            ApplyRakeDeadPos();        // RakeDeadPos.cs (docs/4706): rakedeadpos ON; swaps LeafPile.Rake.GetClosestLeafPuddle only when on at load
+            ApplyGiftExistFast();      // GiftExistFast.cs (docs/5105): giftexistfast ON; swaps Sim.GiveGift.Definition.DoesGiftForTargetSimExist only when on at load
+            ApplySpoilWarnCache();     // SpoilWarnCache.cs (docs/5106): spoilwarncache ON; swaps Sim.InventoryEventCallback only when on at load
+            ApplyStageChatCooldown();  // StageChatCooldown.cs (docs/2136): stagechatcooldown, ON; swaps ShowStage+ChatWithAudience.Run only when on at load
+            ApplySkillGainMult();  // SkillGainMult.cs (docs/2950): skillgainmult, ON; a second hook on Skill.ComputeSkillGainMod (on top of awkwardscience) only when on at load
+            ApplyForecastJump();       // ForecastJump.cs (docs/4702): forecastjump ON; swaps TemperatureManager.GetRandomNextVariationWeight only when on at load
+            ApplyFridgeMultNoHome();   // FridgeNoHome.cs (docs/5101): fridgemultnohome ON; swaps 3 SharedFridgeInventory methods only when on at load
+            ApplySpoilNever();         // SpoilNever.cs (docs/5107): spoilnever ON; swaps PreparedFood.ForceSpoil (chains with spoilbroadcast) only when on at load
+            ApplyCatPresentLot();  // CatPresentLot.cs (docs/5400): catpresentlot, ON; swaps CatHuntingComponent.PresentTo.RunFromInventory only when on at load
+            ApplyHeirFamilyInv();  // HeirFamilyInv.cs (docs/2183): heirfamilyinv, on; swaps Sim.MoveInventoryItemsToAFamilyMember only when on at load
+            ApplyFamAppreciate();      // FamAppreciate.cs (docs/5104): famappreciate OFF; swaps GameObject.AppreciationDepreciationCallback only when on at load
+            ApplyContainerGiveBack();  // ContainerGiveBack.cs (docs/2185): containergiveback, on; swaps InventoryComponent.Dispose only when on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
+            ApplySvcAdultPet();  // SvcAdultPet.cs (docs/2139): svcadultpet, ON; swaps PoliceSituation.IsHouseholdAdultSim and FirefighterSituation+StartBusinessOrChargeFine.IsAdultSimFromServiceRequestingLot only when on at load
+            ApplyAntiTvOrder();        // AntiTvOrder.cs (docs/3112): antitvorder, on; swaps TraitListener.OnObjectDeletedForAntiTV only when on at load
+            ApplyWishTreeGuard();      // WishTreeGuard.cs (docs/2905): wishtreeguard, ON (crash guard); swaps DreamTree.ActivateTreeForSim only when on at load
+            ApplyHydrophobicRoll();    // HydrophobicRoll.cs (docs/2909): hydrophobicroll, ON; swaps Trait.TraitValidForSimOccultType only when on at load
+            ApplyWishTravelList();  // WishTravelList.cs (docs/2900): wishtravellist, ON; swaps ActiveDreamNode.SetupFromExport only when on at load
+            ApplyTraitCommodityRows(); // TraitCommodityRows.cs (docs/2907): petloverdraw, culturedraw, ON; EA's commodity on 5 trait rows (dictionary masters) only when one is on at load
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
             ApplyFrontDoorNull();      // docs/698 (FrontDoorNull.cs): frontdoornull / frontdoornullhh, off by default (counts either way); swaps Lot.GetFrontDoor
             ApplyCasPropagate();       // docs/658 §6.1-6.2 (CasPropagate.cs), off by default
+            ApplyOutfitIdxSync();      // docs/2110 (OutfitIdxSync.cs): outfitidxsync / outfitidxsynchh, off by default; swaps HudModel.NotifySimChanged only when one of them is on at load
             ApplyCasDefaultSkin();     // docs/658 §6.3 (CasDefaultSkin.cs), off by default (logs the pick)
             ApplyCasOccultLog();       // docs/658 §6.4 (CasOccultLog.cs), off by default
             ApplyCasTintReset();       // docs/658 §6.6 (CasTintReset.cs), off by default, unconfirmed
@@ -688,15 +783,27 @@ namespace Ts3Fixes
             ApplyHouseboatWait();      // docs/711 (HouseboatWait.cs): houseboatwait / houseboatwaitlog, off by default; hook only when one is on at load
             ApplyPetRelax();           // docs/686 §11 (PetRelax.cs): petrelax / petrelaxhh, off by default (counts either way); after ApplyShareLanes and ApplyClipWait
             ApplySocialReach();        // docs/686 §17 (SocialReach.cs): socialreach / socialreachhh, off by default (counts either way); its DoRoute step is in ApplyBlockedUse's hook, as unstuck's (§18, Unstuck.cs)
+            ApplyGossipPets();  // GossipPets.cs (docs/2133): gossippets, ON; swaps Gossip.FindRandomSimToTalkAbout only when on at load
+            ApplySpProtectFlags();  // SpProtectFlags.cs (docs/4000): spprotectflags, ON; swaps MiniSimDescription.get_ProtectionFlags only when on at load
+            ApplySpJobYa();  // SpJobYa.cs (docs/4001): spjobya, ON; swaps GetJob+Factory / LeaveJob+Factory .CreateAction only when on at load
+            ApplySpRoommateCap();  // SpRoommateCap.cs (docs/4002): sproommatecap, ON; swaps AddRoommate.IsValid only when on at load
+            ApplySpBedFit();  // SpBedFit.cs (docs/4003): spbedfit, ON; swaps MoveToLargerHouse.IsInLittleHouse only when on at load
+            ApplyPtoPayEvent();  // PtoPayEvent.cs (docs/2812): ptopayevent, ON; swaps Occupation.PayOwnerSim / PayPto / RetirementAlarmCallback only when on at load
+            ApplyOvertimeTone();  // OvertimeTone.cs (docs/2814): overtimetone, ON; swaps Career.RegularWorkDayEndAlarmHandler only when on at load
+            ApplyLtrUpdates();  // LtrUpdates.cs (docs/3010): lostfriendorigin / hauntedbothsides, ON; each swaps its LongTermRelationship method only when on at load
             ApplyWooHooSnap();         // docs/686 §20 (WooHooSnap.cs): woohoosnap / woohoosnaphh, pairsnap / pairsnaphh, off by default; their steps are in ApplyBlockedUse's, ApplySocialReach's and ApplyShowerShare's hooks
             ApplySlotRetry();          // docs/686 §24 (SlotRetry.cs): slotretry, off by default (counts either way); swaps RoutingComponent.RouteToSlot (Slot[] core) and SimRoutingComponent.RouteToUnusedPart
             ApplyFacilityPlan();       // docs/686 §36 (FacilityPlan.cs): facilityplan / facilityquick / facilitychain and their household switches, off by default (counts either way); swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.Begin/EndCommodityUpdates; its wait step is in ApplyLineSwitch's hook
             ApplyDoorSeat();           // docs/686 §39 (DoorSeat.cs): doorseat / doorseathh / seatreach / seatreachhh / seatsnap, ON by default (counts either way); swaps ChairDining.CanScootBack / CanEnableFeetFootprint, ChairBarStool.CanScootBack
             ApplyNextPlan();           // docs/686 §38 (NextPlan.cs): nextplan / nextplanhh / nextplanlog, off by default (counts either way); LoopIdle step in LoopIdleHook.cs; swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.OnAddedToQueue / OnRemovedFromQueue, Autonomy.RunAutonomy(bool) (stacked)
             ApplySinkFree();           // docs/686 §40 (SinkFree.cs): sinkfree / sinkfreehh / sinkfreelog, sinkfree ON (NPCs), hh and log off (counts either way); swaps ServingContainer.ServingContainer_CleanUp.GetBestObjectToWashDishes
+            ApplySnackBowlFunds();  // SnackBowlFunds.cs (docs/2141): snackbowlfunds, ON; swaps BarAdvanced+PlaceSnackBowl+Definition.Test only when on at load
+            ApplyDishNoiseActor();  // DishNoiseActor.cs (docs/5701): dishnoiseactor, ON; swaps Dishwasher.CreateDiswasherNoiseBroadcaster only when on at load
+            ApplyCookPerf();  // CookPerf.cs (docs/5702): canmakefacts + cleanupwasher, both ON (performance); swap Food.CanMake (10 args) / ServingContainer_CleanUp.Definition.Test only when on at load
             ApplyFridgeFf();           // docs/686 §36.11 (FridgeFf.cs): fridgeff / fridgeffunseen, off; swaps Fridge_Have.Run, Fridge_EatLeftovers.Run
             ApplyFridgeShare();        // docs/686 §41 (FridgeShare.cs): fridgeshare / fridgesharehh / fridgesharelog, fridgeshare and fridgesharehh ON (2026-11-28 import), fridgesharelog off (counts either way); swaps Fridge_CleanOutBadFood.Run, rides FridgeFf's Fridge_Have / Fridge_EatLeftovers swaps and LineSwitch's waiter check
             ApplyQueueWake();          // docs/686 §23 (QueueWake.cs): queuewake, off by default (counts either way); LoopIdle step in LoopIdleHook.cs, swaps InteractionInstance.OnAddedToQueue (stacked)
+            ApplyWishNodeLife();       // WishNodeLife.cs (docs/2903): wishpromisedretest / wishkillremove / wishcompletefirst, ON; swaps DreamsAndPromisesManager.RetestNode and ActiveDreamNode.Update only when on at load
             ApplyAutQueue();           // docs/983 (AutQueue.cs): autqueuehh / autqueuelog; swaps AutonomyManager.GetNextAutonomyQueue only when the package has kAutQueueHh or kAutQueueLog True
             ApplyPartnerPull();        // docs/686 §21 (PartnerPull.cs): partnerpull, off by default (counts either way); a 0.5 sim-minute alarm started at world load, no swap
             ApplyLineSwitch();         // docs/686 §25 (LineSwitch.cs): lineswitch / lineswitchhh, off by default (counts either way); swaps SimQueue.WaitForExitReasonOnSim, the line hook is ApplyShareLanes's
@@ -710,6 +817,38 @@ namespace Ts3Fixes
             ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
+            ApplyMagicIdeal();         // MagicIdeal.cs (docs/6201): magicideal; hooks only when on at load
+            ApplyWitchPerf();          // WitchPerf.cs (docs/6203): witchspellgate, haswandfast; hooks only when on at load
+            ApplyUfoFixes();           // UfoFixes.cs (docs/7300): ufoabductlot, ufocrowdonce; hooks only when on at load
+            ApplyForeignDead();  // ForeignDead.cs (docs/3602): foreigndead, ON; hooks go in only when on at load
+            ApplyWitchLogic();         // WitchLogic.cs (docs/6301): spellwaitcap, spelltips, fireblastbake; hooks only when on at load
+            ApplyTruckFixes();         // TruckFixes.cs (docs/7700): foodtruckdrive, foodtruckbusy, foodtruckplate; hooks only when on at load
+            ApplyEmptyRows();          // EmptyRows.cs (docs/12180): futuretub, holoforum, teddyauto; hooks only when on at load
+            ApplyWitchWands();         // WitchWands.cs (docs/6202): wandattemptkeep, dueltopic, fireplacewand, favwandkeep, beanluck; hooks only when on at load
+            ApplyFairyTag();           // FairyTag.cs (docs/6400): fairytaglink, tagjigleak, tutorjigleak, tutorjigspot; hooks only when on at load
+            ApplyFairyBuffs();         // FairyBuffs.cs (docs/6401): innerbeautyonceapply, innerbeautyrepair, felicityloadalarm, buffloadalarm, moonbuffsunrise, giftreceiver; hooks only when on at load
+            ApplyFairyWings();         // FairyWings.cs (docs/6402): wingshapeinherit, hoveralarmonce, wingswhilehidden, traplaughlot; hooks only when on at load
+            ApplyFairyGifts();         // FairyGifts.cs (docs/6503): innerbeautyabort, skivviestest, pollenpunch; hooks only when on at load
+            ApplyMoonOptions();        // MoonOptions.cs (docs/6701): optionsweatherkeep, moonlockapply, moontooltip; hooks only when on at load
+            ApplyFullMoonNight();      // FullMoonNight.cs (docs/6702): fullmoonresume, moonendclean, zombiepickfit, zombiebiteagain, zombiedeathsocials; hooks only when on at load
+            ApplyZombieGarden();       // ZombieGarden.cs (docs/6700): graaiinsdummy, graaiinssweep; hooks only when on at load
+            ApplyOccultMotiveLock();   // OccultMotiveLock.cs (docs/7100): occultmotivelock; hooks only when on at load
+            ApplyHobbyRest();          // HobbyRest.cs (docs/8206): dancegainstop, drillgnome; hooks only when on at load
+            ApplyMotorcyclePark();     // MotorcyclePark.cs (docs/8700): motodeathpark, motoresetstay, motospacekeep, motosnow; hooks only when on at load
+            ApplyCarpoolRides();       // CarpoolRides.cs (docs/9301): ridehomeveh, teenjobcarpool, schoolbusskip; hooks only when on at load
+            ApplyTalkMemory();         // TalkMemory.cs (docs/10002): traitlearned, orderedmoodends, wornjokes, friendicon, daylecture, badtalkreact, childleavestalk; hooks only when on at load
+            ApplyMournGhost();         // MournGhost.cs (docs/12220): mournghosthome, ghosthomeback; hooks only when on at load
+            ApplyPetSaveOrphan();      // PetSaveOrphan.cs (docs/12220): petsaveorphan; hooks only when on at load
+            ApplyHomeRepairs();        // HomeRepairs.cs (docs/12191): electricianshock, bonerepair, troughleak, botrepaironce, handyself; hooks only when on at load
+            ApplyDateParty();          // DateParty.cs (docs/12230): partybuffstay, dateownleave, datehalfresult, dateageup, partyswitchlot; hooks only when on at load
+            ApplySnowman2();           // Snowman2.cs (docs/12237): snowtogether, snowhelper, partychairs; hooks only when on at load
+            ApplyMoodlets2();          // Moodlets2.cs (docs/12245): massagebackache, vibrateamused, prankamused; hooks only when on at load
+            ApplyTraitCancel();        // TraitCancel.cs (docs/12246): traitcancel, fundraiserhost; hooks only when on at load
+            ApplyTripGrow();           // TripGrow.cs (docs/12248): tripgrowwish, tripgrowpreg, tripgrowbed; hooks only when on at load
+            ApplyMoodlets4();          // Moodlets4.cs (docs/12251): fleawash, singedtwin, magnetroof; hooks only when on at load
+            ApplyCalledOff();    // CalledOff.cs (docs/12285): babymachineleft, mealguestleft; hooks only when on at load
+            ApplyOppItems();           // OppItems.cs (docs/12297): oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest; hooks only when on at load
+            ApplyFamilyFire();         // FamilyFire.cs (docs/12150): fireinsurecar, fireownedlot, firebravepanic, firesafe, orphanroommate; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -720,6 +859,9 @@ namespace Ts3Fixes
             ApplyPostureCastGuard();   // docs/719 (PostureCastGuard.cs): posturecastguard / posturecastguardhh, off by default; swaps EatHeldFood.Run, Newspaper.StartUsingNewspaper, RestoreBrainPower.Run, HotTubBase.ChangeSeat.Run / Relax.DoFunExit only when on
             ApplyCelebrityFans();   // docs/701 (CelebrityFans.cs): celebwaitreact(hh), autographfan(hh), off by default (swapped only when on; moved from Apply)
             ApplyCelebrityImpress();   // docs/701 §2.3 (CelebrityImpress.cs): celebimpress(hh), off by default (swapped only when on; moved from Apply)
+            ApplyAgingScan();          // docs/746 (EaCaches.cs): agingscan, off by default; swaps Household.IsSomeActiveSimAging only when on
+            ApplyStartDup();           // docs/746 (EaCaches.cs): startdup, off by default; swaps Stadium.OnStartupRabbitHole and seven OnStartup bodies only when on
+            ApplyActiveActorNull();    // docs/746 (EaCaches.cs): activeactornull, off by default; swaps PossiblySpawnZombie, ShouldDoDeathEvent, FishTank feed alarm, PlaceNotificationCall only when on
             ApplyPetStartleSkip();     // docs/656 §8.1 (PetStartleSkip.cs), off by default
             ApplyPetArrivePoint();     // docs/656 §4.1 (PetArrivePoint.cs), off by default
             ApplyStrayLeave();         // docs/656 §4.2 (StrayLeave.cs), off by default
@@ -744,15 +886,52 @@ namespace Ts3Fixes
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
+            ApplySpellChance();        // docs/2229 (SpellChance.cs): spellchance / spellchancehh, off by default; swaps both MagicWand.SuccessChance overloads only when on at load
+            ApplyBotCopyRules();       // BotCopyRules.cs (docs/2203): botcopyrules, on; swaps SaunaClassic.StartSaunaSeatedCuddleA.Definition.CanCuddle and Computer.LeaveUniversity.Definition.PopulatePieMenuPicker only when on at load
+            ApplyDiscSkillThrow();  // docs/2746 (DiscSkillThrow.cs): discskillthrow, ON, EA intent; swaps InteractionInstance.SetParameter(string, bool) only when on at load
+            ApplyFirewalkSkill();  // docs/2118 (FirewalkSkill.cs): firewalkskill, ON, EA intent; swaps FirewalkPit+Firewalk.GetSkillWeights only when on at load
+            ApplyPanicDrownTimer();  // docs/2747 (PanicDrownTimer.cs): panicdrowntimer, ON, EA intent; swaps Lifeguard+PanicAttack.DrownDelegate only when on at load
+            ApplyTowelOutdoors();      // TowelOutdoors.cs (docs/2160): toweloutdoors, ON; swaps BeachTowelPosture+AutonomousEnterBeachTowel+Definition.Test only when on at load
+            ApplyHarpComp();  // HarpComp.cs (docs/3403): harpcomp, on; swaps BandSkill.SkillLeveledUp only when on at load
+            ApplyEvIndex();  // EvIndex.cs (docs/3404): evindex, on; swaps EventTracker.ProcessEvent only when on at load
+            ApplyLotScanOrder();  // LotScanOrder.cs (docs/3405): lotscanorder, on; swaps ServingContainer.PutAwayLeftovers.Definition.Test only when on at load
+            ApplyCareerTransferGate();       // CareerTransferGate.cs (docs/3501): careertransfergate, on; swaps RunEvent and GetNewCareerLevel of the five career transfer events only when on at load
+            ApplyOppSuppressCards();       // OppSuppressCards.cs (docs/3503): oppsuppresscards, on; swaps Career.EventOpportunity.IsEligible only when on at load
+            ApplyOppUpdateFast();       // OppUpdateFast.cs (docs/3506): oppupdatefast, on; swaps OpportunityManager.UpdateOpportunities only when on at load
+            ApplyScoreThrowKeep();   // ScoreThrowKeep.cs (docs/3204): scorethrowkeep, on; Autonomy.ScoreInteractionsForCommodity swap installed only when on at load
+            ApplyDesireSlope();      // DesireSlope.cs (docs/3206): desireslope, on; chains with AutonomyFix's AfxDesireHook on InteractionScorer.HowMuchCommodityChangeIsDesired; installed only when on at load
+            ApplyLonerRoom();        // LonerRoom.cs (docs/3207): lonerroom, on; post-swap of Autonomy.CalculateScoreForObjectInteraction(iop, out), installed only when on at load
+            ApplyMotiveTrigFlip();  // MotiveTrigFlip.cs (docs/5200): motivetrigflip, ON; swaps Motive.UpdateMotiveBuffs and BuffManager.AddElement(BuffNames, Origin) only when on at load
+            ApplyMoodLerpGate();  // MoodLerpGate.cs (docs/5201): moodferalgate / moodlerpgate / plumbbobfade, ON; swaps MoodManager.UpdateMoodLerp only when one is on at load
+            ApplyWorldGate();        // WorldGate.cs + WorldContentFlags.cs (docs/3201): tombfogskip (four TombRoomManager tomb/fog statics) / scubalotskip (InteractionDefinitionUtilities.ScubaLotTests), both on; world-level content flags; each hook goes in only when its switch is on at load
+            ApplyRhTypeIndex();      // RhTypeIndex.cs (docs/3903): rhtypeindex, ON; no swap of its own: rides callcensus's RabbitHole.GetRabbitHolesOfType hook (RhImportCache.cs RhHolesOfType)
+            ApplyReactImmediate();   // ReactImmediate.cs (docs/3200): reactimmediate (ReactionBroadcaster.InitInteraction) / neatimmediate (InteractionDefinitionUtilities.SpecialCaseTooltipTests), both on; each hook goes in only when its switch is on at load
+            ApplyPhysEdSports();  // PhysEdSports.cs (docs/3401): physedsports, on; swaps Stadium.PlayCollegiateSport.InRabbitHole only when on at load
+            ApplyOppCallTime();       // OppCallTime.cs (docs/3505): oppcalltime, on; swaps the private Sim.ScheduleOpportunityCall(int, int, float) only when on at load
+            ApplyAutoSkillDesire();  // AutoSkillDesire.cs (docs/4503): autoskilldesire, ON (restores EA intent)
+            ApplyCareerBack();         // CareerBack.cs (docs/12330): raidback, newsstoryagent, newsstorykeep, ON; always patched, switches read per call
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
+            ApplyTransformBakeOnce();  // TransformBakeOnce.cs (docs/4203): transformbakeonce, ON; swaps BuffTransformationInstance.GenerateTransformOutfit, Sim.GetCategoryAndIndexToUse, two Sim.SwitchToOutfitWithSpin overloads and SwitchOutfitHelper.Init(Sim, OutfitCategories, int) (stacked on OutfitMissing) only when on at load
             ApplyOldSib1205();    // docs/986 (OldSib1205.cs): gnomegrabwalk (swaps MagicGnomeBase.GrabAngryGnome.Run/Cleanup), snoopleak (PrivateEyeInteractions.SnoopForClues.Run/Cleanup), household gate oldsibhh, disposebase2 (MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose), all off by default
             ApplySib3Fix1205();   // docs/926 (Sib3Fix1205.cs): gypsyfishpick (swaps GypsyCaravan.GetRandomItem(Sim)), relicregalarm (RelicStoreRegister.Dispose), crowdendalarm (CrowdMonster.ProcessEvent), bowlcosmicalarm (BowlingLane.StopTimers), all off by default
             ApplyAlarmSib1205();  // docs/907 (AlarmSib1205.cs): alarmteardown2 (swaps InteractionInstance.Cleanup, Sprinkler.PlayWithSprinkler.Cleanup), household gate alarmteardown2hh, disposebase3 (PinballMachine / PinballMachineDecades / BBallArcade.Dispose), beehivealarm (BeekeepingBox.ProduceHoney), all off by default
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
+            ApplyJazzParamRemap();    // docs/2211 (JazzParamRemap.cs): jazzparamremap, off by default; here (not in Apply) so the package tuning is read; swaps StateMachineClient.SetParameter (YesOrNo, object)
+            ApplyAcLotHome();  // AcLotHome.cs (docs/4815): aclothome, ON (logic improvement and crash guard); hooks go in only when on at load
+            ApplyGhostJobLoad();  // GhostJobLoad.cs (docs/4801): ghostjobload, ON (restores EA intent); hooks go in only when on at load
+            ApplyRenoPurchaseFlush();  // RenoPurchaseFlush.cs (docs/4902): renopurchaseflush, ON; LotManager.ExitingBuildBuyMode subscriber, added only when on at load
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
+            ApplyPregMoodUnsub();  // PregMoodUnsub.cs (docs/5007): pregmoodunsub, ON; swaps Pregnancy.ClearPregnancyData only when on at load
+            ApplyCEventStale();   // docs/969 (CEventStale.cs): ceventstale, off by default; installed only when the package has it True; swaps CareerEventManager.RunEventDelegate and SureShotEventDelegate
+            ApplySchoolOppKeep(); // docs/972 (SchoolOppKeep.cs): schooloppkeep, off by default; installed only when the package has it True; swaps OpportunityManager.CancelOpportunityByCategory
+            ApplyTraitWeights();   // docs/2092 (TraitWeights.cs): traitweights, off by default
+            ApplyRhTryBaby();  // RhTryBaby.cs (docs/5001): rhtrybaby, ON; swaps InteractionInstance.EndCommodityUpdates (chains with facilityplan's swap) only when on at load
+            ApplyPregReveal();  // PregReveal.cs (docs/5003): pregreveal, ON; swaps Pregnancy.HourlyCallback and ShowPregnancy.Definition.Test only when on at load
+            ApplyTreehouseTrait();  // TreehouseTrait.cs (docs/5004): treehousetrait, ON; swaps Treehouse.TryForBaby.OnWooHooFinished only when on at load
+            ApplyGroupieClear();  // GroupieClear.cs (docs/5006): groupieclear, ON; swaps GroupingSituation.OnParticipantRemoved only when on at load
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -824,6 +1003,9 @@ namespace Ts3Fixes
         // (save, travel, build/buy) / game path taken (unsafe or not live) / most waiting / longest slice us / already destroyed at
         // their turn / queue full (game path) / dropped (world unload, Destroy threw) / longest wait in ticks.
         // [290-292] overwatchstucknotice (OverwatchNotice.cs, docs/145 §13): Overwatch stuck notices held / summaries shown / Sims named.
+        // [9810-9811] owprobespawn (OverwatchProbe.cs, docs/2075; reservation fixes-9810): spawn-spot probes marked (hidden from
+        //   Overwatch) / spawn-spot probes left counted (owprobespawn or owprobeplans off). 9812 spare.
+        // [24640] owprobespawn errors (OverwatchProbe.cs, docs/2075; block 24640-24679, fixes-24640).
         // [293-294] owprobeplans (OverwatchProbe.cs, docs/163 §9): EA stuck-check plans hidden from Overwatch's Stuck Check V2 / stuck-check runs flagged.
         // [295-296] preplancb (RouteBackoff.cs, docs/185 §5): AboutToPlanCallback pre-calls before a START / door lists restored after the original plan.
         // [297-301] stuck-check outcomes (FewerPlans.cs StuckCheckRun, docs/163 §10, counted with any switch): [297] stuckcheckcap PROBE marks
@@ -940,6 +1122,8 @@ namespace Ts3Fixes
         // [5230-5235] cloudedrecloud (CloudedRecloud.cs, docs/370 21): re-clouds, page-ins ok, page-ins differ, refused, page files written, page rows paged in.
         // [1952-1961] cloudedborn (CloudedBorn.cs, docs/370 P2 + 13; moved off 1980-1987 / 1992, which unseenoutfitdefer kOd = 1981 owns): marks, page-ins ok, page-ins failed, refills, forced-first loads, manifests read, unknown-scope page-ins, census differs.
         // [1974-1979] cloudedcensus (CloudedCensus.cs, docs/370): lots, cloudable, objects, cloudable objects, unknown-fact lots, check errors.
+        // [9845-9850] ageupabort / ageupkeepoutfits path ran, acted household, acted NPC (AgeUpAbortCore.cs, docs/205 1.5).
+        // [9875-9876] ageupabort leftover aging alarm after a deferred age-up: cancelled, cancel failed (docs/512 6).
         // [2037-2038] ageupabort (AgeUpAbort.cs, issue #166 build 32, docs/512): deferred age-up builds aborted during instantiation, caught.
         // [2045] deadrefsweep phase 9 (DeadRefs.cs, issue #166 build 42, docs/516): dartboard entries that were gone (players quit, current player / cheating Sim cleared).
         // [2046] deadrefsweep phase 10 (DeadRefs.cs, issue #166 build 40, docs/517): object use, reference and routing-reference list entries that were gone.
@@ -948,6 +1132,8 @@ namespace Ts3Fixes
         // [2049] deadrefsweep phase 13 (DeadRefs.cs, issue #166, docs/523): celebrity waiting-to-react entries that were gone, removed.
         // [994] deadrefcooking (DeadRefs.cs phase 14, docs/205 §4): CookingProcess ObjectDisposed handlers removed. [995-996] deadrefconvo (phase 15, docs/517 §4): gone conversation members removed / conversation visits skipped for a household member.
         // [997] takeariskguard (TakeARiskGuard.cs, docs/529 §4): Take a Risk liking updates skipped (null relationship, EA would throw).
+        // [12250-12254] spellchance(hh) (SpellChance.cs, docs/2229; reservation fixes-12250, block 12250-12299, 2026-12-19,
+        //   fix/spellchance; 12255-12299 spare): moon terms scaled / Upgrade rolls on Upgrade's level / of them a household caster / would (off or scope) / errors.
         // [1014-1017] permamemo (ExactMemos.cs, docs/245 §5 H): hits / misses / verify mismatches / table clears. [1018-1019] buffremovenoop (docs/95 §5.5): early returns / calls passed on.
         // [1060-1063] decaymemo (WriterMemos.cs, docs/275 M1): hits / misses / verify mismatches / buff adds seen. [1064-1068] zdemptyout (docs/275 Z1): HasStereo calls / of them empty table / UpdateTimeOut calls / of them empty table / verify mismatches.
         // [1020-1023] catnamecache (ExactMemos.cs, docs/96 B2): hits / misses / verify mismatches / clears. [1024-1037] AM-1 (AutRoomMemo.cs, docs/97 §7): pairs, segments, room memo hits / misses / verify mismatches, calls outside a pair, floods inside a pair, memo drops inside a pair, segment time buckets <1/1-2/2-5/5-10/>=10 ms, max segment us.
@@ -980,6 +1166,7 @@ namespace Ts3Fixes
         // [2016-2019] bridgeguard (BridgeGuard.cs): bridges RequestState is certain to throw on (SittingInVehicle.Idle, SocialComponent.GoToStance, Sim.LoopIdle): on a disposed machine dropped / seen with the switch off (EA throws) / on a busy machine dropped / guard errors.
         // [2719-2721] fightstaycap (FightStayCap.cs): Sims released from a snow/water fight after 120 sim min / hook errors / fight members not found.
         // [2780-2782] fireworkswatchlate (FireworksWatchLate.cs): late watchers sent through LoopWatch before Exit / members not found (EA's Run used) / EA's Run threw SacsErrorException (switch off).
+        // [12200-12203] designercookmetric (DesignerCookMetric.cs, docs/2226): Natural Cook metrics with the cooking-appliance points / left to EA (switch off) / errors / metrics changed. 12200-12249 reserved (fixes-12200).
         // [4078-4079] unseenrelax (RouteBackoff.cs UrxBegin, contributor range): unseen townie plans run without ReplanToFindObstacleWhenPathPlanFails / BlockedByPeople / BlockedByDynamicFootprints / of them still failed.
         // [6840-6849] penwait / penwaithh (PenWait.cs, docs/939 §2): waits ended with the owner gone / per site playpen pick-up, outside play, social, walker pick-up / walker take-out loops capped / stale walker flags cleared at the Test / waits ended as in EA / out of scope / errors
         // [6850-6859] flagwait / flagwaithh (FlagWait.cs, docs/939 §5): ended with the owner gone / by the cap / per site toy oven, baby basket, ping pong, shower, tattoo, dj / out of scope / errors; [6865] interactions watched, [6866] watcher passes
@@ -1051,6 +1238,8 @@ namespace Ts3Fixes
         // [2505-2507] weddingcancel (WeddingCancel.cs, docs/563 §1): end alarms armed after the impatience cancel / guest insults set on the jilter relationship / errors.
         // [2508-2509] ghostspawnargs (GhostSpawnArgs.cs, docs/563 §2): angry ghost spawns forwarded / spawns forwarded with another lot.
         // [2510-2512] moveinpartner (MoveInPartner.cs, docs/563 §3): story move-ins swapped to the partner / skipped (no room either way) / errors; [2516] teen move skipped (docs/563 §5).
+        // [11300-11301] petsavechess (PetSaveChess.cs, docs/2172): pet saves dropped after a chess match nulled the grave / errors. 11300-11349 reserved (fixes-11300).
+        // [16230] petsavechess (PetSaveChess.cs): would-fix (off): PetSaveFromDeath.Init started with no grave (or no dead Sim in it), EA's Init runs (repro-1221 block 16000-16499).
         // [2513-2515] reaperflow (ReaperFlow.cs, docs/563 §4): reaper soda pushes given a failure path / Challenge Death to Chess hidden with no grave / errors.
         // [1828-1833] simresetalarms / simresetalarmprobe (SimResetAlarms.cs, docs/352, docs/357): Sim resets that asked the global manager (world lot) / a lot's manager / timers kept (mode 1) / alarms removed by the drop list (mode 2) / serviceleave re-arms skipped for a live timer (under serviceleave) / errors.
         // [2517-2521] serviceleave (ServiceLeave.cs, docs/564 §1): service timeouts re-armed after a worker reset (wait/leave, work limit) / repo man left with no mailbox / no delay found / errors.
@@ -1067,6 +1256,7 @@ namespace Ts3Fixes
         // [2546-2547] portraitpose (PortraitPose.cs, docs/566 §4): portrait subjects' poses cancelled after the painter failed / errors.
         // [2548-2549] picniccamera (PicnicCamera.cs, docs/566 §5): picnic Serve map-view callbacks removed / errors.
         // [2550-2552] upgradefailalarm (UpgradeFailAlarm.cs, docs/567 §1): pending failed-upgrade cancel alarms removed at booking / at restart / errors.
+        // [10104-10106] statuearrowquit (StatueArrowQuit.cs, docs/2103): stale pushable-statue arrow handles reset at world quit / nothing to reset / errors.
         // [2553-2555] repairtimecache (RepairTimeCache.cs, docs/567 §2): stale repair times dropped / own time while another Sim repairs / errors.
         // [6380-6391] situwatch (SituWatch.cs, docs/964; 6392 key Sim household/selected/unknown (acting dropped), 6393-6419 spare): wagons exited / burglar alarm left / burglar pet back to
         // stealing / cop left (teen) / cop left (kegger) / watches armed / armed at world load / idle ticks / errors / time traveler teleported away;
@@ -2052,7 +2242,223 @@ namespace Ts3Fixes
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        const int kCounterSlots = 9552;  // 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [9654-9661] houseboatnodest (HouseboatNoDest.cs, docs/2006; reservation fixes-9654), logging only: no-destination plans looked at /
+        //   dumps / of them on a houseboat lot / lot at the spot not LotCurrent / plan start not routable / goal not routable / capped / errors.
+        // [11950-11952] jazzparamremap (JazzParamRemap.cs, docs/2211): jazz parameter names swapped for the name the state machine defines / listed name seen with the switch off / errors.
+        // [12350-12353] boatsamenull / daycaresitnull (NullSimGuard.cs, docs/2235; reservation fixes-12350, block 12350-12359, 2026-12-20,
+        //   fix/nullsim-1220; 12356-12359 spare): boat lists with a null cleaned / boat errors / daycare lookups answered null / daycare errors;
+        //   [12354] boatsamenull would / [12355] daycaresitnull would (switch off, EA's body meets the null).
+        // [12906-12908] musicboxreset (MusicBoxReset.cs, docs/2411): use-list entries taken off the lot count / seen off / errors.
+        // [13020-13022] dishbcastend (DishBcastEnd.cs, docs/2450): broadcasters ended / left (off) / errors.
+        // [13210-13212] rakepick(hh) (RakePick.cs, docs/2503): refused npc / refused hh / errors.
+        // [14040-14049] rakepick (RakePick.cs): would (runtime switch off, EA's answer kept): NPC / household or selected (rakepickhh); 14042-14049 spare
+        // [13330-13339] broompickusable (BroomPickUsable.cs, docs/2526): 13330 second pass found a vehicle, 13331 second pass found none, 13332 errors, 13333-13339 spare.
+        // [14100] broompickusable (BroomPickUsable.cs, docs/2526): would (switch off, EA answered null for a broom + other vehicle list, the second pass would run).
+        // [13700-13702] technophobegame (TechnophobeGame.cs, docs/2600): ended npc / ended hh / errors.
+        // [14320] technophobegame (TechnophobeGame.cs, docs/2600): would (switch off at run time, EA's chat limit kept).
+        // [13560-13562] barbrawlexit (BarBrawlExit.cs, docs/2566): leaked brawl ended no cop / ended with a cop sent off / errors.
+        // [14420] barbrawlexit (BarBrawlExit.cs): would (the master's cleanup left a live brawl outside PoliceLecture, switch off).
+        // [13840-13841] unicornalarm (UnicornAlarm.cs, docs/2624): handles kept / errors.
+        // [14480] unicornalarm (UnicornAlarm.cs, docs/2624): would (switch off, a unicorn alarm callback cleared a live repeating alarm handle).
+        // [28410-28419] punisherbot (PunisherBot.cs, docs/2145): 28410 bots refused as punisher, 28411 of those with no other punisher on the lot (EA's retry kept), 28412 would (runtime switch off), 28413 errors; 28414-28419 spare
+        // [28420-28429] decorroomsize (DecorRoomSize.cs, docs/2111): 28420 room scores computed with EA's intended weights, 28421 would (between-size room seen, runtime switch off), 28422 errors; 28423-28429 spare
+        // [29664-29671] botcopyrules (BotCopyRules.cs, docs/2203; block fixes-29600): sauna would / sauna refused / EA copy said yes /
+        //   picker would / pickers rebuilt / Plumbots added / errors / spare.
+        // [28850-28852] cooldownquit (CooldownQuit.cs, docs/2132): would (switch off, a static was set at quit) / statics reset at quit / errors.
+        // [28504-28506] discskillthrow (DiscSkillThrow.cs, docs/2746; reservation fixes-28504, 28507 spare): would (switch off) / fixed / errors.
+        // [28500-28502] firewalkskill (FirewalkSkill.cs, docs/2118; reservation fixes-28500, 28503 spare): would (switch off) / fixed / errors.
+        // [28830-28833] fishfeeder (FishFeeder.cs, docs/2129): would (switch off: stale feeder at Test, or statics set at quit) / stale feeder cleared at Test / statics cleared at quit / errors.
+        // [28616-28619] gossippets (GossipPets.cs, docs/2133): would (animal drawn, runtime switch off) / fixed / errors / spare.
+        // [47010-47014] leftoversoonest (LeftoverSoonest.cs, docs/2186; block 47010-47017): would (runtime switch off) / soonest taken npc / soonest taken hh / errors / EA's pick already soonest.
+        // [28810-28814] npcpartystatic (NpcPartyStatic.cs, docs/2126): would (switch off: orphan party at load, another party's CleanUp, lot kept at quit) / party linked again at load / link kept through another party's CleanUp / sLastPartyLot cleared at quit / errors.
+        // [28516-28518] panicdrowntimer (PanicDrownTimer.cs, docs/2747; reservation fixes-28516, 28519 spare): would (switch off) / fixed / errors.
+        // [28664-28666] seashellfade (SeashellFade.cs, docs/2154; water-1222 block 28664-28671, fix/seashellfade-1222; 28667-28671 spare):
+        //   refused pick-ups un-faded / seen with the switch off / errors.
+        // [28612-28615] snackbowlfunds (SnackBowlFunds.cs, docs/2141): would (offered without the funds, runtime switch off) / fixed / errors / spare.
+        // [28872-28879] steadygignull (SteadyGigNull.cs, docs/2757): 28872 would (switch off: a steady-gig proprietor lookup with an unresolvable gig, left to EA), 28873 fixed (answered without the unresolvable gigs), 28874 errors; 28875-28879 spare
+        // [28608-28611] svcadultpet (SvcAdultPet.cs, docs/2139): would (animal accepted, runtime switch off) / fixed / errors / spare.
+        // [28696-28699] toweloutdoors (TowelOutdoors.cs, docs/2160): refused (on) / would refuse (off) / errors / EA's true kept (spot passes); 28700-28703 spare.
+        // [32296-32298] antitvorder (AntiTvOrder.cs, docs/3112; block fixes-32296, 32299-32303 spare): would (a non-TV disposal, runtime switch off:
+        //   EA's body runs) / non-TV disposals answered without EA's two LotCurrent reads / errors.
+        // [30460-30467] wishpromisedretest / wishkillremove / wishcompletefirst (WishNodeLife.cs, docs/2903): kept / would / errors, removed / would, completed first / would, Update errors.
+        // [30520-30522] wishtreeguard (WishTreeGuard.cs, docs/2905; 30523-30529 spare): rootless wish trees skipped (on) / would (off, EA threw) / errors.
+        // [30650-30652] hydrophobicroll (HydrophobicRoll.cs, docs/2909; block 30650-30659, 30653-30659 spare): accepted (no-occult Sim, multi-occult list) / would (runtime switch off) / errors.
+        // [31010-31019] shellbottle (ShellBottle.cs, docs/2951): 31010 bottles kept out of the seashell challenge count, 31011 would (runtime switch off), 31012 errors; 31013-31019 spare
+        // [33400-33402] fairyauraoverlap (FairyAuraOverlap.cs, docs/3300; block 33400-33409, 33403-33409 spare): kept (another aura covers the Sim) / would (switch off) / errors.
+        // [33410-33412] petfoodtest (PetFoodTest.cs, docs/3301; block 33410-33419, 33413-33419 spare): answered early (no empty bowl) / would (switch off) / errors.
+        // [34030-34032] harpcomp (HarpComp.cs, docs/3403): would (laser harp compositions learned by level-up, switch off) / laser harp events sent / errors.
+        // [34040-34044] evindex (EvIndex.cs, docs/3404): would (big-list dispatches, switch off) / indexed dispatches / errors before the walk (EA's body ran) / listener tests skipped / index rebuilds.
+        // [34050-34052] lotscanorder (LotScanOrder.cs, docs/3405): would (fridge queries a cheap check would skip, switch off) / fridge queries skipped / errors (EA's body ran).
+        // [34608-34611] careertransfergate (CareerTransferGate.cs, docs/3501; block fixes-34608, 34612-34615 spare): would (a refused
+        //   roll offered, runtime switch off) / card skipped / of those by the branch test / errors.
+        // [34624-34626] oppsuppresscards (OppSuppressCards.cs, docs/3503; block fixes-34624, 34627-34631 spare): would (an opportunity
+        //   event left in the roll with the option on, runtime switch off) / left out / errors.
+        // [34648-34650] oppupdatefast (OppUpdateFast.cs, docs/3506; block fixes-34648, 34651-34655 spare): would (the fast
+        //   case, runtime switch off) / fast path taken / errors.
+        // [37600-37602] spprotectflags (SpProtectFlags.cs, docs/4000): would (role/job-only 3 read, runtime switch off) / fixed (2 returned) / errors.
+        // [37610-37613] spjobya (SpJobYa.cs, docs/4001): would (Adult key built Adult-only, runtime switch off) / fixed (built YoungAdult|Adult) / errors / young adults picked (of fixed).
+        // [37620-37624] sproommatecap (SpRoommateCap.cs, docs/4002): would (runtime switch off) / refused active or travel / refused at EA's cap / refused lot changed / errors.
+        // [37630-37633] spbedfit (SpBedFit.cs, docs/4003): would (runtime switch off) / little-house answers changed / unused / errors.
+        // [32848-32852] scorethrowkeep (ScoreThrowKeep.cs, docs/3204; block fixes-32848, 32853-32855 spare): scoring throws / pairs kept /
+        //   removed by the rule / would (off: EA removed at once) / records cleared at the cap.
+        // [32864-32868] desireslope (DesireSlope.cs, docs/3206; block fixes-32864, 32869-32871 spare): memo answers / slopes computed /
+        //   chained (Energy at slope 0) / would (off) / errors.
+        // [32872-32875] lonerroom (LonerRoom.cs, docs/3207; block fixes-32872, 32876-32879 spare): scores corrected / would (off) /
+        //   Loner pairs seen / errors.
+        // [32880-32884] bcastorder (BcastOrder.cs, docs/3208; block fixes-32880, 32885-32887 spare): bodies ours / raycast pairs skipped /
+        //   would (off) / chained (subclass) / errors.
+        // [38240-38242] caregivermonitorlazy (CaregiverMonitorLazy.cs, docs/4104; block 38240-38249): monitor not created / would / errors.
+        // [36430-36432] hhbirthcap (HhBirthCap.cs, docs/3803; block 36430-36439): would (switch off) / fixed / errors; 36433-36439 spare.
+        // [39440-39442] homecountmemo (HomeCountMemo.cs, docs/4304; block 39440-39449): counts reused / would (off) / errors.
+        // [40000-40003] socialtipreset (SocialTipReset.cs, docs/4400; block 40000-40009): stale tooltip dropped npc / hh / errors / would (switch off).
+        // [40010-40013] shortnameguard (ShortNameGuard.cs, docs/4401; block 40010-40019): top-level definition named / spare / errors / would (switch off: EA throws).
+        // [40050-40053] piecachefacts (PieCacheFacts.cs, docs/4405; block 40050-40059): recompute skipped (NPC actor) / recompute skipped (household or selected actor) / errors (also probe mismatches) / would (switch off: a repeat recompute within one pie build).
+        // [35240-35242] randomcallrecheck (RandomCallRecheck.cs, docs/3604; block 35240-35249): would (off) / random calls hung up at pick-up / errors.
+        // [35280-35283, 35290-35293] phonelistfast / partyinviteeset (PhoneListFast.cs, docs/3608; blocks 35280-35299): lists would / built relationship first / CanCallSim runs skipped / errors; invitees would / built with one guest set / guest copies saved / errors.
+        // [41860-41863] rakedeadpos (RakeDeadPos.cs, docs/4706): native calls saved / made for nothing (off) / errors / check answers differing from the reference (must stay 0).
+        // [42550-42559] aclothome (AcLotHome.cs, docs/4815): 42550 would (switch off: a read for an owner whose home is not the active home, or with no active home), 42551 fixed (reads answered from the owner's home or past a missing home), 42552 errors, 42553-42559 spare.
+        // [44800-44809] motivetrigflip (MotiveTrigFlip.cs, docs/5200; block fixes-44800): 44800 would (switch off), 44801 fixed (flip add skipped), 44802 errors, 44803 conflicting calls seen, 44804-44809 spare.
+        // [44810-44829] moodferalgate / moodlerpgate / plumbbobfade (MoodLerpGate.cs, docs/5201; block fixes-44810): 44810-44812 feral would / fixed / transformed, 44813 errors, 44814-44817 gate would / fixed / sent / mood state skipped, 44818-44820 fade would / fixed / started, 44821-44829 spare.
+        // [43670-43679] pregmoodunsub (PregMoodUnsub.cs, docs/5007): 43670 removed / 43671 would / 43672 errors; 43673-43679 spare.
+        // [44250-44252] giftexistfast (GiftExistFast.cs, docs/5105): tests by early-exit scan / would (off: EA copying scan) / errors.
+        // [44260-44262] spoilwarncache (SpoilWarnCache.cs, docs/5106): lookups skipped / would (off: repeat lookup) / errors.
+        // [47200-47202] strayemptypick (StrayEmptyPick.cs, docs/5600): 47200 fixed (empty stray pick, no visit this hour), 47201 would (switch off, EA threw and the Stray Pet Alarm dies), 47202 errors.
+        // [47230-47232] chasevoxname (ChaseVoxName.cs, docs/5603): 47230 fixed (adult mean-chase line played under its real name), 47231 would (switch off, the TAB name was played), 47232 errors.
+        // [47810-47812] dishnoiseactor (DishNoiseActor.cs, docs/5701): would (no broadcaster for the loader's sleep trait, runtime switch off) / made / errors.
+        // [47830-47834] canmakefacts (CookPerf.cs, docs/5702): would (EA's scans, runtime switch off) / answered with no scans / from the tick memo / memo fills / errors.
+        // [47840-47843] cleanupwasher (CookPerf.cs, docs/5702): would (runtime switch off) / answered from the tick memo / memo fills / errors.
+        // [49620-49622] artsoldnull (ArtSoldNull.cs, docs/6001; block 49620-49639): would / fixed / errors each: 49620-49622 artsoldnull.
+        // [51020-51022] magicideal (MagicIdeal.cs, docs/6201; block 51020-51039): would / fixed / errors each, in that order.
+        // [51060-51065] witchspellgate / haswandfast (WitchPerf.cs, docs/6203; block 51060-51079): would / fixed / errors each, in that order.
+        // [62000-62005] ufoabductlot / ufocrowdonce (UfoFixes.cs, docs/7300; block 62000-62019): would / fixed / errors each, in that order.
+        // [12520-12522] regrolenull (RegRoleNull.cs, docs/2280; reservation fixes-12520, block 12520-12559, 2026-12-21,
+        //   fix/regrolenull-1221; 12523-12559 spare): tenders with no role answered false / seen with switch off / errors.
+        // [35220-35222] foreigndead (ForeignDead.cs, docs/3602; block 35220-35229): would (off) / dead foreign Sims refused / errors.
+        // [23400-23403] designerfunds (MoneyFix1214.cs, docs/2047; block 23400-23439): would / fixed readouts / fixed lock tests / errors.
+        // [97940] statuearrowquit would 97940 (StatueArrowQuit.cs, block fixes-97940).
+        // [12960-12963] contemplateroom (ContemplateRoom.cs, docs/2430): refused npc / refused hh / seen off / errors.
+        // [13110-13112] discouragetrait (DiscourageTrait.cs, docs/2480): penalty added npc / penalty added hh / errors.
+        // [14000] discouragetrait (DiscourageTrait.cs, docs/2480; block 14000-14009): would (conflict seen, runtime switch off).
+        // [13360-13369] lettermailnull (LetterMailNull.cs, docs/2529): 13360 love letters skipped, 13361 kraken letters skipped, 13362 errors, 13363-13369 spare.
+        // [14130-14139] lettermailnull (LetterMailNull.cs, docs/2529): 14130 love letters / 14131 kraken letters with no home or mailbox seen with the switch off (would), 14132-14139 spare.
+        // [13520-13521] celebgatepet (CelebGatePet.cs, docs/2562): pass refused (pet only) / errors.
+        // [14380] celebgatepet (CelebGatePet.cs): would (only a pet vouched, switch off; EA's pass kept).
+        // [32808-32816] tombfogskip / scubalotskip (WorldGate.cs, WorldContentFlags.cs, docs/3201; block fixes-32808, 32817-32823 spare): world content scans /
+        //   last content bits (1 tomb or hidden rooms, 2 diving lots) / tomb+fog calls answered at once / would (off) / errors / scuba tests answered at once / would (off) / errors / flag errors.
+        // [40080-40083] celebpickfilter (CelebPickFilter.cs, docs/4408; block 40080-40089): rescans avoided (rows removed in one pass), NPC actor / the same, household or selected actor / errors / would (switch off: rows EA removed, each restarting its scan).
+        // [52040-52048] spellwaitcap / spelltips / fireblastbake (WitchLogic.cs, docs/6301; block 52040-52059): would / fixed / errors each, in that order.
+        // [23840-23844] cuddledollload(hh) (ImaginaryFriendFix1215.cs, docs/2057; block 23840-23879): would / would hh / fixed found / fixed empty / errors.
+        // [66000-66008] foodtruckdrive / foodtruckbusy / foodtruckplate (TruckFixes.cs, docs/7700; block 66000-66019): would / fixed / errors each, in that order.
+        // [112100-112108] futuretub / holoforum / teddyauto (EmptyRows.cs, docs/12180; block 112100-112119): would / fixed / errors each, in that order.
+        // [13440-13441] weddingstatecleanup (WeddingStateCleanup.cs, docs/2544): state cleanups completed / errors.
+        // [14210] weddingstatecleanup would (WeddingStateCleanup.cs, docs/2544): a state ended with forced interactions still listed, switch off (14211-14219 spare).
+        // [29390-29392] simulonvload (SimulonVLoad.cs, docs/2181; block 29390-29399): SimulonV collectable interactions added again after a load / would (off) / errors.
+        // [37024-37031] rhtypeindex (RhTypeIndex.cs, docs/3903; block fixes-37024): 37024 would (switch off), 37025 fixed (answers from the index), 37026 errors, 37027 index rebuilds, 37028 check mismatches, 37029 calls left to EA because cloudedborn is on, 37030-37031 spare.
+        // [7040-7043] ceventstale (CEventStale.cs, docs/969): stale career event alarms dropped / would / errors / event alarm handles cleared;
+        // 7044-7049 spare. [7050-7052] schooloppkeep (SchoolOppKeep.cs, docs/972): school opportunities kept / would / errors; 7053-7079 spare
+        // (block 7040-7079 given to branch post/cevent-1204).
+        // [23680-23684] impressdecayonce(hh) (CelFix1214.cs, docs/2054; block 23680-23719): would / would hh / fixed (re-charge avoided) / charged / errors.
+        // [23880-23887] fairygiftweights / fairypartymood (FairyFix1215.cs, docs/2059; block 23880-23919): gift would / fixed (clone) / fixed (restored at load) / errors; party would / fixed (guest mood stored) / fixed (non-guest undone) / errors.
+        // [23920-23923] oppshareditems(hh) (OppFix1215.cs, docs/2060; block 23920-23959): would (switch off) / own data npc / own data hh / errors.
+        // [24000-24003] springdancemail(hh) (SeasonsFix1215.cs, docs/2064; block 24000-24039): would (switch off) / grant kept npc / grant kept hh / errors.
+        // [24200-24239] problemchildclear(hh) (DaycareFix1215.cs, docs/2065; PR 1145 block, 24205-24239 spare): would (off) / id kept npc / id kept hh / errors / cleanups seen.
+        // [24480-24519] giganorphan(hh) (ShowFix1215.cs, docs/2063): would / fixed npc / fixed hh / errors; 24484-24519 spare.
+        // [24520-24524] ghosthunterscan(hh) (GhostHunterFix1215.cs, docs/2069; block 24520-24559): would (failed setup, count left raised, switch off) /
+        //   undone npc / undone hh / errors / Scan for Ghosts removed from the terrain.
+        // [24560-24563] performernoshow(hh) (PerformerFix1216.cs, docs/2073; block 24560-24599): would (failed show start billed, switch off) /
+        //   bill and notice skipped, household not played / the same, active household (hh twin) / errors.
+        // [24600-24602] savestaleflag (SaveStaleFlag1216.cs, docs/2074; block 24600-24639): would / fixed (stale flag cleared) / errors.
+        // [12700-12704] beeattackstale / beeattackstalehh (BeeAttackStale.cs, docs/2345): stale bee-attack targets released (NPC / household) / household left to EA / seen off / errors.
+        // [13800-13802] friendvisitdecline (FriendVisitDecline.cs, docs/2620): greeting taken back / kept (member on lot) / errors.
+        // [14440] friendvisitdecline (FriendVisitDecline.cs): would (a refused visit left the classmate's lot greeted, switch off).
+        // [13810-13812] pregleaverefill (PregLeaveRefill.cs, docs/2621): refill skipped / grant let through (0 days) / errors.
+        // [14450] pregleaverefill (PregLeaveRefill.cs, docs/2621): would (switch off, EA refilled running leave inside Pregnancy.Continue).
+        // [13610-13612] bartendercount (BartenderCount.cs, docs/2581): extra bartenders refused on stale counts / stale counts zeroed / errors.
+        // [14500] bartendercount (BartenderCount.cs, docs/2581): would (switch off, EA NeedsAssignment yes rests only on the stale extra-bartender counts).
+        // [13640-13641] resortworkermotive (ResortWorkerMotive.cs, docs/2584): work motives cleared / errors.
+        // [29140-29143] boatskireboard (BoatSkiReboard.cs, docs/2643; 29144-29149 spare): skipped, new driver not seated (driver kept) / skipped, already driver / would (off) / errors.
+        // [29360-29362] buffloadlisten (BuffLoadListen.cs, docs/2171; block 29360-29369): listeners registered again after a load / would (off) / errors.
+        // [29160-29164] lifeguardrelist (LifeguardRelist.cs, docs/2257; block 29160-29169): dropped at event end / spent list pruned / would drop / would prune / errors.
+        // [28800-28804] meteortimer (MeteorTimer.cs, docs/2124): would (switch off: statics out of step at load, or set at quit) / statics put in step at load / extra alarms removed / statics reset at quit / errors.
+        // [28744-28751] rolekillrelisten (RoleKillRelisten.cs, docs/2750): 28744 would (switch off: an active tourist / explorer / future hobo / time traveller role found off GameStates.PreReturnHome), 28745 fixed (KillSim subscribed again), 28746 errors; 28747-28751 spare
+        // [28784-28788] seedidrestack (SeedIdRestack.cs, docs/2174; block 28784-28791): would (mixed seed stacks, switch off) / stacks restacked /
+        //   items added again / errors / stacks left alone (an item in use).
+        // [28656-28659] snorkelshellcount (SnorkelShellCount.cs, docs/2151; water-1222 block 28656-28663, fix/snorkelshellcount-1222; 28660-28663 spare):
+        //   non-shell finds not counted / seen with the switch off / errors / shell finds counted.
+        // [28620-28623] stagechatcooldown (StageChatCooldown.cs, docs/2136): stale handle repaired / zero count repaired / would (runtime switch off) / errors.
+        // [30220-30223] ptopayevent (PtoPayEvent.cs, docs/2812): would (doubled pay event, runtime switch off) / fixed (inner event dropped) / errors / spare.
+        // [30240-30243] overtimetone (OvertimeTone.cs, docs/2814): would (live tone sum zeroed while at work, runtime switch off) / fixed (sum kept) / errors / spare.
+        // [31680-31687] lostfriendorigin (LtrUpdates.cs, docs/3010): would / fixed / errors / spare; hauntedbothsides: 31684 would / 31685 fixed / 31686 errors / 31687 spare.
+        // [32800-32805] reactimmediate / neatimmediate (ReactImmediate.cs, docs/3200; block fixes-32800, 32806-32807 spare): reactimmediate would
+        //   (off: an all-immediate broadcaster EA scores) / set to no scoring / errors; neatimmediate would (off) / dirty refusal of an immediate definition passed / errors.
+        // [30400-30403] wishtravellist (WishTravelList.cs, docs/2900): lists restored / entries restored / would (runtime switch off) / errors; 30404-30409 spare.
+        // [30610-30617] petloverdraw / culturedraw (TraitCommodityRows.cs, docs/2907; block 30610-30629, 30618-30629 spare): per switch rows set / Sims given the motive / would / errors.
+        // [31000-31009] skillgainmult (SkillGainMult.cs, docs/2950): 31000 gains corrected, 31001 would (runtime switch off), 31002 errors, 31003 guard (buff held, its multiplier not in the stored sum: left alone); 31004-31009 spare
+        // [35808-35815] takeallrefused (TakeAllRefused.cs, docs/3701; block 35808-35815): would / fixed / put back / errors / clicks.
+        // [34010-34012] physedsports (PhysEdSports.cs, docs/3401): would (a completed collegiate game, switch off) / kPlayCollegiateSports sent / errors.
+        // [34640-34642] oppcalltime (OppCallTime.cs, docs/3505; block fixes-34640, 34643-34647 spare): would (a call scheduled
+        //   late, runtime switch off) / scheduled on time / errors.
+        // [38200-38205] carryboostexit / carryboostonce (CarryBoost.cs, docs/4100; block 38200-38209): exit leaks removed child / pet / second add skipped /
+        //   would exit / would once / errors.
+        // [36440-36443] fundsnochange (FundsNoChange.cs, docs/3804; block 36440-36449): would (switch off) / no-op set skipped / errors /
+        //   out-of-range set passed on clamped; 36444-36449 spare.
+        // [36480-36482] hhbabymotive (HhBabyMotive.cs, docs/3808; block 36480-36489): would (switch off) / fixed / errors; 36483-36489 spare.
+        // [40630-40639] autoskilldesire (AutoSkillDesire.cs, docs/4503): 40630 fixed (desire + UI + venues added), 40631 would (switch off), 40632 missing skill skipped (EA would throw), 40633 errors; 40634-40639 spare
+        // [38820-38823] transformbakeonce (TransformBakeOnce.cs, docs/4203): 38820 bake skipped (NPC), 38821 bake skipped (household or selected Sim), 38822 errors, 38823 would (extra bake ran, runtime switch off).
+        // [40030-40033] inserttraitorder (InsertTraitOrder.cs, docs/4403; block 40030-40039): assignment dropped for a failed insert (NPC) / assignment dropped for a failed insert (household or selected Sim) / errors / would (switch off: EA assigned it for an entry that failed its Test).
+        // [42410-42419] ghostjobload (GhostJobLoad.cs, docs/4801): 42410 would (switch off: a set-up job other than the current one left without its load fixup), 42411 fixed (jobs given EA's load fixup), 42412 errors, 42413 world quits that reset ScanForGhosts.NumberOfInstances, 42414-42419 spare.
+                // [41260-41269] hiddenroomambience (HiddenRoomAmbience.cs, docs/4603): 41260 alarm moved / 41261 would / 41262 errors / 41263 already right; 41264-41269 spare
+        // [41820-41823] forecastjump (ForecastJump.cs, docs/4702): walks continued from the last forecast day / would (off) / errors / forecast lists noted.
+        // [43020-43029] renopurchaseflush (RenoPurchaseFlush.cs, docs/4902): 43020 would (switch off: an exit left the purchase state for the next session), 43021 fixed (dropped), 43022 errors, 43023 objects dropped from the stale list, 43024-43029 spare.
+        // [43610-43619] rhtrybaby (RhTryBaby.cs, docs/5001): 43610 visit instance handled / 43611 would / 43612 errors / 43613 conceived / 43614 refused by ShouldImpregnate; 43615-43619 spare.
+        // [43630-43639] pregreveal (PregReveal.cs, docs/5003): 43630 pushed / 43631 would / 43632 errors / 43633 Test null guards; 43634-43639 spare.
+        // [43640-43649] treehousetrait (TreehouseTrait.cs, docs/5004): 43640 trait set / 43641 would / 43642 errors; 43643-43649 spare.
+        // [43660-43669] groupieclear (GroupieClear.cs, docs/5006): 43660 cleared / 43661 would / 43662 errors; 43663-43669 spare.
+        // [44210-44213] fridgemultnohome (FridgeNoHome.cs, docs/5101): guarded calls / would (off) / errors / multipliers derived from a fallback lot.
+        // [44270-44272] spoilnever (SpoilNever.cs, docs/5107): alarms parked / would (off: negative re-arm left running) / errors.
+        // [46000-46004] catpresentlot (CatPresentLot.cs, docs/5400): 46000 would (switch off: EA's pick ran from the home lot, with no home lot or with the cat listed), 46001 fixed, 46002 errors, 46003 nobody on the cat's lot (false, as EA), 46004 no home lot (EA would throw); 46005-46009 spare.
+        // [46610-46619] computerteardown / bubblebarstop / digsitecleanup (ComputerTeardown.cs, docs/5501; block 46610-46629): computer would / teardown run / own loop sound only / errors; bubble bar would / stopped / errors; dig site would / destroyed / errors.
+                // [48420-48429] ghostlife (GhostLife.cs, docs/5801): cap lifted / would / caller ended cleanly / errors; ageup guarded / would / errors;
+        //   resurrect event held / would / errors.
+        // [49600-49605] joinboatlot / resvehdead (VehOwnership.cs, docs/6000; block 49600-49619): would / fixed / errors each: 49600-49602 joinboatlot, 49603-49605 resvehdead.
+        // [51040-51054] wandattemptkeep / dueltopic / fireplacewand / favwandkeep / beanluck (WitchWands.cs, docs/6202; block 51040-51059): would / fixed / errors each, in that order.
+        // [53000-53011] fairytaglink / tagjigleak / tutorjigleak / tutorjigspot (FairyTag.cs, docs/6400; block 53000-53019): would / fixed / errors each, in that order.
+        // [53020-53037] innerbeautyonceapply / innerbeautyrepair / felicityloadalarm / buffloadalarm / moonbuffsunrise / giftreceiver (FairyBuffs.cs, docs/6401; block 53020-53049): would / fixed / errors each, in that order.
+        // [53050-53061] wingshapeinherit / hoveralarmonce / wingswhilehidden / traplaughlot (FairyWings.cs, docs/6402; block 53050-53079): would / fixed / errors each, in that order.
+        // [54050-54058] innerbeautyabort / skivviestest / pollenpunch (FairyGifts.cs, docs/6503; block 54050-54069): would / fixed / errors each, in that order.
+        // [56020-56028] optionsweatherkeep / moonlockapply / moontooltip (MoonOptions.cs, docs/6701; block 56020-56039): would / fixed / errors each, in that order.
+        // [56040-56054] fullmoonresume / moonendclean / zombiepickfit / zombiebiteagain / zombiedeathsocials (FullMoonNight.cs, docs/6702; block 56040-56059): would / fixed / errors each, in that order.
+        // [56000-56005] graaiinsdummy / graaiinssweep (ZombieGarden.cs, docs/6700; block 56000-56019): would / fixed / errors each, in that order.
+        // [60000-60002] occultmotivelock (OccultMotiveLock.cs, docs/7100; block 60000-60019): would / fixed / errors each, in that order.
+        // [69160-69165] dancegainstop / drillgnome (HobbyRest.cs, docs/8206; block 69160-69179): would / fixed / errors each, in that order.
+        // [74000-74011] motodeathpark / motoresetstay / motospacekeep / motosnow (MotorcyclePark.cs, docs/8700; block 74000-74029): would / fixed / errors each, in that order.
+        // [80030-80038] ridehomeveh / teenjobcarpool / schoolbusskip (CarpoolRides.cs, docs/9301; block 80030-80059): would / fixed / errors each, in that order.
+        // [87120-87140] traitlearned / orderedmoodends / wornjokes / friendicon / daylecture / badtalkreact / childleavestalk (TalkMemory.cs, docs/10002; block 87120-87179): would / fixed / errors each, in that order.
+        // [112400-112405] mournghosthome / ghosthomeback (MournGhost.cs, docs/12220; block 112400-112405): would / fixed / errors each, in that order.
+        // [112406-112408] petsaveorphan (PetSaveOrphan.cs, docs/12220; block 112406-112408): would / fixed / errors each, in that order.
+        // [112900-112914] electricianshock / bonerepair / troughleak / botrepaironce / handyself (HomeRepairs.cs, docs/12191; block 112900-112929): would / fixed / errors each, in that order.
+        // [114550-114564] partybuffstay / dateownleave / datehalfresult / dateageup / partyswitchlot (DateParty.cs, docs/12230; block 114550-114599): would / fixed / errors each, in that order.
+        // [114830-114838] snowtogether / snowhelper / partychairs (Snowman2.cs, docs/12237; block 114830-114859): would / fixed / errors each, in that order.
+        // [115050-115058] massagebackache / vibrateamused / prankamused (Moodlets2.cs, docs/12245; block 115050-115079): would / fixed / errors each, in that order.
+        // [115080-115085] traitcancel / fundraiserhost (TraitCancel.cs, docs/12246; block 115080-115109): would / fixed / errors each, in that order.
+        // [115140-115148] tripgrowwish / tripgrowpreg / tripgrowbed (TripGrow.cs, docs/12248; block 115140-115169): would / fixed / errors each, in that order.
+        // [115220-115228] fleawash / singedtwin / magnetroof (Moodlets4.cs, docs/12251; block 115220-115249): would / fixed / errors each, in that order.
+        // [116163-116168] babymachineleft / mealguestleft (CalledOff.cs, docs/12285; block 116163-116192): would / fixed / errors each, in that order.
+        // [116423-116434] oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest: would / fixed / errors each (OppItems.cs, docs/12297; block 116423-116452).
+        // [116573-116602] docs/12306: used: 116587-116591 tubboombox, 116597-116601 woohoopartnernext (TubWooHoo.cs); reserved for the sauna switches: 116573-116586, 116592-116596 and 116602
+        // [117221-117229] raidback / newsstoryagent / newsstorykeep (CareerBack.cs, docs/12330; block 117221-117260): would / fixed / errors each, in that order.
+        // [118831-118860] docs/12377 (BonfireSmall.cs), would / fixed / errors: 118831-118833 bonfirecold, 118834-118836 firepitjoin, 118837-118839 ghoststoryend, 118840-118842 calljarsfree; the rest spare
+        // [118891-118920] docs/12379 (FamilyKeep.cs), would / fixed / errors: 118891-118893 revivedmemories, 118894-118896 marrysurname, 118897-118899 purgeurnhome; the rest spare
+        // [8720-8724] agingscan (EaCaches.cs, docs/746): answered false without the cake scan / EA's scan (save lock held) / verify scans / stale flag found / errors.
+        // [8725-8728] startdup (EaCaches.cs, docs/746): older duplicate alarms removed / new duplicate broadcasters disposed / object field re-pointed / errors; 8729 spare.
+        // [8730-8734] activeactornull (EaCaches.cs, docs/746): zombie spawns skipped / death-event tests answered / fish tanks fed / notification calls skipped / errors; 8735-8739 spare.
+        // [27290-27292] would counters of agingscan / startdup / activeactornull (EaCaches.cs, docs/746, repro-1221); 27293-27299 spare.
+        // [28816-28819] heirfamilyinv (HeirFamilyInv.cs, docs/2183; 28820-28823 spare): would (off) / inventories moved / items arrived / errors.
+        // [44240-44243] famappreciate (FamAppreciate.cs, docs/5104): passes that updated the family inventory / would (off) / errors / items updated.
+        // [109800-109814] fireinsurecar / fireownedlot / firebravepanic / firesafe / orphanroommate (FamilyFire.cs, docs/12150; block 109800-109829): would / fixed / errors each, in that order.
+        // [119091-119096] townmatch, [119101-119105] townjobs (TownMatch.cs, docs/12385): would / fixed / details / errors / left to NRaas.
+        const int kCounterSlots = 119131;  // 119091-119130 townmatch, townjobs (TownMatch.cs, docs/12385); 109800-109829 fireinsurecar, fireownedlot, firebravepanic, firesafe, orphanroommate (FamilyFire.cs, fixes-109800); 44240-44249 famappreciate (docs/5104, fixes-44240, assigned range 2026-12-22); 28816-28823 heirfamilyinv (HeirFamilyInv.cs, fixes-28816, by hand: no free contributor block); 117221-117260 raidback, newsstoryagent, newsstorykeep (CareerBack.cs, fixes-117221); 116423-116452 oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest (OppItems.cs, fixes-116423); 116163-116192 babymachineleft, mealguestleft (CalledOff.cs, fixes-116163); 115220-115249 fleawash, singedtwin, magnetroof (Moodlets4.cs, fixes-115220); 115140-115169 tripgrowwish, tripgrowpreg, tripgrowbed (TripGrow.cs, fixes-115140); 115080-115109 traitcancel, fundraiserhost (TraitCancel.cs, fixes-115080); 115050-115079 massagebackache, vibrateamused, prankamused (Moodlets2.cs, fixes-115050); 114830-114859 snowtogether, snowhelper, partychairs (Snowman2.cs, fixes-114830); 114550-114599 partybuffstay, dateownleave, datehalfresult, dateageup, partyswitchlot (DateParty.cs, fixes-114550); 112900-112929 electricianshock, bonerepair, troughleak, botrepaironce, handyself (HomeRepairs.cs, fixes-112900); 112406-112408 petsaveorphan (PetSaveOrphan.cs, fixes-112406); 112400-112405 mournghosthome, ghosthomeback (MournGhost.cs, fixes-112400); 87120-87179 traitlearned, orderedmoodends, wornjokes, friendicon, daylecture, badtalkreact, childleavestalk (TalkMemory.cs, fixes-87120); 80030-80059 ridehomeveh, teenjobcarpool, schoolbusskip (CarpoolRides.cs, fixes-80030); 74000-74029 motodeathpark, motoresetstay, motospacekeep, motosnow (MotorcyclePark.cs, fixes-74000); 69160-69179 dancegainstop, drillgnome (HobbyRest.cs, fixes-69160); 60000-60019 occultmotivelock (OccultMotiveLock.cs, fixes-60000); 56000-56019 graaiinsdummy, graaiinssweep (ZombieGarden.cs, fixes-56000); 56040-56059 fullmoonresume, moonendclean, zombiepickfit, zombiebiteagain, zombiedeathsocials (FullMoonNight.cs, fixes-56040); 56020-56039 optionsweatherkeep, moonlockapply, moontooltip (MoonOptions.cs, fixes-56020); 54050-54069 innerbeautyabort, skivviestest, pollenpunch (FairyGifts.cs, fixes-54050); 53050-53079 wingshapeinherit, hoveralarmonce, wingswhilehidden, traplaughlot (FairyWings.cs, fixes-53050); 53020-53049 innerbeautyonceapply, innerbeautyrepair, felicityloadalarm, buffloadalarm, moonbuffsunrise, giftreceiver (FairyBuffs.cs, fixes-53020); 53000-53019 fairytaglink, tagjigleak, tutorjigleak, tutorjigspot (FairyTag.cs, fixes-53000); 51040-51059 wandattemptkeep, dueltopic, fireplacewand, favwandkeep, beanluck (WitchWands.cs, fixes-51040); 49600-49619 joinboatlot, resvehdead (VehOwnership.cs, fixes-49600); 48420-48429 ghostspawnresurrect / ghostageupgrave / resurrectevent (GhostLife.cs, fixes-48420); 46610-46629 computerteardown, bubblebarstop, digsitecleanup (ComputerTeardown.cs, fixes-46610); 46000-46009 catpresentlot (CatPresentLot.cs, docs/5400, block assigned 2026-12-22); 44270-44279 spoilnever (docs/5107, fixes-44270, assigned range 2026-12-22); 44210-44219 fridgemultnohome (docs/5101, fixes-44210, assigned range 2026-12-22); 43660-43669 groupieclear (GroupieClear.cs, fixes-43660); 43640-43649 treehousetrait (TreehouseTrait.cs, fixes-43640); 43630-43639 pregreveal (PregReveal.cs, fixes-43630); 43610-43619 rhtrybaby (RhTryBaby.cs, fixes-43610); 43020-43029 renopurchaseflush (RenoPurchaseFlush.cs, docs/4902, block given 2026-12-22); 41820-41829 forecastjump (docs/4702, fixes-41820, by hand 2026-12-22: contributor range full); 41260-41269 HiddenRoomAmbience.cs (fixes-41260); 42410-42419 ghostjobload (GhostJobLoad.cs, docs/4801, block given 2026-12-22);  // 40030-40039 inserttraitorder (InsertTraitOrder.cs, fixes-40030); 38820-38823 transformbakeonce (TransformBakeOnce.cs, fixes-38820); 36480-36489 hhbabymotive (HhBabyMotive.cs, docs/3808); 36440-36449 fundsnochange (FundsNoChange.cs, docs/3804); 34640-34647 oppcalltime (OppCallTime.cs, fixes-34640); was 9552: 34010-34019 physedsports (PhysEdSports.cs); was 9552: 35808-35815 takeallrefused (TakeAllRefused.cs); 31000-31009 skillgainmult (SkillGainMult.cs, fixes-31000); 30610-30629 petloverdraw / culturedraw (TraitCommodityRows.cs, fixes-30610, written by hand; wishes/traits 12-22 wave 30400-30799); 30400-30403 wishtravellist (WishTravelList.cs, fixes-30400, written by hand); 32800-32807 reactimmediate / neatimmediate (ReactImmediate.cs, fixes-32800); was 9552: 31680-31687 lostfriendorigin / hauntedbothsides (LtrUpdates.cs, fixes-31680); 30240-30243 overtimetone (OvertimeTone.cs, docs/2814); 30220-30223 ptopayevent (PtoPayEvent.cs, docs/2812); 28620-28623 stagechatcooldown (StageChatCooldown.cs, fixes-28620, written by hand under the registry lock); 28784-28791 seedidrestack (SeedIdRestack.cs, fixes-28784, by hand: no free contributor block); 28744-28751 rolekillrelisten (RoleKillRelisten.cs, fixes-28744, by hand); 28800-28804 meteortimer (MeteorTimer.cs, docs/2124); 29160-29169 lifeguardrelist (LifeguardRelist.cs, fixes-29160); 29360-29369 buffloadlisten (BuffLoadListen.cs, fixes-29360, by hand); 29140-29149 boatskireboard (fixes-29140); 12700-12759 angles-E 1221 block (12700-12704 beeattackstale, BeeAttackStale.cs, fixes-12700, reserved by hand); 16000-16499 repro-1221 block; 11300-11349 death and Grim Reaper fixes block (fixes-11300, 2026-12-19: petsavechess 11300-11301, mournreact 11302-11303); 10850-10899 Generations fixes (boobytrapsnitch 10850-10853, docs/2149; past the contributor range, reserved by hand 2026-12-19); 16000-16499 repro-1221 block; 10200-10249 modes-1219 block, 10200-10204 outfitidxsync (OutfitIdxSync.cs, fixes-10200, raised from the base value to fit); 9977-9980 traitweights (TraitWeights.cs, fixes-9970); 24600-24639 savestaleflag (SaveStaleFlag1216.cs, fixes-24600); 24560-24599 performernoshow (PerformerFix1216.cs, fixes-24560); 24520-24559 ghosthunterscan (GhostHunterFix1215.cs, fixes-24520); 24480-24519 giganorphan(hh) (ShowFix1215.cs, fixes-24480); 24200-24239 problemchildclear (DaycareFix1215.cs, fixes-24200); 24000-24039 springdancemail (SeasonsFix1215.cs, fixes-24000); 23920-23959 oppshareditems (OppFix1215.cs, fixes-23920); 23880-23919 fairygiftweights / fairypartymood (FairyFix1215.cs, fixes-23880); 37024-37031 rhtypeindex (RhTypeIndex.cs, fixes-37024); was 9552: 29390-29399 simulonvload (SimulonVLoad.cs, fixes-29390, by hand); 112100-112119 futuretub, holoforum, teddyauto (EmptyRows.cs, fixes-112100); 66000-66019 foodtruckdrive, foodtruckbusy, foodtruckplate (TruckFixes.cs, fixes-66000); 23840-23879 cuddledollload, cuddledollloadhh (ImaginaryFriendFix1215.cs, fixes-23840); 52040-52059 spellwaitcap, spelltips, fireblastbake (WitchLogic.cs, fixes-52040); 40080-40089 celebpickfilter (CelebPickFilter.cs, fixes-40080); 32808-32823 tombfogskip / scubalotskip (WorldGate.cs, fixes-32808); was 9552: 12960-13019 logs-1221 block (12960-12963 contemplateroom, fixes-12960, reserved by hand); 97940 statuearrowquit (StatueArrowQuit.cs, fixes-97940; was 23840); 97940 statuearrowquit would (fixes-97940); 10104-10106 statuearrowquit (StatueArrowQuit.cs, fixes-10104, raised from the base value to fit); 35220-35229 foreigndead (ForeignDead.cs, fixes-35220); 12520-12559 ang1221 block (fixes-12520, 2026-12-21); was 9552; 97945 burnttilefloor (BurntTileFloor.cs, fixes-97945; was 4046); 62000-62019 ufoabductlot, ufocrowdonce (UfoFixes.cs, fixes-62000); 51060-51079 witchspellgate, haswandfast (WitchPerf.cs, fixes-51060); 51020-51039 magicideal (MagicIdeal.cs, fixes-51020); 49620-49639 artsoldnull (ArtSoldNull.cs, fixes-49620); 47840-47843 cleanupwasher (CookPerf.cs, docs/5702); 47830-47834 canmakefacts (CookPerf.cs, docs/5702); 47810-47812 dishnoiseactor (DishNoiseActor.cs, docs/5701); 47230-47232 chasevoxname (ChaseVoxName.cs, docs/5603, fixes-47230); 47200-47202 strayemptypick (StrayEmptyPick.cs, docs/5600, fixes-47200); 44260-44269 spoilwarncache (docs/5106, fixes-44260, assigned range 2026-12-22); 44250-44259 giftexistfast (docs/5105, fixes-44250, assigned range 2026-12-22); 43670-43679 pregmoodunsub (PregMoodUnsub.cs, fixes-43670); 44810-44829 moodlerpgate (MoodLerpGate.cs, fixes-44810); was 9552: 44800-44809 motivetrigflip (MotiveTrigFlip.cs, fixes-44800); was 9552: 42550-42559 aclothome (AcLotHome.cs, docs/4815, block given 2026-12-22);  // 41860-41869 rakedeadpos (docs/4706, fixes-41860, by hand 2026-12-22: contributor range full); 35280-35299 phonelistfast, partyinviteeset (PhoneListFast.cs, fixes-35280); was 9552;   // 35240-35249 randomcallrecheck (RandomCallRecheck.cs, fixes-35240); was 9552;   // 40050-40059 piecachefacts (PieCacheFacts.cs, fixes-40050); 40010-40019 shortnameguard (ShortNameGuard.cs, fixes-40010); 40000-40009 socialtipreset (SocialTipReset.cs, fixes-40000); 39440-39449 homecountmemo (HomeCountMemo.cs, fixes-39440); was 9552;   // 36430-36439 hhbirthcap (HhBirthCap.cs, docs/3803); 38200-38259 baby/toddler fixes 1222 (carryboost 38200-38209, babycry 38210-38219, playpenpickup 38220-38229, highchairbowl 38230-38239, caregivermonitor 38240-38249, toddlercarer 38250-38259); 32880-32887 bcastorder (BcastOrder.cs, fixes-32880); was 9552: 32872-32879 lonerroom (LonerRoom.cs, fixes-32872); was 9552: 32864-32871 desireslope (DesireSlope.cs, fixes-32864); was 9552: 32848-32855 scorethrowkeep (ScoreThrowKeep.cs, fixes-32848); was 9552: 37630-37633 spbedfit (SpBedFit.cs, docs/4003); 37620-37624 sproommatecap (SpRoommateCap.cs, docs/4002); 37610-37613 spjobya (SpJobYa.cs, docs/4001); 37600-37602 spprotectflags (SpProtectFlags.cs, docs/4000); 34648-34655 oppupdatefast (OppUpdateFast.cs, fixes-34648); was 9552: 34624-34631 oppsuppresscards (OppSuppressCards.cs, fixes-34624); was 9552: 34608-34615 careertransfergate (CareerTransferGate.cs, fixes-34608); was 9552: 34050-34059 lotscanorder (LotScanOrder.cs); was 9552: 34040-34049 evindex (EvIndex.cs); was 9552: 34030-34039 harpcomp (HarpComp.cs); was 9552: 33410-33419 petfoodtest (PetFoodTest.cs, fixes-33410, written by hand; life/occult 12-22 wave from 33400); 33400-33409 fairyauraoverlap (FairyAuraOverlap.cs, fixes-33400, written by hand; life/occult 12-22 wave from 33400); 31010-31019 shellbottle (ShellBottle.cs, fixes-31010); 30650-30659 hydrophobicroll (HydrophobicRoll.cs, fixes-30650, written by hand; wishes/traits 12-22 wave 30400-30799); 30520-30529 wishtreeguard (WishTreeGuard.cs, fixes-30520, written by hand, wishes/traits 12-22 wave block 30400-30799); 30460-30467 wishnodelife (WishNodeLife.cs, fixes-30460, written by hand); 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 32296-32303 antitvorder (AntiTvOrder.cs, fixes-32296); was 9552; 28696-28703 toweloutdoors (TowelOutdoors.cs, docs/2160, block water-1222); 28608-28611 svcadultpet (SvcAdultPet.cs, fixes-28600); 28872-28879 steadygignull (SteadyGigNull.cs, fixes-28872, by hand); 28612-28615 snackbowlfunds (SnackBowlFunds.cs, fixes-28600); 28656-28679 water-1222 block (fixes, reserved by water-1222); was 9552; 28516-28519 panicdrowntimer (PanicDrownTimer.cs, fixes-28516, 2026-12-22); was 9552; 28810-28814 npcpartystatic (NpcPartyStatic.cs, docs/2126); 47010-47017 leftoversoonest (LeftoverSoonest.cs, fixes-47010, written by hand under the registry lock: no free contributor block); 28616-28619 gossippets (GossipPets.cs, fixes-28600); 28830-28833 fishfeeder (FishFeeder.cs, docs/2129); 28500-28503 firewalkskill (FirewalkSkill.cs, fixes-28500, 2026-12-22); was 9552; 28504-28507 discskillthrow (DiscSkillThrow.cs, fixes-28504, 2026-12-22); was 9552; 28850-28852 cooldownquit (CooldownQuit.cs, docs/2132); 29664-29671 botcopyrules (BotCopyRules.cs, fixes-29600); 28420-28429 decorroomsize (DecorRoomSize.cs, fixes-28420); 28410-28419 punisherbot (PunisherBot.cs, fixes-28410); 13020-13079 logs-1221 set J block (13020-13022 dishbcastend, fixes-13020, reserved by hand); 12900-12959 angles-G 1221 block (12900-12904 simalarmstale, 12906-12908 musicboxreset, fixes-12900, reserved by hand); 12350-12359 null Sim guards (fixes-12350, 2026-12-20); was 9552; 12200-12249 Ambitions / World Adventures fixes block (fixes-12200, 2026-12-19: designercookmetric 12200-12203); 12250-12299 spellchance block (fixes-12250, 2026-12-19: spellchance 12250-12254); was 9552; 11950-11952 jazzparamremap (JazzParamRemap.cs, fixes-11950, raised from 9552 to fit); 24640-24679 owprobespawn (OverwatchProbe.cs, fixes-24640); 9810-9819 reserved (fixes-9810): 9810-9811 owprobespawn (OverwatchProbe.cs, docs/2075), 9813 nextplan hold (docs/2076, its own PR); was 9552; 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [28824-28827] containergiveback (ContainerGiveBack.cs, docs/2185; 28828-28829 spare): would (off) / containers given back / items arrived / errors.
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2119,6 +2525,9 @@ namespace Ts3Fixes
         // [5060-5072] mopclaim (MopClaim.cs, docs/686 §43; 5060-5079 reserved by hand 2026-11-27): mop runs / ended with a failed walk or
         // shrug / puddle picks / held by another mopping Sim / took another puddle / none left / would / ordered: kept / holds / errors /
         // lines / household runs / household failed.
+        // [10200-10204] outfitidxsync / outfitidxsynchh (OutfitIdxSync.cs, docs/2110; 10200-10249 reserved by hand 2026-12-19): post-CAS
+        // outfit info re-read changed it (NPC / household) / household left to EA / re-read unchanged / errors.
+        // [16116] outfitidxsync / outfitidxsynchh (OutfitIdxSync.cs): would-fix (off): Sim left with an outfit index at or past its category count that the switches would re-read (repro-1221)
         static int[] sCountersCache;
         static int[] PatchCounters()
         {
@@ -2287,6 +2696,7 @@ namespace Ts3Fixes
             switch (name)
             {
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
+                case "traitweights": return Instantiator.kTraitWeights;  // EA bug fix, off (TraitWeights.cs, docs/2092)
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;
                 case "visitonlot": return Instantiator.kVisitOnLot;
@@ -2315,11 +2725,15 @@ namespace Ts3Fixes
                 case "castquick": return Instantiator.kCastQuick;
                 case "castcolornow": return Instantiator.kCastColorNow;
                 case "cartrip": return Instantiator.kCarTrip;  // CarTrip.cs (docs/693): an unseen NPC's car drive ended mid-trip at the leg end, EA's get-out follows, off
+                case "agingscan": return Instantiator.kAgingScan;  // EaCaches.cs (docs/746): IsSomeActiveSimAging answered false with no save lock held, off
+                case "startdup": return Instantiator.kStartDup;  // EaCaches.cs (docs/746): duplicate saved alarms / broadcasters re-added at OnStartup dropped, ON (EA intent, 2026-12-21)
+                case "activeactornull": return Instantiator.kActiveActorNull;  // EaCaches.cs (docs/746): four world-alarm sites with no active Sim, ON (EA intent, 2026-12-21)
                 case "cartriplog": return Instantiator.kCarTripLog;  // CarTrip.cs: measure NPC drives, count what cartrip would cut, off
                 case "npcstallendlog": return Instantiator.kNpcStallEndLog;  // NpcStallEndLog.cs (docs/719 �9): npcstallend's cancel step log, off
                 case "npcloopexit": return Instantiator.kNpcLoopExit;  // NpcLoopExit.cs (docs/719): EA's 3 h NPC loop exit reads the current local-autonomy state, off
                 case "posturecastguard": return Instantiator.kPostureCastGuard;  // PostureCastGuard.cs (docs/719): unchecked posture casts take EA's nearest branch, NPCs, off
                 case "posturecastguardhh": return Instantiator.kPostureCastGuardHousehold;  // PostureCastGuard.cs: the same for household and selected Sims, off
+                case "houseboatnodest": return Instantiator.kHouseboatNoDest;  // HouseboatNoDest.cs (docs/2006): logging only, dumps the routing state of a Sim whose plans from one spot all end with no destination, off
                 case "lanewaitspot": return Instantiator.kLaneWaitSpot;  // LaneWaitSpot.cs (docs/686 §49): a lane wait whose waiting-spot walk has a failed plan waits where the Sim stands instead of failing the route
                 case "celebwaitreact": return Instantiator.kCelebWaitReact;  // ON in the v0.3.4 RC CelebrityFans.cs (docs/701): stale celebrity waiting-to-react entries cleared, NPC pairs
                 case "celebwaitreacthh": return Instantiator.kCelebWaitReactHousehold;  // CelebrityFans.cs: the same with a household or selected Sim, off
@@ -2339,6 +2753,10 @@ namespace Ts3Fixes
                 case "cachedreflection": return Instantiator.kCachedReflection;
                 case "motivebar": return Instantiator.kMotiveBarImageCache;
                 case "buffgrid": return Instantiator.kBuffGridInPlace;
+                case "motivetrigflip": return Instantiator.kMotiveTrigFlip;  // MotiveTrigFlip.cs (docs/5200): an overlapping motive buff trigger no longer adds a moodlet a later trigger removes in the same update (vampire thirst -81, fairy aura -51/-50), ON
+                case "moodferalgate": return Instantiator.kMoodFeralGate;  // MoodLerpGate.cs (docs/5201): the mood lerp's werewolf check sends kMoodTransformation only after a queued transformation, and only werewolves in human form are tried, ON
+                case "moodlerpgate": return Instantiator.kMoodLerpGate;  // MoodLerpGate.cs (docs/5201): the active Sim's per-frame MoodChanged / World.UpdateMoodState only when mood, UI axes or a motive bar moved (or once a sim minute), ON
+                case "plumbbobfade": return Instantiator.kPlumbbobFade;  // MoodLerpGate.cs (docs/5201): no 0 s plumbbob tint re-send on same-band frames, so EA's 0.5 s colour fade plays, ON
                 case "buffgridtick": return Instantiator.kBuffGridTick;
                 case "buffgridreuse": return Instantiator.kBuffGridReuse;
                 case "namecache": return Instantiator.kSimNameCache;
@@ -2446,7 +2864,10 @@ namespace Ts3Fixes
                 case "visitwalkfinish": return false;  // unseen NPC still walking to a visit after 60 sim-min finishes at the lot (UnseenVisitTrip.cs, docs/584 §1)
                 case "autlastsearch": return false;  // log only: each Sim's last autonomy search and its result, for the census (AutLive.cs, docs/584 §4)
                 case "spotwaitattr": return false;  // log only (docs/641): slow lot-edge check waits split frame-bound vs job-bound (SpotWaitAttr.cs)
+                case "jazzparamremap": return Instantiator.kJazzParamRemap;  // JazzParamRemap.cs, ON (EA intent, 2026-12-21)
                 case "actdelay": return Instantiator.kActDelay;  // ActDelay.cs (docs/684): read-only probe of the time from queued to acting, off
+                case "ceventstale": return Instantiator.kCEventStale;  // CEventStale.cs (docs/969): a career event alarm of a career the Sim left is dropped instead of running, ON (EA intent, 2026-12-21)
+                case "schooloppkeep": return Instantiator.kSchoolOppKeep;  // SchoolOppKeep.cs (docs/972): leaving the part-time job no longer cancels the school's opportunity, ON (EA intent, 2026-12-21)
                 case "ufplansplit": return false;  // log only: where a slow unseen-fallback plan's wall time goes (UnseenFallback.cs)
                 case "balloondepth": return Instantiator.kBalloonDepth;  // BalloonDepth.cs (docs/970 �6): a depth error in an idle's thought-balloon pick gives no balloon instead of a Sim reset, every Sim, off
                 case "followveh": return Instantiator.kFollowVeh;  // FollowVeh.cs (docs/886): deleted Sims dropped from a trip's follower list (ea-follower-vehicle-nre)
@@ -2483,6 +2904,7 @@ namespace Ts3Fixes
                 case "forcedtraitroomhh": return Instantiator.kForcedTraitRoomHh;  // the same for household and selected Sims, on (EA bug)
                 case "simbotwatergate": return Instantiator.kSimbotWaterGate;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
                 case "simbotwatergatehh": return Instantiator.kSimbotWaterGateHh;  // the same for household and selected Sims, on (EA bug)
+                case "transformbakeonce": return Instantiator.kTransformBakeOnce;  // TransformBakeOnce.cs (docs/4203): a transformed Sim's clothing spin by reason bakes its transform outfit once (the spin helper's bake) instead of up to three times; a refused change no longer rebakes it, ON
                 case "hydrophobicwaterplay": return Instantiator.kHydrophobicWaterPlay;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
                 case "hydrophobicwaterplayhh": return Instantiator.kHydrophobicWaterPlayHh;  // the same for household and selected Sims, on (EA bug)
                 case "mermaidhydrophobic": return Instantiator.kMermaidHydrophobic;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
@@ -2550,6 +2972,7 @@ namespace Ts3Fixes
                 case "preplancbgreet": return Instantiator.kPrePlanCallbackGreet;  // RouteBackoff.cs GreetDoorsHere (docs/185 sec 5.2), ON in the v0.3.5 RC
                 case "stuckcheckcap": return Instantiator.kStuckCheckCap;
                 case "owprobeplans": return Instantiator.kOverwatchIgnoreStuckProbes;
+                case "owprobespawn": return Instantiator.kOverwatchIgnoreSpawnProbes;  // OverwatchProbe.cs (docs/2075): spawn-spot probes hidden from Overwatch too, off
                 case "unseenfbstuck": return Instantiator.kUnseenFallbackStuck;
                 case "levelpin": return Instantiator.kLevelPin;  // off (LevelPin.cs, docs/699; needs ts3native [LevelPin])
                 case "levelpinhh": return Instantiator.kLevelPinHousehold;  // off (LevelPin.cs; needs levelpin)
@@ -2701,6 +3124,7 @@ namespace Ts3Fixes
                 case "ghostspawnargs": return Instantiator.kGhostSpawnArgs;
                 case "moveinpartner": return Instantiator.kMoveInPartner;
                 case "reaperflow": return Instantiator.kReaperFlow;
+                case "petsavechess": return Instantiator.kPetSaveChess;  // docs/2172 (PetSaveChess.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "serviceleave": return Instantiator.kServiceLeave;
                 case "simresetalarms": return Instantiator.kSimResetAlarms;  // EA bug fix, off (SimResetAlarms.cs, docs/357)
                 case "simresetalarmprobe": return Instantiator.kSimResetAlarmProbe;  // diagnostics only, off (SimResetAlarms.cs, docs/357)
@@ -2716,6 +3140,7 @@ namespace Ts3Fixes
                 case "picniccamera": return Instantiator.kPicnicCamera;
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
                 case "repairtimecache": return Instantiator.kRepairTimeCache;
+                case "statuearrowquit": return Instantiator.kStatueArrowQuit;  // StatueArrowQuit.cs, ON (EA intent, 2026-12-21)
                 case "burglaridle": return Instantiator.kBurglarIdle;
                 case "wwagonexit": return Instantiator.kWwagonExit;  // off (SituWatch.cs, docs/964 s3.1)
                 case "burglarreact": return Instantiator.kBurglarReact;  // off (SituWatch.cs, docs/964 s3.2)
@@ -2737,7 +3162,7 @@ namespace Ts3Fixes
                 case "horseshoesolo": return Instantiator.kHorseshoeSolo;
                 case "turnrealwalk": return Instantiator.kTurnRealWalk;  // SibFix.cs (docs/950 �2), off
                 case "inusesweep": return Instantiator.kInUseSweep;  // ON in the v0.3.4 RC InUseSweep.cs (docs/961)
-                case "inusesweephh": return Instantiator.kInUseSweepHousehold;  // InUseSweep.cs (docs/961), off
+                case "inusesweephh": return Instantiator.kInUseSweepHousehold;  // ON, InUseSweep.cs (docs/961, docs/1024)
                 case "inusesweeplog": return Instantiator.kInUseSweepLog;  // InUseSweep.cs (docs/961), off
                 case "siteatchair": return Instantiator.kSitEatChair;  // ON in the v0.3.4 RC InUseDirect.cs (docs/961 �7)
                 case "siteatchairhh": return Instantiator.kSitEatChairHousehold;  // InUseDirect.cs (docs/961 �7), off
@@ -2773,6 +3198,103 @@ namespace Ts3Fixes
                 case "aptgasleak": return Instantiator.kAptGasLeak;
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
+                case "magicideal": return Instantiator.kMagicIdeal;  // MagicIdeal.cs (docs/6201): filling all needs gives a witch full magic instead of none: the ideal value of MagicFatigue is its minimum, as EA does for Juiced and UniversityStudy, ON (EA bug fix)
+                case "witchspellgate": return Instantiator.kWitchSpellGate;  // WitchPerf.cs (docs/6203): a Sim without any occult is refused by EA's own occult filter before the shared tests of the witch spells; same result, less work, ON (same result, less work)
+                case "haswandfast": return Instantiator.kHasWandFast;  // WitchPerf.cs (docs/6203): MagicWand.HasWand counts her wands instead of building a list of them; same result, ON (same result, less work)
+                case "ufoabductlot": return Instantiator.kUfoAbductLot;  // UfoFixes.cs (docs/7300): the UFO can abduct a Sim on a lot without a mailbox: it lands at the lot's entry point, ON (EA bug fix)
+                case "ufocrowdonce": return Instantiator.kUfoCrowdOnce;  // UfoFixes.cs (docs/7300): a UFO invasion sends each Sim once, counts those on the way toward EA's 15 and leaves player orders alone, ON (EA bug fix)
+                case "spellwaitcap": return Instantiator.kSpellWaitCap;  // WitchLogic.cs (docs/6301): an autonomous spell gives up when its target does not begin its half within EA's own limit for linked interactions (a player's cast waits as before), ON (logic improvement)
+                case "spelltips": return Instantiator.kSpellTips;  // WitchLogic.cs (docs/6301): a witch's pie menu offers Cast Spells for Tips outdoors and on community lots (EA built it and never lists it), ON (EA intent)
+                case "fireblastbake": return Instantiator.kFireBlastBake;  // WitchLogic.cs (docs/6301): a failed Fire Blast no longer builds a singed outfit and leaves an unfinished outfit change on the target, ON (EA bug fix)
+                case "foodtruckdrive": return Instantiator.kFoodTruckDrive;  // TruckFixes.cs (docs/7700): a driving food truck is not sent elsewhere by the next traffic check; a dead drive is reset, ON (EA bug fix, EA has it for the ice cream truck)
+                case "foodtruckbusy": return Instantiator.kFoodTruckBusy;  // TruckFixes.cs (docs/7700): a food or ice cream truck does not end its service while a Sim is ordering or on the way to it, ON (EA bug fix)
+                case "foodtruckplate": return Instantiator.kFoodTruckPlate;  // TruckFixes.cs (docs/7700): the plate of a food truck order goes to the hand of the Sim during the serving animation, ON (EA bug fix)
+                case "futuretub": return Instantiator.kFuturetub;  // EmptyRows.cs (docs/12180): Sims bathe in the Into the Future bathtub by themselves, and a bath there fills Hygiene while it runs, ON (EA bug fix)
+                case "holoforum": return Instantiator.kHoloforum;  // EmptyRows.cs (docs/12180): the inappropriate forum post at the holo computer has the adverts it has at the normal computer, ON (EA bug fix)
+                case "teddyauto": return Instantiator.kTeddyauto;  // EmptyRows.cs (docs/12180): children and toddlers may pick Play With at the teddy bear by themselves, on
+                case "wandattemptkeep": return Instantiator.kWandAttemptKeep;  // WitchWands.cs (docs/6202): an Attempt to Cast that never took the wand leaves it where it is instead of moving it into the Sim's inventory, ON (EA bug fix)
+                case "dueltopic": return Instantiator.kDuelTopic;  // WitchWands.cs (docs/6202): a witch whose Sim was rebuilt (trip, respawn) gets the topic for Challenge to Spellcasting Duel again, ON (EA bug fix)
+                case "fireplacewand": return Instantiator.kFireplaceWand;  // WitchWands.cs (docs/6202): a witch reset while she lights or puts out a fireplace by magic gets her wand back, ON (EA bug fix)
+                case "favwandkeep": return Instantiator.kFavWandKeep;  // WitchWands.cs (docs/6202): the favourite wand is still the favourite after a trip (same kind of wand in the inventory), ON (EA bug fix)
+                case "beanluck": return Instantiator.kBeanLuck;  // WitchWands.cs (docs/6202): a jelly bean's Feeling Lucky and Feeling Unlucky results are no longer refused, ON (EA bug fix)
+                case "fairytaglink": return Instantiator.kFairyTagLink;  // FairyTag.cs (docs/6400): the werewolf in fairy tag no longer waits forever when the fairy's half ends, and the player can cancel until both stand in place, ON (EA bug fix)
+                case "tagjigleak": return Instantiator.kTagJigLeak;  // FairyTag.cs (docs/6400): the invisible social jig of a fairy tag game is destroyed when the game ends, ON (EA bug fix)
+                case "tutorjigleak": return Instantiator.kTutorJigLeak;  // FairyTag.cs (docs/6400): the invisible social jig of a tutoring session is destroyed when the session ends, ON (EA bug fix)
+                case "tutorjigspot": return Instantiator.kTutorJigSpot;  // FairyTag.cs (docs/6400): tutoring looks for a free spot with the shape of its jig, not of the student, ON (EA bug fix)
+                case "innerbeautyonceapply": return Instantiator.kInnerBeautyOnceApply;  // FairyBuffs.cs (docs/6401): Inner Beauty given again while active no longer leaves a Charisma boost and a point-and-laugh broadcaster for good, ON (EA bug fix)
+                case "innerbeautyrepair": return Instantiator.kInnerBeautyRepair;  // FairyBuffs.cs (docs/6401): a loaded save loses the Charisma boosts Inner Beauty leaked, only where the leaked broadcaster proves them, ON (EA bug fix)
+                case "felicityloadalarm": return Instantiator.kFelicityLoadAlarm;  // FairyBuffs.cs (docs/6401): Flight of Felicity ends on a low mood after a load too, ON (EA bug fix)
+                case "buffloadalarm": return Instantiator.kBuffLoadAlarm;  // FairyBuffs.cs (docs/6401): Soaked, Soaked pets and Terrified get their alarm back after a load, ON (EA bug fix)
+                case "moonbuffsunrise": return Instantiator.kMoonBuffSunrise;  // FairyBuffs.cs (docs/6401): a fairy's moonlight moodlets end at the world's sunrise, not at 5:00, ON (EA bug fix)
+                case "giftreceiver": return Instantiator.kGiftReceiver;  // FairyBuffs.cs (docs/6401): asking a fairy for a gift rolls only gifts the asking Sim can get, ON (EA bug fix)
+                case "wingshapeinherit": return Instantiator.kWingShapeInherit;  // FairyWings.cs (docs/6402): a fairy baby's wing shape comes from its own roll, not from the relative that gave the colour, ON (EA bug fix)
+                case "hoveralarmonce": return Instantiator.kHoverAlarmOnce;  // FairyWings.cs (docs/6402): a Fairy Queen or King keeps one swarm alarm, also after an interrupted Pester, ON (EA bug fix)
+                case "wingswhilehidden": return Instantiator.kWingsWhileHidden;  // FairyWings.cs (docs/6402): picking wings or loading a save inside a fairy house no longer shows wings at the house, ON (EA bug fix)
+                case "traplaughlot": return Instantiator.kTrapLaughLot;  // FairyWings.cs (docs/6402): a fairy laughs at the victim of her trap only on the same lot, ON (EA bug fix)
+                case "innerbeautyabort": return Instantiator.kInnerBeautyAbort;  // FairyGifts.cs (docs/6503): the moodlet of an Inner Beauty gift that is cut off gets the end of a finished gift instead of staying for good, ON (EA bug fix)
+                case "skivviestest": return Instantiator.kSkivviesTest;  // FairyGifts.cs (docs/6503): no Skivvies trick on a Sim whose clothes cannot change, as for the fairy gifts, ON (EA bug fix)
+                case "pollenpunch": return Instantiator.kPollenPunch;  // FairyGifts.cs (docs/6503): a cancelled Pollen Punch gives no Fairy Nectar Buzz and counts for no wish, ON (logic improvement)
+                case "optionsweatherkeep": return Instantiator.kOptionsWeatherKeep;  // MoonOptions.cs (docs/6701): OK in Options re-rolls the weather forecast only when a season or weather setting changed, ON (EA bug fix)
+                case "moonlockapply": return Instantiator.kMoonLockApply;  // MoonOptions.cs (docs/6701): a fixed moon phase equal to tonight's phase is really fixed, ON (EA bug fix)
+                case "moontooltip": return Instantiator.kMoonTooltip;  // MoonOptions.cs (docs/6701): the moon icon's tooltip counts the days to the full moon right on the second day of a phase, ON (EA bug fix)
+                case "fullmoonresume": return Instantiator.kFullMoonResume;  // FullMoonNight.cs (docs/6702): a save loaded during a full-moon night keeps its zombie spawns and full-moon light, ON (EA bug fix)
+                case "moonendclean": return Instantiator.kMoonEndClean;  // FullMoonNight.cs (docs/6702): the zombie spawn alarm and tonight's zombie list end with the world, ON (EA bug fix)
+                case "zombiepickfit": return Instantiator.kZombiePickFit;  // FullMoonNight.cs (docs/6702): full-moon zombie picks go only to Sims who can turn, ON (EA bug fix)
+                case "zombiebiteagain": return Instantiator.kZombieBiteAgain;  // FullMoonNight.cs (docs/6702): a second bite on a Sim who is already a zombie ends at once instead of waiting for an outfit, ON (EA bug fix)
+                case "zombiedeathsocials": return Instantiator.kZombieDeathSocials;  // FullMoonNight.cs (docs/6702): a zombie who is dying offers no socials, ON (EA bug fix)
+                case "graaiinsdummy": return Instantiator.kGraaiinsDummy;  // ZombieGarden.cs (docs/6700): a zombie's plant attack destroys its hidden soil object when it ends, ON (EA bug fix)
+                case "graaiinssweep": return Instantiator.kGraaiinsSweep;  // ZombieGarden.cs (docs/6700): hidden soils left by earlier plant attacks are destroyed at world load when nothing can still use them, ON (EA bug fix)
+                case "occultmotivelock": return Instantiator.kOccultMotiveLock;  // OccultMotiveLock.cs (docs/7100): needs that an occult has turned off stay off after Frozen Solid, Mesmerize, a feast party and the Motive Mobile, and saves that have the fault are repaired at world load, ON (EA bug fix)
+                case "dancegainstop": return Instantiator.kDancegainstop;  // HobbyRest.cs (docs/8206): a dance partner stops learning when the dance is cut off, ON (EA bug fix)
+                case "drillgnome": return Instantiator.kDrillgnome;  // HobbyRest.cs (docs/8206): a drill hole can really give the Egyptian magic gnome, ON (EA typing error in an object name, no value changes)
+                case "motodeathpark": return Instantiator.kMotodeathpark;  // MotorcyclePark.cs (docs/8700): the motorcycle of a Sim who is gone goes to a parking space at home or to the family, ON (EA bug fix)
+                case "motoresetstay": return Instantiator.kMotoresetstay;  // MotorcyclePark.cs (docs/8700): a parked motorcycle that is reset stays where it stands, ON (EA bug fix)
+                case "motospacekeep": return Instantiator.kMotospacekeep;  // MotorcyclePark.cs (docs/8700): the home space of a motorcycle is held for it, and lent when another household vehicle finds nothing else, ON (EA bug fix)
+                case "motosnow": return Instantiator.kMotosnow;  // MotorcyclePark.cs (docs/8700): a motorcycle ride wears the snow off the roads, ON (EA bug fix)
+                case "ridehomeveh": return Instantiator.kRidehomeveh;  // CarpoolRides.cs (docs/9301): only a Sim who can really drive home himself is left off the bus or carpool home, ON (EA bug fix)
+                case "teenjobcarpool": return Instantiator.kTeenjobcarpool;  // CarpoolRides.cs (docs/9301): the carpool to a part-time job dresses a teen for work and never calls in sick at school, ON (EA bug fix)
+                case "schoolbusskip": return Instantiator.kSchoolbusskip;  // CarpoolRides.cs (docs/9301): a student who would skip the school bus does not end the ride for everybody, ON (EA bug fix, crash guard)
+                case "traitlearned": return Instantiator.kTraitlearned;  // TalkMemory.cs (docs/10002): a trait that shows in an insult or a boast is noted for the Sim who has it, not for the other one, ON (EA bug fix)
+                case "orderedmoodends": return Instantiator.kOrderedmoodends;  // TalkMemory.cs (docs/10002): what the player ordered in a talk is forgotten when the talk ends, whoever leaves first, ON (EA bug fix)
+                case "wornjokes": return Instantiator.kWornjokes;  // TalkMemory.cs (docs/10002): a joke or compliment that has worn out is no longer picked like a new one, ON (EA bug fix)
+                case "friendicon": return Instantiator.kFriendicon;  // TalkMemory.cs (docs/10002): the icon for a new relationship shows after the social that made it, ON (EA bug fix)
+                case "daylecture": return Instantiator.kDaylecture;  // TalkMemory.cs (docs/10002): a lecture in the daytime gives no "Caught After Curfew" moodlet, ON (EA bug fix)
+                case "badtalkreact": return Instantiator.kBadtalkreact;  // TalkMemory.cs (docs/10002): a bad talk ends with the reaction EA gave to hot-headed, unlucky, neurotic and vain Sims, ON (EA bug fix)
+                case "childleavestalk": return Instantiator.kChildleavestalk;  // TalkMemory.cs (docs/10002): a Family-Oriented parent gets the good of a talk with a child, also when the child leaves first, ON (EA bug fix)
+                case "mournghosthome": return Instantiator.kMournghosthome;  // MournGhost.cs (docs/12220): a ghost keeps its household when somebody mourns at its grave, so it can go back, ON (EA bug fix)
+                case "ghosthomeback": return Instantiator.kGhosthomeback;  // MournGhost.cs (docs/12220): after a load, a ghost who lost its household this way gets it back and returns to its grave five hours later, off
+                case "petsaveorphan": return Instantiator.kPetsaveorphan;  // PetSaveOrphan.cs (docs/12220): when Death's own step of a pet's rescue fails, the social worker comes for the children, ON (EA bug fix)
+                case "electricianshock": return Instantiator.kElectricianshock;  // HomeRepairs.cs (docs/12191): a singed Sim with the Electrician reward, or a pregnant one, repairs without a second shock, ON (EA bug fix)
+                case "bonerepair": return Instantiator.kBonerepair;  // HomeRepairs.cs (docs/12191): Bonehilda repairs the TV, stereo, wall speaker, jukebox, teleporter and research station too, ON (EA bug fix)
+                case "troughleak": return Instantiator.kTroughleak;  // HomeRepairs.cs (docs/12191): the leak of a failed water trough upgrade ends with EA's own maximum of puddles, ON (EA bug fix)
+                case "botrepaironce": return Instantiator.kBotrepaironce;  // HomeRepairs.cs (docs/12191): a HandiBot's repair counts once, ON (EA bug fix)
+                case "handyself": return Instantiator.kHandyself;  // HomeRepairs.cs (docs/12191): Sims with the Handy trait repair broken objects at home by themselves, as EA's tuning says, ON (EA bug fix)
+                case "partybuffstay": return Instantiator.kPartybuffstay;  // DateParty.cs (docs/12230): Awesome Party and Life of the Party run out after NPC parties and after parties that are cut off, ON (EA bug fix)
+                case "dateownleave": return Instantiator.kDateownleave;  // DateParty.cs (docs/12230): a good date gives its result when the own Sim falls asleep or goes where the group can not come, ON (decided by the user)
+                case "datehalfresult": return Instantiator.kDatehalfresult;  // DateParty.cs (docs/12230): the Bad Date moodlet goes with the lost liking, ON (EA bug fix)
+                case "dateageup": return Instantiator.kDateageup;  // DateParty.cs (docs/12230): a date ends without result as soon as the two no longer fit by age, ON (EA bug fix)
+                case "partyswitchlot": return Instantiator.kPartyswitchlot;  // DateParty.cs (docs/12230): a party of a family that is not played goes on without its notices, ON (decided by the user)
+                case "snowtogether": return Instantiator.kSnowtogether;  // Snowman2.cs (docs/12237): an invited Sim who reaches the snowman first waits for the one who asked, ON (EA bug fix)
+                case "snowhelper": return Instantiator.kSnowhelper;  // Snowman2.cs (docs/12237): both builders of a snowman are recorded and know its kind, ON (EA bug fix)
+                case "partychairs": return Instantiator.kPartychairs;  // Snowman2.cs (docs/12237): chairs on the lot give the bonus at a tailgate, victory party or masquerade ball, ON (EA bug fix)
+                case "massagebackache": return Instantiator.kMassagebackache;  // Moodlets2.cs (docs/12245): a Deep Tissue or Swedish massage on the massage table also cures Backache and Overworked when the Sim is not Sore, ON (EA bug fix, as EA's day spa does)
+                case "vibrateamused": return Instantiator.kVibrateamused;  // Moodlets2.cs (docs/12245): a Childish or Insane Sim keeps the Amused moodlet of the vibrating bed for EA's time, ON (EA bug fix, moodlet and duration EA's)
+                case "prankamused": return Instantiator.kPrankamused;  // Moodlets2.cs (docs/12245): a trap or a bartender's advice gives Amused for EA's time, ON (EA bug fix, moodlet and duration EA's)
+                case "traitcancel": return Instantiator.kTraitcancel;  // TraitCancel.cs (docs/12246): Escape or Cancel in the trait dialog of a birthday or a birth asks EA's own question before the trait is lost, ON (EA bug fix)
+                case "fundraiserhost": return Instantiator.kFundraiserhost;  // TraitCancel.cs (docs/12246): the trait Legendary Host counts at a campaign fundraiser as at EA's other parties, ON (EA bug fix)
+                case "tripgrowwish": return Instantiator.kTripgrowwish;  // TripGrow.cs (docs/12248): promised wishes survive when a Sim changed age on a trip or joined the family there, ON (EA bug fix)
+                case "tripgrowpreg": return Instantiator.kTripgrowpreg;  // TripGrow.cs (docs/12248): a pregnancy survives when the Sim changed age on the trip, ON (EA bug fix)
+                case "tripgrowbed": return Instantiator.kTripgrowbed;  // TripGrow.cs (docs/12248): the bed of a Sim who changed age on a trip is still his, ON (EA bug fix)
+                case "fleawash": return Instantiator.kFleawash;  // Moodlets4.cs (docs/12251): the sonic shower and the Routine Machine also wash fleas off a Sim, ON (EA bug fix, as in all other showers)
+                case "singedtwin": return Instantiator.kSingedtwin;  // Moodlets4.cs (docs/12251): a makeover and the change to a werewolf also end the Singed that comes from electricity, ON (EA bug fix, as in EA's showers and pools)
+                case "magnetroof": return Instantiator.kMagnetroof;  // Moodlets4.cs (docs/12251): the bolt of Lightning Magnet does not strike while the Sim is indoors or in a rabbit hole, ON (EA bug fix)
+                case "babymachineleft": return Instantiator.kBabymachineleft;  // CalledOff.cs (docs/12285): a partner who no longer takes part in the baby machine is not taken home, ON (EA bug fix)
+                case "mealguestleft": return Instantiator.kMealguestleft;  // CalledOff.cs (docs/12285): a guest whose order at the restaurant has ended is not fed from afar, ON (EA bug fix)
+                case "fireinsurecar": return Instantiator.kFireinsurecar;  // FamilyFire.cs (docs/12150): the fire insurance pays for what burnt, not for what was sold or driven away meanwhile, ON (EA bug fix)
+                case "fireownedlot": return Instantiator.kFireownedlot;  // FamilyFire.cs (docs/12150): a fire in the family's second house is announced and insured like one at home, ON (EA bug fix)
+                case "firebravepanic": return Instantiator.kFirebravepanic;  // FamilyFire.cs (docs/12150): a brave Sim who goes to put out a burning Sim does not panic first, ON (EA bug fix)
+                case "firesafe": return Instantiator.kFiresafe;  // FamilyFire.cs (docs/12150): children and pets leave a burning house, ON (EA bug fix)
+                case "orphanroommate": return Instantiator.kOrphanroommate;  // FamilyFire.cs (docs/12150): a roommate does not count as the adult who looks after the children, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
@@ -2865,9 +3387,12 @@ namespace Ts3Fixes
                 case "makebedboth": return Instantiator.kMakeBedBoth;  // MakeBedBoth.cs (docs/686 §13): an NPC makes a bed half it cannot reach from the other side, off
                 case "sprinklerbasement": return Instantiator.kSprinklerBasement;  // ON in the v0.3.4 RC SprinklerBasement.cs (docs/745): a sprinkler on a basement level waters, puts out and wets its own room like on any other level
                 case "barcloseorphan": return Instantiator.kBarCloseOrphan;  // ON (BarCloseOrphan.cs, docs/661 §3.1)
+                case "svcadultpet": return Instantiator.kSvcAdultPet;  // SvcAdultPet.cs (docs/2139): the police officer and the firefighter no longer pick a grown pet as the household adult to talk to or scold, ON (restores EA intent)
                 case "frontdoornull": return Instantiator.kFrontDoorNull;  // ON in the v0.3.4 RC (FrontDoorNull.cs, docs/698)
                 case "frontdoornullhh": return Instantiator.kFrontDoorNullHh;  // off (FrontDoorNull.cs, docs/698)
                 case "venueintensity": return Instantiator.kVenueIntensity;  // ON (VenueIntensity.cs, docs/661 §3.2)
+                case "outfitidxsync": return Instantiator.kOutfitIdxSync;  // off (OutfitIdxSync.cs, docs/2110)
+                case "outfitidxsynchh": return Instantiator.kOutfitIdxSyncHousehold;  // off (OutfitIdxSync.cs, docs/2110)
                 case "caspropagateoutfits": return Instantiator.kCasPropagateOutfits;  // ON (CasPropagate.cs, docs/658 §6.1)
                 case "caspropagateextra": return Instantiator.kCasPropagateExtra;  // ON (CasPropagate.cs, docs/658 §6.2)
                 case "casdefaultskin": return Instantiator.kCasDefaultSkin;  // ON (CasDefaultSkin.cs, docs/658 §6.3)
@@ -2876,10 +3401,84 @@ namespace Ts3Fixes
                 case "elevatorlightrig": return Instantiator.kElevatorLightRig;  // ON (ElevatorLightRig.cs, docs/658 §7.1)
                 case "optionsnoopapply": return Instantiator.kOptionsNoopApply;  // ON (OptionsNoopApply.cs, docs/658 §7.3)
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
+                case "fairyauraoverlap": return Instantiator.kFairyAuraOverlap;  // FairyAuraOverlap.cs (docs/3300): a Sim leaving one fairy's aura keeps the effect buff while another fairy's same aura still holds it, ON (EA logic fix)
+                case "petfoodtest": return Instantiator.kPetFoodTest;  // PetFoodTest.cs (docs/3301): gourmet pet food test checks for an empty bowl before building the pet list, ON (exact speedup)
+                case "lifeguardrelist": return Instantiator.kLifeguardRelist;  // LifeguardRelist.cs (docs/2257): a beach-survey Sim whose PanicAttack / FakeInjury ended can be picked again, ON
+                case "hiddenroomambience": return Instantiator.kHiddenRoomAmbience;  // HiddenRoomAmbience.cs (docs/4603): hidden-room day/night ambience alarms follow the Seasons sunrise and sunset instead of the hours of the day the lot became active, ON (EA intent)
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
+                case "rakepick": return Instantiator.kRakePick;  // RakePick.cs (docs/2503): autonomous AutonomousRake test matches Run's tile, NPCs, ON (restores EA intent)
+                case "rakepickhh": return Instantiator.kRakePickHh;  // RakePick.cs: the same for household and selected Sims (with rakepick), ON
+                case "broompickusable": return Instantiator.kBroomPickUsable;  // BroomPickUsable.cs (docs/2526): when no broom in the list is usable, EA's vehicle pick runs again without the brooms instead of answering null (taxi), ON (restores EA intent)
+                case "technophobegame": return Instantiator.kTechnophobeGame;  // TechnophobeGame.cs (docs/2600): a Technophobe's computer, video poker and tablet games end at EA's unread kTechnophobeTraitMaximumGameTime, not the chat limit, ON (restores EA intent)
+                case "barbrawlexit": return Instantiator.kBarBrawlExit;  // BarBrawlExit.cs (docs/2566): a bar brawl whose master StartBrawl ends early goes to EA's PoliceLecture state (exit, cop sent off), ON (stuck-NPC cleanup through EA's own path)
+                case "unicornalarm": return Instantiator.kUnicornAlarm;  // UnicornAlarm.cs (docs/2624): UnicornPool's spawn and despawn callbacks both clear sSpawnAlarm, the handle of a repeating alarm, so Shutdown misses the live spawn alarm; both handles are kept, ON (restores EA intent)
+                case "punisherbot": return Instantiator.kPunisherBot;  // PunisherBot.cs (docs/2145): a household Plumbot without the RoboNanny chip is not picked to scold a child or teen (EA's scold social refuses it, so the scold and the punishment were silently dropped); the next Sim EA's filter accepts scolds instead, ON (restores EA intent)
+                case "decorroomsize": return Instantiator.kDecorRoomSize;  // DecorRoomSize.cs (docs/2111): room decor: between the small and the large room size the best object's weight runs from EA's small-room value (1) to the large-room value (0.6), not backwards (EA's Min/Max interpolation gave 0.6 -> 1 with a jump at both ends), ON (restores EA intent)
+                case "cooldownquit": return Instantiator.kCooldownQuit;  // CooldownQuit.cs (docs/2132): three rabbit hole cooldown statics (ScienceLab correlate data, CollegeOfArts makeshift furniture, CollegeOfBusiness budget class) hold a save's clock time and survive world quit; they are reset at quit, ON (restores EA intent)
+                case "fishfeeder": return Instantiator.kFishFeeder;  // FishFeeder.cs (docs/2129): FishBowlBase.FeedAutonomously keeps one global feeder Sim whose 60 minute clear alarm dies with its bowl or the world; a stale feeder is cleared in the autonomous Test, and both statics at world quit, ON (restores EA intent)
+                case "npcpartystatic": return Instantiator.kNpcPartyStatic;  // NpcPartyStatic.cs (docs/2126): NpcParty.sNpcParty is not saved, so a pending or running NPC party is orphaned by a load; the live party is linked again at world load, CleanUp of another party keeps the link, sLastPartyLot is cleared at quit, ON (restores EA intent)
+                case "steadygignull": return Instantiator.kSteadyGigNull;  // SteadyGigNull.cs (docs/2757): a steady gig whose proprietor (or venue) no longer exists is skipped by the phone's steady-gig proprietor lookup instead of throwing in its Test
+                case "shellbottle": return Instantiator.kShellBottle;  // ShellBottle.cs (docs/2951): a message in a bottle is not counted as a seashell by the Collect a Seashell challenge (EA's exclusion test was always true), ON (restores EA intent)
+                case "caregivermonitorlazy": return Instantiator.kCaregiverMonitorLazy;  // CaregiverMonitorLazy.cs (docs/4104): no caregiver monitor and alarm are built when EA's own first check would remove them at once, ON (performance, same result)
+                case "hhbirthcap": return Instantiator.kHhBirthCap;  // HhBirthCap.cs (docs/3803): multiple births cut one short of the 10-member cap, ON (EA intent)
+                case "socialtipreset": return Instantiator.kSocialTipReset;  // SocialTipReset.cs (docs/4400): AddSocials' greyed-out tooltip starts fresh for each social, so hidden socials stop taking the 24-social cap, ON (EA bug fix)
+                case "shortnameguard": return Instantiator.kShortNameGuard;  // ShortNameGuard.cs (docs/4401): a definition class that is not nested keeps its short type name instead of EA's Substring(0, -1) throw, ON (crash guard)
+                case "piecachefacts": return Instantiator.kPieCacheFacts;  // PieCacheFacts.cs (docs/4405): inside one pie build a repeat recompute of the actor's nine autonomy facts for the same target lot is skipped, ON (performance)
+                case "artsoldnull": return Instantiator.kArtSoldNull;  // ArtSoldNull.cs (docs/6001): EaselCanvas.SoldFor returns for a painting whose painter this world does not know instead of throwing, so consignment and buy-mode sales finish and pay once, ON (EA bug fix)
+                case "discouragetrait": return Instantiator.kDiscourageTrait;  // DiscourageTrait.cs (docs/2480): EA's unread kDiscourageTraitScore on autonomous outputs of a conflicting trait, ON (restores EA intent)
+                case "lettermailnull": return Instantiator.kLetterMailNull;  // LetterMailNull.cs (docs/2529): love letters and kraken insurance letters skip a receiver with no home or no mailbox (EA's gift guard) instead of throwing, ON (restores EA intent)
+                case "celebgatepet": return Instantiator.kCelebGatePet;  // CelebGatePet.cs (docs/2562): only human residents vouch at a gated celebrity lot, ON (restores EA intent)
+                case "celebpickfilter": return Instantiator.kCelebPickFilter;  // CelebPickFilter.cs (docs/4408): the pie menu's celebrity picker filter removes the same rows in one pass instead of restarting after each removal, ON (performance)
+                case "simulonvload": return Instantiator.kSimulonVLoad;  // SimulonVLoad.cs (docs/2181): SimulonV collectable gets Put in Inventory and Place back after a load, ON (restores EA intent)
+                case "friendvisitdecline": return Instantiator.kFriendVisitDecline;  // FriendVisitDecline.cs (docs/2620): a refused after-school visit no longer leaves the household greeted on the friend's lot (EA greets before the dialog), ON (restores EA intent)
+                case "pregleaverefill": return Instantiator.kPregLeaveRefill;  // PregLeaveRefill.cs (docs/2621): pregnancy leave is no longer topped back up to kPregnantDaysOff each time Pregnancy.Continue runs (every re-instantiation) while leave is still running, ON (restores EA intent)
+                case "bartendercount": return Instantiator.kBartenderCount;  // BartenderCount.cs (docs/2581): no extra hired bartender on EA's stale extra-bartender counts once the first bartender is gone, ON (restores EA intent)
+                case "resortworkermotive": return Instantiator.kResortWorkerMotive;  // ResortWorkerMotive.cs (docs/2584): a resort worker's WorkMotive is None after its shift, as in the sibling services, ON (restores EA intent)
+                case "buffloadlisten": return Instantiator.kBuffLoadListen;  // BuffLoadListen.cs (docs/2171): Imminent Romance / Imminent Nemesis / Inner Beauty listeners registered again after a load, ON (restores EA intent)
+                case "meteortimer": return Instantiator.kMeteorTimer;  // MeteorTimer.cs (docs/2124): the dystopia meteor roll alarm is saved but its handle and the falling flag are plain statics; at world load they are put back in step with the live alarms (extras removed), at world quit reset, ON (restores EA intent)
+                case "rolekillrelisten": return Instantiator.kRoleKillRelisten;  // RoleKillRelisten.cs (docs/2750): after a load, active tourist / explorer / future hobo / time traveller roles listen for the player's departure again (EA subscribes their KillSim only in StartRole; the event is not saved), so they are packed back to MiniSims when the trip ends
+                case "seedidrestack": return Instantiator.kSeedIdRestack;  // SeedIdRestack.cs (docs/2174): Garden Station Identify Seeds restacks the seeds it exposed, ON (EA bug fix)
+                case "takeallrefused": return Instantiator.kTakeAllRefused;  // TakeAllRefused.cs (docs/3701): inventory Take All leaves a stack the Sim cannot carry in the container instead of losing it, ON (EA bug fix)
+                case "carryboostexit": return Instantiator.kCarryBoostExit;  // CarryBoost.cs (docs/4100): EA's RemoveSocialBoost when a child or pet carry ends without it (crib / pet put-down, reset), ON (restores EA intent)
+                case "carryboostonce": return Instantiator.kCarryBoostOnce;  // CarryBoost.cs (docs/4100): StartCarry's second AddSocialBoost skipped, the tuned CarriedChildAutonomyBoost applies, ON
+                case "fundsnochange": return Instantiator.kFundsNoChange;  // FundsNoChange.cs (docs/3804): SetFamilyFunds clamps before its no-change test, ON (EA intent)
+                case "hhbabymotive": return Instantiator.kHhBabyMotive;  // HhBabyMotive.cs (docs/3808): look-after-baby motive removed when the last baby or toddler leaves, ON (EA intent)
+                case "inserttraitorder": return Instantiator.kInsertTraitOrder;  // InsertTraitOrder.cs (docs/4403): the trait behind the last decision is assigned only after EA's insert succeeds, so a push that fails its Test no longer changes it, ON (EA logic fix)
+                case "computerteardown": return Instantiator.kComputerTeardown;  // ComputerTeardown.cs (docs/5501): a computer interaction that ends without its StandardExit (dating profile/messages with a dialog blocked, a reset) still stops its loop sound, video and light and puts a laptop back, ON (EA bug fix)
+                case "bubblebarstop": return Instantiator.kBubbleBarStop;  // ComputerTeardown.cs (docs/5501): BubbleBar BlowBubbles ended without its StandardExit still stops the bubble broadcaster when nobody else uses the bar, ON (EA bug fix)
+                case "digsitecleanup": return Instantiator.kDigSiteCleanup;  // ComputerTeardown.cs (docs/5501): an emptied dig site is destroyed when its digger ends without StandardExit (a reset), ON (EA bug fix)
+                case "ghostspawnresurrect": return Instantiator.kGhostSpawnResurrect;  // ON by default (EA bug fix); ghostspawnresurrect (GhostLife.cs, docs/5801): the three resurrect callers (genie wish, reaper pet save, post-chess) are not refused by the NPC-ghost cap and end cleanly when GhostSpawn fails
+                case "ghostspawncaptest": return Instantiator.kGhostSpawnCapTest;  // test aid only (repro ghostlife-force, docs/5801): inside a resurrect caller EA's GhostsInWorld reads as full; never on in play
+                case "ghostageupgrave": return Instantiator.kGhostAgeUpGrave;  // ON by default (EA bug fix); ghostageupgrave (GhostLife.cs, docs/5801): a ghost toddler without its urn ages up without EA's NullReferenceException, EA's StandardExit still runs
+                case "resurrectevent": return Instantiator.kResurrectEvent;  // ON by default (EA bug fix); resurrectevent (GhostLife.cs, docs/5801): ResurrectSim sends kResurrectedSim only when the Sim stopped being a ghost
+                case "joinboatlot": return Instantiator.kJoinBoatLot;  // VehOwnership.cs (docs/6000): a Sim who joins a household brings the boat it has reserved to the new home lot, as Sim.OnHomeLotChanged does and Household.Add does for the car only, ON (EA bug fix)
+                case "resvehdead": return Instantiator.kResVehDead;  // VehOwnership.cs (docs/6000): every Sim that reserves a vehicle drops it when the vehicle is destroyed, and at world load for saved ones, as GetReservedBoat does for boats, ON (EA bug fix)
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
+                case "homecountmemo": return Instantiator.kHomeCountMemo;  // HomeCountMemo.cs (docs/4304): the town's at-home / going-home head count is taken once per sim-minute, not on every meta search, ON (performance, count up to 1 sim-minute old)
+                case "randomcallrecheck": return Instantiator.kRandomCallRecheck;  // RandomCallRecheck.cs (docs/3604): a random chat / invitation call whose caller died or left town while it rang is hung up at pick-up (CanCallSim's caller rules), ON (EA bug fix)
+                case "partyinviteeset": return Instantiator.kPartyInviteeSet;  // PhoneListFast.cs (docs/3608): the invite-more-guests list copies the guest list once instead of once per row, ON (performance)
+                case "phonelistfast": return Instantiator.kPhoneListFast;  // PhoneListFast.cs (docs/3608): the phone callee, textee and random-caller lists test Relationship.Get before CanCallSim and de-duplicate with a dictionary; same rows, same order, ON (performance)
+                case "rakedeadpos": return Instantiator.kRakeDeadPos;  // rakedeadpos (RakeDeadPos.cs, docs/4706): Rake.GetClosestLeafPuddle without the dead World.GetWorldPosition per leaf tile (exact); ON: performance
+                case "giftexistfast": return Instantiator.kGiftExistFast;  // giftexistfast (GiftExistFast.cs, docs/5105): Give Gift availability test uses early-exit Inventory.Find instead of two FindAll copies; ON: performance
+                case "spoilwarncache": return Instantiator.kSpoilWarnCache;  // spoilwarncache (SpoilWarnCache.cs, docs/5106): one-time spoil hint flag cached once seen set (no native options lookup per plate); ON: performance
+                case "forecastjump": return Instantiator.kForecastJump;  // forecastjump (ForecastJump.cs, docs/4702): a temperature step longer than the cached forecast continues from the last forecast day (EA reads it and discards it); ON: EA intent
+                case "fridgemultnohome": return Instantiator.kFridgeMultNoHome;  // fridgemultnohome (FridgeNoHome.cs, docs/5101): household fridge inventory with no home lot: spoil callbacks guarded, multiplier from the opened fridge lot (EA rule) instead of 0; ON: crash fix
+                case "spoilnever": return Instantiator.kSpoilNever;  // spoilnever (SpoilNever.cs, docs/5107): ForceSpoil in a never-spoils fridge (multiplier -1) parks the alarm as EA does for -1 instead of re-arming it due at once; ON: logic fix
+                case "catpresentlot": return Instantiator.kCatPresentLot;  // ON by default; catpresentlot (docs/5400): a cat's autonomous Present To picks from the lot it is on, never itself, and no longer throws with no home lot (EA looped over LotHome actors); the hook goes in only when on at load
+                case "heirfamilyinv": return Instantiator.kHeirFamilyInv;  // HeirFamilyInv.cs (docs/2183): no heir in the world at death -> the family inventory takes the items, ON (a clear improvement)
+                case "famappreciate": return Instantiator.kFamAppreciate;  // famappreciate (FamAppreciate.cs, docs/5104): daily value change also runs on the active family inventory; OFF: user decision 12-22 (performance; economy unchanged)
+                case "containergiveback": return Instantiator.kContainerGiveBack;  // ContainerGiveBack.cs (docs/2185): buy-mode sell of a storage object gives its stored items back, ON (a clear improvement)
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
+                case "leftoversoonest": return Instantiator.kLeftoverSoonest;  // LeftoverSoonest.cs (docs/2186): autonomous Eat Leftovers takes the plate that spoils soonest, ON (a clear improvement)
+                case "wishtreeguard": return Instantiator.kWishTreeGuard;  // WishTreeGuard.cs (docs/2905): a wish tree whose root node did not parse activates nothing instead of throwing in DreamTree.ActivateTreeForSim, ON (crash guard)
+                case "stagechatcooldown": return Instantiator.kStageChatCooldown;  // StageChatCooldown.cs (docs/2136): stale or never-started ShowStage chat cooldown repaired before Chat With Audience, ON (restores EA intent)
+                case "skillgainmult": return Instantiator.kSkillGainMult;  // SkillGainMult.cs (docs/2950): fairy creative / mind aura, Hive Mind, Midnight Mud and Genius IQ give the skill gain EA tuned (1.5x, not 2.5x: EA added the multiplier to an additive sum), ON (restores EA intent)
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off
+                case "antitvorder": return Instantiator.kAntiTvOrder;  // AntiTvOrder.cs (docs/3112): the Technophobe object-disposed callback tests `is ITelevision` first, ON (same answer, less work)
+                case "hydrophobicroll": return Instantiator.kHydrophobicRoll;  // HydrophobicRoll.cs (docs/2909): a trait listing two or more occults (Hydrophobic) is valid for a Sim with no occult, ON (restores EA intent)
+                case "wishtravellist": return Instantiator.kWishTravelList;  // WishTravelList.cs (docs/2900): a wish node rebuilt after a trip keeps the export's data list (which items already counted), ON (restores EA intent)
+                case "petloverdraw": return Instantiator.kPetLoverDraw;  // TraitCommodityRows.cs (docs/2907): AnimalLover / CatPerson / DogPerson get EA's trait commodity (motive draw toward pets), ON (restores EA intent)
+                case "culturedraw": return Instantiator.kCultureDraw;  // TraitCommodityRows.cs (docs/2907): CultureEgypt / CultureFrance hidden traits get EA's trait commodity, ON (restores EA intent)
                 case "reachusehh": return Instantiator.kReachUseHousehold;  // ReachUse.cs: the same for household and selected Sims (stands alone), off
                 case "reachuselog": return Instantiator.kReachUseLog;  // ReachUse.cs (docs/686 §12): one line per act, off
                 case "reachuse2": return Instantiator.kReachUse2;  // ON in the v0.3.4 RC ReachUse2.cs (docs/626): an NPC's kitchen, food or carry task whose spot objects close is done through them (grace, clip walk, near spot, faded snap of 2 m at most)
@@ -2906,8 +3505,20 @@ namespace Ts3Fixes
                 case "viewlenienthh": return Instantiator.kViewLenientHousehold;  // ViewLenient.cs: the same for household and selected Sims (stands alone), off
                 case "viewlenientlog": return Instantiator.kViewLenientLog;  // ViewLenient.cs (docs/686 §16): one line per act, off
                 case "socialreach": return Instantiator.kSocialReach;  // SocialReach.cs (docs/686 §17): a talk social between NPCs whose route or placement fails is done from where the two stand (3 m, same level, no wall) or after a walk to the nearest place, off
+                case "gossippets": return Instantiator.kGossipPets;  // GossipPets.cs (docs/2133): made-up (untrue) gossip is no longer about animals, ON (restores EA intent)
+                case "spprotectflags": return Instantiator.kSpProtectFlags;  // SpProtectFlags.cs (docs/4000): a role/job-only protection no longer reads as PartialFromPlayer (EA ORs plain enum values), ON (EA bug)
+                case "spjobya": return Instantiator.kSpJobYa;  // SpJobYa.cs (docs/4001): story progression's Adult job keys (get job, quit, fired) also pick young adults, as EA's Adult_Employment demographic counts them, ON (EA bug)
+                case "sproommatecap": return Instantiator.kSpRoommateCap;  // SpRoommateCap.cs (docs/4002): story roommates respect EA's household cap and never target the active or travel household, ON (EA bug)
+                case "spbedfit": return Instantiator.kSpBedFit;  // SpBedFit.cs (docs/4003): story moves count bed spots plus cribs against members for a little house, ON (logic fix)
+                case "ptopayevent": return Instantiator.kPtoPayEvent;  // PtoPayEvent.cs (docs/2812): paid days off and the pension send GotPaidEvent once, not twice, ON (restores EA intent)
+                case "overtimetone": return Instantiator.kOvertimeTone;  // OvertimeTone.cs (docs/2814): the end-of-shift alarm no longer wipes the live work-tone bonus of a Sim still at work (overtime), ON (restores EA intent)
+                case "lostfriendorigin": return Instantiator.kLostFriendOrigin;  // LtrUpdates.cs (docs/3010): Lost a Friend / Misunderstood for B come "from neglect" when A has no Sim object, ON (restores EA intent)
+                case "hauntedbothsides": return Instantiator.kHauntedBothSides;  // LtrUpdates.cs (docs/3010): B's Haunted buff is also tested when A has a Haunted buff of its own, ON (restores EA intent)
                 case "socialreachhh": return Instantiator.kSocialReachHousehold;  // SocialReach.cs: the same for pairs with a household or selected Sim (stands alone), off
                 case "socialreachlog": return Instantiator.kSocialReachLog;  // SocialReach.cs (docs/686 §17): one line per act, off
+                case "dishnoiseactor": return Instantiator.kDishNoiseActor;  // DishNoiseActor.cs (docs/5701): a dishwasher loaded by a Heavy Sleeper or Turbo Sleep Sim still makes EA's noise broadcaster (the reacting Sims' own sleep tests stay), ON (EA intent)
+                case "cleanupwasher": return Instantiator.kCleanUpWasher;  // CookPerf.cs (docs/5702): the dish Clean Up test checks the lot for a usable washer once per lot per sim tick with no lists, ON (performance)
+                case "canmakefacts": return Instantiator.kCanMakeFacts;  // CookPerf.cs (docs/5702): Food.CanMake computes its lot facts once per lot and Sim per sim tick and skips them when no tech check is asked, ON (performance)
                 case "unstuck": return Instantiator.kUnstuck;  // Unstuck.cs (docs/686 §18): an NPC or pet that fails 3 plans from one spot over 2.5 sim-minutes and has no normal way out walks out through the objects (walls count), off
                 case "unstuckhh": return Instantiator.kUnstuckHousehold;  // Unstuck.cs: the same for household and selected Sims and pets (stands alone), off
                 case "unstucklog": return Instantiator.kUnstuckLog;  // Unstuck.cs (docs/686 §18): one line per act, off
@@ -2946,6 +3557,7 @@ namespace Ts3Fixes
                 case "phoneloadreset": return Instantiator.kPhoneLoadReset;
                 case "phonecallschedule": return Instantiator.kPhoneCallSchedule;
                 case "phonecallrearm": return Instantiator.kPhoneCallRearm;
+                case "foreigndead": return Instantiator.kForeignDead;  // ForeignDead.cs (docs/3602): Phone.Call.CanCallForeignSim applies CanCallSim's own dead rule, so dead foreign Sims are no longer offered for chat or invited as visitors, ON (EA bug fix / improvement)
                 case "woohootywait": return Instantiator.kWooHootyWait;
                 case "invitecallreply": return Instantiator.kInviteCallReply;
                 case "gradvisitors": return Instantiator.kGradVisitors;
@@ -3050,6 +3662,9 @@ namespace Ts3Fixes
                 case "mooddriftnoalloc": return Instantiator.kMoodDriftNoAlloc;  // docs/622 §8 (Hitch622.cs), exact speedup, off
                 case "timeralarmleak": return Instantiator.kTimerAlarmLeak;  // docs/623 §1 (Wishes86.cs), EA bug fix, off
                 case "wishfeedbackkeep": return Instantiator.kWishFeedbackKeep;  // docs/623 §2 (Wishes86.cs), EA bug fix, off
+                case "wishpromisedretest": return Instantiator.kWishPromisedRetest;  // WishNodeLife.cs (docs/2903): promised wish kept at the 2 h retest while its subject is only not contactable, ON (restores EA intent)
+                case "wishkillremove": return Instantiator.kWishKillRemove;  // WishNodeLife.cs (docs/2903): killed wish node with SatisfyTime 0 removed, ON (restores EA intent)
+                case "wishcompletefirst": return Instantiator.kWishCompleteFirst;  // WishNodeLife.cs (docs/2903): a complete wish is not timed out in the same Update, ON (restores EA intent)
                 case "wishsubjectgone": return Instantiator.kWishSubjectGone;  // docs/623 §3 (Wishes86.cs), EA bug fix, off
                 case "wishupdatelost": return Instantiator.kWishUpdateLost;  // docs/623 §4 (Wishes86.cs), EA bug fix, off
                 case "socialworkerpromise": return Instantiator.kSocialWorkerPromise;  // docs/623 §5 (Wishes86.cs), EA bug fix, off
@@ -3111,14 +3726,21 @@ namespace Ts3Fixes
                 case "snublistener": return Instantiator.kSnubListener;
                 case "elevatorridertimeout": return Instantiator.kElevatorRiderTimeout;
                 case "rolenullguard": return Instantiator.kRoleNullGuard;
+                case "regrolenull": return Instantiator.kRegRoleNull;  // ON (EA intent, 2026-12-21) (RegRoleNull.cs, docs/2280): a register tender with no role answers EA's false instead of throwing
                 case "homeworkskillbonus": return Instantiator.kHomeworkSkillBonus;
                 case "horseranchchallenge": return Instantiator.kHorseRanchChallenge;
                 case "digsiteemptypick": return Instantiator.kDigSiteEmptyPick;
                 case "oppchainworld": return Instantiator.kOppChainWorld;
                 case "teleportcommunitylot": return Instantiator.kTeleportCommunityLot;
+                case "dishbcastend": return Instantiator.kDishBcastEnd;  // DishBcastEnd.cs, ON (EA intent, 2026-12-21)
+                case "contemplateroom": return Instantiator.kContemplateRoom;      // ContemplateRoom.cs, on
+                case "contemplateroomhh": return Instantiator.kContemplateRoomHh;  // ContemplateRoom.cs, on, only with contemplateroom on
                 case "photosubjectstars": return Instantiator.kPhotoSubjectStars;
                 case "residentspawnslot": return Instantiator.kResidentSpawnSlot;
                 case "talkoccupationchance": return Instantiator.kTalkOccupationChance;
+                case "discskillthrow": return Instantiator.kDiscSkillThrow;  // ON, EA intent (DiscSkillThrow.cs, docs/2746)
+                case "firewalkskill": return Instantiator.kFirewalkSkill;  // ON, EA intent (FirewalkSkill.cs, docs/2118)
+                case "panicdrowntimer": return Instantiator.kPanicDrownTimer;  // ON, EA intent (PanicDrownTimer.cs, docs/2747)
                 case "shelldoorsummon": return Instantiator.kShellDoorSummon;
                 case "disposebase": return Instantiator.kDisposeBase;
                 case "boardingschoolmoney": return Instantiator.kBoardingSchoolMoney;
@@ -3161,6 +3783,8 @@ namespace Ts3Fixes
                 case "splotdensity": return Instantiator.kSpLotDensity;
                 case "sproommatejob": return Instantiator.kSpRoommateJob;
                 case "spoccultpick": return Instantiator.kSpOccultPick;
+                case "townmatch": return Instantiator.kTownMatch;  // TownMatch.cs (docs/12385): story progression picks friends, lovers and enemies among a few candidates by EA's trait and star sign score, ON (better choice)
+                case "townjobs": return Instantiator.kTownJobs;  // TownMatch.cs (docs/12385): story progression's job draw also weighs how the career suits the Sim, ON (better choice)
                 case "spjobatwork": return Instantiator.kSpJobAtWork;
                 case "sprecheck": return Instantiator.kSpRecheck;
                 case "sppensionprompt": return Instantiator.kSpPensionPrompt;
@@ -3206,6 +3830,13 @@ namespace Ts3Fixes
                 case "distressgate": return Instantiator.kDistressGate;
                 case "moodidleflavor": return Instantiator.kMoodIdleFlavor;
                 case "protestexit": return Instantiator.kProtestExit;
+                case "bonfirecold": return Instantiator.kBonfireCold;  // BonfireSmall.cs (docs/12377): a bonfire that was put out, reset or deleted stops warming, ON
+                case "firepitjoin": return Instantiator.kFirePitJoin;  // BonfireSmall.cs (docs/12377): Ask to join at a lit fire pit gives marshmallows instead of a roast without food, ON
+                case "ghoststoryend": return Instantiator.kGhostStoryEnd;  // BonfireSmall.cs (docs/12377): listeners of a ghost story whose teller is gone get free, ON
+                case "calljarsfree": return Instantiator.kCallJarsFree;  // BonfireSmall.cs (docs/12377): calling a mummy works with six or more canopic jars and leaves none marked as in use, ON
+                case "revivedmemories": return Instantiator.kRevivedMemories;  // FamilyKeep.cs (docs/12379): a Sim brought back to life keeps his memories, ON
+                case "marrysurname": return Instantiator.kMarrySurname;  // FamilyKeep.cs (docs/12379): at a wedding children who live with neither of the two keep their surname, ON
+                case "purgeurnhome": return Instantiator.kPurgeUrnHome;  // FamilyKeep.cs (docs/12379): graves brought along from another town protect their place in the family tree, ON
                 case "jogterrain": return Instantiator.kJogTerrain;
                 case "lifeguardquit": return Instantiator.kLifeguardQuit;
                 case "frolicexit": return Instantiator.kFrolicExit;
@@ -3283,6 +3914,7 @@ namespace Ts3Fixes
                 case "displaycasereset": return Instantiator.kDisplayCaseReset;
                 case "suatgradebonus": return Instantiator.kSuatGradeBonus;
                 case "mermaidsharknull": return Instantiator.kMermaidSharkNull;
+                case "toweloutdoors": return Instantiator.kTowelOutdoors;  // TowelOutdoors.cs, ON
                 case "jetpackflyherecleanup": return Instantiator.kJetpackFlyHereCleanup;
                 case "naniteroutefail": return Instantiator.kNaniteRouteFail;
                 case "springdanceclear": return Instantiator.kSpringDanceClear;
@@ -3317,6 +3949,8 @@ namespace Ts3Fixes
                 case "mermaiddehydratelook": return Instantiator.kMermaidDehydrateLook;
                 case "meteormagnetorphan": return Instantiator.kMeteorMagnetOrphan;
                 case "daycarelatealarm": return Instantiator.kDaycareLateAlarm;
+                case "boatsamenull": return Instantiator.kBoatSameNull;  // ON (EA intent, 2026-12-21) (NullSimGuard.cs, docs/2235): a null Sim in the list no longer throws in Boat.AreSimsUsingTheSameBoat
+                case "daycaresitnull": return Instantiator.kDaycareSitNull;  // ON (EA intent, 2026-12-21) (NullSimGuard.cs, docs/2235): a Sim without autonomy is in no daycare situation
                 case "boxofmysterywoohoo": return Instantiator.kBoxOfMysteryWooHoo;
                 case "bodysculptorweight": return Instantiator.kBodySculptorWeight;
                 case "nectarconsignvalue": return Instantiator.kNectarConsignValue;
@@ -3342,6 +3976,24 @@ namespace Ts3Fixes
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
+                case "botcopyrules": return Instantiator.kBotCopyRules;  // BotCopyRules.cs (docs/2203): the sauna cuddle and the computer Leave University picker take EA's Plumbot rule, ON (restores EA intent)
+                case "harpcomp": return Instantiator.kHarpComp;  // ON (HarpComp.cs, docs/3403)
+                case "evindex": return Instantiator.kEvIndex;  // ON (EvIndex.cs, docs/3404)
+                case "lotscanorder": return Instantiator.kLotScanOrder;  // ON (LotScanOrder.cs, docs/3405)
+                case "careertransfergate": return Instantiator.kCareerTransferGate;  // CareerTransferGate.cs (docs/3501): a career transfer card is skipped when DoTransfer would refuse the rolled level, ON (restores EA intent: no offer that silently does nothing)
+                case "oppsuppresscards": return Instantiator.kOppSuppressCards;  // OppSuppressCards.cs (docs/3503): with the suppress-opportunity-dialogs option on, career opportunity events leave the daily roll so chance cards keep EA's rate, ON
+                case "oppupdatefast": return Instantiator.kOppUpdateFast;  // OppUpdateFast.cs (docs/3506): OpportunityManager.UpdateOpportunities skips its 7 list allocations and table walk for Sims with no opportunity (exact), ON
+                case "scorethrowkeep": return Instantiator.kScoreThrowKeep;  // ScoreThrowKeep.cs (docs/3204): a pair whose scoring throws leaves the shared map only after 2 actors or 5 throws, ON (bug fix)
+                case "desireslope": return Instantiator.kDesireSlope;  // DesireSlope.cs (docs/3206): desire slope kept per scorer and commodity for the sim tick, ON (perf)
+                case "lonerroom": return Instantiator.kLonerRoom;  // LonerRoom.cs (docs/3207): the Loner crowd penalty counts the Sims in the object's room, ON (EA intent)
+                case "bcastorder": return Instantiator.kBcastOrder;  // BcastOrder.cs (docs/3208): GetInRadiusSims cheap rejects before the raycasts, same set and order, ON (perf)
+                case "tombfogskip": return Instantiator.kTombFogSkip;  // WorldGate.cs (docs/3201): tomb/fog room checks answer false at once in a world with no tomb or hidden room, ON (exact, perf)
+                case "scubalotskip": return Instantiator.kScubaLotSkip;  // WorldGate.cs (docs/3201): ScubaLotTests answers Pass at once in a world with no diving lot, ON (exact, perf)
+                case "rhtypeindex": return Instantiator.kRhTypeIndex;  // RhTypeIndex.cs (docs/3903): RabbitHole.GetRabbitHolesOfType answers from a per-world rabbit-hole array and per-type index (checked by a native count and a destroyed test before every answer) instead of a world query plus an O(n^2) filter per call, ON
+                case "neatimmediate": return Instantiator.kNeatImmediate;  // ReactImmediate.cs (docs/3200): Neat Sims may use immediate items on a dirty object, ON (restores EA intent)
+                case "reactimmediate": return Instantiator.kReactImmediate;  // ReactImmediate.cs (docs/3200): a broadcaster whose sides are all immediate definitions needs no scoring, ON (restores EA intent)
+                case "physedsports": return Instantiator.kPhysEdSports;  // ON (PhysEdSports.cs, docs/3401)
+                case "oppcalltime": return Instantiator.kOppCallTime;  // OppCallTime.cs (docs/3505): household opportunity calls ring at the drawn time of day instead of up to 59 minutes late (EA's GetMinutesFromNowToPlaceOpportunityCall rule), ON
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)
                 case "stalelevellog": return Instantiator.kStaleLevelLog;  // off, log only (StaleLevel.cs)
                 case "stalelevel": return Instantiator.kStaleLevel;  // off (StaleLevel.cs)
@@ -3398,7 +4050,11 @@ namespace Ts3Fixes
                 case "safespotradius": return Instantiator.kSafeSpotRadiusOn;  // ON in the v0.3.4 RC Fixes.cs SafeSpotParams (docs/960 �4.5): SafeSpot's searches bounded to kSafeSpotRadius m
                 case "safespotnonestop": return Instantiator.kSafeSpotNoneStop;  // Fixes.cs SafeSpotBody (docs/960 �4.1): a failed fresh search ends the fresh tries (the retries repeat it exactly), off
                 case "watchdogactors": return Instantiator.kWatchdogActors;  // RouteFixes.cs StuckWatchdog (docs/960 �4.2): the pass walks LotManager.Actors instead of a world query, off
+                case "designercookmetric": return Instantiator.kDesignerCookMetric;  // docs/2226 (DesignerCookMetric.cs), EA bug fix, ON (EA intent, 2026-12-21)
                 case "paparazziradius": return Instantiator.kPaparazziRadius;  // PaparazziRadius.cs (docs/960 �4.6): a paparazzo's spot search stops at the refollow range (10 m), NPC actors only, off
+                case "musicboxreset": return Instantiator.kMusicBoxReset;  // MusicBoxReset.cs, ON (EA intent, 2026-12-21)
+                case "beeattackstale": return Instantiator.kBeeAttackStale;  // BeeAttackStale.cs, ON (EA intent, 2026-12-21)
+                case "beeattackstalehh": return Instantiator.kBeeAttackStaleHousehold;  // BeeAttackStale.cs, ON (EA intent, 2026-12-21)
                 case "carpetfailmemo": return Instantiator.kCarpetFailMemo;  // CarpetFailMemo.cs (docs/960 �4.4): a pet's failed carpet search in a rugless room is not repeated for 10 sim-minutes, off
                 case "carpetfailmemohh": return Instantiator.kCarpetFailMemoHh;  // CarpetFailMemo.cs: household and selected pets too, off
                 case "horseshoeactors": return Instantiator.kHorseshoeActors;  // HorseshoeSolo.cs (docs/960 �4.3): courts from the Sims' interactions instead of a world query, off
@@ -3439,6 +4095,7 @@ namespace Ts3Fixes
                 case "seatsnap": return Instantiator.kSeatSnap;  // DoorSeat.cs: seatreach's snap onto the slot when no clip walk exists (fade on screen), ON
                 case "nextplanlog": return Instantiator.kNextPlanLog;  // NextPlan.cs: one line per pass (capped), off
                 case "sinkfree": return Instantiator.kSinkFree;  // SinkFree.cs (docs/686 §40): dish cleanup washes at the nearest free sink when EA's pick is busy (NPCs), ON
+                case "snackbowlfunds": return Instantiator.kSnackBowlFunds;  // SnackBowlFunds.cs (docs/2141): Put out snack bowl on a professional bar is greyed out with EA's NotEnoughMoney tooltip when the household cannot pay for it, ON (restores EA intent)
                 case "sinkfreehh": return Instantiator.kSinkFreeHh;  // SinkFree.cs: the same for household and selected Sims, off
                 case "sinkfreelog": return Instantiator.kSinkFreeLog;  // SinkFree.cs: one line per busy pick
                 case "facilityplan": return Instantiator.kFacilityPlan;  // FacilityPlan.cs (docs/686 §36): NPCs pick and wait for the toilet, shower, bath or sink that frees soonest, or do something else first, ON (2026-11-29 decision)
@@ -3481,6 +4138,8 @@ namespace Ts3Fixes
                 case "hsgradkeep": return Instantiator.kHsGradKeep;
                 case "unigradkeep": return Instantiator.kUniGradKeep;
                 case "bsrefund": return Instantiator.kBsRefund;
+                case "boobytrapsnitch": return Instantiator.kBoobyTrapSnitch;  // EA bug fix, off (BoobyTrapSnitch.cs, docs/2149): one booby trap or stink bomb is punished once, not once per Sim walking in
+                case "boobytrapsnitchhh": return Instantiator.kBoobyTrapSnitchHh;  // the same for household and selected pranksters, ON (EA intent, 2026-12-21)
                 case "comboprotest": return Instantiator.kComboProtest;
                 case "combovenue": return Instantiator.kComboVenue;
                 case "combosituation": return Instantiator.kComboSituation;
@@ -3516,6 +4175,7 @@ namespace Ts3Fixes
                 case "boatplace": return Instantiator.kBoatPlace;
                 case "retryscope": return Instantiator.kRetryScope;
                 case "boatlandstuck": return Instantiator.kBoatLandStuck;
+                case "boatskireboard": return Instantiator.kBoatSkiReboard;  // BoatSkiReboard.cs (docs/2643): a failed re-board after waterskiing no longer strips the boat's driver, ON (EA bug fix)
                 case "outfitmissing": return Instantiator.kOutfitMissing;
                 case "ageupdupinst": return Instantiator.kAgeUpDupInst;
                 case "overwatchresetgone": return Instantiator.kOverwatchResetGone;
@@ -3613,10 +4273,17 @@ namespace Ts3Fixes
                 case "boatparkgone": return Instantiator.kBoatParkGone;  // EA bug fix, on by default (BoatParkGone.cs, docs/257)
                 case "deadrefcooking": return Instantiator.kDeadRefCooking;  // EA bug fix, off (DeadRefs.cs phase 14, docs/205 §4)
                 case "deadrefconvo": return Instantiator.kDeadRefConvo;  // EA bug fix, off (DeadRefs.cs phase 15, docs/517 §4)
+                case "spellchance": return Instantiator.kSpellChance;  // off (SpellChance.cs, docs/2229): wand success chance takes the moon row in percent and Upgrade's own spell level, non-household casters
+                case "spellchancehh": return Instantiator.kSpellChanceHh;  // off (SpellChance.cs, docs/2229): the same for a caster of the active household
+                case "weddingstatecleanup": return Instantiator.kWeddingStateCleanup;  // WeddingStateCleanup.cs (docs/2544): EA bug fix, ON (restores EA intent)
                 case "takeariskguard": return Instantiator.kTakeARiskGuard;  // EA bug fix, off (TakeARiskGuard.cs, docs/529 §4)
                 case "playpenflags": return Instantiator.kPlaypenFlags;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "cuddledollload": return Instantiator.kCuddleDollLoad;  // EA bug fix, ON (ImaginaryFriendFix1215.cs, docs/2057): the Cuddle Time with imaginary doll moodlet tooltip no longer throws after a load (doll name found again)
+                case "cuddledollloadhh": return Instantiator.kCuddleDollLoadHh;  // household Sims too, ON (ImaginaryFriendFix1215.cs, docs/2057)
                 case "fulfilledaxis": return Instantiator.kFulfilledAxis;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (BuffFix.cs, docs/2041)
                 case "fulfilledaxishh": return Instantiator.kFulfilledAxisHh;  // the same for household and selected Sims, ON
+                case "oppshareditems": return Instantiator.kOppSharedItems;  // EA bug fix, ON (OppFix1215.cs, docs/2060): two Sims with the same item-collecting opportunity no longer share the required count and progress
+                case "oppshareditemshh": return Instantiator.kOppSharedItemsHh;  // household Sims too, ON (OppFix1215.cs, docs/2060)
                 case "zeromoodbuffs": return Instantiator.kZeroMoodBuffs;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (BuffFix.cs, docs/2041)
                 case "zeromoodbuffshh": return Instantiator.kZeroMoodBuffsHh;  // the same for household and selected Sims, ON
                 case "meditatementalcat": return Instantiator.kMeditateMentalCat;  // EA bug fix, ON (the Mental list is our choice), never household Sims (BuffFix.cs, docs/2041)
@@ -3783,7 +4450,13 @@ namespace Ts3Fixes
                 case "putawaydestroyhh": return Instantiator.kPutAwayDestroyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "favfoodrange": return Instantiator.kFavFoodRange;  // EA bug fix, ON, Sims generated outside a player household (FoodFix.cs, docs/2044)
                 case "voodoobindwait": return Instantiator.kVoodooBindWait;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "fairygiftweights": return Instantiator.kFairyGiftWeights;  // EA bug fix, ON (FairyFix1215.cs, docs/2059): asking a low-level fairy for a gift no longer zeroes the gift weights for the whole session
+                case "fairygiftweightshh": return Instantiator.kFairyGiftWeightsHh;  // household Sims too, ON (FairyFix1215.cs, docs/2059)
+                case "fairypartymood": return Instantiator.kFairyPartyMood;  // EA bug fix, ON (FairyFix1215.cs, docs/2059): the fairy house party mood average counts guests only, and the last guest too
+                case "fairypartymoodhh": return Instantiator.kFairyPartyMoodHh;  // household Sims too, ON (FairyFix1215.cs, docs/2059)
                 case "saunawoohoopreg": return Instantiator.kSaunaWooHooPreg;  // EA bug fix, ON (EaBugs500.cs, docs/500)
+                case "tubboombox": return Instantiator.kTubBoomBox;  // TubWooHoo.cs (docs/12306): the last Sim out of a hot tub only takes a boom box of his own household, ON
+                case "woohoopartnernext": return Instantiator.kWoohooPartnerNext;  // TubWooHoo.cs (docs/12306): the partner's half of a WooHoo in the all-in-one bathroom, leaf pile, hay stack and pet house comes next in the queue, ON
                 case "vampcuretrait": return Instantiator.kVampCureTrait;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (OccultFix.cs, docs/2036)
                 case "vampcuretraithh": return Instantiator.kVampCureTraitHh;  // the same for household and selected Sims, on (EA bug, EA's own call)
                 case "curebite": return Instantiator.kCureBite;  // EA bug fix, OFF (design call), never household Sims (OccultFix.cs, docs/2036)
@@ -3836,6 +4509,17 @@ namespace Ts3Fixes
                 case "decayfreezerestore": return Instantiator.kDecayFreezeRestore;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (AutonomyFix.cs, docs/2034)
                 case "decayfreezerestorehh": return Instantiator.kDecayFreezeRestoreHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "designerfunds": return Instantiator.kDesignerFunds;  // EA bug fix, ON, the player's renovating Sim only, no hh pair (MoneyFix1214.cs, docs/2047)
+                case "impressdecayonce": return Instantiator.kImpressDecayOnce;  // EA bug fix, ON (CelFix1214.cs, docs/2054): Impress Celebrity points decay once per elapsed hour, not on every meter re-show
+                case "impressdecayoncehh": return Instantiator.kImpressDecayOnceHh;  // household Sims too, ON (CelFix1214.cs, docs/2054)
+                case "springdancemail": return Instantiator.kSpringDanceMail;  // EA bug fix, ON (SeasonsFix1215.cs, docs/2064): a failed ticket grant no longer destroys the mailed dance sculpture or drops the win event
+                case "springdancemailhh": return Instantiator.kSpringDanceMailHh;  // household Sims too, ON (SeasonsFix1215.cs, docs/2064)
+                case "problemchildclear": return Instantiator.kProblemChildClear;  // EA bug fix, ON (DaycareFix1215.cs, docs/2065): removing a daycare child no longer clears another child's problem-child id
+                case "problemchildclearhh": return Instantiator.kProblemChildClearHh;  // household daycare too, ON (DaycareFix1215.cs, docs/2065)
+                case "ghosthunterscan": return Instantiator.kGhostHunterScan;  // EA bug fix, ON (GhostHunterFix1215.cs, docs/2069): a failed Ghostly Presence setup lowers the Scan for Ghosts count again and removes the terrain interaction
+                case "ghosthunterscanhh": return Instantiator.kGhostHunterScanHh;  // EA bug fix, ON (GhostHunterFix1215.cs, docs/2069): household's career too, ON
+                case "performernoshow": return Instantiator.kPerformerNoShow;  // EA bug fix, ON (PerformerFix1216.cs, docs/2073): a performer whose StartShow failed neither bills nor says "all done"
+                case "performernoshowhh": return Instantiator.kPerformerNoShowHh;  // EA bug fix, ON (PerformerFix1216.cs, docs/2073): active household's bill too, ON
+                case "savestaleflag": return Instantiator.kSaveStaleFlag;  // session UI state, ON (SaveStaleFlag1216.cs, docs/2074): a save cut off by travel leaves OptionsModel.mSaveInProgress true; cleared once at world start
                 case "lotentrypet": return Instantiator.kLotEntryPet;  // EA bug fix, off in the v0.3.4 RC (EaBugs500.cs, docs/500)
                 case "horselotentry": return Instantiator.kHorseLotEntry;  // EA bug fix, off in the v0.3.4 RC (EaBugs500b.cs, docs/500)
                 case "socialruleties": return Instantiator.kSocialRuleTies;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SocialRules.cs, docs/2023)
@@ -3846,11 +4530,24 @@ namespace Ts3Fixes
                 case "traitlearnemptyhh": return Instantiator.kTraitLearnEmptyHh;  // the same for household and selected Sims, on (EA bug, EA's own path)
                 case "npcanimalbigpark": return Instantiator.kNpcAnimalBigPark;  // EA bug fix, ON, NPC only (SpawnPop.cs, docs/2043)
                 case "occultpopdenom": return Instantiator.kOccultPopDenom;  // EA bug fix, ON, NPC only (SpawnPop.cs, docs/2043)
+                case "oppphotocount": return Instantiator.kOppphotocount;  // OppItems.cs (docs/12297): photos in a camera or phone count at every check, ON (EA bug fix)
+                case "oppstaylateagain": return Instantiator.kOppstaylateagain;  // OppItems.cs (docs/12297): a stay-late opportunity left open can be finished at a later shift, ON (EA bug fix)
+                case "oppdoubleall": return Instantiator.kOppdoubleall;  // OppItems.cs (docs/12297): the Opportunistic reward doubles campus performance and gig pay too, ON (EA bug fix)
+                case "oppcheapest": return Instantiator.kOppcheapest;  // OppItems.cs (docs/12297): a hand-in without a sort order takes the item of the lowest value, ON (EA bug fix)
                 case "mausoleumghostguard": return Instantiator.kMausoleumGhostGuard;  // EA bug fix, ON, no household gate: also keeps a playable ghost out of the NPC household (SpawnPop.cs, docs/2043 §3)
                 case "straycap": return Instantiator.kStrayCap;  // EA cap fix, ON; household and selected pets are never sent home (StrayCap.cs, docs/2051)
+                case "strayemptypick": return Instantiator.kStrayEmptyPick;  // StrayEmptyPick.cs (docs/5600): StrayPets.GetStrayForLot's last random pick throws on an empty list when every free stray dislikes the household, which kills the repeating Stray Pet Alarm for the session; the empty pick is no visit this hour (rides straycap's swap), ON
+                case "chasevoxname": return Instantiator.kChaseVoxName;  // ChaseVoxName.cs (docs/5603): the chase route callbacks (Sim.ChaseBaseClass and ChaseSocialInteractionB PlayVoxCallback) name the adult mean-chase voice line with a leading TAB, so half of the adult mean-chase voice rolls play nothing; the line plays under its real name; hooks only when on at load, ON
+                case "giganorphan": return Instantiator.kGigOrphan;  // EA bug fix, ON (ShowFix1215.cs, docs/2063): a gig dropped when its booking failed no longer sends a missed-job event at its end
+                case "giganorphanhh": return Instantiator.kGigOrphanHh;  // household performers too, ON (ShowFix1215.cs, docs/2063)
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
                 case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
                 case "placeholderunseen": return Instantiator.kPlaceholderUnseen;
+                case "pregmoodunsub": return Instantiator.kPregMoodUnsub;  // PregMoodUnsub.cs (docs/5007): a pregnancy cleared without a birth removes its MoodManager_MoodChanged handler from the mom (EA removes it only at the birth), ON (leak cleanup, no gameplay change)
+                case "rhtrybaby": return Instantiator.kRhTryBaby;  // RhTryBaby.cs (docs/5001): rabbit-hole Try for Baby rolls once, on the WooHooer, through EA's ShouldImpregnate (ResortTower pattern), ON (restores EA intent)
+                case "pregreveal": return Instantiator.kPregReveal;  // PregReveal.cs (docs/5003): a pregnancy whose hour-24 ShowPregnancy was lost gets EA's reveal pushed again on a later hour, ON (restores EA intent)
+                case "treehousetrait": return Instantiator.kTreehouseTrait;  // TreehouseTrait.cs (docs/5004): a treehouse conception sets the treehouse's baby trait whoever is selected (EA's selected-Sim test is for the sting sound), ON (restores EA intent)
+                case "groupieclear": return Instantiator.kGroupieClear;  // GroupieClear.cs (docs/5006): GroupingSituation.mExcellentGroupieId is cleared when that Sim leaves the group (the group check then picks another groupie), ON (restores EA intent)
                 case "minihomelot": return Instantiator.kMiniHomeLot;  // EA bug fix, on (MiniHomeLot.cs, docs/266)
                 case "consignskillcurve": return Instantiator.kConsignSkillCurve;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
                 case "consignskillcurvehh": return Instantiator.kConsignSkillCurveHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
@@ -3863,10 +4560,19 @@ namespace Ts3Fixes
                 case "dancefloorlistguard": return Instantiator.kDanceFloorListGuard;  // EA bug fix, ON in release (Rodney 2026-11-09; DanceFloorDiag.cs, docs/253 §12)
                 case "basementgreet": return Instantiator.kBasementGreet;  // BasementSweep.cs (docs/748): EA's walk-in greeting (Sim.RoomChanged) also on a basement level, NPC visitors, off
                 case "basementgreethh": return Instantiator.kBasementGreetHh;  // BasementSweep.cs (docs/748): the same for household Sims, off
+                case "aclothome": return Instantiator.kAcLotHome;  // AcLotHome.cs (docs/4815): an active career's work lot (ActiveCareerLotID, OfficeLocation: nearest salon, fire station) is measured from the owner's home, not the active household's home, and a missing home no longer throws; household Sims keep EA's exact answer, ON (logic improvement and crash guard)
+                case "ghostjobload": return Instantiator.kGhostJobLoad;  // GhostJobLoad.cs (docs/4801): after a load, set-up Ghost Hunter jobs that are not the current job get EA's load fixup (their scan, banish, exorcise and investigate interactions); the static Scan count resets on world quit, ON (restores EA intent)
+                case "renopurchaseflush": return Instantiator.kRenoPurchaseFlush;  // RenoPurchaseFlush.cs (docs/4902): a build/buy exit through EA's renovation (or Edit Town) branch no longer leaves the purchase list and funds delta for the player's next build/buy exit, ON
                 case "compactionfail": return false;  // test only (Compaction.cs, docs/204 §6): the reload throws after the screen is up
                 case "spotspread": return true;
                 case "routefaillog": return true;  // ON in release (Rodney 2026-11-08): helps triage player reports in early releases
                 case "asyncroute": case "asyncreplan": case "asyncreplanforeign": case "overwatchstuck": case "savedstacks": case "swapdelegates": case "gm6trace": case "savecleanup": return true;  // were on through the old default: true
+                case "seashellfade": return Instantiator.kSeashellFade;  // ON (EA intent, water rule 2026-12-22) (SeashellFade.cs, docs/2154): a shell pick-up the inventory refuses gets its opacity back
+                case "snorkelshellcount": return Instantiator.kSnorkelShellCount;  // ON (EA intent, water rule 2026-12-22) (SnorkelShellCount.cs, docs/2151): snorkel finds that are not shells no longer raise ScubaDivingSkill.ShellsCollected
+                case "autoskilldesire": return Instantiator.kAutoSkillDesire;  // AutoSkillDesire.cs (docs/4503): SkillManager.AddAutomaticSkill (skill classes, Telescope, RockBand, Pianist) runs the steps EA's AddElement runs: desire motive, skills panel, preferred venues; a skill missing from the static table no longer throws, ON (restores EA intent)
+                case "raidback": return Instantiator.kRaidback;  // CareerBack.cs (docs/12330): an International Super Spy who is promoted to level 10 again may raid the hideout again, ON (EA bug fix)
+                case "newsstoryagent": return Instantiator.kNewsstoryagent;  // CareerBack.cs (docs/12330): the Special Agent (levels 8 to 10) gets "Tell Intriguing News Story"; the range is our choice, ON (EA bug fix)
+                case "newsstorykeep": return Instantiator.kNewsstorykeep;  // CareerBack.cs (docs/12330): that social comes back when newer topics pushed it out, and after a new promotion, ON (EA bug fix)
                 default: return false;  // new switches default off (AGENTS.md); a typo stays off
             }
         }
