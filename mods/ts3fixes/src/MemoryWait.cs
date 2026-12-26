@@ -7,6 +7,7 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.WorldBuilderUtil;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CustomContent;
 
@@ -36,12 +37,12 @@ namespace Ts3Fixes
             sMwLast = MwField("mTimeOfLastProcess"), sMwSpan = MwField("kGroupingTimeSpan"), sMwQueue = MwField("sDelayedEventQueue"),
             sMwAll = MwField("mLifeEvents"), sMwLookup = MwField("sLookup"), sMwOwner = MwField("mOwnerDescription");
         static readonly FieldInfo sMwStamp = sMwEvent != null ? sMwEvent.GetField("mTimestamp", kMwAll) : null, sMwVisible = sMwEvent != null ? sMwEvent.GetField("mIsVisible", kMwAll) : null,
-            sMwTimeout = sMwData != null ? sMwData.GetField("mTimeout", kMwAll) : null, sMwDelayedEvent = sMwDelayed != null ? sMwDelayed.GetField("mLifeEvent", kMwAll) : null;
+            sMwTimeout = sMwData != null ? sMwData.GetField("mTimeout", kMwAll) : null, sMwDelayedEvent = sMwDelayed != null ? sMwDelayed.GetField("mLifeEvent", kMwAll) : null,
+            sMwDelayedOwner = sMwDelayed != null ? sMwDelayed.GetField("mManager", kMwAll) : null;
         static readonly MethodInfo sMwProcess = typeof(LifeEventManager).GetMethod("ProcessPendingLifeEvents", kMwAll, null, new Type[] { typeof(bool) }, null),
             sMwMakeVisible = sMwEvent != null ? sMwEvent.GetMethod("MakeVisible", kMwAll, null, new Type[] { typeof(Sim) }, null) : null;
         static readonly List<long> sMwRefused = new List<long>();  // sim times at which EA dropped a page
-        static bool sMwReady, sMwBusy;
-        static AlarmHandle sMwAlarm = AlarmHandle.kInvalidHandle;
+        static bool sMwReady, sMwBusy, sMwExporting;
 
         static FieldInfo MwField(string name) { return typeof(LifeEventManager).GetField(name, kMwAll); }
 
@@ -50,7 +51,7 @@ namespace Ts3Fixes
         {
             bool flush = ShortcutOn("memorywaitflush"), once = ShortcutOn("memoryonceback");
             if (!flush && !once) return;
-            object[] need = { sMwGroup, sMwLater, sMwLast, sMwSpan, sMwQueue, sMwAll, sMwLookup, sMwOwner, sMwStamp, sMwVisible, sMwTimeout, sMwDelayedEvent, sMwProcess, sMwMakeVisible };
+            object[] need = { sMwGroup, sMwLater, sMwLast, sMwSpan, sMwQueue, sMwAll, sMwLookup, sMwOwner, sMwStamp, sMwVisible, sMwTimeout, sMwDelayedEvent, sMwDelayedOwner, sMwProcess, sMwMakeVisible };
             if (Array.IndexOf(need, null) >= 0) { AppliedLog().Add("memorywaitflush, memoryonceback: not found: a member of LifeEventManager"); return; }
             if (flush) Patch(typeof(LifeEventManager), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(MwExportHook), "ExportHook", "ExportOrig");
             if (once) Patch(typeof(LifeEventManager), "ShouldEnqueueLifeEvent", Type.EmptyTypes, typeof(MwRefuseHook), "RefuseHook", "RefuseOrig");
@@ -60,11 +61,10 @@ namespace Ts3Fixes
         // world load (Instantiator)
         public static void MemoryWaitWorldLoad()
         {
-            sMwBusy = false;
+            sMwBusy = false; sMwExporting = false;
             sMwRefused.Clear();
-            sMwAlarm = AlarmHandle.kInvalidHandle;
             if (sMwReady && AlarmManager.Global != null)
-                sMwAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { MemoryWaitPass(); }, 1f, TimeUnit.Minutes, "Ts3Fixes.MemoryWait", AlarmType.NeverPersisted, null);
+                AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { MemoryWaitPass(null); }, 1f, TimeUnit.Minutes, "Ts3Fixes.MemoryWait", AlarmType.NeverPersisted, null);
         }
 
         // Pure: is a wait over? (EA's test: elapsed >= the wait)
@@ -89,8 +89,8 @@ namespace Ts3Fixes
             return false;
         }
 
-        // One sim-minute pass; public for the forced repro.
-        public static void MemoryWaitPass()
+        // One sim-minute pass (only = null). The forced repro gives one manager: only that one, settled at once instead of in a task.
+        public static void MemoryWaitPass(LifeEventManager only)
         {
             try
             {
@@ -99,14 +99,15 @@ namespace Ts3Fixes
                 foreach (Sim s in Household.ActiveHousehold.AllActors)
                 {
                     object m = s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.CreatedSim == s ? s.SimDescription.LifeEventManager : null;
-                    if (m == null) continue;
+                    if (m == null || only != null && m != (object)only) continue;
                     if (sMwRefused.Count > 0) MwTakeOut(m);
                     if (MwAnyDue(m)) due.Add(m);
                 }
-                sMwRefused.Clear();
+                if (only == null) sMwRefused.Clear(); else sMwRefused.Remove(SimClock.CurrentTicks);
                 if (due.Count == 0) return;
                 if (!ShortcutOn("memorywaitflush")) { PatchCounters()[kMwFlush] += due.Count; return; }
                 sMwBusy = true;
+                if (only != null) { MwSettleDue(due); return; }
                 try { Simulator.AddObject(new OneShotFunctionTask(delegate { MwSettleDue(due); })); }
                 catch (Exception) { sMwBusy = false; throw; }
             }
@@ -137,14 +138,22 @@ namespace Ts3Fixes
         {
             SimDescription d = sMwOwner.GetValue(m) as SimDescription;
             ICollection later = sMwLater.GetValue(m) as ICollection;
-            if (d == null || d.CreatedSim == null || later == null || later.Count == 0) return;
+            if (d == null || d.CreatedSim == null || later == null || later.Count == 0 || sMwExporting) return;
             if (!ShortcutOn("memorywaitflush")) { PatchCounters()[kMwFlush]++; return; }
             object queue = sMwQueue.GetValue(null), mine = Activator.CreateInstance(sMwQueue.FieldType);
+            if (queue == null) return;
+            MethodInfo add = sMwQueue.FieldType.GetMethod("Enqueue");
+            sMwExporting = true;
             sMwQueue.SetValue(null, mine);
             try { ((MwForceFn)Bind(typeof(MwForceFn), m, sMwProcess))(true); }
-            finally { sMwQueue.SetValue(null, queue); }
+            finally
+            {
+                if (sMwQueue.GetValue(null) == mine) sMwQueue.SetValue(null, queue);  // not after a shutdown in between
+                sMwExporting = false;
+            }
             foreach (object q in (IEnumerable)mine)
             {
+                if (sMwDelayedOwner.GetValue(q) != (object)m) { add.Invoke(queue, new object[] { q }); continue; }  // came in while a dialog was open: another Sim's
                 object e = sMwDelayedEvent.GetValue(q);
                 if (!(bool)sMwVisible.GetValue(e)) ((MwSeenFn)Bind(typeof(MwSeenFn), e, sMwMakeVisible))(d.CreatedSim);
             }
