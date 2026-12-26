@@ -58,7 +58,7 @@ namespace Ts3Agent
         static HauntedGnome sFgnqGnome;
         static bool sFgnqTrait, sFgnqBug;
         static readonly List<TraitNames> sFgnqOut = new List<TraitNames>();  // traits taken out for Coward, put back by undo
-        static int sFgnqThrown;
+        static int sFgnqThrown, sFgnqGuarded;
         static string sFgnqWhat;
         static bool sFgnqSaved;  // the test gnome went into a save
         // ghostsleep: a second broadcaster like the ghost's own, which only counts
@@ -98,6 +98,28 @@ namespace Ts3Agent
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFgnqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+
+        // protectedcoward: EA calls this in the Coward's own task right before Run. A queued reaction starts some time after the
+        // trigger; in between the protector can leave the lot or a moodlet can go, and then nothing refuses Scared.
+        static void FgnqGuard(Sim s, float x)
+        {
+            if (s != sFgnqSim || sFgnqKeeper == null || sFgnqKeeper.HasBeenDestroyed) return;
+            try
+            {
+                if (sFgnqKeeper.LotCurrent != s.LotCurrent) TstgBeside(sFgnqKeeper, s, 6f);
+                FgnqPromise();
+                sFgnqGuarded++;
+            }
+            catch (McpException) { }  // the read line shows the missing start
+        }
+
+        static void FgnqPromise()
+        {
+            sFgnqSim.BuffManager.RemoveElement(BuffNames.Scared);
+            sFgnqSim.BuffManager.AddElement(BuffNames.SomeoneToWatchOverMe, Origin.None);
+            sFgnqKeeper.BuffManager.AddElement(BuffNames.PromiseToProtect, Origin.None);
+            if (!sFgnqSim.BuffManager.HasElement(BuffNames.SomeoneToWatchOverMe) || !sFgnqKeeper.BuffManager.HasElement(BuffNames.PromiseToProtect)) throw new McpException("no promise of protection (moodlet refused)");
         }
 
         // A dead Sim made for the test, his grave and his ghost, called the way EA calls him.
@@ -291,10 +313,7 @@ namespace Ts3Agent
                             throw new McpException("the test Sim cannot be a Coward: excluded by another trait " + sFgnqSim.TraitManager.IsConflictingTrait(TraitNames.Coward, out x) + ", all places taken " + sFgnqSim.TraitManager.TraitsMaxed() + ", taken out " + sFgnqOut.Count);
                         }
                     }
-                    sFgnqSim.BuffManager.RemoveElement(BuffNames.Scared);
-                    sFgnqSim.BuffManager.AddElement(BuffNames.SomeoneToWatchOverMe, Origin.None);
-                    sFgnqKeeper.BuffManager.AddElement(BuffNames.PromiseToProtect, Origin.None);
-                    if (!sFgnqSim.BuffManager.HasElement(BuffNames.SomeoneToWatchOverMe) || !sFgnqKeeper.BuffManager.HasElement(BuffNames.PromiseToProtect)) throw new McpException("no promise of protection (moodlet refused)");
+                    FgnqPromise();
                     break;
                 }
                 case "gnomehauntload":
@@ -333,12 +352,18 @@ namespace Ts3Agent
                     System.Collections.IDictionary calm = FgnqGet(null, typeof(GhostHunter.ReactToAngryGhost), "sReactionsToAngryGhosts") as System.Collections.IDictionary;
                     if (calm != null) calm.Remove(sFgnqSim.SimDescription.SimDescriptionId);
                     sFgnqStone.MyGhost.SimsReactedToGhost.Remove(sFgnqSim);
-                    sFgnqThrown = 0;
+                    FgnqPromise();
+                    sFgnqThrown = 0; sFgnqGuarded = 0;
                     Type[] kinds = { typeof(Sim.GhostReaction), typeof(OccultMummy.MummyReaction), typeof(GhostHunter.ReactToAngryGhost) };
                     foreach (Type t in kinds)
                     {
+                        if (ModOn("protectedcoward") == true)
+                        {
+                            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFgnqAll | BindingFlags.DeclaredOnly).GetValue(null);
+                            sFgnqSim.InteractionQueue.Add(d.CreateInstanceWithCallbacks(sFgnqStone.MyGhost, sFgnqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true, FgnqGuard, null, null));
+                            continue;
+                        }
                         InteractionInstance i = FgnqMake(t, sFgnqStone.MyGhost, sFgnqSim);
-                        if (ModOn("protectedcoward") == true) { sFgnqSim.InteractionQueue.Add(i); continue; }
                         // The error comes before the first animation, so EA's method can be called from here.
                         try { ((FgnqRunFn)FgnqFn(typeof(FgnqRunFn), i, t, "Run"))(); } catch (NullReferenceException) { sFgnqThrown++; }
                         i.EndCommodityUpdates(false);
@@ -376,7 +401,7 @@ namespace Ts3Agent
             {
                 bool reacted = sFgnqStone.MyGhost != null && sFgnqStone.MyGhost.SimsReactedToGhost.Contains(sFgnqSim), scared = sFgnqSim.BuffManager.HasElement(BuffNames.Scared);
                 bug = sFgnqThrown == 3;
-                return "a Coward under protection meets a ghost, a mummy and an angry ghost: script errors " + sFgnqThrown + ", noticed the ghost " + reacted + ", Scared " + scared;
+                return "a Coward under protection meets a ghost, a mummy and an angry ghost: script errors " + sFgnqThrown + ", noticed the ghost " + reacted + ", Scared " + scared + ", queued reactions started under protection " + sFgnqGuarded;
             }
             bug = sFgnqBug;
             return sFgnqWhat;
@@ -408,7 +433,7 @@ namespace Ts3Agent
             if (sFgnqSaved) foreach (HauntedGnome g in Sims3.Gameplay.Queries.GetObjects<HauntedGnome>()) g.Destroy();
             sFgnqSaved = false;
             sFgnqOut.Clear();
-            sFgnqStone = null; sFgnqSim = null; sFgnqKeeper = null; sFgnqGnome = null; sFgnqTrait = false; sFgnqBug = false; sFgnqThrown = 0; sFgnqWhat = null;
+            sFgnqStone = null; sFgnqSim = null; sFgnqKeeper = null; sFgnqGnome = null; sFgnqTrait = false; sFgnqBug = false; sFgnqThrown = 0; sFgnqGuarded = 0; sFgnqWhat = null;
             sFgnqSet = false; sFgnqBase = null;
         }
     }
