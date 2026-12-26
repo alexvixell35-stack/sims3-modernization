@@ -5,7 +5,7 @@ ADR: docs/adr/0011 (supersedes 0006).
 
 ## 1. Rule
 
-Rodney, 2026-12-17: the rule "Household Sims stay untouched" is dropped. Household and selected Sims, and Sims of
+the owner, 2026-12-17: the rule "Household Sims stay untouched" is dropped. Household and selected Sims, and Sims of
 unknown scope (they count as household), are exempt **only** from:
 
 - teleports (any position change that skips the walk, unseen-fallback jumps, snap to destination),
@@ -41,7 +41,7 @@ unknown / gone / not live only. The native sites below no longer test it.
 Kept on purpose: `KdExempt` (`plandeadline.cpp`) is UNCHANGED. A KindDeadlines cut aborts the plan into a no-path, and ts3fixes then
 runs its unseen-only recovery (teleport, no-retry window): a cut ends in a teleport = a faked result, so household and unknown
 scope (0, 1) stay exempt (hard rule: unknown = household) and seen NPC (3) keeps its 2 s ceiling rule. This overrides the lane
-session-3 note "unknown scope loses the deadline exemption" `[verified]` in code; Rodney may override.
+session-3 note "unknown scope loses the deadline exemption" `[verified]` in code; the owner may override.
 
 Counters now always 0: `hhTooLift`, `arScopeRefused`, `wxScope`, `nmScopeMiss`, `doorgen.exempt`. Dead switches for the lane handoff:
 `[RouteSnap] DoorShareHousehold`, `[RouteSpeed] NeighbourMemoAll`, `[WorldPrecompute] WaterScanAll`.
@@ -59,9 +59,10 @@ read-back, `scriptErrorsMax: 0`) belongs to the lane build.
 
 | Site | Decision |
 |---|---|
-| ReachAssist step 5 / slot snap, blockeduse snap, reachuse slot chores (`RaScope`, `SnapRun`) | household / selected / unknown-scope snap only after EA's route failed and only with the twin ON (`reachuse2hh`, `blockedusehh`, `reachusehh`; ON); seen snaps fade; limits 1.5 / 2 m unchanged. Rodney 2026-12-19 |
+| ReachAssist step 5 / slot snap, blockeduse snap, reachuse slot chores (`RaScope`, `SnapRun`) | household / selected / unknown-scope snap only after EA's route failed and only with the twin ON (`reachuse2hh`, `blockedusehh`, `reachusehh`; ON); seen snaps fade; limits 1.5 / 2 m unchanged. the owner 2026-12-19 |
 | FireReach.cs:162 (`firecliphh`, ON) | same: after EA's put-out failed; seen or unseen (fade) |
 | seatsnaphh, movefinishhh (OFF), other teleports | unchanged, exempt |
+| `containergiveback` (`ContainerGiveBack.cs`, `kContainerGiveBack`, docs/2185) | ON in Steam and EA builds, household containers included, **no household exemption**, no game test of the item move (the owner 2026-12-25). It changes save data (stored items move to the family inventory); this decision stands against the exemption rule for that site. |
 
 ## Pre-mortem (native rows)
 
@@ -75,7 +76,7 @@ Classified rows (c1/c2/c3/c4 groups, 940 counted): REMOVE 209, KEEP-teleport 81,
 an exemption: labels, stats, probes). Applied on the lane: `UfWhyCut` (the household line dropped; `UfWhy` stays for teleports, `HouseholdLine`
 in `UnseenFallbackCore.cs`), `SafeUfWhyCut`, and per-site removals in c1/c3/c4. Kept with a reason: PutDownPlace:105 (teleport),
 OutfitWaitSaved:70/72 and CompatResolve:370 (persisted alarm = save), VehicleLeaks:333 (still-using not proven), BookCarry:255 (test tooling),
-BirthRoute placement (`IsPlayerSim`, a jump). Rodney 2026-12-17: `UnseenOutfitNoSpin` stays ON for household Sims while unseen; `singedreacthh`
+BirthRoute placement (`IsPlayerSim`, a jump). the owner 2026-12-17: `UnseenOutfitNoSpin` stays ON for household Sims while unseen; `singedreacthh`
 stays OFF (new behaviour, not an EA fix).
 
 Dead switches (code no longer reads them; retire at the next fold from Instantiator tuning, harness switch tables and docs): rhskiphhunseen,
@@ -97,7 +98,7 @@ gained no logic. BirthRoute :221 is a trailing comment word (gate false positive
 - A stale ini sets a dead switch and expects an effect: listed above for retirement; harmless until retired.
 - Counter slots left unused read 0 in dumps; registry cleanup at the fold.
 
-## 3. `npcstallend`: 12 sim-hours for household Sims (Rodney, 2026-12-19)
+## 3. `npcstallend`: 12 sim-hours for household Sims (the owner, 2026-12-19)
 
 Branch `bugfix/npcstallend-household-12h-1219`, NOT RUN in game. The deadline still applies to all Sims. NPC: 3 sim-hours as before.
 Household, selected or unknown-scope Sim (`IsPlayerSim`; `HouseholdExempt` is never wider): 12 sim-hours for an autonomous head
@@ -131,14 +132,14 @@ Changed (compiles; no game run):
 - SinkFree.cs:310 scope = `!IsPlayerSim(a) && !IsPlayerSim(to)`: handed-in or merged dishes are destroyed and credited (`kWashedOneDish`, `kCleanedObject`) to a washer who did not wash, a faked result, so neither the hander nor the washer may be a household, selected or unknown-scope Sim. `ShlScope` is always true since 12-17, so `sinkfreehh` was dead. Sink choice (SinkFree.cs:160) stays for every Sim (routing).
 
 Left as is (decided from code):
-- PartnerPull.cs:166 literal `true` is the 12-17 change (commit 6dd5dd46f5, "a deadline for every Sim"); ending a partner's autonomous action is a deadline, not a teleport, fake or save change. `partnerpullhh` is dead on purpose. Rodney's 11-29 decision is overridden by the 12-17 rule; say if it should return.
+- PartnerPull.cs:166 literal `true` is the 12-17 change (commit 6dd5dd46f5, "a deadline for every Sim"); ending a partner's autonomous action is a deadline, not a teleport, fake or save change. `partnerpullhh` is dead on purpose. the owner's 11-29 decision is overridden by the 12-17 rule; say if it should return.
 - ReachAssist (`reachprophh`): `RaScope` passed player=false, so the faded snap (HhSnap, SetPosition) hit household Sims with only `reachprop` on. Fixed on bugfix/reach-snap-household-1219 (b55a9583de), not here.
 - FoodFix.cs:508 (`ingrpickfirst`): no double removal. FoodDataCore.Assign marks each item `used`; `UseHook` returns the picked path directly and only calls `UseOrig` when no pick was made; the cost-failure (`int.MinValue`) return happens before any `RemoveByForce`. [verified]
-- PetFix.cs:417-429 (LazyDoubled load repair): rewrites a saved modifier only when it equals exactly -2 x the Lazy share on a Lazy horse with Racing. A correct value of -2 x share needs a second genuine modifier of exactly -share: cannot be told apart in code [inferred, unlikely]. It is idempotent (after the repair the value is -share). It does change a saved value for household horses (`lazyracinghh` ON), an EA bug repair; decision for Rodney.
+- PetFix.cs:417-429 (LazyDoubled load repair): rewrites a saved modifier only when it equals exactly -2 x the Lazy share on a Lazy horse with Racing. A correct value of -2 x share needs a second genuine modifier of exactly -share: cannot be told apart in code [inferred, unlikely]. It is idempotent (after the repair the value is -share). It does change a saved value for household horses (`lazyracinghh` ON), an EA bug repair; decision for the owner.
 
 Dead `*hh` switches (ShlScope always true) whose path fakes or teleports, not fixed here:
 - `rhexitsharehh`: FIXED in v0.3.6 rc3: RhExitShare.cs:177 now uses `RhExitShareCore.Scope(hh, IsPlayerSim)`; the base `rhexitshare` exempts player Sims by its own scope (the exit is `SetPosition` on the slot, a teleport), `rhexitsharehh` is OFF.
-- `showerpeehh` / `showerpeeplanhh` (ShowerShare.cs ShpNote and ShpPush; fixed on bugfix/showerpee-household-1219, scope now `ShowerShareCore.PeeScope`): the shower refills the bladder motive in place of a toilet visit, a faked result for household Sims. **Explicit exception (Rodney 2026-12-19): both switches are ON by default in v0.3.6**, so household, selected and unknown-scope Sims do get the faked bladder fill (the base switch only after a failed or unreachable toilet). The PeeScope code and exemption stay; switching the pair off restores the exemption. `showerpeeplanhh` acts only together with `showerpeeplan` (ON since rc3, Rodney 2026-12-19).
+- `showerpeehh` / `showerpeeplanhh` (ShowerShare.cs ShpNote and ShpPush; fixed on bugfix/showerpee-household-1219, scope now `ShowerShareCore.PeeScope`): the shower refills the bladder motive in place of a toilet visit, a faked result for household Sims. **Explicit exception (the owner 2026-12-19): both switches are ON by default in v0.3.6**, so household, selected and unknown-scope Sims do get the faked bladder fill (the base switch only after a failed or unreachable toilet). The PeeScope code and exemption stay; switching the pair off restores the exemption. `showerpeeplanhh` acts only together with `showerpeeplan` (ON since rc3, the owner 2026-12-19).
 Other ShlScope callers (ClipWait, FacilityPlan*, FridgeShare, LadderKeep, LaneWaitSpot, LineStale, ObjShare:171/319, ReactOverlay, ShareLanes, ShowerShare:208, Stair*, UnseenSkip:189) plan, wait or route only [read, not every body to the last line].
 
 ## `fertilitybuff` household Sims back to EA's body (duet/sibhits-household-trait-1220, 12-20)
@@ -157,7 +158,7 @@ Compiled, offline selftests only, NOT RUN in game. Four regressions against v0.3
 - `outfitwaitend` (OutfitWait.cs): the wait's end is EA's instant outfit switch, a faked result, so a live household, selected or unknown-scope Sim keeps EA's wait; the minute poll stays for everyone.
 - `celebwaitreact` (CelebrityFans.cs): the saved waiting-to-react list is edited for NPC pairs only; household, selected or unknown-scope pairs are exempt (save data). `autographfan` follows its base switch. The released `CfGo` signature is kept (hookbodies).
 
-Left out, undecided: the fifth commit of that branch, `objfailmemo` (a household Sim's failure at a toilet, bed or fridge is never recorded; 13a674eca6). v0.3.5 exempted household Sims fully; a skip for household goes against the 12-17 rule, so Rodney decides. `objfailmemo` keeps the code of the candidate before this fold (applies to every Sim).
+Left out, undecided: the fifth commit of that branch, `objfailmemo` (a household Sim's failure at a toilet, bed or fridge is never recorded; 13a674eca6). v0.3.5 exempted household Sims fully; a skip for household goes against the 12-17 rule, so the owner decides. `objfailmemo` keeps the code of the candidate before this fold (applies to every Sim).
 
 Snap-out cut (release rule 12-21): `kBlockedUseHousehold`, `kReachUseHousehold`, `kReachUse2Household` are OFF in v0.3.6 (Instantiator.cs and build-fixes.ts). The walls test was HOLLOW (cap and wall case never reached) and one check failed on a repro error, so the household part is not proven. `kBlockedUse` stays ON. Branch bugfix/blockeduse-snapout-walls-1220 is not folded.
 
@@ -170,3 +171,17 @@ Snap-out cut (release rule 12-21): `kBlockedUseHousehold`, `kReachUseHousehold`,
 Pre-mortem: the only code change in the release-evidence fold is two `// mutant:` comment lines in `tools/claude-clear-probe/driver/drive.ts` (mutation-gate data, no behaviour). Failure mode would be a comment that breaks the script; none, the line is a plain comment.
 
 Static review: diff vs `da18840e91` is PLAN.md plus those two comment lines; no game code, no Sim path, no household exemption touched. Not run in game.
+
+## `inusesweephh` edits household use lists (the owner, 2026-12-24)
+
+| Site (file) | Decision |
+|---|---|
+| `inusesweep` release (InUseSweep.cs `IusHold`) | Applies to household, selected and unknown-scope Sims, default ON. EA bug fix: it edits a saved use list, but only to remove a hold that EA's own cleanup should have released. Conditions: the use-list version check and an idle Sim (no interaction at all, `IusActing`) (docs/961). |
+
+## 4. Save-changing sites with no household exemption (approved per site)
+
+| Site | Switch | What changes in the save | Approval |
+|---|---|---|---|
+| `AgeUpAbort.cs` `AgeUpAbortHook.PreHook` | `ageupabort` (ON) | a caught abort clears `SimBuilderTaskDeferred`, so the Sim does not age twice | Rodney 2026-12-23 |
+| `EaFixes.cs` `AgeUpOutfitHook.SwapHook` | `ageupkeepoutfits` (ON) | partial next-age outfits of a failed build are dropped, so the age is not set with old outfits | Rodney 2026-12-23 |
+| `AgeUpAbort.cs` `AgeUpAbortHook.PreHook` (leftover alarm) | `ageupabort` (ON) | the leftover aging alarm after a deferred age-up is cancelled, so it is not saved; all Sims, household included (EA bug fix) | Rodney 2026-12-25, on condition that EA code arms the next valid aging alarm after the cancel: met (static reading of EA code, 1.67 and 1.69; not run in game) |
