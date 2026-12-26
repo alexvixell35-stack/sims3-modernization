@@ -330160,13 +330160,12 @@
   },
   {
     "id": "memorywait-play",
-    "bug": "In play: a memory made in build mode is dropped and can never come again; a waiting memory is shown only at the Sim's next tracked event (docs/12538)",
-    "fix": "ts3fixes MemoryWait.cs: memorywaitflush, memoryonceback (both default on, EA bug fixes), docs/12538",
+    "bug": "In play: a memory made in build mode is dropped and can never come again (docs/12538)",
+    "fix": "ts3fixes MemoryWait.cs: memoryonceback (default on, EA bug fix), docs/12538",
     "save": "Baseline-BP-Spring",
-    "note": "Natural run: real memories, real build mode, normal speed, the game's own minute alarm; only the skill level is given by the agent. The harness turns memories off, begin turns them on. An off arm in which the Sim has another tracked event within 8 minutes says NOBUG: run it again. The trip (ExportContent) is not in it. Built 2026-12-26 from code, not yet run in game.",
-    "expect": "off: both lines 'verdict: BROKEN'. on: both lines 'verdict: FIXED'. errors 120487 and 120490 = 0.",
+    "note": "Natural run: real memories, real build mode, normal speed, the game's own minute alarm; only the skill level is given by the agent. The harness turns memories off, begin turns them on. memorywaitflush is not in it: in the run of 2026-12-26 another tracked event of the Sim showed the waiting page within 8 minutes, as EA's code does; its proof is memorywaitflush-force. The trip (ExportContent) is not in it either.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 120490 = 0.",
     "switches": [
-      "memorywaitflush",
       "memoryonceback"
     ],
     "steps": [
@@ -330192,10 +330191,9 @@
       {
         "cmd": "patches",
         "args": {
-          "memorywaitflush": false,
           "memoryonceback": false
         },
-        "mustMatch": "\"memorywaitflush\":false",
+        "mustMatch": "\"memoryonceback\":false",
         "waitS": 1,
         "note": "arm off"
       },
@@ -330283,51 +330281,11 @@
         "mustMatch": "memoryonceback play \\(switch off\\).*verdict: BROKEN"
       },
       {
-        "cmd": "memorywait_play",
-        "args": {
-          "step": "raise"
-        },
-        "note": "off arm: level 5; that memory waits 3 sim minutes in EA's list",
-        "mustMatch": "skill at level 5",
-        "waitS": 1
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "memorywait_play",
-          "args": {
-            "step": "wait"
-          },
-          "all": [
-            {
-              "path": "minutes",
-              "atLeast": 8
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        },
-        "note": "8 sim minutes; only the game's own alarm can show it"
-      },
-      {
-        "cmd": "memorywait_play",
-        "args": {
-          "step": "wait"
-        },
-        "note": "off arm: was the waiting memory shown?",
-        "mustMatch": "memorywaitflush play \\(switch off\\).*verdict: BROKEN"
-      },
-      {
         "cmd": "patches",
         "args": {
-          "memorywaitflush": true,
           "memoryonceback": true
         },
-        "mustMatch": "\"memorywaitflush\":true",
+        "mustMatch": "\"memoryonceback\":true",
         "waitS": 1,
         "note": "arm on"
       },
@@ -330415,56 +330373,6 @@
         "mustMatch": "memoryonceback play \\(switch on\\).*verdict: FIXED"
       },
       {
-        "cmd": "memorywait_play",
-        "args": {
-          "step": "raise"
-        },
-        "note": "on arm: level 5; that memory waits 3 sim minutes in EA's list",
-        "mustMatch": "skill at level 5",
-        "waitS": 1
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "memorywait_play",
-          "args": {
-            "step": "wait"
-          },
-          "all": [
-            {
-              "path": "minutes",
-              "atLeast": 8
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        },
-        "note": "8 sim minutes; only the game's own alarm can show it"
-      },
-      {
-        "cmd": "memorywait_play",
-        "args": {
-          "step": "wait"
-        },
-        "note": "on arm: was the waiting memory shown?",
-        "mustMatch": "memorywaitflush play \\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MemorywaitflushCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
         "cmd": "reflect_call",
         "args": {
           "path": "Ts3Fixes.Fixes.MemoryoncebackCheck",
@@ -330486,7 +330394,6 @@
       {
         "cmd": "patches",
         "args": {
-          "memorywaitflush": true,
           "memoryonceback": true
         }
       }

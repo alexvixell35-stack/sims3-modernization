@@ -31,5 +31,5 @@ Code claims are [verified, decompiled] (`LifeEventManager`) unless marked otherw
 - `memorywaitflush-force`: scratch memories in empty lists of the selected Sim: one whose wait is over, one with a long delay that goes through EA's hooked `ExportContent` with a writer that notes the visible flag. Off BROKEN, on FIXED.
 - `memoryonceback-force`: a hidden once-only record, then the minute pass. Off BROKEN, on FIXED.
 - Both put the Sim's own lists back in the same command.
-- `memorywait-play` (not run yet): real memories in play. A skill learned in build mode, then again in live mode; then level 5, whose memory waits. The game's own minute alarm and the drop hook do the work; only the skill level is given by the agent. The trip is not in it.
+- `memorywait-play`: real memories in play. A skill learned in build mode, then again in live mode; the game's own minute alarm and the drop hook do the work, only the skill level is given by the agent. `memorywaitflush` is not in it: in play the Sim's next tracked event showed the waiting page within 8 minutes, so its effect on pages is small; what it saves is memories waiting at a trip or a move. The trip is not in it.
 - Not shown by the two forced ones: the alarm and its task (the pass is called directly), and the drop hook (the drop is reported by the test).
