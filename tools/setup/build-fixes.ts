@@ -1653,6 +1653,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLadderKeepHousehold value="True" />
     <kSpiralKeep value="True" />
     <kSpiralKeepHousehold value="True" />
+    <kStairKeep value="False" />
     <kStairKeepHousehold value="True" />
     <kLadderKeepMinutes value="10" />
     <kSimPass value="False" />
