@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro of PR 1248 (2026-12-21): designercookmetric ships default on, so the default package installs its hook and each arm flips the switch at runtime; one EA Metric_Trait_NaturalCook call per arm on a Renovation holding one bought non-cheap cooking appliance; would / fixed / errors counters logged by DesignerCookMetricCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-designercookmetric",
+      "note": "[est 6 min] designercookmetric off then on: EA's InteriorDesigner+Renovation.Metric_Trait_NaturalCook() on that Renovation",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "designercookmetric-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDesignerCookMetric(, |$)": 1,
+        "^ts3fixes: designercookmetric result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: designercookmetric result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: designercookmetric result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDesignerCookMetric(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDesignerCookMetric, kZzz",
+            "ts3fixes: settings on: kDesignerCookMetric"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDesignerCookMetricX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: designercookmetric result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: designercookmetric result (switch off): would 12201=1, fixed 12200=0, errors 12202=0"
+          ],
+          "noMatch": [
+            "ts3fixes: designercookmetric result (switch off): would 12201=0, fixed 12200=0, errors 12202=0",
+            "ts3fixes: designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=0",
+            "designercookmetric result (switch off): would 12201=1, fixed 12200=0, errors 12202=0"
+          ]
+        },
+        "^ts3fixes: designercookmetric result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=0"
+          ],
+          "noMatch": [
+            "ts3fixes: designercookmetric result (switch on): would 12201=1, fixed 12200=0, errors 12202=0",
+            "ts3fixes: designercookmetric result (switch off): would 12201=1, fixed 12200=1, errors 12202=0",
+            "designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=0"
+          ]
+        },
+        "^ts3fixes: designercookmetric result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=2"
+          ],
+          "noMatch": [
+            "ts3fixes: designercookmetric result (switch on): would 12201=1, fixed 12200=1, errors 12202=0",
+            "ts3fixes: designercookmetric result (switch off): would 12201=1, fixed 12200=0, errors 12202=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
