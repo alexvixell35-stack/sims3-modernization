@@ -141,12 +141,17 @@ namespace Ts3Agent
 
         // ---- marrysurname: EA's own wedding step with test Sims ----
 
+        // where a townie stands outside, on a lot
+        static Vector3 FfkSpot()
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.IsOutside && s.LotCurrent != null) return s.Position;
+            throw new McpException("setup: no townie stands about outside");
+        }
+
         static void FfkWedding()
         {
-            Vector3 at = Vector3.Invalid;
-            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.IsOutside && s.LotCurrent != null) { at = s.Position; break; }
-            if (at == Vector3.Invalid) throw new McpException("setup: no townie stands about outside");
+            Vector3 at = FfkSpot();
             Household h1 = FfkHome("Ffkone"), h2 = FfkHome("Ffktwo"), h3 = FfkHome("Ffkthree");
             SimDescription keeps = FfkSim(CASAgeGenderFlags.Adult, "Keeps", "Ffkone", h1), takes = FfkSim(CASAgeGenderFlags.Adult, "Takes", "Ffktwo", h2);
             SimDescription home = FfkSim(CASAgeGenderFlags.Child, "Home", "Ffktwo", h2), away = FfkSim(CASAgeGenderFlags.Child, "Away", "Ffktwo", h3);
