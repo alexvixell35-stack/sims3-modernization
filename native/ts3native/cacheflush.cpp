@@ -55,7 +55,7 @@ static bool __fastcall ClfFlush(u8* package, void*) {
     const LONG at = g_clfLogAt, now = (LONG)GetTickCount();
     if (now - at >= 60000 && InterlockedCompareExchange(&g_clfLogAt, now, at) == at) {
         for (const ClfName& f : g_clfNames)
-            if (f.n) Log("cache flush: waited for %ls: %ld in %ld ms (max %ld.%ld)", f.name[0] ? f.name : L"(others)", f.n, f.us / 1000, f.maxUs / 1000, f.maxUs / 100 % 10);
+            if (f.n) Log("cache flush: waited for %ls: %ld in %ld ms (max %ld.%ld)", f.name[0] ? f.name : L"(others)", f.n, f.us / 1000, f.maxUs / 1000, f.maxUs / 100 % 10);  // log-path: ok the file name alone (ClfFile)
         Log("cache flush: mode %ld, cache writes without a wait %ld; flushed to disk %ld in %ld ms (max %ld.%ld)", c.mode, c.left, c.done, c.doneUs / 1000, c.doneMaxUs / 1000, c.doneMaxUs / 100 % 10);
     }
     return ok;
