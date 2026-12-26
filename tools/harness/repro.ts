@@ -21,19 +21,22 @@ import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, ste
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
-import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
+import { armWait, condMet, hollowTag, ignoredKeys, progressBad, progressSignal, progressStuck, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
-import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
+import { fillStep, keepLoad, keepOpen, keepStore, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
 import { runTiers, TIER_HOLLOW } from './tiers.ts';
+import { clockSteps, notWritten, retryStep, rereadVerdict, saveRefused } from './setup-retry.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const LIB = JSON.parse(readFileSync(join(ROOT, 'tools', 'harness', 'repros.json'), 'utf8')) as any[];
 const [cmd, id] = process.argv.slice(2);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
-const ag = async (c: string, args?: object, timeoutS = 8): Promise<any> => { // timeoutS: a step's own reply timeout, as profile-world.ts
+// timeoutS: a step's own reply timeout, as profile-world.ts. A forced step may wait inside EA's code: curing a vampire rebuilds the outfits
+// (12 s), a route plan in the agent's task polls up to 1000 frames (r22-w1). After 8 s it counted as hung and took the repros behind it along.
+const ag = async (c: string, args?: object, timeoutS = /_(force|saveload)$/.test(c) ? 60 : 8): Promise<any> => {
   const q = new URLSearchParams({ cmd: c, timeout: String(timeoutS * 1000) });
   if (args) q.set('args', JSON.stringify(args));
   try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(Math.max(20000, timeoutS * 1000 + 5000)) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
@@ -184,7 +187,12 @@ for (const s of stepFrom ? (r.steps as any[]).slice(0, stepFrom).filter(x => x.c
 let prev: any = null, stepNo = stepFrom - 1;
 // "keep": {name: path} keeps a value of this step's answer; a later step's args, until and mustMatch name it as {{name}}
 // (walk-target.ts keepVars / fillStep: make_household's lot for walk_target). A name no earlier step kept fails that step.
-const vars: Record<string, string> = {};
+// Entry keys "keepTo" / "keepFrom": <name>: the kept values go to / come from a side file of another job's repro (keepStore, keepLoad).
+// mutant: ["keepFrom not read", "if (r.keepFrom) try", "if (false) try"]
+// mutant: ["keepTo not written", "if (r.keepTo) keepStore(", "if (false) keepStore("]
+const vars: Record<string, string> = {}, keepFile = (name: string) => join(ROOT, 'probe-out', 'repro-keep', `${name}.json`);
+if (r.keepTo && !stepFrom) keepOpen(keepFile(r.keepTo));
+if (r.keepFrom) try { Object.assign(vars, keepLoad(keepFile(r.keepFrom))); console.log(`${stamp()} kept values from ${r.keepFrom}: ${JSON.stringify(vars)}`); } catch (e: any) { await fail(`FAIL: ${e.message}`); }
 for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   stepNo++;
   let s: any = s0;
@@ -218,10 +226,14 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     : s.cmd === 'delete_scratch'
     ? (() => { try { return { ok: true, result: deleteScratch(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args ?? {}) }; } catch (e) { return { ok: false, error: String(e) }; } })()
     : s.tiers ? await runTiers(s.cmd, s.tiers, a => ag(s.cmd, a as object, s.timeoutS), l => console.log(`${stamp()} ${l}`)) // tiers.ts: run-time pick, then the hard-coded target, else hollow
+    : s.cmd === 'clock_hour' // one hour at a time, the game runs in between (setup-retry.ts)
+    ? await clockSteps(args, x => ag(s.cmd, x, s.timeoutS), sleep)
     : await ag(s.cmd, args, s.timeoutS);
   // set_speed while a dialog locks the speed (recloud-rc1i 2026-12-05: Smart Phone tutorial right after Play): retry as profile-world.ts
   const res = s.cmd === 'set_speed' ? await untilUnlocked(() => ag(s.cmd, args, s.timeoutS), res0, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
-    dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) }) : res0;
+    dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) })
+    // a forced step that found nobody to work with, or whose state has not come yet: made ready / waited for, then asked again (setup-retry.ts)
+    : await retryStep(s, res0, { redo: () => ag(s.cmd, args, s.timeoutS), ready: () => ag('repro_ready', {}), sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`) });
   // "show": "<prefix>" prints only the result keys with that prefix (the 160-char cut hid the compaction_* counters, 2026-11-02); "max": chars logged
   const shown = res.ok ? JSON.stringify(show(res.result, s.show)) : '', cutAt = s.max ?? (s.show ? 1200 : 160);
   const vm = /verdict: [A-Z][A-Z ]*[A-Z]/.exec(shown), vTail = vm && vm.index + vm[0].length > cutAt ? ` ... ${vm[0]}` : ''; // a cut verdict stays readable
@@ -234,14 +246,16 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   // mutant: ["walk_target's hollow reads as a plain step failure","const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) ||","const walkHollow = (false) ||"]
   const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));
   if (!res.ok && (!s.optional || s.tiers) && !s.until) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
+  if (!res.ok && !s.optional && s.until && saveRefused(s, res)) await bad(s, stepNo, 'FAIL: step failed'); // a refused save is not waited for (setup-retry.ts)
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
-  const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep);  // the `left 0` race: re-read while the fill drains
+  const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep)
+    .then(x => rereadVerdict(s, x, () => ag(s.cmd, args, s.timeoutS), sleep));  // the `left 0` race: re-read while the fill drains
   if (mm) await bad(s, stepNo, 'FAIL: ' + mm);
   // mutant: ["expected verdict not tested", "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", ""]
   const vf = verdictFail(r.expect, resF);
   if (vf) await bad(s, stepNo, 'FAIL: ' + vf);
   if (resF.ok) prev = resF.result;
-  if (s.keep) try { console.log(`${stamp()}   kept ${keepVars(s.keep, resF.ok ? resF.result : undefined, vars)}`); } catch (e: any) { await bad(s, stepNo, `FAIL: ${e.message}`); }
+  if (s.keep) try { console.log(`${stamp()}   kept ${keepVars(s.keep, resF.ok ? resF.result : undefined, vars)}`); if (r.keepTo) keepStore(keepFile(r.keepTo), vars); } catch (e: any) { await bad(s, stepNo, `FAIL: ${e.message}`); }
   // mutant: ["waitUntil not waited for", "const waited = await armed.wait()", "const waited = await Promise.resolve({ t0: 0, why: 'signal' })"]
   const waited = await armed.wait().catch(async (e: Error) => { await bad(s, stepNo, `${stamp()} FAIL: ${e.message}`); return null; });
   if (waited && s.waitUntil) console.log(`${stamp()}   waitUntil met after ${((Date.now() - waited.t0) / 1000).toFixed(0)} s`);
@@ -257,10 +271,16 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     const ok = (res: any) => { const moved = mv ? movesSeen(mv, u.moves, res, Date.now()) : true; return moved && res?.ok && u.all.every((c: any) => condMet(c, get(res.result, c.path))); };
     let last: any = null, met = true;
     const seenSame: { v?: string; since?: number } = {};
+    const pr = u.progress, seenPr: { v?: string; since?: number } = {}, signal = pr ? progressSignal(pr, { ag, log: join(BIN, 'ts3native.log'), saves: join(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), 'Saves') }) : null;
+    const prBad = pr ? progressBad(pr, u.maxS ?? 300) : '';
+    if (prBad) await fail(`${stamp()} FAIL: harness: step ${stepNo}: ${prBad}`);
     const guard = stallGuard(`${s.cmd} until`); // progress every 30 s, two misses fail (docs/236 #18)
     while (!ok(last = await ag(u.cmd, u.args ?? {}, u.timeoutS))) {
       const why = await guard();
       if (why) await fail(`${stamp()} FAIL: ${why}`);
+      // "progress": neither the polled values nor the signal moved for progress.maxS (repro-loop.ts progressStuck)
+      const still = pr ? progressStuck(seenPr, { ok: last?.ok, value: u.all.map((x: any) => get(last?.result, x.path)) }, await signal!(), Date.now(), pr) : '';
+      if (still && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}${s.cmd} until ${JSON.stringify(u.all)}: ${still}`)) { met = false; break; }
       // mutant: ["sameMaxS ignored", "if (same && await bad(", "if (false && await bad("]
       // mutant: ["sameMaxS runs on through silence", "if (!last?.ok) seenSame.since = undefined;", ""]
       if (!last?.ok) seenSame.since = undefined; // a silent game (load, blocked sim thread) is stallGuard's
@@ -284,6 +304,8 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     }
     if (met) console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, u.show ? 1200 : 160)}`);
     if (met && mv) console.log(`${stamp()}   ${mv.line}`);
+    const lost = met && s.cmd === 'save_game' ? notWritten({ ...s, args }, await ag('game_state')) : null;
+    if (lost) await bad(s, stepNo, `${stamp()} FAIL: ${lost}`);
   }
   await mem(`after ${s.cmd}`);
 }
