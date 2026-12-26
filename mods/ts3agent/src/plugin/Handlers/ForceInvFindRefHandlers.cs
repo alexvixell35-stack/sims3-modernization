@@ -23,6 +23,7 @@ namespace Ts3Agent
         static Ingredient sIfrApple, sIfrTomato;
         static InventoryStack sIfrTomStack, sIfrAppleStack;
         static InventoryItem sIfrMoved;
+        static Ingredient sIfrProbe;  // the one of the two that lies below the top: EA finds the top itself
         static uint sIfrTomKey, sIfrAppleKey, sIfrGot;
         static int[] sIfrBase, sIfrAfter;
         const int kIfrfWould = 35824, kIfrfFixed = 35825, kIfrfErr = 35826;
@@ -71,17 +72,18 @@ namespace Ts3Agent
                 { IfrfUndo(); throw new McpException("invfindref_force: expected two separate stacks"); }
                 items.Remove(sIfrTomKey);
                 sIfrMoved = new InventoryItem(sIfrTomato, sIfrAppleKey);
-                sIfrAppleStack.List.Add(sIfrMoved);
+                sIfrAppleStack.List.Add(sIfrMoved);  // a sorted list: either of the two can end up on top
+                sIfrProbe = sIfrAppleStack.List[0].Object == sIfrTomato ? sIfrApple : sIfrTomato;
                 sIfrBase = null; sIfrAfter = null; sIfrGot = 0;
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["sim"] = sim.FullName; r0["apple_stack"] = sIfrAppleKey; r0["tomato_stack_removed"] = sIfrTomKey;
+                r0["probe"] = sIfrProbe == sIfrApple ? "apple" : "tomato"; r0["apple_stack"] = sIfrAppleKey; r0["tomato_stack_removed"] = sIfrTomKey;
                 return r0;
             }
             if (sIfrSim == null || sIfrMoved == null) throw new McpException("invfindref_force: run op setup first");
             if (op == "trigger")
             {
                 sIfrBase = (int[])IfrfCounters().Clone();
-                sIfrGot = sIfrSim.Inventory.GetStackNumber(sIfrTomato);
+                sIfrGot = sIfrSim.Inventory.GetStackNumber(sIfrProbe);
                 sIfrAfter = (int[])IfrfCounters().Clone();
                 Dictionary<string, object> tr = Util.Obj();
                 tr["stack_number"] = sIfrGot;
@@ -93,8 +95,8 @@ namespace Ts3Agent
             bool? on = ModOn("invfindref");
             string verdict = err > 0 ? "NOBUG" : sIfrGot == 0 && would > 0 ? "BROKEN" : sIfrGot == sIfrAppleKey && fx > 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "invfindref force (switch " + (on == true ? "on" : "off") + "): " + sIfrSim.FullName + ", a tomato left in the apple stack " + sIfrAppleKey
-                + "; GetStackNumber(tomato) = " + sIfrGot + "; would " + would + ", fixed " + fx + ", errors " + err + "; verdict: " + verdict;
+            res["line"] = "invfindref force (switch " + (on == true ? "on" : "off") + "): " + (sIfrProbe == sIfrApple ? "an apple below a tomato" : "a tomato below an apple") + " in stack " + sIfrAppleKey
+                + "; GetStackNumber of the lower one = " + sIfrGot + "; would " + would + ", fixed " + fx + ", errors " + err + "; verdict: " + verdict;
             res["would_35824"] = would; res["fixed_35825"] = fx; res["errors_35826"] = err;
             return res;
         }
@@ -114,7 +116,7 @@ namespace Ts3Agent
                 if (inv != null) inv.TryToRemove(i);
                 i.Destroy();
             }
-            sIfrSim = null; sIfrApple = null; sIfrTomato = null; sIfrTomStack = null; sIfrAppleStack = null; sIfrMoved = null;
+            sIfrSim = null; sIfrApple = null; sIfrTomato = null; sIfrTomStack = null; sIfrAppleStack = null; sIfrMoved = null; sIfrProbe = null;
             sIfrTomKey = 0; sIfrAppleKey = 0; sIfrGot = 0; sIfrBase = null; sIfrAfter = null;
         }
     }
