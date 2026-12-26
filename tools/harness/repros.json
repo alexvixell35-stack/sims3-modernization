@@ -330630,6 +330630,111 @@
     }
   },
   {
+    "id": "widowgrave-force",
+    "bug": "A friend of the dead goes to the grave by free will for 72 hours, the widowed Sim or partner never does: Urnstone.Mourn.Definition.Test asks for a friend or a lover, but the death has just made them Ex or ExSpouse, which EA's table does not count as friendly (docs/12224)",
+    "fix": "ts3fixes SecondGrief.cs: widowgrave (default on, EA bug fix), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: a made-up dead Sim; EA's own death step, grave and test. That a Sim then really walks there is EA's autonomy and not part of the test.",
+    "expect": "off: 'verdict: BROKEN' (would 120453 up). on: 'verdict: FIXED' (fixed 120454 up). errors 120455 = 0.",
+    "switches": [
+      "widowgrave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "widowgrave": false
+        },
+        "mustMatch": "\"widowgrave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "widowgrave_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "waitS": 1,
+        "note": "off arm: the death, the grave, the two questions and the clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WidowgraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "widowgrave": true
+        },
+        "mustMatch": "\"widowgrave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "widowgrave_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "waitS": 1,
+        "note": "on arm: the death, the grave, the two questions and the clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WidowgraveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "widowgrave": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"widowgrave force (switch off), simulated: a Partner dies, then Ex, heart broken True; goes to the grave by free will: the widowed Sim False, a best friend True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"widowgrave force (switch off), simulated: a Partner dies, then Ex, heart broken True; goes to the grave by free will: the widowed Sim True, a best friend True; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"widowgrave force (switch on), simulated: a Partner dies, then Ex, heart broken True; goes to the grave by free will: the widowed Sim True, a best friend True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"widowgrave force (switch on), simulated: a Partner dies, then Ex, heart broken True; goes to the grave by free will: the widowed Sim False, a best friend True; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "secondgrief-force",
     "bug": "Mourning is one moodlet per Sim. When a second death adds it again, EA keeps the old value unless the new one is milder, and then it drops the old one. Grief that was halved at the grave and by consoling stays halved and both ways of relief stay used up, only the time and the name are new. A cat (-40) deletes the grief for a grandmother (-50). Heart Broken has the same rule and the same two marks (docs/12224)",
     "fix": "ts3fixes SecondGrief.cs: secondgrief (default on, EA bug fix), docs/12224",

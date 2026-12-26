@@ -9,6 +9,8 @@ namespace Ts3Fixes
 
         public static object WitnessgriefCheck(string what) { return what == "result" ? SgrCheck("witnessgrief", what, kWgrGrief) : "witnessgrief <result>"; }
 
+        public static object WidowgraveCheck(string what) { return what == "result" ? SgrCheck("widowgrave", what, kWgvVisit) : "widowgrave <result>"; }
+
         // For witnessgrief-force: the walk to the dead counts as failed for this Sim (0 = nobody).
         public static void WitnessgriefNoWay(ulong sim) { sWgrNoWay = sim; }
 

@@ -1176,6 +1176,7 @@ Source of truth: the comment block above `PatchCounters()` in `mods/ts3fixes/src
 | 114200-114202 | `SavedSimKeep.cs` `savedsimkeep` (docs/12224, block `fixes-114200`, `kCounterSlots` 114203; branch `fix/afterdeath2-1223`) | would / fixed / errors: 114200-114202 savedsimkeep; the rest spare |
 | 114203-114205 | `SecondGrief.cs` `secondgrief` (docs/12224, block `fixes-114203`, `kCounterSlots` 114206; branch `fix/afterdeath2-1223`) | would / fixed / errors: 114203-114205 secondgrief; the rest spare |
 | 120450-120452 | `SecondGrief.cs` `witnessgrief` (docs/12224; branch `fix/afterdeath2-1223`) | would / fixed / errors |
+| 120453-120455 | `SecondGrief.cs` `widowgrave` (docs/12224; branch `fix/afterdeath2-1223`) | would / fixed / errors |
 | 114206-114208 | `KinMourn.cs` `kinmourn` (docs/12224, block `fixes-114206`, `kCounterSlots` 114209; branch `fix/afterdeath2-1223`) | would / fixed / errors: 114206-114208 kinmourn; the rest spare |
 | 114209-114211 | `HeirRoyalties.cs` `heirroyalties` (docs/12224, block `fixes-114209`, `kCounterSlots` 114212; branch `fix/afterdeath2-1223`) | would / fixed / errors: 114209-114211 heirroyalties; the rest spare |
 | 9040-9043 | `HouseboatWait.cs` `houseboathelmend` (docs/711 §7, `kCounterSlots` 9080; slots 9040-9079 assigned to this agent 2026-12-10, branch `post/houseboat-1210`) | 9040 helm returns ended (EA cancel + EA autopilot return), 9041 kept (NPC on screen, asked again), 9042 kept (boat not eligible or household Sim aboard), 9043 errors |

@@ -5,8 +5,10 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.UI.CAS;
@@ -17,13 +19,14 @@ namespace Ts3Fixes
     //
     //   secondgrief  [114203-114205] ON: a second death counts fully, and a pet's death does not replace grief for a person
     //   witnessgrief [120450-120452] ON: who loved the dead and cannot get through to the body grieves where he stands
+    //   widowgrave   [120453-120455] ON: a widowed Sim or partner visits the grave by himself, as a friend does
     //
     // Mourning and Heart Broken are one moodlet per Sim. A second one is not added: Buff.OnReAddition keeps the old value unless the
     // new one is milder, then it drops the old. So a grief that was halved by mourning and consoling stays halved, with both ways of
     // relief used up, for the next death; and a cat (-40) wipes out a grandmother (-50). EA then writes the new name on what is left.
     public static partial class Fixes
     {
-        const int kSgrGrief = 114203, kWgrGrief = 120450;
+        const int kSgrGrief = 114203, kWgrGrief = 120450, kWgvVisit = 120453;
         const BindingFlags kSgrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). SgrDone counts fixed, or an error when the changed state
@@ -61,6 +64,52 @@ namespace Ts3Fixes
             bool second = ShortcutOn("secondgrief");
             if (second) Patch(typeof(Urnstone), "FinalizeSimDeath", new Type[] { typeof(SimDescription), typeof(Household), typeof(bool) }, typeof(SgrDeathHook), "DeathHook", "DeathOrig");
             if (second || ShortcutOn("witnessgrief")) Patch(typeof(Sim.DeathReaction), "Run", Type.EmptyTypes, typeof(SgrSeeHook), "SeeHook", "SeeOrig");
+        }
+
+        // ---- widowgrave: EA lets friends and lovers of the dead go to the grave by themselves for 72 hours, but the death has just made
+        // the widowed Sim an ex, and an ex is no friend in EA's table. Who has the moodlet for this very death may go, as long as EA's
+        // time runs. Holograms of the future keep EA's answer.
+
+        static readonly FieldInfo sWgvHours = typeof(Urnstone).GetField("kMournAutonomousTimeLimit", kSgrAll),
+            sWgvDied = typeof(Urnstone).GetField("mTimeOfDeath", kSgrAll);
+
+        static Type WgvMourn() { return typeof(Urnstone).GetNestedType("Mourn", kSgrAll); }
+
+        static void ApplyWidowGrave()
+        {
+            if (!ShortcutOn("widowgrave")) return;
+            Type def = WgvMourn() == null ? null : WgvMourn().GetNestedType("Definition", kSgrAll);
+            if (!SgrHave("widowgrave", def, "Urnstone.Mourn.Definition") || !SgrHave("widowgrave", sWgvHours, "kMournAutonomousTimeLimit")
+                || !SgrHave("widowgrave", sWgvDied, "Urnstone.mTimeOfDeath")) return;
+            Patch(def, "Test", new Type[] { typeof(Sim), typeof(Urnstone), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(WgvHook), "TestHook", "TestOrig");
+        }
+
+        static bool WgvMay(Sim a, Urnstone stone)
+        {
+            try
+            {
+                SimDescription dead = stone.DeadSimsDescription;
+                if (dead == null || a.BuffManager == null || stone.ObjectInstanceName.Contains("Future")) return false;
+                bool grieves = false;
+                foreach (BuffNames g in kSgrBuffs)
+                {
+                    IMiniSimDescription f = SgrFor(a.BuffManager.GetElement(g));
+                    grieves |= f != null && f.SimDescriptionId == dead.SimDescriptionId;
+                }
+                if (!grieves || SimClock.ElapsedTime(TimeUnit.Hours, (DateAndTime)sWgvDied.GetValue(stone)) >= (float)sWgvHours.GetValue(null) || !SgrTry("widowgrave", kWgvVisit)) return false;
+                PatchCounters()[kWgvVisit + 1]++;
+                return true;
+            }
+            catch (Exception) { PatchCounters()[kWgvVisit + 2]++; return false; }
+        }
+
+        public class WgvHook
+        {
+            public bool TestHook(Sim a, Urnstone target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback) || (isAutonomous && a != null && target != null && WgvMay(a, target));
+            }
+            public bool TestOrig(Sim a, Urnstone target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; }
         }
 
         // ---- pure rules (also used by the check); a grief is a negative number ---------------------------------------------

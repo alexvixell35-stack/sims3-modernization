@@ -17548,9 +17548,9 @@
       "id": "fixes-120450",
       "kind": "fixes",
       "from": 120450,
-      "to": 120452,
+      "to": 120455,
       "by": "after-death2-build-1223",
-      "what": "witnessgrief 120450-120452",
+      "what": "witnessgrief 120450-120452, widowgrave 120453-120455",
       "at": "2026-12-26T15:00:00.000Z",
       "worktree": "<worktree>"
     },

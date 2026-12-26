@@ -11,6 +11,7 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 | `savedsimkeep` | on | 114200 / 114201 / 114202 | a Sim won back from Death at chess or by a pet keeps spouse, job, school, pension and band, as with a Death Flower |
 | `secondgrief` | on | 114203 / 114204 / 114205 | a second death counts fully after the first is mourned, and a pet's death does not replace grief for a person |
 | `witnessgrief` | on | 120450 / 120451 / 120452 | who loved the dead and cannot get through to the body grieves where he stands |
+| `widowgrave` | on | 120453 / 120454 / 120455 | a widowed Sim or partner visits the grave by himself, as a friend does |
 | `kinmourn` | off | 114206 / 114207 / 114208 | parents, children, siblings and the spouse of a dead Sim mourn when they live in another household |
 | `heirroyalties` | off | 114209 / 114210 / 114211 | the household a writer died in gets the weekly royalties that are left |
 
@@ -33,6 +34,13 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 - When: a best friend from next door stands in a crowded or tiny room when a Sim dies. He gives up on the way and feels nothing. The same friend with free floor in front of him mourns.
 - Fix: when EA's reaction ended without its walk, a human who would get Mourning or Heart Broken turns to the body and does the rest of EA's reaction on the spot. Only in the same room, only while the body lies there, and not when the player or another action called him off.
 - Test: `witnessgrief-force`, simulated (nobody dies, the walk counts as failed). NOT RUN yet.
+
+## widowgrave
+
+- Cause: `Urnstone.Mourn.Definition.Test` lets a Sim go to the grave by free will for 72 hours when the relationship is friendly or romantic. The death itself has just ended the couple (`FinalizeSimDeathRelationships`), and EA's relationship table says `IsFriendly` false for `Ex` and `ExSpouse` (printed in the game on 2026-12-26).
+- When: a Sim dies; the friends come to the grave, the widowed Sim never does unless ordered.
+- Fix: who has Mourning or Heart Broken for this very Sim may go too, within EA's 72 hours. Holograms of the future keep EA's answer.
+- Test: `widowgrave-force`, simulated: EA's own death step, grave and test with a made-up dead Sim. NOT RUN yet.
 
 ## kinmourn
 
