@@ -198,6 +198,7 @@ namespace Ts3Fixes
 
         static void CbWorldLoaded(object sender, EventArgs e)
         {
+            SsfWorldLoaded();   // docs/2074 (SaveStaleFlag1216.cs)
             sCbChecked = false; sCbMarkedWorld = null; SpTravelHook();
             RcWorldLoaded();   // re-cloud (CloudedRecloud.cs): this world's state starts empty
             if (!CbLive()) return;
@@ -834,12 +835,14 @@ namespace Ts3Fixes
                 ScAfterSave(sc, bIsTravelling, r, ms);
                 return r;
             }
+
             public static uint SaveGameOrig(LoadSaveFileInfo info, bool bIsTravelling) { return 0; } // LoadSaveManager.SaveGame
             public static uint SaveTravelHook() { long t0 = CbNowUs(); List<ulong> sc = ScPageInAll(); CbSaveFlush(true); double ms = (CbNowUs() - t0) / 1000.0; uint r = SaveTravelOrig(); SaveNamesLog("save"); ScAfterSave(sc, true, r, ms); return r; }
 
             // CbSaveHook.SaveTravelHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
             // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
             public static uint SaveTravelHook_v034() { long t0 = CbNowUs(); List<ulong> sc = ScPageInAll(); CbSaveFlush(true); double ms = (CbNowUs() - t0) / 1000.0; uint r = SaveTravelOrig(); ScAfterSave(sc, true, r, ms); return r; }
+
             public static uint SaveTravelOrig() { return 0; } // LoadSaveManager.SaveTravel
         }
 
