@@ -12,7 +12,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12535, one command per switch: it picks the NPCs, gives two of them a job, plays the controls and
+    // Forced repros for docs/12535, one command per switch: it picks the NPCs, gives some of them a job, plays the controls and
     // the case, reads and takes the jobs away again. It prints "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG".
     // "setup:" errors say nothing about the fix, "control failed" ends the run. FtmqGet / FtmqMake: ForceTalkMemoryHandlers.cs.
     // Never save afterwards.
@@ -72,6 +72,7 @@ namespace Ts3Agent
         }
 
         // An NPC with a workplace whom nobody has as boss or colleague yet. A boss is level 5 or higher: EA promotes a lower one.
+        // If the town has none, an NPC without a job gets one; as boss he is then promoted by EA (Career.SetBoss).
         static Sim FwpWorker(int level, Sim not)
         {
             int workers = 0;
@@ -83,16 +84,26 @@ namespace Ts3Agent
                 workers++;
                 if (job.CurLevel.Level >= level && !s.CareerManager.IsBoss && !s.CareerManager.IsCoworker) return s;
             }
-            throw new McpException("setup: no NPC at level " + level + " or higher who is nobody's boss or colleague (NPCs with a workplace: " + workers + ")");
+            string why = "no NPC at level " + level + " or higher who is nobody's boss or colleague (NPCs with a workplace: " + workers + ")";
+            foreach (OccupationNames name in new OccupationNames[] { OccupationNames.Business, OccupationNames.Medical, OccupationNames.Culinary, OccupationNames.LawEnforcement })
+            {
+                Career known = CareerManager.GetStaticCareer(name);
+                if (known == null) continue;
+                foreach (CareerLocation place in known.Locations)
+                    if (place.Owner != null) return FwpHire(place, name, true, why).OwnerDescription.CreatedSim;
+            }
+            throw new McpException("setup: " + why + ", and the town has no office, hospital, restaurant or police station to give one a job");
         }
 
-        // An NPC without a job and never in this career gets one at the place.
-        static Career FwpHire(CareerLocation place, OccupationNames career)
+        // An NPC without a job and never in this career gets one at the place. free: nobody has him as boss or colleague.
+        static Career FwpHire(CareerLocation place, OccupationNames career, bool free, string why)
         {
-            int seen = 0;
+            int adults = 0, seen = 0;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!FwpAdult(s) || s.Occupation != null || s.CareerManager.QuitCareers.ContainsKey(career)) continue;
+                if (!FwpAdult(s)) continue;
+                adults++;
+                if (s.Occupation != null || s.CareerManager.QuitCareers.ContainsKey(career) || (free && (s.CareerManager.IsBoss || s.CareerManager.IsCoworker))) continue;
                 seen++;
                 AcquireOccupationParameters p = new AcquireOccupationParameters(place, false, false);
                 p.CharacterImportRequest = false;
@@ -101,7 +112,7 @@ namespace Ts3Agent
                 if (job != null) sFwpJobs.Add(job);
                 if (got && job != null && job.Guid == career) return job;
             }
-            throw new McpException("setup: no NPC took a job as " + career + " (NPCs without a job asked: " + seen + ", jobs given before: " + sFwpJobs.Count + ")");
+            throw new McpException("setup: " + (why == null ? "" : why + "; ") + "no NPC took a job as " + career + " (adult NPCs in the world: " + adults + ", without a job and asked: " + seen + ", jobs given before: " + sFwpJobs.Count + ")");
         }
 
         // ---- exbosstown ----------------------------------------------------------------------------------------------------
@@ -128,7 +139,7 @@ namespace Ts3Agent
             school.RemoveCoworker(mate.SimDescription);
             FwpWant("a classmate", "boss no, colleague yes", ties, FwpCount(slot) - would);
 
-            Career job = FwpHire(place.CareerLoc, place.Guid);
+            Career job = FwpHire(place.CareerLoc, place.Guid, false, null);
             Sim worker = job.OwnerDescription.CreatedSim;
             job.SetBoss(boss.SimDescription);
             job.AddCoworker(mate.SimDescription);
@@ -144,7 +155,7 @@ namespace Ts3Agent
             GreyedOutTooltipCallback tip = null;
             if (!SocialTest.TestBegForJobBack(worker, boss, null, false, ref tip))
                 throw new McpException("control failed: he cannot beg for the job back: old boss kept " + (job.Boss == boss.SimDescription) + ", careers he left " + worker.CareerManager.QuitCareers.Count);
-            Career other = FwpHire(place.CareerLoc, place.Guid);  // somebody else, who stays
+            Career other = FwpHire(place.CareerLoc, place.Guid, false, null);  // somebody else, who stays
             if (other.OwnerDescription == job.OwnerDescription) throw new McpException("setup: the same Sim got the second job");
             other.SetBoss(boss.SimDescription);
             other.AddCoworker(mate.SimDescription);
@@ -178,7 +189,7 @@ namespace Ts3Agent
         {
             Sim mate = FwpWorker(1, null);
             Career place = mate.CareerManager.OccupationAsCareer;
-            Career job = FwpHire(place.CareerLoc, place.Guid);
+            Career job = FwpHire(place.CareerLoc, place.Guid, false, null);
             job.AddCoworker(mate.SimDescription);
             Relationship.Get(job.OwnerDescription, mate.SimDescription, true).MakeAcquaintances();
             int would = FwpCount(slot), done = FwpCount(slot + 1);
@@ -194,7 +205,15 @@ namespace Ts3Agent
                 foreach (CareerLocation l in p.CareerLocations.Values)
                     foreach (SimDescription s in l.Workers)
                         if (officer == null && s != null && s.IsValidDescription && s != eye.SimDescription) { officer = s; station = p; }
-            if (officer == null) throw new McpException("setup: no police station with an officer");
+            if (officer == null)  // a police station nobody works at: an NPC without a job joins
+            {
+                Career police = CareerManager.GetStaticCareer(OccupationNames.LawEnforcement);
+                CareerLocation post = null;
+                if (police != null) foreach (CareerLocation l in police.Locations) if (post == null && l.Owner is PoliceStation) post = l;
+                if (post == null) throw new McpException("setup: no police station in this town (police workplaces: " + (police == null ? 0 : police.Locations.Count) + ")");
+                station = (PoliceStation)post.Owner;
+                officer = FwpHire(post, OccupationNames.LawEnforcement, false, "no officer at the police station").OwnerDescription;
+            }
             Relationship.Get(eye.SimDescription, officer, true).MakeAcquaintances();
             string cops = FwpChanges(new PrivateEyeHangWithCopsTone(), FtmqMake(typeof(PoliceStation.LowLevelPoliceWork), station, eye));
             would = FwpCount(slot) - would; done = FwpCount(slot + 1) - done;

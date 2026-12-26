@@ -330011,6 +330011,338 @@
     "cleanup": []
   },
   {
+    "id": "exbosstown-force",
+    "bug": "Former bosses and colleagues of a played Sim never move away or die by story again (docs/12535)",
+    "fix": "ts3fixes WorkPeople.cs: exbosstown (default on, EA bug fix), docs/12535",
+    "save": "Baseline-SV",
+    "note": "Case trace: CareerManager.IsBoss / IsCoworker say yes while any job names the Sim, and nobody takes that entry out when its owner quits; every story reader asks these two. Controls in the same command: a classmate (a school is no Occupation), the job while he has it, a second worker who stays, and Beg For Job Back after he quit. The command picks the NPCs itself; if no worker or boss fits, a townsperson without a job gets one through the game's own hiring, and all given jobs are taken away again. It needs up to four adult NPCs without a job; a setup error gives the counts. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120470 up). on: 'verdict: FIXED' (120471 up). errors 120472 = 0.",
+    "switches": [
+      "exbosstown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPeopleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "workpeople check: hooks 4 of 4; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exbosstown": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"exbosstown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "exbosstown_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "exbosstown force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPeopleCheck",
+          "args": [
+            "exbosstown"
+          ]
+        },
+        "mustMatch": "exbosstown result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "exbosstown": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"exbosstown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "exbosstown_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "exbosstown force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPeopleCheck",
+          "args": [
+            "exbosstown"
+          ]
+        },
+        "mustMatch": "exbosstown result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "exbosstown": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "workpeople check: hooks 4 of 4; verdict: OK": {
+        "match": [
+          "workpeople check: hooks 4 of 4; verdict: OK"
+        ],
+        "noMatch": [
+          "workpeople check: hooks 3 of 4; verdict: UNEXPECTED"
+        ]
+      },
+      "\"exbosstown\":false": {
+        "match": [
+          "{\"exbosstown\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"exbosstown\":true}"
+        ]
+      },
+      "exbosstown force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "exbosstown force (switch off): after he quit, still protected: boss yes, colleague yes, would 2, fixed 0; control ok; errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "exbosstown force (switch on): after he quit, still protected: boss no, colleague no, would 2, fixed 2; control ok; errors 0; verdict: FIXED",
+          "control failed: he works with them: boss no, colleague yes (wanted boss yes, colleague yes), would 0"
+        ]
+      },
+      "exbosstown result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "exbosstown result (switch off): would 120470=1, fixed 120471=0, errors 120472=0"
+        ],
+        "noMatch": [
+          "exbosstown result (switch off): would 120470=0, fixed 120471=0, errors 120472=0"
+        ]
+      },
+      "\"exbosstown\":true": {
+        "match": [
+          "{\"exbosstown\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"exbosstown\":false}"
+        ]
+      },
+      "exbosstown force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "exbosstown force (switch on): after he quit, still protected: boss no, colleague no, would 2, fixed 2; control ok; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "exbosstown force (switch off): after he quit, still protected: boss yes, colleague yes, would 2, fixed 0; control ok; errors 0; verdict: BROKEN",
+          "control failed: he works with them: boss no, colleague yes (wanted boss yes, colleague yes), would 0"
+        ]
+      },
+      "exbosstown result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "exbosstown result (switch on): would 120470=1, fixed 120471=1, errors 120472=0"
+        ],
+        "noMatch": [
+          "exbosstown result (switch on): would 120470=1, fixed 120471=0, errors 120472=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hangswitch-force",
+    "bug": "Hang With Coworkers and the Private Eye with the police change their talk partners later and later: after 2, 4, 6 hours (docs/12535)",
+    "fix": "ts3fixes WorkPeople.cs: hangswitch (default on, EA bug fix), docs/12535",
+    "save": "Baseline-SV",
+    "note": "Case trace: OnTimePassed divides the tone's time by the number of changes, but SetNextConversation has already set that time back to 0. The command walks both tones through four of the game's intervals in steps of an eighth. Control in the same command: the first change comes after one interval in both arms. The command picks the NPCs itself; if no worker or police officer is there, a townsperson without a job gets one through the game's own hiring, and all given jobs are taken away again. It needs a police station; a setup error gives the counts. 'would' counts ticks, not changes, so it is higher in the off arm. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120473 up). on: 'verdict: FIXED' (120474 up). errors 120475 = 0.",
+    "switches": [
+      "hangswitch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPeopleCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "workpeople check: hooks 4 of 4; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hangswitch": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hangswitch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hangswitch_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "hangswitch force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPeopleCheck",
+          "args": [
+            "hangswitch"
+          ]
+        },
+        "mustMatch": "hangswitch result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hangswitch": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"hangswitch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hangswitch_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "hangswitch force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkPeopleCheck",
+          "args": [
+            "hangswitch"
+          ]
+        },
+        "mustMatch": "hangswitch result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hangswitch": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "workpeople check: hooks 4 of 4; verdict: OK": {
+        "match": [
+          "workpeople check: hooks 4 of 4; verdict: OK"
+        ],
+        "noMatch": [
+          "workpeople check: hooks 3 of 4; verdict: UNEXPECTED"
+        ]
+      },
+      "\"hangswitch\":false": {
+        "match": [
+          "{\"hangswitch\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"hangswitch\":true}"
+        ]
+      },
+      "hangswitch force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "hangswitch force (switch off): partners change at intervals 1 3 (colleagues), 1 3 (police), would 48, fixed 0; control ok; errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "hangswitch force (switch on): partners change at intervals 1 2 3 4 (colleagues), 1 2 3 4 (police), would 6, fixed 6; control ok; errors 0; verdict: FIXED",
+          "control failed: the first change is not after one interval (120 min), changes at intervals: none"
+        ]
+      },
+      "hangswitch result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "hangswitch result (switch off): would 120473=1, fixed 120474=0, errors 120475=0"
+        ],
+        "noMatch": [
+          "hangswitch result (switch off): would 120473=0, fixed 120474=0, errors 120475=0"
+        ]
+      },
+      "\"hangswitch\":true": {
+        "match": [
+          "{\"hangswitch\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"hangswitch\":false}"
+        ]
+      },
+      "hangswitch force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "hangswitch force (switch on): partners change at intervals 1 2 3 4 (colleagues), 1 2 3 4 (police), would 6, fixed 6; control ok; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "hangswitch force (switch off): partners change at intervals 1 3 (colleagues), 1 3 (police), would 48, fixed 0; control ok; errors 0; verdict: BROKEN",
+          "control failed: the first change is not after one interval (120 min), changes at intervals: none"
+        ]
+      },
+      "hangswitch result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "hangswitch result (switch on): would 120473=1, fixed 120474=1, errors 120475=0"
+        ],
+        "noMatch": [
+          "hangswitch result (switch on): would 120473=1, fixed 120474=0, errors 120475=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
