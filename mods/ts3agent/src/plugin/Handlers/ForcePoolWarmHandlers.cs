@@ -132,6 +132,22 @@ namespace Ts3Agent
                 case "poolwarm":
                 {
                     InteractionDefinition d = (InteractionDefinition)Sims3.Gameplay.Pools.GetInPool.Singleton;
+                    // a pool and a Sim that EA lets swim there by own choice: a private pool refuses strangers
+                    InteractionTestResult said = InteractionTestResult.GenericFail;
+                    foreach (Sims3.Gameplay.Pools.Pool p in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Pools.Pool>())
+                    {
+                        if (p == null || p.HasBeenDestroyed || p.IsOutside || p.LotCurrent == null) continue;
+                        foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        {
+                            if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.TeenOrAbove || s.LotCurrent == null || s.Autonomy == null) continue;
+                            InteractionInstanceParameters q = new InteractionInstanceParameters(new InteractionObjectPair(d, p), s, new InteractionPriority(InteractionPriorityLevel.Autonomous), AutonomySearchType.Generic, InteractionFlags.Autonomous);
+                            GreyedOutTooltipCallback tip = null;
+                            said = d.Test(ref q, ref tip);
+                            if (said == InteractionTestResult.Pass) { sFpwqPool = p; sFpwqSim = s; break; }
+                        }
+                        if (said == InteractionTestResult.Pass) break;
+                    }
+                    if (said != InteractionTestResult.Pass) throw new McpException("poolwarm_force: no Sim may use an indoor pool by own choice: " + said);
                     sFpwqScore = new InteractionObjectPair(d, sFpwqPool).TestAndCalculateScore(sFpwqSim.Autonomy, AutonomySearchType.Generic, InteractionFlags.Autonomous);
                     CommodityChange winter = null;
                     foreach (CommodityChange c in AutonomyTuning.GetTuning(d.GetType().FullName, sFpwqPool.GetType()).mTradeoff.mOutputs) if (c.Commodity == CommodityKind.WinterAppropriateness) winter = c;
