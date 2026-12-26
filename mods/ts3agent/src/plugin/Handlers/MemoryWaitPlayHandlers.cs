@@ -130,7 +130,9 @@ namespace Ts3Agent
         static void MwpRecords(uint id, SkillNames skill, out int hidden, out int shown)
         {
             hidden = 0; shown = 0;
-            IList list = ((IDictionary)MwfGet(sMwpSim.LifeEventManager, "mLifeEvents"))[id] as IList;
+            IDictionary all = (IDictionary)MwfGet(sMwpSim.LifeEventManager, "mLifeEvents");
+            if (!all.Contains(id)) return;  // the game's Mono throws for a missing key
+            IList list = all[id] as IList;
             if (list == null) return;
             foreach (object e in list)
             {
