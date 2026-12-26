@@ -103,7 +103,10 @@ namespace Ts3Agent
             if (sFwgSim == null) throw new McpException("witnessgrief_force: run op setup first");
             if (op == "trigger")
             {
-                if (sFwgSim.LotCurrent != sFwgFriend.LotCurrent || sFwgSim.RoomId != sFwgFriend.RoomId) throw new McpException("the two are not in the same room");
+                // Both may have walked on since setup: stop them and put the friend in front of the witness in the same command.
+                sFwgSim.InteractionQueue.CancelAllInteractions();
+                sFwgFriend.InteractionQueue.CancelAllInteractions();
+                sFwgFriend.SetPosition(sFwgSim.Position + sFwgSim.ForwardVector * 0.8f);
                 sFwgBase = (int[])c.Clone();
                 FieldInfo f = FwgDeathField();
                 sFwgDeath = f.GetValue(sFwgFriend.SimDescription);
@@ -111,9 +114,10 @@ namespace Ts3Agent
                 FwgNoWay(sFwgSim.SimDescription.SimDescriptionId);
                 Urnstone.CreateDeathReactionBroadcaster(sFwgFriend);
                 r["started"] = true;
+                r["rooms"] = "same lot " + (sFwgSim.LotCurrent == sFwgFriend.LotCurrent) + ", witness in room " + sFwgSim.RoomId + ", dead in room " + sFwgFriend.RoomId;
                 return r;
             }
-            if (op == "end") { r["reacting"] = sFwgSim.CurrentInteraction is Sim.DeathReaction; FwgEnd(); return r; }
+            if (op == "end") { r["reacting"] = sFwgSim.CurrentInteraction is Sim.DeathReaction; r["rooms"] = "witness in room " + sFwgSim.RoomId + ", dead in room " + sFwgFriend.RoomId; FwgEnd(); return r; }
             if (op != "read" || sFwgBase == null) throw new McpException("witnessgrief_force: op setup|trigger|end|read|undo, read after trigger");
             int would = c[120450] - sFwgBase[120450], fixd = c[120451] - sFwgBase[120451], err = c[120452] - sFwgBase[120452];
             bool grieves = FwgGrieves();
