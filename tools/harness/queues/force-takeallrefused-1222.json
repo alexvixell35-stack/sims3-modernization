@@ -1,0 +1,85 @@
+{
+  "note": "takeallrefused off then on (runtime switch, default on): Take All on a container holding an item the Sim inventory refuses; off = lost (would 35808), on = left in the container (fixed 35809). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "gateBranch": "merge/v037-final-1224",
+  "jobs": [
+    {
+      "id": "force-takeallrefused",
+      "note": "[est 8 min] takeallrefused off then on (runtime switch, default on): Take All on a container holding an item the Sim inventory refuses; off = lost (would 35808), on = left in the container (fixed 35809). Built from code, not yet run in game.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "takeallrefused-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTakeAllRefused(, |$)": 1,
+        "^ts3fixes: takeallrefused result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: takeallrefused result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: takeallrefused result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTakeAllRefused(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTakeAllRefused, kZzz",
+            "ts3fixes: settings on: kTakeAllRefused"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTakeAllRefusedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: takeallrefused result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: takeallrefused result (switch off): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=1"
+          ],
+          "noMatch": [
+            "ts3fixes: takeallrefused result (switch off): would 35808=0, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=0",
+            "ts3fixes: takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=0, clicks 35812=2",
+            "takeallrefused result (switch off): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=1"
+          ]
+        },
+        "^ts3fixes: takeallrefused result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=0, clicks 35812=2"
+          ],
+          "noMatch": [
+            "ts3fixes: takeallrefused result (switch on): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=2",
+            "ts3fixes: takeallrefused result (switch off): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=1",
+            "takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=0, clicks 35812=2"
+          ]
+        },
+        "^ts3fixes: takeallrefused result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=2, clicks 35812=2"
+          ],
+          "noMatch": [
+            "ts3fixes: takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=0, clicks 35812=2",
+            "ts3fixes: takeallrefused result (switch off): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
