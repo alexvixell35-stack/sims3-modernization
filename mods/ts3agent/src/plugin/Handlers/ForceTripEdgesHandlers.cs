@@ -350,8 +350,9 @@ namespace Ts3Agent
                 }
                 case "svctravelreorder":
                 {
-                    bug = !Repairman.Instance.IsServiceRequested(FpzHome());
-                    what = "repairman on the way " + FpzOnTheWay() + ", ordered " + !bug;
+                    bool asked = Repairman.Instance.IsServiceRequested(FpzHome());
+                    bug = !asked && !FpzOnTheWay();  // the trigger took every service Sim away: one on the way now is the answer to the new order
+                    what = "repairman on the way " + FpzOnTheWay() + ", ordered " + asked;
                     break;
                 }
             }
