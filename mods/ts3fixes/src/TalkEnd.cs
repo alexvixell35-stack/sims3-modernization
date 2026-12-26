@@ -157,5 +157,21 @@ namespace Ts3Fixes
             }
             public static Conversation MergeOrig(Conversation c1, Conversation c2) { return null; }
         }
+
+        // reflect_call Ts3Fixes.Fixes.TalkEndCheck: "run" = the hooks are in, a switch name = its counters.
+        public static object TalkEndCheck(string what)
+        {
+            int at = what == "leftbadtalk" ? kTkeLeft : what == "dramaticslap" ? kTkeSlap : what == "mergetopics" ? kTkeTopics : 0;
+            if (at != 0)
+            {
+                int[] c = PatchCounters();
+                string line = what + " result (switch " + (ShortcutOn(what) ? "on" : "off") + "): would " + at + "=" + c[at] + ", fixed " + (at + 1) + "=" + c[at + 1] + ", errors " + (at + 2) + "=" + c[at + 2];
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return "talkend <run|leftbadtalk|dramaticslap|mergetopics>";
+            int hooks = EpSwapCount(typeof(TkeLeftHook)) + EpSwapCount(typeof(TkeAskHook)) + EpSwapCount(typeof(TkeSlapHook)) + EpSwapCount(typeof(TkePushHook)) + EpSwapCount(typeof(TkeMergeHook));
+            return "talkend check: hooks " + hooks + " of 5; verdict: " + (hooks == 5 ? "OK" : "UNEXPECTED");
+        }
     }
 }
