@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro vibrateamused-force (2026-12-23): vibrateamused off then on (runtime switch, default on): EA's own line gives the moodlet of the bed to a townsperson, once with the moodlets of Fun 80 and once with those of Fun 30; off = BROKEN (would 115053), on = FIXED (fixed 115054). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vibrateamused",
+      "note": "[est 8 min] vibrateamused off then on (runtime switch, default on): EA's own line gives the moodlet of the bed to a townsperson, once with the moodlets of Fun 80 and once with those of Fun 30; off = BROKEN (would 115053), on = FIXED (fixed 115054).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vibrateamused-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVibrateamused(, |$)": 1,
+        "^ts3fixes: vibrateamused result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vibrateamused result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vibrateamused result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVibrateamused(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVibrateamused, kZzz",
+            "ts3fixes: settings on: kVibrateamused"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVibrateamusedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vibrateamused result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vibrateamused result (switch off): would 115053=1, fixed 115054=0, errors 115055=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vibrateamused result (switch off): would 115053=0, fixed 115054=0, errors 115055=0",
+            "ts3fixes: vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=0",
+            "vibrateamused result (switch off): would 115053=1, fixed 115054=0, errors 115055=0"
+          ]
+        },
+        "^ts3fixes: vibrateamused result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vibrateamused result (switch on): would 115053=1, fixed 115054=0, errors 115055=0",
+            "ts3fixes: vibrateamused result (switch off): would 115053=1, fixed 115054=0, errors 115055=0",
+            "vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=0"
+          ]
+        },
+        "^ts3fixes: vibrateamused result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vibrateamused result (switch on): would 115053=1, fixed 115054=1, errors 115055=0",
+            "ts3fixes: vibrateamused result (switch off): would 115053=1, fixed 115054=0, errors 115055=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
