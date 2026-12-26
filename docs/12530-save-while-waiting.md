@@ -37,3 +37,9 @@ The v0.3.7 bodies are kept as `_v037` (docs/1021), with one allow line per held 
 - HcOnPerformHook.PerformHook: runs on another mod's reset task, not a Sim's action. Whether that task is saved is not checked.
 - RheEnterHook.EnterHook: really waits (every rabbit hole entry walks inside it) and holds a compiler closure even when there is
   no callback. Still open: with a callback the hook must know whether the game ran it, and that needs another way than a closure.
+
+## In-game proof
+
+Repro `savewait-saveload` (built, not run): two test Sims are saved inside the serving hook and the toy oven hook, the save is loaded,
+and both actions must still run and end with their result. The comparison is the same entry on the released v0.3.7 package. Bed, ping
+pong, tattoo and elevator are not covered by it.

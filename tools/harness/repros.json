@@ -276051,6 +276051,212 @@
     }
   },
   {
+    "id": "savewait-saveload",
+    "bug": "a Sim saved inside one of our waiting hooks loses its action at load: the frame holds an object the game cannot write (docs/12530)",
+    "fix": "ts3fixes ObjShare.cs, FlagWait.cs: a SaveHold number in the frame (docs/12530)",
+    "save": "Baseline-BP-Spring",
+    "note": "Two of the six hooks: Grab a Serving and the toy oven. No switch separates old and new code: the comparison is the same entry on the released v0.3.7 package, where verdict: BUG is expected. Bed, ping pong, tattoo and elevator are not covered. Built 2026-12-26 from code, not yet run in game.",
+    "expect": "verdict: FIXED on this build. verdict: BUG with LOST actions on the v0.3.7 package. not triggered: no Sim was in a hook at the save.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servingshare": true,
+          "servingsharehh": true,
+          "flagwait": true,
+          "flagwaithh": true
+        },
+        "waitS": 1,
+        "note": "the hooks act on household Sims too"
+      },
+      {
+        "cmd": "savewait_saveload",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "a group meal, a toy oven and two new household Sims in the open on the home lot"
+      },
+      {
+        "cmd": "savewait_saveload",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "both orders; the game is paused once both hooks have their Sim"
+      },
+      {
+        "cmd": "savewait_saveload",
+        "args": {
+          "op": "held"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savewait_saveload",
+          "args": {
+            "op": "held"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "until the game is paused"
+      },
+      {
+        "cmd": "savewait_saveload",
+        "args": {
+          "op": "held"
+        },
+        "mustMatch": "actions caught [1-9]",
+        "waitS": 1,
+        "note": "only a save with a Sim in a hook counts"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-savewait1226"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-savewait1226.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-savewait1226.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-savewait1226.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "savewait_saveload",
+        "args": {
+          "op": "loaded"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "savewait_saveload",
+          "args": {
+            "op": "loaded"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 260
+        },
+        "note": "the first call compares the actions, then the clock runs until both have ended"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-savewait1226"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      },
+      {
+        "cmd": "savewait_saveload",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "verdict: FIXED",
+        "note": "the verdict"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "servingshare": false,
+          "servingsharehh": false,
+          "flagwait": true,
+          "flagwaithh": false
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "savewait_saveload",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims and objects go"
+      }
+    ],
+    "regexCases": {
+      "actions caught [1-9]": {
+        "match": [
+          "before the save: serving food in the hook yes, numbers held 1; toy oven in the hook no, numbers held 0; actions caught 1"
+        ],
+        "noMatch": [
+          "before the save: serving food in the hook no, numbers held 0; toy oven in the hook no, numbers held 0; actions caught 0"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "savewait after the load: kept 2 of 2; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "savewait after the load: kept 0 of 2; errors 0; verdict: BUG",
+          "savewait after the load: verdict: not triggered"
+        ]
+      }
+    }
+  },
+  {
     "id": "careerback-saveload",
     "bug": "saves from before the fix hold a spy without the raid flag and an anchor without the chat topic (docs/12330)",
     "fix": "ts3fixes CareerBack.cs: raidback, newsstoryagent, newsstorykeep (default on, EA bug fixes), docs/12330",
