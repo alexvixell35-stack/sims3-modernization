@@ -130,6 +130,8 @@ function effect(a: Asm, m: Method, locals: string[], ps: string[], x: FullIns, s
   if (op === 0x7a) return 'stop';
   return { pop: 0, push: [] };
 }
+/** Join of two stack slot types: the union of their '|' parts, each once. Appending a whole union as one part never converges around a loop (the string outgrows V8). */
+export const joinType = (a: string, b: string): string => [...new Set([...a.split('|'), ...b.split('|')])].join('|');
 export type Site = { at: number; callee: string; calleeName: string; consumed: number; stack: string[] };
 /** Evaluation stack (rendered types, bottom first) before every call/callvirt of a method. Handlers are seeded with the exception. */
 export function callSites(a: Asm, m: Method): Site[] {
@@ -143,7 +145,7 @@ export function callSites(a: Asm, m: Method): Site[] {
     const cur = state.get(at);
     if (!cur) { state.set(at, s); q.push(at); return; }
     if (cur.length !== s.length) return;
-    let ch = false; const n = cur.map((t, i) => (t === s[i] || t.split('|').includes(s[i]) ? t : (ch = true, t + '|' + s[i])));
+    let ch = false; const n = cur.map((t, i) => { const j = joinType(t, s[i]); if (j !== t) ch = true; return j; });
     if (ch) { state.set(at, n); q.push(at); }
   };
   put(0, []);
@@ -240,6 +242,7 @@ if (process.argv[1]?.endsWith('waiting-hook-locals.ts')) {
     ok(!badLocal('Sims3.Gameplay.Sim') && !badLocal('bool') && !badLocal('Sims3.SimIFace.DateAndTime') && !badLocal('System.Collections.Generic.List<Sims3.Gameplay.Sim>'), 'plain types');
     const p = parseAllow('# c\nallow A::B T # a proof that is long enough\nallow A::C T\njunk\n');
     ok(p.allow.length === 2 && p.errors.length === 2, 'parse');
+    ok(joinType('a|b', 'b|a') === 'a|b' && joinType('a|b', 'b|c') === 'a|b|c' && joinType('a', 'b') === 'a|b', 'join of unions');
     console.log('waiting-hook-locals self-check ok'); process.exit(0);
   }
   const dll = process.argv[2];
@@ -259,3 +262,4 @@ if (process.argv[1]?.endsWith('waiting-hook-locals.ts')) {
 // mutant: ["comments kept","raw.slice(0, hash)","raw"]
 // mutant: ["delegate allowed", "(Predicate|Func|", "(PredicateX|Func|"]
 // mutant: ["enumerator allowed", "/Enumerator/.test(t)", "/EnumeratorX/.test(t)"]
+// mutant: ["union appended whole", "...b.split('|')])]", "b])]"]
