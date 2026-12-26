@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Roles;
@@ -23,14 +22,14 @@ namespace Ts3Fixes
     //     kPaparazziCooldownHours (2) returns false before doing anything (no jig, no route). EA's mFollowingSimId still names
     //     that celebrity, so the role's next pulses pick another celebrity on the lot or none. A follow the celebrity asked
     //     for (CalledToFollow, CallOverPaparazzi) is never refused.
-    // Household rule: a cut/skip, so HouseholdExempt || IsPlayerSim for both Sims. A household (or selected, or unknown-scope)
-    // celebrity keeps EA's paparazzi completely: for the player they are a feature, and a household Sim never counts as
-    // unseen. A household paparazzo likewise.
+    // No household exemption (docs/1024): a throttle applies to every Sim (PpcExempt is false). The eligibility check below
+    // for (a) still needs both Sims unseen, and TownieUnseen never passes a household paparazzo (IsPlayerSim).
     // Counters [4094] callbacks skipped (stretched checks), [4095] follows refused by the cooldown, [4096] follows left to EA
     // for an exempt Sim, [4097] errors. Log "paparazzicooldown: ...", at most 10 a real minute.
     public static partial class Fixes
     {
         static readonly PaparazziCooldownCore sPpc = new PaparazziCooldownCore();
+        static readonly IdentitySerialCore sPpcInst = new IdentitySerialCore();  // the follow token: a serial per instance, not its hash code
         static FieldInfo sPpcLoopTime;
         static int sPpcMinute = -1, sPpcLogged;
 
@@ -60,6 +59,9 @@ namespace Ts3Fixes
             float h = Instantiator.kPaparazziCooldownHours;
             return h > 0f ? SimClock.ConvertToTicks(h, TimeUnit.Hours) : 0;
         }
+
+        // world load (Instantiator): follows and cooldowns of the old world
+        public static void PaparazziCooldownWorldLoad() { sPpc.Clear(); }
 
         // true = refuse this follow
         static bool PpcBeforeRun(RolePaparazzi.FollowCelebrity fc)
@@ -91,11 +93,11 @@ namespace Ts3Fixes
             float stretch = Instantiator.kPaparazziCooldownCheckMinutes;
             if (stretch <= 0f) return false;
             bool exitDue = ld.mLifeTime > (float)sPpcLoopTime.GetValue(fc) || pap.LotCurrent != celeb.LotCurrent;
-            // exempt Sims are never eligible: IsPlayerSim inside TownieUnseen for the paparazzo, explicitly for the celebrity
+            // a household paparazzo is never eligible (IsPlayerSim inside TownieUnseen); the celebrity has no exemption (PpcExempt)
             bool eligible = !exitDue && !PpcExempt(pap, celeb) && TownieUnseen(pap, null)
                 && !UcOnScreen(celeb) && FarFromViewers(celeb.Position);
             bool first;
-            int v = sPpc.Callback(pap.ObjectId.Value, RuntimeHelpers.GetHashCode(fc), ld.mLifeTime, eligible, exitDue, stretch, out first);
+            int v = sPpc.Callback(pap.ObjectId.Value, sPpcInst.Of(fc), ld.mLifeTime, eligible, exitDue, stretch, out first);
             if (v != PaparazziCooldownCore.kSkip) return false;
             PatchCounters()[4094]++;
             if (first) PpcLog(pap.FullName + " following " + celeb.FullName + ": both unseen, route checks every " + stretch + " sim-min");
