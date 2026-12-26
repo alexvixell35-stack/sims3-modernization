@@ -330760,7 +330760,7 @@
     "bug": "Sim.GetOwnedAndUsableVehicle's preferred-vehicle branch tests the bike rule on reservedVehicle instead of preferredVehicle: a no-bike ask (carrying a child, group trips, travel, learn to drive) still gets the Sim's preferred bike or broom (docs/984 §3)",
     "fix": "ts3fixes VehPick.cs: vehpick / vehpickhh, docs/984 §3",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: with no current-interaction vehicle, no firefighter or reserved vehicle, no performance or scam-artist car, EA reaches the preferred branch, whose bike clause reads reservedVehicle (null), so CanUseVehicleRightNow(preferred bike in the Sim's inventory, owner lot = home) is the only test and the bike is answered. VehPickCheck force gives an NPC with a home and the active Sim a new AdultBicycle (EA's BicycleAdultStreet resource with the ownable class, owner lot set, in the inventory) as preferred vehicle and asks with bAllowBikes false: off, both get the bike; on (vehpick + vehpickhh), neither does. Preferred vehicles are put back and the bikes destroyed. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: with no current-interaction vehicle, no firefighter or reserved vehicle, no performance or scam-artist car, EA reaches the preferred branch, whose bike clause reads reservedVehicle (null), so CanUseVehicleRightNow(preferred bike in the Sim's inventory, owner lot = home) is the only test and the bike is answered. VehPickCheck force gives an NPC with a home and the active Sim a new AdultBicycle (EA's BicycleAdultStreet resource with the ownable class, owner lot set, in the inventory) as preferred vehicle and asks with bAllowBikes false: off, both get the bike; on (vehpick + vehpickhh), neither does. Preferred vehicles are put back and the bikes destroyed. Each Sim is first asked with bikes allowed (control): the bike must be the answer, else the line names the refusing test. Run it in a load WITHOUT simler90's Gameplay Core Mod: that mod's own GetOwnedAndUsableVehicle already tests preferredVehicle [verified, decompiled], so with it the off arm reads NOBUG (r84, 2026-12-26) and the fix changes nothing. Off arm with EA's own method not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters vehpick_would (6632) > 0 off, fixed (6630) > 0 on, vehpick_errors (6634) 0.",
     "switches": [
       "vehpick",
@@ -330870,20 +330870,20 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: BROKEN"
+          "vehpick force (switch off): NPC bikes-allowed ask answered it True, no-bike ask answered the preferred bike True, household bikes-allowed ask answered it True, no-bike ask answered the preferred bike True; verdict: BROKEN"
         ],
         "noMatch": [
-          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: FIXED",
-          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: NOBUG"
+          "vehpick force (switch on): NPC bikes-allowed ask answered it True, no-bike ask answered the preferred bike False, household bikes-allowed ask answered it True, no-bike ask answered the preferred bike False; verdict: FIXED",
+          "vehpick force (switch off): NPC bikes-allowed ask answered it True, no-bike ask answered the preferred bike True, household bikes-allowed ask answered it True, no-bike ask answered the preferred bike True; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: FIXED"
+          "vehpick force (switch on): NPC bikes-allowed ask answered it True, no-bike ask answered the preferred bike False, household bikes-allowed ask answered it True, no-bike ask answered the preferred bike False; verdict: FIXED"
         ],
         "noMatch": [
-          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: BROKEN",
-          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: UNEXPECTED"
+          "vehpick force (switch off): NPC bikes-allowed ask answered it True, no-bike ask answered the preferred bike True, household bikes-allowed ask answered it True, no-bike ask answered the preferred bike True; verdict: BROKEN",
+          "vehpick force (switch on): NPC bikes-allowed ask answered it True, no-bike ask answered the preferred bike False, household bikes-allowed ask answered it True, no-bike ask answered the preferred bike False; verdict: UNEXPECTED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {

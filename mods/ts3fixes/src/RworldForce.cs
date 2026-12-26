@@ -226,6 +226,23 @@ namespace Ts3Fixes
         // ownable class, owner lot = the Sim's home, in its inventory) as preferred vehicle, then GetOwnedAndUsableVehicle
         // with bAllowBikes false. EA's preferred branch tests the bike rule on reservedVehicle (null), so it answers the bike
         // (BROKEN); fixed: another vehicle or none. Preferred vehicle put back, bikes destroyed.
+        // Control in the same call: with bAllowBikes true the same bike must be the answer, so every test of
+        // Sim.CanUseVehicleRightNow passes; else the setup is refused and the line names the failing test. simler90's core
+        // mod replaces this method and tests preferredVehicle there [verified, decompiled], so with it loaded the off arm
+        // reads NOBUG and says so: EA's bug shows only in a load without that mod.
+        static string VpRefusal(Sim s, Bicycle bike)
+        {
+            IOwnableVehicle v = (IOwnableVehicle)bike;
+            if (!v.CanBeUsedBy(s, false)) return "CanBeUsedBy (age or owner lot)";
+            if (v.InUse) return "InUse";
+            if (v.InteractionsDisabled) return "InteractionsDisabled";
+            if (s.IsNPC && !v.IsPermittedForNPCUseInCurrentWorld()) return "not permitted for NPCs in this world";
+            if (v.PendingUse) return "PendingUse";
+            if (v.GetOwnerLot() != s.LotHome) return "owner lot";
+            if (v.InInventory && (v.ItemComp == null || v.ItemComp.InventoryParent != s.Inventory)) return "another inventory";
+            return "an earlier branch answered";
+        }
+
         static object VehPickForce()
         {
             bool on = ShortcutOn("vehpick") && ShortcutOn("vehpickhh");
@@ -247,8 +264,15 @@ namespace Ts3Fixes
                         try
                         {
                             bike.SetOwnerLot(s.LotHome);
-                            s.Inventory.TryToAdd(bike);
+                            if (!s.Inventory.TryToAdd(bike)) { missing = EpJoin(missing, "room for the bike in the inventory"); break; }
                             s.SetPreferredVehicle(bike as IOwnableVehicle);
+                            Vehicle ctl = s.GetOwnedAndUsableVehicle(s.LotCurrent, false, true, false, false);
+                            if (!ReferenceEquals(ctl, bike))
+                            {
+                                missing = EpJoin(missing, (s == hh ? "household" : "NPC") + " bike usable with bikes allowed, refused by " + VpRefusal(s, bike));
+                                if (ctl != null && ctl.DestroyOnRelease && !ctl.InWorld) ctl.Destroy();
+                                break;
+                            }
                             Vehicle v = s.GetOwnedAndUsableVehicle(s.LotCurrent, false, false, false, false);
                             answered = ReferenceEquals(v, bike);
                             if (v != null && !answered && v.DestroyOnRelease && !v.InWorld) v.Destroy();
@@ -261,10 +285,11 @@ namespace Ts3Fixes
                         }
                         asked++;
                         if (answered) bikeAnswers++;
-                        facts += (facts.Length == 0 ? "" : ", ") + (s == hh ? "household " : "NPC ") + s.FullName + " no-bike ask answered the preferred bike " + answered;
+                        facts += (facts.Length == 0 ? "" : ", ") + (s == hh ? "household" : "NPC") + " bikes-allowed ask answered it True, no-bike ask answered the preferred bike " + answered;
                     }
             }
             catch (Exception e) { missing = EpJoin(missing, "threw " + e.GetType().Name); }
+            if (TwmSimler()) facts += (facts.Length == 0 ? "" : ", ") + "simler90 core mod loaded (its method already tests the preferred vehicle, EA's bug cannot show)";
             return RwForceLine("vehpick", on, facts, asked == 2 && bikeAnswers == 2, asked == 2 && bikeAnswers == 0, missing);
         }
     }

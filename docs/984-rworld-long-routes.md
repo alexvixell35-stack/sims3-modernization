@@ -153,7 +153,7 @@ Siblings (two more rules in `tools/static/rworld-siblings.semgrep.yml`):
 |---|---|---|---|
 | `landmemo` | off | 6620-6629 | built from code + 240 stall rows, not yet run in game; spool job s1920 dropped |
 | `landmemoverify` | off | 6626 | diagnostic |
-| `vehpick` | off | 6630-6634 | built from code (decompiled EA), not yet run in game; spool job s1921 dropped |
+| `vehpick` | off | 6630-6634 | built from code (decompiled EA); forced run r84 (2026-12-26) had simler90's core loaded, so EA's own method was not tested; needs a load without that mod |
 | `vehpickhh` | off | 6631 | household variant, same status |
 | `limoleak` | off | 6635-6638 | built from code (decompiled EA), not yet run in game; no test Sim; counted in natural play |
 | `mailroute` / `mailroutehh` | off | 6640-6643 | built from code + 3,749 result-10 rows, not yet run in game; spool job s1922 dropped |
