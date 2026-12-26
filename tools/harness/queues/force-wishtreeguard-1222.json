@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro wishtreeguard-force (2026-12-22): wishtreeguard off then on (runtime switch, default on): EA's DreamTree.ActivateTreeForSim on a tree whose root did not parse; off = EA throws (would 30521), on = empty list (fixed 30520). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wishtreeguard",
+      "note": "[est 6 min] wishtreeguard off then on: rootless wish tree activated for the active Sim (docs/2905).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishtreeguard-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishTreeGuard(, |$)": 1,
+        "^ts3fixes: wishtreeguard result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishtreeguard result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishtreeguard result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishTreeGuard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishTreeGuard, kZzz",
+            "ts3fixes: settings on: kWishTreeGuard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishTreeGuardX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishtreeguard result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishtreeguard result (switch off): would 30521=1, fixed 30520=0, errors 30522=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishtreeguard result (switch off): would 30521=0, fixed 30520=0, errors 30522=0",
+            "ts3fixes: wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=0",
+            "wishtreeguard result (switch off): would 30521=1, fixed 30520=0, errors 30522=0"
+          ]
+        },
+        "^ts3fixes: wishtreeguard result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishtreeguard result (switch on): would 30521=1, fixed 30520=0, errors 30522=0",
+            "ts3fixes: wishtreeguard result (switch off): would 30521=1, fixed 30520=0, errors 30522=0",
+            "wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=0"
+          ]
+        },
+        "^ts3fixes: wishtreeguard result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishtreeguard result (switch on): would 30521=1, fixed 30520=1, errors 30522=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
