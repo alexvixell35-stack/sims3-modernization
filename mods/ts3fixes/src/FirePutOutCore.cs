@@ -42,12 +42,6 @@ namespace Ts3Fixes
             return on && tileDestroyed ? 0f : eaTime;
         }
 
-        // firewatchlist: a watch that ended without watching (failed route, error) leaves the fire's watcher list.
-        public static bool WatchRemove(bool on, bool finished, bool result, bool listed)
-        {
-            return on && listed && !(finished && result);
-        }
-
         // The helper's wait for the burning Sim's "singed outfit ready" flag is released when nothing can set the flag any
         // more: the burning Sim is gone, its side of the put-out is over, or the flag is overdue.
         public static bool ReleaseWait(bool on, bool partnerKnown, bool outfitReady, bool beingPutOut, bool burningGone,

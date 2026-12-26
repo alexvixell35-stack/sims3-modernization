@@ -1880,8 +1880,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kFireBraveHh = true;     // ON (EA intent, 2026-12-21); firebravehh: the same when the helper or the burning Sim is in the household
         [Tunable] public static bool kFireGoneTile = true;    // ON (EA intent, 2026-12-21); firegonetile (docs/985): a Sim no longer sprays a fire tile that was destroyed while it walked there; NPCs; off until proven (FireSmallFixes.cs)
         [Tunable] public static bool kFireGoneTileHh = true;  // ON (EA intent, 2026-12-21); firegonetilehh: the same for household Sims
-        [Tunable] public static bool kFireWatchList = true;   // ON (EA intent, 2026-12-21); firewatchlist (docs/985): a Sim whose watch-the-fire walk failed leaves the fire's watcher list, so it can react to the fire again; NPCs; off until proven (FireSmallFixes.cs)
-        [Tunable] public static bool kFireWatchListHh = true; // ON (EA intent, 2026-12-21); firewatchlisthh: the same for household Sims
         [Tunable] public static bool kAptGasLeak = true;     // aptgasleak (docs/863): an earthquake gas leak on a stove inside a hidden apartment unit (nobody can reach it) is dropped instead of holding the job open
         [Tunable] public static bool kAptPossess = true;     // aptpossess (docs/863): a ghost-hunter spirit that hops after a failed exorcise never lands in a hidden apartment unit
         [Tunable] public static bool kFireDoorKeep = true;     // firedoorkeep (docs/864): a firefighter job's end keeps the lot's own door locks (EA's large-fire cleanup unlocks every door) and undoes the job's locks after other job types

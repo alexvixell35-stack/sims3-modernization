@@ -99,15 +99,9 @@ ends on its next tick and the Sim goes on to the next tile, as it does for a til
 the loop still runs for that tile (its second `ExtinguishFire` call and the `kFirefighterPutOutFire` event), so the tile
 still counts as put out by that Sim. Removing that needs a hook inside `Run`.
 
-## 3c. `firewatchlist` / `firewatchlisthh`: a failed watch stays in the watcher list
+## 3c. Failed watch stays in the watcher list
 
-[verified] `FireSource.WatchFire.Run` adds the Sim to `mSimsWatchingFire` first. Its three failed-route exits (route to
-an outdoor fire, route to the front door or mailbox, turn to face) return false without removing it; the exit for a
-Brave / Daredevil Sim who will not watch does remove it. `FireSource.FireReaction` skips every Sim in the list, so a Sim
-whose walk failed no longer reacts to that fire, and the list's count picks the road spots of later watchers.
-
-Fix (`FireSmallFixes.cs`, counters 7184-7186): a watch that returns false or throws removes its Sim from the list. A
-watch that ran keeps EA's list.
+Fixed by `watchfirefail` in main (docs/982), so not repeated here.
 
 ## 4. Siblings
 
@@ -145,9 +139,9 @@ with their own animation or load [inferred, not read one by one]. Leads, a flag 
 
 ## 6. Checks
 
-- `node tools/selftest/fireputout/run.ts` (also the rules of §3a-§3c), `node tools/selftest/firefalsefail/run.ts`.
+- `node tools/selftest/fireputout/run.ts` (also the rules of §3a-§3b), `node tools/selftest/firefalsefail/run.ts`.
 - In game: `FirePutOutCheck run`, `FireBraveCheck run`, `FireSmallFixesCheck run`, `FireFalseFailCheck run` (rules,
-  handles, live swaps); agent read-back `fireputout_*`, `firebrave_*`, `firegonetile_*`, `firewatchlist_*`,
+  handles, live swaps); agent read-back `fireputout_*`, `firebrave_*`, `firegonetile_*`,
   `firefalsefail_*`.
 
 ## 7. Forced repros (2026-12-21)
@@ -155,8 +149,7 @@ with their own animation or load [inferred, not read one by one]. Leads, a flag 
 Queue `tools/harness/queues/force-pr937-1221.json`, one job per repro, agent steps in `ForceFireHandlers.cs`:
 `fireputout-force` (helper interrupted after EA's pause), `firebrave-force` (loop time of an OddlyPowerful helper),
 `firefalsefail-force` (EA's failure callback for a Sim who no longer burns), `firegonetile-force` (EA's spray time for a
-destroyed tile), `firewatchlist-force` (a watch cancelled on its walk). Off arm: `verdict: BROKEN` and a `would` count; on
-arm (and the hh arm): `verdict: FIXED` and a `fixed` count, errors 0. Each `XxxCheck result` (`FireGoneTileCheck` and
-`FireWatchListCheck` are new) logs `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n`.
+destroyed tile). Off arm: `verdict: BROKEN` and a `would` count; on
+arm (and the hh arm): `verdict: FIXED` and a `fixed` count, errors 0. Each `XxxCheck result` (`FireGoneTileCheck` is new) logs `<sw> result (switch on|off): would <slot>=n, fixed <slot>=n, errors <slot>=n`.
 fireputout now keeps counting with the switch off after a dead outfit wait (the row was dropped before its frozen buff was
 counted). Built from code, not yet run in game.

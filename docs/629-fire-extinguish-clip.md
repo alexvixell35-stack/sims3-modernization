@@ -2,7 +2,7 @@
 
 2026-12-06 (UTC). Static: EA code read in a local decompile (not committed), a player's log of the fire and run logs. Two
 switches built, default off, **built from code, not yet run in game**. Follows docs/985 (fire, second pass, PR #937:
-`fireputout`, `firebrave`, `firefalsefail`, `firegonetile`, `firewatchlist`) and docs/686 §12 (`reachuse`); none of that
+`fireputout`, `firebrave`, `firefalsefail`, `firegonetile`) and docs/686 §12 (`reachuse`); none of that
 is redone here.
 
 Tags: **[verified]** = read in the decompiled code or a log file; **[inferred]** = reasoning, not yet confirmed.

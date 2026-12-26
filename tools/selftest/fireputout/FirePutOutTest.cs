@@ -44,12 +44,6 @@ static class FirePutOutTest
         Check(FirePutOutCore.GoneTileTime(true, true, 15f) == 0f, "destroyed tile: no spraying time");
         Check(FirePutOutCore.GoneTileTime(true, false, 15f) == 15f, "control: live tile keeps EA's time");
         Check(FirePutOutCore.GoneTileTime(false, true, 15f) == 15f, "control: switch off");
-        // firewatchlist: on, finished, result, listed
-        Check(FirePutOutCore.WatchRemove(true, true, false, true), "watch returned false: removed");
-        Check(FirePutOutCore.WatchRemove(true, false, false, true), "watch threw: removed");
-        Check(!FirePutOutCore.WatchRemove(true, true, true, true), "control: a watch that ran keeps EA's list");
-        Check(!FirePutOutCore.WatchRemove(true, true, false, false), "control: EA already removed the Sim");
-        Check(!FirePutOutCore.WatchRemove(false, true, false, true), "control: switch off");
 
         if (sFails > 0) { Console.WriteLine("fireputout selftest: " + sFails + " FAIL"); Environment.Exit(1); }
         Console.WriteLine("fireputout selftest: ok");
