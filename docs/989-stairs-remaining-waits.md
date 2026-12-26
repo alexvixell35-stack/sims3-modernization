@@ -79,7 +79,8 @@ spiral stairs or a pool ladder (exact types, as `sharelanes`) and the table hold
 longer exists (`Objects.IsValid(ObjectId)`, the test EA's own `ElevatorPortalComponent.OnLaneUnlocked` uses), those
 rows are freed in the game's order (`OnLaneUnlocked`, row out, use list) and the game's own search runs once more.
 A Sim that EA only calls destroyed by its description link (docs/612 §3) still has its object and keeps its row.
-Nobody is moved; no lane rule changes. Scope: the asking Sim; a household or selected asker needs `lanegonehh`.
+Nobody is moved; no lane rule changes. Scope: every asking Sim, household and selected too
+(`ShlScope`, docs/1024: an EA bug fix has no household exemption), so `lanegonehh` has no effect and `exempt` stays 0.
 Off = compare mode. Counters 7200-7205 (refusals with stale rows / rows freed / would / exempt / second search ok /
 errors), shown at the end of the `ShareLanesCheck result` line. Selftest `tools/selftest/lanegone` (16 checks).
 
@@ -112,5 +113,6 @@ the ladder approach time.
 
 - `lanegone-force` (queue `tools/harness/queues/force-pr936-1221.json`). The agent step `lanegone_force` makes a temporary
   Sim lock a door lane with EA's LockRoutingLane, destroys it, then runs EA's GetFreeRoutingLane for a Sim on the other side.
-  sharelanes is off in every arm. Four arms: NPC off, NPC on, household with lanegonehh off, household with it on.
+  sharelanes is off in every arm. Three arms: NPC off (BROKEN), NPC on (FIXED),
+  household on with lanegonehh off (FIXED: docs/1024). An older version expected BROKEN in the household arm; run r86-low26c showed FIXED.
 - `LaneGoneCheck result` logs `lanegone_would`, `_fixed`, `_errors`, `_exempt`. Built from code, not yet run in game.

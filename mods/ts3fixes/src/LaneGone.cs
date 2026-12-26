@@ -18,7 +18,8 @@ namespace Ts3Fixes
     // object no longer exists, those rows are freed as FreeRoutingLane frees them (OnLaneUnlocked, which closes a door
     // leaf; row out; use list), and the game's own search runs once more. No Sim is moved, no lane rule is relaxed.
     // Exact portal types only (ShlKind: stairs, door, gate, ladder, spiral stairs, pool ladder).
-    // Scope: the asking Sim. Sims the player does not control; household and selected Sims need lanegonehh.
+    // Scope: every asking Sim, household and selected too (ShlScope, docs/1024: an EA bug fix without teleport, faked result
+    // or save change has no household exemption). lanegonehh is only printed, it decides nothing; exempt stays 0.
     // Counters 7200-7205: refusals with stale rows / rows freed / would (off) / exempt / the game's second search gave a
     // lane / errors. Check: the ShareLanesCheck result line ends with them; LaneGoneCheck result logs "lanegone result (switch
     // on|off): would 7202=n, fixed 7201=n, errors 7205=n, ...". Forced repro lanegone-force.

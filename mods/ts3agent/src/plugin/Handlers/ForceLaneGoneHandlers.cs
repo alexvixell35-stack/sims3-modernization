@@ -22,6 +22,7 @@ namespace Ts3Agent
     //   door's lane with EA's PortalComponent.LockRoutingLane from that side, and is destroyed (its row stays: the bug).
     //   Then EA's private GetFreeRoutingLane runs for the asker from the other side (hooked: lanegone sees it). Any lane the
     //   asker got is freed, a stale row left is cleared with EA's FreeAllRoutingLanes, the temporary household is removed.
+    // {op: "run", who}: setup, trigger and read in one command (the repro uses this).
     // {op: "read"}: "line" = "lanegone force (switch off|on): <facts>; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
     public static partial class Handlers
     {
@@ -47,7 +48,8 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             int[] c = FlgCounters();
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup")
+            bool run = op == "run";
+            if (op == "setup" || run)
             {
                 bool hh = a.Str("who", "npc") == "hh";
                 Lot lot = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
@@ -64,10 +66,10 @@ namespace Ts3Agent
                 if (pick == null) throw new McpException("lanegone_force setup: no teen+ human " + (hh ? "household" : "NPC") + " Sim in the world");
                 sFlgSim = pick; sFlgDoor = door; sFlgWho = hh ? "household" : "npc";
                 sFlgC0 = (int[])c.Clone(); sFlgFacts = ""; sFlgVerdict = "";
-                r["sim"] = pick.FullName; r["door"] = door.GetType().Name; r["who"] = sFlgWho;
-                return r;
+                r["door"] = door.GetType().Name; r["who"] = sFlgWho;
+                if (!run) return r;
             }
-            if (op == "trigger")
+            if (op == "trigger" || run)
             {
                 Sim s = sFlgSim; Door door = sFlgDoor;
                 if (s == null || s.HasBeenDestroyed || door == null || door.HasBeenDestroyed) throw new McpException("lanegone_force trigger: run setup first");
@@ -98,7 +100,7 @@ namespace Ts3Agent
                     catch (Exception e) { outcome = "threw " + e.GetType().Name; }
                 }
                 bool rowLeft = rows.Contains(b);
-                sFlgFacts = s.FullName + " (" + sFlgWho + ") at " + door.GetType().Name + ": temporary holder lane " + (locked ? "locked" : "NOT locked") + ", destroyed; asker " + outcome
+                sFlgFacts = "asker (" + sFlgWho + ") at " + door.GetType().Name + ": temporary holder lane " + (locked ? "locked" : "NOT locked") + ", destroyed; asker " + outcome
                     + ", destroyed holder's row " + (rowLeft ? "still there" : "freed");
                 sFlgVerdict = !stale ? "NOBUG" : (rowLeft && !gotLane) ? "BROKEN" : (!rowLeft && gotLane) ? "FIXED" : "NOBUG";
                 // test restore: GetFreeRoutingLane only picks a lane (it locks nothing); clear a left row as a portal reset does
@@ -107,7 +109,7 @@ namespace Ts3Agent
                 try { td.Dispose(); } catch (Exception) { }
                 try { th.Destroy(); } catch (Exception) { }
                 r["facts"] = sFlgFacts;
-                return r;
+                if (!run) return r;
             }
             if (sFlgC0 == null) throw new McpException("lanegone_force read: run setup and trigger first");
             int dW = c[7202] - sFlgC0[7202], dF = c[7201] - sFlgC0[7201], dE = c[7205] - sFlgC0[7205], dX = c[7203] - sFlgC0[7203], dR = c[7204] - sFlgC0[7204];
