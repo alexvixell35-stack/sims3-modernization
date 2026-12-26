@@ -14,6 +14,7 @@ using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.ActiveCareer;
 using Sims3.Gameplay.Situations;
 
 namespace Ts3Agent
@@ -82,7 +83,7 @@ namespace Ts3Agent
             foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (c != null && !c.HasBeenDestroyed && c.InWorld && c.IsHuman && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.Elder && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
                     && !c.SimDescription.IsMummy && c.Service == null && c.SimDescription.AssignedRole == null && c.Occupation == null && c.SimDescription.CareerManager.School == null && c.LotCurrent != null && !c.LotCurrent.IsWorldLot && c.Household != null && c.Parent == null)
-                { s = c; break; }
+                { s = c; if (!c.IsSleeping && c.Autonomy.SituationComponent.Situations.Count == 0) break; }  // a party or a visit gives orders
             if (s == null) throw new McpException("no idle NPC without a job on a lot");
             s.InteractionQueue.CancelAllInteractions();
             Sims3.Gameplay.Careers.CareerLocation at = null;
@@ -251,6 +252,20 @@ namespace Ts3Agent
             return r;
         }
 
+        // This weekday is a working day of the career for the test, and it began days ago (EA gives the day of the start off).
+        static ActiveCareerLevelStaticData sFcyLevel;
+        static DaysOfTheWeek sFcyDays;
+        static void FcyWorkday(ActiveCareer c)
+        {
+            DateAndTime now = SimClock.CurrentTime();
+            FcySet(c, typeof(Occupation), "mWhenCurLevelStarted", new DateAndTime(now.Ticks - SimClock.ConvertToTicks(72f, TimeUnit.Hours)));
+            sFcyLevel = c.GetCurrentLevelStaticDataForActiveCareer();
+            if (sFcyLevel == null) throw new McpException("no level data of this career");
+            sFcyDays = sFcyLevel.DaysToWork;
+            FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "DaysToWork", sFcyDays | now.DayOfWeek);
+            if (c.IsDayOff || !c.IsWorkHour(now)) throw new McpException("no working hours: now " + now.DayOfWeek + " " + now.Hour + ", work " + c.DaysOfWeekToWork + " " + c.StartTime + " to " + c.FinishTime + ", day off " + c.IsDayOff);
+        }
+
         static void FcySetup(int part, Dictionary<string, object> r)
         {
             string sw = kFcySwitch[part];
@@ -274,14 +289,14 @@ namespace Ts3Agent
                 case "stylistcarryon":
                 {
                     Sim s = FcyHire(OccupationNames.Stylist, 3);
-                    if (!s.Occupation.IsWorkHour(SimClock.CurrentTime())) throw new McpException("stylistcarryon_force: stylists have this day off");
+                    FcyWorkday((ActiveCareer)s.Occupation);
                     Lot l = FcyLot(true, s.LotCurrent);
-                    JobCreationSpec spec = FcySpec(s.Occupation, OccupationNames.Stylist, JobId.StylistHairstyle, l);
+                    JobCreationSpec spec = FcySpec(s.Occupation, OccupationNames.Medical, JobId.HouseCall, l);  // sends to a home as Stylist.Makeover (internal) does; other ids of MedicalJob send to a rabbit hole
                     spec.mJobDestinationType = JobDestinaitonType.Residential;
-                    sFcyJob = FcyPut(new MedicalJob(spec), l, true, TaskId.Hairstyle);  // what kind of job it is does not matter here
+                    sFcyJob = FcyPut(new MedicalJob(spec), l, true, TaskId.Hairstyle);
                     FcySet(s.Occupation, typeof(Occupation), "mCurrentJobLocation", l);
                     s.Motives.MaxEverything();
-                    s.InteractionQueue.CancelAllInteractions();
+                    s.SetObjectToReset();  // an order that is still being cancelled would count as the player's
                     break;
                 }
             }
@@ -313,7 +328,9 @@ namespace Ts3Agent
                     bool goes = false;
                     foreach (InteractionInstance i in sFcyHired.InteractionQueue.InteractionList) if (i.GetTargetLot() == FcySpecLot()) goes = true;
                     sFcyBug = !goes;
-                    sFcyWhat = "the stylist does not go back to the client " + sFcyBug;
+                    sFcyWhat = "the stylist does not go back to the client " + sFcyBug + " (working hours " + sFcyHired.Occupation.IsWorkHour(SimClock.CurrentTime()) + ", need " + sFcyHired.Motives.InMotiveDistress + ", asleep " + sFcyHired.IsSleeping + ", too late to visit " + VisitSituation.IsTooLateToVisit() + ", queue:";
+                    foreach (InteractionInstance i in sFcyHired.InteractionQueue.InteractionList) sFcyWhat += " " + i.GetType().Name + (i.Autonomous ? " by himself" : " ordered");
+                    sFcyWhat += ")";
                     break;
                 }
                 case "jobfrommap":
@@ -334,6 +351,8 @@ namespace Ts3Agent
         {
             if (sFcyClinic != null && !sFcyClinic.SituationExited) sFcyClinic.Exit();
             FcyDropJobs();
+            if (sFcyLevel != null) FcySet(sFcyLevel, typeof(ActiveCareerLevelStaticData), "DaysToWork", sFcyDays);
+            sFcyLevel = null;
             FcyFire();
             sFcySims[0] = null; sFcyClinic = null; sFcyJob = null; sFcyWhat = null; sFcyBug = false;
             sFcySet = false; sFcyBase = null;
