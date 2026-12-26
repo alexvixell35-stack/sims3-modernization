@@ -7,6 +7,11 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object SecondgriefCheck(string what) { return SgrCheck("secondgrief", what, kSgrGrief); }
 
+        public static object WitnessgriefCheck(string what) { return what == "result" ? SgrCheck("witnessgrief", what, kWgrGrief) : "witnessgrief <result>"; }
+
+        // For witnessgrief-force: the walk to the dead counts as failed for this Sim (0 = nobody).
+        public static void WitnessgriefNoWay(ulong sim) { sWgrNoWay = sim; }
+
         // would / fixed / errors are three slots in a row
         static object SgrCheck(string sw, string what, int would)
         {

@@ -134,6 +134,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kHeirroyalties value="False" />
     <kKinmourn value="False" />
     <kSecondgrief value="True" />
+    <kWitnessgrief value="True" />
     <kSavedsimkeep value="True" />
     <kInstantiator value="True" />
     <kAutoSkillDesire value="True" />

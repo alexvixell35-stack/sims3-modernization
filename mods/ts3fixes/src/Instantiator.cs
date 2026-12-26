@@ -110,6 +110,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kHeirroyalties = false;  // off by default; heirroyalties (docs/12224): the household a writer died in gets the weekly royalties that are left
         [Tunable] public static bool kKinmourn = false;  // off by default; kinmourn (docs/12224): parents, children, siblings and the spouse of a dead Sim mourn when they live in another household
         [Tunable] public static bool kSecondgrief = true;  // ON by default (EA bug fix); secondgrief (docs/12224): a second death counts fully after the first is mourned, and a pet's death does not replace grief for a person
+        [Tunable] public static bool kWitnessgrief = true;  // ON by default (EA bug fix); witnessgrief (docs/12224): who loved the dead and cannot get through to the body grieves where he stands
         [Tunable] public static bool kSavedsimkeep = true;  // ON by default (EA bug fix); savedsimkeep (docs/12224): a Sim won back from Death at chess or by a pet keeps spouse, job, school, pension and band, as with a Death Flower
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

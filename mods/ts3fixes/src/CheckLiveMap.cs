@@ -987,7 +987,7 @@ namespace Ts3Fixes
                 case "seatclasharrive": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashhh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
                 case "seatclashlog": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ScChairHook), 2), EpLive(typeof(ScPickHook), 1)), EpLive(typeof(ScPushHook), 1)), EpLive(typeof(ScStoolHook), 1));
-                case "secondgrief": return EpJoin(EpLive(typeof(SgrDeathHook), 1), EpLive(typeof(SgrSeeHook), 1));
+                case "secondgrief": return EpLive(typeof(SgrDeathHook), 0);
                 case "seedidrestack": return EpLive(typeof(SirHook), 1);
                 case "sellcursorleak": return EpLive(typeof(SclHook), 2, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get");
                 case "sendhomenull": return EpLive(typeof(NpcPopSendHook), 0);
@@ -1344,6 +1344,7 @@ namespace Ts3Fixes
                 case "wishtravellist": return EpLive(typeof(WtlHook), 1);
                 case "wishtreeguard": return EpLive(typeof(WtgHook), 1);
                 case "wishupdatelost": return EpLive(typeof(W86MgrHook), 3);
+                case "witnessgrief": return EpJoin(EpLive(typeof(SgrDeathHook), 0), EpLive(typeof(SgrSeeHook), 0));
                 case "woohoopartnernext": return EpLive(typeof(TwhAddHook), 0);
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "wornjokes": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TkmByeHook), 0, "sTkmSim", sTkmSim, null), EpLive(typeof(TkmCleanHook), 0)), EpLive(typeof(TkmEndHook), 0)), EpLive(typeof(TkmIconHook), 0)), EpLive(typeof(TkmPlayHook), 0)), EpLive(typeof(TkmScoreHook), 0, "sTkmSim", sTkmSim, null));

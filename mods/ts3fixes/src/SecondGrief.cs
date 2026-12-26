@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
@@ -15,13 +16,14 @@ namespace Ts3Fixes
     // A second death while the first is still mourned (docs/12224). No tuning value changes. [verified, decompiled].
     //
     //   secondgrief  [114203-114205] ON: a second death counts fully, and a pet's death does not replace grief for a person
+    //   witnessgrief [120450-120452] ON: who loved the dead and cannot get through to the body grieves where he stands
     //
     // Mourning and Heart Broken are one moodlet per Sim. A second one is not added: Buff.OnReAddition keeps the old value unless the
     // new one is milder, then it drops the old. So a grief that was halved by mourning and consoling stays halved, with both ways of
     // relief used up, for the next death; and a cat (-40) wipes out a grandmother (-50). EA then writes the new name on what is left.
     public static partial class Fixes
     {
-        const int kSgrGrief = 114203;
+        const int kSgrGrief = 114203, kWgrGrief = 120450;
         const BindingFlags kSgrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). SgrDone counts fixed, or an error when the changed state
@@ -56,9 +58,9 @@ namespace Ts3Fixes
 
         static void ApplySecondGrief()
         {
-            if (!ShortcutOn("secondgrief")) return;
-            Patch(typeof(Urnstone), "FinalizeSimDeath", new Type[] { typeof(SimDescription), typeof(Household), typeof(bool) }, typeof(SgrDeathHook), "DeathHook", "DeathOrig");
-            Patch(typeof(Sim.DeathReaction), "Run", Type.EmptyTypes, typeof(SgrSeeHook), "SeeHook", "SeeOrig");
+            bool second = ShortcutOn("secondgrief");
+            if (second) Patch(typeof(Urnstone), "FinalizeSimDeath", new Type[] { typeof(SimDescription), typeof(Household), typeof(bool) }, typeof(SgrDeathHook), "DeathHook", "DeathOrig");
+            if (second || ShortcutOn("witnessgrief")) Patch(typeof(Sim.DeathReaction), "Run", Type.EmptyTypes, typeof(SgrSeeHook), "SeeHook", "SeeOrig");
         }
 
         // ---- pure rules (also used by the check); a grief is a negative number ---------------------------------------------
@@ -186,13 +188,86 @@ namespace Ts3Fixes
                 long held = Actor == null ? 0 : SgrBefore(Actor, dead);
                 try
                 {
-                    bool r = SeeOrig();
+                    bool r = Actor != null && Actor.SimDescription.SimDescriptionId == sWgrNoWay ? false : SeeOrig();
+                    if (!r && WgrStays(Actor, Target)) r = Stay(this);
                     SgrAfter(held, dead);
                     return r;
                 }
                 finally { SaveHold.Drop(held); }
             }
             public bool SeeOrig() { return false; }
+
+            // The rest of EA's reaction for somebody who loved the dead, without the walk. A Sim who hangs at the pool edge has no
+            // pose for it and only gets the moodlet.
+            static bool Stay(SgrSeeHook me)
+            {
+                Sim a = me.Actor;
+                a.RemoveExitReason(ExitReason.RouteFailed);
+                if (a.Posture == a.Standing)
+                {
+                    a.RouteTurnToFace(me.Target.Position);
+                    StateMachineClient smc = StateMachineClient.Acquire(a, "DeathReactions");
+                    smc.SetActor("x", a);
+                    smc.EnterState("x", "Enter");
+                    me.BeginCommodityUpdates();
+                    smc.RequestState("x", "Shocked");
+                    smc.RequestState("x", "LovedOneLoop");
+                    me.DoLoop(ExitReason.Default, me.LoopDel, smc);
+                    me.EndCommodityUpdates(true);
+                    WgrGrieve(a, me.Target);
+                    smc.RequestState("x", "Exit");
+                }
+                else WgrGrieve(a, me.Target);
+                return true;
+            }
+        }
+
+        // ---- witnessgrief --------------------------------------------------------------------------------------------------
+
+        // Test only: the walk of this Sim counts as failed.
+        static ulong sWgrNoWay;
+
+        // Heart Broken for a romantic partner, Mourning for a relative or a close friend, as in EA's Run; null: not close.
+        static BuffNames? WgrBuff(Sim a, SimDescription dead)
+        {
+            Relationship r = Relationship.Get(a.SimDescription, dead, false);
+            LTRData.RelationshipClassification c = r == null ? LTRData.RelationshipClassification.Low : LTRData.Get(r.LTR.CurrentLTR).RelationshipClass;
+            if (c != LTRData.RelationshipClassification.High && !a.Genealogy.IsBloodRelated(dead.Genealogy)) return null;
+            return r != null && r.AreRomantic() && r.LTR.IsPositive ? BuffNames.HeartBroken : BuffNames.Mourning;
+        }
+
+        // EA's reaction ended without its walk: he is still there, nobody called him off, and he sees the body (same room).
+        static bool WgrStays(Sim a, Sim dead)
+        {
+            try
+            {
+                if (a == null || dead == null || a.HasBeenDestroyed || dead.HasBeenDestroyed || !a.IsHuman || dead.DeathReactionBroadcast == null
+                    || dead.SimDescription.DeathStyle == SimDescription.DeathType.None || a.LotCurrent != dead.LotCurrent || a.RoomId != dead.RoomId
+                    || a.HasExitReason(ExitReason.Default & ~ExitReason.RouteFailed)) return false;
+                BuffNames? g = WgrBuff(a, dead.SimDescription);
+                if (g == null) return false;
+                IMiniSimDescription f = SgrFor(a.BuffManager.GetElement(g.Value));
+                if (f != null && f.SimDescriptionId == dead.SimDescription.SimDescriptionId) return false;  // he grieves for this Sim already
+                return SgrTry("witnessgrief", kWgrGrief);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kWgrGrief + 2]++; return false; }
+        }
+
+        static void WgrGrieve(Sim a, Sim dead)
+        {
+            SimDescription d = dead.SimDescription;
+            BuffNames? g = WgrBuff(a, d);
+            if (g == null) return;
+            EventTracker.SendEvent(EventTypeId.kSawSimDie, a, dead);
+            if (g.Value == BuffNames.HeartBroken) a.BuffManager.AddElement(g.Value, Origin.FromWitnessingDeath);
+            else a.BuffManager.AddElement(g.Value, Urnstone.CalculateMourningMoodStrength(a, d), Origin.FromWitnessingDeath);
+            BuffInstance b = a.BuffManager.GetElement(g.Value);
+            BuffMourning.BuffInstanceMourning m = b as BuffMourning.BuffInstanceMourning;
+            BuffHeartBroken.BuffInstanceHeartBroken h = b as BuffHeartBroken.BuffInstanceHeartBroken;
+            if (m != null) m.MissedSim = d;
+            if (h != null) h.MissedSim = d;
+            if (b != null) SgrDone(true, kWgrGrief);  // none: EA refuses it to some traits
         }
     }
 }

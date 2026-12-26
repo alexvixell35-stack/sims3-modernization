@@ -10,6 +10,7 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 |---|---|---|---|
 | `savedsimkeep` | on | 114200 / 114201 / 114202 | a Sim won back from Death at chess or by a pet keeps spouse, job, school, pension and band, as with a Death Flower |
 | `secondgrief` | on | 114203 / 114204 / 114205 | a second death counts fully after the first is mourned, and a pet's death does not replace grief for a person |
+| `witnessgrief` | on | 120450 / 120451 / 120452 | who loved the dead and cannot get through to the body grieves where he stands |
 | `kinmourn` | off | 114206 / 114207 / 114208 | parents, children, siblings and the spouse of a dead Sim mourn when they live in another household |
 | `heirroyalties` | off | 114209 / 114210 / 114211 | the household a writer died in gets the weekly royalties that are left |
 
@@ -25,6 +26,13 @@ Strengths, lengths and conditions are EA's own, read from the shipped values (Mo
 - Cause: Mourning is one moodlet per Sim. When a second death adds it again, EA keeps the old value unless the new one is milder, and then it drops the old one. Grief that was halved at the grave and by consoling stays halved and both ways of relief stay used up, only the time and the name are new. A cat (-40) deletes the grief for a grandmother (-50). Heart Broken has the same rule and the same two marks.
 - When: Two Sims of a family die within two days, or a pet dies in the days after a person.
 - Fix: after EA has added the moodlet for another dead Sim, the stronger of the two values and the later end apply. The grief is for the last person who died, and mourning and consoling help again. A pet's death while a person is mourned makes the grief stronger when it is, but the grief stays with the person. The same dead Sim seen twice (as a bystander, then as family) stays as EA has it. Heart Broken follows the same rule. Both places where EA adds the moodlet at a death are covered: the family's, and the bystander's reaction.
+
+## witnessgrief
+
+- Cause: `Sim.DeathReaction.Run` first walks to a ring of 2 to 6 m round the body, in the same room. When that walk fails it ends, before the event `kSawSimDie` and before the moodlet. `FinalizeSimDeathRelationships` covers lovers and the household only, so for a best friend or a relative from another household this reaction is the only source of grief, and EA's broadcaster calls a Sim only once.
+- When: a best friend from next door stands in a crowded or tiny room when a Sim dies. He gives up on the way and feels nothing. The same friend with free floor in front of him mourns.
+- Fix: when EA's reaction ended without its walk, a human who would get Mourning or Heart Broken turns to the body and does the rest of EA's reaction on the spot. Only in the same room, only while the body lies there, and not when the player or another action called him off.
+- Test: `witnessgrief-force`, simulated (nobody dies, the walk counts as failed). NOT RUN yet.
 
 ## kinmourn
 

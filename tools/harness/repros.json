@@ -330450,6 +330450,186 @@
     }
   },
   {
+    "id": "witnessgrief-force",
+    "bug": "A relative or best friend who sees a death but cannot walk up to the body (crowded or blocked room) feels nothing: EA's Sim.DeathReaction.Run ends when its walk to a ring of 2-6 m fails, before the event and the moodlet. For friends and relatives from another household this reaction is the only source of grief (docs/12224)",
+    "fix": "ts3fixes SecondGrief.cs: witnessgrief (default on, EA bug fix), docs/12224",
+    "save": "Baseline-BP-Spring",
+    "note": "SIMULATED: nobody dies (a townsperson carries the death mark for a few seconds) and the walk counts as failed for the witness. EA's broadcaster and EA's reaction are real.",
+    "expect": "off: 'verdict: BROKEN' (would 120450 up). on: 'verdict: FIXED' (fixed 120451 up). errors 120452 = 0.",
+    "switches": [
+      "witnessgrief"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witnessgrief": false
+        },
+        "mustMatch": "\"witnessgrief\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a townsperson next to the active Sim, now the best friend",
+        "max": 400
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: EA's broadcaster calls the witnesses; the walk counts as failed"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "end"
+        },
+        "waitS": 6,
+        "note": "off arm: the body is taken away, EA's loop ends"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 500,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WitnessgriefCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "witnessgrief": true
+        },
+        "mustMatch": "\"witnessgrief\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a townsperson next to the active Sim, now the best friend",
+        "max": 400
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: EA's broadcaster calls the witnesses; the walk counts as failed"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "end"
+        },
+        "waitS": 6,
+        "note": "on arm: the body is taken away, EA's loop ends"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 500,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WitnessgriefCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "witnessgrief": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "witnessgrief_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"witnessgrief force (switch off), simulated: the best friend sees the death, his walk to the body fails, mourns False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"witnessgrief force (switch off), simulated: the best friend sees the death, his walk to the body fails, mourns True; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"witnessgrief force (switch on), simulated: the best friend sees the death, his walk to the body fails, mourns True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"witnessgrief force (switch on), simulated: the best friend sees the death, his walk to the body fails, mourns False; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "secondgrief-force",
     "bug": "Mourning is one moodlet per Sim. When a second death adds it again, EA keeps the old value unless the new one is milder, and then it drops the old one. Grief that was halved at the grave and by consoling stays halved and both ways of relief stay used up, only the time and the name are new. A cat (-40) deletes the grief for a grandmother (-50). Heart Broken has the same rule and the same two marks (docs/12224)",
     "fix": "ts3fixes SecondGrief.cs: secondgrief (default on, EA bug fix), docs/12224",

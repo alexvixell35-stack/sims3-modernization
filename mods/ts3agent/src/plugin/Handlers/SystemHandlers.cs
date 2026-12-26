@@ -105,6 +105,7 @@ namespace Ts3Agent
             RegisterForceContainerGiveBack(); // ForceContainerGiveBackHandlers.cs, repro containergiveback-force (docs/2185)
             RegisterForceSavedSimKeep(); // ForceSavedSimKeepHandlers.cs, repros savedsimkeep-force (docs/12224)
             RegisterForceSecondGrief(); // ForceSecondGriefHandlers.cs, repros secondgrief-force (docs/12224)
+            RegisterForceWitnessGrief(); // ForceWitnessGriefHandlers.cs, repros witnessgrief-force (docs/12224)
             RegisterForceKinMourn(); // ForceKinMournHandlers.cs, repros kinmourn-force (docs/12224)
             RegisterForceHeirRoyalties(); // ForceHeirRoyaltiesHandlers.cs, repros heirroyalties-force (docs/12224)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
