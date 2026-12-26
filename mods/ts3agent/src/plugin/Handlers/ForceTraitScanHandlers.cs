@@ -5,8 +5,10 @@ using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.TuningValues;
 using Sims3.Gameplay.Utilities;
@@ -30,9 +32,12 @@ namespace Ts3Agent
     //                        asked (max 600 rolls, the other trait removed each time). BROKEN = Mean Spirited added next to Good.
     //   couchpotatojog       an NPC (not selectable, not the active household) with Couch Potato (added when missing); EA's
     //                        WorkOut gate tunable kCouchPotatoMoodForWorkOut is raised above the Sim's mood for the step
-    //                        (restored by undo); EA's Terrain.JogHere Definition.Test. BROKEN = passes, FIXED = refused.
+    //                        (restored by undo); EA's Terrain.GoJogging Definition.Test (JogHere also wants a routable
+    //                        point 20 m away). Both want Athletic kAthleticSkillLevelToJog: an NPC that has it is taken
+    //                        first, else the tunable is 0 for the step. BROKEN = passes, FIXED = refused.
     //   hydrophobicpetpuddle a cat or dog NPC with Hydrophobic (added when missing; a new dog in a townie home when the world
-    //                        has no pet); EA's Terrain.PlayInPuddle Definition.Test, autonomous. BROKEN = passes, FIXED = refused.
+    //                        has no pet), a puddle on its home lot (EA's PuddleManager.AddPuddle; undo removes it);
+    //                        EA's Terrain.PlayInPuddle Definition.Test on that puddle, autonomous. BROKEN = passes, FIXED = refused.
     // A throwaway Sim belongs to no household: the fixes count it as unknown scope, so the on arm needs the hh switch too.
     public static partial class Handlers
     {
@@ -47,7 +52,9 @@ namespace Ts3Agent
         }
 
         static readonly string[] kTsfNames = { "traitinheritweight", "traitrandomweight", "lovestoswimscuba", "traitrollconflicts", "couchpotatojog", "hydrophobicpetpuddle" };
-        const int kTsfErr = 22480, kTsfFirst = 22481;  // fixed = 22481 + 2i, would = 22482 + 2i (TraitScan.cs)
+        const int kTsfErr = 22480;
+        // the fixed counter per switch in kTsfNames order, would = the next one (TraitScan.cs; 22485 = failed weight writes)
+        static readonly int[] kTsfFixed = { 22481, 22483, 22486, 22488, 22490, 22492 };
         static readonly TraitNames[] kTsfZero = { TraitNames.EnvironmentallyConscious, TraitNames.Perceptive, TraitNames.BornSalesman,
             TraitNames.Eccentric, TraitNames.Dramatic, TraitNames.Shy, TraitNames.XFactor, TraitNames.Rebellious, TraitNames.ShyPet,
             TraitNames.LovesTheCold, TraitNames.LovesTheHeat };
@@ -59,6 +66,11 @@ namespace Ts3Agent
         static TraitNames sTsfAddedTrait;    // a trait setup gave a live Sim
         static bool sTsfAdded, sTsfTunSet;
         static int sTsfTunOld;
+        static FieldInfo sTsfSkillField;     // JogHere.kAthleticSkillLevelToJog while it is lowered, else null
+        static int sTsfSkillOld;
+        static Vector3 sTsfPuddle;           // the puddle the pet test asks about
+        static ulong sTsfPuddleLot;
+        static readonly List<LotLocation> sTsfPuddles = new List<LotLocation>();  // tiles setup made wet
         static int[] sTsfBase, sTsfAfter;
         static string sTsfFacts;
         static string sTsfVerdict;
@@ -80,9 +92,11 @@ namespace Ts3Agent
             {
                 if (sTsfAdded && sTsfSim != null && !sTsfSim.HasBeenDestroyed && sTsfSim.TraitManager != null) sTsfSim.TraitManager.RemoveElement(sTsfAddedTrait);
                 if (sTsfTunSet) { FieldInfo f = TsfTunField(); if (f != null) f.SetValue(null, sTsfTunOld); }
+                if (sTsfSkillField != null) sTsfSkillField.SetValue(null, sTsfSkillOld);
+                foreach (LotLocation l in sTsfPuddles) PuddleManager.RemovePuddle(sTsfPuddleLot, l);
                 if (sTsfDesc != null) { try { TsfClearTraits(sTsfDesc); } catch (Exception) { } sTsfDesc.Dispose(); }
             }
-            finally { sTsfAdded = false; sTsfTunSet = false; sTsfDesc = null; sTsfSim = null; }
+            finally { sTsfAdded = false; sTsfTunSet = false; sTsfDesc = null; sTsfSim = null; sTsfSkillField = null; sTsfPuddles.Clear(); }
         }
 
         static SimDescription TsfThrowaway()
@@ -103,8 +117,19 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            int idx = Array.IndexOf(kTsfNames, sw), slotFixed = kTsfFirst + 2 * idx, slotWould = slotFixed + 1;
+            int idx = Array.IndexOf(kTsfNames, sw), slotFixed = kTsfFixed[idx], slotWould = slotFixed + 1;
             Dictionary<string, object> r = Util.Obj();
+            if (op == "run")  // set-up, EA's call, reading and undo in one simulated command: nothing else runs in between
+            {
+                try { TsfOp("setup", sw, slotFixed, slotWould, r); TsfOp("trigger", sw, slotFixed, slotWould, r); TsfOp("read", sw, slotFixed, slotWould, r); }
+                finally { TsfUndo(); sTsfSw = null; }
+                return r;
+            }
+            return TsfOp(op, sw, slotFixed, slotWould, r);
+        }
+
+        static object TsfOp(string op, string sw, int slotFixed, int slotWould, Dictionary<string, object> r)
+        {
             if (op == "undo") { r["undone"] = sTsfSw; TsfUndo(); sTsfSw = null; return r; }
             if (op == "setup")
             {
@@ -128,7 +153,6 @@ namespace Ts3Agent
                         if (t == null || !GameUtils.IsInstalled(t.ProductVersion)) throw new McpException("lovestoswimscuba_force: Loves to Swim is not installed (Island Paradise)");
                         if (sTsfDesc.SkillManager == null) throw new McpException("lovestoswimscuba_force: the throwaway Sim has no SkillManager");
                     }
-                    r["sim"] = sTsfDesc.FullName;
                 }
                 sTsfBase = (int[])TsfCounters().Clone();
                 return r;
@@ -146,7 +170,7 @@ namespace Ts3Agent
                 r["facts"] = sTsfFacts;
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op run|setup|trigger|read|undo");
             if (sTsfAfter == null) throw new McpException(sw + "_force: run op trigger before read");
             int would = sTsfAfter[slotWould] - sTsfBase[slotWould], fix = sTsfAfter[slotFixed] - sTsfBase[slotFixed], err = sTsfAfter[kTsfErr] - sTsfBase[kTsfErr];
             string verdict = err > 0 ? "NOBUG" : sTsfVerdict == "BROKEN" && would > 0 && fix == 0 ? "BROKEN" : sTsfVerdict == "FIXED" && fix > 0 && would == 0 ? "FIXED" : "NOBUG";
@@ -285,21 +309,27 @@ namespace Ts3Agent
         // ---- couchpotatojog / hydrophobicpetpuddle ----
         static void TsfSetupJog(Dictionary<string, object> r)
         {
+            FieldInfo skill = typeof(Terrain.JogHere).GetField("kAthleticSkillLevelToJog", kTsfAll);
+            if (skill == null) throw new McpException("couchpotatojog_force: JogHere.kAthleticSkillLevelToJog not found");
             Sim pick = null;
+            bool skilled = false;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (!TsfFree(s) || !s.SimDescription.IsHuman || !s.SimDescription.TeenOrAbove || s.MoodManager == null || s.BuffManager == null) continue;
+                if (!TsfFree(s) || s.SkillManager == null || !s.SimDescription.IsHuman || !s.SimDescription.TeenOrAbove || s.MoodManager == null || s.BuffManager == null) continue;
                 if (s.BuffManager.HasElement(BuffNames.Fatigued) || !OccultVampire.IsNotVampireOrAllowedToFastRun(s)) continue;
-                if (s.TraitManager.HasElement(TraitNames.CouchPotato)) { pick = s; break; }
-                if (pick == null && !s.TraitManager.TraitsMaxed()) pick = s;
+                if (!s.TraitManager.HasElement(TraitNames.CouchPotato) && !s.TraitManager.CanAddTrait((ulong)TraitNames.CouchPotato)) continue;
+                skilled = s.SkillManager.GetSkillLevel(SkillNames.Athletic) >= Terrain.JogHere.AthleticSkillLevelToJog;
+                if (pick == null || skilled) pick = s;
+                if (skilled) break;
             }
             if (pick == null) throw new McpException("couchpotatojog_force: no NPC teen or older (not fatigued) in the world");
             sTsfSim = pick;
             if (!pick.TraitManager.HasElement(TraitNames.CouchPotato))
             {
-                if (!pick.TraitManager.AddElement(TraitNames.CouchPotato)) throw new McpException("couchpotatojog_force: " + pick.FullName + " did not take Couch Potato");
+                if (!pick.TraitManager.AddElement(TraitNames.CouchPotato)) throw new McpException("couchpotatojog_force: " + "the NPC did not take Couch Potato");
                 sTsfAdded = true; sTsfAddedTrait = TraitNames.CouchPotato;
             }
+            if (!skilled) { sTsfSkillOld = (int)skill.GetValue(null); skill.SetValue(null, 0); sTsfSkillField = skill; }
             int mood = pick.MoodManager.MoodValue;
             if (mood >= TraitTuning.CouchPotatoMoodForWorkOut)
             {
@@ -307,7 +337,7 @@ namespace Ts3Agent
                 if (f == null) throw new McpException("couchpotatojog_force: TraitTuning.kCouchPotatoMoodForWorkOut not found");
                 sTsfTunOld = (int)f.GetValue(null); f.SetValue(null, mood + 1); sTsfTunSet = true;
             }
-            r["sim"] = pick.FullName; r["couchpotato_added"] = sTsfAdded; r["mood"] = mood; r["gate"] = TraitTuning.CouchPotatoMoodForWorkOut;
+            r["couchpotato_added"] = sTsfAdded; r["athletic_ok"] = skilled; r["mood"] = mood; r["gate"] = TraitTuning.CouchPotatoMoodForWorkOut;
         }
 
         static void TsfSetupPet(Dictionary<string, object> r)
@@ -336,10 +366,37 @@ namespace Ts3Agent
             sTsfSim = pick;
             if (!pick.TraitManager.HasElement(TraitNames.HydrophobicPet))
             {
-                if (!pick.TraitManager.AddElement(TraitNames.HydrophobicPet)) throw new McpException("hydrophobicpetpuddle_force: " + pick.FullName + " did not take Hydrophobic");
+                if (!pick.TraitManager.AddElement(TraitNames.HydrophobicPet)) throw new McpException("hydrophobicpetpuddle_force: " + "the pet did not take Hydrophobic");
                 sTsfAdded = true; sTsfAddedTrait = TraitNames.HydrophobicPet;
             }
-            r["sim"] = pick.FullName; r["hydrophobic_added"] = sTsfAdded; r["new_dog"] = made;
+            TsfAddPuddle(pick);
+            r["hydrophobic_added"] = sTsfAdded; r["new_dog"] = made; r["puddle"] = Pos(sTsfPuddle);
+        }
+
+        // A puddle that EA's PlayInPuddle offers (SplashInPuddle.IsPuddleValid: wet, no object on the tile), on the pet's home
+        // lot, else the lot it is on. Every tile made wet on the way goes into sTsfPuddles for undo.
+        static void TsfAddPuddle(Sim pet)
+        {
+            Lot lot = pet.LotHome != null ? pet.LotHome : pet.LotCurrent;
+            if (lot == null || lot.IsWorldLot) lot = TownieHomes().Count != 0 ? TownieHomes()[0].LotHome : null;
+            if (lot == null) throw new McpException("hydrophobicpetpuddle_force: no lot for a puddle");
+            sTsfPuddleLot = lot.LotId;
+            List<LotLocation> before = Terrain.SplashInPuddle.GetNonRainPuddlesOnLot(lot.LotId);
+            bool ok = false;
+            for (int i = 0; i < 160 && !ok; i++)  // 16 directions, 1 to 10 m around the lot's entry point
+            {
+                double turn = (i % 16) * Math.PI / 8.0, dist = 1 + i / 16;
+                Vector3 p = lot.EntryPoint();
+                p.x += (float)(dist * Math.Cos(turn)); p.z += (float)(dist * Math.Sin(turn));
+                p.y = World.GetTerrainHeight(p.x, p.z);
+                LotLocation at = LotLocation.Invalid;
+                if (World.GetLotLocation(p, ref at) != lot.LotId || !Terrain.SplashInPuddle.IsPuddleValid(p, false, false)) continue;
+                PuddleManager.AddPuddle(p);
+                sTsfPuddle = p;
+                ok = Terrain.SplashInPuddle.IsPuddleValid(p, true, false);
+            }
+            foreach (LotLocation l in Terrain.SplashInPuddle.GetNonRainPuddlesOnLot(lot.LotId)) if (!before.Contains(l)) sTsfPuddles.Add(l);
+            if (!ok) throw new McpException("hydrophobicpetpuddle_force: no free tile on the lot took a puddle");
         }
 
         // EA's typed Definition.Test (the method the fix hooks), reached through EA's own dispatch: the public
@@ -349,16 +406,16 @@ namespace Ts3Agent
         {
             Sim s = sTsfSim;
             if (s == null || s.HasBeenDestroyed) throw new McpException("trait force: the Sim of setup is gone");
-            Type outer = typeof(Terrain).GetNestedType(jog ? "JogHere" : "PlayInPuddle", BindingFlags.Public | BindingFlags.NonPublic);
+            Type outer = typeof(Terrain).GetNestedType(jog ? "GoJogging" : "PlayInPuddle", BindingFlags.Public | BindingFlags.NonPublic);
             Type def = outer == null ? null : outer.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
             FieldInfo single = outer == null ? null : outer.GetField("Singleton", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             InteractionDefinition inst = single == null ? null : single.GetValue(null) as InteractionDefinition;
-            if (def == null || inst == null || Terrain.Singleton == null) throw new McpException("trait force: Terrain." + (jog ? "JogHere" : "PlayInPuddle") + ".Definition not found");
+            if (def == null || inst == null || (!jog && Terrain.Singleton == null)) throw new McpException("trait force: Terrain." + (jog ? "GoJogging" : "PlayInPuddle") + ".Definition not found");
             bool autonomous = !jog;  // EA's Couch Potato gate on WorkOut acts on both; the puddle gate is autonomous only
             if (autonomous && s.Motives != null) s.Motives.SetValue(CommodityKind.Fun, 0f);  // EA's FunExit pre-test refuses a Sim whose fun is maxed
-            GameObjectHit hit = new GameObjectHit(GameObjectHitType.Terrain);
-            hit.mPoint = s.Position;
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(inst, Terrain.Singleton), s,
+            GameObjectHit hit = new GameObjectHit(jog ? GameObjectHitType.Object : GameObjectHitType.LotTerrain);  // the puddle test wants a terrain hit on the puddle
+            hit.mPoint = jog ? s.Position : sTsfPuddle;
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(inst, jog ? (IGameObject)s : Terrain.Singleton), s,
                 new InteractionPriority(autonomous ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
                 autonomous ? AutonomySearchType.Autonomy : AutonomySearchType.None, autonomous ? InteractionFlags.None : InteractionFlags.UserDirected, hit, null, false);
             GreyedOutTooltipCallback tip = null;
@@ -366,8 +423,8 @@ namespace Ts3Agent
             bool pass = IUtil.IsPass(res);
             // the counters say whether the typed Test (and the hook) ran: an earlier generic test that fails leaves them at 0 (NOBUG)
             sTsfVerdict = pass ? "BROKEN" : "FIXED";
-            sTsfFacts = s.FullName + (jog ? " (Couch Potato, mood " + s.MoodManager.MoodValue + " below the WorkOut gate " + TraitTuning.CouchPotatoMoodForWorkOut + ")" : " (Hydrophobic pet)")
-                + ": EA's " + (jog ? "JogHere" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + res + (tip != null ? ", tooltip set" : "");
+            sTsfFacts = (jog ? "NPC (Couch Potato, mood " + s.MoodManager.MoodValue + " below the WorkOut gate " + TraitTuning.CouchPotatoMoodForWorkOut + ")" : "Hydrophobic pet at a puddle")
+                + ": EA's " + (jog ? "GoJogging" : "PlayInPuddle") + " test, autonomous " + autonomous + " = " + res + (tip != null ? ", tooltip set" : "");
         }
     }
 }

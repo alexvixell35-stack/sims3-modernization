@@ -139,4 +139,7 @@ lovestoswimscuba 22486 / 22487, traitrollconflicts 22488 / 22489, couchpotatojog
 22492 / 22493. `TraitScanCheck "result <switch>"` writes `<switch> result (switch on|off): would .., fixed .., errors ..`
 to ts3native.log. Forced repros `<switch>-force` (agent steps `<switch>_force`, ForceTraitScanHandlers.cs), one job each in
 `tools/harness/queues/force-pr1102-1221.json`: off must say BROKEN with `would` up, on FIXED with `fixed` up and errors 0.
-Built from code, not yet run in game.
+Game runs of 2026-12-21 and 12-26, switch off: Mean Spirited was added next to Good and the scuba gain stayed at 0.15 after
+Loves to Swim was removed, but the repros read the counter one slot too low and said NOBUG. The jog step (no Athletic skill,
+no point 20 m away) and the puddle step (no puddle) never reached EA's typed Test. Repaired 2026-12-26 (GoJogging instead of
+JogHere, a real puddle, set-up to undo in one command); the repaired steps have not run in game yet.

@@ -301,7 +301,7 @@
     },
     {
       "id": "force-couchpotatojog",
-      "note": "[est 8 min] couchpotatojog off then on (runtime switch, default on): EA's JogHere test for an NPC Couch Potato below the WorkOut mood gate; off = passes (would 22491), on = refused (fixed 22490).",
+      "note": "[est 8 min] couchpotatojog off then on (runtime switch, default on): EA's GoJogging test for an NPC Couch Potato below the WorkOut mood gate; off = passes (would 22491), on = refused (fixed 22490).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
