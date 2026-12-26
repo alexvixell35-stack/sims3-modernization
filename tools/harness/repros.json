@@ -330159,6 +330159,340 @@
     ]
   },
   {
+    "id": "memorywait-play",
+    "bug": "In play: a memory made in build mode is dropped and can never come again; a waiting memory is shown only at the Sim's next tracked event (docs/12538)",
+    "fix": "ts3fixes MemoryWait.cs: memorywaitflush, memoryonceback (both default on, EA bug fixes), docs/12538",
+    "save": "Baseline-BP-Spring",
+    "note": "Natural run: real memories, real build mode, normal speed, the game's own minute alarm; only the skill level is given by the agent. The harness turns memories off, begin turns them on. An off arm in which the Sim has another tracked event within 8 minutes says NOBUG: run it again. The trip (ExportContent) is not in it. Built 2026-12-26 from code, not yet run in game.",
+    "expect": "off: both lines 'verdict: BROKEN'. on: both lines 'verdict: FIXED'. errors 120487 and 120490 = 0.",
+    "switches": [
+      "memorywaitflush",
+      "memoryonceback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "begin"
+        },
+        "note": "memories on",
+        "setup": true,
+        "mustMatch": "memories Enabled",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorywaitflush": false,
+          "memoryonceback": false
+        },
+        "mustMatch": "\"memorywaitflush\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "build_mode",
+        "args": {
+          "on": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "BuildModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "the player opens build mode"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "build"
+        },
+        "note": "off arm: a skill goes to level 1 in build mode; EA drops the page of that once-only memory and keeps a hidden record",
+        "mustMatch": "records hidden 1, shown 0"
+      },
+      {
+        "cmd": "build_mode",
+        "args": {
+          "on": false
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "memorywait_play",
+          "args": {
+            "step": "once"
+          },
+          "all": [
+            {
+              "path": "minutes",
+              "atLeast": 3
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "normal speed; 3 sim minutes, so the game's own minute alarm has run"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "again"
+        },
+        "note": "off arm: the same skill is learned again, now in live mode",
+        "mustMatch": "learned the skill again",
+        "waitS": 4
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "once"
+        },
+        "note": "off arm: can the memory come again?",
+        "mustMatch": "memoryonceback play \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "raise"
+        },
+        "note": "off arm: level 5; that memory waits 3 sim minutes in EA's list",
+        "mustMatch": "skill at level 5",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "memorywait_play",
+          "args": {
+            "step": "wait"
+          },
+          "all": [
+            {
+              "path": "minutes",
+              "atLeast": 8
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "8 sim minutes; only the game's own alarm can show it"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "wait"
+        },
+        "note": "off arm: was the waiting memory shown?",
+        "mustMatch": "memorywaitflush play \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorywaitflush": true,
+          "memoryonceback": true
+        },
+        "mustMatch": "\"memorywaitflush\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "build_mode",
+        "args": {
+          "on": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "BuildModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "the player opens build mode"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "build"
+        },
+        "note": "on arm: a skill goes to level 1 in build mode; EA drops the page of that once-only memory and keeps a hidden record",
+        "mustMatch": "records hidden 1, shown 0"
+      },
+      {
+        "cmd": "build_mode",
+        "args": {
+          "on": false
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        },
+        "note": "back to live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "memorywait_play",
+          "args": {
+            "step": "once"
+          },
+          "all": [
+            {
+              "path": "minutes",
+              "atLeast": 3
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "normal speed; 3 sim minutes, so the game's own minute alarm has run"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "again"
+        },
+        "note": "on arm: the same skill is learned again, now in live mode",
+        "mustMatch": "learned the skill again",
+        "waitS": 4
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "once"
+        },
+        "note": "on arm: can the memory come again?",
+        "mustMatch": "memoryonceback play \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "raise"
+        },
+        "note": "on arm: level 5; that memory waits 3 sim minutes in EA's list",
+        "mustMatch": "skill at level 5",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "memorywait_play",
+          "args": {
+            "step": "wait"
+          },
+          "all": [
+            {
+              "path": "minutes",
+              "atLeast": 8
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "8 sim minutes; only the game's own alarm can show it"
+      },
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "wait"
+        },
+        "note": "on arm: was the waiting memory shown?",
+        "mustMatch": "memorywaitflush play \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemorywaitflushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemoryoncebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "memorywait_play",
+        "args": {
+          "step": "end"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorywaitflush": true,
+          "memoryonceback": true
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

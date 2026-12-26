@@ -11,6 +11,7 @@ namespace Ts3Agent
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
             RegisterForceMemoryWait(); // ForceMemoryWaitHandlers.cs, repros memorywaitflush-force, memoryonceback-force (docs/12538)
+            RegisterMemoryWaitPlay(); // MemoryWaitPlayHandlers.cs, repro memorywait-play (docs/12538)
             RegisterForceAutoSkillDesire(); // ForceAutoSkillDesireHandlers.cs, repro autoskilldesire-force (docs/4503)
             RegisterReflect();
             RegisterForceCareerBack(); // ForceCareerBackHandlers.cs, repros raidback-force, newsstoryagent-force, newsstorykeep-force, careerback-saveload (docs/12330)
