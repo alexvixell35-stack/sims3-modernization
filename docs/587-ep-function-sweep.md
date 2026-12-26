@@ -108,7 +108,7 @@ Inferred and rarer (listed for the fix agent, not ranked):
   - foreach-remove loops that break after the removal;
   - inclusive `RandomUtil.GetInt` bounds;
   - paired alarms and broadcasters (FairyGold, BonfireParty, DeepSnowEffectManager, NectarRack, GemCuttingMachine);
-  - UnicornPool despawn copy-paste (dead code);
+  - UnicornPool despawn copy-paste: not dead code, corrected 2026-12-21. EA's PostWorldInitializers start `UnicornPool.StartSpawnAlarm` (EP5), and both callbacks clear the live spawn alarm's handle, so `Shutdown` misses it; fixed by `unicornalarm` (docs/2624);
   - HorseBeingLedPosture double decrement (clamped);
   - CrystalFlower index (Test excludes Neutral).
 
