@@ -13,7 +13,6 @@ namespace Ts3Fixes
         public static object QuakebuttonCheck(string what) { return FjbCheck("quakebutton", what, kFjbButton); }
         public static object FirepromoCheck(string what) { return FjbCheck("firepromo", what, kFjbPromo); }
         public static object SmashrouteCheck(string what) { return FjbCheck("smashroute", what, kFjbSmash); }
-        public static object FireleaveCheck(string what) { return FjbCheck("fireleave", what, kFjbLeave); }
         public static object QuakesubCheck(string what) { return FjbCheck("quakesub", what, kFjbSub); }
 
         // would / fixed / errors are three slots in a row

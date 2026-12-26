@@ -31,11 +31,10 @@ namespace Ts3Fixes
     //   quakebutton       [75045-75047] the button of an old earthquake message rings no station any more
     //   firepromo         [75048-75050] a promotion before the call of the day does not lose the call
     //   smashroute        [75051-75053] a firefighter who cannot get there does not smash a burning object from afar
-    //   fireleave         [75054-75056] quitting works when the borrowed fire engine is gone
     //   quakesub          [75057-75059] a series of earthquake calls ends properly when no lot is left for the next one
     public static partial class Fixes
     {
-        const int kFjbQuake = 75030, kFjbHand = 75033, kFjbStay = 75036, kFjbDuty = 75039, kFjbAlarm = 75042, kFjbButton = 75045, kFjbPromo = 75048, kFjbSmash = 75051, kFjbLeave = 75054, kFjbSub = 75057;
+        const int kFjbQuake = 75030, kFjbHand = 75033, kFjbStay = 75036, kFjbDuty = 75039, kFjbAlarm = 75042, kFjbButton = 75045, kFjbPromo = 75048, kFjbSmash = 75051, kFjbSub = 75057;
         const BindingFlags kFjbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). FjbDone counts fixed, or an error when the changed state
@@ -91,8 +90,6 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("smashroute") && FjbHave("smashroute", sFjbSmashTime, "SmashObject.kSmashLoopTimeRange") && FjbHave("smashroute", sFjbSmashRadius, "SmashObject.kFireExtinguishRadius") && FjbHave("smashroute", sFjbSmashFx, "SmashObject.mVFXName"))
                 Patch(typeof(ActiveFireFighter.SmashObject), "Run", Type.EmptyTypes, typeof(FjbSmashHook), "RunHook", "RunOrig");
-            if (ShortcutOn("fireleave"))
-                Patch(typeof(ActiveFireFighter), "LeaveJobNow", new Type[] { typeof(Career.LeaveJobReason) }, typeof(FjbLeaveHook), "LeaveHook", "LeaveOrig");
             if (ShortcutOn("quakesub"))
                 Patch(typeof(ActiveFireFighter), "PushEarthquakeSubJob", new Type[] { typeof(int) }, typeof(FjbSubHook), "PushHook", "PushOrig");
             if (!sFjbWorld && (ShortcutOn("quaketimeout") && time || ShortcutOn("firehandover")))
@@ -449,28 +446,6 @@ namespace Ts3Fixes
                 return ok;
             }
             public bool RunOrig() { return false; }
-        }
-
-        // ---- fireleave -----------------------------------------------------------------------------------------------------
-
-        public class FjbLeaveHook
-        {
-            public void LeaveHook(Career.LeaveJobReason reason)
-            {
-                try
-                {
-                    ActiveFireFighter f = (ActiveFireFighter)(object)this;
-                    if (f.mEmergencyVehicleGuid != ObjectGuid.InvalidObjectGuid && !(f.GetEmergencyVehicle() is Sims3.Gameplay.Objects.Vehicles.FireEngine) && FjbTry("fireleave", kFjbLeave))
-                    {
-                        f.mEmergencyVehicleGuid = ObjectGuid.InvalidObjectGuid;  // nothing to give back; EA's next step reads the engine without a look
-                        FjbDone(true, kFjbLeave);
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFjbLeave + 2]++; }
-                LeaveOrig(reason);
-            }
-            public void LeaveOrig(Career.LeaveJobReason reason) { }
         }
 
         // ---- quakesub ------------------------------------------------------------------------------------------------------

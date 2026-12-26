@@ -36,12 +36,11 @@ namespace Ts3Agent
             Dispatcher.Register("quakebutton_force", delegate (Args a) { return FfjRun(a, 5); });
             Dispatcher.Register("firepromo_force", delegate (Args a) { return FfjRun(a, 6); });
             Dispatcher.Register("smashroute_force", delegate (Args a) { return FfjRun(a, 7); });
-            Dispatcher.Register("fireleave_force", delegate (Args a) { return FfjRun(a, 8); });
-            Dispatcher.Register("quakesub_force", delegate (Args a) { return FfjRun(a, 9); });
+            Dispatcher.Register("quakesub_force", delegate (Args a) { return FfjRun(a, 8); });
         }
 
-        static readonly string[] kFfjSwitch = { "quaketimeout", "firehandover", "firejobstay", "fireoffduty", "firekeepalarm", "quakebutton", "firepromo", "smashroute", "fireleave", "quakesub" };
-        static readonly int[] kFfjWould = { 75030, 75033, 75036, 75039, 75042, 75045, 75048, 75051, 75054, 75057 };
+        static readonly string[] kFfjSwitch = { "quaketimeout", "firehandover", "firejobstay", "fireoffduty", "firekeepalarm", "quakebutton", "firepromo", "smashroute", "quakesub" };
+        static readonly int[] kFfjWould = { 75030, 75033, 75036, 75039, 75042, 75045, 75048, 75051, 75057 };
         const BindingFlags kFfjAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFfjBase;
         static bool sFfjSet;
@@ -240,11 +239,6 @@ namespace Ts3Agent
                     Sim s = FfjHire(OccupationNames.Firefighter, 1);
                     break;
                 }
-                case "fireleave":
-                {
-                    Sim s = FfjHire(OccupationNames.Firefighter, 1);
-                    break;
-                }
                 case "quakesub":
                 {
                     Sim s = FfjHire(OccupationNames.Firefighter, 1);
@@ -332,15 +326,6 @@ namespace Ts3Agent
                 case "smashroute":
                 {
                     throw new McpException("no forced repro");
-                    break;
-                }
-                case "fireleave":
-                {
-                    ActiveFireFighter o = (ActiveFireFighter)sFfjHired.Occupation;
-                    o.mEmergencyVehicleGuid = new ObjectGuid(1uL);  // the engine was deleted meanwhile
-                    try { o.LeaveJob(Career.LeaveJobReason.kDebug); }
-                    catch (NullReferenceException) { sFfjBug = true; }
-                    sFfjWhat = "quitting ended with a script error " + sFfjBug;
                     break;
                 }
                 case "quakesub":

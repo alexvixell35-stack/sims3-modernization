@@ -18,7 +18,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kQuakebutton = true;  // ON by default (EA bug fix); quakebutton (docs/8801): the button of an old earthquake message rings no station any more
         [Tunable] public static bool kFirepromo = true;  // ON by default (EA bug fix); firepromo (docs/8801): a promotion before the call of the day does not lose the call
         [Tunable] public static bool kSmashroute = true;  // ON by default (EA bug fix); smashroute (docs/8801): a firefighter who cannot get there does not smash a burning object from afar
-        [Tunable] public static bool kFireleave = true;  // ON by default (crash guard); fireleave (docs/8801): quitting works when the borrowed fire engine is gone
         [Tunable] public static bool kQuakesub = true;  // ON by default (crash guard); quakesub (docs/8801): a series of earthquake calls ends properly when no lot is left for the next one
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

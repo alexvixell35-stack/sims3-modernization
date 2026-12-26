@@ -35,7 +35,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kQuakebutton value="True" />
     <kFirepromo value="True" />
     <kSmashroute value="True" />
-    <kFireleave value="True" />
     <kQuakesub value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />

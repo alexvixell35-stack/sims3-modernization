@@ -14168,7 +14168,7 @@
       "from": 8801,
       "to": 8801,
       "by": "ambitions-build-1222",
-      "what": "quaketimeout, firehandover, firejobstay, fireoffduty, firekeepalarm, quakebutton, firepromo, smashroute, fireleave, quakesub",
+      "what": "quaketimeout, firehandover, firejobstay, fireoffduty, firekeepalarm, quakebutton, firepromo, smashroute, quakesub",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 75030,
       "to": 75059,
       "by": "ambitions-build-1222",
-      "what": "quaketimeout 75030-75032, firehandover 75033-75035, firejobstay 75036-75038, fireoffduty 75039-75041, firekeepalarm 75042-75044, quakebutton 75045-75047, firepromo 75048-75050, smashroute 75051-75053, fireleave 75054-75056, quakesub 75057-75059, the rest spare",
+      "what": "quaketimeout 75030-75032, firehandover 75033-75035, firejobstay 75036-75038, fireoffduty 75039-75041, firekeepalarm 75042-75044, quakebutton 75045-75047, firepromo 75048-75050, smashroute 75051-75053, quakesub 75057-75059, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

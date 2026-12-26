@@ -14,7 +14,6 @@ otherwise.
 | `quakebutton` | on | 75045 / 75046 / 75047 | the button of an old earthquake message rings no station any more |
 | `firepromo` | on | 75048 / 75049 / 75050 | a promotion before the call of the day does not lose the call |
 | `smashroute` | on | 75051 / 75052 / 75053 | a firefighter who cannot get there does not smash a burning object from afar |
-| `fireleave` | on | 75054 / 75055 / 75056 | quitting works when the borrowed fire engine is gone |
 | `quakesub` | on | 75057 / 75058 / 75059 | a series of earthquake calls ends properly when no lot is left for the next one |
 
 75060-75059 are spare.
@@ -67,12 +66,6 @@ otherwise.
 - When: A burning object is in use, or another firefighter smashes it already, and the way to it is blocked: the Sim smashes it from where he stands.
 - Fix: the Sim gives up when the way failed, or when another firefighter is smashing the same object or it is gone. An object that is in use for another reason can still be smashed after a walk that worked, as before.
 
-## fireleave
-
-- Cause: quitting gives the borrowed fire engine back without a look whether it still exists.
-- When: The fire engine was sold or lost, and the firefighter quits or retires: a script error, and his alarms and the last steps of leaving are left out.
-- Fix: a fire engine that no longer exists is forgotten before EA's code tries to give it back.
-
 ## quakesub
 
 - Cause: the next call of an earthquake is made without a look whether a lot was found.
@@ -83,7 +76,7 @@ otherwise.
 
 - `firecount` (on by default) already ends a job whose last open task was a Sim who died, so that lead needed no new fix.
 - `fireactivejob` clears a running emergency at a world quit; `firehandover` does it for a change of household. `firedoorkeep` swaps `CleanUpJob` too; the hooks stack. `simalarmstale` and `perfectdayxp` (#1570) touch other methods.
-- docs/data/mod-method-diff.csv: simler90's core mod replaces `ActiveFireFighter.LeaveJobNow`; `fireleave` runs before whichever body is installed. None of the other methods is in the list.
+- docs/data/mod-method-diff.csv: simler90's core mod already covers quitting when the borrowed fire engine is gone (`ActiveFireFighter.LeaveJobNow`), so there is no switch for it here (75054-75056 are free). None of the other methods is in the list.
 
 ## Looked at and left alone
 
