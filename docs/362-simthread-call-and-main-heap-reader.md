@@ -42,11 +42,13 @@ game's own path:
 
 - another thread (the AutShadow worker, a route job, any future script thread);
 - the game has not set its sim thread id yet;
-- the installed ts3native has no such call (older asi): the first call throws `MissingMethodException`, which is
-  caught once and remembered.
+- the installed ts3native has no such call (older asi), or `Ready()` has not run yet.
 
-The contract version of the `AutShadowNative` calls stays 11: the new calls are additions, and an older ts3fixes
-never calls them.
+An unregistered call does **not** throw `MissingMethodException`: Mono's interpreter stores address 0 for it and the first
+call jumps there (docs/67 section 51), so a `try` around it does not help. The contract version of the
+`AutShadowNative` calls stayed 11 when these calls were added, so it does not tell the files apart either (the v0.3.2
+file answers 11 without them). `Ready()` therefore asks `Config(38)`, the first key that is newer than the call: an
+older file answers 0, and `IsSimThread` is never called.
 
 **Warm-up.** A call first made on the worker is a cold transform there (docs/206 §15). `Ready()` in `AutShadow.cs`
 calls `OnSimThread()` on the sim thread at every world load, right after `ColdWarm()`, and writes the read-back line
@@ -74,7 +76,7 @@ Change, after this branch is merged before or with simdesc-index:
    with its `sInWork` condition.
 2. Keep the rule that a rebuild is thrown away when a writer was noted while it ran. It covers a different case.
 3. No extra warm-up is needed: `Ready()` warms the call at every world load. If the index can be asked before
-   `Ready()` ran, the first call happens on the sim thread anyway (the world load runs there) [inferred].
+   `Ready()` ran, the answer is false until it has.
 4. With an older asi `OnSimThread()` is always false, so the index is never used: the switch then does nothing. The
    simdesc-index queues must pin an asi from this branch or later, and should require the read-back line above.
 5. docs/359 §8 item 7 and docs/51 I-628-8 can then be closed as "sim-thread test from docs/362".

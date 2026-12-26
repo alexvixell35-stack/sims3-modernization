@@ -35,7 +35,7 @@ namespace Ts3Fixes
         // 0 Mode (-1 off/no cut hook, 0 count only, 1 R, 2 W), 1 Sample, 2 WarmIn, 3 DumpOnMismatch, 4 worker ready 1/0
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern int Config(int key);
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern bool IsWorker();
-        // docs/362 (ts3native 0.36.306-simhc1 or later; no contract bump, an older ts3native throws MissingMethodException): true only on the
+        // docs/362 (ts3native 0.36.306-simhc1 or later; no contract bump; on an older ts3native the call jumps to address 0): true only on the
         // game's sim thread; false on any other thread and while the game has not set its sim thread id. Call it through Fixes.OnSimThread().
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern bool IsSimThread();
         // docs/362 main-heap core reader: 0 = read now under the heap lock (1 ok, 0 no answer; at most one walk a second, never per frame),
@@ -640,6 +640,7 @@ namespace Ts3Fixes
             try { v = AutShadowNative.Version(); }
             catch (Exception) { AppliedLog().Add("AutShadow: no ts3native internal calls this load (off)"); return false; }
             if (v != 11) { AppliedLog().Add("AutShadow: ts3native contract version " + v + ", want 11 (off)"); return false; }
+            sSimThreadIc = AutShadowNative.Config(38) == 1;  // first key newer than IsSimThread, which came without a new contract version
             try
             {
                 if (!sSweptAtLoad && !GuardSweep())
@@ -652,7 +653,7 @@ namespace Ts3Fixes
                 ColdWarm();
                 // docs/362: the read-back, and the first call on the sim thread (a call first made on the worker is a cold transform there)
                 bool onSim = OnSimThread();
-                DiagLine("simthread: IsSimThread " + (onSim ? 1 : 0) + " on the sim thread, call " + (sNoSimThreadIc ? "missing" : "there") + " (docs/362)");
+                DiagLine("simthread: IsSimThread " + (onSim ? 1 : 0) + " on the sim thread, call " + (sSimThreadIc ? "there" : "missing") + " (docs/362)");
                 sSample = Math.Max(1, AutShadowNative.Config(1));
                 sFreshEvery = AutShadowNative.Config(11);
                 sKeepPartial = AutShadowNative.Config(12) != 0;
@@ -1585,14 +1586,10 @@ namespace Ts3Fixes
 
         static bool OnWorker() { return sInWork && AutShadowNative.IsWorker(); }
         // docs/362: the game's mscorlib has no Thread class, so ts3native names the thread. False = not the sim thread, not known yet, or a
-        // ts3native without the call: the caller then takes the game's own path.
-        static bool sNoSimThreadIc;
-        public static bool OnSimThread()
-        {
-            if (sNoSimThreadIc) return false;
-            try { return AutShadowNative.IsSimThread(); }
-            catch (Exception) { sNoSimThreadIc = true; return false; }
-        }
+        // ts3native without the call: the caller then takes the game's own path. Never call IsSimThread before Ready() has seen
+        // that this ts3native has it: a call nobody registered is no exception, the game jumps to address 0 (docs/67 section 51).
+        static bool sSimThreadIc;
+        public static bool OnSimThread() { return sSimThreadIc && AutShadowNative.IsSimThread(); }
 
         // H11 (docs/127 §4): Autonomy.CalculateScoreForObjectInteraction, with Seasons on, rain or hail, an autonomy search
         // and an outdoor non-Sim target, creates a throwaway InteractionInstance (InteractionInstance.sNextId++, a static
