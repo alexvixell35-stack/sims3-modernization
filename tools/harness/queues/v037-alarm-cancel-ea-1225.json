@@ -1,0 +1,3861 @@
+{
+  "note": "v0.3.7 plus the leftover aging alarm cancel, EA 1.69, set v037rc3-1226 (not run). Smoke and the caught-abort job (regression), then the jobs that reach the cancel: ageup-leftover, ageup-leftover-save plus the save matrix on that save, ageup-alarm-save/-reload (the alarm read after the cancel and after the reload), ageup-abort-save/-reload and ageup-outfits-save/-reload. HOLLOW or FAIL when the cancel did not run. Harness saves AgeUpLeftover-BP-v037, AgeUpAbort-BP-v037, AgeUpOutfit-BP-v037, AgeUpAlarm-BP-v037 are new names. A reload or matrix job needs the save of the job before it.",
+  "independentJobs": true,
+  "gateBranch": "merge/v037-final-1224",
+  "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+  "edition": "ea",
+  "rewind": "off",
+  "regexCases": {
+    "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": {
+      "match": [
+        "ts3fixes: savefail: savefail_ours 0 savefail_game 0 savefail_unknown 0 (session: ours 0 game 0 unknown 0)",
+        "savefail: savefail_ours 2 savefail_game 1 savefail_unknown 0 (session: ours 2 game 1 unknown 0)"
+      ],
+      "noMatch": [
+        "savefail: task=1 scope=other ours=yes why=method frames=A>B",
+        "ts3fixes: savefail_ours 0 savefail_game 0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kJazzParamRemap(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kJazzParamRemap, kZzz",
+        "ts3fixes: settings on: kJazzParamRemap"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kJazzParamRemapX, kZzz",
+        "ts3fixes: settings off: kAaa, kJazzParamRemap, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpellChance(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpellChance, kZzz",
+        "ts3fixes: settings on: kSpellChance"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpellChanceX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpellChance, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpellChanceHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpellChanceHh, kZzz",
+        "ts3fixes: settings on: kSpellChanceHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpellChanceHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpellChanceHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDesignerCookMetric(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDesignerCookMetric, kZzz",
+        "ts3fixes: settings on: kDesignerCookMetric"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDesignerCookMetricX, kZzz",
+        "ts3fixes: settings off: kAaa, kDesignerCookMetric, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBoatSameNull(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBoatSameNull, kZzz",
+        "ts3fixes: settings on: kBoatSameNull"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBoatSameNullX, kZzz",
+        "ts3fixes: settings off: kAaa, kBoatSameNull, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDaycareSitNull(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDaycareSitNull, kZzz",
+        "ts3fixes: settings on: kDaycareSitNull"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDaycareSitNullX, kZzz",
+        "ts3fixes: settings off: kAaa, kDaycareSitNull, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMusicBoxReset(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMusicBoxReset, kZzz",
+        "ts3fixes: settings on: kMusicBoxReset"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMusicBoxResetX, kZzz",
+        "ts3fixes: settings off: kAaa, kMusicBoxReset, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDishBcastEnd(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDishBcastEnd, kZzz",
+        "ts3fixes: settings on: kDishBcastEnd"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDishBcastEndX, kZzz",
+        "ts3fixes: settings off: kAaa, kDishBcastEnd, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRakePick(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRakePick, kZzz",
+        "ts3fixes: settings on: kRakePick"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRakePickX, kZzz",
+        "ts3fixes: settings off: kAaa, kRakePick, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRakePickHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRakePickHh, kZzz",
+        "ts3fixes: settings on: kRakePickHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRakePickHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kRakePickHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBroomPickUsable(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBroomPickUsable, kZzz",
+        "ts3fixes: settings on: kBroomPickUsable"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBroomPickUsableX, kZzz",
+        "ts3fixes: settings off: kAaa, kBroomPickUsable, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTechnophobeGame(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTechnophobeGame, kZzz",
+        "ts3fixes: settings on: kTechnophobeGame"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTechnophobeGameX, kZzz",
+        "ts3fixes: settings off: kAaa, kTechnophobeGame, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBarBrawlExit(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBarBrawlExit, kZzz",
+        "ts3fixes: settings on: kBarBrawlExit"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBarBrawlExitX, kZzz",
+        "ts3fixes: settings off: kAaa, kBarBrawlExit, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kUnicornAlarm(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kUnicornAlarm, kZzz",
+        "ts3fixes: settings on: kUnicornAlarm"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kUnicornAlarmX, kZzz",
+        "ts3fixes: settings off: kAaa, kUnicornAlarm, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPunisherBot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPunisherBot, kZzz",
+        "ts3fixes: settings on: kPunisherBot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPunisherBotX, kZzz",
+        "ts3fixes: settings off: kAaa, kPunisherBot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDecorRoomSize(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDecorRoomSize, kZzz",
+        "ts3fixes: settings on: kDecorRoomSize"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDecorRoomSizeX, kZzz",
+        "ts3fixes: settings off: kAaa, kDecorRoomSize, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBotCopyRules(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBotCopyRules, kZzz",
+        "ts3fixes: settings on: kBotCopyRules"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBotCopyRulesX, kZzz",
+        "ts3fixes: settings off: kAaa, kBotCopyRules, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCooldownQuit(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCooldownQuit, kZzz",
+        "ts3fixes: settings on: kCooldownQuit"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCooldownQuitX, kZzz",
+        "ts3fixes: settings off: kAaa, kCooldownQuit, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDiscSkillThrow(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDiscSkillThrow, kZzz",
+        "ts3fixes: settings on: kDiscSkillThrow"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDiscSkillThrowX, kZzz",
+        "ts3fixes: settings off: kAaa, kDiscSkillThrow, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFirewalkSkill(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFirewalkSkill, kZzz",
+        "ts3fixes: settings on: kFirewalkSkill"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFirewalkSkillX, kZzz",
+        "ts3fixes: settings off: kAaa, kFirewalkSkill, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFishFeeder(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFishFeeder, kZzz",
+        "ts3fixes: settings on: kFishFeeder"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFishFeederX, kZzz",
+        "ts3fixes: settings off: kAaa, kFishFeeder, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGossipPets(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGossipPets, kZzz",
+        "ts3fixes: settings on: kGossipPets"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGossipPetsX, kZzz",
+        "ts3fixes: settings off: kAaa, kGossipPets, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kLeftoverSoonest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kLeftoverSoonest, kZzz",
+        "ts3fixes: settings on: kLeftoverSoonest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kLeftoverSoonestX, kZzz",
+        "ts3fixes: settings off: kAaa, kLeftoverSoonest, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kNpcPartyStatic(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kNpcPartyStatic, kZzz",
+        "ts3fixes: settings on: kNpcPartyStatic"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kNpcPartyStaticX, kZzz",
+        "ts3fixes: settings off: kAaa, kNpcPartyStatic, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPanicDrownTimer(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPanicDrownTimer, kZzz",
+        "ts3fixes: settings on: kPanicDrownTimer"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPanicDrownTimerX, kZzz",
+        "ts3fixes: settings off: kAaa, kPanicDrownTimer, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSeashellFade(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSeashellFade, kZzz",
+        "ts3fixes: settings on: kSeashellFade"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSeashellFadeX, kZzz",
+        "ts3fixes: settings off: kAaa, kSeashellFade, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSnackBowlFunds(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSnackBowlFunds, kZzz",
+        "ts3fixes: settings on: kSnackBowlFunds"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSnackBowlFundsX, kZzz",
+        "ts3fixes: settings off: kAaa, kSnackBowlFunds, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSteadyGigNull(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSteadyGigNull, kZzz",
+        "ts3fixes: settings on: kSteadyGigNull"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSteadyGigNullX, kZzz",
+        "ts3fixes: settings off: kAaa, kSteadyGigNull, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSvcAdultPet(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSvcAdultPet, kZzz",
+        "ts3fixes: settings on: kSvcAdultPet"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSvcAdultPetX, kZzz",
+        "ts3fixes: settings off: kAaa, kSvcAdultPet, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTowelOutdoors(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTowelOutdoors, kZzz",
+        "ts3fixes: settings on: kTowelOutdoors"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTowelOutdoorsX, kZzz",
+        "ts3fixes: settings off: kAaa, kTowelOutdoors, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kAntiTvOrder(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kAntiTvOrder, kZzz",
+        "ts3fixes: settings on: kAntiTvOrder"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kAntiTvOrderX, kZzz",
+        "ts3fixes: settings off: kAaa, kAntiTvOrder, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWishPromisedRetest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWishPromisedRetest, kZzz",
+        "ts3fixes: settings on: kWishPromisedRetest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWishPromisedRetestX, kZzz",
+        "ts3fixes: settings off: kAaa, kWishPromisedRetest, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWishKillRemove(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWishKillRemove, kZzz",
+        "ts3fixes: settings on: kWishKillRemove"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWishKillRemoveX, kZzz",
+        "ts3fixes: settings off: kAaa, kWishKillRemove, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWishCompleteFirst(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWishCompleteFirst, kZzz",
+        "ts3fixes: settings on: kWishCompleteFirst"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWishCompleteFirstX, kZzz",
+        "ts3fixes: settings off: kAaa, kWishCompleteFirst, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWishTreeGuard(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWishTreeGuard, kZzz",
+        "ts3fixes: settings on: kWishTreeGuard"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWishTreeGuardX, kZzz",
+        "ts3fixes: settings off: kAaa, kWishTreeGuard, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHydrophobicRoll(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHydrophobicRoll, kZzz",
+        "ts3fixes: settings on: kHydrophobicRoll"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHydrophobicRollX, kZzz",
+        "ts3fixes: settings off: kAaa, kHydrophobicRoll, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kShellBottle(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kShellBottle, kZzz",
+        "ts3fixes: settings on: kShellBottle"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kShellBottleX, kZzz",
+        "ts3fixes: settings off: kAaa, kShellBottle, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFairyAuraOverlap(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFairyAuraOverlap, kZzz",
+        "ts3fixes: settings on: kFairyAuraOverlap"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFairyAuraOverlapX, kZzz",
+        "ts3fixes: settings off: kAaa, kFairyAuraOverlap, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPetFoodTest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPetFoodTest, kZzz",
+        "ts3fixes: settings on: kPetFoodTest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPetFoodTestX, kZzz",
+        "ts3fixes: settings off: kAaa, kPetFoodTest, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHarpComp(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHarpComp, kZzz",
+        "ts3fixes: settings on: kHarpComp"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHarpCompX, kZzz",
+        "ts3fixes: settings off: kAaa, kHarpComp, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kEvIndex(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kEvIndex, kZzz",
+        "ts3fixes: settings on: kEvIndex"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kEvIndexX, kZzz",
+        "ts3fixes: settings off: kAaa, kEvIndex, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kLotScanOrder(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kLotScanOrder, kZzz",
+        "ts3fixes: settings on: kLotScanOrder"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kLotScanOrderX, kZzz",
+        "ts3fixes: settings off: kAaa, kLotScanOrder, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCareerTransferGate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCareerTransferGate, kZzz",
+        "ts3fixes: settings on: kCareerTransferGate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCareerTransferGateX, kZzz",
+        "ts3fixes: settings off: kAaa, kCareerTransferGate, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppSuppressCards(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppSuppressCards, kZzz",
+        "ts3fixes: settings on: kOppSuppressCards"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppSuppressCardsX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppSuppressCards, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppUpdateFast(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppUpdateFast, kZzz",
+        "ts3fixes: settings on: kOppUpdateFast"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppUpdateFastX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppUpdateFast, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpProtectFlags(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpProtectFlags, kZzz",
+        "ts3fixes: settings on: kSpProtectFlags"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpProtectFlagsX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpProtectFlags, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpJobYa(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpJobYa, kZzz",
+        "ts3fixes: settings on: kSpJobYa"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpJobYaX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpJobYa, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpRoommateCap(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpRoommateCap, kZzz",
+        "ts3fixes: settings on: kSpRoommateCap"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpRoommateCapX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpRoommateCap, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpBedFit(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpBedFit, kZzz",
+        "ts3fixes: settings on: kSpBedFit"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpBedFitX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpBedFit, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kScoreThrowKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kScoreThrowKeep, kZzz",
+        "ts3fixes: settings on: kScoreThrowKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kScoreThrowKeepX, kZzz",
+        "ts3fixes: settings off: kAaa, kScoreThrowKeep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDesireSlope(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDesireSlope, kZzz",
+        "ts3fixes: settings on: kDesireSlope"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDesireSlopeX, kZzz",
+        "ts3fixes: settings off: kAaa, kDesireSlope, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kLonerRoom(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kLonerRoom, kZzz",
+        "ts3fixes: settings on: kLonerRoom"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kLonerRoomX, kZzz",
+        "ts3fixes: settings off: kAaa, kLonerRoom, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBcastOrder(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBcastOrder, kZzz",
+        "ts3fixes: settings on: kBcastOrder"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBcastOrderX, kZzz",
+        "ts3fixes: settings off: kAaa, kBcastOrder, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCaregiverMonitorLazy(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCaregiverMonitorLazy, kZzz",
+        "ts3fixes: settings on: kCaregiverMonitorLazy"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCaregiverMonitorLazyX, kZzz",
+        "ts3fixes: settings off: kAaa, kCaregiverMonitorLazy, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHhBirthCap(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHhBirthCap, kZzz",
+        "ts3fixes: settings on: kHhBirthCap"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHhBirthCapX, kZzz",
+        "ts3fixes: settings off: kAaa, kHhBirthCap, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHomeCountMemo(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHomeCountMemo, kZzz",
+        "ts3fixes: settings on: kHomeCountMemo"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHomeCountMemoX, kZzz",
+        "ts3fixes: settings off: kAaa, kHomeCountMemo, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSocialTipReset(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSocialTipReset, kZzz",
+        "ts3fixes: settings on: kSocialTipReset"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSocialTipResetX, kZzz",
+        "ts3fixes: settings off: kAaa, kSocialTipReset, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kShortNameGuard(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kShortNameGuard, kZzz",
+        "ts3fixes: settings on: kShortNameGuard"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kShortNameGuardX, kZzz",
+        "ts3fixes: settings off: kAaa, kShortNameGuard, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPieCacheFacts(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPieCacheFacts, kZzz",
+        "ts3fixes: settings on: kPieCacheFacts"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPieCacheFactsX, kZzz",
+        "ts3fixes: settings off: kAaa, kPieCacheFacts, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRandomCallRecheck(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRandomCallRecheck, kZzz",
+        "ts3fixes: settings on: kRandomCallRecheck"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRandomCallRecheckX, kZzz",
+        "ts3fixes: settings off: kAaa, kRandomCallRecheck, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPhoneListFast(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPhoneListFast, kZzz",
+        "ts3fixes: settings on: kPhoneListFast"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPhoneListFastX, kZzz",
+        "ts3fixes: settings off: kAaa, kPhoneListFast, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPartyInviteeSet(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPartyInviteeSet, kZzz",
+        "ts3fixes: settings on: kPartyInviteeSet"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPartyInviteeSetX, kZzz",
+        "ts3fixes: settings off: kAaa, kPartyInviteeSet, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRakeDeadPos(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRakeDeadPos, kZzz",
+        "ts3fixes: settings on: kRakeDeadPos"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRakeDeadPosX, kZzz",
+        "ts3fixes: settings off: kAaa, kRakeDeadPos, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kAcLotHome(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kAcLotHome, kZzz",
+        "ts3fixes: settings on: kAcLotHome"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kAcLotHomeX, kZzz",
+        "ts3fixes: settings off: kAaa, kAcLotHome, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMotiveTrigFlip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMotiveTrigFlip, kZzz",
+        "ts3fixes: settings on: kMotiveTrigFlip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMotiveTrigFlipX, kZzz",
+        "ts3fixes: settings off: kAaa, kMotiveTrigFlip, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMoodFeralGate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMoodFeralGate, kZzz",
+        "ts3fixes: settings on: kMoodFeralGate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMoodFeralGateX, kZzz",
+        "ts3fixes: settings off: kAaa, kMoodFeralGate, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMoodLerpGate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMoodLerpGate, kZzz",
+        "ts3fixes: settings on: kMoodLerpGate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMoodLerpGateX, kZzz",
+        "ts3fixes: settings off: kAaa, kMoodLerpGate, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPlumbbobFade(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPlumbbobFade, kZzz",
+        "ts3fixes: settings on: kPlumbbobFade"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPlumbbobFadeX, kZzz",
+        "ts3fixes: settings off: kAaa, kPlumbbobFade, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPregMoodUnsub(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPregMoodUnsub, kZzz",
+        "ts3fixes: settings on: kPregMoodUnsub"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPregMoodUnsubX, kZzz",
+        "ts3fixes: settings off: kAaa, kPregMoodUnsub, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGiftExistFast(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGiftExistFast, kZzz",
+        "ts3fixes: settings on: kGiftExistFast"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGiftExistFastX, kZzz",
+        "ts3fixes: settings off: kAaa, kGiftExistFast, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpoilWarnCache(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpoilWarnCache, kZzz",
+        "ts3fixes: settings on: kSpoilWarnCache"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpoilWarnCacheX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpoilWarnCache, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kStrayEmptyPick(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kStrayEmptyPick, kZzz",
+        "ts3fixes: settings on: kStrayEmptyPick"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kStrayEmptyPickX, kZzz",
+        "ts3fixes: settings off: kAaa, kStrayEmptyPick, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kChaseVoxName(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kChaseVoxName, kZzz",
+        "ts3fixes: settings on: kChaseVoxName"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kChaseVoxNameX, kZzz",
+        "ts3fixes: settings off: kAaa, kChaseVoxName, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDishNoiseActor(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDishNoiseActor, kZzz",
+        "ts3fixes: settings on: kDishNoiseActor"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDishNoiseActorX, kZzz",
+        "ts3fixes: settings off: kAaa, kDishNoiseActor, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCanMakeFacts(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCanMakeFacts, kZzz",
+        "ts3fixes: settings on: kCanMakeFacts"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCanMakeFactsX, kZzz",
+        "ts3fixes: settings off: kAaa, kCanMakeFacts, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCleanUpWasher(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCleanUpWasher, kZzz",
+        "ts3fixes: settings on: kCleanUpWasher"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCleanUpWasherX, kZzz",
+        "ts3fixes: settings off: kAaa, kCleanUpWasher, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kArtSoldNull(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kArtSoldNull, kZzz",
+        "ts3fixes: settings on: kArtSoldNull"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kArtSoldNullX, kZzz",
+        "ts3fixes: settings off: kAaa, kArtSoldNull, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMagicIdeal(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMagicIdeal, kZzz",
+        "ts3fixes: settings on: kMagicIdeal"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMagicIdealX, kZzz",
+        "ts3fixes: settings off: kAaa, kMagicIdeal, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWitchSpellGate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWitchSpellGate, kZzz",
+        "ts3fixes: settings on: kWitchSpellGate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWitchSpellGateX, kZzz",
+        "ts3fixes: settings off: kAaa, kWitchSpellGate, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHasWandFast(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHasWandFast, kZzz",
+        "ts3fixes: settings on: kHasWandFast"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHasWandFastX, kZzz",
+        "ts3fixes: settings off: kAaa, kHasWandFast, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kUfoAbductLot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kUfoAbductLot, kZzz",
+        "ts3fixes: settings on: kUfoAbductLot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kUfoAbductLotX, kZzz",
+        "ts3fixes: settings off: kAaa, kUfoAbductLot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kUfoCrowdOnce(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kUfoCrowdOnce, kZzz",
+        "ts3fixes: settings on: kUfoCrowdOnce"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kUfoCrowdOnceX, kZzz",
+        "ts3fixes: settings off: kAaa, kUfoCrowdOnce, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRegRoleNull(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRegRoleNull, kZzz",
+        "ts3fixes: settings on: kRegRoleNull"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRegRoleNullX, kZzz",
+        "ts3fixes: settings off: kAaa, kRegRoleNull, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kForeignDead(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kForeignDead, kZzz",
+        "ts3fixes: settings on: kForeignDead"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kForeignDeadX, kZzz",
+        "ts3fixes: settings off: kAaa, kForeignDead, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kStatueArrowQuit(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kStatueArrowQuit, kZzz",
+        "ts3fixes: settings on: kStatueArrowQuit"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kStatueArrowQuitX, kZzz",
+        "ts3fixes: settings off: kAaa, kStatueArrowQuit, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kContemplateRoom(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kContemplateRoom, kZzz",
+        "ts3fixes: settings on: kContemplateRoom"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kContemplateRoomX, kZzz",
+        "ts3fixes: settings off: kAaa, kContemplateRoom, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kContemplateRoomHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kContemplateRoomHh, kZzz",
+        "ts3fixes: settings on: kContemplateRoomHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kContemplateRoomHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kContemplateRoomHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDiscourageTrait(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDiscourageTrait, kZzz",
+        "ts3fixes: settings on: kDiscourageTrait"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDiscourageTraitX, kZzz",
+        "ts3fixes: settings off: kAaa, kDiscourageTrait, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kLetterMailNull(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kLetterMailNull, kZzz",
+        "ts3fixes: settings on: kLetterMailNull"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kLetterMailNullX, kZzz",
+        "ts3fixes: settings off: kAaa, kLetterMailNull, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCelebGatePet(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCelebGatePet, kZzz",
+        "ts3fixes: settings on: kCelebGatePet"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCelebGatePetX, kZzz",
+        "ts3fixes: settings off: kAaa, kCelebGatePet, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTombFogSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTombFogSkip, kZzz",
+        "ts3fixes: settings on: kTombFogSkip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTombFogSkipX, kZzz",
+        "ts3fixes: settings off: kAaa, kTombFogSkip, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kScubaLotSkip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kScubaLotSkip, kZzz",
+        "ts3fixes: settings on: kScubaLotSkip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kScubaLotSkipX, kZzz",
+        "ts3fixes: settings off: kAaa, kScubaLotSkip, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCelebPickFilter(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCelebPickFilter, kZzz",
+        "ts3fixes: settings on: kCelebPickFilter"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCelebPickFilterX, kZzz",
+        "ts3fixes: settings off: kAaa, kCelebPickFilter, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpellWaitCap(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpellWaitCap, kZzz",
+        "ts3fixes: settings on: kSpellWaitCap"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpellWaitCapX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpellWaitCap, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpellTips(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpellTips, kZzz",
+        "ts3fixes: settings on: kSpellTips"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpellTipsX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpellTips, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFireBlastBake(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFireBlastBake, kZzz",
+        "ts3fixes: settings on: kFireBlastBake"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFireBlastBakeX, kZzz",
+        "ts3fixes: settings on: kAaa, kZzz"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "FAILED to open x",
+        "SKIP uaf check: x"
+      ]
+    },
+    "^ts3fixes: settings on: .*kClouded": {
+      "match": [
+        "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAgeUpAbort, kZzz",
+        "ts3fixes: settings off: kCloudedBorn"
+      ]
+    },
+    "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+        "ts3fixes: settings on: kMoveFinishHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kMoveFinish, kZ",
+        "ts3fixes: settings off: kMoveFinishHh"
+      ]
+    },
+    "^ts3fixes: settings on: .*kSaveStackMap": {
+      "match": [
+        "ts3fixes: settings on: kA, kSaveStackMap"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kSaveStackDump"
+      ]
+    },
+    "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kMoveFlagKeep, kZ",
+        "ts3fixes: settings on: kMoveFlagKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+        "ts3fixes: settings off: kMoveFlagKeep"
+      ]
+    },
+    "savefail_ours [1-9]": {
+      "match": [
+        "savefail: savefail_ours 1 savefail_game 0 savefail_unknown 0 (session: ours 1 game 0 unknown 0)"
+      ],
+      "noMatch": [
+        "savefail: savefail_ours 0 savefail_game 4 savefail_unknown 0 (session: ours 0 game 4 unknown 0)",
+        "savefail: savefail_ours 0 savefail_game 1 savefail_unknown 0 (session: ours 10 game 1 unknown 0)"
+      ]
+    },
+    "^ts3native 0[.]36[.]374-v037 ": {
+      "match": [
+        "ts3native 0.36.374-v037 2026-12-24 12:00:00",
+        "ts3native 0.36.374-v037 2026-12-25 01:02:03"
+      ],
+      "noMatch": [
+        "ts3native 0.36.373-v037 2026-12-24 12:00:00",
+        "ts3native 0.36.372-v036rc4 2026-12-19 12:00:00",
+        "ts3native 0.36.373-v037rc1 2026-12-24 12:00:00"
+      ]
+    },
+    ": already compiled": {
+      "match": [
+        "ts3fixes: CastSpell.Cleanup: already compiled",
+        "Localization.LocalizeString: already compiled"
+      ],
+      "noMatch": [
+        "ts3fixes: CastSpell.Cleanup: ok",
+        "AutShadow: already on"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCuddleDollLoad(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCuddleDollLoad, kX",
+        "ts3fixes: settings on: kX, kCuddleDollLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCuddleDollLoadZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCuddleDollLoadHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCuddleDollLoadHh, kX",
+        "ts3fixes: settings on: kX, kCuddleDollLoadHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCuddleDollLoadHhZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFoodTruckDrive(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kFoodTruckDrive, kX",
+        "ts3fixes: settings on: kX, kFoodTruckDrive"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kFoodTruckDriveZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFoodTruckBusy(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kFoodTruckBusy, kX",
+        "ts3fixes: settings on: kX, kFoodTruckBusy"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kFoodTruckBusyZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFoodTruckPlate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kFoodTruckPlate, kX",
+        "ts3fixes: settings on: kX, kFoodTruckPlate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kFoodTruckPlateZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFuturetub(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kFuturetub, kX",
+        "ts3fixes: settings on: kX, kFuturetub"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kFuturetubZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHoloforum(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kHoloforum, kX",
+        "ts3fixes: settings on: kX, kHoloforum"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kHoloforumZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTeddyauto(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kTeddyauto, kX",
+        "ts3fixes: settings on: kX, kTeddyauto"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kTeddyautoZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWeddingStateCleanup(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWeddingStateCleanup, kZzz",
+        "ts3fixes: settings on: kWeddingStateCleanup"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWeddingStateCleanupX, kZzz",
+        "ts3fixes: settings off: kAaa, kWeddingStateCleanup, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSimulonVLoad(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSimulonVLoad, kZzz",
+        "ts3fixes: settings on: kSimulonVLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSimulonVLoadX, kZzz",
+        "ts3fixes: settings off: kAaa, kSimulonVLoad, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRhTypeIndex(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRhTypeIndex, kZzz",
+        "ts3fixes: settings on: kRhTypeIndex"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRhTypeIndexX, kZzz",
+        "ts3fixes: settings off: kAaa, kRhTypeIndex, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCEventStale(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCEventStale, kZzz",
+        "ts3fixes: settings on: kCEventStale"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCEventStaleX, kZzz",
+        "ts3fixes: settings off: kAaa, kCEventStale, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSchoolOppKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSchoolOppKeep, kZzz",
+        "ts3fixes: settings on: kSchoolOppKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSchoolOppKeepX, kZzz",
+        "ts3fixes: settings off: kAaa, kSchoolOppKeep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kImpressDecayOnce(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kImpressDecayOnce, kZzz",
+        "ts3fixes: settings on: kImpressDecayOnce"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kImpressDecayOnceX, kZzz",
+        "ts3fixes: settings off: kAaa, kImpressDecayOnce, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kImpressDecayOnceHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kImpressDecayOnceHh, kZzz",
+        "ts3fixes: settings on: kImpressDecayOnceHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kImpressDecayOnceHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kImpressDecayOnceHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFairyGiftWeights(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFairyGiftWeights, kZzz",
+        "ts3fixes: settings on: kFairyGiftWeights"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFairyGiftWeightsX, kZzz",
+        "ts3fixes: settings off: kAaa, kFairyGiftWeights, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFairyGiftWeightsHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFairyGiftWeightsHh, kZzz",
+        "ts3fixes: settings on: kFairyGiftWeightsHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFairyGiftWeightsHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kFairyGiftWeightsHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFairyPartyMood(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFairyPartyMood, kZzz",
+        "ts3fixes: settings on: kFairyPartyMood"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFairyPartyMoodX, kZzz",
+        "ts3fixes: settings off: kAaa, kFairyPartyMood, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFairyPartyMoodHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFairyPartyMoodHh, kZzz",
+        "ts3fixes: settings on: kFairyPartyMoodHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFairyPartyMoodHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kFairyPartyMoodHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppSharedItems(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppSharedItems, kZzz",
+        "ts3fixes: settings on: kOppSharedItems"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppSharedItemsX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppSharedItems, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppSharedItemsHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppSharedItemsHh, kZzz",
+        "ts3fixes: settings on: kOppSharedItemsHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppSharedItemsHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppSharedItemsHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpringDanceMail(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpringDanceMail, kZzz",
+        "ts3fixes: settings on: kSpringDanceMail"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpringDanceMailX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpringDanceMail, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpringDanceMailHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpringDanceMailHh, kZzz",
+        "ts3fixes: settings on: kSpringDanceMailHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpringDanceMailHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpringDanceMailHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kProblemChildClear(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kProblemChildClear, kZzz",
+        "ts3fixes: settings on: kProblemChildClear"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kProblemChildClearX, kZzz",
+        "ts3fixes: settings off: kAaa, kProblemChildClear, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kProblemChildClearHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kProblemChildClearHh, kZzz",
+        "ts3fixes: settings on: kProblemChildClearHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kProblemChildClearHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kProblemChildClearHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGigOrphan(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGigOrphan, kZzz",
+        "ts3fixes: settings on: kGigOrphan"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGigOrphanX, kZzz",
+        "ts3fixes: settings off: kAaa, kGigOrphan, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGigOrphanHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGigOrphanHh, kZzz",
+        "ts3fixes: settings on: kGigOrphanHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGigOrphanHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kGigOrphanHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGhostHunterScan(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostHunterScan, kZzz",
+        "ts3fixes: settings on: kGhostHunterScan"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostHunterScanX, kZzz",
+        "ts3fixes: settings off: kAaa, kGhostHunterScan, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGhostHunterScanHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostHunterScanHh, kZzz",
+        "ts3fixes: settings on: kGhostHunterScanHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostHunterScanHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kGhostHunterScanHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPerformerNoShow(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPerformerNoShow, kZzz",
+        "ts3fixes: settings on: kPerformerNoShow"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPerformerNoShowX, kZzz",
+        "ts3fixes: settings off: kAaa, kPerformerNoShow, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPerformerNoShowHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPerformerNoShowHh, kZzz",
+        "ts3fixes: settings on: kPerformerNoShowHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPerformerNoShowHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kPerformerNoShowHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSaveStaleFlag(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSaveStaleFlag, kZzz",
+        "ts3fixes: settings on: kSaveStaleFlag"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSaveStaleFlagX, kZzz",
+        "ts3fixes: settings off: kAaa, kSaveStaleFlag, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTraitWeights(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTraitWeights, kZzz",
+        "ts3fixes: settings on: kTraitWeights"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTraitWeightsX, kZzz",
+        "ts3fixes: settings off: kAaa, kTraitWeights, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOutfitIdxSync(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOutfitIdxSync, kZzz",
+        "ts3fixes: settings on: kOutfitIdxSync"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOutfitIdxSyncX, kZzz",
+        "ts3fixes: settings off: kAaa, kOutfitIdxSync, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOutfitIdxSyncHousehold(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOutfitIdxSyncHousehold, kZzz",
+        "ts3fixes: settings on: kOutfitIdxSyncHousehold"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOutfitIdxSyncHouseholdX, kZzz",
+        "ts3fixes: settings off: kAaa, kOutfitIdxSyncHousehold, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBoobyTrapSnitch(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBoobyTrapSnitch, kZzz",
+        "ts3fixes: settings on: kBoobyTrapSnitch"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBoobyTrapSnitchX, kZzz",
+        "ts3fixes: settings off: kAaa, kBoobyTrapSnitch, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBoobyTrapSnitchHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBoobyTrapSnitchHh, kZzz",
+        "ts3fixes: settings on: kBoobyTrapSnitchHh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBoobyTrapSnitchHhX, kZzz",
+        "ts3fixes: settings off: kAaa, kBoobyTrapSnitchHh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPetSaveChess(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPetSaveChess, kZzz",
+        "ts3fixes: settings on: kPetSaveChess"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPetSaveChessX, kZzz",
+        "ts3fixes: settings off: kAaa, kPetSaveChess, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBeeAttackStale(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBeeAttackStale, kZzz",
+        "ts3fixes: settings on: kBeeAttackStale"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBeeAttackStaleX, kZzz",
+        "ts3fixes: settings off: kAaa, kBeeAttackStale, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBeeAttackStaleHousehold(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBeeAttackStaleHousehold, kZzz",
+        "ts3fixes: settings on: kBeeAttackStaleHousehold"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBeeAttackStaleHouseholdX, kZzz",
+        "ts3fixes: settings off: kAaa, kBeeAttackStaleHousehold, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFriendVisitDecline(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFriendVisitDecline, kZzz",
+        "ts3fixes: settings on: kFriendVisitDecline"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFriendVisitDeclineX, kZzz",
+        "ts3fixes: settings off: kAaa, kFriendVisitDecline, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPregLeaveRefill(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPregLeaveRefill, kZzz",
+        "ts3fixes: settings on: kPregLeaveRefill"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPregLeaveRefillX, kZzz",
+        "ts3fixes: settings off: kAaa, kPregLeaveRefill, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBartenderCount(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBartenderCount, kZzz",
+        "ts3fixes: settings on: kBartenderCount"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBartenderCountX, kZzz",
+        "ts3fixes: settings off: kAaa, kBartenderCount, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kResortWorkerMotive(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kResortWorkerMotive, kZzz",
+        "ts3fixes: settings on: kResortWorkerMotive"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kResortWorkerMotiveX, kZzz",
+        "ts3fixes: settings off: kAaa, kResortWorkerMotive, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBoatSkiReboard(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBoatSkiReboard, kZzz",
+        "ts3fixes: settings on: kBoatSkiReboard"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBoatSkiReboardX, kZzz",
+        "ts3fixes: settings off: kAaa, kBoatSkiReboard, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBuffLoadListen(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBuffLoadListen, kZzz",
+        "ts3fixes: settings on: kBuffLoadListen"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBuffLoadListenX, kZzz",
+        "ts3fixes: settings off: kAaa, kBuffLoadListen, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kLifeguardRelist(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kLifeguardRelist, kZzz",
+        "ts3fixes: settings on: kLifeguardRelist"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kLifeguardRelistX, kZzz",
+        "ts3fixes: settings off: kAaa, kLifeguardRelist, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMeteorTimer(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMeteorTimer, kZzz",
+        "ts3fixes: settings on: kMeteorTimer"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMeteorTimerX, kZzz",
+        "ts3fixes: settings off: kAaa, kMeteorTimer, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRoleKillRelisten(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRoleKillRelisten, kZzz",
+        "ts3fixes: settings on: kRoleKillRelisten"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRoleKillRelistenX, kZzz",
+        "ts3fixes: settings off: kAaa, kRoleKillRelisten, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSeedIdRestack(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSeedIdRestack, kZzz",
+        "ts3fixes: settings on: kSeedIdRestack"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSeedIdRestackX, kZzz",
+        "ts3fixes: settings off: kAaa, kSeedIdRestack, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSnorkelShellCount(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSnorkelShellCount, kZzz",
+        "ts3fixes: settings on: kSnorkelShellCount"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSnorkelShellCountX, kZzz",
+        "ts3fixes: settings off: kAaa, kSnorkelShellCount, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kStageChatCooldown(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kStageChatCooldown, kZzz",
+        "ts3fixes: settings on: kStageChatCooldown"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kStageChatCooldownX, kZzz",
+        "ts3fixes: settings off: kAaa, kStageChatCooldown, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPtoPayEvent(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPtoPayEvent, kZzz",
+        "ts3fixes: settings on: kPtoPayEvent"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPtoPayEventX, kZzz",
+        "ts3fixes: settings off: kAaa, kPtoPayEvent, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOvertimeTone(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOvertimeTone, kZzz",
+        "ts3fixes: settings on: kOvertimeTone"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOvertimeToneX, kZzz",
+        "ts3fixes: settings off: kAaa, kOvertimeTone, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kLostFriendOrigin(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kLostFriendOrigin, kZzz",
+        "ts3fixes: settings on: kLostFriendOrigin"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kLostFriendOriginX, kZzz",
+        "ts3fixes: settings off: kAaa, kLostFriendOrigin, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHauntedBothSides(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHauntedBothSides, kZzz",
+        "ts3fixes: settings on: kHauntedBothSides"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHauntedBothSidesX, kZzz",
+        "ts3fixes: settings off: kAaa, kHauntedBothSides, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kReactImmediate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kReactImmediate, kZzz",
+        "ts3fixes: settings on: kReactImmediate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kReactImmediateX, kZzz",
+        "ts3fixes: settings off: kAaa, kReactImmediate, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kNeatImmediate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kNeatImmediate, kZzz",
+        "ts3fixes: settings on: kNeatImmediate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kNeatImmediateX, kZzz",
+        "ts3fixes: settings off: kAaa, kNeatImmediate, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWishTravelList(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWishTravelList, kZzz",
+        "ts3fixes: settings on: kWishTravelList"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWishTravelListX, kZzz",
+        "ts3fixes: settings off: kAaa, kWishTravelList, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPetLoverDraw(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPetLoverDraw, kZzz",
+        "ts3fixes: settings on: kPetLoverDraw"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPetLoverDrawX, kZzz",
+        "ts3fixes: settings off: kAaa, kPetLoverDraw, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCultureDraw(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCultureDraw, kZzz",
+        "ts3fixes: settings on: kCultureDraw"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCultureDrawX, kZzz",
+        "ts3fixes: settings off: kAaa, kCultureDraw, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSkillGainMult(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSkillGainMult, kZzz",
+        "ts3fixes: settings on: kSkillGainMult"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSkillGainMultX, kZzz",
+        "ts3fixes: settings off: kAaa, kSkillGainMult, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTakeAllRefused(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTakeAllRefused, kZzz",
+        "ts3fixes: settings on: kTakeAllRefused"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTakeAllRefusedX, kZzz",
+        "ts3fixes: settings off: kAaa, kTakeAllRefused, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPhysEdSports(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPhysEdSports, kZzz",
+        "ts3fixes: settings on: kPhysEdSports"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPhysEdSportsX, kZzz",
+        "ts3fixes: settings off: kAaa, kPhysEdSports, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppCallTime(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppCallTime, kZzz",
+        "ts3fixes: settings on: kOppCallTime"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppCallTimeX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppCallTime, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCarryBoostExit(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCarryBoostExit, kZzz",
+        "ts3fixes: settings on: kCarryBoostExit"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCarryBoostExitX, kZzz",
+        "ts3fixes: settings off: kAaa, kCarryBoostExit, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCarryBoostOnce(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCarryBoostOnce, kZzz",
+        "ts3fixes: settings on: kCarryBoostOnce"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCarryBoostOnceX, kZzz",
+        "ts3fixes: settings off: kAaa, kCarryBoostOnce, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFundsNoChange(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFundsNoChange, kZzz",
+        "ts3fixes: settings on: kFundsNoChange"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFundsNoChangeX, kZzz",
+        "ts3fixes: settings off: kAaa, kFundsNoChange, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHhBabyMotive(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHhBabyMotive, kZzz",
+        "ts3fixes: settings on: kHhBabyMotive"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHhBabyMotiveX, kZzz",
+        "ts3fixes: settings off: kAaa, kHhBabyMotive, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kAutoSkillDesire(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kAutoSkillDesire, kZzz",
+        "ts3fixes: settings on: kAutoSkillDesire"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kAutoSkillDesireX, kZzz",
+        "ts3fixes: settings off: kAaa, kAutoSkillDesire, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTransformBakeOnce(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTransformBakeOnce, kZzz",
+        "ts3fixes: settings on: kTransformBakeOnce"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTransformBakeOnceX, kZzz",
+        "ts3fixes: settings off: kAaa, kTransformBakeOnce, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kInsertTraitOrder(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kInsertTraitOrder, kZzz",
+        "ts3fixes: settings on: kInsertTraitOrder"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kInsertTraitOrderX, kZzz",
+        "ts3fixes: settings off: kAaa, kInsertTraitOrder, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGhostJobLoad(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostJobLoad, kZzz",
+        "ts3fixes: settings on: kGhostJobLoad"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostJobLoadX, kZzz",
+        "ts3fixes: settings off: kAaa, kGhostJobLoad, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHiddenRoomAmbience(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHiddenRoomAmbience, kZzz",
+        "ts3fixes: settings on: kHiddenRoomAmbience"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHiddenRoomAmbienceX, kZzz",
+        "ts3fixes: settings off: kAaa, kHiddenRoomAmbience, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kForecastJump(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kForecastJump, kZzz",
+        "ts3fixes: settings on: kForecastJump"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kForecastJumpX, kZzz",
+        "ts3fixes: settings off: kAaa, kForecastJump, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRenoPurchaseFlush(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRenoPurchaseFlush, kZzz",
+        "ts3fixes: settings on: kRenoPurchaseFlush"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRenoPurchaseFlushX, kZzz",
+        "ts3fixes: settings off: kAaa, kRenoPurchaseFlush, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRhTryBaby(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRhTryBaby, kZzz",
+        "ts3fixes: settings on: kRhTryBaby"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRhTryBabyX, kZzz",
+        "ts3fixes: settings off: kAaa, kRhTryBaby, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPregReveal(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPregReveal, kZzz",
+        "ts3fixes: settings on: kPregReveal"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPregRevealX, kZzz",
+        "ts3fixes: settings off: kAaa, kPregReveal, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTreehouseTrait(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTreehouseTrait, kZzz",
+        "ts3fixes: settings on: kTreehouseTrait"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTreehouseTraitX, kZzz",
+        "ts3fixes: settings off: kAaa, kTreehouseTrait, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGroupieClear(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGroupieClear, kZzz",
+        "ts3fixes: settings on: kGroupieClear"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGroupieClearX, kZzz",
+        "ts3fixes: settings off: kAaa, kGroupieClear, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFridgeMultNoHome(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFridgeMultNoHome, kZzz",
+        "ts3fixes: settings on: kFridgeMultNoHome"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFridgeMultNoHomeX, kZzz",
+        "ts3fixes: settings off: kAaa, kFridgeMultNoHome, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSpoilNever(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSpoilNever, kZzz",
+        "ts3fixes: settings on: kSpoilNever"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSpoilNeverX, kZzz",
+        "ts3fixes: settings off: kAaa, kSpoilNever, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCatPresentLot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCatPresentLot, kZzz",
+        "ts3fixes: settings on: kCatPresentLot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCatPresentLotX, kZzz",
+        "ts3fixes: settings off: kAaa, kCatPresentLot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kComputerTeardown(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kComputerTeardown, kZzz",
+        "ts3fixes: settings on: kComputerTeardown"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kComputerTeardownX, kZzz",
+        "ts3fixes: settings off: kAaa, kComputerTeardown, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBubbleBarStop(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBubbleBarStop, kZzz",
+        "ts3fixes: settings on: kBubbleBarStop"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBubbleBarStopX, kZzz",
+        "ts3fixes: settings off: kAaa, kBubbleBarStop, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDigSiteCleanup(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDigSiteCleanup, kZzz",
+        "ts3fixes: settings on: kDigSiteCleanup"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDigSiteCleanupX, kZzz",
+        "ts3fixes: settings off: kAaa, kDigSiteCleanup, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGhostSpawnResurrect(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostSpawnResurrect, kZzz",
+        "ts3fixes: settings on: kGhostSpawnResurrect"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostSpawnResurrectX, kZzz",
+        "ts3fixes: settings off: kAaa, kGhostSpawnResurrect, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGhostAgeUpGrave(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostAgeUpGrave, kZzz",
+        "ts3fixes: settings on: kGhostAgeUpGrave"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostAgeUpGraveX, kZzz",
+        "ts3fixes: settings off: kAaa, kGhostAgeUpGrave, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kResurrectEvent(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kResurrectEvent, kZzz",
+        "ts3fixes: settings on: kResurrectEvent"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kResurrectEventX, kZzz",
+        "ts3fixes: settings off: kAaa, kResurrectEvent, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kJoinBoatLot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kJoinBoatLot, kZzz",
+        "ts3fixes: settings on: kJoinBoatLot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kJoinBoatLotX, kZzz",
+        "ts3fixes: settings off: kAaa, kJoinBoatLot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kResVehDead(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kResVehDead, kZzz",
+        "ts3fixes: settings on: kResVehDead"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kResVehDeadX, kZzz",
+        "ts3fixes: settings off: kAaa, kResVehDead, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWandAttemptKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWandAttemptKeep, kZzz",
+        "ts3fixes: settings on: kWandAttemptKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWandAttemptKeepX, kZzz",
+        "ts3fixes: settings off: kAaa, kWandAttemptKeep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDuelTopic(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDuelTopic, kZzz",
+        "ts3fixes: settings on: kDuelTopic"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDuelTopicX, kZzz",
+        "ts3fixes: settings off: kAaa, kDuelTopic, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFireplaceWand(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFireplaceWand, kZzz",
+        "ts3fixes: settings on: kFireplaceWand"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFireplaceWandX, kZzz",
+        "ts3fixes: settings off: kAaa, kFireplaceWand, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFavWandKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFavWandKeep, kZzz",
+        "ts3fixes: settings on: kFavWandKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFavWandKeepX, kZzz",
+        "ts3fixes: settings off: kAaa, kFavWandKeep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBeanLuck(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBeanLuck, kZzz",
+        "ts3fixes: settings on: kBeanLuck"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBeanLuckX, kZzz",
+        "ts3fixes: settings off: kAaa, kBeanLuck, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFairyTagLink(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFairyTagLink, kZzz",
+        "ts3fixes: settings on: kFairyTagLink"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFairyTagLinkX, kZzz",
+        "ts3fixes: settings off: kAaa, kFairyTagLink, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTagJigLeak(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTagJigLeak, kZzz",
+        "ts3fixes: settings on: kTagJigLeak"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTagJigLeakX, kZzz",
+        "ts3fixes: settings off: kAaa, kTagJigLeak, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTutorJigLeak(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTutorJigLeak, kZzz",
+        "ts3fixes: settings on: kTutorJigLeak"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTutorJigLeakX, kZzz",
+        "ts3fixes: settings off: kAaa, kTutorJigLeak, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTutorJigSpot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTutorJigSpot, kZzz",
+        "ts3fixes: settings on: kTutorJigSpot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTutorJigSpotX, kZzz",
+        "ts3fixes: settings off: kAaa, kTutorJigSpot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kInnerBeautyOnceApply(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kInnerBeautyOnceApply, kZzz",
+        "ts3fixes: settings on: kInnerBeautyOnceApply"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kInnerBeautyOnceApplyX, kZzz",
+        "ts3fixes: settings off: kAaa, kInnerBeautyOnceApply, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kInnerBeautyRepair(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kInnerBeautyRepair, kZzz",
+        "ts3fixes: settings on: kInnerBeautyRepair"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kInnerBeautyRepairX, kZzz",
+        "ts3fixes: settings off: kAaa, kInnerBeautyRepair, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFelicityLoadAlarm(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFelicityLoadAlarm, kZzz",
+        "ts3fixes: settings on: kFelicityLoadAlarm"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFelicityLoadAlarmX, kZzz",
+        "ts3fixes: settings off: kAaa, kFelicityLoadAlarm, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBuffLoadAlarm(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBuffLoadAlarm, kZzz",
+        "ts3fixes: settings on: kBuffLoadAlarm"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBuffLoadAlarmX, kZzz",
+        "ts3fixes: settings off: kAaa, kBuffLoadAlarm, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMoonBuffSunrise(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMoonBuffSunrise, kZzz",
+        "ts3fixes: settings on: kMoonBuffSunrise"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMoonBuffSunriseX, kZzz",
+        "ts3fixes: settings off: kAaa, kMoonBuffSunrise, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGiftReceiver(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGiftReceiver, kZzz",
+        "ts3fixes: settings on: kGiftReceiver"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGiftReceiverX, kZzz",
+        "ts3fixes: settings off: kAaa, kGiftReceiver, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWingShapeInherit(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWingShapeInherit, kZzz",
+        "ts3fixes: settings on: kWingShapeInherit"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWingShapeInheritX, kZzz",
+        "ts3fixes: settings off: kAaa, kWingShapeInherit, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHoverAlarmOnce(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHoverAlarmOnce, kZzz",
+        "ts3fixes: settings on: kHoverAlarmOnce"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHoverAlarmOnceX, kZzz",
+        "ts3fixes: settings off: kAaa, kHoverAlarmOnce, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWingsWhileHidden(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWingsWhileHidden, kZzz",
+        "ts3fixes: settings on: kWingsWhileHidden"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWingsWhileHiddenX, kZzz",
+        "ts3fixes: settings off: kAaa, kWingsWhileHidden, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTrapLaughLot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTrapLaughLot, kZzz",
+        "ts3fixes: settings on: kTrapLaughLot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTrapLaughLotX, kZzz",
+        "ts3fixes: settings off: kAaa, kTrapLaughLot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kInnerBeautyAbort(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kInnerBeautyAbort, kZzz",
+        "ts3fixes: settings on: kInnerBeautyAbort"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kInnerBeautyAbortX, kZzz",
+        "ts3fixes: settings off: kAaa, kInnerBeautyAbort, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSkivviesTest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSkivviesTest, kZzz",
+        "ts3fixes: settings on: kSkivviesTest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSkivviesTestX, kZzz",
+        "ts3fixes: settings off: kAaa, kSkivviesTest, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPollenPunch(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPollenPunch, kZzz",
+        "ts3fixes: settings on: kPollenPunch"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPollenPunchX, kZzz",
+        "ts3fixes: settings off: kAaa, kPollenPunch, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOptionsWeatherKeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOptionsWeatherKeep, kZzz",
+        "ts3fixes: settings on: kOptionsWeatherKeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOptionsWeatherKeepX, kZzz",
+        "ts3fixes: settings off: kAaa, kOptionsWeatherKeep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMoonLockApply(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMoonLockApply, kZzz",
+        "ts3fixes: settings on: kMoonLockApply"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMoonLockApplyX, kZzz",
+        "ts3fixes: settings off: kAaa, kMoonLockApply, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMoonTooltip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMoonTooltip, kZzz",
+        "ts3fixes: settings on: kMoonTooltip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMoonTooltipX, kZzz",
+        "ts3fixes: settings off: kAaa, kMoonTooltip, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFullMoonResume(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFullMoonResume, kZzz",
+        "ts3fixes: settings on: kFullMoonResume"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFullMoonResumeX, kZzz",
+        "ts3fixes: settings off: kAaa, kFullMoonResume, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMoonEndClean(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMoonEndClean, kZzz",
+        "ts3fixes: settings on: kMoonEndClean"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMoonEndCleanX, kZzz",
+        "ts3fixes: settings off: kAaa, kMoonEndClean, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kZombiePickFit(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kZombiePickFit, kZzz",
+        "ts3fixes: settings on: kZombiePickFit"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kZombiePickFitX, kZzz",
+        "ts3fixes: settings off: kAaa, kZombiePickFit, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kZombieBiteAgain(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kZombieBiteAgain, kZzz",
+        "ts3fixes: settings on: kZombieBiteAgain"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kZombieBiteAgainX, kZzz",
+        "ts3fixes: settings off: kAaa, kZombieBiteAgain, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kZombieDeathSocials(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kZombieDeathSocials, kZzz",
+        "ts3fixes: settings on: kZombieDeathSocials"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kZombieDeathSocialsX, kZzz",
+        "ts3fixes: settings off: kAaa, kZombieDeathSocials, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGraaiinsDummy(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGraaiinsDummy, kZzz",
+        "ts3fixes: settings on: kGraaiinsDummy"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGraaiinsDummyX, kZzz",
+        "ts3fixes: settings off: kAaa, kGraaiinsDummy, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGraaiinsSweep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGraaiinsSweep, kZzz",
+        "ts3fixes: settings on: kGraaiinsSweep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGraaiinsSweepX, kZzz",
+        "ts3fixes: settings off: kAaa, kGraaiinsSweep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOccultMotiveLock(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOccultMotiveLock, kZzz",
+        "ts3fixes: settings on: kOccultMotiveLock"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOccultMotiveLockX, kZzz",
+        "ts3fixes: settings off: kAaa, kOccultMotiveLock, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDancegainstop(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDancegainstop, kZzz",
+        "ts3fixes: settings on: kDancegainstop"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDancegainstopX, kZzz",
+        "ts3fixes: settings off: kAaa, kDancegainstop, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDrillgnome(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDrillgnome, kZzz",
+        "ts3fixes: settings on: kDrillgnome"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDrillgnomeX, kZzz",
+        "ts3fixes: settings off: kAaa, kDrillgnome, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMotodeathpark(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMotodeathpark, kZzz",
+        "ts3fixes: settings on: kMotodeathpark"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMotodeathparkX, kZzz",
+        "ts3fixes: settings off: kAaa, kMotodeathpark, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMotoresetstay(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMotoresetstay, kZzz",
+        "ts3fixes: settings on: kMotoresetstay"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMotoresetstayX, kZzz",
+        "ts3fixes: settings off: kAaa, kMotoresetstay, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMotospacekeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMotospacekeep, kZzz",
+        "ts3fixes: settings on: kMotospacekeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMotospacekeepX, kZzz",
+        "ts3fixes: settings off: kAaa, kMotospacekeep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMotosnow(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMotosnow, kZzz",
+        "ts3fixes: settings on: kMotosnow"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMotosnowX, kZzz",
+        "ts3fixes: settings off: kAaa, kMotosnow, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRidehomeveh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRidehomeveh, kZzz",
+        "ts3fixes: settings on: kRidehomeveh"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRidehomevehX, kZzz",
+        "ts3fixes: settings off: kAaa, kRidehomeveh, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTeenjobcarpool(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTeenjobcarpool, kZzz",
+        "ts3fixes: settings on: kTeenjobcarpool"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTeenjobcarpoolX, kZzz",
+        "ts3fixes: settings off: kAaa, kTeenjobcarpool, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSchoolbusskip(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSchoolbusskip, kZzz",
+        "ts3fixes: settings on: kSchoolbusskip"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSchoolbusskipX, kZzz",
+        "ts3fixes: settings off: kAaa, kSchoolbusskip, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTraitlearned(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTraitlearned, kZzz",
+        "ts3fixes: settings on: kTraitlearned"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTraitlearnedX, kZzz",
+        "ts3fixes: settings off: kAaa, kTraitlearned, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOrderedmoodends(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOrderedmoodends, kZzz",
+        "ts3fixes: settings on: kOrderedmoodends"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOrderedmoodendsX, kZzz",
+        "ts3fixes: settings off: kAaa, kOrderedmoodends, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWornjokes(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWornjokes, kZzz",
+        "ts3fixes: settings on: kWornjokes"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWornjokesX, kZzz",
+        "ts3fixes: settings off: kAaa, kWornjokes, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFriendicon(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFriendicon, kZzz",
+        "ts3fixes: settings on: kFriendicon"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFriendiconX, kZzz",
+        "ts3fixes: settings off: kAaa, kFriendicon, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDaylecture(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDaylecture, kZzz",
+        "ts3fixes: settings on: kDaylecture"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDaylectureX, kZzz",
+        "ts3fixes: settings off: kAaa, kDaylecture, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBadtalkreact(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBadtalkreact, kZzz",
+        "ts3fixes: settings on: kBadtalkreact"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBadtalkreactX, kZzz",
+        "ts3fixes: settings off: kAaa, kBadtalkreact, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kChildleavestalk(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kChildleavestalk, kZzz",
+        "ts3fixes: settings on: kChildleavestalk"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kChildleavestalkX, kZzz",
+        "ts3fixes: settings off: kAaa, kChildleavestalk, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMournghosthome(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMournghosthome, kZzz",
+        "ts3fixes: settings on: kMournghosthome"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMournghosthomeX, kZzz",
+        "ts3fixes: settings off: kAaa, kMournghosthome, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPetsaveorphan(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPetsaveorphan, kZzz",
+        "ts3fixes: settings on: kPetsaveorphan"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPetsaveorphanX, kZzz",
+        "ts3fixes: settings off: kAaa, kPetsaveorphan, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kElectricianshock(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kElectricianshock, kZzz",
+        "ts3fixes: settings on: kElectricianshock"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kElectricianshockX, kZzz",
+        "ts3fixes: settings off: kAaa, kElectricianshock, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBonerepair(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBonerepair, kZzz",
+        "ts3fixes: settings on: kBonerepair"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBonerepairX, kZzz",
+        "ts3fixes: settings off: kAaa, kBonerepair, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTroughleak(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTroughleak, kZzz",
+        "ts3fixes: settings on: kTroughleak"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTroughleakX, kZzz",
+        "ts3fixes: settings off: kAaa, kTroughleak, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBotrepaironce(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBotrepaironce, kZzz",
+        "ts3fixes: settings on: kBotrepaironce"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBotrepaironceX, kZzz",
+        "ts3fixes: settings off: kAaa, kBotrepaironce, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHandyself(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHandyself, kZzz",
+        "ts3fixes: settings on: kHandyself"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHandyselfX, kZzz",
+        "ts3fixes: settings off: kAaa, kHandyself, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPartybuffstay(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPartybuffstay, kZzz",
+        "ts3fixes: settings on: kPartybuffstay"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPartybuffstayX, kZzz",
+        "ts3fixes: settings off: kAaa, kPartybuffstay, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDateownleave(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDateownleave, kZzz",
+        "ts3fixes: settings on: kDateownleave"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDateownleaveX, kZzz",
+        "ts3fixes: settings off: kAaa, kDateownleave, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDatehalfresult(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDatehalfresult, kZzz",
+        "ts3fixes: settings on: kDatehalfresult"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDatehalfresultX, kZzz",
+        "ts3fixes: settings off: kAaa, kDatehalfresult, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kDateageup(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kDateageup, kZzz",
+        "ts3fixes: settings on: kDateageup"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kDateageupX, kZzz",
+        "ts3fixes: settings off: kAaa, kDateageup, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPartyswitchlot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPartyswitchlot, kZzz",
+        "ts3fixes: settings on: kPartyswitchlot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPartyswitchlotX, kZzz",
+        "ts3fixes: settings off: kAaa, kPartyswitchlot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSnowhelper(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSnowhelper, kZzz",
+        "ts3fixes: settings on: kSnowhelper"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSnowhelperX, kZzz",
+        "ts3fixes: settings off: kAaa, kSnowhelper, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSnowtogether(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSnowtogether, kZzz",
+        "ts3fixes: settings on: kSnowtogether"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSnowtogetherX, kZzz",
+        "ts3fixes: settings off: kAaa, kSnowtogether, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPartychairs(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPartychairs, kZzz",
+        "ts3fixes: settings on: kPartychairs"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPartychairsX, kZzz",
+        "ts3fixes: settings off: kAaa, kPartychairs, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMassagebackache(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMassagebackache, kZzz",
+        "ts3fixes: settings on: kMassagebackache"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMassagebackacheX, kZzz",
+        "ts3fixes: settings off: kAaa, kMassagebackache, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kVibrateamused(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kVibrateamused, kZzz",
+        "ts3fixes: settings on: kVibrateamused"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kVibrateamusedX, kZzz",
+        "ts3fixes: settings off: kAaa, kVibrateamused, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPrankamused(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPrankamused, kZzz",
+        "ts3fixes: settings on: kPrankamused"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPrankamusedX, kZzz",
+        "ts3fixes: settings off: kAaa, kPrankamused, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTraitcancel(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTraitcancel, kZzz",
+        "ts3fixes: settings on: kTraitcancel"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTraitcancelX, kZzz",
+        "ts3fixes: settings off: kAaa, kTraitcancel, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFundraiserhost(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFundraiserhost, kZzz",
+        "ts3fixes: settings on: kFundraiserhost"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFundraiserhostX, kZzz",
+        "ts3fixes: settings off: kAaa, kFundraiserhost, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTripgrowwish(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTripgrowwish, kZzz",
+        "ts3fixes: settings on: kTripgrowwish"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTripgrowwishX, kZzz",
+        "ts3fixes: settings off: kAaa, kTripgrowwish, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTripgrowpreg(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTripgrowpreg, kZzz",
+        "ts3fixes: settings on: kTripgrowpreg"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTripgrowpregX, kZzz",
+        "ts3fixes: settings off: kAaa, kTripgrowpreg, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTripgrowbed(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTripgrowbed, kZzz",
+        "ts3fixes: settings on: kTripgrowbed"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTripgrowbedX, kZzz",
+        "ts3fixes: settings off: kAaa, kTripgrowbed, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFleawash(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFleawash, kZzz",
+        "ts3fixes: settings on: kFleawash"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFleawashX, kZzz",
+        "ts3fixes: settings off: kAaa, kFleawash, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kSingedtwin(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kSingedtwin, kZzz",
+        "ts3fixes: settings on: kSingedtwin"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kSingedtwinX, kZzz",
+        "ts3fixes: settings off: kAaa, kSingedtwin, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMagnetroof(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMagnetroof, kZzz",
+        "ts3fixes: settings on: kMagnetroof"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMagnetroofX, kZzz",
+        "ts3fixes: settings off: kAaa, kMagnetroof, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBabymachineleft(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBabymachineleft, kZzz",
+        "ts3fixes: settings on: kBabymachineleft"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBabymachineleftX, kZzz",
+        "ts3fixes: settings off: kAaa, kBabymachineleft, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMealguestleft(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMealguestleft, kZzz",
+        "ts3fixes: settings on: kMealguestleft"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMealguestleftX, kZzz",
+        "ts3fixes: settings off: kAaa, kMealguestleft, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppphotocount(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppphotocount, kZzz",
+        "ts3fixes: settings on: kOppphotocount"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppphotocountX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppphotocount, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppstaylateagain(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppstaylateagain, kZzz",
+        "ts3fixes: settings on: kOppstaylateagain"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppstaylateagainX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppstaylateagain, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppdoubleall(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppdoubleall, kZzz",
+        "ts3fixes: settings on: kOppdoubleall"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppdoubleallX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppdoubleall, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kOppcheapest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOppcheapest, kZzz",
+        "ts3fixes: settings on: kOppcheapest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOppcheapestX, kZzz",
+        "ts3fixes: settings off: kAaa, kOppcheapest, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTubBoomBox(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTubBoomBox, kZzz",
+        "ts3fixes: settings on: kTubBoomBox"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTubBoomBoxX, kZzz",
+        "ts3fixes: settings off: kAaa, kTubBoomBox, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kWoohooPartnerNext(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kWoohooPartnerNext, kZzz",
+        "ts3fixes: settings on: kWoohooPartnerNext"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kWoohooPartnerNextX, kZzz",
+        "ts3fixes: settings off: kAaa, kWoohooPartnerNext, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRaidback(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRaidback, kZzz",
+        "ts3fixes: settings on: kRaidback"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRaidbackX, kZzz",
+        "ts3fixes: settings off: kAaa, kRaidback, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kNewsstoryagent(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kNewsstoryagent, kZzz",
+        "ts3fixes: settings on: kNewsstoryagent"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kNewsstoryagentX, kZzz",
+        "ts3fixes: settings off: kAaa, kNewsstoryagent, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kNewsstorykeep(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kNewsstorykeep, kZzz",
+        "ts3fixes: settings on: kNewsstorykeep"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kNewsstorykeepX, kZzz",
+        "ts3fixes: settings off: kAaa, kNewsstorykeep, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kBonfireCold(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kBonfireCold, kZzz",
+        "ts3fixes: settings on: kBonfireCold"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kBonfireColdX, kZzz",
+        "ts3fixes: settings off: kAaa, kBonfireCold, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFirePitJoin(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFirePitJoin, kZzz",
+        "ts3fixes: settings on: kFirePitJoin"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFirePitJoinX, kZzz",
+        "ts3fixes: settings off: kAaa, kFirePitJoin, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kGhostStoryEnd(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostStoryEnd, kZzz",
+        "ts3fixes: settings on: kGhostStoryEnd"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostStoryEndX, kZzz",
+        "ts3fixes: settings off: kAaa, kGhostStoryEnd, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCallJarsFree(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kCallJarsFree, kZzz",
+        "ts3fixes: settings on: kCallJarsFree"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kCallJarsFreeX, kZzz",
+        "ts3fixes: settings off: kAaa, kCallJarsFree, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kRevivedMemories(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kRevivedMemories, kZzz",
+        "ts3fixes: settings on: kRevivedMemories"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kRevivedMemoriesX, kZzz",
+        "ts3fixes: settings off: kAaa, kRevivedMemories, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kMarrySurname(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kMarrySurname, kZzz",
+        "ts3fixes: settings on: kMarrySurname"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kMarrySurnameX, kZzz",
+        "ts3fixes: settings off: kAaa, kMarrySurname, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kPurgeUrnHome(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kPurgeUrnHome, kZzz",
+        "ts3fixes: settings on: kPurgeUrnHome"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kPurgeUrnHomeX, kZzz",
+        "ts3fixes: settings off: kAaa, kPurgeUrnHome, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: .*kGhostSpawnCapTest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kGhostSpawnCapTest, kZzz",
+        "ts3fixes: settings on: kGhostSpawnCapTest"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kGhostSpawnCapTestX",
+        "ts3fixes: settings off: kGhostSpawnCapTest"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kStartDup(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kStartDup, kZzz",
+        "ts3fixes: settings on: kStartDup"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kStartDupX, kZzz",
+        "ts3fixes: settings off: kAaa, kStartDup, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kActiveActorNull(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kActiveActorNull, kZzz",
+        "ts3fixes: settings on: kActiveActorNull"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kActiveActorNullX, kZzz",
+        "ts3fixes: settings off: kAaa, kActiveActorNull, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kHeirFamilyInv(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kHeirFamilyInv, kZzz",
+        "ts3fixes: settings on: kHeirFamilyInv"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kHeirFamilyInvX, kZzz",
+        "ts3fixes: settings off: kAaa, kHeirFamilyInv, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFireinsurecar(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFireinsurecar, kZzz",
+        "ts3fixes: settings on: kFireinsurecar"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFireinsurecarX, kZzz",
+        "ts3fixes: settings off: kAaa, kFireinsurecar, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFireownedlot(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFireownedlot, kZzz",
+        "ts3fixes: settings on: kFireownedlot"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFireownedlotX, kZzz",
+        "ts3fixes: settings off: kAaa, kFireownedlot, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFirebravepanic(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFirebravepanic, kZzz",
+        "ts3fixes: settings on: kFirebravepanic"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFirebravepanicX, kZzz",
+        "ts3fixes: settings off: kAaa, kFirebravepanic, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kFiresafe(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFiresafe, kZzz",
+        "ts3fixes: settings on: kFiresafe"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFiresafeX, kZzz",
+        "ts3fixes: settings off: kAaa, kFiresafe, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTownMatch(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTownMatch, kZzz",
+        "ts3fixes: settings on: kTownMatch"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTownMatchX, kZzz",
+        "ts3fixes: settings off: kAaa, kTownMatch, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kTownJobs(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kTownJobs, kZzz",
+        "ts3fixes: settings on: kTownJobs"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kTownJobsX, kZzz",
+        "ts3fixes: settings off: kAaa, kTownJobs, kZzz"
+      ]
+    },
+    "^ts3fixes: settings on: .*kAgingScan(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kAgingScan, kZzz",
+        "ts3fixes: settings on: kAgingScan"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kAgingScanX",
+        "ts3fixes: settings off: kAgingScan"
+      ]
+    },
+    "^ts3fixes: settings on: .*kFamAppreciate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kFamAppreciate, kZzz",
+        "ts3fixes: settings on: kFamAppreciate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kFamAppreciateX",
+        "ts3fixes: settings off: kFamAppreciate"
+      ]
+    },
+    "^ts3fixes: settings on: .*kOrphanroommate(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kOrphanroommate, kZzz",
+        "ts3fixes: settings on: kOrphanroommate"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAaa, kOrphanroommateX",
+        "ts3fixes: settings off: kOrphanroommate"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kContainerGiveBack(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kContainerGiveBack, kX",
+        "ts3fixes: settings on: kX, kContainerGiveBack"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kContainerGiveBackZ",
+        "ts3fixes: settings on: kX"
+      ]
+    },
+    "^ts3fixes: settings on: .*kHouseboatNoDest(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kHouseboatNoDest, kB"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kB"
+      ]
+    },
+    "^ts3fixes: settings on: .*kOverwatchIgnoreSpawnProbes(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kOverwatchIgnoreSpawnProbes, kB"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kB"
+      ]
+    },
+    "^ts3fixes: settings on: .*kGhosthomeback(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kGhosthomeback, kB"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kB"
+      ]
+    },
+    "^ts3fixes: showerpeeplan: .+ (selected|household), .*fills the bladder too": {
+      "match": [
+        "ts3fixes: showerpeeplan: Justine Keaton selected, bladder -55 (urgent in 22 sim-min), a toilet is free but the shower is here: the shower in ShowerBasic fills the bladder too",
+        "ts3fixes: showerpeeplan: Judy Bunch household, bladder -55 (urgent in 20 sim-min), no toilet free: the shower in BathtubShowerModern fills the bladder too"
+      ],
+      "noMatch": [
+        "showerpeeplan: Judy Bunch household, bladder -55 (urgent in 20 sim-min), no toilet free: the shower in BathtubShowerModern fills the bladder too",
+        "ts3fixes: showerpee: Judy Bunch household, none: no usable toilet, takes a shower in BathtubShowerModern",
+        "ts3fixes: showerpeeplan: Judy Bunch (household), bladder -55, no toilet free: the shower in X fills the bladder too",
+        "ts3fixes: showerpeeplan: Judy Bunch npc, bladder -55, no toilet free: the shower in X fills the bladder too"
+      ]
+    },
+    "^ts3fixes: settings on: .*kShowerPeePlan(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kShowerPeePlan, kZ",
+        "ts3fixes: settings on: kShowerPeePlan"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kShowerPeePlanHh, kZ",
+        "ts3fixes: settings off: kShowerPeePlan"
+      ]
+    },
+    "^ts3fixes: settings on: .*kShowerPeePlanHh(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kA, kShowerPeePlanHh",
+        "ts3fixes: settings on: kShowerPeePlanHh, kZ"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kA, kShowerPeePlan, kZ",
+        "ts3fixes: settings off: kShowerPeePlanHh"
+      ]
+    },
+    "^OK   ea fix: SimNoTexture \\(docs/67 .{1,3}34\\): a Sim request ": {
+      "match": [
+        "OK   ea fix: SimNoTexture (docs/67 §34): a Sim request whose composite texture is missing skips the composite"
+      ],
+      "noMatch": [
+        "OK   ea fix: SimNoTextureAtlas (docs/67 §34.6): a household atlas build whose composite texture is missing skips the composite",
+        "SKIP ea fix: SimNoTexture: bytes at 0x005EBE2D differ: not installed"
+      ]
+    },
+    "^OK   dir watch guard: 0x[0-9A-F]{8} -> DwgStub ": {
+      "match": [
+        "OK   dir watch guard: 0x004DAF06 -> DwgStub (watch thread 0x004DAE00: records walked only inside the bytes read and the 8 KB buffer, "
+      ],
+      "noMatch": [
+        "SKIP dir watch guard: watch thread 0x004DAE00 differs at 0x004DAF06 / 0x00000000 / 0x00000000 (another build or mod), nothing written"
+      ]
+    },
+    "^ts3fixes: fireblastbake result \\(switch off\\): would \\d+=[1-9]": {
+      "match": [
+        "ts3fixes: fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0"
+      ],
+      "noMatch": [
+        "ts3fixes: fireblastbake result (switch off): would 52046=0, fixed 52047=0, errors 52048=0",
+        "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0",
+        "fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0"
+      ]
+    },
+    "^ts3fixes: fireblastbake result \\(switch on\\): .*fixed \\d+=[1-9]": {
+      "match": [
+        "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0"
+      ],
+      "noMatch": [
+        "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=0, errors 52048=0",
+        "ts3fixes: fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0",
+        "fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0"
+      ]
+    },
+    "^ts3fixes: fireblastbake result .*errors \\d+=[1-9]": {
+      "match": [
+        "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=2"
+      ],
+      "noMatch": [
+        "ts3fixes: fireblastbake result (switch on): would 52046=1, fixed 52047=1, errors 52048=0",
+        "ts3fixes: fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kAgeUpAbort, kZzz",
+        "ts3fixes: settings on: kAgeUpAbort"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAgeUpAbortX",
+        "ts3fixes: settings off: kAgeUpAbort"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kAaa, kAgeUpKeepOutfits, kZzz",
+        "ts3fixes: settings on: kAgeUpKeepOutfits"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kAgeUpKeepOutfitsX",
+        "ts3fixes: settings off: kAgeUpKeepOutfits"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "v037alarm-smoke-ea",
+      "note": "[est 11 min] [natural play, no cheats] EA 1.69, release defaults: load Baseline-BP-Spring, switches read back, fast play, save, load again, read back, moodlet grid read. Pass: every repro step, 0 script errors, 0 FAIL lines, savefail_ours 0, every shipped v0.3.7 switch in the settings-on line. This shows the hooks load on EA, not that each fix works there.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "v036-smoke"
+      },
+      "timeoutMin": 15,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^(ts3fixes: )?savefail: savefail_ours \\d+ savefail_game \\d+ savefail_unknown \\d+ ": 1,
+        "^ts3fixes: settings on: (.*, )?kJazzParamRemap(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpellChance(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpellChanceHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDesignerCookMetric(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBoatSameNull(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDaycareSitNull(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMusicBoxReset(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDishBcastEnd(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRakePick(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRakePickHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBroomPickUsable(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTechnophobeGame(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBarBrawlExit(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kUnicornAlarm(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPunisherBot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDecorRoomSize(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBotCopyRules(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCooldownQuit(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDiscSkillThrow(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFirewalkSkill(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFishFeeder(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGossipPets(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kLeftoverSoonest(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kNpcPartyStatic(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPanicDrownTimer(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSeashellFade(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSnackBowlFunds(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSteadyGigNull(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSvcAdultPet(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTowelOutdoors(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAntiTvOrder(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWishPromisedRetest(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWishKillRemove(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWishCompleteFirst(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWishTreeGuard(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHydrophobicRoll(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kShellBottle(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFairyAuraOverlap(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPetFoodTest(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHarpComp(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kEvIndex(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kLotScanOrder(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCareerTransferGate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppSuppressCards(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppUpdateFast(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpProtectFlags(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpJobYa(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpRoommateCap(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpBedFit(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kScoreThrowKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDesireSlope(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kLonerRoom(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBcastOrder(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCaregiverMonitorLazy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHhBirthCap(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHomeCountMemo(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSocialTipReset(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kShortNameGuard(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPieCacheFacts(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRandomCallRecheck(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPhoneListFast(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPartyInviteeSet(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRakeDeadPos(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAcLotHome(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMotiveTrigFlip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMoodFeralGate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMoodLerpGate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPlumbbobFade(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPregMoodUnsub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGiftExistFast(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpoilWarnCache(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kStrayEmptyPick(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kChaseVoxName(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDishNoiseActor(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCanMakeFacts(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCleanUpWasher(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kArtSoldNull(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMagicIdeal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWitchSpellGate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHasWandFast(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kUfoAbductLot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kUfoCrowdOnce(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRegRoleNull(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kForeignDead(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kStatueArrowQuit(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kContemplateRoom(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kContemplateRoomHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDiscourageTrait(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kLetterMailNull(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCelebGatePet(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTombFogSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kScubaLotSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCelebPickFilter(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpellWaitCap(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpellTips(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFireBlastBake(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCuddleDollLoad(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCuddleDollLoadHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFoodTruckDrive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFoodTruckBusy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFoodTruckPlate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFuturetub(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHoloforum(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTeddyauto(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWeddingStateCleanup(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSimulonVLoad(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRhTypeIndex(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCEventStale(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSchoolOppKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kImpressDecayOnce(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kImpressDecayOnceHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFairyGiftWeights(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFairyGiftWeightsHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFairyPartyMood(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFairyPartyMoodHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppSharedItems(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppSharedItemsHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpringDanceMail(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpringDanceMailHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kProblemChildClear(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kProblemChildClearHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGigOrphan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGigOrphanHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGhostHunterScan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGhostHunterScanHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPerformerNoShow(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPerformerNoShowHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSaveStaleFlag(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTraitWeights(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOutfitIdxSync(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOutfitIdxSyncHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBoobyTrapSnitch(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBoobyTrapSnitchHh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPetSaveChess(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBeeAttackStale(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBeeAttackStaleHousehold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFriendVisitDecline(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPregLeaveRefill(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBartenderCount(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kResortWorkerMotive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBoatSkiReboard(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffLoadListen(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kLifeguardRelist(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMeteorTimer(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRoleKillRelisten(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSeedIdRestack(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSnorkelShellCount(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kStageChatCooldown(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPtoPayEvent(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOvertimeTone(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kLostFriendOrigin(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHauntedBothSides(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kReactImmediate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kNeatImmediate(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWishTravelList(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPetLoverDraw(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCultureDraw(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSkillGainMult(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTakeAllRefused(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPhysEdSports(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppCallTime(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCarryBoostExit(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCarryBoostOnce(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFundsNoChange(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHhBabyMotive(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAutoSkillDesire(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTransformBakeOnce(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kInsertTraitOrder(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGhostJobLoad(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHiddenRoomAmbience(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kForecastJump(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRenoPurchaseFlush(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRhTryBaby(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPregReveal(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTreehouseTrait(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGroupieClear(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFridgeMultNoHome(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSpoilNever(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCatPresentLot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kComputerTeardown(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBubbleBarStop(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDigSiteCleanup(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGhostSpawnResurrect(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGhostAgeUpGrave(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kResurrectEvent(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kJoinBoatLot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kResVehDead(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWandAttemptKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDuelTopic(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFireplaceWand(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFavWandKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBeanLuck(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFairyTagLink(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTagJigLeak(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTutorJigLeak(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTutorJigSpot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kInnerBeautyOnceApply(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kInnerBeautyRepair(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFelicityLoadAlarm(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffLoadAlarm(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMoonBuffSunrise(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGiftReceiver(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWingShapeInherit(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHoverAlarmOnce(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWingsWhileHidden(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTrapLaughLot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kInnerBeautyAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSkivviesTest(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPollenPunch(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOptionsWeatherKeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMoonLockApply(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMoonTooltip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFullMoonResume(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMoonEndClean(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kZombiePickFit(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kZombieBiteAgain(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kZombieDeathSocials(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGraaiinsDummy(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGraaiinsSweep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOccultMotiveLock(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDancegainstop(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDrillgnome(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMotodeathpark(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMotoresetstay(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMotospacekeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMotosnow(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRidehomeveh(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTeenjobcarpool(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSchoolbusskip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTraitlearned(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOrderedmoodends(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWornjokes(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFriendicon(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDaylecture(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBadtalkreact(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kChildleavestalk(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMournghosthome(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPetsaveorphan(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kElectricianshock(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBonerepair(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTroughleak(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBotrepaironce(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHandyself(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPartybuffstay(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDateownleave(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDatehalfresult(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kDateageup(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPartyswitchlot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSnowhelper(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSnowtogether(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPartychairs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMassagebackache(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kVibrateamused(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPrankamused(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTraitcancel(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFundraiserhost(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTripgrowwish(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTripgrowpreg(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTripgrowbed(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFleawash(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kSingedtwin(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMagnetroof(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBabymachineleft(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMealguestleft(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppphotocount(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppstaylateagain(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppdoubleall(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kOppcheapest(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTubBoomBox(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kWoohooPartnerNext(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRaidback(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kNewsstoryagent(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kNewsstorykeep(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBonfireCold(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFirePitJoin(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kGhostStoryEnd(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCallJarsFree(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kRevivedMemories(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kMarrySurname(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kPurgeUrnHome(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kStartDup(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kActiveActorNull(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kHeirFamilyInv(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFireinsurecar(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFireownedlot(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFirebravepanic(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kFiresafe(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTownMatch(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kTownJobs(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kContainerGiveBack(, |$)": 1,
+        "^OK   ea fix: SimNoTexture \\(docs/67 .{1,3}34\\): a Sim request ": 1,
+        "^OK   dir watch guard: 0x[0-9A-F]{8} -> DwgStub ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0,
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": 0,
+        "savefail_ours [1-9]": 0,
+        ": already compiled": 0,
+        "^ts3fixes: settings on: .*kGhostSpawnCapTest(, |$)": 0,
+        "^ts3fixes: settings on: .*kAgingScan(, |$)": 0,
+        "^ts3fixes: settings on: .*kFamAppreciate(, |$)": 0,
+        "^ts3fixes: settings on: .*kOrphanroommate(, |$)": 0,
+        "^ts3fixes: settings on: .*kHouseboatNoDest(, |$)": 0,
+        "^ts3fixes: settings on: .*kOverwatchIgnoreSpawnProbes(, |$)": 0,
+        "^ts3fixes: settings on: .*kGhosthomeback(, |$)": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageupabort-ea",
+      "note": "[est 8 min] double age-up fix: an age-up build aborted while the townie is instantiated. ageupabort off throws (counter 9847 stays 0), on is caught, age and outfit unchanged, deferred flag cleared (counter 9847 up).",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP-Spring",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 3,
+          "noSamplers": true,
+          "repro": "age-up-abort-check",
+          "fixesRequire": "ageupabort_caught>=1,ageupabort_ran>=1,ageupabort_cleared_npc>=1"
+        }
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageup-leftover-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 20 min] docs/512: control ages twice, fix one stage with the alarm cancelled (+1).",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-leftover"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageup-leftover-save-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 15 min] Both fix completions cancel, then save.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-leftover-save"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-leftover-savematrix-ea",
+      "note": "[est 12 min] Full save matrix in release mode on the save ageup-leftover-save wrote (both cancels ran before it). Pass: every case passes, 0 crashes, no new script error.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "releaseDefaults": true,
+      "agentArm": "sim_gone_load",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "AgeUpLeftover-BP-v037",
+      "run": {
+        "matrix": []
+      },
+      "saveMatrix": {
+        "fixes": "shipped"
+      },
+      "minCounters": 79,
+      "timeoutMin": 90,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffGridTick(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kBuffGridReuse(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "^ts3fixes: settings on: .*kClouded": 0,
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": 0,
+        "^ts3fixes: settings on: .*kSaveStackMap": 0,
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": 0
+      },
+      "regexCases": {
+        "^ts3native 0[.]36[.]374-v037 ": {
+          "match": [
+            "ts3native 0.36.374-v037 2026-12-25 12:00:00"
+          ],
+          "noMatch": [
+            "ts3native 0.36.350-v035rc1 2026-12-19 12:00:00",
+            "ts3native 0.36.374-v037x 2026-12-19 12:00:00",
+            "ts3native 0.36.373-v037 2026-12-19 12:00:00",
+            "ts3native 0.36.372-v036rc3 2026-12-19 12:00:00"
+          ]
+        },
+        "^ts3fixes: settings on: .*kClouded": {
+          "match": [
+            "ts3fixes: settings on: kAgeUpAbort, kCloudedBorn, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAgeUpAbort, kZzz",
+            "ts3fixes: settings off: kCloudedBorn"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFinishHh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFinishHh, kZ",
+            "ts3fixes: settings on: kMoveFinishHh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kMoveFinish, kZ",
+            "ts3fixes: settings off: kMoveFinishHh"
+          ]
+        },
+        "^ts3fixes: settings on: .*kSaveStackMap": {
+          "match": [
+            "ts3fixes: settings on: kA, kSaveStackMap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kSaveStackDump"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBuffGridTick(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+            "ts3fixes: settings on: kBuffGridTick"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBuffGridTickX",
+            "ts3fixes: settings off: kBuffGridTick"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kBuffGridReuse(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kBuffGridReuse, kZ",
+            "ts3fixes: settings on: kBuffGridReuse"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBuffGridReuseX",
+            "ts3fixes: settings off: kBuffGridReuse"
+          ]
+        },
+        "^ts3fixes: settings on: .*kMoveFlagKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kMoveFlagKeep, kZ",
+            "ts3fixes: settings on: kMoveFlagKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kBuffGridTick, kZ",
+            "ts3fixes: settings off: kMoveFlagKeep"
+          ]
+        }
+      },
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)"
+    },
+    {
+      "id": "v037alarm-ageup-alarm-save-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 15 min] Both cancels, both alarms read as none, ids kept, save.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-alarm-save"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageup-alarm-reload-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 20 min] Same two Sims after the reload and after a day pass: no alarm, same age. Needs the job before it.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "AgeUpAlarm-BP-v037",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-alarm-reload"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageup-abort-save-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 15 min] Two caught aborts, then save; no cancel here.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-abort-save"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageup-abort-reload-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 60 min] Completion after the reload cancels the alarm; the next birthday proves the daily pass armed a new one.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "AgeUpAbort-BP-v037",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-abort-reload"
+      },
+      "timeoutMin": 150,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageup-outfits-save-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 15 min] Same with the outfit check, save half.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-outfits-save"
+      },
+      "timeoutMin": 45,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "v037alarm-ageup-outfits-reload-ea",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-ea169",
+      "note": "[est 60 min] Reload half with outfit ages; same cancel and re-arm assert.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-ea169",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-ea169",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-ea169",
+      "pinReason": "leftover alarm cancel: fixes and agent v037rc3-1226-ea169, native asi/ini unchanged from v037-1226-ea169 (docs/data/builds.json)",
+      "releaseDefaults": true,
+      "save": "AgeUpOutfit-BP-v037",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "run": {
+        "repro": "ageup-outfits-reload"
+      },
+      "timeoutMin": 150,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0[.]36[.]374-v037 ": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpAbort(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kAgeUpKeepOutfits(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ]
+}
