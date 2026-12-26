@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro digsitecleanup-force (2026-12-22): digsitecleanup off then on (runtime switch, default on): an empty dig site's digger cleaned up without StandardExit; off = site left (would 46617), on = destroyed (fixed 46618). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-digsitecleanup",
+      "note": "[est 8 min] digsitecleanup off then on (runtime switch, default on): an empty dig site's digger cleaned up without StandardExit; off = site left (would 46617), on = destroyed (fixed 46618).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "digsitecleanup-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDigSiteCleanup(, |$)": 1,
+        "^ts3fixes: digsitecleanup result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: digsitecleanup result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: digsitecleanup result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDigSiteCleanup(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDigSiteCleanup, kZzz",
+            "ts3fixes: settings on: kDigSiteCleanup"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDigSiteCleanupX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: digsitecleanup result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0"
+          ],
+          "noMatch": [
+            "ts3fixes: digsitecleanup result (switch off): would 46617=0, fixed 46618=0, errors 46619=0",
+            "ts3fixes: digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0",
+            "digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0"
+          ]
+        },
+        "^ts3fixes: digsitecleanup result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0"
+          ],
+          "noMatch": [
+            "ts3fixes: digsitecleanup result (switch on): would 46617=1, fixed 46618=0, errors 46619=0",
+            "ts3fixes: digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0",
+            "digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0"
+          ]
+        },
+        "^ts3fixes: digsitecleanup result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=2"
+          ],
+          "noMatch": [
+            "ts3fixes: digsitecleanup result (switch on): would 46617=1, fixed 46618=1, errors 46619=0",
+            "ts3fixes: digsitecleanup result (switch off): would 46617=1, fixed 46618=0, errors 46619=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
