@@ -43,7 +43,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && s.GetSituationOfType<GroupingSituation>() == null)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -89,10 +89,11 @@ namespace Ts3Agent
         delegate void FfrqNearFn(Sim actor, ReactionBroadcaster broadcaster);
 
         // [0] counts as a Sim of the player; [1], a stranger from another household, stands beside him.
+        static readonly List<Sim> sFfrqNoStar = new List<Sim>();  // refused as the star of fanwaits (on the way into a rabbit hole)
         static void FfrqPair(params Sim[] not) { FfrqPair(new List<Sim>(not)); }
         static void FfrqPair(List<Sim> not)
         {
-            if (sFfrqSims[0] == null) sFfrqSims[0] = FfrqPick();
+            if (sFfrqSims[0] == null) sFfrqSims[0] = FfrqPick(sFfrqNoStar.ToArray());
             sFfrqBack = Vector3.Invalid;
             List<Sim> no = new List<Sim>(not);
             no.Add(sFfrqSims[0]);
@@ -132,8 +133,15 @@ namespace Ts3Agent
                 fan.SetPosition(sFfrqBack);
                 no.Add(fan);
                 sFfrqSims[1] = null;
+                if (n % 3 == 2)  // three fans refused: it may be the star. He gets his level back and another one is asked
+                {
+                    star.CelebrityManager.ForceSetLevel((uint)sFfrqLevel);
+                    sFfrqLevel = -1;
+                    sFfrqNoStar.Add(star);
+                    sFfrqSims[0] = null;
+                }
             }
-            throw new McpException("fanwaits_force: EA's test refuses twelve fans, the last one: " + why);
+            throw new McpException("fanwaits_force: EA's test refuses twelve fans of four stars, the last one: " + why);
         }
 
         static readonly string[] kFfrqQueue = { "mIsHeadInteractionLocked", "mIsHeadInteractionActive", "mCurrentTransitionInteraction", "mRunningInteractions" };
@@ -286,7 +294,7 @@ namespace Ts3Agent
                     FfrqPair();
                     Sim player = sFfrqSims[0], friend = sFfrqSims[1];
                     sFfrqGroup = new GroupingSituation(player, friend, false);
-                    if (friend.GetSituationOfType<GroupingSituation>() == null) throw new McpException("ropesgroup_force: no group");
+                    if (friend.GetSituationOfType<GroupingSituation>() != sFfrqGroup) throw new McpException("ropesgroup_force: the friend is not in our group first");
                     SocialInteractionA ask = new SocialInteractionA.Definition("Bouncer Ask To Get In", null, null, false).CreateInstance(player, friend, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as SocialInteractionA;
                     ask.ActorWinsFight = false;  // EA's mark for "the actor is the one who is refused"
                     object lotWas = FfrqGet(friend, typeof(GameObject), "mLotCurrent");
@@ -354,7 +362,7 @@ namespace Ts3Agent
             if (sFfrqSims[0] != null && !sFfrqSims[0].HasBeenDestroyed && sFfrqLevel >= 0) sFfrqSims[0].CelebrityManager.ForceSetLevel((uint)sFfrqLevel);
             foreach (Sim s in sFfrqSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
             if (sFfrqSims[1] != null && !sFfrqSims[1].HasBeenDestroyed && sFfrqBack != Vector3.Invalid) sFfrqSims[1].SetPosition(sFfrqBack);
-            sFfrqSims[0] = null; sFfrqSims[1] = null; sFfrqCeleb = null; sFfrqGroup = null; sFfrqLevel = -1; sFfrqWhat = null; sFfrqBug = false;
+            sFfrqNoStar.Clear(); sFfrqSims[0] = null; sFfrqSims[1] = null; sFfrqCeleb = null; sFfrqGroup = null; sFfrqLevel = -1; sFfrqWhat = null; sFfrqBug = false;
             sFfrqSet = false; sFfrqBase = null;
         }
     }
