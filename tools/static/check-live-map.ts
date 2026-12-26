@@ -120,6 +120,8 @@ export function scan(files: Map<string, string>) {
     const body = classBody.get(h.cls) ?? '';
     const seen = new Set<string>();
     const add = (name: string, spec: string) => { const k = name + '|' + spec; if (!seen.has(k)) { seen.add(k); h.handles.push({ name, spec }); } };
+    // "// live-handle: sName" in the hook class: a handle it only reaches through a delegate or a helper
+    for (const m of body.matchAll(/\/\/ live-handle: (s\w+)/g)) add(m[1], 'null');
     for (const m of body.matchAll(/\b(s[A-Z]\w*)\.(GetValue|SetValue|Invoke)\(/g)) {
       const name = m[1], kind = handleKind.get(name);
       if (!kind) continue;
