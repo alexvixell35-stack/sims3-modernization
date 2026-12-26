@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro of snorkelshellcount (2026-12-22, docs/2151): off then on at runtime, one EA GiveObject call per arm, would / fixed / errors counters logged by SnorkelShellCountCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-snorkelshellcount",
+      "note": "[est 8 min] snorkelshellcount off then on: EA Snorkeling.GiveObject with the find forced to a rock",
+      "asi": "tested",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "snorkelshellcount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSnorkelShellCount(, |$)": 1,
+        "^ts3fixes: snorkelshellcount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: snorkelshellcount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: snorkelshellcount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSnorkelShellCount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSnorkelShellCount, kZzz",
+            "ts3fixes: settings on: kSnorkelShellCount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSnorkelShellCountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: snorkelshellcount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snorkelshellcount result (switch off): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snorkelshellcount result (switch off): would 28657=0, fixed 28656=0, shells 28659=0, errors 28658=0",
+            "ts3fixes: snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0",
+            "snorkelshellcount result (switch off): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0"
+          ]
+        },
+        "^ts3fixes: snorkelshellcount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
+          ],
+          "noMatch": [
+            "ts3fixes: snorkelshellcount result (switch on): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0",
+            "ts3fixes: snorkelshellcount result (switch off): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0",
+            "snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0"
+          ]
+        },
+        "^ts3fixes: snorkelshellcount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=2"
+          ],
+          "noMatch": [
+            "ts3fixes: snorkelshellcount result (switch on): would 28657=1, fixed 28656=1, shells 28659=0, errors 28658=0",
+            "ts3fixes: snorkelshellcount result (switch off): would 28657=1, fixed 28656=0, shells 28659=0, errors 28658=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
