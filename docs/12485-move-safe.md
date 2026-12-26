@@ -52,7 +52,7 @@ Not covered: graves inside a mausoleum on the home lot.
 
 ## Save
 
-No type or field of ours is stored. For the last two switches the lot gets the type it had. For `moveboardpockets` the family is stored by EA's export as for Sims at home. The real move and a save there have a test, `movesafe-worldmove`: with the switches off it ran, with them on not yet.
+No type or field of ours is stored. For the last two switches the lot gets the type it had. For `moveboardpockets` the family is stored by EA's export as for Sims at home. The real move and a save there have a test, `movesafe-worldmove`: with the switches off it showed the faults; with them on the pupil's pocket was still empty after the arrival (cause open), so `moveboardpockets` is not proven in a real move. The other two switches have no result with them on yet. Our step counts a pupil as fixed only if the things from his school record are in his pocket before the export.
 
 ## Tests
 

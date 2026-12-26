@@ -271581,7 +271581,7 @@
     "bug": "After a move to another town the pupil from boarding school has empty pockets, and an NPC roommate is a member nobody can select or dismiss; the save EA asks for after the move goes over the loaded save whatever name is typed (docs/12485)",
     "fix": "ts3fixes MoveSafe.cs: moveboardpockets, moveroommate, movesavename (default on), docs/12485",
     "save": "Baseline-SV-Spring",
-    "note": "A REAL move of the played family of a scratch save, twice from two saves of the same moment: the switches off, then on. SIMULATED start: a teen of the family is sent to boarding school with a guitar, an NPC roommate is added by EA's AddRoommate, a guitar goes into the family inventory. The move is EA's GameStates.MoveToNewWorld without the phone, the question and the taxi ride; the arrival is EA's PlayBinHousehold without the clicks. Read after the arrival and again after a save and a load in the other town. EA's move writes one package into the Library folder and deletes it on arrival: library_guard keeps a manifest with hashes, removes only that package if it is left, and checks that all other files are unchanged. The six scratch saves are deleted. After an arrival EA makes the player save, and that save goes over the save the game was loaded from, (movesavename off), so each half has a start save of its own; its file is hashed before the move and compared after that save. The name typed there is a Repro-* name. Not covered: EA's question about the roommates, packed furniture, pets. Run r51-move01 (2026-12-26): the half with the switches off showed both faults, after the arrival and after a save and a load; the half with the switches on has not run yet.",
+    "note": "A REAL move of the played family of a scratch save, twice from two saves of the same moment: the switches off, then on. SIMULATED start: a teen of the family is sent to boarding school with a guitar, an NPC roommate is added by EA's AddRoommate, a guitar goes into the family inventory. The move is EA's GameStates.MoveToNewWorld without the phone, the question and the taxi ride; the arrival is EA's PlayBinHousehold without the clicks. Read after the arrival and again after a save and a load in the other town. EA's move writes one package into the Library folder and deletes it on arrival: library_guard keeps a manifest with hashes, removes only that package if it is left, and checks that all other files are unchanged. The six scratch saves are deleted. After an arrival EA makes the player save, and that save goes over the save the game was loaded from, (movesavename off), so each half has a start save of its own; its file is hashed before the move and compared after that save. The name typed there is a Repro-* name. Not covered: EA's question about the roommates, packed furniture, pets. Run r51-move01 (2026-12-26): the half with the switches off showed both faults, after the arrival and after a save and a load; in the half with the switches on the pupil's pocket was empty after the arrival (run r55-move01, 2026-12-26, cause open) and the run stopped there. That half now judges movesavename and moveroommate first and moveboardpockets last; ts3native.log has the pupil's things before and after our step and the pockets just before the export.",
     "expect": "off: 'verdict: BROKEN' for moveboardpockets and moveroommate after the arrival and after the load, for movesavename after the arrival. on: 'verdict: FIXED' at the same places. Errors 0. Library clean. 'setup:' = no verdict, 'BAD' = not everybody or not the thing in the family inventory arrived.",
     "switches": [
       "moveboardpockets",
@@ -272176,52 +272176,6 @@
         "note": "a new town starts at 480 minutes: ten minutes have passed"
       },
       {
-        "cmd": "movesafe_move",
-        "args": {
-          "op": "read",
-          "switch": "moveboardpockets",
-          "when": "arrived"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "mustMatch": "moveboardpockets real move arrived \\(switch on\\): .*verdict: FIXED",
-        "note": "on, arrived: moveboardpockets"
-      },
-      {
-        "cmd": "movesafe_move",
-        "args": {
-          "op": "read",
-          "switch": "moveroommate",
-          "when": "arrived"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "mustMatch": "moveroommate real move arrived \\(switch on\\): .*verdict: FIXED",
-        "note": "on, arrived: moveroommate"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveBoardPocketsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also in ts3native.log)"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also in ts3native.log)"
-      },
-      {
         "cmd": "game_state",
         "waitS": 1,
         "mustMatch": "\"save_name\":\"Repro-h1225-typedon",
@@ -272248,6 +272202,40 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveroommate",
+          "when": "arrived"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveroommate real move arrived \\(switch on\\): .*verdict: FIXED",
+        "note": "on, arrived: moveroommate"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveRoommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveboardpockets",
+          "when": "arrived"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on, arrived: moveboardpockets, only read here and judged at the end, so that a failure does not hide the other two switches"
       },
       {
         "cmd": "library_guard",
@@ -272337,18 +272325,6 @@
         "cmd": "movesafe_move",
         "args": {
           "op": "read",
-          "switch": "moveboardpockets",
-          "when": "loaded"
-        },
-        "waitS": 1,
-        "timeoutS": 60,
-        "mustMatch": "moveboardpockets real move loaded \\(switch on\\): .*verdict: FIXED",
-        "note": "on, loaded: moveboardpockets"
-      },
-      {
-        "cmd": "movesafe_move",
-        "args": {
-          "op": "read",
           "switch": "moveroommate",
           "when": "loaded"
         },
@@ -272356,6 +272332,52 @@
         "timeoutS": 60,
         "mustMatch": "moveroommate real move loaded \\(switch on\\): .*verdict: FIXED",
         "note": "on, loaded: moveroommate"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "read",
+          "switch": "moveboardpockets",
+          "when": "loaded"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on, loaded: moveboardpockets, read here and judged at the end"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveBoardPocketsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "last",
+          "switch": "moveboardpockets",
+          "when": "arrived"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveboardpockets real move arrived \\(switch on\\): .*verdict: FIXED",
+        "note": "on, arrived: moveboardpockets, the reading from above"
+      },
+      {
+        "cmd": "movesafe_move",
+        "args": {
+          "op": "last",
+          "switch": "moveboardpockets",
+          "when": "loaded"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "moveboardpockets real move loaded \\(switch on\\): .*verdict: FIXED",
+        "note": "on, loaded: moveboardpockets, the reading from above"
       },
       {
         "cmd": "delete_scratch",
@@ -272418,7 +272440,7 @@
       },
       "move go: .*MoveToNewWorld called": {
         "match": [
-          "{\"line\": \"movesafe move go: pupil at school, roommate in the family, 3 Sims with a body; MoveToNewWorld called\"}"
+          "{\"line\": \"movesafe move go: pupil at school, roommate in the family, 3 Sims with a body, things in the pupil's school record 1 (valid objects 1, guitars 1); MoveToNewWorld called\"}"
         ],
         "noMatch": [
           "setup: the test Sim is no roommate after the load"

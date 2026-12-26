@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
@@ -48,7 +49,7 @@ namespace Ts3Fixes
     // without forceUseSaveName, and SaveGameSynchronous then writes over the save that was loaded: the old town is lost. Fix: a name other
     // than the loaded save's is saved with forceUseSaveName, as Save As does. The same name goes through EA's method.
     //
-    // Counters (would = switch off): [120231-120233] moveboardpockets would, pupils brought home, errors; [120241-120243]
+    // Counters (would = switch off): [120231-120233] moveboardpockets would, pupils home with their things, errors; [120241-120243]
     // moveownedlot would, refused, errors; [120251-120253] evictbulldozecheck would, stopped, errors; [120261-120263]
     // cancelplacetype would, lots put back, errors; [120271-120273] canceldormmove the same; [120281-120283] moveroommate would,
     // roommates let go, errors; [120284-120286] movegravewarn would, questions asked, errors; [120441-120443] movesavename would, saved
@@ -86,16 +87,41 @@ namespace Ts3Fixes
 
         // ---- moveboardpockets ----
 
+        static readonly FieldInfo sMbpItems = typeof(BoardingSchool.BoardingSchoolInfo).GetField("mInventoryItems", kMsfAll);
+
+        // The pupil's things in the school record.
+        static int MbpStored(SimDescription d)
+        {
+            List<InventoryItem> items = sMbpItems == null || d.BoardingSchool == null ? null : sMbpItems.GetValue(d.BoardingSchool) as List<InventoryItem>;
+            return items == null ? 0 : items.Count;
+        }
+
+        // Fixed: the pupil is at home and all things of the school record are in his pocket. Anything else is an error.
+        static void MbpCount(SimDescription d, int stored)
+        {
+            Inventory pocket = d.CreatedSim == null ? null : d.CreatedSim.Inventory;
+            int now = pocket == null ? 0 : pocket.NumItemsStored, guitars = 0;
+            if (pocket != null)
+                foreach (GameObject o in pocket.FindAll<GameObject>(false)) if (o.GetType().Name.IndexOf("Guitar", StringComparison.Ordinal) >= 0) guitars++;
+            bool enrolled = d.IsEnrolledInBoardingSchool();
+            PatchCounters()[!enrolled && pocket != null && now >= stored ? kMbpFixed : kMbpErrors]++;
+            DiagLine("moveboardpockets: pupil brought home, body " + (d.CreatedSim != null) + ", still enrolled " + enrolled + ", things in the school record before " + stored
+                + ", in the pocket now " + now + ", guitars " + guitars);
+        }
+
         // The step before the export; also called by the forced repro, which must not really move.
         internal static void MbpFetch(Household h)
         {
             try
             {
-                int away = h == null ? 0 : BoardingSchool.GetAvailableSimsForRemoval(h).Count;  // enrolled and without a body
-                if (away == 0) return;
-                if (!ShortcutOn("moveboardpockets")) { PatchCounters()[kMbpWould] += away; return; }
+                if (h == null) return;
+                List<SimDescription> away = BoardingSchool.GetAvailableSimsForRemoval(h);  // enrolled and without a body
+                if (away.Count == 0) return;
+                if (!ShortcutOn("moveboardpockets")) { PatchCounters()[kMbpWould] += away.Count; return; }
+                int[] stored = new int[away.Count];
+                for (int i = 0; i < stored.Length; i++) stored[i] = MbpStored(away[i]);
                 BoardingSchool.RemoveAllSimsFromBoardingSchool(h);
-                PatchCounters()[kMbpFixed] += away - BoardingSchool.GetAvailableSimsForRemoval(h).Count;
+                for (int i = 0; i < stored.Length; i++) MbpCount(away[i], stored[i]);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kMbpErrors]++; }  // the move goes on as in EA

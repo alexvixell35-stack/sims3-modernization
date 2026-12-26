@@ -236,7 +236,7 @@ namespace Ts3Agent
             }
         }
 
-        // ---- the real move: movesafe_move {op: setup | go | read}, movesafe_arrive {op: ready | place} -------------------------------------------------
+        // ---- the real move: movesafe_move {op: setup | go | read | last}, movesafe_arrive {op: ready | place} -------------------------------------------------
         // setup prepares the played family, go calls EA's GameStates.MoveToNewWorld. EA exports the family into one Library package, loads the
         // other town and shows its family picker with that package chosen. place buys a lot as the picker's Play does, and EA deletes the package.
         // The import gives every Sim a new id, so read finds them by the names setup gave or noted. These stay in memory over loads and moves.
@@ -244,6 +244,7 @@ namespace Ts3Agent
         static readonly List<string> sMsftFamily = new List<string>();  // everybody but the two test Sims
         static int sMsftFamilyGuitars;
         static string sMsftTown;
+        static readonly Dictionary<string, string> sMsftReads = new Dictionary<string, string>();  // "switch|when" -> line, of the last move
 
         static object MoveSafeMove(Args a)
         {
@@ -255,7 +256,13 @@ namespace Ts3Agent
             if (op == "setup") res["line"] = MsftMoveSetup(h);
             else if (op == "go") res["line"] = MsftMoveGo(h, a.Str("world"));
             else if (op == "read") res["line"] = MsftMoveRead(h, a.Str("switch"), a.Str("when", "arrived"));
-            else throw new McpException("setup: op setup | go | read");
+            else if (op == "last")  // an earlier reading again, so that a test can judge it at its end
+            {
+                string line, key = a.Str("switch") + "|" + a.Str("when", "arrived");
+                if (!sMsftReads.TryGetValue(key, out line)) throw new McpException("setup: no such reading: " + key);
+                res["line"] = line;
+            }
+            else throw new McpException("setup: op setup | go | read | last");
             return res;
         }
 
@@ -302,6 +309,56 @@ namespace Ts3Agent
             return "movesafe move setup SIMULATED: family " + sMsftFamily.Count + ", a pupil at boarding school with a guitar, an NPC roommate, guitars in the family inventory " + sMsftFamilyGuitars + "; ready";
         }
 
+        // The things in the pupil's school record, which EA gives back when he comes home.
+        static string MsftStored(SimDescription pupil)
+        {
+            FieldInfo record = typeof(BoardingSchool.BoardingSchoolInfo).GetField("mInventoryItems", kMsftAll);
+            if (record == null) return "not readable";
+            List<InventoryItem> items = pupil.BoardingSchool == null ? null : record.GetValue(pupil.BoardingSchool) as List<InventoryItem>;
+            if (items == null) return "none";
+            int valid = 0, guitars = 0;
+            foreach (InventoryItem i in items)
+            {
+                GameObject o = i == null ? null : i.Object as GameObject;
+                if (o == null || o.HasBeenDestroyed) continue;
+                valid++;
+                if (o.GetType().Name.IndexOf("Guitar", StringComparison.Ordinal) >= 0) guitars++;
+            }
+            return items.Count + " (valid objects " + valid + ", guitars " + guitars + ")";
+        }
+
+        // The household in the order EA's export numbers the pockets.
+        static string MsftOrder(Household h)
+        {
+            string s = "";
+            foreach (SimDescription d in h.CurrentMembers.AllSimDescriptionList)
+            {
+                Inventory pocket = d.CreatedSim == null ? null : d.CreatedSim.Inventory;
+                s += (s.Length == 0 ? "" : ", ") + (d.LastName != kMsftLast ? "family" : d.FirstName == "Pupil" ? "pupil" : "roommate")
+                    + (d.CreatedSim == null ? " no body" : pocket == null ? " no pocket" : " " + pocket.NumItemsStored + " things " + MsftGuitars(pocket) + " guitars");
+            }
+            return s;
+        }
+
+        // Follows the pockets from the call of the move to EA's export, one look per game step. Only changes are logged: the last line is
+        // the state just before the export.
+        static void MsftWatchExport(Household h)
+        {
+            string last = null;
+            for (int step = 0; step < 200; step++)
+            {
+                ulong id = GameStates.MovingBinID;
+                if (id != 0 && id != ulong.MaxValue) break;  // exported
+                string now;
+                try { now = MsftOrder(h); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { now = "not readable, " + e.GetType().Name; }
+                if (now != last) DiagLine("movesafe move before the export, step " + step + ": " + now);
+                last = now;
+                Simulator.Sleep(0u);
+            }
+        }
+
         static string MsftMoveGo(Household h, string world)
         {
             SimDescription pupil = MsftNamed(h, "Pupil"), mate = MsftNamed(h, "Mate");
@@ -313,6 +370,8 @@ namespace Ts3Agent
             info.mWorldFile = world;
             if (!Sims3.Gameplay.UI.Responder.Instance.MainMenuModel.GetWorldFileDetails(ref info)) throw new McpException("setup: unknown world file " + world);
             sMsftTown = World.GetWorldFileName();
+            sMsftReads.Clear();
+            string stored = MsftStored(pupil);
             List<ulong> who = new List<ulong>();
             foreach (SimDescription d in h.AllSimDescriptions) if (d.CreatedSim != null) who.Add(d.SimDescriptionId);
             // the end of MovingWorldUtil.SitInCarToTriggerMove.TriggerMoveToNewWorld, without the taxi ride; furniture is sold, not packed
@@ -321,8 +380,9 @@ namespace Ts3Agent
                 ForeignVisitorsSituation.ForceKillForeignVisitorsSituation();
                 HolographicProjectionSituation.ForceKillHolographicVisitorsSituation();
                 GameStates.MoveToNewWorld(world, who, false, false);
+                MsftWatchExport(h);
             });
-            return "movesafe move go: pupil at school, roommate in the family, " + who.Count + " Sims with a body; MoveToNewWorld called";
+            return "movesafe move go: pupil at school, roommate in the family, " + who.Count + " Sims with a body, things in the pupil's school record " + stored + "; MoveToNewWorld called";
         }
 
         static string MsftMoveRead(Household h, string name, string when)
@@ -353,9 +413,12 @@ namespace Ts3Agent
                 bad = locked && !known;
                 seen = "roommate still a member " + (mate != null) + ", never selectable " + locked + ", known to EA as a roommate " + known;
             }
-            return name + " real move " + when + " (switch " + (on ? "on" : "off") + "): " + seen + "; other town " + town + ", family " + family + " of " + sMsftFamily.Count + ", pupil with a body " + body
+            string line = name + " real move " + when + " (switch " + (on ? "on" : "off") + "): " + seen + "; other town " + town + ", family " + family + " of " + sMsftFamily.Count + ", pupil with a body " + body
                 + ", guitars in the family inventory " + shared + " of " + sMsftFamilyGuitars + "; control " + (control ? "ok" : "failed")
                 + "; verdict: " + (!control ? "BAD" : !on && bad ? "BROKEN" : on && good ? "FIXED" : "NOBUG");
+            sMsftReads[name + "|" + when] = line;
+            DiagLine(line);
+            return line;
         }
 
         static string sMsftSaveAs;  // the name for EA's "Please Save Your Game", entered by the harness's dialog handler (HarnessHandlers.cs)
