@@ -251,7 +251,7 @@ namespace Ts3Agent
             }
             if (op == "poll") { r["done"] = sFpqDone; r["note"] = sFpqNote; return r; }
             if (sFpqC0 == null || sFpqStart < 0) throw new McpException(step + " read: run setup and trigger first");
-            string who = sFpqWho + " helper putting out a burning npc (try " + sFpqTries + ")";
+            string who = sFpqWho + " helper (" + sFpqWho + ") putting out a burning npc, try " + sFpqTries;
             string facts, verdict, deltas;
             if (!brave)
             {
