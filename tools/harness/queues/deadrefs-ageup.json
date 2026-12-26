@@ -1,4 +1,5 @@
 {
+  "rewind": "auto",
   "note": "Issues #91 (deadrefguards, deadrefsweep: DeadRefs.cs) and #100 (ageupkeepoutfits: EaFixes.cs), all default off, docs/205. Built 2026-10-30, never run. Correctness and save matrix only, no timing: day run, stop on any FAIL, crash or ScriptError from our hooks (triage against the change ledger first). Jobs 1-2 are the off/on checks, 3-4 the save matrix cases (new, overwrite x2, back-to-back, unpaused, reload + play, save after reload) on two worlds, 5 the travel case (vacation save, save away, home save) with the switches on. The save-matrix.ts identical/per-fix cases do not apply: these fixes change save data by design. After job 3/4 load DeadRefs-BP-5 / DeadRefs-IP-5 once (reload case: households intact, no new ErrorTrap reset). Read deadrefsweep_max_slice_us (spread rule: ~2 ms per slice) and _max_save_us in every job.",
   "jobs": [
     {
@@ -6,7 +7,7 @@
       "note": "Correctness (6 min): repro bp-ageup-outfits-check. Pass: off result 'outfits 0' (EA's wipe reproduced), on result = the townie's count before, ageupkeepoutfits_kept 1, log line 'ageupkeepoutfits: ... kept its outfits; builder failed: OperationCanceledException'; applied log 'SimBuilderTask.FinishOutfitSwap: ok'; no crash. If off does not wipe, the abort landed before the builder ran (fix the repro, not the switch)",
       "asi": "tested",
       "save": "Baseline-BP",
-      "run": { "profile": { "minutes": 6, "seed": 12345, "noSamplers": true, "repro": "bp-ageup-outfits-check" } },
+      "run": { "profile": { "minutes": 6, "seed": 12345, "noSamplers": true, "repro": "bp-ageup-outfits-check", "fixesRequire": "ageupkeepoutfits_kept>=1,ageupkeepoutfits_ran>=1" } },
       "gameArgs": ["-disablestoryprogression"],
       "timeoutMin": 15
     },
