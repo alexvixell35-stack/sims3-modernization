@@ -89,11 +89,14 @@ namespace Ts3Fixes
                 try
                 {
                     InteractionQueue q = recipient.InteractionQueue;
-                    foreach (Phone.ViewText added in TdViews(recipient))
+                    List<Phone.ViewText> after = TdViews(recipient);  // index loops: the removal can wait, and the game cannot save an enumerator
+                    for (int i = 0; i < after.Count; i++)
                     {
+                        Phone.ViewText added = after[i];
                         if (before.Contains(added) || q.IsRunning(added, true)) continue;
-                        foreach (Phone.ViewText old in before)
+                        for (int k = 0; k < before.Count; k++)
                         {
+                            Phone.ViewText old = before[k];
                             if (q.IsRunning(old, true) || !TdSame(old, added)) continue;
                             if (!ShortcutOn("textdedupe")) { PatchCounters()[kTdWould]++; break; }
                             q.RemoveInteractionByRef(added);

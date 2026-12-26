@@ -15,6 +15,8 @@ After EA's method runs, the hook looks at the `ViewText` it just queued. It remo
 
 The waiting view still plays. A text that differs in any of these, carries a callback, or has nothing waiting is left as EA queued it. The sender's side (LTR bump, `kSentText` event) is untouched, and no tuning changes.
 
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
+
 ## Counters
 | Slot | Meaning |
 |---|---|
