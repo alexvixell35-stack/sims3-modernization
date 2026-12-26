@@ -246,6 +246,7 @@ namespace Ts3Agent
             {
                 case "lonerspouse":
                 {
+                    FcrqBack(); FcrqSetup(part, r);  // in the same moment as the question: a townsperson can lose the body between two steps
                     GreyedOutTooltipCallback why = null;
                     InteractionTestResult own = SocialInteractionA.Definition.CanSocializeWith(null, sFcrqSims[0], sFcrqSims[1], true, ref why, false, false, false);
                     InteractionTestResult other = SocialInteractionA.Definition.CanSocializeWith(null, sFcrqSims[0], sFcrqSims[2], true, ref why, false, false, false);
