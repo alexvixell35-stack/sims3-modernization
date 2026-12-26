@@ -23,12 +23,11 @@ namespace Ts3Fixes
 
         static void ApplyBestFriendReward()
         {
-            Type t = typeof(LongTermRelationship), h = typeof(BbfHook);
             Type[] state = { typeof(LongTermRelationshipTypes) };
             if (sLtBits == null || sBbfLikingField == null) { AppliedLog().Add("bbfreset: a field of LongTermRelationship was not found"); return; }
-            Patch(t, "ForceChangeState", state, h, "ForceHook", "ForceOrig");
-            Patch(t, "ChangeBitsForState", state, h, "BitsHook", "BitsOrig");
-            Patch(t, "ChangeState", state, h, "StateHook", "StateOrig");
+            Patch(typeof(LongTermRelationship), "ForceChangeState", state, typeof(BbfHook), "ForceHook", "ForceOrig");
+            Patch(typeof(LongTermRelationship), "ChangeBitsForState", state, typeof(BbfHook), "BitsHook", "BitsOrig");
+            Patch(typeof(LongTermRelationship), "ChangeState", state, typeof(BbfHook), "StateHook", "StateOrig");
         }
 
         public class BbfHook
