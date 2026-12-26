@@ -48,7 +48,8 @@ namespace Ts3Agent
             foreach (Lot l in LotManager.AllLots)
                 if (l.LotType == LotType.Residential && l.Household == null && l.ResidentialLotSubType == ResidentialLotSubType.kResidentialUndefined && !l.IsWorldLot) { lot = l; break; }
             if (lot == null) throw new McpException("setup: no free house or lot in town");
-            int w0 = c[wouldAt], f0 = c[wouldAt + 1], e0 = c[wouldAt + 2], town = AptqtTown();
+            int w0 = c[wouldAt], f0 = c[wouldAt + 1], e0 = c[wouldAt + 2];
+            Dictionary<SimDescription, Household> town = AptqtTown();
             bool control, good, bad, on = (bool)AptqtFix("ShortcutOn").Invoke(null, new object[] { name });
             object type = sAptqtLotType.GetValue(lot), pool = sAptqtPool.GetValue(null);
             string text;
@@ -64,9 +65,10 @@ namespace Ts3Agent
                 sAptqtPool.SetValue(null, pool);
                 AptqtUndo();
             }
-            bool same = AptqtTown() == town && lot.Household == null;
+            string changed = AptqtChanged(town, lot);
+            bool same = changed.Length == 0;
             int would = c[wouldAt] - w0, done = c[wouldAt + 1] - f0, errors = c[wouldAt + 2] - e0;
-            line = name + " force (switch " + (on ? "on" : "off") + "): control " + (control ? "ok" : "failed") + ", town as before " + same + "; " + text
+            line = name + " force (switch " + (on ? "on" : "off") + "): control " + (control ? "ok" : "failed") + ", town as before " + same + changed + "; " + text
                 + "; would " + would + ", fixed " + done + ", errors " + errors
                 + "; verdict: " + (!control || !same || errors > 0 ? "BAD" : bad && done == 0 ? "BROKEN" : good && done > 0 ? "FIXED" : "NOBUG");
             sAptqtLines[name] = line;
@@ -74,13 +76,22 @@ namespace Ts3Agent
             return res;
         }
 
-        // Members of all households, to see that the town is unchanged. A destroyed household stays on EA's list, empty, until the game's
-        // next step, so an empty one does not count.
-        static int AptqtTown()
+        // Who lives in which household before the test.
+        static Dictionary<SimDescription, Household> AptqtTown()
         {
-            int n = 0;
-            foreach (Household h in Household.sHouseholdList) if (h != null && h.AllSimDescriptions.Count > 0) n += 1000 + h.AllSimDescriptions.Count;
-            return n;
+            Dictionary<SimDescription, Household> all = new Dictionary<SimDescription, Household>();
+            foreach (Household h in Household.sHouseholdList) if (h != null) foreach (SimDescription d in h.AllSimDescriptions) all[d] = h;
+            return all;
+        }
+
+        // What the test left changed. A Sim the game itself makes meanwhile (a service, a townie) is none of the test's doing.
+        static string AptqtChanged(Dictionary<SimDescription, Household> before, Lot lot)
+        {
+            int moved = 0, left = 0;
+            foreach (KeyValuePair<SimDescription, Household> k in before) if (k.Key.IsValidDescription && k.Key.Household != k.Value) moved++;
+            foreach (KeyValuePair<SimDescription, Household> k in AptqtTown()) if (k.Key.LastName == "Aptq") left++;
+            if (moved == 0 && left == 0 && lot.Household == null) return "";
+            return " (Sims of the town in another household " + moved + ", test Sims left " + left + ", test lot free " + (lot.Household == null) + ")";
         }
 
         static MethodInfo AptqtFix(string method)
@@ -107,8 +118,9 @@ namespace Ts3Agent
             {
                 ulong id = d.SimDescriptionId;
                 if (!d.IsValidDescription) continue;
+                // out of the household first: EA's Remove asks the body for its lot, and a destroyed body has none. The last one takes the household along.
+                try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }
                 try { if (d.CreatedSim != null) d.CreatedSim.Destroy(); } catch (Exception) { }
-                try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }  // the last one takes the household along
                 try { d.Dispose(); } catch (Exception) { }
                 try { MiniSimDescription.RemoveMSD(id); } catch (Exception) { }
             }
