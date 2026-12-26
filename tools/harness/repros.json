@@ -270913,8 +270913,8 @@
     "bug": "Counter.Clean.Run: with a pet on the counter the cleaner shoos it and waits `while (pet queue has JumpOffObject) Simulator.Sleep(5u)` with no cap or cancel test; a jump-off that never leaves the queue freezes the cleaner",
     "fix": "ts3fixes CleanPetWait.cs: cleanpetwait (default off), docs/958 §7",
     "save": "Baseline-SV-Spring (any world with an active household)",
-    "note": "Case trace: Counter.Clean.Run's pet section: ShooOff, LoopIdle, then a Sleep(5) loop while the pet's queue holds JumpOffObject; no exit reason or time is tested, so a jump-off that never runs keeps the cleaner there. The forced setup (CleanPetWaitCheck force) runs the fix's wait (CpwWait, the hook's loop) for the first active-household Sim on a predicate held true, cap 5 sim-min. Off: the wait goes on past the cap as EA's does (would 25960, BROKEN); on: it ends by the cap (fixed 5786, FIXED). The pet and counter themselves are not built (no agent step makes a stuck jump-off). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN', would 25960 > 0. on: 'verdict: FIXED', fixed 5786 > 0, errors 5789=0",
+    "note": "Case trace: Counter.Clean.Run's pet section: ShooOff, LoopIdle, then a Sleep(5) loop while the pet's queue holds JumpOffObject; no exit reason or time is tested, so a jump-off that never runs keeps the cleaner there. The forced setup (CleanPetWaitCheck force) runs the fix's wait (CpwWait, the hook's loop) for the first active-household Sim on a predicate held true, cap 5 sim-min. Off: the wait goes on past the cap as EA's does (would 25960, BROKEN); on: it ends by the cap (FIXED; 5786 is counted by the hook only, which this test does not run). The pet and counter themselves are not built (no agent step makes a stuck jump-off). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', would 25960 > 0. on: 'verdict: FIXED', errors 5789=0 (fixed 5786 stays 0: only the hook counts it, and the forced task runs the wait rule without the hook)",
     "steps": [
       {
         "cmd": "clock_hour",
@@ -271046,7 +271046,7 @@
         "note": "on: result line (logged)",
         "waitS": 1,
         "max": 600,
-        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b"
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b"
       },
       {
         "cmd": "patches",
@@ -271097,12 +271097,11 @@
           "cleanpetwait result (switch on): would 25960=2, fixed 5786=0, errors 5789=0 | cleanpetwait: x 1=0"
         ]
       },
-      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
         "match": [
           "cleanpetwait result (switch on): would 25960=0, fixed 5786=2, errors 5789=0 | cleanpetwait: x 1=0"
         ],
         "noMatch": [
-          "cleanpetwait result (switch on): would 25960=0, fixed 5786=0, errors 5789=0 | cleanpetwait: x 1=0",
           "cleanpetwait result (switch on): would 25960=0, fixed 5786=2, errors 5789=1 | cleanpetwait: x 1=0",
           "cleanpetwait result (switch off): would 25960=2, fixed 5786=0, errors 5789=0 | cleanpetwait: x 1=0",
           "cleanpetwait result (switch on): would 25960=0, fixed 5786=2, errors 5789=10 | cleanpetwait: x 1=0"
@@ -271143,8 +271142,8 @@
     "bug": "Hospital.CreateBabyWith.AfterExitingRabbitHole: the Sim waits `while (partner.SimInRabbitHolePosture) Simulator.Sleep(0u)` with no cap or cancel test; a partner that never leaves the rabbit hole freezes it",
     "fix": "ts3fixes BabyWaitCap.cs: babywaitcap (default off), docs/958 §7",
     "save": "Baseline-SV-Spring (any world with an active household)",
-    "note": "Case trace: CreateBabyWith.AfterExitingRabbitHole loops Sleep(0) while the partner is in the rabbit-hole posture, with no exit reason or time test and no other way out. The forced setup (BabyWaitCapCheck force) runs BwcWait's loop and rule (LoopExitCore.PartnerWait) for the first active-household Sim with the partner held in by a flag, cap 5 sim-min. Off: the wait goes on past the cap as EA's (would 25961, BROKEN); on: it ends by the cap (fixed 5790, FIXED). No real rabbit-hole visit is built. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN', would 25961 > 0. on: 'verdict: FIXED', fixed 5790 > 0, errors 5794=0",
+    "note": "Case trace: CreateBabyWith.AfterExitingRabbitHole loops Sleep(0) while the partner is in the rabbit-hole posture, with no exit reason or time test and no other way out. The forced setup (BabyWaitCapCheck force) runs BwcWait's loop and rule (LoopExitCore.PartnerWait) for the first active-household Sim with the partner held in by a flag, cap 5 sim-min. Off: the wait goes on past the cap as EA's (would 25961, BROKEN); on: it ends by the cap (FIXED; 5790 is counted by the hook only, which this test does not run). No real rabbit-hole visit is built. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', would 25961 > 0. on: 'verdict: FIXED', errors 5794=0 (fixed 5790 stays 0: only the hook counts it, and the forced task runs the wait rule without the hook)",
     "steps": [
       {
         "cmd": "clock_hour",
@@ -271276,7 +271275,7 @@
         "note": "on: result line (logged)",
         "waitS": 1,
         "max": 600,
-        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b"
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b"
       },
       {
         "cmd": "patches",
@@ -271327,12 +271326,11 @@
           "babywaitcap result (switch on): would 25961=2, fixed 5790=0, errors 5794=0 | babywaitcap: x 1=0"
         ]
       },
-      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=\\d+, errors \\d+=0\\b": {
         "match": [
           "babywaitcap result (switch on): would 25961=0, fixed 5790=2, errors 5794=0 | babywaitcap: x 1=0"
         ],
         "noMatch": [
-          "babywaitcap result (switch on): would 25961=0, fixed 5790=0, errors 5794=0 | babywaitcap: x 1=0",
           "babywaitcap result (switch on): would 25961=0, fixed 5790=2, errors 5794=1 | babywaitcap: x 1=0",
           "babywaitcap result (switch off): would 25961=2, fixed 5790=0, errors 5794=0 | babywaitcap: x 1=0",
           "babywaitcap result (switch on): would 25961=0, fixed 5790=2, errors 5794=10 | babywaitcap: x 1=0"

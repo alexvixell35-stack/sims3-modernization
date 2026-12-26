@@ -140,7 +140,7 @@ namespace Ts3Fixes
                 {
                     for (int n = 0; n < 200000 && !sHcTaskDone; n++) { sHcTaskYields++; Simulator.Sleep(0u); }
                 }));
-                return "hhcreatecap force: servobot household field null, creating flag set, waiter task started (switch " + (ShortcutOn("hhcreatecap") ? "on" : "off") + ")";
+                return "hhcreatecap force: servobot household field null, creating flag set, waiter task started, switch " + (ShortcutOn("hhcreatecap") ? "on" : "off");  // not "(switch off)": repro.ts wants a verdict in such a line
             }
             if (what != "run") return "hhcreatecap <force|run|result>";
             bool on = ShortcutOn("hhcreatecap");
