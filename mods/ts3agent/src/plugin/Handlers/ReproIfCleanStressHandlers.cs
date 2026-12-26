@@ -16,6 +16,7 @@ namespace Ts3Agent
     // Queue, exit reasons and Fun are put back before the command returns. The switch is flipped by the repro's `patches` steps.
     public static partial class Handlers
     {
+        delegate bool IfcRun();
         const BindingFlags kIfcAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         static void RegisterReproIfCleanStress() { Dispatcher.Register("repro_ifcleanstress", ReproIfCleanStress); }
@@ -40,8 +41,7 @@ namespace Ts3Agent
             RequireLive();
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 12482) throw new McpException("repro_ifcleanstress: ts3fixes counters 12480-12482 missing");
-            Type t = typeof(OccultImaginaryFriend.ImaginaryFriendCleanHouse);
-            MethodInfo run = t.GetMethod("Run", kIfcAll, null, Type.EmptyTypes, null);
+            MethodInfo run = typeof(OccultImaginaryFriend.ImaginaryFriendCleanHouse).GetMethod("Run", kIfcAll, null, Type.EmptyTypes, null);
             MethodInfo removed = typeof(InteractionInstance).GetMethod("OnRemovedFromQueue", kIfcAll);
             FieldInfo fList = IfcField(typeof(InteractionQueue), "mInteractionList"), fActive = IfcField(typeof(InteractionQueue), "mIsHeadInteractionActive"), fExit = IfcField(typeof(Sim), "mExitReason");
             if (run == null || removed == null) throw new McpException("repro_ifcleanstress: Run or OnRemovedFromQueue not found");
@@ -63,8 +63,9 @@ namespace Ts3Agent
                 fList.SetValue(q, own);
                 fActive.SetValue(q, true);
                 sim.Motives.SetValue(CommodityKind.Fun, sim.Motives.GetMin(CommodityKind.Fun));
-                try { result = (bool)run.Invoke(link, null); }
-                catch (TargetInvocationException x) { error = x.InnerException == null ? "unknown" : x.InnerException.GetType().Name; }
+                try { result = ((IfcRun)Delegate.CreateDelegate(typeof(IfcRun), link, run))(); }  // bind-ok: harness only, protected in EA's assembly
+                catch (Sims3.SimIFace.ResetException) { throw; }
+                catch (Exception x) { error = x.GetType().Name; }
                 mood = sim.HasExitReason(ExitReason.MoodFailure);
             }
             finally
@@ -73,7 +74,7 @@ namespace Ts3Agent
                 fActive.SetValue(q, active);
                 fExit.SetValue(sim, exit);
                 sim.Motives.SetValue(CommodityKind.Fun, fun);
-                foreach (InteractionInstance ii in own) if (ii != link) removed.Invoke(ii, new object[] { false });
+                foreach (InteractionInstance ii in own) if (ii != link) ((Action<bool>)Delegate.CreateDelegate(typeof(Action<bool>), ii, removed))(false);  // bind-ok: harness only, internal in EA's assembly
                 q.FireQueueChanged();
             }
             int would = c[12481] - w0, stopped = c[12480] - s0, errors = c[12482] - e0;
