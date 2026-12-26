@@ -276619,6 +276619,22 @@
         "max": 4000
       },
       {
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait for live mode: set_motive is refused outside it"
+      },
+      {
         "cmd": "set_motive",
         "args": {
           "motive": "Hunger",
@@ -276682,49 +276698,20 @@
         "note": "sample"
       },
       {
-        "cmd": "set_motive",
-        "args": {
-          "motive": "Hunger",
-          "sim": "household",
-          "value": 60
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
         },
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
-        },
-        "waitS": 60,
-        "max": 1500,
-        "note": "sample"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
-        },
-        "waitS": 60,
-        "max": 1500,
-        "note": "sample"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
-        },
-        "waitS": 60,
-        "max": 1500,
-        "note": "sample"
+        "note": "wait for live mode: set_motive is refused outside it"
       },
       {
         "cmd": "set_motive",
@@ -276770,6 +276757,83 @@
         "waitS": 60,
         "max": 1500,
         "note": "sample"
+      },
+      {
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait for live mode: set_motive is refused outside it"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait for live mode: set_motive is refused outside it"
       },
       {
         "cmd": "set_motive",
@@ -276907,6 +276971,22 @@
         "max": 4000
       },
       {
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait for live mode: set_motive is refused outside it"
+      },
+      {
         "cmd": "set_motive",
         "args": {
           "motive": "Hunger",
@@ -276970,49 +277050,20 @@
         "note": "sample"
       },
       {
-        "cmd": "set_motive",
-        "args": {
-          "motive": "Hunger",
-          "sim": "household",
-          "value": 60
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
         },
-        "waitS": 1
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
-        },
-        "waitS": 60,
-        "max": 1500,
-        "note": "sample"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
-        },
-        "waitS": 60,
-        "max": 1500,
-        "note": "sample"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishTraitShare",
-          "args": [
-            "read"
-          ]
-        },
-        "waitS": 60,
-        "max": 1500,
-        "note": "sample"
+        "note": "wait for live mode: set_motive is refused outside it"
       },
       {
         "cmd": "set_motive",
@@ -277058,6 +277109,83 @@
         "waitS": 60,
         "max": 1500,
         "note": "sample"
+      },
+      {
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait for live mode: set_motive is refused outside it"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "motive": "Hunger",
+          "sim": "household",
+          "value": 60
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishTraitShare",
+          "args": [
+            "read"
+          ]
+        },
+        "waitS": 60,
+        "max": 1500,
+        "note": "sample"
+      },
+      {
+        "cmd": "picker_state",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "wait for live mode: set_motive is refused outside it"
       },
       {
         "cmd": "set_motive",
