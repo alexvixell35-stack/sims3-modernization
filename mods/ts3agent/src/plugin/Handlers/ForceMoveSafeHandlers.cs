@@ -109,8 +109,8 @@ namespace Ts3Agent
                 ulong id = d.SimDescriptionId;
                 if (!d.IsValidDescription) continue;
                 try { if (d.IsEnrolledInBoardingSchool()) d.BoardingSchool.OnRemovedFromSchool(); } catch (Exception) { }  // its alarm too
+                try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }  // before the body goes: EA's Remove asks the body for its lot
                 try { if (d.CreatedSim != null) d.CreatedSim.Destroy(); } catch (Exception) { }
-                try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }
                 try { d.Dispose(); } catch (Exception) { }
                 try { MiniSimDescription.RemoveMSD(id); } catch (Exception) { }
             }
@@ -207,9 +207,10 @@ namespace Ts3Agent
                 pool = typeof(RoommateManager).GetField("mLastHouseholdId", kMsftAll);
             MethodInfo alarm = typeof(RoommateManager).GetMethod("StartAlarm", kMsftAll);
             if (accepting == null || max == null || pool == null || alarm == null) throw new McpException("setup: fields of RoommateManager not found");
-            Household h = Household.Create();
-            h.Name = "Msf";
+            Household h = Household.Create(), from = Household.Create();
+            h.Name = from.Name = "Msf";
             h.Add(owner);
+            from.Add(mate);  // EA's Instantiate reads the household of the Sim; AddRoommate takes her out of it, and it goes with her
             object wasAccepting = accepting.GetValue(m), wasMax = max.GetValue(m), wasPool = pool.GetValue(null);
             try
             {
@@ -520,9 +521,11 @@ namespace Ts3Agent
                 bool none = (bool)MsftFix("MgwAllow", lot);
                 grave = GlobalFunctions.CreateObjectOutOfWorld("UrnstoneHuman") as Urnstone;
                 if (grave == null) throw new McpException("setup: the game made no grave");
-                grave.SetPosition(lot.FindMailbox().Position);
+                grave.SetPosition(lot.GetCenterPosition());  // the mailbox stands at the road, which can count as the world lot
                 grave.AddToWorld();
-                if (Array.IndexOf(lot.GetObjects<Urnstone>(), grave) < 0) throw new McpException("setup: the grave does not stand on the lot");
+                for (int i = 0; i < 60 && Array.IndexOf(lot.GetObjects<Urnstone>(), grave) < 0; i++) Simulator.Sleep(0u);  // the game notes the new lot in a later step
+                if (Array.IndexOf(lot.GetObjects<Urnstone>(), grave) < 0)
+                    throw new McpException("setup: the grave does not stand on the lot (own lot known " + (grave.LotCurrent != null) + ", world lot " + (grave.LotCurrent != null && grave.LotCurrent.IsWorldLot) + ", in world " + grave.InWorld + ")");
                 bool empty = (bool)MsftFix("MgwAllow", lot);
                 grave.SetDeadSimDescription(dead);
                 bool no = (bool)MsftFix("MgwAllow", lot);
