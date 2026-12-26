@@ -330011,6 +330011,507 @@
     "cleanup": []
   },
   {
+    "id": "leftbadtalk-force",
+    "bug": "The Sim who is left standing after a bad talk shows nothing, the one who walks off does (docs/12534)",
+    "fix": "ts3fixes TalkEnd.cs: leftbadtalk (default on, EA bug fix), docs/12534",
+    "save": "Baseline-SV",
+    "note": "badtalkreact is on in both arms (without it EA refuses the reaction). Case trace: Conversation.RemoveSim halves the mood of the talk before it asks about the one who stays, so 150 turns into Friendly; at 250 it stays negative. Controls in the same command: a Friendly talk asks for no reaction, a very bad one (250) asks for both Sims in both arms. Counter 120462 = reactions asked for. The command picks the NPCs itself (awake adults on a lot, from different families). \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120459 up). on: 'verdict: FIXED' (120460 up). errors 120461 = 0.",
+    "switches": [
+      "leftbadtalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "talkend check: hooks 5 of 5; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftbadtalk": false,
+          "badtalkreact": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"leftbadtalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "leftbadtalk_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "leftbadtalk force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "leftbadtalk"
+          ]
+        },
+        "mustMatch": "leftbadtalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftbadtalk": true,
+          "badtalkreact": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"leftbadtalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "leftbadtalk_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "leftbadtalk force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "leftbadtalk"
+          ]
+        },
+        "mustMatch": "leftbadtalk result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "leftbadtalk": true,
+          "badtalkreact": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "talkend check: hooks 5 of 5; verdict: OK": {
+        "match": [
+          "talkend check: hooks 5 of 5; verdict: OK"
+        ],
+        "noMatch": [
+          "talkend check: hooks 4 of 5; verdict: UNEXPECTED"
+        ]
+      },
+      "\"leftbadtalk\":false": {
+        "match": [
+          "{\"leftbadtalk\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"leftbadtalk\":true}"
+        ]
+      },
+      "leftbadtalk force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "leftbadtalk force (switch off): a hot-headed Sim left standing after a bad talk shows nothing, asked 1, would 1, fixed 0; control ok; errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "leftbadtalk force (switch on): a hot-headed Sim left standing after a bad talk is angry, asked 2, would 1, fixed 1; control ok; errors 0; verdict: FIXED",
+          "control failed: leftbadtalk"
+        ]
+      },
+      "leftbadtalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "leftbadtalk result (switch off): would 120459=1, fixed 120460=0, errors 120461=0"
+        ],
+        "noMatch": [
+          "leftbadtalk result (switch off): would 120459=0, fixed 120460=0, errors 120461=0"
+        ]
+      },
+      "\"leftbadtalk\":true": {
+        "match": [
+          "{\"leftbadtalk\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"leftbadtalk\":false}"
+        ]
+      },
+      "leftbadtalk force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "leftbadtalk force (switch on): a hot-headed Sim left standing after a bad talk is angry, asked 2, would 1, fixed 1; control ok; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "leftbadtalk force (switch off): a hot-headed Sim left standing after a bad talk shows nothing, asked 1, would 1, fixed 0; control ok; errors 0; verdict: BROKEN",
+          "control failed: leftbadtalk"
+        ]
+      },
+      "leftbadtalk result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "leftbadtalk result (switch on): would 120459=1, fixed 120460=1, errors 120461=0"
+        ],
+        "noMatch": [
+          "leftbadtalk result (switch on): would 120459=1, fixed 120460=0, errors 120461=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dramaticslap-force",
+    "bug": "A Dramatic Sim slaps the other one for a mockery he took well (docs/12534)",
+    "fix": "ts3fixes TalkEnd.cs: dramaticslap (default on, EA bug fix), docs/12534",
+    "save": "Baseline-SV",
+    "note": "Case trace: Conversation.UpdateSimAfterInteraction queues the slap for every social that was meant as an insult; the queue still tests it (liking under -10), so the command sets -50. Control in the same command, before the case: an insult that is taken badly is answered with a slap in both arms. The social comes from the game's data, not by a fixed result. The command picks the NPCs itself (awake adults on a lot, from different families). \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120463 up). on: 'verdict: FIXED' (120464 up). errors 120465 = 0.",
+    "switches": [
+      "dramaticslap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "talkend check: hooks 5 of 5; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dramaticslap": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dramaticslap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dramaticslap_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "dramaticslap force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "dramaticslap"
+          ]
+        },
+        "mustMatch": "dramaticslap result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dramaticslap": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"dramaticslap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dramaticslap_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "dramaticslap force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "dramaticslap"
+          ]
+        },
+        "mustMatch": "dramaticslap result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dramaticslap": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "talkend check: hooks 5 of 5; verdict: OK": {
+        "match": [
+          "talkend check: hooks 5 of 5; verdict: OK"
+        ],
+        "noMatch": [
+          "talkend check: hooks 4 of 5; verdict: UNEXPECTED"
+        ]
+      },
+      "\"dramaticslap\":false": {
+        "match": [
+          "{\"dramaticslap\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"dramaticslap\":true}"
+        ]
+      },
+      "dramaticslap force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "dramaticslap force (switch off): mocked (result Friendly), the Dramatic Sim slaps, would 1, fixed 0; control ok; errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "dramaticslap force (switch on): mocked (result Friendly), the Dramatic Sim does not slap, would 1, fixed 1; control ok; errors 0; verdict: FIXED",
+          "control failed: dramaticslap"
+        ]
+      },
+      "dramaticslap result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "dramaticslap result (switch off): would 120463=1, fixed 120464=0, errors 120465=0"
+        ],
+        "noMatch": [
+          "dramaticslap result (switch off): would 120463=0, fixed 120464=0, errors 120465=0"
+        ]
+      },
+      "\"dramaticslap\":true": {
+        "match": [
+          "{\"dramaticslap\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"dramaticslap\":false}"
+        ]
+      },
+      "dramaticslap force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "dramaticslap force (switch on): mocked (result Friendly), the Dramatic Sim does not slap, would 1, fixed 1; control ok; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "dramaticslap force (switch off): mocked (result Friendly), the Dramatic Sim slaps, would 1, fixed 0; control ok; errors 0; verdict: BROKEN",
+          "control failed: dramaticslap"
+        ]
+      },
+      "dramaticslap result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "dramaticslap result (switch on): would 120463=1, fixed 120464=1, errors 120465=0"
+        ],
+        "noMatch": [
+          "dramaticslap result (switch on): would 120463=1, fixed 120464=0, errors 120465=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mergetopics-force",
+    "bug": "When two talks become one, the topics that are used up can be brought up again (docs/12534)",
+    "fix": "ts3fixes TalkEnd.cs: mergetopics (default on, EA bug fix), docs/12534",
+    "save": "Baseline-SV",
+    "note": "Case trace: Conversation.Merge makes a new talk and leaves mTopicalSocialsAlreadyUsed behind. Two talks of two, one used topic in each, then a Sim of the first talks to one of the second. Control in the same command: a topic nobody used, and one that only the partner used, stay free. The command picks the NPCs itself (awake adults on a lot, from different families). \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120466 up). on: 'verdict: FIXED' (120467 up). errors 120468 = 0.",
+    "switches": [
+      "mergetopics"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "talkend check: hooks 5 of 5; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergetopics": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"mergetopics\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mergetopics_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "mergetopics force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "mergetopics"
+          ]
+        },
+        "mustMatch": "mergetopics result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergetopics": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"mergetopics\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mergetopics_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "mergetopics force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkEndCheck",
+          "args": [
+            "mergetopics"
+          ]
+        },
+        "mustMatch": "mergetopics result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mergetopics": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "talkend check: hooks 5 of 5; verdict: OK": {
+        "match": [
+          "talkend check: hooks 5 of 5; verdict: OK"
+        ],
+        "noMatch": [
+          "talkend check: hooks 4 of 5; verdict: UNEXPECTED"
+        ]
+      },
+      "\"mergetopics\":false": {
+        "match": [
+          "{\"mergetopics\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"mergetopics\":true}"
+        ]
+      },
+      "mergetopics force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "mergetopics force (switch off): after two talks became one, the used topics are forgotten, would 2, fixed 0; control ok; errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "mergetopics force (switch on): after two talks became one, the used topics are known, would 2, fixed 2; control ok; errors 0; verdict: FIXED",
+          "control failed: mergetopics"
+        ]
+      },
+      "mergetopics result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "mergetopics result (switch off): would 120466=1, fixed 120467=0, errors 120468=0"
+        ],
+        "noMatch": [
+          "mergetopics result (switch off): would 120466=0, fixed 120467=0, errors 120468=0"
+        ]
+      },
+      "\"mergetopics\":true": {
+        "match": [
+          "{\"mergetopics\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"mergetopics\":false}"
+        ]
+      },
+      "mergetopics force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "mergetopics force (switch on): after two talks became one, the used topics are known, would 2, fixed 2; control ok; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mergetopics force (switch off): after two talks became one, the used topics are forgotten, would 2, fixed 0; control ok; errors 0; verdict: BROKEN",
+          "control failed: mergetopics"
+        ]
+      },
+      "mergetopics result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "mergetopics result (switch on): would 120466=1, fixed 120467=1, errors 120468=0"
+        ],
+        "noMatch": [
+          "mergetopics result (switch on): would 120466=1, fixed 120467=0, errors 120468=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
