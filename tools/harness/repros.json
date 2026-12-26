@@ -330029,7 +330029,7 @@
         },
         "setup": true,
         "waitS": 3,
-        "note": "daytime; the force step picks an idle Sim and a straight flight itself"
+        "note": "daytime; the force step picks a Sim and a straight flight itself"
       },
       {
         "cmd": "set_speed",
@@ -330051,15 +330051,8 @@
       {
         "cmd": "stairkeep_force",
         "args": {
-          "op": "setup",
+          "op": "trigger",
           "who": "npc"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "stairkeep_force",
-        "args": {
-          "op": "trigger"
         },
         "until": {
           "cmd": "stairkeep_force",
@@ -330111,15 +330104,8 @@
       {
         "cmd": "stairkeep_force",
         "args": {
-          "op": "setup",
+          "op": "trigger",
           "who": "npc"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "stairkeep_force",
-        "args": {
-          "op": "trigger"
         },
         "until": {
           "cmd": "stairkeep_force",
@@ -330164,15 +330150,8 @@
       {
         "cmd": "stairkeep_force",
         "args": {
-          "op": "setup",
+          "op": "trigger",
           "who": "hh"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "stairkeep_force",
-        "args": {
-          "op": "trigger"
         },
         "until": {
           "cmd": "stairkeep_force",
@@ -330224,15 +330203,8 @@
       {
         "cmd": "stairkeep_force",
         "args": {
-          "op": "setup",
+          "op": "trigger",
           "who": "hh"
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "stairkeep_force",
-        "args": {
-          "op": "trigger"
         },
         "until": {
           "cmd": "stairkeep_force",
@@ -330278,6 +330250,12 @@
     ],
     "cleanup": [
       {
+        "cmd": "stairkeep_force",
+        "args": {
+          "op": "release"
+        }
+      },
+      {
         "cmd": "patches",
         "args": {
           "stairkeep": false,
@@ -330312,38 +330290,38 @@
       },
       "\\(switch off\\).*\\(npc\\).*verdict: BROKEN": {
         "match": [
-          "stairkeep force (switch off): hh off, Bella Goth (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +1 fixed +0 handed back +0 exempt +0 decided +1 errors +0; verdict: BROKEN"
+          "stairkeep force (switch off): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +1 fixed +0 handed back +0 exempt +0 decided +1 errors +0; verdict: BROKEN"
         ],
         "noMatch": [
-          "stairkeep force (switch on): hh off, Bella Goth (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED",
-          "stairkeep force (switch off): hh off, Bella Goth (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +1 fixed +0 handed back +0 exempt +0 decided +1 errors +0; verdict: NOBUG"
+          "stairkeep force (switch on): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED",
+          "stairkeep force (switch off): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +1 fixed +0 handed back +0 exempt +0 decided +1 errors +0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\): hh off, .*\\(npc\\).*verdict: FIXED": {
         "match": [
-          "stairkeep force (switch on): hh off, Bella Goth (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
+          "stairkeep force (switch on): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "stairkeep force (switch off): hh off, Bella Goth (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +1 fixed +0 handed back +0 exempt +0 decided +1 errors +0; verdict: BROKEN",
-          "stairkeep force (switch on): hh off, Bella Goth (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
+          "stairkeep force (switch off): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +1 fixed +0 handed back +0 exempt +0 decided +1 errors +0; verdict: BROKEN",
+          "stairkeep force (switch on): hh off, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
         ]
       },
       "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
         "match": [
-          "stairkeep force (switch on): hh off, Bella Goth (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN"
+          "stairkeep force (switch on): hh off, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN"
         ],
         "noMatch": [
-          "stairkeep force (switch on): hh on, Bella Goth (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED",
-          "stairkeep force (switch on): hh off, Bella Goth (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN"
+          "stairkeep force (switch on): hh on, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED",
+          "stairkeep force (switch on): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN"
         ]
       },
       "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
         "match": [
-          "stairkeep force (switch on): hh on, Bella Goth (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
+          "stairkeep force (switch on): hh on, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "stairkeep force (switch on): hh off, Bella Goth (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN",
-          "stairkeep force (switch on): hh on, Bella Goth (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
+          "stairkeep force (switch on): hh off, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN",
+          "stairkeep force (switch on): hh on, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
