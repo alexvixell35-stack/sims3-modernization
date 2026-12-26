@@ -227,26 +227,29 @@ namespace Ts3Fixes
 
         delegate bool GntMayReact(Sim actor, bool shouldReact);
 
-        // An angry ghost scares everybody, not only a Coward.
+        // EA's own question, and with start its cooldown.
+        static bool GntAsk(Sim a, bool start)
+        {
+            GntMayReact may = (GntMayReact)Delegate.CreateDelegate(typeof(GntMayReact), typeof(GhostHunter.ReactToAngryGhost).GetMethod("ShouldReactToAngryGhost", kGntAll));  // bind-ok: static, not hooked
+            return may(a, start);
+        }
+
+        // An angry ghost scares everybody, not only a Coward. The delegate stays in GntAsk: this hook waits, and a save cannot write one.
         public class GntAngryHook
         {
             public bool RunHook()
             {
                 InteractionInstance i = (InteractionInstance)(object)this;
                 Sim a = i.InstanceActor, ghost = i.Target as Sim;
-                GntMayReact may = null;
+                bool may = false;
                 try
                 {
-                    if (a != null && ghost != null && GntRefused(a))
-                    {
-                        may = (GntMayReact)Delegate.CreateDelegate(typeof(GntMayReact), typeof(GhostHunter.ReactToAngryGhost).GetMethod("ShouldReactToAngryGhost", kGntAll));  // bind-ok: static, not hooked
-                        if (!may(a, false) || !GntTry("protectedcoward", kGntCalm)) may = null;
-                    }
+                    may = a != null && ghost != null && GntRefused(a) && GntAsk(a, false) && GntTry("protectedcoward", kGntCalm);
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kGntCalm + 2]++; may = null; }
-                if (may == null) return RunOrig();
-                may(a, true);  // EA's cooldown starts
+                catch (Exception) { PatchCounters()[kGntCalm + 2]++; may = false; }
+                if (!may) return RunOrig();
+                GntAsk(a, true);  // EA's cooldown starts
                 ActiveTopic.AddToSim(a, "Tell Ghost Story");
                 Type t = typeof(GhostHunter.ReactToAngryGhost);
                 if ((a.TraitManager.HasAnyElement(TraitNames.Brave, TraitNames.Daredevil) || a.BuffManager.HasElement(BuffNames.Blizzard)) && RandomUtil.RandomChance01((float)GntTuned(t, "kNotScaredChance")))

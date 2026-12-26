@@ -51,3 +51,5 @@ First run in game: no verdict for any of the three. `protectedcoward-force` took
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1223`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+Save (2026-12-26): the hook on the reaction to an angry ghost keeps no delegate while the Sim reacts, so a save made meanwhile can write it.
