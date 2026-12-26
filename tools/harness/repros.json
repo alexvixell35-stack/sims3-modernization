@@ -330297,7 +330297,7 @@
     "bug": "A partner in the room accuses a Sim with No Jealousy, or one who refused the kiss (docs/12475)",
     "fix": "ts3fixes JealousDate.cs: pdaaccuse (default on), docs/12475",
     "save": "Baseline-BP-Spring (any home town with NPC households)",
-    "note": "SIMULATED: EA's own second look at a kiss (AccuseSimForPda) for three neighbours; the orders to accuse are taken out before one starts, the refused kiss is put into the queue for the call only. Control: with neither exception both are accused, and the other one always is. Needs EA's own body: with the gameplay core mod the fix stands down.",
+    "note": "SIMULATED: EA's own second look at a kiss (AccuseSimForPda) for three neighbours who are in love with each other for the call (EA drops the order unless the accused has two romances, one with the accuser); the orders to accuse are taken out before one starts, the refused kiss is put into the queue for the call only. Control: with neither exception both are accused, and the other one always is. Needs EA's own body: with the gameplay core mod the fix stands down.",
     "expect": "off: 'verdict: BROKEN' (would 120197 up). on: 'verdict: FIXED' (fixed 120198 up). Errors 120199 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
     "switches": [
       "pdaaccuse"

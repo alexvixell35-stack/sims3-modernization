@@ -10,6 +10,8 @@ using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Socializing;
+using Sims3.SimIFace;
+using Sims3.UI.Controller;
 
 namespace Ts3Agent
 {
@@ -182,21 +184,97 @@ namespace Ts3Agent
         }
 
         // ---- pda: EA's second look at a kiss between A and B, with a watcher who loves both --------------------------------------------------------
-        // Whom the watcher is told to accuse; the orders are taken out again before one of them can start.
+        // EA drops the order to accuse unless the watcher has a romance with the accused and the accused has a second one. So all
+        // three are in love with each other for the call: only the two fields EA reads are set, nobody gets a partner, a moodlet or a listener.
+        class JldLove
+        {
+            readonly Relationship mR;
+            readonly bool mMade;
+            readonly object mWasState, mWasLtr;
+            static readonly FieldInfo sState = JldField(typeof(Relationship), "RomanceVisibilityState"), sLtr = JldField(typeof(LongTermRelationship), "mCurrentLtr"), sParent = JldField(typeof(RomanceVisibilityState), "mParent");
+
+            public JldLove(Sim x, Sim y)
+            {
+                mR = Relationship.Get(x.SimDescription, y.SimDescription, false);
+                mMade = mR == null;
+                if (mMade) mR = Relationship.Get(x.SimDescription, y.SimDescription, true, false);
+                if (mR == null) throw new McpException("setup: no relationship could be made");
+                mWasState = sState.GetValue(mR); mWasLtr = sLtr.GetValue(mR.LTR);
+                object state = System.Activator.CreateInstance(typeof(RomanceVisibilityState), true);
+                sParent.SetValue(state, mR);
+                sState.SetValue(mR, state);
+                sLtr.SetValue(mR.LTR, LongTermRelationshipTypes.RomanticInterest);
+            }
+
+            public void Undo()
+            {
+                sState.SetValue(mR, mWasState); sLtr.SetValue(mR.LTR, mWasLtr);
+                if (mMade) Relationship.RemoveRelationship(mR);
+            }
+        }
+
+        static List<JldLove> JldInLove(Sim w, Sim a, Sim b)
+        {
+            List<JldLove> l = new List<JldLove>();
+            try { l.Add(new JldLove(w, a)); l.Add(new JldLove(w, b)); l.Add(new JldLove(a, b)); }
+            catch (Exception) { JldPart(l); throw; }
+            return l;
+        }
+
+        static void JldPart(List<JldLove> l) { foreach (JldLove x in l) x.Undo(); }
+
+        // EA's own answer: would this order to accuse be taken into the watcher's queue?
+        static InteractionTestResult JldMay(Sim watcher, Sim accused)
+        {
+            InteractionInstance ii = new SocialInteractionA.Definition("Accuse of Cheating", new string[0], null, false).CreateInstance(accused, watcher, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false);
+            InteractionInstanceParameters p = ii.GetInteractionParameters();
+            GreyedOutTooltipCallback why = null;
+            return ii.InteractionDefinition.Test(ref p, ref why);
+        }
+
+        // Three of them of whom the third may accuse both others. The state of the game keeps some pairs apart (in a car, on duty, a trait).
+        static void JldThree(List<Sim> l, out Sim a, out Sim b, out Sim w)
+        {
+            string why = "";
+            foreach (Sim x in l) for (int i = 0; i < l.Count; i++) for (int j = i + 1; j < l.Count; j++)
+            {
+                if (l[i] == x || l[j] == x) continue;
+                List<JldLove> love = JldInLove(x, l[i], l[j]);
+                try
+                {
+                    InteractionTestResult ra = JldMay(x, l[i]), rb = JldMay(x, l[j]);
+                    if (InteractionDefinitionUtilities.IsPass(ra) && InteractionDefinitionUtilities.IsPass(rb)) { a = l[i]; b = l[j]; w = x; return; }
+                    why = ra + ", " + rb;
+                }
+                finally { JldPart(love); }
+            }
+            throw new McpException("setup: the game lets none of " + l.Count + " neighbours accuse two others (last answer " + why + ")");
+        }
+
+        // Whom the watcher is told to accuse; the orders are taken out again before one of them can start. His own orders are put
+        // aside meanwhile: EA cancels them for the more urgent accusation.
         static void JldAccused(JldPdaFn look, Sim watcher, Sim a, Sim b, IList queue, out bool ofA, out bool ofB)
         {
             List<object> before = new List<object>();
             foreach (object o in queue) before.Add(o);
             ofA = ofB = false;
-            look(watcher, a.SimDescription, true, b.SimDescription, true);
-            for (int i = queue.Count - 1; i >= 0; i--)
+            queue.Clear();
+            try
             {
-                InteractionInstance ii = queue[i] as InteractionInstance;
-                if (ii == null || before.Contains(ii)) continue;
-                SocialInteractionA.Definition d = ii.InteractionDefinition as SocialInteractionA.Definition;
-                if (d == null || d.ActionKey != "Accuse of Cheating") continue;
-                if (ii.Target == a) ofA = true; else if (ii.Target == b) ofB = true;
-                queue.RemoveAt(i);
+                look(watcher, a.SimDescription, true, b.SimDescription, true);
+                foreach (object o in queue)
+                {
+                    InteractionInstance ii = o as InteractionInstance;
+                    SocialInteractionA.Definition d = ii == null ? null : ii.InteractionDefinition as SocialInteractionA.Definition;
+                    if (d == null || d.ActionKey != "Accuse of Cheating") continue;
+                    if (ii.Target == a) ofA = true; else if (ii.Target == b) ofB = true;
+                }
+            }
+            finally
+            {
+                foreach (object o in queue) { InteractionInstance ii = o as InteractionInstance; if (ii != null && ii.Target != null) ii.Target.RemoveFromReferenceList(watcher); }
+                queue.Clear();
+                foreach (object o in before) queue.Add(o);
             }
         }
 
@@ -213,9 +291,17 @@ namespace Ts3Agent
             List<Sim> l = new List<Sim>();
             FieldInfo list = JldField(typeof(InteractionQueue), "mInteractionList"), live = JldField(typeof(InteractionQueue), "mIsHeadInteractionActive");
             foreach (Sim s in JldNeighbours(true))
-                if (JldNeutral(s.SimDescription) && s.InteractionQueue != null && !s.IsSleeping && s.RabbitHoleCurrent == null && !s.BuffManager.HasElement(BuffNames.Betrayed) && ((IList)list.GetValue(s.InteractionQueue)).Count <= 2) { l.Add(s); if (l.Count == 3) break; }
+                if (JldNeutral(s.SimDescription) && s.InteractionQueue != null && !s.IsSleeping && s.RabbitHoleCurrent == null && !s.BuffManager.HasElement(BuffNames.Betrayed) && ((IList)list.GetValue(s.InteractionQueue)).Count <= 2) { l.Add(s); if (l.Count == 8) break; }
             if (l.Count < 3) throw new McpException("setup: no three neighbours with time in the world");
-            Sim a = l[0], b = l[1], w = l[2];
+            Sim a, b, w;
+            JldThree(l, out a, out b, out w);
+            List<JldLove> love = JldInLove(w, a, b);
+            try { return JldPdaCases(a, b, w, list, live); }
+            finally { JldPart(love); }
+        }
+
+        static string JldPdaCases(Sim a, Sim b, Sim w, FieldInfo list, FieldInfo live)
+        {
             Type t = typeof(RomanceVisibilityState);
             // EA's method uses nothing of the state itself, so an empty one will do.
             JldPdaFn look = (JldPdaFn)JldBind(typeof(JldPdaFn), System.Activator.CreateInstance(t, true), t, "AccuseSimForPda");
@@ -254,8 +340,8 @@ namespace Ts3Agent
         static void JldSend(Sim actor, MiniSimDescription to)
         {
             Phone.SendBreakUpText text = new Phone.SendBreakUpText();
-            JldField(typeof(InteractionInstance), "mInstanceActor").SetValue(text, actor);
-            if (text.Actor != actor) throw new McpException("setup: the text has no sender");
+            text.InstanceActor = actor;
+            text.Actor = actor;  // a field of its own, which EA fills in Init: the end of the text reads this one
             text.mOtherSimDesc = to;
             if (!text.IsForeignText) throw new McpException("setup: not a text to another world");
             ((JldRunFn)JldBind(typeof(JldRunFn), text, typeof(Phone.SendBreakUpText), "OnCallFinished"))();
