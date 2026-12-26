@@ -20,13 +20,14 @@ namespace Ts3Fixes
     // The game speed goes to normal at that moment so the on arm's walk can be watched in real seconds.
     // After Exit the helper samples the worker's position every 0.25 sim-minute and keeps the farthest distance moved, so a
     // walk that EA's deferred fade ends early still counts (sfwforce1211b: vhomefadewalk's on arm was gone 10 s later).
-    //   request | arm | poll (dictionary: exited, decided, gone, max_moved) | state | verdict off | verdict on | restore | result
+    //   request | arm | arm gone | poll (dictionary: exited, decided, gone, max_moved) | state | verdict off | verdict on | verdict gone | restore | result
     public static partial class Fixes
     {
         static AlarmHandle sSfwfAlarm = AlarmHandle.kInvalidHandle;
         static Sim sSfwfWorker;
         static Vector3 sSfwfStart;
         static bool sSfwfExited, sSfwfSeen;
+        static bool sSfwfGoneFirst;  // 'arm gone': EA's DriveAwayInServiceCar.Run finally (FadeOut, RemoveFromWorld) runs before Exit
         static float sSfwfMax;
         static Vector3 sSfwfLast;  // a jump over kVfwJumpM in one sample is EA's removal, not a walk: tracking ends (VfwSample)
         static AlarmHandle sSfwfTrack = AlarmHandle.kInvalidHandle;
@@ -105,6 +106,13 @@ namespace Ts3Fixes
                 sSfwfExited = true;
                 sSfwfTrack = AlarmManager.Global.AddAlarmRepeating(0.25f, TimeUnit.Minutes, SfwfSample, 0.25f, TimeUnit.Minutes,
                     "ts3fixes servicefadewalk-force track", AlarmType.NeverPersisted, null);
+                if (sSfwfGoneFirst)
+                {
+                    // the drive-away failure order: DriveAwayInServiceCar.Run's finally fades the worker and takes him out of the
+                    // world, then OnRouteFailed -> Exit reaches CleanUp with a worker no longer in the world
+                    w.FadeOut(false, false, 0f);
+                    w.RemoveFromWorld();
+                }
                 ss.Exit();  // what the service's failure callbacks call; EA's CleanUp runs inside
                 SfwfSample();
             }
@@ -128,8 +136,9 @@ namespace Ts3Fixes
                             return "request: repairman called to " + lot.Name + "; " + SfwfCounters();
                         }
                     case "arm":
+                    case "arm gone":
                         {
-                            SfwfStop(); SfwfStopTrack(); sSfwfMax = 0f;
+                            SfwfStop(); SfwfStopTrack(); sSfwfMax = 0f; sSfwfGoneFirst = what == "arm gone";
                             for (int i = 0; i < 6; i++) sSfwfBase[i] = PatchCounters()[8714 + i];
                             sSfwfWorker = null; sSfwfExited = false; sSfwfSeen = false; sSfwfState = "none";
                             sSfwfAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, SfwfTick, 1f, TimeUnit.Minutes,
@@ -163,6 +172,20 @@ namespace Ts3Fixes
                                 + ", gone=" + gone + ", max moved " + sSfwfMax.ToString("0.0") + " m; walked +" + walked + ", would +" + would + ", errors +" + err
                                 + "; controls ok=" + controls + "; verdict: " + v;
                         }
+                    case "verdict gone":
+                        {
+                            // the InWorld guard (on arm only: with the switch off EA's CleanUp runs as is either way): a worker already
+                            // out of the world gets EA's CleanUp unchanged; v0.3.4 sent him walking (walked) or counted no road spot
+                            bool on = ShortcutOn("servicefadewalk"), gone = SfwfGone();
+                            int walked = SfwfDelta(8714), would = SfwfDelta(8715), unseen = SfwfDelta(8716), noSpot = SfwfDelta(8717), err = SfwfDelta(8719);
+                            bool controls = sSfwfExited && sSfwfGoneFirst && sSfwfSeen && err == 0 && on;
+                            string v = !controls ? "UNEXPECTED" : (walked > 0 || noSpot > 0) ? "BROKEN" : (gone && would == 0 && unseen == 0) ? "FIXED" : "UNEXPECTED";
+                            string line = "servicefadewalk gone result (switch " + (on ? "on" : "off") + "): removed before Exit=" + sSfwfGoneFirst + ", seen at exit=" + sSfwfSeen
+                                + ", gone=" + gone + "; walked 8714 +" + walked + ", would 8715 +" + would + ", unseen 8716 +" + unseen + ", no spot 8717 +" + noSpot
+                                + ", errors 8719 +" + err + "; controls ok=" + controls + "; verdict: " + v;
+                            DiagLine(line);
+                            return line;
+                        }
                     case "restore":
                         {
                             SfwfStop(); SfwfStopTrack();
@@ -170,11 +193,11 @@ namespace Ts3Fixes
                             Sim w = sSfwfWorker;
                             // a worker still walking after its situation ended: EA's fade now (the servicefadewalk alarm would do it later)
                             if (w != null && !w.HasBeenDestroyed && ServiceSituation.FindServiceSituationInvolving(w) == null) { SfwStop(w.ObjectId.Value); SfwFade(w); }
-                            sSfwfWorker = null; sSfwfExited = false;
+                            sSfwfWorker = null; sSfwfExited = false; sSfwfGoneFirst = false;
                             return "restored; " + SfwfCounters();
                         }
                 }
-                return "ServiceFadeWalkForce <request|arm|poll|state|verdict off|verdict on|restore|result>";
+                return "ServiceFadeWalkForce <request|arm|arm gone|poll|state|verdict off|verdict on|verdict gone|restore|result>";
             }
             catch (Exception e) { PatchCounters()[8719]++; return "error: " + e.GetType().Name + " " + e.Message; }
         }
