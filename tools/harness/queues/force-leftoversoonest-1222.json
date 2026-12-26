@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro leftoversoonest-force (2026-12-22): leftoversoonest off then on at runtime (default on, so the hook is in at load): four leftovers in the home fridge, 16 autonomous Eat Leftovers picks per arm; off = EA's random pick kept (would 47010), on = the soonest-spoiling plate (fixed hh 47012). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-leftoversoonest",
+      "note": "[est 8 min] leftoversoonest off then on: 16 autonomous Fridge_EatLeftovers picks per arm with four leftovers (1 h, 30-32 h to spoil) in the active household's fridge",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "leftoversoonest-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLeftoverSoonest(, |$)": 1,
+        "^ts3fixes: leftoversoonest result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: leftoversoonest result \\(switch on\\): .*fixed( hh)? \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: leftoversoonest result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLeftoverSoonest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLeftoverSoonest, kZzz",
+            "ts3fixes: settings on: kLeftoverSoonest"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLeftoverSoonestX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: leftoversoonest result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4"
+          ],
+          "noMatch": [
+            "ts3fixes: leftoversoonest result (switch off): would 47010=0, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4",
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8",
+            "leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4"
+          ]
+        },
+        "^ts3fixes: leftoversoonest result \\(switch on\\): .*fixed( hh)? \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8"
+          ],
+          "noMatch": [
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=8",
+            "ts3fixes: leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4",
+            "leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8"
+          ]
+        },
+        "^ts3fixes: leftoversoonest result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=2, same 47014=8"
+          ],
+          "noMatch": [
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8",
+            "ts3fixes: leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
