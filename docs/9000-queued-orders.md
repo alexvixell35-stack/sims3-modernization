@@ -41,6 +41,8 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 
 Correction (2026-12-25): the rule took the first entry of the queue for running even when its action had not begun, because EA's `IsRunning(entry, true)` says yes to any first entry. An event that came just before a Sim began his first order cancelled that order, came after the remaining ones or threw them out. Now EA's own lock on the first entry decides. The test runs of 2026-12-24 and 2026-12-25 showed it for `bandorders`, `thieforders` and `filmorders`.
 
+Save (2026-12-26): a hook that waits inside an event holds only the number of its frame (`SaveHold`), so a save made meanwhile can write the action. After a load the frame is unknown and the rest of the event runs as in EA.
+
 ## ordersfirst
 
 - Cause: InteractionQueue.RemoveLowerPriorityInteractions cancels everything in front of a new entry with a higher priority. An action added with AddNext stands in front, so only the running one stops; the same action added with Add stands at the end, so the whole queue goes. EA uses Add for most reactions.

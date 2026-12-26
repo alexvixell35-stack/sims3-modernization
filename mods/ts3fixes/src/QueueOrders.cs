@@ -95,6 +95,11 @@ namespace Ts3Fixes
                 Patch(typeof(InteractionQueue), "AddInteraction", new Type[] { typeof(InteractionInstance), typeof(bool) }, typeof(OrdQueueHook), "AddHook", "AddOrig");  // for ordersfirst
                 Patch(typeof(InteractionQueue), "CancelAllInteractions", Type.EmptyTypes, typeof(OrdQueueHook), "AllHook", "AllOrig");  // for protestorders
             }
+            if (any)
+            {
+                World.OnWorldQuitEventHandler -= OrdQuitClear;
+                World.OnWorldQuitEventHandler += OrdQuitClear;
+            }
             if (ShortcutOn("protestorders"))
             {
                 Patch(typeof(ImprovedProtestSituation.BaseProtest), "Dispose", Type.EmptyTypes, typeof(OrdProDispose), "Hook", "Orig");
@@ -116,8 +121,6 @@ namespace Ts3Fixes
                 Patch(sOrdPortal1, "OnApproachingPortalObject", new Type[] { typeof(Sim) }, typeof(OrdRope1Hook), "StopHook", "StopOrig");
                 Patch(sOrdPortal2, "OnApproachingPortalObject", new Type[] { typeof(Sim) }, typeof(OrdRope2Hook), "StopHook", "StopOrig");
                 Patch(typeof(VelvetRopes.GoThroughRopes), "Run", Type.EmptyTypes, typeof(OrdRopeInHook), "InHook", "InOrig");
-                World.OnWorldQuitEventHandler -= OrdRopesClear;
-                World.OnWorldQuitEventHandler += OrdRopesClear;
             }
             if (ShortcutOn("guestorders"))
             {
@@ -196,9 +199,11 @@ namespace Ts3Fixes
 
         // ---- the rule: on the queue ----------------------------------------------------------------------------------------
 
-        // One EA method that runs for an event. kept: the Sims whose orders stayed in the queue.
+        // One EA method that runs for an event. kept: the Sims whose orders stayed in the queue. The hook itself holds only the number:
+        // a save cannot write an object of ours in a waiting frame. After a load there is no record: EA's own way.
         public sealed class OrdFrame
         {
+            public long Hold;  // SaveHold
             public ObjectGuid Task;
             public int Part, Mode;
             public Lot Lot;
@@ -209,16 +214,30 @@ namespace Ts3Fixes
 
         static readonly List<OrdFrame> sOrdFrames = new List<OrdFrame>();
 
-        public static OrdFrame OrdIn(int part, int mode, Lot lot, Type own)
+        public static long OrdIn(int part, int mode, Lot lot, Type own) { return OrdAdd(part, mode, lot, own).Hold; }
+
+        public static long OrdInRopes(InteractionInstance way)
+        {
+            OrdFrame f = OrdAdd(kOrdNVenue, kOrdModeEnded, way.InstanceActor.LotCurrent, null);
+            f.Ropes = way.Target as VelvetRopes;
+            return f.Hold;
+        }
+
+        static OrdFrame OrdAdd(int part, int mode, Lot lot, Type own)
         {
             OrdFrame f = new OrdFrame();
             f.Task = Simulator.CurrentTask; f.Part = part; f.Mode = mode; f.Lot = lot; f.Own = own;
             if (sOrdFrames.Count > 64) sOrdFrames.Clear();  // tasks that were destroyed while they waited
+            f.Hold = SaveHold.Put(f);
             sOrdFrames.Add(f);
             return f;
         }
 
-        public static void OrdOut(OrdFrame f) { sOrdFrames.Remove(f); }
+        public static void OrdOut(long hold)
+        {
+            for (int i = sOrdFrames.Count - 1; i >= 0; i--) if (sOrdFrames[i].Hold == hold) sOrdFrames.RemoveAt(i);
+            SaveHold.Drop(hold);
+        }
 
         static OrdFrame OrdNow()
         {
@@ -316,6 +335,8 @@ namespace Ts3Fixes
             return first && next ? -1 : at;
         }
 
+        static void OrdFailed() { OrdFrame f = OrdNow(); PatchCounters()[kOrdFirst + 3 * (f != null ? f.Part : 0) + 2]++; }
+
         static readonly Type sOrdContraction = OrdNested(typeof(Pregnancy), "ReactToContraction");
 
         public class OrdQueueHook
@@ -353,7 +374,7 @@ namespace Ts3Fixes
                 bool done = false;
                 try { done = OrdCancel((InteractionQueue)(object)this); }
                 catch (ResetException) { throw; }
-                catch (Exception) { OrdFrame f = OrdNow(); PatchCounters()[kOrdFirst + 3 * (f != null ? f.Part : 0) + 2]++; }
+                catch (Exception) { OrdFailed(); }
                 if (!done) AllOrig();
             }
             public void AllOrig() { }
@@ -499,7 +520,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNProtest, kOrdModeEnded, null, typeof(ImprovedProtestSituation));
+                long f = OrdIn(kOrdNProtest, kOrdModeEnded, null, typeof(ImprovedProtestSituation));
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -510,7 +531,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNProtest, kOrdModeEnded, null, typeof(ImprovedProtestSituation));
+                long f = OrdIn(kOrdNProtest, kOrdModeEnded, null, typeof(ImprovedProtestSituation));
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -521,7 +542,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNProtest, kOrdModeEnded, null, typeof(ImprovedProtestSituation));
+                long f = OrdIn(kOrdNProtest, kOrdModeEnded, null, typeof(ImprovedProtestSituation));
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -532,7 +553,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNProtest, kOrdModeFirst, null, typeof(ImprovedProtestSituation));
+                long f = OrdIn(kOrdNProtest, kOrdModeFirst, null, typeof(ImprovedProtestSituation));
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -543,7 +564,7 @@ namespace Ts3Fixes
         {
             public void Hook(ImprovedProtestSituation parent)
             {
-                OrdFrame f = OrdIn(kOrdNProtest, kOrdModeFirst, null, typeof(ImprovedProtestSituation));
+                long f = OrdIn(kOrdNProtest, kOrdModeFirst, null, typeof(ImprovedProtestSituation));
                 try { Orig(parent); }
                 finally { OrdOut(f); }
             }
@@ -554,7 +575,7 @@ namespace Ts3Fixes
         {
             public void Hook(Sim s, ReactionBroadcaster broadcaster)
             {
-                OrdFrame f = OrdIn(kOrdNProtest, kOrdModeFirst, null, typeof(ImprovedProtestSituation));
+                long f = OrdIn(kOrdNProtest, kOrdModeFirst, null, typeof(ImprovedProtestSituation));
                 try { Orig(s, broadcaster); }
                 finally { OrdOut(f); }
             }
@@ -565,7 +586,7 @@ namespace Ts3Fixes
         {
             public bool Hook(Lot lot, bool hasShownTns, string tnsMessage)
             {
-                OrdFrame f = OrdIn(kOrdNVenue, kOrdModeEnded, lot, null);
+                long f = OrdIn(kOrdNVenue, kOrdModeEnded, lot, null);
                 try { return Orig(lot, hasShownTns, tnsMessage); }
                 finally { OrdOut(f); }
             }
@@ -576,7 +597,7 @@ namespace Ts3Fixes
         {
             public bool Hook(Lot lot, bool hasShownTns, string tnsMessage)
             {
-                OrdFrame f = OrdIn(kOrdNVenue, kOrdModeEnded, lot, null);
+                long f = OrdIn(kOrdNVenue, kOrdModeEnded, lot, null);
                 try { return Orig(lot, hasShownTns, tnsMessage); }
                 finally { OrdOut(f); }
             }
@@ -587,8 +608,7 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
-                OrdFrame f = OrdIn(kOrdNVenue, kOrdModeEnded, ((InteractionInstance)(object)this).InstanceActor.LotCurrent, null);
-                f.Ropes = ((InteractionInstance)(object)this).Target as VelvetRopes;
+                long f = OrdInRopes((InteractionInstance)(object)this);
                 try { return Orig(); }
                 finally { OrdOut(f); }
             }
@@ -607,7 +627,7 @@ namespace Ts3Fixes
 
         static readonly Type sOrdPortal1 = OrdNested(typeof(VelvetRopes1x1), "VelvetRopes1x1PortalComponent"), sOrdPortal2 = OrdNested(typeof(VelvetRopes2x1), "VelvetRopes2x1PortalComponent");
 
-        static void OrdRopesClear(object sender, EventArgs e) { sOrdParked.Clear(); }
+        static void OrdQuitClear(object sender, EventArgs e) { sOrdParked.Clear(); sOrdFrames.Clear(); }
 
         // Asking, bribing, sneaking in, going through: these belong to the way in.
         static bool OrdDoor(InteractionInstance i)
@@ -732,7 +752,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNGuest, kOrdModeLeave, ((Situation)(object)this).Lot, null);
+                long f = OrdIn(kOrdNGuest, kOrdModeLeave, ((Situation)(object)this).Lot, null);
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -743,7 +763,7 @@ namespace Ts3Fixes
         {
             public void Hook(Sim sim)
             {
-                OrdFrame f = OrdIn(kOrdNGuest, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNGuest, kOrdModeFirst, null, null);
                 try { Orig(sim); }
                 finally { OrdOut(f); }
             }
@@ -754,7 +774,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNGuest, kOrdModeLeave, ((InteractionInstance)(object)this).InstanceActor.LotHome, null);
+                long f = OrdIn(kOrdNGuest, kOrdModeLeave, ((InteractionInstance)(object)this).InstanceActor.LotHome, null);
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -765,7 +785,7 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
-                OrdFrame f = OrdIn(kOrdNShow, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNShow, kOrdModeFirst, null, null);
                 try { return Orig(); }
                 finally { OrdOut(f); }
             }
@@ -776,7 +796,7 @@ namespace Ts3Fixes
         {
             public bool Hook(Sim invitee)
             {
-                OrdFrame f = OrdIn(kOrdNBand, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNBand, kOrdModeFirst, null, null);
                 try { return Orig(invitee); }
                 finally { OrdOut(f); }
             }
@@ -787,7 +807,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNBand, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNBand, kOrdModeFirst, null, null);
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -798,7 +818,7 @@ namespace Ts3Fixes
         {
             public static void Hook(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
             {
-                OrdFrame f = OrdIn(kOrdNBand, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNBand, kOrdModeFirst, null, null);
                 try { Orig(actor, target, interaction, topic, i); }
                 finally { OrdOut(f); }
             }
@@ -809,7 +829,7 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
-                OrdFrame f = OrdIn(kOrdNThief, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNThief, kOrdModeFirst, null, null);
                 try { return Orig(); }
                 finally { OrdOut(f); }
             }
@@ -820,7 +840,7 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
-                OrdFrame f = OrdIn(kOrdNThief, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNThief, kOrdModeFirst, null, null);
                 try { return Orig(); }
                 finally { OrdOut(f); }
             }
@@ -831,7 +851,7 @@ namespace Ts3Fixes
         {
             public void Hook(StateMachineClient sender, IEvent evt)
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(sender, evt); }
                 finally { OrdOut(f); }
             }
@@ -842,7 +862,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -853,7 +873,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -864,7 +884,7 @@ namespace Ts3Fixes
         {
             public static void Hook(Sim frankenstein)
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(frankenstein); }
                 finally { OrdOut(f); }
             }
@@ -875,7 +895,7 @@ namespace Ts3Fixes
         {
             public void Hook(BuffManager bm, BuffInstance bi, bool travelReaddition)
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(bm, bi, travelReaddition); }
                 finally { OrdOut(f); }
             }
@@ -886,7 +906,7 @@ namespace Ts3Fixes
         {
             public void Hook(BuffManager bm, BuffInstance bi, bool travelReaddition)
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(bm, bi, travelReaddition); }
                 finally { OrdOut(f); }
             }
@@ -947,7 +967,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -958,7 +978,7 @@ namespace Ts3Fixes
         {
             public static void Hook(Sim actor, ReactionBroadcaster broadcaster)
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(actor, broadcaster); }
                 finally { OrdOut(f); }
             }
@@ -969,7 +989,7 @@ namespace Ts3Fixes
         {
             public void Hook(List<Sim> simsThatShouldNotReact)
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeFirst, null, null);
                 try { Orig(simsThatShouldNotReact); }
                 finally { OrdOut(f); }
             }
@@ -980,7 +1000,7 @@ namespace Ts3Fixes
         {
             public void Hook(SimDescription simDes)
             {
-                OrdFrame f = OrdIn(kOrdNMishap, kOrdModeLeave, null, null);
+                long f = OrdIn(kOrdNMishap, kOrdModeLeave, null, null);
                 try { Orig(simDes); }
                 finally { OrdOut(f); }
             }
@@ -991,7 +1011,7 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
-                OrdFrame f = OrdIn(kOrdNPet, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNPet, kOrdModeFirst, null, null);
                 try { return Orig(); }
                 finally { OrdOut(f); }
             }
@@ -1002,7 +1022,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNPet, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNPet, kOrdModeFirst, null, null);
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
@@ -1013,7 +1033,7 @@ namespace Ts3Fixes
         {
             public bool Hook()
             {
-                OrdFrame f = OrdIn(kOrdNJet, kOrdModeLeave, null, null);
+                long f = OrdIn(kOrdNJet, kOrdModeLeave, null, null);
                 try { return Orig(); }
                 finally { OrdOut(f); }
             }
@@ -1024,7 +1044,7 @@ namespace Ts3Fixes
         {
             public void Hook(StateMachineClient smc, InteractionInstance.LoopData data)
             {
-                OrdFrame f = OrdIn(kOrdNFilm, kOrdModeFirst, null, null);
+                long f = OrdIn(kOrdNFilm, kOrdModeFirst, null, null);
                 try { Orig(smc, data); }
                 finally { OrdOut(f); }
             }
@@ -1035,7 +1055,7 @@ namespace Ts3Fixes
         {
             public void Hook()
             {
-                OrdFrame f = OrdIn(kOrdNEmerg, kOrdModeEnded, null, typeof(FirefighterEmergencySituation));
+                long f = OrdIn(kOrdNEmerg, kOrdModeEnded, null, typeof(FirefighterEmergencySituation));
                 try { Orig(); }
                 finally { OrdOut(f); }
             }
