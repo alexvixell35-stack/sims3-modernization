@@ -132,3 +132,5 @@ and lost once each. One far trip read 0 of 4.
 
 r22-rt3b (2026-12-23, Bridgeport), `grouptrip-onfirst-force`: near three times FIXED with the switches on, no off arm. The setup of "far" then waited 182 s in vain. Each Sim was free to go while the
 others were still being brought, and free will took the leader upstairs and outside in turns, so the four were never ready together [verified in the log for the leader's place]. They wait now.
+
+Save (2026-12-26): the driver of the second car waits with the game's own lists of the plan, and the hook on a lost rider holds nothing of ours while EA's method waits, so a save made meanwhile can write both.

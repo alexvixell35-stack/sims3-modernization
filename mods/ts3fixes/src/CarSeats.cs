@@ -363,7 +363,8 @@ namespace Ts3Fixes
             finally { p.Away.Remove(a); }
         }
 
-        static bool CstStill(CstPlan p, Sim a) { return p.Sit.IsRunning && a != null && !a.HasBeenDestroyed && (p.Sit.Followers.Contains(a) || p.Sit.Owner == a); }
+        static bool CstStill(CstPlan p, Sim a) { return CstStill(p.Sit, a); }
+        static bool CstStill(GoHereWithSituation sit, Sim a) { return sit.IsRunning && a != null && !a.HasBeenDestroyed && (sit.Followers.Contains(a) || sit.Owner == a); }
 
         // 0 = EA's way into the leader's car, 1 = handled (he sits in the second car or goes on his own), 2 = given up (cancelled)
         static int CstRide(GetInCarPassenger order, Sim a, Car car, CstPlan p)
@@ -444,6 +445,16 @@ namespace Ts3Fixes
             a.FadeIn(false);
         }
 
+        // As CstRide; 3 = EA's second order. The plan is [Persistable]: riders wait with it, and a save writes it.
+        static int CstRideFirst(GetInCarPassenger i)
+        {
+            CstPlan p = i.Actor != null && i.Target != null ? CstPlanFor(i.Actor, i.Target) : null;
+            if (p == null) return 0;
+            if (p.Had.Contains(i.Actor) && p.With.ContainsKey(i.Actor) && p.Told) return 3;  // he travels or has travelled already
+            if (!p.Had.Contains(i.Actor)) p.Had.Add(i.Actor);
+            return CstRide(i, i.Actor, i.Target, p);
+        }
+
         public class CstRideHook
         {
             public bool RideHook()
@@ -451,14 +462,8 @@ namespace Ts3Fixes
                 int way = 0;
                 try
                 {
-                    GetInCarPassenger i = (GetInCarPassenger)(object)this;
-                    CstPlan p = i.Actor != null && i.Target != null ? CstPlanFor(i.Actor, i.Target) : null;
-                    if (p != null)
-                    {
-                        if (p.Had.Contains(i.Actor) && p.With.ContainsKey(i.Actor) && p.Told) return true;  // EA's second order: he travels or has travelled already
-                        if (!p.Had.Contains(i.Actor)) p.Had.Add(i.Actor);
-                        way = CstRide(i, i.Actor, i.Target, p);
-                    }
+                    way = CstRideFirst((GetInCarPassenger)(object)this);
+                    if (way == 3) return true;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e)
@@ -474,6 +479,28 @@ namespace Ts3Fixes
             public bool RideOrig() { return false; }
         }
 
+        // The next plan in which this Sim brings a car that has not left. Only its game parts: the hook below waits with them, and a save
+        // writes those (its riders wait with the same lists, so the group stays together after a load).
+        static bool CstBrings(Sim d, out GoHereWithSituation sit, out Dictionary<Sim, Sim> with, out List<Sim> aboard, out List<Sim> holds, out List<Sim> gone)
+        {
+            foreach (CstPlan p in sCstPlans)
+            {
+                Sim w;
+                if (!p.With.TryGetValue(d, out w) || w != d || p.Gone.Contains(d)) continue;
+                sit = p.Sit; with = p.With; aboard = p.Aboard; holds = p.Holds; gone = p.Gone;
+                return true;
+            }
+            sit = null; with = null; aboard = null; holds = null; gone = null;
+            return false;
+        }
+
+        // Is one of his riders still to get in?
+        static bool CstRiderOut(Sim d, GoHereWithSituation sit, Dictionary<Sim, Sim> with, List<Sim> aboard)
+        {
+            foreach (KeyValuePair<Sim, Sim> k in with) if (k.Value == d && k.Key != d && CstStill(sit, k.Key) && !aboard.Contains(k.Key)) return true;
+            return false;
+        }
+
         public class CstLeaveHook
         {
             // the second car waits for those who ride in it, as the leader's car does in EA's PreCarRouteCallback
@@ -484,22 +511,20 @@ namespace Ts3Fixes
                 {
                     if (sCstPlans.Count == 0) return;
                     Sim d = ((SimRoutingComponent)(object)this).OwnerSim;
-                    foreach (CstPlan p in sCstPlans.ToArray())
+                    GoHereWithSituation sit;
+                    Dictionary<Sim, Sim> with;
+                    List<Sim> aboard, holds, gone;
+                    while (CstBrings(d, out sit, out with, out aboard, out holds, out gone))  // ends: each round puts him into Gone
                     {
-                        Sim w;
-                        if (!p.With.TryGetValue(d, out w) || w != d) continue;
                         float start = SimClock.ElapsedTime(TimeUnit.Minutes);
-                        if (p.Gone.Contains(d)) continue;
-                        p.Holds.Add(d);
-                        while (CstStill(p, d) && !d.HasExitReason(ExitReason.Default) && SimClock.ElapsedTime(TimeUnit.Minutes) - start < GoHereWithSituation.MintuesToStart)
+                        holds.Add(d);
+                        while (CstStill(sit, d) && !d.HasExitReason(ExitReason.Default) && SimClock.ElapsedTime(TimeUnit.Minutes) - start < GoHereWithSituation.MintuesToStart)
                         {
-                            bool wait = false;
-                            foreach (KeyValuePair<Sim, Sim> k in p.With) if (k.Value == d && k.Key != d && CstStill(p, k.Key) && !p.Aboard.Contains(k.Key)) { wait = true; break; }
-                            if (!wait) break;
+                            if (!CstRiderOut(d, sit, with, aboard)) break;
                             Simulator.Sleep(10u);
                         }
-                        p.Gone.Add(d);
-                        p.Holds.Remove(d);
+                        gone.Add(d);
+                        holds.Remove(d);
                         CstSay(CstName(d) + ": drives off with the second car");
                     }
                 }
@@ -507,6 +532,18 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kCstSecond + 2]++; }
             }
             public void LeaveOrig() { }
+        }
+
+        // Has this Sim his order to get in, or had it?
+        static bool CstAsked(Sim sim, object child)
+        {
+            foreach (CstPlan p in sCstPlans)
+            {
+                if ((object)p.Sit.Child != child || p.Sit.Leader == null || p.Sit.Leader.Posture == null || p.Sit.Leader.Posture.Container != p.Car) continue;
+                if (p.Had.Contains(sim)) return true;
+                foreach (InteractionInstance i in sim.InteractionQueue.InteractionList) if (i is GetInCarPassenger && i.Target == p.Car) return true;
+            }
+            return false;
         }
 
         public class CstAskHook
@@ -519,18 +556,19 @@ namespace Ts3Fixes
                 try
                 {
                     if (!ShortcutOn("groupcarsecond")) return true;
-                    foreach (CstPlan p in sCstPlans)
-                    {
-                        if ((object)p.Sit.Child != (object)this || p.Sit.Leader == null || p.Sit.Leader.Posture == null || p.Sit.Leader.Posture.Container != p.Car) continue;
-                        if (p.Had.Contains(sim)) return false;
-                        foreach (InteractionInstance i in sim.InteractionQueue.InteractionList) if (i is GetInCarPassenger && i.Target == p.Car) return false;
-                    }
+                    return !CstAsked(sim, this);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kCstSecond + 2]++; }
                 return true;
             }
             public bool AskOrig(Sim sim) { return false; }
+        }
+
+        static void CstOnWay(object sit)
+        {
+            foreach (CstPlan p in sCstPlans)
+                if ((object)p.Sit == sit) foreach (Sim a in p.Away) if (CstStill(p, a) && (a.IsRouting || a.Posture is SittingInVehicle)) { p.Sit.ResetTimeoutTimer(); break; }
         }
 
         public class CstClockHook
@@ -540,8 +578,7 @@ namespace Ts3Fixes
             {
                 try
                 {
-                    foreach (CstPlan p in sCstPlans)
-                        if ((object)p.Sit == (object)this) foreach (Sim a in p.Away) if (CstStill(p, a) && (a.IsRouting || a.Posture is SittingInVehicle)) { p.Sit.ResetTimeoutTimer(); break; }
+                    CstOnWay(this);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kCstSecond + 2]++; }
@@ -614,6 +651,16 @@ namespace Ts3Fixes
             if (sCstLost.Count == 0 && sCstLook != AlarmHandle.kInvalidHandle) { AlarmManager.Global.RemoveAlarm(sCstLook); sCstLook = AlarmHandle.kInvalidHandle; }
         }
 
+        // Apart from the hook, which must hold nothing of ours while EA's method waits: a save cannot write it.
+        static void CstLostNote(Sim s, GoHereWithSituation sit, Lot to)
+        {
+            sCstLost.RemoveAll(delegate(CstLost o) { return o.Who == s; });
+            CstLost l = new CstLost();
+            l.Who = s; l.Leader = sit.Leader; l.Sit = sit; l.To = to;
+            l.Trip = sit.LeaderInteraction; l.Carried = sit.OwnerInteraction;
+            sCstLost.Add(l);
+        }
+
         public class CstLostHook
         {
             public bool LostHook(Sim s, bool bShouldTeleport)
@@ -635,11 +682,7 @@ namespace Ts3Fixes
                         CstSay(CstName(s) + ": out of the group, exit reason " + s.ExitReason + ", by the player " + player + ", doing " + (now != null ? now.GetType().Name : "nothing") + ", queue " + s.InteractionQueue.Count);
                         if (to != null && !to.IsWorldLot && !player && s.LotCurrent != to)
                         {
-                            sCstLost.RemoveAll(delegate(CstLost o) { return o.Who == s; });
-                            CstLost l = new CstLost();
-                            l.Who = s; l.Leader = sit.Leader; l.Sit = sit; l.To = to;
-                            l.Trip = sit.LeaderInteraction; l.Carried = sit.OwnerInteraction;
-                            sCstLost.Add(l);
+                            CstLostNote(s, sit, to);
                             AlarmManager.Global.RemoveAlarm(sCstLook);
                             sCstLook = AlarmManager.Global.AddAlarmRepeating(kCstLookEvery, TimeUnit.Minutes, CstLook, kCstLookEvery, TimeUnit.Minutes, "Lost rider", AlarmType.NeverPersisted, null);
                         }
