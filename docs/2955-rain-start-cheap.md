@@ -73,3 +73,5 @@ Not run in game yet.
 
 `rainsheltercheap`, `weathermanagerthrow` (other methods of the same manager); no shared state.
 No overlap with simler90's or NRaas code is known for this method [inferred, not checked against their sources].
+
+Save safety: the check's walk over the lots is its own method (`RstCount`), which has returned before the swapped body runs, so no enumerator is held then (`waitinglocals`). The fix itself is unchanged.
