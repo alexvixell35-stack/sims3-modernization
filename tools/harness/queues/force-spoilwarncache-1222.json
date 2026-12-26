@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of spoilwarncache (2026-12-22, docs/5106): two spoilable add events on the active Sim once the hint flag is set; EA looks it up each time, the fix caches it. Needs the hint already shown on the install (else NOBUG). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-spoilwarncache",
+      "note": "[est 14 min] spoilwarncache off then on: spoil hint flag lookups",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "spoilwarncache-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: spoilwarncache result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: spoilwarncache result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: spoilwarncache result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: spoilwarncache result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spoilwarncache result (switch off): would 44261=2, fixed 44260=0, errors 44262=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spoilwarncache result (switch on): would 44261=2, fixed 44260=0, errors 44262=0",
+            "ts3fixes: spoilwarncache result (switch off): would 44261=0, fixed 44260=0, errors 44262=0"
+          ]
+        },
+        "^ts3fixes: spoilwarncache result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spoilwarncache result (switch on): would 44261=2, fixed 44260=2, errors 44262=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spoilwarncache result (switch off): would 44261=2, fixed 44260=2, errors 44262=0",
+            "ts3fixes: spoilwarncache result (switch on): would 44261=0, fixed 44260=0, errors 44262=0"
+          ]
+        },
+        "^ts3fixes: spoilwarncache result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spoilwarncache result (switch on): would 44261=2, fixed 44260=2, errors 44262=2"
+          ],
+          "noMatch": [
+            "ts3fixes: spoilwarncache result (switch on): would 44261=2, fixed 44260=2, errors 44262=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
