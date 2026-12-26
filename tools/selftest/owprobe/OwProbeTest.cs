@@ -58,6 +58,24 @@ static class OwProbeTest
         P.Clear();
         Check(P.Depth == 0 && !P.Active(4, 40), "clear");
 
+        // owprobespawn (docs/2075): which IsPointInLotSafelyRoutable checks are spawn-spot probes, and when they are hidden
+        Check(OverwatchProbeCore.SpawnVerdict(true, true, 0f) == 0, "own spot (distance 0): not a probe");
+        Check(OverwatchProbeCore.SpawnVerdict(true, true, 1.5f) == 0, "1.5 m (the limit): the Sim's own spot");
+        Check(OverwatchProbeCore.SpawnVerdict(true, true, 1.51f) == 1, "past the limit: marked");
+        Check(OverwatchProbeCore.SpawnVerdict(true, true, 80f) == 1, "spot on another lot: marked");
+        Check(OverwatchProbeCore.SpawnVerdict(false, true, 80f) == 2, "owprobespawn off: counted, not marked");
+        Check(OverwatchProbeCore.SpawnVerdict(true, false, 80f) == 2, "owprobeplans off: nothing hides, counted");
+        Check(OverwatchProbeCore.SpawnVerdict(false, false, 0f) == 0 && OverwatchProbeCore.SpawnVerdict(false, false, 9f) == 2, "both off");
+        // the hook's shape: a spawn probe marks the router Sim in the spawning task only; the Sim's own task still counts,
+        // and a stuck-check mark on the same pair stays after the probe's exit (nested)
+        Run(7, 70, delegate
+        {
+            Run(7, 70, delegate { Check(P.Active(7, 70) && !P.Active(7, 71), "probe inside stuck check: this task only"); });
+            Check(P.Active(7, 70), "stuck-check mark kept after the probe ends");
+        });
+        Run(8, 80, delegate { Check(P.Active(8, 80) && !P.Active(8, 81), "spawn task marked, the selected Sim's own task counts"); });
+        Check(P.Depth == 0, "spawn probe after");
+
         if (fails > 0) { Console.WriteLine("owprobe selftest FAILED: " + fails); Environment.Exit(1); }
         Console.WriteLine("owprobe selftest ok");
     }
