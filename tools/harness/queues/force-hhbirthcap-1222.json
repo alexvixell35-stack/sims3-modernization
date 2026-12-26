@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro hhbirthcap-force (2026-12-22): hhbirthcap off then on (runtime switch, default on): EA's GetAllowableNumChildren for twins in a household of 8 with one pregnant; off = 1 baby (would 36430), on = 2 (fixed 36431), errors 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hhbirthcap",
+      "note": "[est 5 min] hhbirthcap off then on (runtime switch, default on): EA's GetAllowableNumChildren for twins in a household of 8 with one pregnant; off = 1 baby (would 36430), on = 2 (fixed 36431), errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hhbirthcap-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHhBirthCap(, |$)": 1,
+        "^ts3fixes: hhbirthcap result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hhbirthcap result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hhbirthcap result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHhBirthCap(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHhBirthCap, kZzz",
+            "ts3fixes: settings on: kHhBirthCap"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHhBirthCapX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hhbirthcap result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhbirthcap result (switch off): would 36430=1, fixed 36431=0, errors 36432=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhbirthcap result (switch off): would 36430=0, fixed 36431=0, errors 36432=0",
+            "ts3fixes: hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=0",
+            "hhbirthcap result (switch off): would 36430=1, fixed 36431=0, errors 36432=0"
+          ]
+        },
+        "^ts3fixes: hhbirthcap result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hhbirthcap result (switch on): would 36430=1, fixed 36431=0, errors 36432=0",
+            "ts3fixes: hhbirthcap result (switch off): would 36430=1, fixed 36431=0, errors 36432=0",
+            "hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=0"
+          ]
+        },
+        "^ts3fixes: hhbirthcap result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=1"
+          ],
+          "noMatch": [
+            "ts3fixes: hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=0",
+            "ts3fixes: hhbirthcap result (switch off): would 36430=1, fixed 36431=0, errors 36432=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

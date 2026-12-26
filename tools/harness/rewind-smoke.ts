@@ -31,7 +31,7 @@ import { BIN } from './game-exe.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 // worktrees have no build output (tools/harness/rewind/out is git-ignored): the main checkout's rewind-spike.exe is used when this
-// checkout has none (2026-11-27: worktree queues got plain apex); differing sources are only noted in `why`
+// checkout has none (2026-11-27: worktree queues got plain apex); only when both checkouts have equal tool sources
 export const REWIND_SRCS = ['rewind-spike.cpp', 'rewind-toy.h', 'rewind-selftest.inl'];
 const fsha = (p: string) => existsSync(p) ? createHash('sha256').update(readFileSync(p)).digest('hex') : null;
 export function pickRewindExe(own: string, main: string | null, sha: (p: string) => string | null = fsha, has: (p: string) => boolean = existsSync): { exe: string; from: 'own' | 'main' | 'none'; why: string } {
@@ -40,8 +40,9 @@ export function pickRewindExe(own: string, main: string | null, sha: (p: string)
   if (!main || resolve(main) === resolve(own)) return { exe: exe(own), from: 'none', why: 'not built (tools/harness/rewind/build.cmd)' };
   if (!has(exe(main))) return { exe: exe(own), from: 'none', why: 'not built here nor in the main checkout' };
   const diff = REWIND_SRCS.filter(n => { const a = sha(join(own, n)); return !a || a !== sha(join(main, n)); });
-  // 2026-12-10: borrowed even when sources differ (a lane that did not touch the rewind tool still got "missing"); the drift is only noted
-  return { exe: exe(main), from: 'main', why: `the main checkout's (${diff.length ? `sources differ here: ${diff.join(', ')}` : 'sources sha256 equal'}, exe ${sha(exe(main))?.slice(0, 12)})` };
+  // release branch: these scripts expect their own tool, so an exe of other sources is refused (master only notes the drift)
+  if (diff.length) return { exe: exe(own), from: 'none', why: `not built here, and the main checkout's sources differ (${diff.join(', ')}): run tools/harness/rewind/build.cmd` };
+  return { exe: exe(main), from: 'main', why: `the main checkout's (sources sha256 equal, exe ${sha(exe(main))?.slice(0, 12)})` };
 }
 const mainDir = (() => { try { return join(resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(), '..'), 'tools', 'harness', 'rewind'); } catch { return null; } })();
 const DIR = resolve(import.meta.dirname, 'rewind'), PICK = pickRewindExe(DIR, mainDir), EXE = PICK.exe;
@@ -107,7 +108,13 @@ export function serve(pid: number, flags: string[], exe = EXE) {
   };
 }
 
+/** The failed checks of a toy selftest with their case; they go into the error line, because selftest-all shows only the last 15 lines. */
+// mutant: ["failed toy check not named", "/^\\s+FAIL/.test(l)", "false"]
+const toyFails = (out: string) => { let c = ''; const f: string[] = []; for (const l of out.split(/\r?\n/)) { if (l.startsWith('case ')) c = l; else if (/^\s+FAIL/.test(l)) f.push(`${c}: ${l.trim()}`); } return f.join(' | ') || `no FAIL line, ended in "${c}"`; };
+
 async function selfCheck() {
+  assert.equal(toyFails('case basic\r\n  ok   a\r\ncase gui\r\n  FAIL ok(r) && t.audit()\r\nFAIL\r\n'), 'case gui: FAIL ok(r) && t.audit()');
+  assert.equal(toyFails('case basic\n  ok   a\ncase files\n'), 'no FAIL line, ended in "case files"');
   assert.equal(parseRow('result {"op":"rewind","code":2,"why":["thread 9840 is in NtDelayExecution; at the snapshot it was running"],"ms":{"park":0.0},"stats":{"freezeAttempts":16}}')?.why.length, 1);
   assert.equal(parseRow('  ok   ok(r) && r.stat("viewsRemapped") == 2'), null);
   assert.equal(parseRow('case basic'), null);
@@ -131,10 +138,10 @@ async function selfCheck() {
   assert.equal(pickRewindExe('w', 'm', fk(same), hk(same)).from, 'main');
   assert.equal(pickRewindExe('w', 'm', fk({ ...same, 'w/out/rewind-spike.exe': 'x' }), hk({ ...same, 'w/out/rewind-spike.exe': 'x' })).from, 'own');
   const drift = { ...same, 'w/rewind-spike.cpp': 'z' };
-  assert.equal(pickRewindExe('w', 'm', fk(drift), hk(drift)).from, 'main', 'missing here: borrow even when sources differ');
-  assert.match(pickRewindExe('w', 'm', fk(drift), hk(drift)).why, /sources differ here: rewind-spike.cpp/);
+  assert.equal(pickRewindExe('w', 'm', fk(drift), hk(drift)).from, 'none', 'other sources: never borrowed');
+  assert.match(pickRewindExe('w', 'm', fk(drift), hk(drift)).why, /sources differ \(rewind-spike.cpp\)/);
   const { 'w/rewind-toy.h': _, ...gone } = same;
-  assert.equal(pickRewindExe('w', 'm', fk(gone), hk(gone)).from, 'main');
+  assert.equal(pickRewindExe('w', 'm', fk(gone), hk(gone)).from, 'none');
   const { 'm/out/rewind-spike.exe': __, ...nomain } = same;
   assert.equal(pickRewindExe('w', 'm', fk(nomain), hk(nomain)).from, 'none');
   assert.equal(pickRewindExe('w', null, fk(same), hk(same)).from, 'none');
@@ -166,9 +173,9 @@ async function selfCheck() {
     try { out = execFileSync(tExe, ['selftest', tToy], { windowsHide: true, encoding: 'utf8', timeout: 240000, stdio: ['ignore', 'pipe', 'pipe'], env }); break; }
     catch (e: any) {
       console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /FAIL|error|result/.test(l)).join('\n'));
-      if (attempt >= 2 || !busy) throw new Error(`toy selftest failed: ${e.message.split('\n')[0]}`);
+      if (attempt >= 2 || !busy) throw new Error(`toy selftest failed (attempt ${attempt}, exit ${e.status ?? e.signal}): ${toyFails(String(e.stdout ?? ''))}`);
       killUnder(tmp);   // a timed-out selftest leaves its toys behind (execFileSync kills only the selftest exe)
-      console.error('WARN rewind-smoke: toy selftest failed with a game running (loaded machine), one more attempt');
+      console.error('WARN rewind-smoke: toy selftest failed with a game running (loaded machine), one more attempt: ' + toyFails(String(e.stdout ?? '')));
     }
   }
   const oks = out.split('\n').filter(l => l.startsWith('  ok')).length;

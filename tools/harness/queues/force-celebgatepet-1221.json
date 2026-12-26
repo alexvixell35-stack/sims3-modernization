@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro celebgatepet-force (built 2026-12-21 from code, not yet run in game): off arm shows the bug and counts would, on arm counts fixed, errors 0.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-celebgatepet",
+      "note": "[est 6 min] celebgatepet-force: a Bridgeport gated home, its grown pet liked by the active Sim and no human above the gate minimum; CanVisitCelebrityLot off: pass (BROKEN), on: refused (FIXED). Switch default on: release package.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "celebgatepet-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCelebGatePet(, |$)": 1,
+        "^ts3fixes: celebgatepet result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: celebgatepet result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: celebgatepet result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCelebGatePet(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kCelebGatePet, kB",
+            "ts3fixes: settings on: kCelebGatePet"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kCelebGatePetHh, kB",
+            "ts3fixes: settings on: kA, kB"
+          ]
+        },
+        "^ts3fixes: celebgatepet result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebgatepet result (switch off): would 14380=1, fixed 13520=0, errors 13521=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celebgatepet result (switch off): would 14380=0, fixed 13520=0, errors 13521=0",
+            "ts3fixes: celebgatepet result (switch on): would 14380=1, fixed 13520=1, errors 13521=0"
+          ]
+        },
+        "^ts3fixes: celebgatepet result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebgatepet result (switch on): would 14380=1, fixed 13520=1, errors 13521=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celebgatepet result (switch on): would 14380=1, fixed 13520=0, errors 13521=0",
+            "ts3fixes: celebgatepet result (switch off): would 14380=1, fixed 13520=0, errors 13521=0"
+          ]
+        },
+        "^ts3fixes: celebgatepet result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebgatepet result (switch on): would 14380=1, fixed 13520=1, errors 13521=2"
+          ],
+          "noMatch": [
+            "ts3fixes: celebgatepet result (switch on): would 14380=1, fixed 13520=1, errors 13521=0",
+            "ts3fixes: celebgatepet result (switch off): would 14380=1, fixed 13520=0, errors 13521=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "PASS force-celebgatepet",
+            "ts3fixes: FAILED nothing"
+          ]
+        }
+      }
+    }
+  ]
+}
