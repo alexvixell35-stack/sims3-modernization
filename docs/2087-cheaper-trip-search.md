@@ -1,4 +1,4 @@
-# 2064: a cheaper search for a trip to town
+# 2087: a cheaper search for a trip to town
 
 2026-12-24. Measured in game on an experimental build (not on this branch's main). Three switches, all default on: `outroom`,
 `venuewant`, `worldinst`.

@@ -25,9 +25,9 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
-  outroom: 'docs/2064: trip search asks outdoors of another lot; measured by switch A/B in one Icopolis run (22 of 34816 compared answers differed from the game\'s, cause unknown); no forced repro',
-  venuewant: 'docs/2064: venue wanted-Sims value kept one real second per lot; measured with outroom in one Icopolis A/B; no forced repro',
-  worldinst: 'docs/2064: IsWorldInstalled answered from a per-session table; a timing change only, measured in play (first question up to 102 ms); no forced repro',
+  outroom: 'docs/2087: trip search asks outdoors of another lot; measured by switch A/B in one Icopolis run (22 of 34816 compared answers differed from the game\'s, cause unknown); no forced repro',
+  venuewant: 'docs/2087: venue wanted-Sims value kept one real second per lot; measured with outroom in one Icopolis A/B; no forced repro',
+  worldinst: 'docs/2087: IsWorldInstalled answered from a per-session table; a timing change only, measured in play (first question up to 102 ms); no forced repro',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',

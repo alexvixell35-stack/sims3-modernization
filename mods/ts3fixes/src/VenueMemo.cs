@@ -24,7 +24,7 @@ namespace Ts3Fixes
     //     array still throws as the game's call). Nothing is kept, so nothing can go stale.
     // Not exact here: GetDesiredNumSimsForMetaObject (R3). Its desired-population curve is linear between points, not a step,
     // so its answer moves with the clock every tick; no exact key exists (docs/122 §14.24.3). Since venuewant the value is kept
-    // one real second per lot (and while the hour moves less than half an hour), so it may lag by that much (docs/2064).
+    // one real second per lot (and while the hour moves less than half an hour), so it may lag by that much (docs/2087).
     // Off the sim thread (the [AutShadow] worker) both hooks run the game's method: no memo or reflection writes there
     // (docs/128 G-M3). venuememoverify checks 1 call in 8 against the game's method and returns the game's answer.
     // Counters: [440] tuning memo hits, [441] misses, [442] tuning verify mismatches, [443] memo clears (world change or
