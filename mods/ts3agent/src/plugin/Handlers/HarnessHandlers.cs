@@ -27,7 +27,12 @@ namespace Ts3Agent
             Dispatcher.Register("world_households", WorldHouseholds);
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
+            RegisterReproRegRoleNull(); // ReproRegRoleNullHandlers.cs, repro-1221 regrolenull
+            RegisterReproPetSaveChess(); // ReproPetSaveChessHandlers.cs, repro-1221 petsavechess
+            RegisterReproBeeAttack(); // ReproBeeAttackHandlers.cs, repro-1221 beeattackstale
+            RegisterReproReady();
             RegisterRare();
+            RegisterReproTraitWeights(); // ReproTraitWeightsHandlers.cs, repro traitweights-forced (docs/2092)
             RegisterRareVehicles();
             RegisterReproEarlyConsign(); // ReproEarlyConsignHandlers.cs, repros earlyconsign-forced, earlyrelic-forced (docs/12308)
             RegisterReproConsignReturn(); // ReproConsignReturnHandlers.cs, repro consignreturnhh-forced (docs/2099)
@@ -58,6 +63,7 @@ namespace Ts3Agent
             RegisterHouseholds();
             RegisterStartPaths();
             RegisterFixedWork();
+            RegisterReproOutfitIdxSync(); // ReproOutfitIdxSyncHandlers.cs, docs/2110 forced repro
             Dispatcher.Register("patch_test", PatchTest);
             Dispatcher.Register("method_handle", MethodHandle);
             Dispatcher.Register("patch_test_cold", PatchTestCold);

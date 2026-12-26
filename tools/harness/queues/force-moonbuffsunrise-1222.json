@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro moonbuffsunrise-force (2026-12-22): moonbuffsunrise off then on (runtime switch, default on): moves the sunrise 1.5 h later and makes the NPC a fairy, then reads the alarm's hour; off = BROKEN (would 53032), on = FIXED (fixed 53033). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-moonbuffsunrise",
+      "note": "[est 8 min] moonbuffsunrise off then on (runtime switch, default on): moves the sunrise 1.5 h later and makes the NPC a fairy, then reads the alarm's hour; off = BROKEN (would 53032), on = FIXED (fixed 53033).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moonbuffsunrise-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoonBuffSunrise(, |$)": 1,
+        "^ts3fixes: moonbuffsunrise result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moonbuffsunrise result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moonbuffsunrise result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoonBuffSunrise(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoonBuffSunrise, kZzz",
+            "ts3fixes: settings on: kMoonBuffSunrise"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoonBuffSunriseX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: moonbuffsunrise result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moonbuffsunrise result (switch off): would 53032=1, fixed 53033=0, errors 53034=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moonbuffsunrise result (switch off): would 53032=0, fixed 53033=0, errors 53034=0",
+            "ts3fixes: moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=0",
+            "moonbuffsunrise result (switch off): would 53032=1, fixed 53033=0, errors 53034=0"
+          ]
+        },
+        "^ts3fixes: moonbuffsunrise result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moonbuffsunrise result (switch on): would 53032=1, fixed 53033=0, errors 53034=0",
+            "ts3fixes: moonbuffsunrise result (switch off): would 53032=1, fixed 53033=0, errors 53034=0",
+            "moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=0"
+          ]
+        },
+        "^ts3fixes: moonbuffsunrise result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moonbuffsunrise result (switch on): would 53032=1, fixed 53033=1, errors 53034=0",
+            "ts3fixes: moonbuffsunrise result (switch off): would 53032=1, fixed 53033=0, errors 53034=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
