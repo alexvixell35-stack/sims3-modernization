@@ -127,7 +127,10 @@ namespace Ts3Agent
             {
                 case "junkempty":
                 {
-                    sFaoPile = FaoObj<Sims3.Gameplay.Objects.Environment.JunkPile>("junkPile", "JunkPile");
+                    sFaoPile = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, typeof(Sims3.Gameplay.Objects.Environment.JunkPileSmall).FullName, null) as Sims3.Gameplay.Objects.Environment.JunkPile;
+                    if (sFaoPile == null) throw new McpException("junkempty_force: no junk pile can be made");
+                    sFaoMade.Add(sFaoPile);
+                    sFaoPile.SetPosition(PlumbBob.SelectedActor.Position + new Vector3(4f, 0f, 0f)); sFaoPile.AddToWorld();
                     sFaoScrap = (int)FaoGet(sFaoPile, typeof(Sims3.Gameplay.Objects.Environment.JunkPile), "mScrapAmount");
                     sFaoSims[0] = FaoPick();
                     break;
@@ -138,8 +141,7 @@ namespace Ts3Agent
                     if (sFaoLot == null) throw new McpException("clotheshome_force: no community lot");
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s.IsHuman && !s.IsSelectable && s.LotHome != null && s.LotHome.LaundryManager != null && s.Household != null) { sFaoSims[0] = s; break; }
                     if (sFaoSims[0] == null) throw new McpException("clotheshome_force: no NPC with a home");
-                    sFaoLine = GlobalFunctions.CreateObjectOutOfWorld("clothesline", ProductVersion.EP2) as Sims3.Gameplay.Objects.Appliances.Clothesline;
-                    if (sFaoLine == null) foreach (Sims3.Gameplay.Objects.Appliances.Clothesline c in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Appliances.Clothesline>()) { sFaoLine = c; break; }
+                    sFaoLine = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, typeof(Sims3.Gameplay.Objects.Appliances.Clothesline).FullName, null) as Sims3.Gameplay.Objects.Appliances.Clothesline;
                     if (sFaoLine == null) throw new McpException("clotheshome_force: no clothesline");
                     if (!sFaoLine.InWorld) { sFaoMade.Add(sFaoLine); sFaoLine.SetPosition(sFaoLot.GetCenterPosition()); sFaoLine.AddToWorld(); }
                     if (!sFaoLine.LotCurrent.IsCommunityLot) throw new McpException("clotheshome_force: the clothesline is not on a community lot");
