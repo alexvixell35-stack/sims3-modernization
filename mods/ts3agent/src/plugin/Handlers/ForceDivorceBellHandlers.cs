@@ -65,11 +65,31 @@ namespace Ts3Agent
         static bool FdbAsk(Sim asker, SimDescription[] couple)
         {
             Sim child = couple[2].CreatedSim;
-            if (child.BuffManager.HasElement(BuffNames.WitnessedDivorce)) throw new McpException("setup: the child has the moodlet already");
+            if (child.BuffManager.HasElement(BuffNames.WitnessedDivorce) || FdbDelayed(child)) throw new McpException("setup: the child has the moodlet already");
             if ((child.Position - couple[0].CreatedSim.Position).Length() > 8f) throw new McpException("setup: the child does not stand near enough");
             SocialCallback.BreakUpRequestSucceded(asker, couple[0].CreatedSim, null, null, null);
             if (couple[0].Partner != null) throw new McpException("setup: the two are still a couple");
-            return child.BuffManager.HasElement(BuffNames.WitnessedDivorce);
+            bool now = child.BuffManager.HasElement(BuffNames.WitnessedDivorce), later = FdbDelayed(child);
+            bool near = Array.IndexOf(Sims3.Gameplay.Queries.GetObjects<Sim>(couple[0].CreatedSim.Position, 10f), child) >= 0;
+            sFdbSeen = "moodlet now " + now + ", on its way " + later + ", EA's search finds the child " + near + ", related " + child.Genealogy.IsBloodRelated(couple[0].Genealogy);
+            return now || later;
+        }
+
+        static string sFdbSeen = "";
+
+        // EA holds some moodlets back for a few minutes: AddElement puts them in this list first.
+        static bool FdbDelayed(Sim s)
+        {
+            FieldInfo list = typeof(BuffManager).GetField("mDelayedBuffs", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            System.Collections.IEnumerable held = list == null ? null : list.GetValue(s.BuffManager) as System.Collections.IEnumerable;
+            if (held == null) throw new McpException("setup: the list of delayed moodlets was not found");
+            foreach (object o in held)
+            {
+                FieldInfo buff = o.GetType().GetField("Buff", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                if (buff == null) throw new McpException("setup: a delayed moodlet has no name");
+                if ((BuffNames)buff.GetValue(o) == BuffNames.WitnessedDivorce) return true;
+            }
+            return false;
         }
 
         static string FdbDivorce(int slot, out bool bug, out bool good)
@@ -95,7 +115,7 @@ namespace Ts3Agent
                 would = FdbCount(slot) - would; done = FdbCount(slot + 1) - done;
                 bug = !saw && would == 1 && done == 0;
                 good = saw && would == 1 && done == 1;
-                return "a marriage ended by asking, child nearby saw a divorce: " + (saw ? "yes" : "no") + ", would " + would + ", fixed " + done;
+                return "a marriage ended by asking, child nearby saw a divorce: " + (saw ? "yes" : "no") + ", would " + would + ", fixed " + done + " (" + sFdbSeen + ")";
             }
             finally { FfkUndo(); }
         }
