@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro dateageup-force (2026-12-23): dateageup off then on (runtime switch, default on): the age-up of one of the two into another age group is reported; off = BROKEN (would 114559), on = FIXED (fixed 114560). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-dateageup",
+      "note": "[est 8 min] dateageup off then on (runtime switch, default on): the age-up of one of the two into another age group is reported; off = BROKEN (would 114559), on = FIXED (fixed 114560).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "dateageup-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDateageup(, |$)": 1,
+        "^ts3fixes: dateageup result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: dateageup result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: dateageup result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDateageup(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDateageup, kZzz",
+            "ts3fixes: settings on: kDateageup"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDateageupX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: dateageup result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dateageup result (switch off): would 114559=1, fixed 114560=0, errors 114561=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dateageup result (switch off): would 114559=0, fixed 114560=0, errors 114561=0",
+            "ts3fixes: dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=0",
+            "dateageup result (switch off): would 114559=1, fixed 114560=0, errors 114561=0"
+          ]
+        },
+        "^ts3fixes: dateageup result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=0"
+          ],
+          "noMatch": [
+            "ts3fixes: dateageup result (switch on): would 114559=1, fixed 114560=0, errors 114561=0",
+            "ts3fixes: dateageup result (switch off): would 114559=1, fixed 114560=0, errors 114561=0",
+            "dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=0"
+          ]
+        },
+        "^ts3fixes: dateageup result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=2"
+          ],
+          "noMatch": [
+            "ts3fixes: dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=0",
+            "ts3fixes: dateageup result (switch off): would 114559=1, fixed 114560=0, errors 114561=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
