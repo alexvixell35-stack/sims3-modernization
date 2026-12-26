@@ -572,7 +572,7 @@ function selfCheck(): number {
   let fail = 0;
   const t = (name: string, ok: boolean) => { if (!ok) { fail++; console.error('FAIL ' + name); } };
   const H = 'C:/Users/Default', TMP = 'C:/Users/Default/AppData/Local/Temp';
-  const mk = (over: Partial<Ctx> = {}): Ctx => { let n = 0; return { subCtx: () => null, off: false, home: H, tmp: TMP, env: {}, lines: () => 50, bump: () => ++n, ...over }; };
+  const mk = (over: Partial<Ctx> = {}): Ctx => { let n = 0; return { subCtx: () => null, off: false, home: H, tmp: TMP, env: {}, now: () => new Date('2026-12-13T04:00:00Z'), lines: () => 50, bump: () => ++n, ...over }; };
   // allowlist: [command, expected]
   const sh: [string, boolean][] = [
     ['git status', true], ['git -C C:/x/y status', true], ['git log --oneline -5', true], ['git show abc123', true], ['git diff --stat', true],

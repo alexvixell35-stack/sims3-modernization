@@ -103,3 +103,23 @@ clang-cl link). **[verified: logs]**
 - No game hitch line in either arm; memory snaps within noise (wCom at the end: on 1971, off 2002).
 - Effect of the thread surviving: the ShadowWatcher keeps marking Bin dirty for each log write, as EA's code intends;
   no hitch or cost showed in this run. Before the fix the thread died once per session and Bin changes went unnoticed.
+
+## 7. EA app 1.69.47 (2026-12-24, static; not run in an EA game)
+
+| Steam 1.67 | EA 1.69.47 | what |
+|---|---|---|
+| `0x4DAE40` | `0x4DADF0` | watch thread function (log text only) |
+| `0x4DAED1` | `0x4DAE81` | read size and buffer check, 12 bytes |
+| `0x4DAF06` | `0x4DAEB6` | hook site, 24 bytes checked, 6 written |
+| `0x4DAF22` | `0x4DAED2` | name copy check, 17 bytes |
+
+- **[verified: dumpbin listings of both exes]** Thread function plus thread start (`0x4DAE40`..`0x4DB28F`, EA
+  `0x4DADF0`..`0x4DB23F`): 335 instructions each, all at -0x50. 17 differ, only in the address of an import, a global,
+  a string or a function outside the range. So stack frame, object offsets, `ebx` = watcher, registers live at the site and
+  the calling convention are the same.
+- **[verified]** Each of the three checked byte blocks occurs once in each exe. The 6 bytes are one whole instruction and
+  no branch in the function lands inside it. EA's copy call goes to `0xFC415E`, the mapped memcpy thunk of `0xF7E8A6`;
+  the read goes through `0x1221C54`, which EA fills with `ReadDirectoryChangesW`.
+- The guard no longer returns on `ts3a_noaddr`. Other bytes, and the retail 1.67 rows (still 0), fail `Matches` and log SKIP.
+- Steam asi built with `/Brepro` before and after: byte-identical **[verified]**.
+- Open: an EA start with the line `OK   dir watch guard: 0x004DAEB6` and a first-batch line.
