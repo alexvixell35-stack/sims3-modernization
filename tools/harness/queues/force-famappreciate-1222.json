@@ -1,0 +1,69 @@
+{
+  "gateBranch": "merge/v037-final-1224",
+  "note": "Forced repro of famappreciate (2026-12-22, docs/5104; default OFF, package built with --on famappreciate): the family-inventory part of the daily value change; EA skips it, the switch runs EA's AppreciateDepreciateInventoryItems on it. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-famappreciate",
+      "note": "[est 14 min] famappreciate off then on: family inventory daily value change",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "famappreciate-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: famappreciate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: famappreciate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: famappreciate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: famappreciate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: famappreciate result (switch off): would 44241=1, fixed 44240=0, items 44243=0, errors 44242=0"
+          ],
+          "noMatch": [
+            "ts3fixes: famappreciate result (switch on): would 44241=1, fixed 44240=0, items 44243=0, errors 44242=0",
+            "ts3fixes: famappreciate result (switch off): would 44241=0, fixed 44240=0, items 44243=0, errors 44242=0"
+          ]
+        },
+        "^ts3fixes: famappreciate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: famappreciate result (switch on): would 44241=1, fixed 44240=1, items 44243=14, errors 44242=0"
+          ],
+          "noMatch": [
+            "ts3fixes: famappreciate result (switch off): would 44241=1, fixed 44240=1, items 44243=14, errors 44242=0",
+            "ts3fixes: famappreciate result (switch on): would 44241=0, fixed 44240=0, items 44243=14, errors 44242=0"
+          ]
+        },
+        "^ts3fixes: famappreciate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: famappreciate result (switch on): would 44241=1, fixed 44240=1, items 44243=14, errors 44242=2"
+          ],
+          "noMatch": [
+            "ts3fixes: famappreciate result (switch on): would 44241=1, fixed 44240=1, items 44243=14, errors 44242=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.v037-1225-steam167-famappreciate"
+    }
+  ]
+}
