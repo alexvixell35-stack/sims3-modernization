@@ -62,7 +62,7 @@ a ladder; four household Sims, autonomy off, up/down and crossing Go Heres plus 
 off / on, ABBA; `lanewaitlog`, `standwaitlog`, `stairtimelog`, `routefaillog` on). Read: `lanewait:` and `standwait:`
 sim-minutes per arm, `routefail:` lines, the three check results, errors.
 
-## 4. `lanegone`, `lanegonehh`: a lane held by a destroyed Sim (new, default off)
+## 4. `lanegone`, `lanegonehh`: a lane held by a destroyed Sim (new, default on)
 
 [verified, ilspycmd `PortalComponent`] `mLockedLaneIndices` is a `Dictionary<Sim, LaneInfo>`. A row is added by
 `LockRoutingLane` and removed only by `FreeRoutingLane` (from the Sim's `OnRouteActionsFinished`) or

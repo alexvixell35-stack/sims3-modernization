@@ -958,7 +958,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kAngleEntryHousehold = false;  // angleentryhh: angleentry for household and selected Sims too
         [Tunable] public static bool kLaneWaitSpot = true;  // lanewaitspot (docs/686 §49): when the game's walk to a lane-waiting spot has no spot (failed plan), the Sim waits for the lane where it stands instead of the whole route failing
         [Tunable] public static bool kLaneWaitSpotHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); lanewaitspothh: lanewaitspot for household and selected Sims too
-        [Tunable] public static bool kLaneGone = false;  // lanegone (docs/989): a portal lane still held by a destroyed Sim is freed when it refuses a walking Sim (EA frees it only when the holder's route ends)
+        [Tunable] public static bool kLaneGone = true;  // lanegone (docs/989): a portal lane still held by a destroyed Sim is freed when it refuses a walking Sim (EA frees it only when the holder's route ends)
         [Tunable] public static bool kLaneGoneHousehold = false;  // lanegonehh: no effect, lanegone covers every asking Sim (docs/1024)
         [Tunable] public static bool kLaneWaitLog = false;  // lanewaitlog (docs/686 §8): one "lanewait:" line per wait for a portal lane (who, which portal, how long, who held it); test runs
         [Tunable] public static bool kBlockedUse = true;   // blockeduse (docs/686 §10): a Sim the player does not control whose route to an object's routing slot fails because furniture or a wall closes the slot or the last stretch walks up to the object, then walks the last stretch through objects, or is put on the slot and back where it came from afterwards

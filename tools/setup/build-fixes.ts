@@ -1701,7 +1701,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAngleEntryHousehold value="False" />
     <kLaneWaitSpot value="True" />
     <kLaneWaitSpotHousehold value="True" />
-    <kLaneGone value="False" />
+    <kLaneGone value="True" />
     <kLaneGoneHousehold value="False" />
     <kLaneWaitLog value="False" />
     <kBlockedUse value="True" />

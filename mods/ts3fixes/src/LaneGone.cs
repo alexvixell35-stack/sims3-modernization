@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // lanegone / lanegonehh (docs/989, default off). EA bug: PortalComponent.mLockedLaneIndices keeps one row per Sim
+    // lanegone / lanegonehh (docs/989, default on). EA bug: PortalComponent.mLockedLaneIndices keeps one row per Sim
     // holding a lane; the only removals are FreeRoutingLane (the Sim's OnRouteActionsFinished) and FreeAllRoutingLanes
     // (portal reset). [verified, ilspycmd PortalComponent] A Sim object destroyed while it holds a lane leaves its row for
     // good, and GetFreeRoutingLane refuses the lane to every Sim that starts at the other end (mLaneSlots[0] != nearestSlot):

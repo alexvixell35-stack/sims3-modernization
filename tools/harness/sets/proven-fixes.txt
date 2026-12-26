@@ -672,5 +672,5 @@ reachmemofirehh
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
 # docs/989 (2026-12-04, post/stairs3-1204): the household stair and portal variants sharelaneshh, stairflowhh, standwaitfixhh, lanewaitspothh and ladderfootshoohh are ON by default at the player's request (NPC versions on since 2026-11-22..12-03), so no longer listed; household A/B s2180-hhstairs queued, not yet run in game.
-# lanegone lanegonehh (docs/989 §4), default off: built from code + logs, not yet run in game:
-#   lanegone lanegonehh
+# lanegonehh (docs/989 §4): no effect, lanegone covers every asking Sim (docs/1024):
+#   lanegonehh
