@@ -13,7 +13,7 @@ namespace Ts3Agent
     // bcastdispose_force (repro bcastdispose-forced, docs/2470): one own sink, held by reference through all three ops. The
     // generic steps (buy_object, @type:Sink, remove_objects) hit two sinks in the run of 2026-12-26: the bought one stood
     // outside the home lot, so @type:Sink took the nearest household sink for the broadcaster and the bought one was destroyed.
-    //   {op: "place"}   a copy of a sink of this world on the active household's home lot
+    //   {op: "place"}   a copy of a sink of this world on a lot that does not simulate
     //   {op: "destroy"} EA's StartDisgustEffect on it (the state a sponge bath cut short leaves), then EA's Destroy
     //   {op: "read"}    a later step, because the engine disposes the object only after the script yields:
     //                   line "bcastdispose force (switch off|on): ...; verdict: BROKEN|FIXED|VOID|UNEXPECTED"
@@ -48,8 +48,15 @@ namespace Ts3Agent
 
         static string BcfPlace()
         {
-            Lot home = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
-            if (home == null) throw new McpException("bcastdispose_force: the active household has no home lot");
+            // A lot that does not simulate: on the active lot EA's full-lot Lot.UpdateReactions drops the broadcaster of a destroyed
+            // object in its next pass, so the leftover is gone before a later step can read it (run of 2026-12-26).
+            Lot far = null;
+            foreach (object o in LotManager.AllLots)
+            {
+                Lot l = o as Lot;
+                if (l != null && !l.IsWorldLot && !l.ShouldSimulate && l != Household.ActiveHousehold.LotHome) { far = l; break; }
+            }
+            if (far == null) throw new McpException("bcastdispose_force: every lot of this world simulates");
             sBcfCast = null; sBcfBase = null; sBcfSink = null;
             foreach (Sink t in Sims3.Gameplay.Queries.GetObjects<Sink>())
             {
@@ -58,9 +65,9 @@ namespace Ts3Agent
                 if (sBcfSink != null) break;
             }
             if (sBcfSink == null) throw new McpException("bcastdispose_force: no sink in this world to copy");
-            if (!PlaceInHouse(sBcfSink, home, null)) sBcfSink.SetPosition(home.GetCenterPosition()); // where it stands does not matter, the lot does
+            sBcfSink.SetPosition(far.GetCenterPosition()); // where it stands does not matter, the lot does
             sBcfSink.AddToWorld();
-            return "bcastdispose force: sink placed";
+            return "bcastdispose force: sink placed on a far lot " + (sBcfSink.LotCurrent == far);
         }
 
         static string BcfDestroy()
