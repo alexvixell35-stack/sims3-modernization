@@ -291,6 +291,9 @@ namespace Ts3Agent
             pupil.CreatedSim.Destroy();
             RoommateManager m = Household.RoommateManager;
             m.SetMaxRoommateNumber(100);
+            Household from = Household.Create();
+            from.Name = kMsftLast;
+            from.Add(mate);  // EA's Instantiate reads the household of the Sim; AddRoommate takes her out of it
             if (mate.Instantiate(Util.ActiveSim().Position) == null) throw new McpException("setup: the roommate has no body");  // first: EA's Household.OnMemberChanged needs it
             if (!m.AddRoommate(mate, h) || mate.Household != h || !m.IsNPCRoommate(mate)) throw new McpException("setup: EA did not take the test Sim as a roommate");
             IGameObject guitar = GlobalFunctions.CreateObjectOutOfWorld("musicalInstrumentGuitar", ProductVersion.BaseGame);
