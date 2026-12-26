@@ -89,9 +89,6 @@ namespace Ts3Agent
                 sFwgSim = sim; sFwgFriend = npc;
                 sim.InteractionQueue.CancelAllInteractions();
                 sim.BuffManager.RemoveElement(BuffNames.Mourning);
-                World.FindGoodLocationParams near = new World.FindGoodLocationParams(sim.Position);
-                near.RequiredRoomID = sim.RoomId;
-                if (!GlobalFunctions.PlaceAtGoodLocation(npc, near, false)) throw new McpException("no place next to the active Sim");
                 rel.LTR.SetLiking(100f);
                 rel.LTR.ForceChangeState(LongTermRelationshipTypes.BestFriend);
                 r["class"] = LTRData.Get(rel.LTR.CurrentLTR).RelationshipClass.ToString();
