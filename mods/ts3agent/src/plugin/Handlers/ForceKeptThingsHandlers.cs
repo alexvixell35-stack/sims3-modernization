@@ -167,7 +167,8 @@ namespace Ts3Agent
                     if (all == null) throw new McpException("the table of opportunities is not found");
                     foreach (object o in ((System.Collections.IDictionary)all).Values) if (sFkpHunt == null && o is ScavengerOpportunity) sFkpHunt = (ScavengerOpportunity)((Opportunity)o).Clone();
                     if (sFkpHunt == null) throw new McpException("no scavenger hunt in the game's table (Generations is not installed)");
-                    sFkpSim = FkpPick();
+                    sFkpSim = Sim.ActiveActor;  // EA deletes what goes into the pocket of a Sim who is not in the active household
+                    if (sFkpSim == null) throw new McpException("no active Sim");
                     sFkpFound = (GameObject)RockGemMetalBase.Make(RockGemMetal.Iron, false);
                     sFkpLeft = (GameObject)RockGemMetalBase.Make(RockGemMetal.Iron, false);
                     sFkpMade.Add(sFkpFound); sFkpMade.Add(sFkpLeft);
@@ -227,10 +228,7 @@ namespace Ts3Agent
                     FkpSet(sFkpHunt, typeof(ScavengerOpportunity), "mObjectsAdded", new List<ObjectGuid>(new ObjectGuid[] { sFkpFound.ObjectId, sFkpLeft.ObjectId }));
                     try { sFkpHunt.Cleanup(false); }
                     catch (NullReferenceException) { r["note"] = "EA's base part needs a running opportunity; the finds are handled before it"; }
-                    bool kept = !sFkpFound.HasBeenDestroyed && sFkpSim.Inventory.Contains(sFkpFound);
-                    sFkpBug = !kept;
-                    sFkpWhat = "the hunt is over, the metal in the pocket is still there " + kept + ", the one nobody found is gone " + sFkpLeft.HasBeenDestroyed;
-                    if (!sFkpLeft.HasBeenDestroyed) throw new McpException("scavengerkeep_force: the metal nobody found is still there");
+                    // judged in the read: a destroyed thing is gone only after the tick
                     break;
                 }
                 case "holidayselect":
@@ -271,6 +269,13 @@ namespace Ts3Agent
 
         static string FkpRead(int part, out bool bug)
         {
+            if (part == 1)
+            {
+                bool kept = !sFkpFound.HasBeenDestroyed && sFkpSim.Inventory.Contains(sFkpFound);
+                sFkpBug = !kept;
+                sFkpWhat = "the hunt is over, the metal in the pocket is still there " + kept + ", the one nobody found is gone " + sFkpLeft.HasBeenDestroyed;
+                if (!sFkpLeft.HasBeenDestroyed) throw new McpException("scavengerkeep_force: the metal nobody found is still there");
+            }
             bug = sFkpBug;
             return sFkpWhat;
         }
