@@ -30,8 +30,7 @@ earlier end of a cleaning chain the friend started on its own, EA's intended sto
 Counters: [12480] chains stopped by the stress exit, [12481] chained runs that would have stopped with the switch off,
 [12482] errors (EA's run kept). Offline check: `tools/selftest/ifcleanstress` (rule, wiring, 5 mutants).
 
-Repro (not run): a Generations household with a doll friend made real or not, friend's Hunger and Social low, child
-asks the friend to clean a messy lot; switch on should log 12480 and the friend stops; switch off logs 12481.
+Forced repro (not yet run in game): `repro_ifcleanstress` (repros.json `ifcleanstress-forced`) is one command. It queues the chained cleaning link on an idle adult NPC, calls EA's `Run` with stress distress set, restores everything and prints one line; switch off must say `verdict: BROKEN` (12481 counts, the chain runs on), switch on `verdict: FIXED` (12480 counts). It stops with an error if the shipped tuning has no StressExit.
 
 ## Leads from the same sweep (not built)
 
