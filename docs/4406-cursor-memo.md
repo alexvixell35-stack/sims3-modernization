@@ -41,3 +41,5 @@ Forced repro `cursormemo-force`, queue `tools/harness/queues/force-cursormemo-12
 `Fixes.CursorMemoProbe(object id)` on an object of the active Sim's lot: two cursor checks back to back, then EA's answer
 worked out fresh. Off: `would` 40063 rises (BROKEN). On: `fixed` 40061 rises and no mismatch (FIXED). Errors 40062 at 0.
 Built from code, not yet run in game.
+
+Save safety: the key is kept as plain values and game types (locals in the hook, static fields for the kept answer), no object of ours, so the hook's frame can be saved while EA's method runs (`waitinglocals`). No key object is made per call any more.

@@ -29,16 +29,14 @@ namespace Ts3Fixes
     {
         const int kCmoFixed = 40060, kCmoFixedHh = 40061, kCmoErrors = 40062, kCmoWould = 40063;
 
-        sealed class CmoKey
-        {
-            public ulong Obj; public int Type, X, Y, Count; public object Actor, Posture, Head;
-            public bool Same(CmoKey o)
-            {
-                return o != null && Obj == o.Obj && Type == o.Type && X == o.X && Y == o.Y && Count == o.Count
-                    && Actor == o.Actor && Posture == o.Posture && Head == o.Head;
-            }
-        }
-        static CmoKey sCmoKey;
+        // The kept answer's key, as plain fields: the hook holds its own key in locals of game and plain types, because a hook
+        // frame asleep at a save may not hold an object of ours.
+        static bool sCmoHas;
+        static ulong sCmoObj;
+        static int sCmoType, sCmoX, sCmoY, sCmoCount;
+        static Sim sCmoActor;
+        static Sims3.Gameplay.ActorSystems.Posture sCmoPosture;
+        static InteractionInstance sCmoHead;
         static bool sCmoAnswer;
         static int sCmoMs;
 
@@ -48,18 +46,25 @@ namespace Ts3Fixes
             Patch(typeof(HudModel), "CurrentSimHasValidInteractionsOn", new Type[] { typeof(ObjectGuid), typeof(ScenePickArgs) }, typeof(CmoHook), "ValidHook", "ValidOrig");
         }
 
-        static CmoKey CmoKeyOf(ObjectGuid objGuid, ScenePickArgs e)
+        static void CmoSimKey(out Sim actor, out Sims3.Gameplay.ActorSystems.Posture posture, out int count, out InteractionInstance head)
         {
-            CmoKey k = new CmoKey();
-            k.Obj = objGuid.Value; k.Type = (int)e.mObjectType; k.X = e.mX; k.Y = e.mY;
-            Sim a = Sim.ActiveActor;
-            k.Actor = a;
-            if (a != null)
-            {
-                k.Posture = a.Posture;
-                if (a.InteractionQueue != null) { k.Count = a.InteractionQueue.Count; k.Head = a.InteractionQueue.GetHeadInteraction(); }
-            }
-            return k;
+            posture = null; count = 0; head = null;
+            actor = Sim.ActiveActor;
+            if (actor == null) return;
+            posture = actor.Posture;
+            if (actor.InteractionQueue != null) { count = actor.InteractionQueue.Count; head = actor.InteractionQueue.GetHeadInteraction(); }
+        }
+
+        static bool CmoSame(ulong obj, int type, int x, int y, Sim actor, Sims3.Gameplay.ActorSystems.Posture posture, int count, InteractionInstance head)
+        {
+            return sCmoHas && obj == sCmoObj && type == sCmoType && x == sCmoX && y == sCmoY && count == sCmoCount
+                && (object)actor == (object)sCmoActor && (object)posture == (object)sCmoPosture && (object)head == (object)sCmoHead;
+        }
+
+        static void CmoKeep(ulong obj, int type, int x, int y, Sim actor, Sims3.Gameplay.ActorSystems.Posture posture, int count, InteractionInstance head, bool answer, int ms)
+        {
+            sCmoObj = obj; sCmoType = type; sCmoX = x; sCmoY = y; sCmoActor = actor; sCmoPosture = posture; sCmoCount = count; sCmoHead = head;
+            sCmoAnswer = answer; sCmoMs = ms; sCmoHas = true;
         }
 
         // Pure (also used by the check): may the kept answer be returned? Same key and younger than PollGate.PeriodMs.
@@ -69,22 +74,26 @@ namespace Ts3Fixes
         {
             public bool ValidHook(ObjectGuid objGuid, ScenePickArgs eventArgs)
             {
-                CmoKey k;
-                try { k = CmoKeyOf(objGuid, eventArgs); }
+                ulong obj; int type, x, y, count; Sim actor; Sims3.Gameplay.ActorSystems.Posture posture; InteractionInstance head;
+                try
+                {
+                    obj = objGuid.Value; type = (int)eventArgs.mObjectType; x = eventArgs.mX; y = eventArgs.mY;
+                    CmoSimKey(out actor, out posture, out count, out head);
+                }
                 catch (Exception) { PatchCounters()[kCmoErrors]++; return ValidOrig(objGuid, eventArgs); }
                 int now = System.Environment.TickCount;
-                if (CmoFresh(k.Same(sCmoKey), unchecked(now - sCmoMs)))
+                if (CmoFresh(CmoSame(obj, type, x, y, actor, posture, count, head), unchecked(now - sCmoMs)))
                 {
                     if (ShortcutOn("cursormemo"))
                     {
-                        PatchCounters()[IsPlayerSim(k.Actor as Sim) ? kCmoFixedHh : kCmoFixed]++;
+                        PatchCounters()[IsPlayerSim(actor) ? kCmoFixedHh : kCmoFixed]++;
                         return sCmoAnswer;
                     }
                     PatchCounters()[kCmoWould]++;
                     return ValidOrig(objGuid, eventArgs);  // switch off: EA's answer, the window is not renewed
                 }
                 bool r = ValidOrig(objGuid, eventArgs);
-                sCmoKey = k; sCmoAnswer = r; sCmoMs = now;
+                CmoKeep(obj, type, x, y, actor, posture, count, head, r, now);
                 return r;
             }
             public bool ValidOrig(ObjectGuid objGuid, ScenePickArgs eventArgs) { return false; } // the original
@@ -100,7 +109,7 @@ namespace Ts3Fixes
             ObjectGuid g = new ObjectGuid(objectId);
             HudModel hud = Sims3.UI.Responder.Instance.HudModel as HudModel;
             if (hud == null) throw new InvalidOperationException("no HudModel");
-            sCmoKey = null;  // the first ask runs EA's method
+            sCmoHas = false;  // the first ask runs EA's method
             hud.CurrentSimHasValidInteractionsOn(g, e);
             bool second = hud.CurrentSimHasValidInteractionsOn(g, e);
             bool fresh = false;
@@ -126,7 +135,7 @@ namespace Ts3Fixes
             if (what == "result") { DiagLine(line); return line; }
             if (what != "run") return "cursormemo <run|result>";
             bool rows = CmoFresh(true, 0) && CmoFresh(true, PollGate.PeriodMs - 1) && !CmoFresh(true, PollGate.PeriodMs) && !CmoFresh(false, 0) && !CmoFresh(true, -1);
-            return "cursormemo check: rows=" + rows + ", window " + PollGate.PeriodMs + " ms, kept " + (sCmoKey != null) + "; " + line;
+            return "cursormemo check: rows=" + rows + ", window " + PollGate.PeriodMs + " ms, kept " + sCmoHas + "; " + line;
         }
     }
 }
