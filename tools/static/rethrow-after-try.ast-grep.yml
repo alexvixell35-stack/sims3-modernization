@@ -1,0 +1,22 @@
+# A bare `throw;` in a catch block that also holds a try, foreach, using or lock. When that inner block ran before the
+# `throw;`, the game's Mono raises ExecutionEngineException instead of the caught exception: `leave` inside the running
+# catch handler clears the pending exception (docs/data/mint-opcode-spec.csv, docs/5600). Move the inner block to a method
+# of its own. A hit whose `throw;` comes first, or belongs to the inner catch, is fine.
+#   ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/rethrow-after-try.ast-grep.yml mods
+id: rethrow-after-try
+language: csharp
+severity: warning
+message: throw; after an inner try in the same catch block loses the exception on the game's Mono
+rule:
+  kind: throw_statement
+  regex: '^throw\s*;$'
+  inside:
+    kind: catch_clause
+    stopBy: end
+    has:
+      any:
+        - kind: try_statement
+        - kind: foreach_statement
+        - kind: using_statement
+        - kind: lock_statement
+      stopBy: end
