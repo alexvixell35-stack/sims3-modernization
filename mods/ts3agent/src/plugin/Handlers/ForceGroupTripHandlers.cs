@@ -165,19 +165,23 @@ namespace Ts3Agent
             if (!again) to = FgtLot(h.LotHome, four);
             if (who == "far" && !FgtFar(four[3], four[0]))
             {
-                Vector3 off = Vector3.Invalid;
-                for (float d = Terrain.GoHereWith.kMaxDistanceForGoHereWith - 3f; d > 10f && off == Vector3.Invalid; d -= 3f)
-                    for (int k = 0; k < 16 && off == Vector3.Invalid; k++)
+                // the order that takes him there runs over several asks: it is not given again while it is there (that would stop it)
+                if (four[3].InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) throw new McpException("grouptrip_force: the last one is on the way off the lot");
+                List<Vector3> free = new List<Vector3>();
+                for (float d = Terrain.GoHereWith.kMaxDistanceForGoHereWith - 3f; d > 10f; d -= 3f)
+                    for (int k = 0; k < 16; k++)
                     {
                         Vector3 q = four[0].Position + new Vector3((float)Math.Cos(k * Math.PI / 8) * d, 0f, (float)Math.Sin(k * Math.PI / 8) * d);
                         q.y = World.GetTerrainHeight(q.x, q.z);
                         Lot l = LotManager.GetLotAtPoint(q);
-                        if (l != h.LotHome && World.GetTerrainType(q) != TerrainType.WorldRoad && four[3].IsPointInLotSafelyRoutable(l, q)) off = q;
+                        if (l != h.LotHome && World.GetTerrainType(q) != TerrainType.WorldRoad && four[3].IsPointInLotSafelyRoutable(l, q)) free.Add(q);
                     }
-                if (off == Vector3.Invalid) throw new McpException("grouptrip_force: no ground off the home lot within EA's distance for company");
+                if (free.Count == 0) throw new McpException("grouptrip_force: no ground off the home lot within EA's distance for company");
+                Vector3 off = free[sFgtSpot++ % free.Count];  // another place each time: the first may be one he cannot be put on
+                string at = "at home " + (four[3].LotCurrent == four[0].LotCurrent) + ", walking " + four[3].IsRouting + ", " + four[0].GetDistanceToObject(four[3]).ToString("0") + " m away, places " + free.Count;
                 SetupSimsAt(new List<Sim>(new Sim[] { four[3] }), null, off, true, false, false, true);
                 FgtWait(four[3]);
-                throw new McpException("grouptrip_force: the last one is not off the lot yet");
+                throw new McpException("grouptrip_force: the last one is not off the lot yet (" + at + ")");
             }
             // every arm starts from the same state, whatever ran before: no group, no trip, no vehicle, nothing to do
             string left = "";
@@ -330,6 +334,7 @@ namespace Ts3Agent
             return (s.IsAtHome && !s.IsSleeping && s.Parent == null && ground && (!outside || s.RoomId == 0)) || FcsReady(s);
         }
 
+        static int sFgtSpot;  // which of the free places off the lot is tried next
         static bool FgtFar(Sim s, Sim leader) { return s.LotCurrent != leader.LotCurrent && !s.IsRouting && !s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere)) && leader.GetDistanceToObject(s) <= Terrain.GoHereWith.kMaxDistanceForGoHereWith; }
 
         static void FgtHold(IOwnableVehicle v)
