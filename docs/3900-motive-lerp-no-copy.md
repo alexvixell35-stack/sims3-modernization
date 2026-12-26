@@ -19,3 +19,5 @@ Sibling, not changed: `Motives.UpdateMotives` copies the table too, but its loop
 - Forced repro `motivelerpnocopy-force`, queue `tools/harness/queues/force-motivelerpnocopy-1222.json`. Off: `verdict: BROKEN` (EA's copy ran 400 times). On: `verdict: FIXED` (400 walks without the copy), sane in both arms, 0 errors.
 
 Unbounded worlds: per active Sim, no world state; unchanged on a 4x or streamed world.
+
+Save safety: the walk is its own method (`MlnWalk`), so the hook's frame holds no enumerator while EA's method runs (`waitinglocals`). Still no allocation per frame.

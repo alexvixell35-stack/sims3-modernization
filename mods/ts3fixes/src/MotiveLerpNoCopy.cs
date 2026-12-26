@@ -48,20 +48,28 @@ namespace Ts3Fixes
             return false;
         }
 
+        // The walk: the number of needs lerped, -1 when the table has another shape. The enumerator lives only in here and is gone
+        // before EA's method can run from the hook (a sleeping frame with an enumerator cannot be saved).
+        static int MlnWalk(Motives ms, float simMinutesPassed)
+        {
+            Dictionary<int, Motive>.ValueCollection all = ms.AllMotives as Dictionary<int, Motive>.ValueCollection;
+            if (all == null) return -1;
+            int n = 0;
+            foreach (Motive m in all)
+            {
+                if (m != null && MlnLerped(m.Commodity)) { m.UpdateMotiveLerp(simMinutesPassed); n++; }
+            }
+            return n;
+        }
+
         public class MlnHook
         {
             public void LerpHook(float simMinutesPassed)
             {
                 int[] c = PatchCounters();
                 if (!SwOn(kSwMln)) { c[kMlnWould]++; LerpOrig(simMinutesPassed); return; }
-                Motives ms = (Motives)(object)this;
-                Dictionary<int, Motive>.ValueCollection all = ms.AllMotives as Dictionary<int, Motive>.ValueCollection;
-                if (all == null) { c[kMlnErrors]++; LerpOrig(simMinutesPassed); return; }
-                int n = 0;
-                foreach (Motive m in all)
-                {
-                    if (m != null && MlnLerped(m.Commodity)) { m.UpdateMotiveLerp(simMinutesPassed); n++; }
-                }
+                int n = MlnWalk((Motives)(object)this, simMinutesPassed);
+                if (n < 0) { c[kMlnErrors]++; LerpOrig(simMinutesPassed); return; }
                 c[kMlnFixed]++;
                 c[kMlnLerped] += n;
             }
