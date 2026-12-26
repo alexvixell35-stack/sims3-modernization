@@ -36,6 +36,8 @@ export function readSet(traced: string[], ix: TreeIdx): Record<string, string> {
 }
 const serialize = (db: Inputs) => '{\n' + Object.entries(db).sort().map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n';   // one line per check
 
+const LIST_LINE = /^(\S+)\s+self-check: node (\S+)(.*?)(?:\s+\[local-only:.*)?$/;   // the [local-only:] suffix is a note, not args
+
 // the TIMING set and each check's self-check args, from selftest-all.ts --list + the class file (TIMEOUT_S scripts are TIMING)
 function timingChecks(root: string): Map<string, string[]> {
   const list = execFileSync(process.execPath, [join(root, 'tools/selftest-all.ts'), '--list'], { cwd: root, encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20, timeout: 300_000 });
@@ -43,7 +45,7 @@ function timingChecks(root: string): Map<string, string[]> {
   const heavy = new Set([...all.slice(i, all.indexOf('\n};', i)).matchAll(/^\s*'([^']+)':/gm)].map(m => m[1]));
   const classes = loadClasses(join(root, 'tools/selftest-pure.txt')), out = new Map<string, string[]>();
   for (const l of list.split(/\r?\n/)) {
-    const m = /^(\S+)\s+self-check: node (\S+)(.*)$/.exec(l);
+    const m = LIST_LINE.exec(l);
     if (m && classOf(m[1], classes, { heavy: heavy.has(m[1]) }) === 'TIMING') out.set(m[1], m[3].trim() ? m[3].trim().split(/\s+/) : []);
   }
   return out;
@@ -70,7 +72,7 @@ async function generate(root: string, only: string[], staleOnly: boolean, dry: b
         r = spawnSync(process.execPath, [join(root, c), ...args], { cwd: root, encoding: 'utf8', timeout: 600_000, maxBuffer: 256 << 20, windowsHide: true,
           env: { ...process.env, NODE_OPTIONS: `--import ${pathToFileURL(HOOK).href}`, TRACE_OUT: out, TRACE_ROOT: root } });
       } finally { rel(); }
-      if (r.status !== 0) { delete db[c]; console.log(`FAIL ${c} (exit ${r.status ?? r.signal}): no entry, static inputs`); continue; }
+      if (r.status !== 0) { delete db[c]; console.log(`FAIL ${c} (exit ${r.status ?? r.signal}): no entry, static inputs\n${`${r.stdout}\n${r.stderr}`.trim().split(/\r?\n/).slice(-15).join("\n").slice(-3000)}`); continue; }
       const traced = [...new Set(readFileSync(out, 'utf8').split(/\r?\n/).filter(Boolean))];
       const rs = readSet(traced, ix);
       db[c] = { unit: ix.blob.get(unitOf(c)) ?? ix.trees.get(unitOf(c)) ?? '', reads: rs };
@@ -85,6 +87,8 @@ async function generate(root: string, only: string[], staleOnly: boolean, dry: b
 // ---------------------------------------------------------------- self-check
 async function selfCheck() {
   const ok = (c: boolean, w: string) => { if (!c) { console.error(`self-check FAILED: ${w}`); process.exit(1); } };
+  ok(LIST_LINE.exec('a.ts  self-check: node a.ts --self-check  [local-only: x]')?.[3].trim() === '--self-check', 'list note is not an arg');
+  ok(!LIST_LINE.test('a.ts  no self-check listed'), 'non-list line does not match');
   const tmp = mkdtempSync(join(tmpdir(), 'selftest-trace-sc-'));
   try {
     const g = (...a: string[]) => execFileSync('git', ['-C', tmp, '-c', 'core.autocrlf=false', '-c', 'user.email=a@b', '-c', 'user.name=t', ...a], { encoding: 'utf8', windowsHide: true });
@@ -97,6 +101,7 @@ async function selfCheck() {
       "fs.readFileSync('docs/a.md'); await fs.promises.readFile('docs/p.md'); fs.readdirSync('docs/sub');",
       "execFileSync('git', ['ls-files', 'docs/gl']); execFileSync('git', ['show', 'HEAD:docs/q.md']);",
       "execFileSync(process.execPath, ['tools/kid.mjs']);",
+      "const { promisify } = await import('node:util'), cp = await import('node:child_process'); if (!(await promisify(cp.execFile)(process.execPath, ['-v'])).stdout || !(await promisify(cp.exec)('git --version')).stdout) process.exit(3);",
     ].join('\n'));
     g('add', '-A'); g('commit', '-q', '-m', 'one');
     const out = join(tmp, 'trace.out'); writeFileSync(out, '');
