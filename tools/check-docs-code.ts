@@ -88,4 +88,4 @@ for (const f of walk(root)) {
   for (const n of check(readFileSync(f, 'utf8'))) { console.log(`${relative('.', f).replaceAll('\\', '/')}:${n}`); total++; }
 }
 console.log(total ? `${total} hit(s): rewrite as prose or allowlist with ${MARK}` : 'ok: no decompiled-looking code');
-process.exit(total ? 1 : 0);
+process.exitCode = total ? 1 : 0; // process.exit() here crashes libuv under the selftest trace hook (Windows, Node 24)
