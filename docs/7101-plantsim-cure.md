@@ -53,6 +53,9 @@ Fix:
   look from before. Without a parent it is human skin with a random shade, EA's rule for new Sims;
 - the leaf outfit is found by its clothes. If it is the only everyday outfit, EA's `AddMissingParts` picks clothes for a new one first.
 
+Not covered: the skin in the `SimDescription` of a born PlantSim stays green after the cure, and `Genetics.InheritSkinColor` reads it for the
+children. [read in code, not tested]
+
 ## plantspecialoutfits
 
 Special outfits are the costumes, skating boots, mascot suit and so on. The game finds each by a name that points to a place in a list. When a
@@ -107,12 +110,17 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 |---|---|---|---|
 | `plantcurepays-force` | EA's cure in the building, one minute long for the test | money unchanged | 3000 less |
 | `plantcurehair-force` | cures an NPC PlantSim whose old hairstyle is stored | other hair in the outfits | the old hair in all |
-| `plantcureborn-force` (SIMULATED, one command) | cures an NPC with green skin whose stored look was cleared | human skin, shade 0 | a parent's or a random shade |
+| `plantcureborn-force` (SIMULATED, one command) | cures an NPC with green skin whose stored look was cleared, reads the skin of its outfits | human skin, shade 0 | a parent's or a random shade |
 | `cureplant-force` | gives an infected NPC EA's Feeling Cured moodlet | still infected | not infected |
 | `plantspecialoutfits-force` (queue `plantoutfits-1225`, SIMULATED) | EA's method on a Sim made for the call, with three special outfits, values of the turn and of the cure | outfits lost or mixed up | six of six right |
 | `lefthandkeep-force` (queue `plantoutfits-1225`, SIMULATED) | EA's `UpdateFromOutfit` on a Sim made for the call: left, right, both, none | the hand is gone | all three kept |
 
 `plantcureborn-force`: the first game run in one command (2026-12-26, switch off) gave no verdict, only `ExecutionEngineException: Internal error occurred`. The test undid its changes in a `finally`, and that hid the real exception. It now undoes them after the catch and names the step and the exception. What went wrong is still unknown.
+
+The next run (2026-12-26, switch off) answered NOBUG, "shade 0.49". That reading was wrong, not the claim: the test read
+`SimDescription.SkinToneKey` and `SkinToneIndex`, which `SetSkinAndHairForAllOutfits` never writes, so it saw the NPC's skin from before the test.
+The cure puts the skin into the outfits. The test now reads it there and compares it with the parents' skins, or without a usable parent with
+human skin of any shade but 0. It also makes the skin in the `SimDescription` green first, as at a birth. The repaired test has not run yet.
 
 Not forced: the unpaid bill, the leaf outfit and the alchemist's count.
 

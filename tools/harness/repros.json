@@ -271091,7 +271091,7 @@
     "bug": "ForbiddenFruitTree and ScientificSample add the occult with addOutfit false, so OccultPlantSim keeps no old skin, and the cure falls back to human skin with shade 0 (docs/7101)",
     "fix": "ts3fixes PlantSimCure.cs: plantcureborn (default on, EA bug fix), docs/7101",
     "save": "Baseline-BP-Spring",
-    "note": "SIMULATED, one command per arm: an NPC gets green skin and is made a PlantSim as a birth does, and whatever look the occult or its saved copy holds is cleared, as in a Sim born before the fix. EA's OccultManager.RemoveOccultType cures it, the skin is read and the NPC is put back. An NPC with a parent of shade 0 or a PlantSim parent is not taken. Case trace: OnRemoval uses HumanSkinTone and mOldSkinIndex 0 when mOldSkinToneKey is invalid.",
+    "note": "SIMULATED, one command per arm: an NPC gets green skin and is made a PlantSim as a birth does, and whatever look the occult or its saved copy holds is cleared, as in a Sim born before the fix. EA's OccultManager.RemoveOccultType cures it, the skin of its outfits is read (the one in the SimDescription is not changed by the cure) and compared with the parents' (none: human, any shade but 0), and the NPC is put back. An NPC with a parent of shade 0 or a PlantSim parent is not taken. Case trace: OnRemoval uses HumanSkinTone and mOldSkinIndex 0 when mOldSkinToneKey is invalid.",
     "expect": "off: 'verdict: BROKEN' (would 60026 up). on: 'verdict: FIXED' (fixed 60027 up). errors 60028 = 0. 'setup:' = no verdict.",
     "switches": [
       "plantcureborn"
