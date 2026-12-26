@@ -157,7 +157,12 @@ namespace Ts3Fixes
         {
             readonly Sims3.Gameplay.Interactions.InteractionInstance mI;
             public InteractionInstanceShim(object o) { mI = o as Sims3.Gameplay.Interactions.InteractionInstance; }
-            public void Exit() { try { if (mI != null) mI.AnimateSim("Exit"); } catch (Exception) { PatchCounters()[2813]++; } }
+            public void Exit()
+            {
+                try { if (mI != null) mI.AnimateSim("Exit"); }
+                catch (ResetException) { if (TrpPass()) throw; PatchCounters()[2813]++; }  // trippassreset (TripResetPass.cs)
+                catch (Exception) { PatchCounters()[2813]++; }
+            }
         }
 
         // ---- §3 serviceassignexit (tuning kServiceAssignExit) ------------------------------------------------------------

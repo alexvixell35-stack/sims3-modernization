@@ -12,6 +12,7 @@ namespace Ts3Fixes
     // (GoHome / GoToLot / visits of NPC pets), rhoutside, visitwalkfinish and the event crowd route. They ate the reset, EA's order went on
     // in a task that may not wait, and EA's next wait threw NotSupportedException "Attempting to yield in a non-yielding context!"
     // (a player's log: GameObject.FadeOut in GetInBoatRouteAction, only small pets on their way home). Now the reset goes on to the game.
+    // A fifth place waits for an animation, not a route: the end of a doorbell prank with nobody home, prankditchempty (Batch582Logic.cs).
     // Counters: [120428] resets swallowed (switch off), [120429] resets passed on.
     public static partial class Fixes
     {

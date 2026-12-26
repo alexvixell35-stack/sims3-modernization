@@ -24,6 +24,7 @@ Decompiled, built, not run in game. `fightslotlost` and `toddlercareempty` (EA b
 - `petlonghome` (ON in the package, NPC pets only) runs before EA's `GoHome.Run`. Its spot search waits for the route worker, inside a `catch (Exception)`. That catch ate the reset, EA's order went on, and EA's next wait threw [verified, source]. The fade is the first such wait at the taxi.
 - That these three pets were reset in that wait is [inferred]: it fits the pets-only pattern and every frame of the log. Who reset them is not in the log. The interpreter's 64-frame limit (docs/873) is ruled out: 17 frames.
 - Now the reset goes on to the game. The same catch stood in three more places with a route search: `rhoutside`, `visitwalkfinish` and the event crowd route (`EventRouteRetry.cs`). Same switch `kTripPassReset`, default ON.
+- A fifth place, without a route search: the exit animation that `prankditchempty` (`Batch582Logic.cs`, `Exit()`) plays when a doorbell prank finds nobody home. It waits inside a `catch (Exception)` too, so it now passes a reset on under the same switch. Read in the source; no forced test for this place.
 - Not changed: EA's boarding. A pet that is not reset fades and boards as before.
 
 ## Proof
