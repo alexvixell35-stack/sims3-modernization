@@ -13596,6 +13596,7 @@ static void P6eUseFree() {  // nothing keeps g_rpUse: the consumer can drain
     assert(TryAcquireSRWLockExclusive(&g_rpUse));
     ReleaseSRWLockExclusive(&g_rpUse);
 }
+#include "foundlevel-test.h"  // TestFoundLevel ([FoundLevel], docs/2072)
 #include "stalelot-test.h"  // TestStaleLot ([RouteSnap] StaleLot, docs/189 phase 2), run after TestP6Early
 static void TestP6Early(int* list, int* s, int* g, u8* opts, DWORD& seq) {
     static_assert(offsetof(Ts3nCounters, p6Early) == 0x4B7C && offsetof(Ts3nCounters, p6eRel) == 0x4B8C &&
@@ -15032,6 +15033,7 @@ int main(int argc, char** argv) {
     TestP5PreLock();
     TestHitchAttr();
     TestLockFastPath();
+    TestFoundLevel();
     TestUnseen();
     TestUnseenBand();
     TestUnseenGhost();
