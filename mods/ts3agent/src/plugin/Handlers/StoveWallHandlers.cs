@@ -418,7 +418,10 @@ namespace Ts3Agent
         //   stove_wall_goto {}: Go Here to the stove's routing slot, queued as the player's click: user-directed, click hit set.
         //   stove_wall_camera {dist?: 4, height?: 2.2}: fixed camera in front of the stove (its forward side), 3-5 m, low-medium angle, looking at it.
         //   stove_wall_status {}: {text}: "reached the stove" / "did not reach the stove, N m away, doing X".
-        //   clock_hour {hour}: advances the sim clock with SimClock.AddOneHour until it is that hour (daylight for a GIF).
+        //   clock_hour {hour, step?: 24, exact?: false}: advances the sim clock with SimClock.AddOneHour until it is that hour, at most `step` hours in
+        //     this call; `left` = hours still to go. An hour from 9 to 12 means "daytime" (nearly every forced repro starts with hour 10): when it is
+        //     later the same day, up to 16, the clock stays (kept: true); exact: true asks for that very hour. A jump of 23 hours, over full moon and
+        //     sunrise at once, made EA's lighting code hang (2026-12-22), so repro.ts asks for one hour at a time and lets the game run in between.
         static object StoveWallPlace(Args a)
         {
             RequireLive();
@@ -513,11 +516,14 @@ namespace Ts3Agent
         static object ClockHour(Args a)
         {
             RequireLive();
-            int want = (int)a.Long("hour", 12), n = 0;
-            while (SimClock.Hours24 != want && n++ < 24) SimClock.AddOneHour();
+            int want = (int)a.Long("hour", 12), step = (int)a.Long("step", 24), n = 0;
+            bool kept = !a.Bool("exact", false) && want >= 9 && want <= 12 && SimClock.Hours24 > want && SimClock.Hours24 <= 16;
+            while (!kept && SimClock.Hours24 != want && n < 24 && n < step) { SimClock.AddOneHour(); n++; }
             Dictionary<string, object> r = Util.Obj();
             r["hour"] = SimClock.Hours24;
             r["steps"] = n;
+            r["left"] = kept ? 0 : (want - SimClock.Hours24 + 24) % 24;
+            if (kept) r["kept"] = true;
             return r;
         }
 
