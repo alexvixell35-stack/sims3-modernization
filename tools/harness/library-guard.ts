@@ -86,16 +86,18 @@ const saveFile = (user: string, n?: string) => {
   if (!/^Repro-[A-Za-z0-9-]+$/.test(n ?? '')) throw new Error('library_guard: Repro-* save names only');
   return join(user, 'Saves', `${n}.sims3`);
 };
+// a save is a folder: the SHA-256 of its files with their names
+const saveSha = (p: string) => createHash('sha256').update(files(p).sort().map(f => `${f} ${sha(join(p, f))}`).join('\n')).digest('hex');
 export function saveMark(user: string, start?: string): string {
-  if (existsSync(saveFile(user, start))) marks[start!] = sha(saveFile(user, start)); else throw new Error('library_guard save_mark: setup: no start save');
+  if (files(saveFile(user, start)).length) marks[start!] = saveSha(saveFile(user, start)); else throw new Error('library_guard save_mark: setup: no start save');
   return `start save marked, sha256 ${marks[start!].slice(0, 12)}`;
 }
 export function saveCheck(user: string, args: { start?: string; typed?: string; arm?: string }): string {
   const p = saveFile(user, args.start), named = existsSync(saveFile(user, args.typed));
   if (!marks[args.start!]) throw new Error('library_guard save_check: setup: no mark');
-  const kept = existsSync(p) && sha(p) === marks[args.start!];
+  const kept = existsSync(p) && saveSha(p) === marks[args.start!];
   const verdict = args.arm === 'on' && kept && named ? 'FIXED' : args.arm === 'off' && !kept && !named ? 'BROKEN' : kept && named ? 'NOBUG' : 'BAD';
-  return `movesavename real move (switch ${args.arm}): the loaded save's file is unchanged ${kept}, a file with the typed name is there ${named}; verdict: ${verdict}`;
+  return `movesavename real move (switch ${args.arm}): the loaded save's files are unchanged ${kept}, a file with the typed name is there ${named}; verdict: ${verdict}`;
 }
 
 export async function libraryGuard(user: string, args: { op?: string; maxS?: number; start?: string; typed?: string; arm?: string }, sleep: (ms: number) => Promise<unknown>): Promise<string> {
@@ -135,7 +137,7 @@ if (process.argv[2] === '--self-test') {
     rmSync(at('other.package')); writeFileSync(at('player.package'), 'other');
     assert.throws(() => clean(user), /from before the test is changed/);
     mkdirSync(join(user, 'Saves'));
-    const save = (n: string, t: string) => writeFileSync(join(user, 'Saves', `${n}.sims3`), t), ask = (arm: string) => saveCheck(user, { start: 'Repro-a', typed: 'Repro-b', arm });
+    const save = (n: string, t: string) => { const d = join(user, 'Saves', `${n}.sims3`); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'town.nhd'), t); }, ask = (arm: string) => saveCheck(user, { start: 'Repro-a', typed: 'Repro-b', arm });
     save('Repro-a', 'old town');
     assert.throws(() => ask('on'), /no mark/);
     assert.throws(() => saveMark(user, 'Mine'), /Repro-\* save names only/);

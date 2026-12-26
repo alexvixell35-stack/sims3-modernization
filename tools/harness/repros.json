@@ -272516,10 +272516,10 @@
       },
       "movesavename real move \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "movesavename real move (switch off): the loaded save's file is unchanged false, a file with the typed name is there false; verdict: BROKEN"
+          "movesavename real move (switch off): the loaded save's files are unchanged false, a file with the typed name is there false; verdict: BROKEN"
         ],
         "noMatch": [
-          "movesavename real move (switch off): the loaded save's file is unchanged false, a file with the typed name is there false; verdict: NOBUG"
+          "movesavename real move (switch off): the loaded save's files are unchanged false, a file with the typed name is there false; verdict: NOBUG"
         ]
       },
       "\"save_name\":\"Repro-h1225-typedoff": {
@@ -272532,10 +272532,10 @@
       },
       "movesavename real move \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "movesavename real move (switch on): the loaded save's file is unchanged true, a file with the typed name is there true; verdict: FIXED"
+          "movesavename real move (switch on): the loaded save's files are unchanged true, a file with the typed name is there true; verdict: FIXED"
         ],
         "noMatch": [
-          "movesavename real move (switch on): the loaded save's file is unchanged true, a file with the typed name is there true; verdict: NOBUG"
+          "movesavename real move (switch on): the loaded save's files are unchanged true, a file with the typed name is there true; verdict: NOBUG"
         ]
       },
       "\"save_name\":\"Repro-h1225-typedon": {
