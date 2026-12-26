@@ -21,11 +21,11 @@ import { COMBASE_KEPT, rewindExeState, rewindReady, rewindSession, SETTLE_S, ste
 import { pidOf } from './rewind-smoke.ts';
 import { readSwitches } from './session-reuse.ts';
 import { mustMatchFail, mustMatchRetry, verdictFail } from './fixes-require.ts';
-import { armWait, condMet, hollowTag, ignoredKeys, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
+import { armWait, condMet, hollowTag, ignoredKeys, progressBad, progressSignal, progressStuck, sameStuck, showKeys as show, softGate, softVerdict, untilUnlocked } from './repro-loop.ts';
 import { deleteScratch } from './scratch-files.ts';
 import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
-import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
+import { fillStep, keepLoad, keepOpen, keepStore, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
 import { runTiers, TIER_HOLLOW } from './tiers.ts';
 import { clockSteps, notWritten, retryStep, rereadVerdict, saveRefused } from './setup-retry.ts';
 
@@ -187,7 +187,12 @@ for (const s of stepFrom ? (r.steps as any[]).slice(0, stepFrom).filter(x => x.c
 let prev: any = null, stepNo = stepFrom - 1;
 // "keep": {name: path} keeps a value of this step's answer; a later step's args, until and mustMatch name it as {{name}}
 // (walk-target.ts keepVars / fillStep: make_household's lot for walk_target). A name no earlier step kept fails that step.
-const vars: Record<string, string> = {};
+// Entry keys "keepTo" / "keepFrom": <name>: the kept values go to / come from a side file of another job's repro (keepStore, keepLoad).
+// mutant: ["keepFrom not read", "if (r.keepFrom) try", "if (false) try"]
+// mutant: ["keepTo not written", "if (r.keepTo) keepStore(", "if (false) keepStore("]
+const vars: Record<string, string> = {}, keepFile = (name: string) => join(ROOT, 'probe-out', 'repro-keep', `${name}.json`);
+if (r.keepTo && !stepFrom) keepOpen(keepFile(r.keepTo));
+if (r.keepFrom) try { Object.assign(vars, keepLoad(keepFile(r.keepFrom))); console.log(`${stamp()} kept values from ${r.keepFrom}: ${JSON.stringify(vars)}`); } catch (e: any) { await fail(`FAIL: ${e.message}`); }
 for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   stepNo++;
   let s: any = s0;
@@ -250,7 +255,7 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   const vf = verdictFail(r.expect, resF);
   if (vf) await bad(s, stepNo, 'FAIL: ' + vf);
   if (resF.ok) prev = resF.result;
-  if (s.keep) try { console.log(`${stamp()}   kept ${keepVars(s.keep, resF.ok ? resF.result : undefined, vars)}`); } catch (e: any) { await bad(s, stepNo, `FAIL: ${e.message}`); }
+  if (s.keep) try { console.log(`${stamp()}   kept ${keepVars(s.keep, resF.ok ? resF.result : undefined, vars)}`); if (r.keepTo) keepStore(keepFile(r.keepTo), vars); } catch (e: any) { await bad(s, stepNo, `FAIL: ${e.message}`); }
   // mutant: ["waitUntil not waited for", "const waited = await armed.wait()", "const waited = await Promise.resolve({ t0: 0, why: 'signal' })"]
   const waited = await armed.wait().catch(async (e: Error) => { await bad(s, stepNo, `${stamp()} FAIL: ${e.message}`); return null; });
   if (waited && s.waitUntil) console.log(`${stamp()}   waitUntil met after ${((Date.now() - waited.t0) / 1000).toFixed(0)} s`);
@@ -266,10 +271,16 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     const ok = (res: any) => { const moved = mv ? movesSeen(mv, u.moves, res, Date.now()) : true; return moved && res?.ok && u.all.every((c: any) => condMet(c, get(res.result, c.path))); };
     let last: any = null, met = true;
     const seenSame: { v?: string; since?: number } = {};
+    const pr = u.progress, seenPr: { v?: string; since?: number } = {}, signal = pr ? progressSignal(pr, { ag, log: join(BIN, 'ts3native.log'), saves: join(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), 'Saves') }) : null;
+    const prBad = pr ? progressBad(pr, u.maxS ?? 300) : '';
+    if (prBad) await fail(`${stamp()} FAIL: harness: step ${stepNo}: ${prBad}`);
     const guard = stallGuard(`${s.cmd} until`); // progress every 30 s, two misses fail (docs/236 #18)
     while (!ok(last = await ag(u.cmd, u.args ?? {}, u.timeoutS))) {
       const why = await guard();
       if (why) await fail(`${stamp()} FAIL: ${why}`);
+      // "progress": neither the polled values nor the signal moved for progress.maxS (repro-loop.ts progressStuck)
+      const still = pr ? progressStuck(seenPr, { ok: last?.ok, value: u.all.map((x: any) => get(last?.result, x.path)) }, await signal!(), Date.now(), pr) : '';
+      if (still && await bad(s, stepNo, `${stamp()} FAIL: ${hollowTag(u)}${s.cmd} until ${JSON.stringify(u.all)}: ${still}`)) { met = false; break; }
       // mutant: ["sameMaxS ignored", "if (same && await bad(", "if (false && await bad("]
       // mutant: ["sameMaxS runs on through silence", "if (!last?.ok) seenSame.since = undefined;", ""]
       if (!last?.ok) seenSame.since = undefined; // a silent game (load, blocked sim thread) is stallGuard's
