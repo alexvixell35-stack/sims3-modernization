@@ -276153,7 +276153,7 @@
         "args": {
           "op": "saved"
         },
-        "mustMatch": "tasks the game could not write",
+        "mustMatch": "not written: ours",
         "waitS": 1,
         "note": "what the game reported at this save, read before the load"
       },
@@ -276254,21 +276254,21 @@
           "before the save: serving food in the hook no, numbers held 0, stack: none; actions caught 0"
         ]
       },
-      "tasks the game could not write": {
+      "not written: ours": {
         "match": [
-          "savewait at the save: caught toy oven (stack: none), tasks the game could not write: ours +0, game +0, unknown +1; verdict: FIXED"
+          "at the save: caught toy oven, not written: ours +0, game +0, unknown +1; verdict: FIXED"
         ],
         "noMatch": [
-          "savewait at the save: caught no report of the save; verdict: not triggered"
+          "at the save: caught no report of the save; verdict: not triggered"
         ]
       },
       "verdict: FIXED": {
         "match": [
-          "savewait at the save: caught toy oven (stack: none), tasks the game could not write: ours +0, game +0, unknown +1; verdict: FIXED"
+          "at the save: caught toy oven, not written: ours +0, game +0, unknown +1; verdict: FIXED"
         ],
         "noMatch": [
-          "savewait at the save: caught toy oven (stack: none), tasks the game could not write: ours +1, game +0, unknown +0; verdict: BUG",
-          "savewait at the save: caught no report of the save; verdict: not triggered"
+          "at the save: caught toy oven, not written: ours +1, game +0, unknown +0; verdict: BUG",
+          "at the save: caught no report of the save; verdict: not triggered"
         ]
       }
     }

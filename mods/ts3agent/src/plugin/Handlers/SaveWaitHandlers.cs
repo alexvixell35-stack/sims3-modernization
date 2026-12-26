@@ -295,6 +295,10 @@ namespace Ts3Agent
                     man.SetPosition(pos);
                     man.SetForward(fwd);
                     Route way = man.CreateRoute();
+                    // the markers in the doors, as the game's own walk to the entrance does it
+                    foreach (Slot slot in hole.RabbitHoleProxy.EnterSlots)
+                        if (hole.RabbitHoleProxy.SlotToSlotInfo.ContainsKey(slot) && hole.RabbitHoleProxy.SlotToSlotInfo[slot].Footprint != null)
+                            way.AddObjectToIgnoreForRoute(hole.RabbitHoleProxy.SlotToSlotInfo[slot].Footprint.ObjectId);
                     if (!way.PlanToSlot(hole.RabbitHoleProxy, hole.RabbitHoleProxy.EnterSlots.ToArray()).Succeeded()) continue;
                     sSwsAt[kSwsHole] = hole.Position;
                     sSwsLeftOut = "";
@@ -414,6 +418,8 @@ namespace Ts3Agent
             World.OnWorldLoadFinishedEventHandler -= SwsAtLoad;
             World.OnWorldLoadFinishedEventHandler += SwsAtLoad;
             r["line"] = SwsReport();
+            for (int i = 0; i < kSwsParts; i++) if (sSwsHeld[i]) r["stack_" + kSwsWhat[i].Replace(' ', '_')] = sSwsStack[i];
+            if (sSwsLeftOut.Length > 0) r["left_out"] = sSwsLeftOut;
         }
 
         // the first moment after the load, before the clock runs
@@ -429,11 +435,12 @@ namespace Ts3Agent
         {
             int caught = 0;
             foreach (bool h in sSwsHeld) if (h) caught++;
-            string line = "savewait at the save: caught";
-            for (int i = 0; i < kSwsParts; i++) if (sSwsHeld[i]) line += " " + kSwsWhat[i] + " (stack: " + sSwsStack[i] + "),";
-            if (sSwsLeftOut.Length > 0) line += " rabbit hole left out (" + sSwsLeftOut + "),";
+            // short: the runner cuts long lines in the middle; the stacks are in the answer of "saved"
+            string line = "at the save: caught";
+            for (int i = 0; i < kSwsParts; i++) if (sSwsHeld[i]) line += " " + kSwsWhat[i] + ",";
+            if (sSwsLeftOut.Length > 0) line += " rabbit hole left out,";
             if (!sSwsSaved) return line + " no report of the save; verdict: not triggered";
-            return line + " tasks the game could not write: ours +" + sSwsUp[0] + ", game +" + sSwsUp[1] + ", unknown +" + sSwsUp[2]
+            return line + " not written: ours +" + sSwsUp[0] + ", game +" + sSwsUp[1] + ", unknown +" + sSwsUp[2]
                 + "; verdict: " + (caught == 0 ? "not triggered" : sSwsUp[0] > 0 ? "BUG" : "FIXED");
         }
 
