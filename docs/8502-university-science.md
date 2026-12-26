@@ -79,3 +79,5 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+Save (2026-12-26): the hook of `testsubjectgone` keeps no closure while the researcher waits, so a save made meanwhile can write it. After a load in between EA's own wait goes on without our look at the test subject.

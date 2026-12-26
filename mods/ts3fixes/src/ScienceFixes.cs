@@ -323,14 +323,27 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kSciWait + 2]++; }
         }
 
+        // Apart from the hook: it waits, and a save cannot write the closure.
+        static AlarmHandle SciWatch(InteractionInstance i)
+        {
+            return i.InstanceActor.AddAlarmRepeating(5f, TimeUnit.Minutes, delegate { if (i.InstanceActor.CurrentInteraction == i) SciCheckSubject(i); }, "ts3fixes: is the test subject coming", AlarmType.NeverPersisted);
+        }
+
         public class SciObserveHook
         {
             public bool RunHook()
             {
                 InteractionInstance i = (InteractionInstance)(object)this;
-                AlarmHandle h = i.InstanceActor.AddAlarmRepeating(5f, TimeUnit.Minutes, delegate { if (i.InstanceActor.CurrentInteraction == i) SciCheckSubject(i); }, "ts3fixes: is the test subject coming", AlarmType.NeverPersisted);
+                AlarmHandle h = SciWatch(i);
+                long held = SaveHold.Put(i);
                 try { return RunOrig(); }
-                finally { if (!i.InstanceActor.HasBeenDestroyed) i.InstanceActor.RemoveAlarm(h); }
+                finally
+                {
+                    // Unknown after a load: the alarm was not saved, and its number may be another alarm's by now.
+                    bool ours = SaveHold.Get<InteractionInstance>(held) != null;
+                    SaveHold.Drop(held);
+                    if (ours && !i.InstanceActor.HasBeenDestroyed) i.InstanceActor.RemoveAlarm(h);
+                }
             }
             public bool RunOrig() { return false; }
         }
