@@ -271647,7 +271647,7 @@
     "bug": "The obstacle stand-and-wait keeps a Sim standing for EA's whole 20 sim-min wait on a replan answer no Sim stepping aside can change: FailedBecauseNoDestinationSpecified, or FailedBecauseNoPathToDestination with blocker None (IP soak s2784; docs/686 §7b)",
     "fix": "ts3fixes StandWaitDead.cs: standwaitdead (+ standwaitdeadhh for household and selected Sims), default off, docs/686 §7b",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace (decompiled ScriptCore Route.Plan / Replan, StandWait.cs): each blocked cycle of EA's stand-and-wait replans the route with BlockedByPeople and, while the plan fails, answers keep waiting until its timeout fails the route; no fallback looks at the answer type, so \"no destination\" waits the whole timeout. The force (StandWaitDeadCheck force:npc|household) makes a real route of a real Sim with no destination (Sim.CreateRoute, Route.Plan: FailedBecauseNoDestinationSpecified; the job fails if the answer is anything else) and runs the stand-and-wait's replan plus the fix's cycle step (SwdCycle, the step StandWait.cs runs after EA's cycle handler) kStandWaitDeadCycles + 2 times. Partial forced case: EA's own wait loop is not entered (that needs a natural obstacle wait). Arms: townie off (BROKEN, would), townie on (FIXED), household with standwaitdeadhh off (exempt), household with hh on (FIXED). No proof package: the stand-and-wait hook installs at every load. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace (decompiled ScriptCore Route.Plan / Replan, StandWait.cs): each blocked cycle of EA's stand-and-wait replans the route with BlockedByPeople and, while the plan fails, answers keep waiting until its timeout fails the route; no fallback looks at the answer type, so \"no destination\" waits the whole timeout. The command standwaitdead_force {who} makes a real route of a real Sim (Sim.CreateRoute, never followed), finds a goal whose Plan, Replan with people and Replan without people all give a dead answer, and runs the stand-and-wait's replan plus the fix's cycle step (SwdCycle, by reflection; the step StandWait.cs runs after EA's cycle handler) kStandWaitDeadCycles + 2 times. A route with no destination at all is no use: native answers plain Failed (docs/93 §2.1, destination container null). Goals tried in order: centres of solid objects in the Sim's room, a destination list filled and cleared, a point outside the world (docs/93: goals outside the x/z bounds answer 10); at most 24 plans, a set-up fault lists each answer. Control: the same cycles with an answer that names a Sim as the blocker keep waiting. Which goal answers first is inferred. Partial forced case: EA's own wait loop is not entered (that needs a natural obstacle wait). Arms: townie off (BROKEN, would), townie on (FIXED), household with standwaitdeadhh off (exempt), household with hh on (FIXED). No proof package: the stand-and-wait hook installs at every load. Built from code, not yet run in game in this form.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. standwaitdead_would or _wouldplan >= 1 (off), standwaitdead_fixed >= 2 (townie + household), standwaitdead_exempt >= 1",
     "switches": [
       "standwaitdead",
@@ -271661,7 +271661,8 @@
         },
         "setup": true,
         "waitS": 3,
-        "note": "daytime; the force picks a townie (npc arms) and the active Sim (household arms) itself"
+        "note": "daytime; the force picks a townie (npc arms) and the active Sim (household arms) itself",
+        "max": 600
       },
       {
         "cmd": "patches",
@@ -271670,19 +271671,18 @@
           "standwaitdeadhh": false
         },
         "mustMatch": "\"standwaitdead\":false",
-        "note": "off arm: the game's wait"
+        "note": "off arm: the game's wait",
+        "max": 600
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "standwaitdead_force",
         "args": {
-          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
-          "args": [
-            "force:npc"
-          ]
+          "who": "npc"
         },
         "waitS": 2,
         "mustMatch": "\\(switch off, hh off\\): .*\\(npc\\).*verdict: BROKEN",
-        "note": "off: a townie's route without a destination, the stand-and-wait cycles run on (EA keeps waiting)"
+        "note": "off: a townie's route to a goal that gives a dead answer, the stand-and-wait cycles run on (EA keeps waiting)",
+        "max": 600
       },
       {
         "cmd": "reflect_call",
@@ -271693,7 +271693,8 @@
           ]
         },
         "mustMatch": "\\(switch off\\): would \\d+=([1-9]\\d*, would plan \\d+=\\d+|\\d+, would plan \\d+=[1-9])",
-        "note": "off: would counted"
+        "note": "off: would counted",
+        "max": 600
       },
       {
         "cmd": "patches",
@@ -271701,19 +271702,18 @@
           "standwaitdead": true
         },
         "mustMatch": "\"standwaitdead\":true",
-        "note": "on arm, townie"
+        "note": "on arm, townie",
+        "max": 600
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "standwaitdead_force",
         "args": {
-          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
-          "args": [
-            "force:npc"
-          ]
+          "who": "npc"
         },
         "waitS": 2,
         "mustMatch": "\\(switch on, hh off\\): .*\\(npc\\).*verdict: FIXED",
-        "note": "on: ended in cycle kStandWaitDeadCycles after one plan without people failed the same way"
+        "note": "on: ended in cycle kStandWaitDeadCycles after one plan without people failed the same way",
+        "max": 600
       },
       {
         "cmd": "reflect_call",
@@ -271724,19 +271724,18 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on: fixed counted, no errors"
+        "note": "on: fixed counted, no errors",
+        "max": 600
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "standwaitdead_force",
         "args": {
-          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
-          "args": [
-            "force:household"
-          ]
+          "who": "household"
         },
         "waitS": 2,
         "mustMatch": "\\(switch on, hh off\\): .*\\(household\\).*verdict: BROKEN",
-        "note": "on, standwaitdeadhh off: the household Sim keeps the game's wait (exempt)"
+        "note": "on, standwaitdeadhh off: the household Sim keeps the game's wait (exempt)",
+        "max": 600
       },
       {
         "cmd": "reflect_call",
@@ -271747,7 +271746,8 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*exempt \\d+=[1-9]",
-        "note": "exempt counted"
+        "note": "exempt counted",
+        "max": 600
       },
       {
         "cmd": "patches",
@@ -271755,19 +271755,18 @@
           "standwaitdeadhh": true
         },
         "mustMatch": "\"standwaitdeadhh\":true",
-        "note": "household arm"
+        "note": "household arm",
+        "max": 600
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "standwaitdead_force",
         "args": {
-          "path": "Ts3Fixes.Fixes.StandWaitDeadCheck",
-          "args": [
-            "force:household"
-          ]
+          "who": "household"
         },
         "waitS": 2,
         "mustMatch": "\\(switch on, hh on\\): .*\\(household\\).*verdict: FIXED",
-        "note": "on + hh: the household Sim's dead wait ends too"
+        "note": "on + hh: the household Sim's dead wait ends too",
+        "max": 600
       },
       {
         "cmd": "reflect_call",
@@ -271778,7 +271777,8 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=([2-9]|\\d\\d+).*errors \\d+=0\\b.*; hh on",
-        "note": "fixed twice, no errors, hh on"
+        "note": "fixed twice, no errors, hh on",
+        "max": 600
       },
       {
         "cmd": "patches",
@@ -271787,7 +271787,8 @@
           "standwaitdeadhh": false
         },
         "mustMatch": "\"standwaitdead\":false",
-        "note": "back to the default"
+        "note": "back to the default",
+        "max": 600
       }
     ],
     "cleanup": [
@@ -271796,7 +271797,8 @@
         "args": {
           "standwaitdead": false,
           "standwaitdeadhh": false
-        }
+        },
+        "max": 600
       }
     ],
     "regexCases": {
@@ -271826,38 +271828,38 @@
       },
       "\\(switch off, hh off\\): .*\\(npc\\).*verdict: BROKEN": {
         "match": [
-          "standwaitdead force (switch off, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (the game's wait); would +1, ended +0, exempt +0, errors +0; verdict: BROKEN"
+          "standwaitdead force (switch off, hh off): one Sim (npc), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (EA's wait); control with a Sim as blocker: keeps waiting; would +1, ended +0, exempt +0, errors +0; verdict: BROKEN"
         ],
         "noMatch": [
-          "standwaitdead force (switch on, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED",
-          "standwaitdead force (switch off, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (the game's wait); would +1, ended +0, exempt +0, errors +0; verdict: NOBUG"
+          "standwaitdead force (switch on, hh off): one Sim (npc), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); control with a Sim as blocker: keeps waiting; would +0, ended +1, exempt +0, errors +0; verdict: FIXED",
+          "standwaitdead force (switch off, hh off): one Sim (npc), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (EA's wait); control with a Sim as blocker: keeps waiting; would +1, ended +0, exempt +0, errors +0; verdict: NOBUG"
         ]
       },
       "\\(switch on, hh off\\): .*\\(npc\\).*verdict: FIXED": {
         "match": [
-          "standwaitdead force (switch on, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+          "standwaitdead force (switch on, hh off): one Sim (npc), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); control with a Sim as blocker: keeps waiting; would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "standwaitdead force (switch off, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (the game's wait); would +1, ended +0, exempt +0, errors +0; verdict: BROKEN",
-          "standwaitdead force (switch on, hh off): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+          "standwaitdead force (switch off, hh off): one Sim (npc), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 3 dead cycles, still waiting after 4 cycles (EA's wait); control with a Sim as blocker: keeps waiting; would +1, ended +0, exempt +0, errors +0; verdict: BROKEN",
+          "standwaitdead force (switch on, hh off): one Sim (household), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); control with a Sim as blocker: keeps waiting; would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
         ]
       },
       "\\(switch on, hh off\\): .*\\(household\\).*verdict: BROKEN": {
         "match": [
-          "standwaitdead force (switch on, hh off): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (the game's wait); would +0, ended +0, exempt +1, errors +0; verdict: BROKEN"
+          "standwaitdead force (switch on, hh off): one Sim (household), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (EA's wait); control with a Sim as blocker: keeps waiting; would +0, ended +0, exempt +1, errors +0; verdict: BROKEN"
         ],
         "noMatch": [
-          "standwaitdead force (switch on, hh on): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED",
-          "standwaitdead force (switch on, hh off): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (the game's wait); would +0, ended +0, exempt +1, errors +0; verdict: BROKEN"
+          "standwaitdead force (switch on, hh on): one Sim (household), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); control with a Sim as blocker: keeps waiting; would +0, ended +1, exempt +0, errors +0; verdict: FIXED",
+          "standwaitdead force (switch on, hh off): one Sim (npc), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (EA's wait); control with a Sim as blocker: keeps waiting; would +0, ended +0, exempt +1, errors +0; verdict: BROKEN"
         ]
       },
       "\\(switch on, hh on\\): .*\\(household\\).*verdict: FIXED": {
         "match": [
-          "standwaitdead force (switch on, hh on): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+          "standwaitdead force (switch on, hh on): one Sim (household), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); control with a Sim as blocker: keeps waiting; would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "standwaitdead force (switch on, hh off): Bella Goth (household), replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (the game's wait); would +0, ended +0, exempt +1, errors +0; verdict: BROKEN",
-          "standwaitdead force (switch on, hh on): Bella Goth (npc), replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
+          "standwaitdead force (switch on, hh off): one Sim (household), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 4 dead cycles, still waiting after 4 cycles (EA's wait); control with a Sim as blocker: keeps waiting; would +0, ended +0, exempt +1, errors +0; verdict: BROKEN",
+          "standwaitdead force (switch on, hh on): one Sim (npc), goal centre of a Fridge, replan FailedBecauseNoDestinationSpecified blocker None, 2 dead cycles, wait ended in cycle 2 (probe); control with a Sim as blocker: keeps waiting; would +0, ended +1, exempt +0, errors +0; verdict: FIXED"
         ]
       },
       "\\(switch off\\): would \\d+=([1-9]\\d*, would plan \\d+=\\d+|\\d+, would plan \\d+=[1-9])": {

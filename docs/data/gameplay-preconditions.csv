@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+standwaitdead_force,ForceStandWaitDeadHandlers,Live,"none: any townie (npc) or the active Sim (household) with a route; plans up to 24 routes that are never followed and runs the fix's stand-and-wait step on one",stress,,handler,live
