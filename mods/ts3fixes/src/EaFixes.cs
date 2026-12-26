@@ -148,9 +148,45 @@ namespace Ts3Fixes
 
         // ---- ageupkeepoutfits (#100) ----
 
+        static int sAkDropLines;
+
         public class AgeUpOutfitHook
         {
             public void SwapHook()
+            {
+                object task = this; // `this` is really a SimBuilderTask
+                if (ShortcutOn("ageupkeepoutfits") && sSbtFailed != null && sSbtNew != null)
+                {
+                    PatchCounters()[AgeUpAbortCore.kDropSlots]++;
+                    bool failed = (bool)sSbtFailed.GetValue(task);
+                    int made = 0;
+                    System.Collections.IDictionary outfits = sSbtNew.GetValue(task) as System.Collections.IDictionary;
+                    if (outfits != null) foreach (System.Collections.ICollection l in outfits.Values) if (l != null) made += l.Count;
+                    if (failed || made == 0)
+                    {
+                        PatchCounters()[391]++;
+                        SimDescription d = sSbtDesc != null ? sSbtDesc.GetValue(task) as SimDescription : null;
+                        Exception e = sSbtFailure != null ? sSbtFailure.GetValue(task) as Exception : null;
+                        ShortcutLog("ageupkeepoutfits: " + (d != null ? d.FullName + " (" + d.Age + ")" : "?") + " kept its outfits; builder "
+                            + (failed ? "failed: " + (e != null ? e.GetType().Name + " " + e.Message : "no exception") : "made no outfit"));
+                        // docs/205 §1.5: else PreInstantiateSim gives the Sim the next age with these old outfits
+                        // saved age data, household/selected/unknown scope included: Rodney approved 2026-12-23 (docs/1024 §4)
+                        if (made > 0 && d != null && AgeUpAbortCore.DropPartial(failed, d.CreatedSim != null))
+                        {
+                            outfits.Clear();
+                            bool player = IsPlayerDesc(d);
+                            PatchCounters()[AgeUpAbortCore.ActedSlot(AgeUpAbortCore.kDropSlots, player)]++;
+                            if (sAkDropLines++ < 5) ShortcutLog("ageupkeepoutfits: " + d.FullName + ": " + made + " partial next-age outfit(s) dropped; fault next age with old outfits, age "
+                                + d.Age + " -> " + d.Age + ", " + (player ? "household" : "NPC"));
+                        }
+                        return;
+                    }
+                }
+                SwapOrig();
+            }
+
+            // SwapHook as released in v0.3.5 and v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (docs/1021). Frozen.
+            public void SwapHook_v036()
             {
                 object task = this; // `this` is really a SimBuilderTask
                 if (ShortcutOn("ageupkeepoutfits") && sSbtFailed != null && sSbtNew != null)

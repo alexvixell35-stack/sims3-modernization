@@ -28,9 +28,9 @@ static volatile bool ts3a_noaddr = false;
 #else
 #include "ts3addr-ea169.h"  // ts3addr_pairs[][2] sorted by Steam address, ts3addr_count, TS3A_HOST_*
 #define TS3A_PICK(steam, ea, retail) ea
-// EA-port-only features (ported from hotfix/v0.2.10-ea169, not in the Steam asi): [ImageGuard], [EaCrashFixes] SimNoTexture /
-// SimNoTextureAtlas. Their TS3A literals sit outside any `#ifdef TS3A_TABLE` block, so the table regen maps them like the rest;
-// the selftest defines it too and tests them with its own dummies.
+// EA-port-only features (ported from hotfix/v0.2.10-ea169, not in the Steam asi): [ImageGuard]. Its TS3A literals sit
+// outside any `#ifdef TS3A_TABLE` block, so the table regen maps them like the rest;
+// the selftest defines it too and tests it with its own dummies.
 #define TS3N_EA_PORT
 // a feature whose addresses have a 0 row (`// unresolved` in ts3addr-ea169.h, docs/232 §8) returns early behind this runtime
 // flag, so /W4 /WX sees no unreachable code; its SKIP line names the feature and "no EA 1.69 address"
