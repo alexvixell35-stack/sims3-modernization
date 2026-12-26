@@ -42,3 +42,5 @@ A swap of `PassesTestFunction`, installed only when the switch is on at load. Th
 ## 6. Overlap
 
 `topictestnull` (Batch582hLogic.cs) re-points the topic tests; this fix calls whatever the topic holds. NRaas and simler90 were not checked.
+
+Save safety: the delegate is used only inside `TbRun`, which has returned before EA's body runs, so the hook's frame holds no delegate across it (`waitinglocals`). The test itself runs under `TbRun` as it ran under EA's `MethodInfo.Invoke`.

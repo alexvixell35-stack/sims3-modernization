@@ -58,6 +58,20 @@ namespace Ts3Fixes
             return f;
         }
 
+        // Runs the topic's test through its delegate: 1 true, 0 false, -1 not run (switch off or no delegate; EA's body then runs).
+        // The delegate stays in here, so the hook's frame does not hold it while EA's body runs (a sleeping frame with a
+        // delegate cannot be saved).
+        static int TbRun(ActiveTopic self, MethodInfo m)
+        {
+            if (!SwOn(kSwTopicBind)) { PatchCounters()[kTbWould]++; return -1; }
+            TbTestFn f = TbFn(m);
+            if (f == null) return -1;
+            PatchCounters()[kTbFixed]++;
+            try { return f(self.Parameter, self.Active) ? 1 : 0; }
+            catch (ResetException) { throw; }
+            catch (Exception x) { throw new TargetInvocationException(x); }
+        }
+
         public class TpbHook
         {
             public bool PassHook()
@@ -68,14 +82,8 @@ namespace Ts3Fixes
                 if (duration != 0f && SimClock.ElapsedTime(TimeUnit.Hours) - self.Recency > duration) return false;
                 MethodInfo m = data.TestFunction;
                 if (m == null) return true;
-                TbTestFn f = null;
-                if (SwOn(kSwTopicBind)) f = TbFn(m);
-                else PatchCounters()[kTbWould]++;
-                if (f == null) return PassOrig();   // EA's body (Invoke)
-                PatchCounters()[kTbFixed]++;
-                try { return f(self.Parameter, self.Active); }
-                catch (ResetException) { throw; }
-                catch (Exception x) { throw new TargetInvocationException(x); }
+                int r = TbRun(self, m);
+                return r < 0 ? PassOrig() : r != 0;   // PassOrig: EA's body (Invoke)
             }
             public bool PassOrig() { return false; } // receives ActiveTopic.PassesTestFunction's body
         }
