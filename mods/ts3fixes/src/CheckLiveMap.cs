@@ -32,6 +32,7 @@ namespace Ts3Fixes
                 case "aptpossess": return EpLive(typeof(AppHook), 1, "sAppList", sAppList, null, "sAppRange", sAppRange, typeof(float), "sAppRange", sAppRange, "static");
                 case "artsellnoartist": return EpLive(typeof(ArtSellHook), 1);
                 case "artsoldnull": return EpLive(typeof(AsnHook), 0);
+                case "askdivorcewitness": return EpJoin(EpJoin(EpLive(typeof(DvbAskHook), 1), EpLive(typeof(DvbTellHook), 1)), EpLive(typeof(DvbVisitHook), 1));
                 case "asyncreplan": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncreplanforeign": return EpLive(typeof(RouteBackoffHook), 4);
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
@@ -263,6 +264,7 @@ namespace Ts3Fixes
                 case "decaymemo": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
                 case "decaymemoverify": return EpJoin(EpLive(typeof(BuffAddHook), 0), EpLive(typeof(DecayMultHook), 0));
                 case "decorroomsize": return EpLive(typeof(DrsHook), 1);
+                case "descendantbell": return EpJoin(EpJoin(EpLive(typeof(DvbAskHook), 1), EpLive(typeof(DvbTellHook), 1)), EpLive(typeof(DvbVisitHook), 1));
                 case "designercookmetric": return EpLive(typeof(DcmHook), 1, "sDcmPrep", sDcmPrep, typeof(float), "sDcmPrep", sDcmPrep, "static", "sDcmCook", sDcmCook, typeof(float), "sDcmCook", sDcmCook, "static", "sDcmCalc", sDcmCalc, 2);
                 case "designerfunds": return EpLive(typeof(MnyRenoHook), 3, "sMnyOver", sMnyOver, typeof(bool), "sMnyOver", sMnyOver, "static", "sMnyBalance", sMnyBalance, typeof(int), "sMnyDebit", sMnyDebit, typeof(int));
                 case "desireslope": return EpLive(typeof(DsHook), 1);

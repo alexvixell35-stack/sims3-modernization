@@ -75,6 +75,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDaylecture = true;  // ON by default (EA bug fix); daylecture (docs/10002): a lecture in the daytime gives no "Caught After Curfew" moodlet
         [Tunable] public static bool kBadtalkreact = true;  // ON by default (EA bug fix); badtalkreact (docs/10002): a bad talk ends with the reaction EA gave to hot-headed, unlucky, neurotic and vain Sims
         [Tunable] public static bool kChildleavestalk = true;  // ON by default (EA bug fix); childleavestalk (docs/10002): a Family-Oriented parent gets the good of a talk with a child, also when the child leaves first
+        [Tunable] public static bool kAskdivorcewitness = true;  // ON by default (EA bug); askdivorcewitness (docs/12537): people nearby react to a divorce when Ask to Break Up With ends a marriage
+        [Tunable] public static bool kDescendantbell = true;  // ON by default (EA bug); descendantbell (docs/12537): the doorbell of a descendant's home is not off for good after one visit
         [Tunable] public static bool kPetsaveorphan = true;  // ON by default (EA bug fix); petsaveorphan (docs/12220): when Death's own step of a pet's rescue fails, the social worker comes for the children
         [Tunable] public static bool kMournghosthome = true;  // ON by default (EA bug fix); mournghosthome (docs/12220): a ghost keeps its household when somebody mourns at its grave, so it can go back
         [Tunable] public static bool kGhosthomeback = false;  // off by default; ghosthomeback (docs/12220): after a load, a ghost who lost its household this way gets it back and returns to its grave five hours later
