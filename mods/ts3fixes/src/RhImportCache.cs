@@ -19,7 +19,7 @@ namespace Ts3Fixes
     // the first GetRabbitHolesOfType takes the query once and the later calls copy that array and filter it with EA's
     // own loop (new list per call, so callers that remove or shuffle get their own list, as with EA). The array is
     // retaken when one of its rabbit holes was destroyed, and dropped by the first call after the import and at world
-    // quit. Outside the import: EA's call unchanged. rhimportcacheverify (diagnostic) also runs EA's query on every
+    // quit. Outside the import: rhtypeindex (RhTypeIndex.cs, docs/3903), EA's call when that is off. rhimportcacheverify (diagnostic) also runs EA's query on every
     // cached call and returns EA's list when they differ (counted).
     // Counters: [5220] calls served from the cached array, [5221] queries taken (cache fills), [5222] verify mismatches,
     // [5223] import calls with the switch off, [5224] errors, [5225] import calls (both arms), [5226] microseconds in
@@ -46,7 +46,7 @@ namespace Ts3Fixes
         // From CcStatic.Holes in place of EA's body.
         internal static List<RabbitHole> RhHolesOfType(RabbitHoleType type)
         {
-            if (!RhImporting()) { sRhAll = null; return CcStatic.HolesOrig(type); }
+            if (!RhImporting()) { sRhAll = null; return RhtLive(type); } // rhtypeindex (RhTypeIndex.cs, docs/3903): live-play type index, EA's query when off
             int[] c = PatchCounters();
             if (sRhWatch == null) { sRhWatch = StopWatch.Create(StopWatch.TickStyles.Microseconds); if (sRhWatch != null) sRhWatch.Start(); }
             uint t0 = sRhWatch == null ? 0 : sRhWatch.GetElapsedTime();
