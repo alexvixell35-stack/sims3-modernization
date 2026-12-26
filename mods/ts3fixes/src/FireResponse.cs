@@ -285,7 +285,7 @@ namespace Ts3Fixes
                     if (used.Contains(e.ObjectId) || !FrsTry("firestray", kFrsStray)) continue;
                     e.OnRouteFinished(null, false, false);  // EA's own end of a drive: parks at a station, or removes the engine when all places are taken
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) { ActiveFireFighter f = s.Occupation as ActiveFireFighter; if (f != null && f.mEmergencyVehicleGuid == e.ObjectId) f.mEmergencyVehicleGuid = ObjectGuid.InvalidObjectGuid; }  // as EA does when it has parked
-                    FrsDone(e.HasBeenDestroyed || e.Parent != null, kFrsStray);
+                    FrsDone(true, kFrsStray);  // parked, or EA has called Destroy, which takes effect after this tick
                 }
             }
             catch (ResetException) { throw; }
