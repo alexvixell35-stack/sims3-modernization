@@ -37,6 +37,12 @@ export const REWIND_INI = { 'Rewind.Park': 1, 'Rewind.Offline': 1, 'Rewind.PoolP
 export const rewindRequireFail = (kind: 'snapshot' | 'rewind', row: { snapshot?: string; start?: string }): string =>
   kind === 'snapshot' ? (/^taken \(\d+ ms\)/.test(row.snapshot ?? '') ? '' : `rewindRequire snapshot: ${row.snapshot ?? 'no snapshot after this job'}`)
     : /^rewind \(\d+ ms\)$/.test(row.start ?? '') ? '' : `rewindRequire rewind: start ${row.start ?? '?'}`;
+// dry-run gate: a rewindRequire the planned groups can never meet (snapshot: the next job shares the group; rewind: the previous one does)
+// (clouded-fxjig-rerun1-1207: OL travel job with rewindRequire snapshot, no group, no snapshot ever tried, FAIL after 14 min)
+export const rewindRequireUnmet = <J>(jobs: J[], groups: Map<J, number>, j: J, kind: 'snapshot' | 'rewind'): boolean => {
+  const g = groups.get(j), n = jobs.indexOf(j);
+  return g === undefined || groups.get(jobs[kind === 'snapshot' ? n + 1 : n - 1]) !== g;
+};
 
 // '' when a job may start from a rewind (its run plays from the loaded world and ends in it), else why not
 // steps: the repro's steps of a save "menu" repro job (menu-prefix groups, docs/270 §42); without them a menu job has no save to share
@@ -44,6 +50,8 @@ export function rewindBlock(j: any, vanilla = false, steps?: any[]): string {
   if (j.rewind === false) return 'rewind: false';
   if (vanilla || j.ourMods === false) return 'no ts3native ([Rewind] Park needs it)';
   if (j.d3d9Dll) return 'd3d9Dll: not the bridge';
+  // a held snapshot keeps the save's file handles (docs/270): EA then may not load it (bp-desimsave-save 2026-12-11)
+  if (j.run?.repro && steps?.some(x => x?.cmd === 'load_save')) return 'the repro loads a save in-session';
   if (j.callSites === true) return 'callSites: true';
   if (Number(j.ini?.['ProbeSnap.CallSites'])) return 'ProbeSnap.CallSites on (int3 sites)';
   if (j.save === 'menu' && j.run?.repro && steps) return prefixKey(steps) ? '' : 'menu repro without a hard picker_play step before any clouded_sweep/delete_scratch: no in-world point to share';
@@ -66,7 +74,8 @@ export function rewindBlock(j: any, vanilla = false, steps?: any[]): string {
 // there, then it runs its own steps (--steps cut:); later jobs rewind and run only their own steps. cut = the longest step prefix
 // all members share that ends right after a hard picker_play (in world, live; for the born repros the born game's Play).
 // A step's "note" is not part of the comparison; clouded_sweep and delete_scratch (files outside the game) end the candidates.
-const stepKey = (s: any) => JSON.stringify(s, (k, v) => (k === 'note' ? undefined : v));
+// note and progress (an until's read-only stall watch) never change the game state a snapshot holds (queue-wiring-selftest 2026-12-19: a progress key split clouded-native-defer-sv off)
+const stepKey = (s: any) => JSON.stringify(s, (k, v) => (k === 'note' || k === 'progress' ? undefined : v));
 export function playCuts(steps: any[]): number[] {
   const out: number[] = [];
   for (const [i, s] of steps.entries()) { if (s?.cmd === 'clouded_sweep' || s?.cmd === 'delete_scratch') break; if (s?.cmd === 'picker_play' && !s.soft) out.push(i + 1); }
@@ -80,7 +89,7 @@ export function groupCut(lists: any[][]): number {
   for (const c of playCuts(a ?? [])) { if (rest.every(b => playCuts(b).includes(c) && a.slice(0, c).every((s, i) => stepKey(s) === stepKey(b[i])))) cut = c; else break; }
   return cut;
 }
-// docs/270 §43 two-level snapshots per world (Rodney 12-06). A job's "rewindAt" names the state its own steps start from:
+// docs/270 §51 two-level snapshots per world (Rodney 12-06). A job's "rewindAt" names the state its own steps start from:
 //   S1  = the first Play of the first-visit load (no skip list: born clouds no lot, the vanilla lot set; first hard picker_play)
 //   S2  = S1 + in-world runtime steps (re-cloud every eligible lot); a repro step with "snapshot": "S2" ends them
 //   S2b = the born game's Play (main_menu + a load with the skip list; born state is only reachable by a load)
@@ -176,10 +185,20 @@ export const COMBASE_KEPT = /^\[Rewind\] combase keepalive: patched /m;
 // exe 'stale': older than its sources (chain-1117g 11-17: a pre-merge exe answered the queue's "probe agent out" with its usage
 // line, refused the snapshot and left the route worker parked for the whole job: 0 async jobs, run void)
 // rewind-spike.exe: false = missing, 'stale' = older than a source next to it (rewindReady refuses both); queue.ts and repro.ts (clouded sweep)
-export const rewindExeState = (exe = EXE): boolean | 'stale' => !existsSync(exe) ? false : ['rewind-spike.cpp', 'rewind-toy.h', 'rewind-selftest.inl'].map(s => join(dirname(exe), '..', s)).some(s => existsSync(s) && statSync(s).mtimeMs > statSync(exe).mtimeMs) ? 'stale' : true;
+// 'stale' also when the exe lacks the source's serve command list: an mtime says nothing about a copy (12-07 spawngate-repro-sv-1207: the
+// main checkout's 11-26 exe copied into a worktree after its checkout looked newer, answered `closed` with its usage line and still pinned
+// file handles by object, so the world reload after the snapshot failed, docs/270 §43)
+// shortcut: catches a command-set change only, not a pure behaviour change; upgrade to a source sha baked into the exe if that bites
+export const serveCommands = (cpp: string): string | null => cpp.match(/commands: snapshot[^"\\]*/)?.[0] ?? null;
+export const rewindExeState = (exe = EXE): boolean | 'stale' => {
+  if (!existsSync(exe)) return false;
+  if (['rewind-spike.cpp', 'rewind-toy.h', 'rewind-selftest.inl'].map(s => join(dirname(exe), '..', s)).some(s => existsSync(s) && statSync(s).mtimeMs > statSync(exe).mtimeMs)) return 'stale';
+  const cpp = join(dirname(exe), '..', 'rewind-spike.cpp'), cmds = existsSync(cpp) ? serveCommands(readFileSync(cpp, 'latin1')) : null;
+  return cmds && !readFileSync(exe).includes(cmds, 0, 'latin1') ? 'stale' : true;
+};
 export function rewindReady(x: { exe: boolean | 'stale'; conf: string | null; bridgeRuns: boolean; log: string }): string {
   if (!x.exe) return 'rewind-spike.exe missing (tools\\harness\\rewind\\build.cmd)';
-  if (x.exe === 'stale') return 'rewind-spike.exe older than tools\\harness\\rewind\\rewind-spike.cpp or its headers: run tools\\harness\\rewind\\build.cmd';
+  if (x.exe === 'stale') return 'rewind-spike.exe older than tools\\harness\\rewind\\rewind-spike.cpp or its headers, or built from other sources: run tools\\harness\\rewind\\build.cmd';
   if (x.conf === null || !REWIND_ON.test(x.conf)) return 'Bin state is not apex-rewind (no rewindMode = True in Bin\\bridge.conf)';
   if (!x.bridgeRuns) return 'NvRemixBridge.exe does not run';
   if (!PARK_ON.test(x.log)) return 'no "[Rewind] Park on" line in ts3native.log (asi without [Rewind]?)';
@@ -221,7 +240,7 @@ export const STEADY_S = 60, STEADY_WINDOW_S = 10;
 const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
 // dry run (plan) or end of a run (with rewinds/fresh: what happened, saved against this run's own fresh starts when it had any)
 export function rewindSummary(x: { groups: number; members: number; jobs: number; planned?: number; rewinds?: number[]; fresh?: number[]; refused?: number; failed?: number }): string {
-  const planned = x.planned ?? x.members - x.groups; // planned: per-job snapshot plans (docs/270 §43) start some group jobs fresh
+  const planned = x.planned ?? x.members - x.groups; // planned: per-job snapshot plans (docs/270 §51) start some group jobs fresh
   if (!x.rewinds) return `${planned} of ${x.jobs} jobs start from a rewind (${x.groups} groups); est. saving ~${Math.round((planned * (FRESH_EST_MS - REWIND_EST_MS) - x.groups * REWIND_EST_MS) / 60000)} min (fresh start ${FRESH_EST_MS / 1000} s, rewind ~${REWIND_EST_MS / 1000} s)`;
   const fresh = x.fresh ?? [], est = fresh.length ? sum(fresh) / fresh.length : FRESH_EST_MS, n = x.rewinds.length;
   return `rewind: ${n} of ${planned} planned jobs started from a rewind${n ? ` (${(sum(x.rewinds) / n / 1000).toFixed(1)} s each)` : ''}, ${x.refused ?? 0} refused, ${x.failed ?? 0} failed (fresh load instead); `
@@ -229,6 +248,9 @@ export function rewindSummary(x: { groups: number; members: number; jobs: number
 }
 export const startLine = (op: Op | null) => !op ? 'fresh' : op.code === 0 ? `rewind (${op.ms} ms)`
   : `${op.code === 2 ? 'rewind refused' : 'rewind failed'} -> fresh (${op.why.join('; ').slice(0, 200)})`;
+
+// the bridge server's own reason when it gave a snapshot up (its cap, rewindMaxKeptMB); '' = none logged
+export const bridgeGivenUp = (log64: string) => log64.split(/\r?\n/).filter(l => l.includes('[Rewind] The snapshot is given up')).pop()?.trim() ?? '';
 
 export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000 }) {
   const s = dep.serve(pid, MODES['bridge-apply'].flags);
@@ -278,7 +300,8 @@ export function rewindSession(pid: number, io: Io, dep = { serve, settleMs: 1000
     }
     return { code, why: [...(code ? why : []), ...row.why], ms: Date.now() - t0, row };
   };
-  return { snapshot: () => op('snapshot'), rewind: () => op('rewind'), quit: () => s.quit() };
+  // docs/270 §43: snapshot handles the game closed since; the tool's pin keeps each one open (read-only, no freeze)
+  return { snapshot: () => op('snapshot'), rewind: () => op('rewind'), closed: () => s.cmd('closed', 60), quit: () => s.quit() };
 }
 
 async function selfCheck() {
@@ -350,13 +373,14 @@ async function selfCheck() {
     assert.equal(snapPlan({ cut: c, steps: pre }, { cut: fc, steps: fin('a') }), 'fresh', 'not marked: as before');
     assert.equal(snapPlan({ cut: fc, steps: fin('a'), leave: true }, { cut: fc, steps: fin('b'), leave: true }), 'rewind', 'the second final rewinds to after the reload');
   }
+  assert.match(rewindBlock(MJ('m'), false, [...born('SV'), { cmd: 'load_save', args: { file: 'x.sims3' } }]), /loads a save/);
   const mjs = [MJ('sv1'), MJ('sv2'), MJ('sv3'), MJ('bp1'), MJ('bp2'), MJ('dv1'), MJ('sv4', { sweepRewind: true })];
   const stepsOf: Record<string, any[]> = { sv1: born('SV'), sv2: recl('SV'), sv3: born('SV', bc('x')), bp1: born('BP'), bp2: born('BP', bc('y')), dv1: born('DV'), sv4: born('SV') };
   const mg = rewindGroups(mjs, () => true, j => rewindBlock(j, false, stepsOf[j.id]), j => prefixKey(stepsOf[j.id]));
   assert.deepEqual(mjs.map(j => mg.get(j) ?? 0), [1, 1, 1, 2, 2, 0, 0], 'one group per world; a lone world stays fresh; sv4 is not beside its world');
   assert.equal(groupCut(mjs.filter(j => mg.get(j) === 1).map(j => stepsOf[j.id])), 4);
   assert.equal(groupCut(mjs.filter(j => mg.get(j) === 2).map(j => stepsOf[j.id])), 9);
-  // two-level snapshots (docs/270 §43): S1 / S2 (marker) / S2b on the real shapes; plans between neighbours, each mutation fails
+  // two-level snapshots (docs/270 §51): S1 / S2 (marker) / S2b on the real shapes; plans between neighbours, each mutation fails
   const s2 = (w: string, ...tail: any[]) => [...g1(w), bc('status'), { cmd: 'set_speed' }, { cmd: 'recloud_all' }, { ...bc('status'), snapshot: 'S2' }, ...tail];
   assert.deepEqual([snapCut(born('SV'), 'S1'), snapCut(born('SV'), 'S2b'), snapCut(born('SV'), 'S2'), snapCut(recl('SV'), 'S2b'), snapCut(s2('SV'), 'S2'), snapCut(s2('SV'), 'S2b')], [4, 9, 0, 8, 8, 0]);
   assert.equal(snapCut([{ ...g1('SV')[0], snapshot: 'S2' }, ...g1('SV').slice(1)], 'S2'), 0, 'mutation: a marker before the first Play is no point');
@@ -384,6 +408,9 @@ async function selfCheck() {
   assert.equal(rewindRequireFail('rewind', { start: 'rewind (9247 ms)' }), '');
   assert.match(rewindRequireFail('rewind', { start: 'rewind refused -> fresh (thread 59696 (start msvcr80.dll+29e1) exited after the snapshot)' }), /exited after the snapshot/);
   assert.match(rewindRequireFail('rewind', { start: 'fresh' }), /start fresh/);
+  // mg above: sv1 sv2 sv3 group 1, bp1 bp2 group 2, dv1 and sv4 no group
+  assert.deepEqual(mjs.map(j => rewindRequireUnmet(mjs, mg, j, 'snapshot')), [false, false, true, false, true, true, true]);
+  assert.deepEqual(mjs.map(j => rewindRequireUnmet(mjs, mg, j, 'rewind')), [true, false, false, true, false, true, true]);
   // modes
   assert.equal(parseRewindMode(undefined), REWIND_DEFAULT);
   assert.throws(() => parseRewindMode('on'), /auto/);
@@ -400,6 +427,21 @@ async function selfCheck() {
   assert.equal(rewindReady({ exe: true, conf, bridgeRuns: true, log: logOk }), '');
   assert.match(rewindReady({ exe: false, conf, bridgeRuns: true, log: logOk }), /build\.cmd/);
   assert.match(rewindReady({ exe: 'stale', conf, bridgeRuns: true, log: logOk }), /older than .*build\.cmd/);
+  { // content check on the real source line and the real 11-26 exe usage (its queue answer at 12-07 03:54:59): newer mtime, other commands = stale
+    const newLine = '    else printf("result {\\"op\\":\\"?\\",\\"code\\":1,\\"why\\":[\\"commands: snapshot | rewind | plan | ticks <n> | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | closed | quit\\"]}\\n"), fflush(stdout);';
+    const oldUsage = 'commands: snapshot | rewind | plan | ticks <n> | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | quit';
+    assert.equal(serveCommands(newLine), 'commands: snapshot | rewind | plan | ticks <n> | settle <s> [module] [busy] | steady <s> [window] | gone <s> | park | closed | quit');
+    assert.equal(serveCommands('printf("usage: rewind-spike selftest <rewind-toy.exe>\\n");'), null, 'no serve line: no content check');
+    const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os');
+    const d = mkdtempSync(join(tmpdir(), 'qrw-exe-')), x = join(d, 'out', 'rewind-spike.exe');
+    try {
+      mkdirSync(join(d, 'out')); writeFileSync(join(d, 'rewind-spike.cpp'), newLine);
+      writeFileSync(x, Buffer.concat([Buffer.from([0x4D, 0x5A, 0, 1]), Buffer.from(`result {"op":"?","code":1,"why":["${oldUsage}"]}`, 'latin1')]));
+      assert.equal(rewindExeState(x), 'stale', 'copied older exe (newer mtime, no `closed`): stale');
+      writeFileSync(x, Buffer.from(`\0${serveCommands(newLine)}"]}\n\0`, 'latin1'));
+      assert.equal(rewindExeState(x), true, 'exe with the source command list: ok');
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  }
   assert.match(rewindReady({ exe: true, conf: 'serverChannelMemSize = 72MB\n# rewindMode = True\n', bridgeRuns: true, log: logOk }), /apex-rewind/);
   assert.match(rewindReady({ exe: true, conf: null, bridgeRuns: true, log: logOk }), /apex-rewind/);
   assert.match(rewindReady({ exe: true, conf, bridgeRuns: false, log: logOk }), /NvRemixBridge/);
@@ -419,6 +461,8 @@ async function selfCheck() {
     'rewind: 2 of 2 planned jobs started from a rewind (5.0 s each), 0 refused, 0 failed (fresh load instead); ~5 min saved vs fresh starts (150 s each: mean of this run\'s 1 fresh starts)');
   assert.match(rewindSummary({ groups: 1, members: 2, jobs: 2, rewinds: [], fresh: [], refused: 1, failed: 0 }), /^rewind: 0 of 1 planned jobs started from a rewind, 1 refused, .* ~0 min saved .*estimate\)$/);
   assert.equal(startLine(null), 'fresh');
+  assert.equal(bridgeGivenUp('a\r\n12:00 [Rewind] The snapshot is given up, it keeps 1024 MB alive (rewindMaxKeptMB)\r\nb\r\n'), '12:00 [Rewind] The snapshot is given up, it keeps 1024 MB alive (rewindMaxKeptMB)');
+  assert.equal(bridgeGivenUp('nothing'), '');
   assert.equal(startLine({ code: 0, why: [], ms: 4100 }), 'rewind (4100 ms)');
   assert.equal(startLine({ code: 2, why: refused.why, ms: 900 }), 'rewind refused -> fresh (thread 39152 (start 77e34e70) exited after the snapshot)');
   assert.match(startLine({ code: 3, why: ended.why, ms: 900 }), /^rewind failed -> fresh \(no clear answer/);
