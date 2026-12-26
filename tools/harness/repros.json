@@ -330860,9 +330860,9 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 12,
+        "waitS": 2,
         "note": "off arm: a couple in different rooms; one of them talks to somebody"
-      },
+      }, {"cmd": "jealouswalls_force", "args": {"op": "wait"}, "mustMatch": "\"running\":true", "waitS": 1, "note": "the talk has begun"},
       {
         "cmd": "jealouswalls_force",
         "args": {
@@ -330912,9 +330912,9 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 12,
+        "waitS": 2,
         "note": "on arm: a couple in different rooms; one of them talks to somebody"
-      },
+      }, {"cmd": "jealouswalls_force", "args": {"op": "wait"}, "mustMatch": "\"running\":true", "waitS": 1, "note": "the talk has begun"},
       {
         "cmd": "jealouswalls_force",
         "args": {

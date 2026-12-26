@@ -78,6 +78,7 @@ namespace Ts3Agent
         }
         static readonly Sim[] sFcrqSims = new Sim[4];
         static readonly List<KeyValuePair<Sim, TraitNames>> sFcrqTraits = new List<KeyValuePair<Sim, TraitNames>>();
+        static readonly List<KeyValuePair<Sim, TraitNames>> sFcrqGone = new List<KeyValuePair<Sim, TraitNames>>();
         static bool sFcrqBug;
         static string sFcrqWhat;
 
@@ -100,6 +101,12 @@ namespace Ts3Agent
         static void FcrqTrait(Sim s, TraitNames t)
         {
             if (s.TraitManager.HasElement(t)) return;
+            if (s.TraitManager.TraitsMaxed())  // the game refuses a trait when all slots are full: one makes room and comes back at undo
+            {
+                Trait out1 = null;
+                foreach (Trait o in s.TraitManager.List) if (o != null && o.IsVisible) { out1 = o; break; }
+                if (out1 != null) { TraitNames g = out1.Guid; s.TraitManager.RemoveElement(g); sFcrqGone.Add(new KeyValuePair<Sim, TraitNames>(s, g)); }
+            }
             s.TraitManager.AddElement(t);
             if (!s.TraitManager.HasElement(t)) throw new McpException("the trait " + t + " was refused");
             sFcrqTraits.Add(new KeyValuePair<Sim, TraitNames>(s, t));
@@ -116,6 +123,8 @@ namespace Ts3Agent
         {
             foreach (KeyValuePair<Sim, TraitNames> t in sFcrqTraits) if (t.Key != null && !t.Key.HasBeenDestroyed) t.Key.TraitManager.RemoveElement(t.Value);
             sFcrqTraits.Clear();
+            foreach (KeyValuePair<Sim, TraitNames> t in sFcrqGone) if (t.Key != null && !t.Key.HasBeenDestroyed) t.Key.TraitManager.AddElement(t.Value);
+            sFcrqGone.Clear();
             for (int i = 0; i < 4; i++)
             {
                 Sim s = sFcrqSims[i];
@@ -153,6 +162,7 @@ namespace Ts3Agent
             if (!sFcrqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 87074) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "wait") { r["running"] = sFcrqSims[1] != null && sFcrqSims[1].CurrentInteraction is SocialInteractionA; return r; }
             if (op == "trigger") { sFcrqBase = (int[])c.Clone(); FcrqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFcrqBase == null) throw new McpException(sw + "_force: run op trigger before read");
