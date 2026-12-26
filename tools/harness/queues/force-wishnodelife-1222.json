@@ -1,0 +1,226 @@
+{
+  "note": "Forced repros of docs/2903 (2026-12-22): wishpromisedretest, wishkillremove, wishcompletefirst, each off then on (runtime switch, default on) in one load; each op builds its bad state on nodes of its own and calls EA's own method once. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wishpromisedretest",
+      "note": "[est 8 min] wishpromisedretest off then on (runtime switch, default on): off: 'verdict: BROKEN' (on EA's timeout list, would 30461 up). on: 'verdict: FIXED' (not retested, kept 30460 up). errors 30462/30467 = 0. Pure rows=True.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishpromisedretest-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishPromisedRetest(, |$)": 1,
+        "^ts3fixes: wishnodelife result \\(.*retest off[,)].*kept\\swould\\s30461=[1-9]": 1,
+        "^ts3fixes: wishnodelife result \\(.*retest on[,)].*kept\\s30460=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishnodelife result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishPromisedRetest(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishPromisedRetest, kZzz",
+            "ts3fixes: settings on: kWishPromisedRetest"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishPromisedRetestX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishnodelife result \\(.*retest off[,)].*kept\\swould\\s30461=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "ts3fixes: wishnodelife result (retest on, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ]
+        },
+        "^ts3fixes: wishnodelife result \\(.*retest on[,)].*kept\\s30460=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest on, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest on, kill on, first on): kept 30460=0, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "wishnodelife result (retest on, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ]
+        },
+        "^ts3fixes: wishnodelife result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest on, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest on, kill on, first on): kept 30460=1, kept would 30461=1, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-wishkillremove",
+      "note": "[est 8 min] wishkillremove off then on (runtime switch, default on): off: 'verdict: BROKEN' (NoNews, would 30464 up). on: 'verdict: FIXED' (TimedOut, removed 30463 up). Control NoNews. errors 0. Pure rows=True.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishkillremove-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishKillRemove(, |$)": 1,
+        "^ts3fixes: wishnodelife result \\(.*kill off[,)].*kill\\swould\\s30464=[1-9]": 1,
+        "^ts3fixes: wishnodelife result \\(.*kill on[,)].*killed\\sremoved\\s30463=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishnodelife result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishKillRemove(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishKillRemove, kZzz",
+            "ts3fixes: settings on: kWishKillRemove"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishKillRemoveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishnodelife result \\(.*kill off[,)].*kill\\swould\\s30464=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest off, kill off, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest off, kill off, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "wishnodelife result (retest off, kill off, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ]
+        },
+        "^ts3fixes: wishnodelife result \\(.*kill on[,)].*killed\\sremoved\\s30463=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "ts3fixes: wishnodelife result (retest off, kill off, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ]
+        },
+        "^ts3fixes: wishnodelife result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=1, kill would 30464=1, completed first 30465=0, first would 30466=0, update errors 30467=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-wishcompletefirst",
+      "note": "[est 8 min] wishcompletefirst off then on (runtime switch, default on): off: 'verdict: BROKEN' (TimedOut, would 30466 up). on: 'verdict: FIXED' (Completed, completed first 30465 up). Control TimedOut. errors 0. Pure rows=True.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishcompletefirst-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishCompleteFirst(, |$)": 1,
+        "^ts3fixes: wishnodelife result \\(.*first off[,)].*first\\swould\\s30466=[1-9]": 1,
+        "^ts3fixes: wishnodelife result \\(.*first on[,)].*completed\\sfirst\\s30465=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishnodelife result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishCompleteFirst(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishCompleteFirst, kZzz",
+            "ts3fixes: settings on: kWishCompleteFirst"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishCompleteFirstX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishnodelife result \\(.*first off[,)].*first\\swould\\s30466=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first off): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=1, update errors 30467=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first off): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=0, update errors 30467=0",
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0",
+            "wishnodelife result (retest off, kill on, first off): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=1, update errors 30467=0"
+          ]
+        },
+        "^ts3fixes: wishnodelife result \\(.*first on[,)].*completed\\sfirst\\s30465=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=0, first would 30466=1, update errors 30467=0",
+            "ts3fixes: wishnodelife result (retest off, kill on, first off): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0",
+            "wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0"
+          ]
+        },
+        "^ts3fixes: wishnodelife result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishnodelife result (retest off, kill on, first on): kept 30460=0, kept would 30461=0, retest errors 30462=0, killed removed 30463=0, kill would 30464=0, completed first 30465=1, first would 30466=1, update errors 30467=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
