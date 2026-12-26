@@ -270679,6 +270679,23 @@
     ]
   },
   {
+    "id": "bound-ring-force",
+    "bug": "The buy catalog hangs the game for good when it asks for the preview size of an object that has none and names itself as its stand-in (EA-100 of issue #2099, docs/2067)",
+    "fix": "ts3native [BoundRing] (default on), docs/2067",
+    "save": "any live game",
+    "expect": "bound_ring answers PASS; the log has one 'bound ring: object ... has no size' line for each of the three objects",
+    "note": "HANGS THE GAME without [BoundRing] Enabled=1: no off arm.",
+    "steps": [
+      {
+        "cmd": "bound_ring",
+        "args": {},
+        "waitS": 1,
+        "note": "three game objects that name themselves; the objects at home are the control",
+        "mustMatch": "PASS"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,22 +273880,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "bound-ring-force",
-    "bug": "The buy catalog hangs the game for good when it asks for the preview size of an object that has none and names itself as its stand-in (EA-100 of issue #2099, docs/2067)",
-    "fix": "ts3native [BoundRing] (default on), docs/2067",
-    "save": "any live game",
-    "expect": "bound_ring answers PASS; the log has one 'bound ring: object ... has no size' line for each of the three objects",
-    "note": "HANGS THE GAME without [BoundRing] Enabled=1: no off arm.",
-    "steps": [
-      {
-        "cmd": "bound_ring",
-        "args": {},
-        "waitS": 1,
-        "note": "three game objects that name themselves; the objects at home are the control",
-        "mustMatch": "PASS"
-      }
-    ]
   }
 ]
