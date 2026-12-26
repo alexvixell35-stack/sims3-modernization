@@ -270783,7 +270783,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(lazy on\\): .*skipped \\d+=[1-9], errors \\d+=0\\b",
+        "mustMatch": "\\(lazy on\\): .*skipped \\d+=[1-9]\\d*, errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
@@ -270847,7 +270847,7 @@
           "caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0"
         ]
       },
-      "\\(lazy on\\): .*skipped \\d+=[1-9], errors \\d+=0\\b": {
+      "\\(lazy on\\): .*skipped \\d+=[1-9]\\d*, errors \\d+=0\\b": {
         "match": [
           "caregivermonitor result (lazy on): would 38241=1, skipped 38240=1, errors 38242=0"
         ],
