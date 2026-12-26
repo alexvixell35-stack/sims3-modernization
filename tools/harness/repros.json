@@ -330116,7 +330116,7 @@
     "fix": "ts3fixes TripResetPass.cs: trippassreset (default on), docs/12520",
     "save": "any home town with an NPC pet that has a home",
     "note": "SIMULATED: a task of our own calls petlonghome's step for a real NPC pet (a kitten or puppy if there is one), is ended by the game while it waits there, and then calls EA's FadeOut(true) as the taxi does. No taxi ride. ts3native.log must hold the 'yieldrefuse' line with 'state+0x148 clear' for the off arm.",
-    "expect": "off: 'verdict: BROKEN' (would 120428 up). on: 'verdict: FIXED' (fixed 120429 up). 'verdict: CONTROL OK' in both arms without a reset. 'setup:' = no verdict.",
+    "expect": "with a reset, switch off 'verdict: BROKEN' (would 120428 up), switch on 'verdict: FIXED' (fixed 120429 up); without a reset 'verdict: CONTROL OK' in both arms. Each step's mustMatch judges its own line. 'setup:' = no verdict.",
     "switches": [
       "trippassreset"
     ],
