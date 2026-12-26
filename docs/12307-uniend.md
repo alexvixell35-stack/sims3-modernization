@@ -71,3 +71,5 @@ All code claims are [verified, decompiled].
 - A second case, a consignment or relic of an early leaver (`earlyconsign`, `earlyrelic`, PR #1191) needs both branches in one build and a
   new agent step; NOT built.
 - Test tool changed: `tools/harness/repro.ts` (`delete_scratch` now also works in "cleanup", same lines as `fix/departguard1223`).
+
+Save (2026-12-26): while the way home runs, the hook holds only a number for its departure (`SaveHold`), so a save made meanwhile can write the action. After a load the number is unknown and the order counts as one of EA's.

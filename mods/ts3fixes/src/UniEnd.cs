@@ -145,21 +145,41 @@ namespace Ts3Fixes
 
         // ---- dropoutfail -------------------------------------------------------------------------------------------------
 
+        // The departure this order belongs to, as a number: the hook waits with it, and a save cannot write our own class. After a load
+        // there is none and the order counts as one of EA's. False: left by another way, or not now: the next look decides.
+        static bool UenBegin(TravelUtil.SitInMovingVanToTriggerTravelHome o, out long hold, out bool ways)
+        {
+            UenTrip t = null;
+            foreach (UenTrip x in sUenTrips) if (x.Order == o) t = x;
+            hold = 0;
+            ways = t == null || t.Failed < 2;
+            if (t != null && (UenGone(o.InstanceActor) || UenDying())) return false;
+            hold = SaveHold.Put(t);
+            return true;
+        }
+
+        static void UenEnd(TravelUtil.SitInMovingVanToTriggerTravelHome o, long hold, bool ok)
+        {
+            UenTrip t = SaveHold.Get<UenTrip>(hold);
+            SaveHold.Drop(hold);
+            if (ok) UenLeft(t); else UenFailed(o, t);
+        }
+
         public class UenVanHook
         {
             public bool RunHook()
             {
                 TravelUtil.SitInMovingVanToTriggerTravelHome o = (TravelUtil.SitInMovingVanToTriggerTravelHome)(object)this;
-                UenTrip t = null;
-                foreach (UenTrip x in sUenTrips) if (x.Order == o) t = x;
-                if (t != null && (UenGone(o.InstanceActor) || UenDying())) return false;  // left by another way, or not now: the next look decides
+                long hold;
+                bool ways;
+                if (!UenBegin(o, out hold, out ways)) return false;
                 bool ok = false;
                 try
                 {
-                    if (t == null || t.Failed < 2) ok = RunOrig();
+                    if (ways) ok = RunOrig();
                     else { UenLeave(o); ok = true; }
                 }
-                finally { if (ok) UenLeft(t); else UenFailed(o, t); }  // finally: a reset ends an order too
+                finally { UenEnd(o, hold, ok); }  // finally: a reset ends an order too
                 return ok;
             }
             public bool RunOrig() { return false; }
