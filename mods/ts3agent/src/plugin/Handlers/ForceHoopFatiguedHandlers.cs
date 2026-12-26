@@ -64,6 +64,7 @@ namespace Ts3Agent
             {
                 HftUndo();
                 sHftA = sHftB = null;
+                int refused = 0;
                 for (int pass = 0; pass < 2 && sHftB == null; pass++)  // pass 0: NPC pairs only
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
@@ -75,13 +76,14 @@ namespace Ts3Agent
                             Sim b = d == null ? null : d.CreatedSim;
                             if (!HftOk(b) || b == s || b.BuffManager.HasElement(BuffNames.Fatigued)) continue;
                             if (pass == 0 && (b.IsSelectable || b.Household == Household.ActiveHousehold)) continue;
+                            // some Sims cannot have the moodlet (EA's AddElement refuses it by trait or occult): on to the next one
+                            b.BuffManager.AddElement(BuffNames.Fatigued, Origin.None);
+                            if (!b.BuffManager.HasElement(BuffNames.Fatigued)) { refused++; continue; }
                             sHftA = s; sHftB = b; break;
                         }
                         if (sHftB != null) break;
                     }
-                if (sHftB == null) throw new McpException("hoopfatigued_force: no lot with two human Sims where EA's partner list for one holds the other");
-                sHftB.BuffManager.AddElement(BuffNames.Fatigued, Origin.None);
-                if (!sHftB.BuffManager.HasElement(BuffNames.Fatigued)) throw new McpException("hoopfatigued_force: " + sHftB.FullName + " did not take the Fatigued moodlet");
+                if (sHftB == null) throw new McpException("hoopfatigued_force: no lot with two human Sims where EA's partner list for one holds the other and takes the Fatigued moodlet (" + refused + " refused it)");
                 sHftAdded = true;
                 sHftBase = (int[])HftCounters().Clone();
                 sHftAfter = null;
