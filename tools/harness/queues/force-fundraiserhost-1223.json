@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fundraiserhost-force (2026-12-23): fundraiserhost off then on (runtime switch, default on): the guest leaves a campaign fundraiser of this host; off = BROKEN (would 115083), on = FIXED (fixed 115084). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fundraiserhost",
+      "note": "[est 8 min] fundraiserhost off then on (runtime switch, default on): the guest leaves a campaign fundraiser of this host; off = BROKEN (would 115083), on = FIXED (fixed 115084).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fundraiserhost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFundraiserhost(, |$)": 1,
+        "^ts3fixes: fundraiserhost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fundraiserhost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fundraiserhost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFundraiserhost(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFundraiserhost, kZzz",
+            "ts3fixes: settings on: kFundraiserhost"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFundraiserhostX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fundraiserhost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fundraiserhost result (switch off): would 115083=1, fixed 115084=0, errors 115085=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fundraiserhost result (switch off): would 115083=0, fixed 115084=0, errors 115085=0",
+            "ts3fixes: fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=0",
+            "fundraiserhost result (switch off): would 115083=1, fixed 115084=0, errors 115085=0"
+          ]
+        },
+        "^ts3fixes: fundraiserhost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fundraiserhost result (switch on): would 115083=1, fixed 115084=0, errors 115085=0",
+            "ts3fixes: fundraiserhost result (switch off): would 115083=1, fixed 115084=0, errors 115085=0",
+            "fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=0"
+          ]
+        },
+        "^ts3fixes: fundraiserhost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fundraiserhost result (switch on): would 115083=1, fixed 115084=1, errors 115085=0",
+            "ts3fixes: fundraiserhost result (switch off): would 115083=1, fixed 115084=0, errors 115085=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
