@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tripgrowpreg-force (2026-12-23): tripgrowpreg off then on (runtime switch, default on): she comes home as if older and five hours pregnant, through EA's own merge and last step; off = BROKEN (would 115143), on = FIXED (fixed 115144). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tripgrowpreg",
+      "note": "[est 8 min] tripgrowpreg off then on (runtime switch, default on): she comes home as if older and five hours pregnant, through EA's own merge and last step; off = BROKEN (would 115143), on = FIXED (fixed 115144).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tripgrowpreg-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTripgrowpreg(, |$)": 1,
+        "^ts3fixes: tripgrowpreg result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tripgrowpreg result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tripgrowpreg result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTripgrowpreg(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTripgrowpreg, kZzz",
+            "ts3fixes: settings on: kTripgrowpreg"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTripgrowpregX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tripgrowpreg result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripgrowpreg result (switch off): would 115143=1, fixed 115144=0, errors 115145=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripgrowpreg result (switch off): would 115143=0, fixed 115144=0, errors 115145=0",
+            "ts3fixes: tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=0",
+            "tripgrowpreg result (switch off): would 115143=1, fixed 115144=0, errors 115145=0"
+          ]
+        },
+        "^ts3fixes: tripgrowpreg result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tripgrowpreg result (switch on): would 115143=1, fixed 115144=0, errors 115145=0",
+            "ts3fixes: tripgrowpreg result (switch off): would 115143=1, fixed 115144=0, errors 115145=0",
+            "tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=0"
+          ]
+        },
+        "^ts3fixes: tripgrowpreg result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=0",
+            "ts3fixes: tripgrowpreg result (switch off): would 115143=1, fixed 115144=0, errors 115145=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
