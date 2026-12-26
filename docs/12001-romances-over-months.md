@@ -19,7 +19,6 @@ The midnight fade of the reputation runs in EA's pass and in our copy (`easpread
 | `romancestarttrip` | on | 107042 / 107043 / 107044 | on a trip a romance is as old as it is at home |
 | `reputationtext` | on | 107045 / 107046 / 107047 | three reputations are announced with their own text |
 | `datinglist` | on | 107048 / 107049 / 107050 | the dating list opens when a resident is out of the world, and leaves relatives out |
-| `gonepartner` | on | 107051 / 107052 / 107053 | a steady partner who leaves town or dies abroad leaves the other one free |
 | `gonepartnerload` | on | 107054 / 107055 / 107056 | the same for partners who are gone already, once per load |
 | `admirerswitch` | on | 107057 / 107058 / 107059 | admirers come back after a stay with another household |
 | `admirerreturn` | on | 107060 / 107061 / 107062 | the same for admirers who are gone already, once per load |
@@ -72,9 +71,7 @@ The midnight fade of the reputation runs in EA's pass and in our copy (`easpread
 
 ## gonepartner
 
-- Cause: when a household leaves town its Sims are written into the travel records first, as partners, and the partnership ends after that. When a partner in another world dies of old age, only the death is noted.
-- When: The household of the boyfriend moves away, with a notice by phone. "Propose going steady" asks the record and refuses, with anybody, for ever; and he is in no panel any more, so nobody can break up with him.
-- Fix: before a household leaves town, a couple of which one stays is ended with EA's own break-up steps: the bits, the moodlets of the couple, the partner entry in the records. Both are "Ex" then. No liking is lost and nobody gets a moodlet for it. For a partner who dies abroad the entries and the bits in the travel records go.
+`gonepartner` was removed: simler90's core already does this (`EmigrateHousehold.Execute`, `MiniSimDescriptionDeathHelper.Callback`).
 
 ## gonepartnerload
 
@@ -108,8 +105,8 @@ The midnight fade of the reputation runs in EA's pass and in our copy (`easpread
 
 ## Overlap
 
-- **simler90's core mod** ends the partnership itself when a household leaves town or a partner dies abroad. `gonepartner` is not patched beside it (one line in the applied log); its repro reads NOBUG in both arms there. All other methods are EA's in that mod, or are wrapped without a copy (`IsValidRelationship` is not hooked here), so the other repros read BROKEN off and FIXED on with it and without it.
-- `deadpartnerid` (#1300) clears records whose two Sims are both in this world. `gonepartner` is the case it leaves out; the two never touch the same record.
+- **simler90's core mod** ends the partnership itself when a household leaves town or a partner dies abroad. All other methods are EA's in that mod, or are wrapped without a copy (`IsValidRelationship` is not hooked here), so the other repros read BROKEN off and FIXED on with it and without it.
+- `deadpartnerid` (#1300) clears records whose two Sims are both in this world. `gonepartnerload` repairs the records of old saves that it leaves out; the two never touch the same record.
 - `attractionalarm` and `ghostromance` (#1692) hook `IsValidRelationship`. `admirerswitch` hooks the three alarms around it and asks only when nobody is played, so the order does not matter. `attractioncallgate` hooks the call alarm too; both wrap.
 - `datecallhours` (#1456) hooks `SetDateAlarm`, not used while the admirer pauses.
 - #1785 hooks `BreakUpWithBetrayer`; `betrayalsaved` and `betrayalover` sit in its caller.

@@ -138,7 +138,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRomancestarttrip value="True" />
     <kReputationtext value="True" />
     <kDatinglist value="True" />
-    <kGonepartner value="True" />
     <kGonepartnerload value="True" />
     <kAdmirerswitch value="True" />
     <kAdmirerreturn value="True" />

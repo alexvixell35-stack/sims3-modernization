@@ -22,7 +22,7 @@ using Sims3.UI.OnlineDating;
 
 namespace Ts3Fixes
 {
-    // Romances over the months (docs/12001). Thirteen switches, all ON by default. No tuning value changes. [verified, decompiled].
+    // Romances over the months (docs/12001). Twelve switches, all ON by default. No tuning value changes. [verified, decompiled].
     // Counters are would / fixed / errors.
     //
     //   betrayalsaved      [107030-107032] a couple that has made up after an affair stays together
@@ -32,7 +32,6 @@ namespace Ts3Fixes
     //   romancestarttrip   [107042-107044] on a trip a romance is as old as it is at home
     //   reputationtext     [107045-107047] three reputations are announced with their own text
     //   datinglist         [107048-107050] the dating list opens when a resident is out of the world, and leaves relatives out
-    //   gonepartner        [107051-107053] a steady partner who leaves town or dies abroad leaves the other one free
     //   gonepartnerload    [107054-107056] the same for partners who are gone already (once per load)
     //   admirerswitch      [107057-107059] admirers come back after a stay with another household
     //   admirerreturn      [107060-107062] the same for admirers who are gone already (once per load)
@@ -40,7 +39,7 @@ namespace Ts3Fixes
     //   attractivemet      [107066-107068] a pair counts as acquainted after its first talk, not when an Attractive Sim is in it
     public static partial class Fixes
     {
-        const int kRyeSaved = 107030, kRyeOver = 107033, kRyeClock = 107036, kRyeNight = 107039, kRyeTrip = 107042, kRyeText = 107045, kRyeDates = 107048, kRyeGone = 107051, kRyeGoneLoad = 107054,
+        const int kRyeSaved = 107030, kRyeOver = 107033, kRyeClock = 107036, kRyeNight = 107039, kRyeTrip = 107042, kRyeText = 107045, kRyeDates = 107048, kRyeGoneLoad = 107054,
             kRyeAdmirer = 107057, kRyeAdmirerLoad = 107060, kRyeTeen = 107063, kRyeMet = 107066;
         const BindingFlags kRyeAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -61,29 +60,21 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        static readonly Type sRyeEmigrate = typeof(ChangeRelationship).Assembly.GetType("Sims3.Gameplay.StoryProgression.EmigrateHousehold");  // not public
         static readonly FieldInfo sRyeList = typeof(BuffBetrayed.BuffInstanceBetrayed).GetField("mAllBetrayers", kRyeAll), sRyeLast = typeof(BuffBetrayed.BuffInstanceBetrayed).GetField("mLastUpdatedTime", kRyeAll),
             sRyeFaded = typeof(RomanceVisibilityState).GetField("mWhenLastDecayedRomanceVisibility", kRyeAll), sRyeStart = typeof(RomanceVisibilityState).GetField("mStartTime", kRyeAll),
-            sRyeEmigrant = sRyeEmigrate == null ? null : sRyeEmigrate.GetField("mHouseholdId", kRyeAll), sRyeAdmParent = typeof(AttractionNPCBehaviorController).GetField("mParentRelationship", kRyeAll),
+            sRyeAdmParent = typeof(AttractionNPCBehaviorController).GetField("mParentRelationship", kRyeAll),
             sRyeRomance = typeof(Relationship).GetField("RomanceVisibilityState", kRyeAll), sRyeRomanceOf = typeof(RomanceVisibilityState).GetField("mParent", kRyeAll),
             sRyeRise = typeof(RomanceVisibilityState).GetField("kLtrLikingDeltaToFixBetrayedRelationship", kRyeAll), sRyeGood = typeof(RomanceVisibilityState).GetField("kLtrLikingThresholdToReduceBetrayedTimeout", kRyeAll),
             sRyeLtrParent = typeof(LongTermRelationship).GetField("mParent", kRyeAll), sRyeMinis = typeof(MiniSimDescription).GetField("sMiniSims", kRyeAll);
-        static readonly Type sRyeBetrayer = typeof(BuffBetrayed.BuffInstanceBetrayed).GetNestedType("BetrayingSim", kRyeAll), sRyeDied = typeof(AgingManager).GetNestedType("MiniSimDescriptionDeathHelper", kRyeAll),
+        static readonly Type sRyeBetrayer = typeof(BuffBetrayed.BuffInstanceBetrayed).GetNestedType("BetrayingSim", kRyeAll),
             sRyeRecord = typeof(OnlineDatingManager).GetNestedType("OnlineDatingRecord", kRyeAll);
         static readonly FieldInfo sRyeWho = sRyeBetrayer == null ? null : sRyeBetrayer.GetField("SimDescriptionId", kRyeAll), sRyeWas = sRyeBetrayer == null ? null : sRyeBetrayer.GetField("InitialLtrLiking", kRyeAll),
-            sRyeLeft = sRyeBetrayer == null ? null : sRyeBetrayer.GetField("TimeoutCount", kRyeAll), sRyeDiedMini = sRyeDied == null ? null : sRyeDied.GetField("mMsd", kRyeAll),
+            sRyeLeft = sRyeBetrayer == null ? null : sRyeBetrayer.GetField("TimeoutCount", kRyeAll),
             sRyeMatches = sRyeRecord == null ? null : sRyeRecord.GetField("mPossibleMatches", kRyeAll), sRyeSeeker = sRyeRecord == null ? null : sRyeRecord.GetField("mOwnerSimDescription", kRyeAll),
             sRyeLiars = typeof(OnlineDatingManager).GetField("mLiarList", kRyeAll);
 
         static readonly MethodInfo sRyeForget = typeof(RomanceVisibilityState).GetMethod("ResetKnowsAboutOtherSimCheating", kRyeAll);
         static readonly MethodInfo sRyeDrop = sRyeList == null ? null : sRyeList.FieldType.GetMethod("RemoveAt");   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers
-
-        // simler90's gameplay core (its gameplay assembly refers to simler90Extras) ends such partnerships itself.
-        static bool RyeCoreMod()
-        {
-            foreach (AssemblyName an in typeof(Relationship).Assembly.GetReferencedAssemblies()) if (an.Name == "simler90Extras") return true;
-            return false;
-        }
 
         static void ApplyRomanceYears()
         {
@@ -103,15 +94,6 @@ namespace Ts3Fixes
             {
                 Patch(typeof(OnlineDatingManager), "GetLiarStatus", new Type[] { typeof(SimDescription) }, typeof(RyeLiarHook), "LiarHook", "LiarOrig");
                 Patch(sRyeRecord, "PopulateMatches", Type.EmptyTypes, typeof(RyeMatchHook), "MatchHook", "MatchOrig");
-            }
-            if (ShortcutOn("gonepartner") && RyeHave("gonepartner", sRyeEmigrant, "EmigrateHousehold.mHouseholdId") && RyeHave("gonepartner", sRyeDiedMini, "AgingManager.MiniSimDescriptionDeathHelper.mMsd"))
-            {
-                if (RyeCoreMod()) AppliedLog().Add("gonepartner: simler90's core ends these partnerships itself: not patched");
-                else
-                {
-                    Patch(sRyeEmigrate, "Execute", Type.EmptyTypes, typeof(RyeLeaveHook), "LeaveHook", "LeaveOrig");
-                    Patch(sRyeDied, "Callback", Type.EmptyTypes, typeof(RyeDiedHook), "DiedHook", "DiedOrig");
-                }
             }
             if (ShortcutOn("admirerswitch") && RyeHave("admirerswitch", sRyeAdmParent, "AttractionNPCBehaviorController.mParentRelationship"))
             {
@@ -334,53 +316,7 @@ namespace Ts3Fixes
             public void MatchOrig() { }
         }
 
-        // ---- gonepartner, gonepartnerload --------------------------------------------------------------------------------
-
-        public class RyeLeaveHook
-        {
-            public void LeaveHook()
-            {
-                try
-                {
-                    Household h = Household.Find((ulong)sRyeEmigrant.GetValue(this));
-                    if (h != null)
-                        foreach (SimDescription d in new List<SimDescription>(h.AllSimDescriptions))
-                        {
-                            SimDescription stays = d.Partner;
-                            if (stays == null || stays.Household == h || !RyeTry("gonepartner", kRyeGone)) continue;
-                            // before EA writes the travel records: they would keep the partner for ever
-                            Relationship r = Relationship.Get(d, stays, false);
-                            if (r != null) r.SetInteractionBitsAfterBreakup();
-                            SocialCallback.BreakUpDescriptionsShared(d, stays);
-                            MiniSimDescription m = MiniSimDescription.Find(stays.SimDescriptionId);
-                            RyeDone(stays.Partner == null && (m == null || !m.HasPartner), kRyeGone);
-                        }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kRyeGone + 2]++; }
-                LeaveOrig();
-            }
-            public void LeaveOrig() { }
-        }
-
-        public class RyeDiedHook
-        {
-            public void DiedHook()
-            {
-                DiedOrig();
-                try
-                {
-                    MiniSimDescription dead = sRyeDiedMini.GetValue(this) as MiniSimDescription;
-                    MiniSimDescription left = dead == null || !dead.HasPartner ? null : MiniSimDescription.Find(dead.PartnerId);
-                    if (left == null || !RyeTry("gonepartner", kRyeGone)) return;
-                    RyeUntie(dead, left);
-                    RyeDone(!left.HasPartner, kRyeGone);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kRyeGone + 2]++; }
-            }
-            public void DiedOrig() { }
-        }
+        // ---- gonepartnerload --------------------------------------------------------------------------------
 
         // The travel records of a couple that is none any more: the partner entry goes, and the bits of the couple as EA's break-up
         // takes them away. The liking stays.

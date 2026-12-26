@@ -35,16 +35,15 @@ namespace Ts3Agent
             Dispatcher.Register("romancestarttrip_force", delegate (Args a) { return GryRun(a, 4); });
             Dispatcher.Register("reputationtext_force", delegate (Args a) { return GryRun(a, 5); });
             Dispatcher.Register("datinglist_force", delegate (Args a) { return GryRun(a, 6); });
-            Dispatcher.Register("gonepartner_force", delegate (Args a) { return GryRun(a, 7); });
-            Dispatcher.Register("gonepartnerload_force", delegate (Args a) { return GryRun(a, 8); });
-            Dispatcher.Register("admirerswitch_force", delegate (Args a) { return GryRun(a, 9); });
-            Dispatcher.Register("admirerreturn_force", delegate (Args a) { return GryRun(a, 10); });
-            Dispatcher.Register("teenbffpet_force", delegate (Args a) { return GryRun(a, 11); });
-            Dispatcher.Register("attractivemet_force", delegate (Args a) { return GryRun(a, 12); });
+            Dispatcher.Register("gonepartnerload_force", delegate (Args a) { return GryRun(a, 7); });
+            Dispatcher.Register("admirerswitch_force", delegate (Args a) { return GryRun(a, 8); });
+            Dispatcher.Register("admirerreturn_force", delegate (Args a) { return GryRun(a, 9); });
+            Dispatcher.Register("teenbffpet_force", delegate (Args a) { return GryRun(a, 10); });
+            Dispatcher.Register("attractivemet_force", delegate (Args a) { return GryRun(a, 11); });
         }
 
-        static readonly string[] kGrySwitch = { "betrayalsaved", "betrayalover", "betrayalclock", "romancefirstnight", "romancestarttrip", "reputationtext", "datinglist", "gonepartner", "gonepartnerload", "admirerswitch", "admirerreturn", "teenbffpet", "attractivemet" };
-        static readonly int[] kGryWould = { 107030, 107033, 107036, 107039, 107042, 107045, 107048, 107051, 107054, 107057, 107060, 107063, 107066 };
+        static readonly string[] kGrySwitch = { "betrayalsaved", "betrayalover", "betrayalclock", "romancefirstnight", "romancestarttrip", "reputationtext", "datinglist", "gonepartnerload", "admirerswitch", "admirerreturn", "teenbffpet", "attractivemet" };
+        static readonly int[] kGryWould = { 107030, 107033, 107036, 107039, 107042, 107045, 107048, 107054, 107057, 107060, 107063, 107066 };
         const BindingFlags kGryAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sGryBase;
         static bool sGrySet;
@@ -252,11 +251,6 @@ namespace Ts3Agent
                     }
                     break;
                 }
-                case "gonepartner":
-                {
-                    GryCouple();
-                    break;
-                }
                 case "gonepartnerload":
                 {
                     GryCouple();
@@ -394,15 +388,6 @@ namespace Ts3Agent
                     catch (NullReferenceException) { error = "NullReferenceException"; }
                     sGryBug = error != "none";
                     sGryWhat = "a resident who is out of the world comes on the dating list, error " + error;
-                    break;
-                }
-                case "gonepartner":
-                {
-                    Type died = typeof(AgingManager).GetNestedType("MiniSimDescriptionDeathHelper", kGryAll);
-                    object helper = died.GetConstructor(kGryAll, null, new Type[] { typeof(MiniSimDescription) }, null).Invoke(new object[] { sGryGone });
-                    ((GryVoidFn)GryFn(typeof(GryVoidFn), helper, died, "Callback"))();  // old age, in another world
-                    sGryBug = sGryLeft.HasPartner;
-                    sGryWhat = "the partner dies abroad " + sGryGone.IsDead + ", the record of the one who is left still names a partner " + sGryLeft.HasPartner;
                     break;
                 }
                 case "gonepartnerload":

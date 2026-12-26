@@ -114,7 +114,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kRomancestarttrip = true;  // ON by default (EA bug fix); romancestarttrip (docs/12001): on a trip a romance is as old as it is at home
         [Tunable] public static bool kReputationtext = true;  // ON by default (EA bug fix); reputationtext (docs/12001): three reputations are announced with their own text
         [Tunable] public static bool kDatinglist = true;  // ON by default (EA bug fix); datinglist (docs/12001): the dating list opens when a resident is out of the world, and leaves relatives out
-        [Tunable] public static bool kGonepartner = true;  // ON by default (EA bug fix); gonepartner (docs/12001): a steady partner who leaves town or dies abroad leaves the other one free
         [Tunable] public static bool kGonepartnerload = true;  // ON by default (display and records only: EA has ended the partnership already); gonepartnerload (docs/12001): the same for partners who are gone already, once per load
         [Tunable] public static bool kAdmirerswitch = true;  // ON by default (EA bug fix); admirerswitch (docs/12001): admirers come back after a stay with another household
         [Tunable] public static bool kAdmirerreturn = true;  // ON by default (EA makes an admirer for every attracted pair); admirerreturn (docs/12001): the same for admirers who are gone already, once per load

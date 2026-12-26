@@ -12,7 +12,6 @@ namespace Ts3Fixes
         public static object RomancestarttripCheck(string what) { return RyeCheck("romancestarttrip", what, kRyeTrip); }
         public static object ReputationtextCheck(string what) { return RyeCheck("reputationtext", what, kRyeText); }
         public static object DatinglistCheck(string what) { return RyeCheck("datinglist", what, kRyeDates); }
-        public static object GonepartnerCheck(string what) { return RyeCheck("gonepartner", what, kRyeGone); }
         public static object GonepartnerloadCheck(string what) { return RyeCheck("gonepartnerload", what, kRyeGoneLoad); }
         public static object AdmirerswitchCheck(string what) { return RyeCheck("admirerswitch", what, kRyeAdmirer); }
         public static object AdmirerreturnCheck(string what) { return RyeCheck("admirerreturn", what, kRyeAdmirerLoad); }
