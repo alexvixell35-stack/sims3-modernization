@@ -43,7 +43,14 @@ namespace Ts3Agent
                     if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && !s.IsPet) pool.Insert(s.Household == Household.ActiveHousehold ? 0 : pool.Count, s);
                 foreach (Sim s in pool)
                 {
-                    if (!s.SimDescription.YoungAdultOrAdult || s.Household == null || s.Household.IsServiceNpcHousehold || s.SimDescription.Occupation != null) continue;
+                    if (!s.SimDescription.YoungAdultOrAdult || s.Household == null || s.Household.IsServiceNpcHousehold) continue;
+                    if (s.SimDescription.Occupation != null)
+                    {
+                        // a played Sim leaves its job for the test (the save is never written); a townsperson keeps it
+                        if (s.Household != Household.ActiveHousehold) continue;
+                        s.SimDescription.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit);
+                        if (s.SimDescription.Occupation != null) continue;
+                    }
                     AcquireOccupationParameters p = new AcquireOccupationParameters(OccupationNames.Stylist, false, true);
                     p.CharacterImportRequest = false;
                     if (!s.AcquireOccupation(p)) continue;
