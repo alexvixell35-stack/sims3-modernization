@@ -148,8 +148,14 @@ namespace Ts3Agent
                         if (sGsfqSims[1] != null) break;
                     }
                     if (sGsfqSims[1] == null) throw new McpException("strollershare_force: no two teens or adults of one family at home");
-                    sGsfqStroller = GlobalFunctions.CreateObjectOutOfWorld("strollerSimple", ProductVersion.EP4) as Stroller;
-                    if (sGsfqStroller == null) throw new McpException("strollershare_force: no stroller (Generations is not installed)");
+                    // CreateObjectOutOfWorld never makes a stroller: Stroller.LotChanged puts it into the global object manager while it is
+                    // being made, then Simulator.CreateObject cannot add it a second time and destroys it (guid 0). So without that adding.
+                    Sims3.SimIFace.Simulator.ObjectInitParameters init = new Sims3.SimIFace.Simulator.ObjectInitParameters(true);
+                    init.AddToObjectManager = false;
+                    ObjectGuid made = Sims3.SimIFace.Simulator.CreateObject(GlobalFunctions.CreateProductKey("strollerSimple", ProductVersion.EP4), null, init);
+                    sGsfqStroller = GlobalFunctions.ConvertGuidToObject<Stroller>(made);
+                    if (sGsfqStroller == null) throw new McpException("strollershare_force: the game makes no stroller (guid " + made.Value + ", create error " + Sims3.SimIFace.Simulator.sCreateObjectError + ", Generations installed " + GameUtils.IsInstalled(ProductVersion.EP4) + ")");
+                    sGsfqStroller.RemoveFromWorld();
                     sGsfqMade.Add(sGsfqStroller);
                     sGsfqStroller.SetOwnerLot(sGsfqSims[0].LotHome);
                     if (Stroller.GetStroller(sGsfqSims[1], sGsfqSims[1].LotCurrent) != null) throw new McpException("strollershare_force: this family has a stroller already");
