@@ -272,6 +272,15 @@ namespace Ts3Agent
                     int n = FdyTable() != null ? FdyTable().Count : 0;
                     sFdyBug = n > 0;
                     sFdyWhat = "babysitters without a ride before the load 2, children 0, babysitters after it " + n;
+                    if (n > 0) foreach (ulong id in new List<ulong>(FdyTable().Keys))  // what the fix asks of each
+                    {
+                        SimDescription d = SimDescription.Find(id);
+                        if (d == null) { sFdyWhat += "; one without a description"; continue; }
+                        int knows = 0;
+                        foreach (Relationship k in Relationship.Get(d)) knows++;
+                        sFdyWhat += "; one: has a ride " + FdyTable()[id] + ", in the world " + (d.CreatedSim != null) + ", dead " + d.IsDead + ", made by " + (d.CreatedByService == null ? "nobody" : d.CreatedByService.GetType().Name) + ", in the service household " + (d.Household == Household.NpcHousehold)
+                            + ", partner " + (d.Partner != null) + ", pregnant " + d.IsPregnant + ", role " + (d.AssignedRole != null) + ", parents " + (d.Genealogy == null ? 0 : d.Genealogy.Parents.Count) + ", children " + (d.Genealogy == null ? 0 : d.Genealogy.Children.Count) + ", relations " + knows;
+                    }
                     break;
                 }
                 case "daycareweekendnull":
