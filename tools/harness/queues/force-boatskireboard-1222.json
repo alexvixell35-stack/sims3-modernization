@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro boatskireboard-force (2026-12-22): boatskireboard off then on (runtime switch, default on): NPC driving a speedboat, EA's BecomeDriver for an NPC on the shore; off = driver stripped (would 29142), on = driver kept (fixed 29140). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-boatskireboard",
+      "note": "[est 10 min] boatskireboard off then on (runtime switch, default on): NPC driving a speedboat, EA's BecomeDriver for an NPC on the shore; off = driver stripped (would 29142), on = driver kept (fixed 29140).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "boatskireboard-force"
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBoatSkiReboard(, |$)": 1,
+        "^ts3fixes: boatskireboard result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: boatskireboard result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: boatskireboard result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBoatSkiReboard(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBoatSkiReboard, kZzz",
+            "ts3fixes: settings on: kBoatSkiReboard"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBoatSkiReboardX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: boatskireboard result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boatskireboard result (switch off): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boatskireboard result (switch off): would 29142=0, fixed 29140=0, fixed self 29141=0, errors 29143=0",
+            "ts3fixes: boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=0",
+            "boatskireboard result (switch off): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0"
+          ]
+        },
+        "^ts3fixes: boatskireboard result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boatskireboard result (switch on): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0",
+            "ts3fixes: boatskireboard result (switch off): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0",
+            "boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=0"
+          ]
+        },
+        "^ts3fixes: boatskireboard result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=2"
+          ],
+          "noMatch": [
+            "ts3fixes: boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=0",
+            "ts3fixes: boatskireboard result (switch off): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

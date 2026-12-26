@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fleawash-force (2026-12-23): fleawash off then on (runtime switch, default on): EA's own steps run for a townsperson with fleas: the sonic shower's stopped, then finished; the Routine Machine's with Hygiene full; off = BROKEN (would 115220), on = FIXED (fixed 115221). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fleawash",
+      "note": "[est 8 min] fleawash off then on (runtime switch, default on): EA's own steps run for a townsperson with fleas: the sonic shower's stopped, then finished; the Routine Machine's with Hygiene full; off = BROKEN (would 115220), on = FIXED (fixed 115221).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fleawash-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFleawash(, |$)": 1,
+        "^ts3fixes: fleawash result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fleawash result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fleawash result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFleawash(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFleawash, kZzz",
+            "ts3fixes: settings on: kFleawash"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFleawashX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fleawash result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fleawash result (switch off): would 115220=1, fixed 115221=0, errors 115222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fleawash result (switch off): would 115220=0, fixed 115221=0, errors 115222=0",
+            "ts3fixes: fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=0",
+            "fleawash result (switch off): would 115220=1, fixed 115221=0, errors 115222=0"
+          ]
+        },
+        "^ts3fixes: fleawash result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fleawash result (switch on): would 115220=1, fixed 115221=0, errors 115222=0",
+            "ts3fixes: fleawash result (switch off): would 115220=1, fixed 115221=0, errors 115222=0",
+            "fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=0"
+          ]
+        },
+        "^ts3fixes: fleawash result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fleawash result (switch on): would 115220=1, fixed 115221=1, errors 115222=0",
+            "ts3fixes: fleawash result (switch off): would 115220=1, fixed 115221=0, errors 115222=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
