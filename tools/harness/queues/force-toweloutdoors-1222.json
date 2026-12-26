@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro of toweloutdoors (2026-12-22, docs/2160): off then on at runtime on one load, EA's autonomous AutonomousEnterBeachTowel test per arm on a refused spot and a control spot; would / fixed / kept / errors counters logged by TowelOutdoorsCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-toweloutdoors",
+      "note": "[est 9 min] toweloutdoors off then on: the active Sim teleported onto a beach venue spot EA's player towel test refuses, EA's AutonomousEnterBeachTowel+Definition.Test there and on a control spot",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "fixesPackage": "build/ts3fixes.package",
+      "pinReason": "default package: kTowelOutdoors is True in TUNING_XML (default ON), so the hook installs at load and the settings-on line reads it back",
+      "run": {
+        "repro": "toweloutdoors-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTowelOutdoors(, |$)": 1,
+        "^ts3fixes: toweloutdoors result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: toweloutdoors result \\(switch on\\): .*fixed \\d+=[1-9], kept \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: toweloutdoors result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTowelOutdoors(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTowelOutdoors, kZzz",
+            "ts3fixes: settings on: kTowelOutdoors"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTowelOutdoorsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: toweloutdoors result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toweloutdoors result (switch off): would 28697=1, fixed 28696=0, kept 28699=1, errors 28698=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toweloutdoors result (switch off): would 28697=0, fixed 28696=0, kept 28699=1, errors 28698=0",
+            "toweloutdoors result (switch off): would 28697=1, fixed 28696=0, kept 28699=1, errors 28698=0"
+          ]
+        },
+        "^ts3fixes: toweloutdoors result \\(switch on\\): .*fixed \\d+=[1-9], kept \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toweloutdoors result (switch on): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=0"
+          ],
+          "noMatch": [
+            "ts3fixes: toweloutdoors result (switch on): would 28697=1, fixed 28696=0, kept 28699=2, errors 28698=0",
+            "ts3fixes: toweloutdoors result (switch off): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=0"
+          ]
+        },
+        "^ts3fixes: toweloutdoors result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: toweloutdoors result (switch on): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=2"
+          ],
+          "noMatch": [
+            "ts3fixes: toweloutdoors result (switch on): would 28697=1, fixed 28696=1, kept 28699=2, errors 28698=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
