@@ -112,6 +112,7 @@ namespace Ts3Agent
         }
         static Sim sFhwqSim;
         static bool sFhwqBug, sFhwqTrait;
+        static readonly List<TraitNames> sFhwqOut = new List<TraitNames>();
         static string sFhwqWhat;
         delegate Sims3.Gameplay.EventSystem.ListenerAction FhwqFeedFn(Sims3.Gameplay.EventSystem.Event e);
         static void FhwqOurs(string field, object value)
@@ -153,7 +154,18 @@ namespace Ts3Agent
                 {
                     Sim s = FhwqHire(OccupationNames.PrivateEye, 1);
                     if (s.HasTrait(TraitNames.Good)) throw new McpException("hackhours_force: the NPC is Good, take another save");
-                    if (!s.HasTrait(TraitNames.ComputerWhiz)) { s.TraitManager.AddElement(TraitNames.ComputerWhiz); sFhwqTrait = true; }
+                    if (!s.HasTrait(TraitNames.ComputerWhiz))
+                    {
+                        sFhwqTrait = true;
+                        foreach (Trait t in new List<Trait>(s.TraitManager.List))  // EA refuses a sixth trait and one that does not go with the others
+                        {
+                            if (s.TraitManager.AddElement(TraitNames.ComputerWhiz)) break;
+                            if (t.IsReward || !t.IsVisible) continue;
+                            s.TraitManager.RemoveElement(t.Guid);
+                            sFhwqOut.Add(t.Guid);
+                        }
+                        if (!s.HasTrait(TraitNames.ComputerWhiz) && !s.TraitManager.AddElement(TraitNames.ComputerWhiz)) throw new McpException("hackhours_force: " + s.FullName + " cannot get the trait Computer Whiz");
+                    }
                     break;
                 }
                 case "wishperfect":
@@ -162,6 +174,15 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        static Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance FhwqWish(Sims3.Gameplay.DreamsAndPromises.DreamNodeInstanceBase at, uint id)
+        {
+            if (at == null) return null;
+            Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance x = at as Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance;
+            if (x != null && x.PrimitiveId == id) return x;
+            foreach (Sims3.Gameplay.DreamsAndPromises.DreamNodeInstanceBase c in at.Children) if ((x = FhwqWish(c, id)) != null) return x;
+            return null;
         }
 
         static void FhwqTrigger(int part, Dictionary<string, object> r)
@@ -176,7 +197,11 @@ namespace Ts3Agent
                     if (c == null) throw new McpException("hackhours_force: no computer in the world");
                     Type h = typeof(Sims3.Gameplay.Objects.Electronics.Computer.Hack);
                     InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(h.GetNestedType("Definition", kFhwqAll), true);  // the kind of the trait
-                    InteractionInstance i = d.CreateInstance(c, sFhwqHired, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    float from = c.ComputerTuning.HackStartHour, to = c.ComputerTuning.HackEndHour;
+                    InteractionInstance i;
+                    c.ComputerTuning.HackStartHour = 0f; c.ComputerTuning.HackEndHour = 24f;  // the hours of this kind, EA's are at night
+                    try { i = d.CreateInstance(c, sFhwqHired, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true); }
+                    finally { c.ComputerTuning.HackStartHour = from; c.ComputerTuning.HackEndHour = to; }
                     sFhwqBug = (bool)FhwqGet(i, h, "mHackingForAdventure");
                     sFhwqWhat = "an investigator with the trait Computer Whiz hacks without an end " + sFhwqBug;
                     break;
@@ -185,15 +210,24 @@ namespace Ts3Agent
                 {
                     Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance n = null;
                     foreach (object t in ((System.Collections.IDictionary)FhwqGet(null, typeof(Sims3.Gameplay.DreamsAndPromises.DreamsAndPromisesManager), "sDreamTrees")).Values)
-                        foreach (object b in ((Sims3.Gameplay.DreamsAndPromises.DreamTree)t).Nodes) { Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance x = b as Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance; if (x != null && x.PrimitiveId == 153251832u) n = x; }
-                    if (n == null) throw new McpException("wishperfect_force: the wish is in no tree (Ambitions not installed)");
+                        n = n ?? FhwqWish(((Sims3.Gameplay.DreamsAndPromises.DreamTree)t).Root, 153251832u);  // the table of nodes is empty in a tree from the cache
+                    bool planted = n != null;
+                    if (!planted)  // no tree of this game holds it: any other wish of the trees, with the picture and rules of this one
+                    {
+                        Sims3.Gameplay.DreamsAndPromises.DreamNodePrimitive p;
+                        if (!Sims3.Gameplay.DreamsAndPromises.DreamsAndPromisesManager.sNodePrimitves.TryGetValue(153251832u, out p)) throw new McpException("wishperfect_force: the game does not know this wish (Ambitions not installed)");
+                        foreach (Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance x in Sims3.Gameplay.DreamsAndPromises.DreamsAndPromisesManager.sMajorWishes.Values) { n = x; break; }
+                        if (n == null) throw new McpException("wishperfect_force: no wish to copy");
+                        n = (Sims3.Gameplay.DreamsAndPromises.DreamNodeInstance)typeof(object).GetMethod("MemberwiseClone", kFhwqAll).Invoke(n, null);
+                        FhwqSet(n, typeof(Sims3.Gameplay.DreamsAndPromises.DreamNodeInstanceBase), "mPrimitiveId", p.Id);
+                    }
                     Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode w = Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode.CreateNodeForPotentialStartTesting(sFhwqSim, n);
                     FhwqOurs("sHwpEnding", true); FhwqOurs("sHwpPerfect", false);  // an emergency ends with a grade below A
                     object r1;
                     try { r1 = ((FhwqFeedFn)FhwqFn(typeof(FhwqFeedFn), w, typeof(Sims3.Gameplay.DreamsAndPromises.ActiveDreamNode), "RunFeedbackFunction"))(new Sims3.Gameplay.EventSystem.Event(Sims3.Gameplay.EventSystem.EventTypeId.kFirefighterHandleEmergencies, sFhwqSim)); }
                     finally { FhwqOurs("sHwpEnding", false); }
                     sFhwqBug = r1.ToString() == "Remove";
-                    sFhwqWhat = "a badly handled emergency grants the wish to handle one perfectly " + sFhwqBug;
+                    sFhwqWhat = "a badly handled emergency grants the wish to handle one perfectly " + sFhwqBug + " (in a tree of this game " + planted + ")";
                     break;
                 }
             }
@@ -207,7 +241,12 @@ namespace Ts3Agent
 
         static void FhwqUndo()
         {
-            if (sFhwqTrait && sFhwqHired != null) sFhwqHired.TraitManager.RemoveElement(TraitNames.ComputerWhiz);
+            if (sFhwqTrait && sFhwqHired != null)
+            {
+                sFhwqHired.TraitManager.RemoveElement(TraitNames.ComputerWhiz);
+                foreach (TraitNames t in sFhwqOut) sFhwqHired.TraitManager.AddElement(t);
+            }
+            sFhwqOut.Clear();
             FhwqFire();
             sFhwqSim = null; sFhwqWhat = null; sFhwqBug = false; sFhwqTrait = false;
             sFhwqSet = false; sFhwqBase = null;
