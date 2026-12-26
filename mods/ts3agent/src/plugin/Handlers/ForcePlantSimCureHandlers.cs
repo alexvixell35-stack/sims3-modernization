@@ -157,18 +157,38 @@ namespace Ts3Agent
             {
                 PcfqUndo();
                 sPcfqSet = true;
+                sPcfqBase = (int[])c.Clone();
+                string at = "set-up", error = null, undoError = null;
+                object answer = null;
+                // Undo runs after the catch, not in a finally: the game loses an exception on its way through a finally that handles others,
+                // and all that is left is "ExecutionEngineException: Internal error occurred". A reset goes on; the next op puts the NPC back.
                 try
                 {
-                    sPcfqBase = (int[])c.Clone();
                     PcfqSetup(part, r);
+                    at = "cure";
                     PcfqTrigger(part, r);
-                    return PcfqVerdict(sw, part, c, r);
+                    at = "reading";
+                    answer = PcfqVerdict(sw, part, c, r);
                 }
-                finally { PcfqUndo(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { error = PcfqWhere(e); }
+                try { PcfqUndo(); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { undoError = PcfqWhere(e); }
+                if (error != null) throw new McpException("setup: " + sw + "_force: " + at + ": " + error + (undoError == null ? "" : "; undo: " + undoError));
+                r["undo"] = undoError == null ? "ok" : undoError;
+                return answer;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sPcfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
             return PcfqVerdict(sw, part, c, r);
+        }
+
+        // The exception with the first lines of its stack: method names only.
+        static string PcfqWhere(Exception e)
+        {
+            string stack = e.StackTrace == null ? "" : e.StackTrace.Replace("\r", "").Replace("\n", " | ");
+            return e.GetType().Name + ": " + e.Message + " at " + (stack.Length > 600 ? stack.Substring(0, 600) : stack);
         }
 
         static object PcfqVerdict(string sw, int part, int[] c, Dictionary<string, object> r)

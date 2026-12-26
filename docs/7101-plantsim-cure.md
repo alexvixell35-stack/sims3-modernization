@@ -112,6 +112,8 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 | `plantspecialoutfits-force` (queue `plantoutfits-1225`, SIMULATED) | EA's method on a Sim made for the call, with three special outfits, values of the turn and of the cure | outfits lost or mixed up | six of six right |
 | `lefthandkeep-force` (queue `plantoutfits-1225`, SIMULATED) | EA's `UpdateFromOutfit` on a Sim made for the call: left, right, both, none | the hand is gone | all three kept |
 
+`plantcureborn-force`: the first game run in one command (2026-12-26, switch off) gave no verdict, only `ExecutionEngineException: Internal error occurred`. The test undid its changes in a `finally`, and that hid the real exception. It now undoes them after the catch and names the step and the exception. What went wrong is still unknown.
+
 Not forced: the unpaid bill, the leaf outfit and the alchemist's count.
 
 Repro built, not yet run in game.
