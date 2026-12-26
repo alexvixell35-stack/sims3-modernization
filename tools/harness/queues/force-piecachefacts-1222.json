@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro piecachefacts-force (2026-12-22): piecachefacts off then on (runtime switch, default on): the pie build of a click on an NPC by the active Sim; off = the nine autonomy facts recomputed per Test (would 40053), on = once per click and lot (fixed 40051), mismatches 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-piecachefacts",
+      "note": "[est 8 min] piecachefacts off then on (runtime switch, default on): the pie build of a click on an NPC by the active Sim; off = the nine autonomy facts recomputed per Test (would 40053), on = once per click and lot (fixed 40051), mismatches 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "piecachefacts-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPieCacheFacts(, |$)": 1,
+        "^ts3fixes: piecachefacts result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: piecachefacts result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: piecachefacts result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPieCacheFacts(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPieCacheFacts, kZzz",
+            "ts3fixes: settings on: kPieCacheFacts"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPieCacheFactsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: piecachefacts result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: piecachefacts result (switch off): would 40053=0, fixed 40050=0, fixed hh 40051=0, errors 40052=0",
+            "ts3fixes: piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0",
+            "piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
+          ]
+        },
+        "^ts3fixes: piecachefacts result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0",
+            "ts3fixes: piecachefacts result (switch on): would 40053=0, fixed 40050=0, fixed hh 40051=3, errors 40052=0"
+          ],
+          "noMatch": [
+            "ts3fixes: piecachefacts result (switch on): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0",
+            "ts3fixes: piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0",
+            "piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0"
+          ]
+        },
+        "^ts3fixes: piecachefacts result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=2"
+          ],
+          "noMatch": [
+            "ts3fixes: piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0",
+            "ts3fixes: piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
