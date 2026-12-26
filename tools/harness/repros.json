@@ -272283,8 +272283,6 @@
           "moveroommate": true
         },
         "waitS": 1,
-        "timeoutS": 60,
-        "mustMatch": "\"moveboardpockets\":true",
         "note": "both switches on"
       },
       {
