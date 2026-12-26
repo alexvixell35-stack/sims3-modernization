@@ -248,7 +248,7 @@ namespace Ts3Agent
                     foreach (CASPart p in FpgqLayers(dad, true)) old.Add(dad.GetOutfit(OutfitCategories.Everyday, 0).GetPartPreset(p.Key));
                     int all = 0, same = 0;
                     foreach (CASPart p in FpgqLayers(young, true)) { all++; if (old.Contains(young.GetOutfit(OutfitCategories.Everyday, 0).GetPartPreset(p.Key))) same++; }
-                    sFpgqBug = all > 0 && same == all;
+                    sFpgqBug = all > 0 && same * 2 > all;  // a few patches differ in EA's way too: they are mixed from two regions
                     sFpgqWhat = "with the chance at 1 for the test, coat patches of the kitten " + all + ", exact copies of the parent " + same;
                     break;
                 }
