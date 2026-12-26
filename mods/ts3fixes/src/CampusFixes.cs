@@ -126,7 +126,7 @@ namespace Ts3Fixes
                     {
                         bool r = !sCmpNoSpot && RunOrig();
                         if (sCmpNoSpot) kit.Destroy();  // forced repro, off side: EA's line for a put-down that failed
-                        if (!r && kit.HasBeenDestroyed) PatchCounters()[kCmpKit]++;
+                        if (!r) PatchCounters()[kCmpKit]++;  // EA has called Destroy; it takes effect after this tick
                         return r;
                     }
                 }
@@ -148,7 +148,11 @@ namespace Ts3Fixes
                 if (s == null || !CmpJoined(sCmpTalk.IsInstanceOfType(s.Child), s.SituationExited) || !CmpTry("kegcopjoin", kCmpCop)) return;
                 if (s.CopCar != null && s.CopCar.HasBeenDestroyed) s.CopCar = null;  // EA has taken it away already
                 JuiceKeggerParty party = Party.GetPartyForSim(((InteractionInstance)interaction).Target as Sim) as JuiceKeggerParty;
-                s.Exit();  // roles of the policeman and the host, and the car
+                s.Exit();  // and the car
+                // EA takes nobody's role, so the ended visit would stay on both Sims and be found first at the next kegger
+                cop.RemoveRole(s);
+                Sim host = ((InteractionInstance)interaction).Target as Sim;
+                if (host != null) host.RemoveRole(s);
                 CmpDone(s.SituationExited, kCmpCop);
                 CmpSendHome(cop, party);
             }

@@ -40,6 +40,8 @@ namespace Ts3Agent
         static readonly int[] kFcaWould = { 72120, 72123, 72126, 72129, 72132 };
         const BindingFlags kFcaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFcaBase;
+        static readonly List<GameObject> sFcaPhones = new List<GameObject>();
+        static GameObject sFcaKit;
         static bool sFcaSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FcaPick(params Sim[] not)
@@ -47,7 +49,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null && s.Inventory != null && s.Inventory.Find<IPhoneSmart>() == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && s.Inventory != null)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -115,7 +117,11 @@ namespace Ts3Agent
         // The NPC has a student career for the test; nothing is told to the game, undone at the end.
         static void FcaStudent(Sim s)
         {
-            if (s.Inventory.Find<IPhoneSmart>() != null) throw new McpException("this NPC has a smartphone, run setup again");
+            for (GameObject p; (p = s.Inventory.Find<IPhoneSmart>() as GameObject) != null; )  // out of the pocket for the test
+            {
+                if (!s.Inventory.TryToRemove(p)) throw new McpException("this NPC keeps his smartphone, run setup again");
+                sFcaPhones.Add(p);
+            }
             AcademicCareer c = (AcademicCareer)Activator.CreateInstance(typeof(AcademicCareer), true);
             c.OwnerDescription = s.SimDescription;
             sFcaJob = FcaGet(s.CareerManager, typeof(CareerManager), "mJob");
@@ -174,6 +180,10 @@ namespace Ts3Agent
                     if (rack == null) throw new McpException("no bike rack");
                     sFcaMade.Add(rack); sFcaObject = rack;
                     rack.SetPosition(sFcaSims[0].Position); rack.AddToWorld();
+                    Bicycle bike = FcaObj<Bicycle>("BicycleAdultStreet");
+                    if (!sFcaMade.Contains(bike)) throw new McpException("no bicycle can be made");
+                    for (int i = 0; i < rack.ReservedBikes.Length; i++) rack.ReservedBikes[i] = bike;
+                    bike.Destroy();  // sold while it was out; the object is gone after this tick
                     break;
                 }
                 case "groupstudyitem":
@@ -201,8 +211,8 @@ namespace Ts3Agent
                     bool put;
                     try { put = ((FcaBoolFn)FcaFn(typeof(FcaBoolFn), FcaMake(typeof(MascotIntroSituation.PlaceWelcomeKit), sFcaSims[0], sFcaSims[0]), typeof(MascotIntroSituation.PlaceWelcomeKit), "Run"))(); }
                     finally { sFcaSims[0].Autonomy.SituationComponent.Situations.Remove(s); GC.SuppressFinalize(s); }
-                    sFcaBug = kit.HasBeenDestroyed;
-                    sFcaWhat = "the kit fits nowhere, put down " + put + ", destroyed " + sFcaBug;
+                    sFcaKit = kit;
+                    sFcaWhat = "the kit fits nowhere, put down " + put + ", destroyed ";  // seen by read: a destroy takes effect after this tick
                     break;
                 }
                 case "kegcopjoin":
@@ -238,10 +248,6 @@ namespace Ts3Agent
                 case "bikerackgone":
                 {
                     BikeRack rack = (BikeRack)sFcaObject;
-                    Bicycle bike = FcaObj<Bicycle>("BicycleAdultStreet");
-                    if (!sFcaMade.Contains(bike)) throw new McpException("no bicycle can be made");
-                    rack.ReservedBikes[0] = bike;
-                    bike.Destroy();  // sold while it was out
                     int slot;
                     bool room = rack.FindSpace(out slot);
                     sFcaBug = !room;
@@ -271,6 +277,7 @@ namespace Ts3Agent
 
         static string FcaRead(int part, out bool bug)
         {
+            if (sFcaKit != null) { bug = sFcaKit.HasBeenDestroyed; return sFcaWhat + bug; }
             bug = sFcaBug;
             return sFcaWhat;
         }
@@ -279,12 +286,15 @@ namespace Ts3Agent
         {
             FcaFlag("sCmpNoSpot", false); FcaFlag("sCmpNoStations", false);
             if (sFcaVisit != null && !sFcaVisit.SituationExited) sFcaVisit.Exit();
+            if (sFcaVisit != null) foreach (Sim s in sFcaSims) if (s != null) s.RemoveRole(sFcaVisit);
             if (sFcaHasJob && sFcaSims[0] != null)
             {
                 sFcaSims[0].InteractionQueue.CancelAllInteractions();
                 FcaSet(sFcaSims[0].CareerManager, typeof(CareerManager), "mJob", sFcaJob);
             }
             foreach (GameObject g in sFcaMade) if (g != null && !g.HasBeenDestroyed) { if (g.InInventory && sFcaSims[0] != null) sFcaSims[0].Inventory.RemoveByForce(g); g.Destroy(); }
+            foreach (GameObject p in sFcaPhones) if (p != null && !p.HasBeenDestroyed && sFcaSims[0] != null) sFcaSims[0].Inventory.TryToAdd(p);
+            sFcaPhones.Clear(); sFcaKit = null;
             sFcaMade.Clear();
             sFcaSims[0] = null; sFcaSims[1] = null;
             sFcaObject = null; sFcaBook = null; sFcaVisit = null; sFcaJob = null; sFcaHasJob = false; sFcaWhat = null; sFcaBug = false;
