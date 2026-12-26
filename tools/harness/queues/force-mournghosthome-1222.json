@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mournghosthome-force (2026-12-22): mournghosthome off then on (runtime switch, default on): the active Sim's mourning at that grave ends with EA's own clean-up; off = BROKEN (would 112400), on = FIXED (fixed 112401). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mournghosthome",
+      "note": "[est 8 min] mournghosthome off then on (runtime switch, default on): the active Sim's mourning at that grave ends with EA's own clean-up; off = BROKEN (would 112400), on = FIXED (fixed 112401).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mournghosthome-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMournghosthome(, |$)": 1,
+        "^ts3fixes: mournghosthome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mournghosthome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mournghosthome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMournghosthome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMournghosthome, kZzz",
+            "ts3fixes: settings on: kMournghosthome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMournghosthomeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mournghosthome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mournghosthome result (switch off): would 112400=1, fixed 112401=0, errors 112402=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mournghosthome result (switch off): would 112400=0, fixed 112401=0, errors 112402=0",
+            "ts3fixes: mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=0",
+            "mournghosthome result (switch off): would 112400=1, fixed 112401=0, errors 112402=0"
+          ]
+        },
+        "^ts3fixes: mournghosthome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mournghosthome result (switch on): would 112400=1, fixed 112401=0, errors 112402=0",
+            "ts3fixes: mournghosthome result (switch off): would 112400=1, fixed 112401=0, errors 112402=0",
+            "mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=0"
+          ]
+        },
+        "^ts3fixes: mournghosthome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=0",
+            "ts3fixes: mournghosthome result (switch off): would 112400=1, fixed 112401=0, errors 112402=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
