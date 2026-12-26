@@ -3389,6 +3389,9 @@ static int AsInstallGuards(DWORD* lo, DWORD* hi, DWORD imgLo, DWORD imgHi, DWORD
         const bool chained = AsIsSnShim(fn);
         if (!chained && (fn < textLo || fn >= textHi)) continue;
         const char* s = (const char*)(uintptr_t)name;
+        // No gameplay class calls it [verified: decompiled assemblies], so an autonomy score never gets there and the guard has nothing to
+        // guard. Other mods compare this slot with the game's own function: Faster Loading Screen 0.4.5 keeps EA's waits when it differs.
+        if (!strcmp(s, "ScriptCore.GameUtils::GameUtils_StartupYield")) { k.guardSkipped++; continue; }
         const AsDesc* d = NULL;
         for (int i = 0; i < AsNDescOn() && !d; i++) if (AsDescOn(i) && !strcmp(s, kAsDesc[i].name)) d = &kAsDesc[i];
         const bool route = !strncmp(s, "ScriptCore.Route::", 18);  // H12: guarded with Guard=closure too
