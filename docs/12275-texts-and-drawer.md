@@ -57,6 +57,8 @@ repros `ForceTextSendHandlers.cs`. No tuning value changes, no numbers of our ow
   the next turn there.
 - Fix: the same rule at the end of the turn. The waiting players use the court too, so only another Sim who has his turn counts.
 
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
+
 ## Looked at and left alone
 
 - WooHooty text, "no bed": EA's search skips beds in use. Before the orders are cancelled it can say "none" for the bed the texter lies in,

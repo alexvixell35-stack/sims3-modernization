@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.UI.CAS;
@@ -242,7 +243,12 @@ namespace Ts3Fixes
                     HopscotchCourt h = i.Target as HopscotchCourt;
                     if (h == null || h.HasBeenDestroyed) return;
                     bool others = false;  // the waiting players use the court too: only one who has his turn counts
-                    foreach (Sim s in h.ActorsUsingMe) if (s != i.InstanceActor && s.CurrentInteraction != null && s.CurrentInteraction.GetType() == sTxsdTurn) others = true;
+                    List<Sim> users = h.ActorsUsingMe;  // index loop: a hook may not hold an enumerator across a game call
+                    for (int k = 0; k < users.Count; k++)
+                    {
+                        Sim s = users[k];
+                        if (s != i.InstanceActor && s.CurrentInteraction != null && s.CurrentInteraction.GetType() == sTxsdTurn) others = true;
+                    }
                     uint print = ResourceUtils.HashString32(kTxsdCourtPrint);
                     if (!TxsdShuts(i.StandardEntryCalled, h.IsFootprintEnabled(print), others)) return;
                     if (!ShortcutOn("hopscotchfootprint")) { PatchCounters()[kTxsdCourt]++; return; }
