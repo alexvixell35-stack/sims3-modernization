@@ -330011,6 +330011,62 @@
     "cleanup": []
   },
   {
+    "id": "handtoolguard-check",
+    "bug": "The last canopic jar of a set is placed but stays greyed out in the family inventory, and clicks on inventory items do nothing (docs/2083)",
+    "fix": "ts3fixes handtoolguard: dead relic broadcasters leave EA's saved list, and an exception of a held object's code no longer keeps the UI's listener from running",
+    "save": "Baseline-BP",
+    "switches": [
+      "handtoolguard"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
+            "place"
+          ]
+        },
+        "note": "a set of canopic jars around the selected Sim",
+        "mustMatch": "5 jars",
+        "waitS": 6
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
+            "dead"
+          ]
+        },
+        "note": "the last jar through the game's own listener chain, a dead entry in the relic list",
+        "mustMatch": "threw nothing, stuck False; jars in room -?\\d+: 5.*dead entries dropped \\+1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
+            "item"
+          ]
+        },
+        "note": "an item whose own code throws leaves the family inventory",
+        "mustMatch": "threw nothing, window told [1-9]\\d*, item out True, exceptions stopped \\+1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
+            "clean"
+          ]
+        },
+        "note": "the jars are deleted",
+        "mustMatch": "done"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
