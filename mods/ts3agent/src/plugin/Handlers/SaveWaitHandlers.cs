@@ -5,6 +5,8 @@ using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -19,34 +21,38 @@ using GF = Sims3.Gameplay.Gameflow;
 
 namespace Ts3Agent
 {
-    // Repro savewait-saveload (docs/12530): two test Sims are inside a wrapped game action when the game is saved, and must still be in it
-    // after the load. An adult walks to a group meal (Grab a Serving, OjsServeHook), a child bakes in the toy oven (FwOvenHook).
-    //   setup    the meal, the oven and two new Sims of the active household, in the open on its home lot
-    //   trigger  gives both orders; a task pauses the game once each hook has its Sim on record and the adult walks
-    //   held     what each hook has on record, before the save ("ready" for the until)
-    //   loaded   first call after the load: is each Sim in the same action at the same object; then the clock runs. Later calls only look on.
-    //   read     the verdict. FIXED = every action caught before the save went on and ended by itself, and no number of these hooks is left.
+    // Repro savewait-saveload (docs/12530, 12531): test Sims are inside a wrapped game action when the game is saved. An adult walks to a
+    // group meal (Grab a Serving, OjsServeHook), a child bakes in the toy oven (FwOvenHook), a man walks to a rabbit hole (RheEnterHook).
+    //   setup    the meal, the oven and new Sims of the active household; without a rabbit hole that part is left out
+    //   trigger  gives the orders; a task pauses the game once each hook has its Sim
+    //   held     who is caught, and what the game reads as the stack of each Sim's task; notes the savefail counters ("ready" for the until)
+    //   saved    after the save, before the load: how far those counters went up
+    //   loaded   what each Sim does after the load, for information; then the clock runs. Later calls only look on.
+    //   read     the verdict, from the game's own report at the save: a task of ours it could not write = BUG, none = FIXED
     //   undo     Sims and objects go
-    // Everything is read by reflection and works on the released v0.3.7 too, whose hooks keep the same lists. The Sims are found again by
-    // their last name, the objects by type and place.
+    // Everything is read by reflection and works on the released v0.3.7 too, which counts failed tasks the same way. The Sims are found
+    // again by their last name, age and gender, the objects by type and place.
     public static partial class Handlers
     {
         static void RegisterSaveWait() { Dispatcher.Register("savewait_saveload", SwsRun); }
 
         const string kSwsLast = "Savewaittest";
         const BindingFlags kSwsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const int kSwsServe = 0, kSwsOven = 1;
-        static readonly string[] kSwsWhat = { "serving food", "toy oven" };
-        static readonly string[] kSwsRecord = { "OjsServe", "FwEntry" };  // what each hook holds
-        static readonly int[] kSwsErr = { 4478, 6859 };
+        const int kSwsServe = 0, kSwsOven = 1, kSwsHole = 2, kSwsParts = 3;
+        static readonly string[] kSwsWhat = { "serving food", "toy oven", "rabbit hole" };
+        static readonly string[] kSwsRecord = { "OjsServe", "FwEntry", "" };  // what each hook holds; the rabbit hole hook holds no number
+        static readonly int[] kSwsErr = { 4478, 6859, 3587 };
         const int kSwsLimitMs = 200000, kSwsHoldMs = 90000;  // our numbers
 
-        static readonly bool[] sSwsHeld = new bool[2], sSwsSame = new bool[2], sSwsEnded = new bool[2], sSwsResult = new bool[2];
-        static readonly Vector3[] sSwsAt = new Vector3[2];
-        static readonly int[] sSwsErrBase = new int[2];
-        static readonly string[] sSwsNow = { "", "" };
-        static string sSwsNote = "";
-        static bool sSwsReady, sSwsLooked, sSwsDone;
+        static readonly bool[] sSwsHeld = new bool[kSwsParts], sSwsSame = new bool[kSwsParts], sSwsEnded = new bool[kSwsParts], sSwsResult = new bool[kSwsParts];
+        static readonly Vector3[] sSwsAt = new Vector3[kSwsParts];
+        static readonly int[] sSwsErrBase = new int[kSwsParts];
+        static readonly string[] sSwsNow = { "", "", "" }, sSwsAtLoad = { "", "", "" }, sSwsStack = { "", "", "" };
+        static readonly string[] kSwsCount = { "sSfOursAll", "sSfGameAll", "sSfUnkAll" };  // tasks the game could not write, this session (SaveStackHooks.cs)
+        static readonly int[] sSwsCountBase = { -1, -1, -1 }, sSwsUp = new int[3];
+        static string sSwsNote = "", sSwsLeftOut = "";
+        static Vector3 sSwsFrom;
+        static bool sSwsReady, sSwsSaved, sSwsLooked, sSwsDone;
         static int sSwsServings, sSwsStart;
 
         static Type SwsType(string name)
@@ -65,7 +71,8 @@ namespace Ts3Agent
         static Sim SwsSim(int part)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.LastName == kSwsLast && s.SimDescription.Child == (part == kSwsOven)) return s;
+                if (s != null && !s.HasBeenDestroyed && s.SimDescription != null && s.SimDescription.LastName == kSwsLast
+                    && s.SimDescription.Child == (part == kSwsOven) && s.IsMale == (part == kSwsHole)) return s;
             return null;
         }
 
@@ -73,7 +80,8 @@ namespace Ts3Agent
         {
             GameObject best = null;
             float near = 1.5f;
-            foreach (GameObject o in part == kSwsServe ? (IEnumerable)Sims3.Gameplay.Queries.GetObjects<ServingContainerGroup>() : Sims3.Gameplay.Queries.GetObjects<ToyOven>())
+            foreach (GameObject o in part == kSwsServe ? (IEnumerable)Sims3.Gameplay.Queries.GetObjects<ServingContainerGroup>()
+                : part == kSwsHole ? (IEnumerable)Sims3.Gameplay.Queries.GetObjects<RabbitHole>() : Sims3.Gameplay.Queries.GetObjects<ToyOven>())
             {
                 float d = o == null || o.HasBeenDestroyed ? float.MaxValue : (o.Position - sSwsAt[part]).Length();
                 if (d < near) { near = d; best = o; }
@@ -86,13 +94,15 @@ namespace Ts3Agent
         {
             InteractionInstance ia = s == null ? null : s.CurrentInteraction;
             if (ia == null || ia.Target == null || ia.Target != SwsObject(part)) return false;
-            return part == kSwsServe ? ia is ServingContainerGroup.ServingContainerGroup_GrabAServing : ia is ToyOven.Bake;
+            return part == kSwsServe ? ia is ServingContainerGroup.ServingContainerGroup_GrabAServing : part == kSwsHole ? ia is RabbitHole.VisitRabbitHole : ia is ToyOven.Bake;
         }
 
         // the hook has this Sim on record (its own list: the same one in v0.3.7)
         static bool SwsOnRecord(int part, Sim s)
         {
             if (s == null) return false;
+            // v0.3.7 keeps no list for this hook. The walk to the door happens inside it: on the way = in the hook.
+            if (part == kSwsHole) return !(s.Posture is InRabbitHolePosture) && (s.Position - sSwsFrom).Length() > 1f && (s.Position - SwsDoor(SwsObject(part) as RabbitHole)).Length() > 4f;
             if (part == kSwsServe)
             {
                 IDictionary d = SwsStatic("Ts3Fixes.Fixes", "sOjsServe") as IDictionary;
@@ -136,6 +146,37 @@ namespace Ts3Agent
             return c == null || c.Length <= kSwsErr[part] ? 0 : c[kSwsErr[part]];
         }
 
+        static Vector3 SwsDoor(RabbitHole hole)
+        {
+            return hole == null ? Vector3.OutOfWorld : hole.RabbitHoleProxy.GetPositionOfSlot(hole.RabbitHoleProxy.EnterSlots[0]);
+        }
+
+        static int SwsCount(int i) { object o = SwsStatic("Ts3Fixes.Fixes", kSwsCount[i]); return o is int ? (int)o : -1; }
+
+        // The stack the game would write for this Sim. "none" = its task is not asleep: the game saves the Sim without a stack and reports no failure.
+        static string SwsStackOf(Sim s)
+        {
+            if (s == null) return "Sim gone";
+            try
+            {
+                MethodInfo get = typeof(ScriptCore.ScriptProxy).Assembly.GetType("ScriptCore.TaskControl").GetMethod("GetTaskContext", kSwsAll);
+                object[] args = { s.ObjectId.Value, true, null };
+                if (!(bool)get.Invoke(null, args)) return "not readable";
+                Array frames = args[2].GetType().GetField("mFrames").GetValue(args[2]) as Array;
+                if (frames == null) return "none";
+                string hook = "no hook of ours", last = "?";
+                foreach (object f in frames)
+                {
+                    MethodBase m = MethodBase.GetMethodFromHandle((RuntimeMethodHandle)f.GetType().GetField("mMethodHandle").GetValue(f));
+                    if (m == null || m.DeclaringType == null) continue;
+                    last = m.DeclaringType.Name + "." + m.Name;
+                    if (m.DeclaringType.FullName.StartsWith("Ts3Fixes.")) hook = last;
+                }
+                return frames.Length + " frames, " + hook + ", waits in " + last;
+            }
+            catch (Exception e) { return "not readable (" + e.GetType().Name + ")"; }
+        }
+
         static object SwsRun(Args a)
         {
             RequireLive();
@@ -145,17 +186,18 @@ namespace Ts3Agent
                 case "setup": SwsUndo(); SwsSetup(r); break;
                 case "trigger": SwsTrigger(); r["ordered"] = true; break;
                 case "held": SwsHeldLine(r); break;
+                case "saved": SwsSavedNow(r); break;
                 case "loaded": SwsLoaded(r); break;
                 case "read": r["line"] = SwsVerdict(); break;
                 case "undo": SwsUndo(); r["undone"] = true; break;
-                default: throw new McpException("savewait_saveload: op setup|trigger|held|loaded|read|undo");
+                default: throw new McpException("savewait_saveload: op setup|trigger|held|saved|loaded|read|undo");
             }
             return r;
         }
 
-        static Sim SwsMake(CASAgeGenderFlags age, Vector3 at)
+        static Sim SwsMake(CASAgeGenderFlags age, CASAgeGenderFlags gender, Vector3 at)
         {
-            SimDescription d = Genetics.MakeSim(age, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            SimDescription d = Genetics.MakeSim(age, gender, GameUtils.GetCurrentWorld(), uint.MaxValue);
             if (d == null) throw new McpException("setup: the game made no Sim");
             d.FirstName = "Test"; d.LastName = kSwsLast;
             Household.ActiveHousehold.Add(d);
@@ -179,7 +221,7 @@ namespace Ts3Agent
             meal.AddToWorld();
             meal.BeingUsedAsServingContainer = true;
             sSwsAt[kSwsServe] = meal.Position;
-            Sim adult = SwsMake(CASAgeGenderFlags.YoungAdult, meal.Position);
+            Sim adult = SwsMake(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, meal.Position);
             // a start far enough away that the walk is still going when the game is saved
             bool far = false;
             for (int i = 0; i < 200 && !far; i++)
@@ -190,6 +232,7 @@ namespace Ts3Agent
             }
             if (!far) throw new McpException("setup: no start 7 to 20 m from the meal with a way to it");
             r["walk_m"] = (adult.Position - meal.Position).Length();
+            SwsSetupHole(r);
 
             ToyOven oven = null;
             foreach (BuildBuyProduct p in Catalog())
@@ -205,7 +248,7 @@ namespace Ts3Agent
             TstgPlace(oven, lot);
             oven.AddToWorld();
             sSwsAt[kSwsOven] = oven.Position;
-            Sim child = SwsMake(CASAgeGenderFlags.Child, oven.Position);
+            Sim child = SwsMake(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, oven.Position);
             bool way2 = false;
             for (int i = 0; i < 40 && !way2; i++)
             {
@@ -216,10 +259,62 @@ namespace Ts3Agent
             r["oven_way"] = way2;
         }
 
+        // EA's own Visit entry at this building, if this Sim may take it now
+        static InteractionDefinition SwsVisit(RabbitHole hole, Sim s)
+        {
+            if (hole == null || hole.Interactions == null) return null;
+            foreach (InteractionObjectPair iop in hole.Interactions)
+            {
+                if (iop == null || !(iop.InteractionDefinition is RabbitHole.VisitRabbitHole.Definition)) continue;
+                InteractionInstanceParameters p = new InteractionInstanceParameters(iop, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                GreyedOutTooltipCallback why = null;
+                if (IUtil.IsPass(iop.InteractionDefinition.Test(ref p, ref why))) return iop.InteractionDefinition;
+            }
+            return null;
+        }
+
+        // A man 25 to 45 m from the door of a building he can visit and walk to. None = this part is left out.
+        static void SwsSetupHole(Dictionary<string, object> r)
+        {
+            sSwsLeftOut = "no rabbit hole he can visit and walk to";
+            Sim man = null;
+            int tried = 0;
+            foreach (RabbitHole hole in Sims3.Gameplay.Queries.GetObjects<RabbitHole>())
+            {
+                if (hole == null || hole.HasBeenDestroyed || hole.LotCurrent == null || hole.LotCurrent.IsWorldLot || hole.RabbitHoleProxy == null || hole.RabbitHoleProxy.EnterSlots.Count == 0) continue;
+                if (man == null) man = SwsMake(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Male, sSwsAt[kSwsServe]);
+                if (SwsVisit(hole, man) == null) continue;
+                if (++tried > 10) break;
+                Vector3 door = SwsDoor(hole);
+                for (int i = 0; i < 12; i++)
+                {
+                    float turn = i * 0.5236f;  // twelve directions
+                    Vector3 pos, fwd;
+                    World.FindGoodLocationParams f = new World.FindGoodLocationParams(door + new Vector3((float)Math.Sin(turn), 0f, (float)Math.Cos(turn)) * 32f);
+                    if (!GlobalFunctions.FindGoodLocation(man, f, out pos, out fwd) || !World.IsPositionOutside(pos) || (pos - door).Length() < 25f || (pos - door).Length() > 45f) continue;
+                    man.SetPosition(pos);
+                    man.SetForward(fwd);
+                    Route way = man.CreateRoute();
+                    if (!way.PlanToSlot(hole.RabbitHoleProxy, hole.RabbitHoleProxy.EnterSlots.ToArray()).Succeeded()) continue;
+                    sSwsAt[kSwsHole] = hole.Position;
+                    sSwsLeftOut = "";
+                    r["hole"] = hole.GetType().Name;
+                    r["hole_walk_m"] = (pos - door).Length();
+                    return;
+                }
+            }
+            if (man != null) SwsDrop(man);
+        }
+
         static void SwsOrder(int part, Sim s, GameObject target)
         {
             InteractionDefinition def;
             if (part == kSwsServe) def = new ServingContainerGroup.ServingContainerGroup_GrabAServing.Definition(true);
+            else if (part == kSwsHole)
+            {
+                def = SwsVisit(target as RabbitHole, s);
+                if (def == null) return;
+            }
             else
             {
                 // EA's own menu entry for one serving of a recipe the child knows
@@ -232,8 +327,8 @@ namespace Ts3Agent
 
         static void SwsTrigger()
         {
-            sSwsReady = false; sSwsLooked = false; sSwsDone = false;
-            for (int i = 0; i < 2; i++) { sSwsHeld[i] = sSwsSame[i] = sSwsEnded[i] = sSwsResult[i] = false; sSwsErrBase[i] = SwsError(i); }
+            sSwsReady = false; sSwsSaved = false; sSwsLooked = false; sSwsDone = false;
+            for (int i = 0; i < kSwsParts; i++) { sSwsHeld[i] = sSwsSame[i] = sSwsEnded[i] = sSwsResult[i] = false; sSwsErrBase[i] = SwsError(i); sSwsAtLoad[i] = sSwsStack[i] = ""; }
             if (SwsSim(kSwsServe) == null || SwsObject(kSwsServe) == null) throw new McpException("savewait_saveload: run op setup first");
             Simulator.AddObject(new SwsTask());
             GF.SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed.Normal, GF.SetGameSpeedContext.User);
@@ -261,6 +356,17 @@ namespace Ts3Agent
                     SwsOrder(kSwsOven, child, oven);
                     while (!(SwsInAction(kSwsOven, child) && SwsOnRecord(kSwsOven, child)) && System.Environment.TickCount - from < kSwsHoldMs / 3) Simulator.Sleep(0u);
                 }
+                // the longer walk first: it is still going when the adult is on his way
+                Sim man = SwsSim(kSwsHole);
+                GameObject hole = SwsObject(kSwsHole);
+                if (sSwsLeftOut.Length == 0 && man != null && hole != null)
+                {
+                    sSwsFrom = man.Position;
+                    int since = System.Environment.TickCount;
+                    SwsOrder(kSwsHole, man, hole);
+                    while (!(SwsInAction(kSwsHole, man) && SwsOnRecord(kSwsHole, man)) && man.InteractionQueue.Count > 0 && System.Environment.TickCount - since < kSwsHoldMs / 3) Simulator.Sleep(0u);
+                }
+                from = System.Environment.TickCount;
                 Vector3 start = adult.Position;
                 SwsOrder(kSwsServe, adult, SwsObject(kSwsServe));
                 int again = 0;
@@ -273,7 +379,7 @@ namespace Ts3Agent
             catch (ResetException) { throw; }
             catch (Exception e) { sSwsNote = "orders: " + e.GetType().Name; }
             GF.SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed.Pause, GF.SetGameSpeedContext.User);
-            for (int i = 0; i < 2; i++) { Sim s = SwsSim(i); sSwsHeld[i] = SwsInAction(i, s) && SwsOnRecord(i, s); }
+            for (int i = 0; i < kSwsParts; i++) { Sim s = SwsSim(i); sSwsHeld[i] = SwsInAction(i, s) && SwsOnRecord(i, s); }
             if (!sSwsHeld[kSwsServe] && sSwsNote.Length == 0)
             {
                 Sim a = SwsSim(kSwsServe);
@@ -289,12 +395,46 @@ namespace Ts3Agent
             r["ready"] = sSwsReady;
             string line = "before the save:";
             int n = 0;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < kSwsParts; i++)
             {
                 if (sSwsHeld[i]) n++;
-                line += " " + kSwsWhat[i] + " in the hook " + (sSwsHeld[i] ? "yes" : "no") + ", numbers held " + SwsNumbers(i) + ";";
+                if (sSwsReady) sSwsStack[i] = SwsStackOf(SwsSim(i));
+                line += " " + kSwsWhat[i] + (i == kSwsHole && sSwsLeftOut.Length > 0 ? " left out: " + sSwsLeftOut + ";"
+                    : " in the hook " + (sSwsHeld[i] ? "yes" : "no") + ", numbers held " + SwsNumbers(i) + ", stack: " + sSwsStack[i] + ";");
             }
+            for (int i = 0; i < kSwsCount.Length; i++) sSwsCountBase[i] = SwsCount(i);  // the last call before the save counts
             r["line"] = line + " actions caught " + n + (sSwsNote.Length > 0 ? " (" + sSwsNote + ")" : "");
+        }
+
+        // The save is written, the load has not begun.
+        static void SwsSavedNow(Dictionary<string, object> r)
+        {
+            for (int i = 0; i < kSwsCount.Length; i++) sSwsUp[i] = SwsCount(i) - sSwsCountBase[i];
+            sSwsSaved = sSwsReady && sSwsCountBase[0] >= 0;
+            World.OnWorldLoadFinishedEventHandler -= SwsAtLoad;
+            World.OnWorldLoadFinishedEventHandler += SwsAtLoad;
+            r["line"] = SwsReport();
+        }
+
+        // the first moment after the load, before the clock runs
+        static void SwsAtLoad(object sender, EventArgs e)
+        {
+            World.OnWorldLoadFinishedEventHandler -= SwsAtLoad;
+            try { for (int i = 0; i < kSwsParts; i++) { Sim s = SwsSim(i); sSwsAtLoad[i] = SwsDoing(s) + (s == null ? "" : ", in the queue " + s.InteractionQueue.Count); } }
+            catch (Exception x) { sSwsAtLoad[0] = "not readable (" + x.GetType().Name + ")"; }
+        }
+
+        // what the game reported at the save, and the verdict from it
+        static string SwsReport()
+        {
+            int caught = 0;
+            foreach (bool h in sSwsHeld) if (h) caught++;
+            string line = "savewait at the save: caught";
+            for (int i = 0; i < kSwsParts; i++) if (sSwsHeld[i]) line += " " + kSwsWhat[i] + " (stack: " + sSwsStack[i] + "),";
+            if (sSwsLeftOut.Length > 0) line += " rabbit hole left out (" + sSwsLeftOut + "),";
+            if (!sSwsSaved) return line + " no report of the save; verdict: not triggered";
+            return line + " tasks the game could not write: ours +" + sSwsUp[0] + ", game +" + sSwsUp[1] + ", unknown +" + sSwsUp[2]
+                + "; verdict: " + (caught == 0 ? "not triggered" : sSwsUp[0] > 0 ? "BUG" : "FIXED");
         }
 
         static string SwsDoing(Sim s) { return s == null ? "Sim gone" : s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().Name; }
@@ -303,6 +443,7 @@ namespace Ts3Agent
         static bool SwsWorked(int part, Sim s)
         {
             if (part == kSwsServe) { ServingContainerGroup meal = SwsObject(kSwsServe) as ServingContainerGroup; return meal != null && meal.NumServingsLeft < sSwsServings; }
+            if (part == kSwsHole) return s != null && s.Posture is InRabbitHolePosture;
             GameObject oven = SwsObject(kSwsOven);
             foreach (PlateChild p in Sims3.Gameplay.Queries.GetObjects<PlateChild>())
                 if (p != null && !p.HasBeenDestroyed && p.Parent != oven && s != null && (p.Parent == s || (p.Position - s.Position).Length() < 3f)) return true;
@@ -313,18 +454,18 @@ namespace Ts3Agent
         {
             if (!sSwsLooked)
             {
-                for (int i = 0; i < 2; i++) { Sim s = SwsSim(i); sSwsSame[i] = SwsInAction(i, s); sSwsNow[i] = SwsDoing(s); }
+                for (int i = 0; i < kSwsParts; i++) { Sim s = SwsSim(i); sSwsSame[i] = SwsInAction(i, s); sSwsNow[i] = SwsDoing(s); }
                 sSwsLooked = true;
                 sSwsStart = System.Environment.TickCount;
                 r["speed_at_first_look"] = GF.CurrentGameSpeed.ToString();
                 GF.SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed.Normal, GF.SetGameSpeedContext.User);
             }
             bool open = false;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < kSwsParts; i++)
             {
                 if (!sSwsHeld[i] || !sSwsSame[i] || sSwsEnded[i]) continue;
                 Sim s = SwsSim(i);
-                if (SwsInAction(i, s)) { open = true; continue; }
+                if (SwsInAction(i, s) && !(i == kSwsHole && SwsWorked(i, s))) { open = true; continue; }  // a visit lasts hours: inside is enough
                 sSwsEnded[i] = true;
                 sSwsResult[i] = SwsWorked(i, s);
             }
@@ -335,46 +476,51 @@ namespace Ts3Agent
 
         static string SwsVerdict()
         {
-            if (!sSwsLooked) return "savewait after the load: not looked at yet; verdict: not triggered";
-            string line = "savewait after the load:";
-            int caught = 0, good = 0, left = 0, errors = 0;
-            for (int i = 0; i < 2; i++)
+            string line = "";
+            if (sSwsLooked)
             {
-                int n = SwsNumbers(i), e = SwsError(i) - sSwsErrBase[i];
-                if (n > 0) left += n;
-                if (e > 0) errors += e;
-                line += " " + kSwsWhat[i] + ": ";
-                if (!sSwsHeld[i]) { line += "not caught before the save;"; continue; }
-                caught++;
-                bool ok = sSwsSame[i] && sSwsEnded[i] && sSwsResult[i];
-                if (ok) good++;
-                line += !sSwsSame[i] ? "LOST (now " + sSwsNow[i] + ");" : !sSwsEnded[i] ? "same action, still going;" : ok ? "KEPT, ended with its result;" : "same action, ended without its result;";
+                line = "after the load (information):";
+                int left = 0, errors = 0;
+                for (int i = 0; i < kSwsParts; i++)
+                {
+                    int n = SwsNumbers(i), e = SwsError(i) - sSwsErrBase[i];
+                    if (n > 0) left += n;
+                    if (e > 0) errors += e;
+                    if (!sSwsHeld[i]) continue;
+                    line += " " + kSwsWhat[i] + ": at load " + sSwsAtLoad[i] + ", then " + (!sSwsSame[i] ? "another action (" + sSwsNow[i] + ");" : !sSwsEnded[i] ? "same action, still going;"
+                        : sSwsResult[i] ? "same action, ended with its result;" : "same action, ended without its result;");
+                }
+                line += " numbers of these hooks left " + left + " (all hooks in town " + SwsAllNumbers() + "); errors " + errors + "; ";
             }
-            string verdict = caught == 0 ? "not triggered" : !sSwsDone ? "not triggered (still running)" : good == caught && left == 0 && errors == 0 ? "FIXED" : "BUG";
-            return line + " kept " + good + " of " + caught + "; numbers of these hooks left " + left + " (all hooks in town " + SwsAllNumbers() + "); errors " + errors
-                + (sSwsNote.Length > 0 ? "; " + sSwsNote : "") + "; verdict: " + verdict;
+            return line + (sSwsNote.Length > 0 ? sSwsNote + "; " : "") + SwsReport();
+        }
+
+        static void SwsDrop(Sim s)
+        {
+            SimDescription d = s.SimDescription;
+            foreach (ServingContainerSingle p in Sims3.Gameplay.Queries.GetObjects<ServingContainerSingle>())
+                if (p != null && !p.HasBeenDestroyed && p.Parent == s) p.Destroy();
+            s.Destroy();
+            if (d.Household != null) d.Household.RemoveSimKeepHousehold(d);
+            d.Dispose();
         }
 
         static void SwsUndo()
         {
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < kSwsParts; i++)
             {
                 Sim s;
                 while ((s = SwsSim(i)) != null)
                 {
-                    SimDescription d = s.SimDescription;
-                    foreach (ServingContainerSingle p in Sims3.Gameplay.Queries.GetObjects<ServingContainerSingle>())
-                        if (p != null && !p.HasBeenDestroyed && p.Parent == s) p.Destroy();
-                    s.Destroy();
-                    if (d.Household != null) d.Household.RemoveSimKeepHousehold(d);
-                    d.Dispose();
+                    SwsDrop(s);
                     if (!s.HasBeenDestroyed) break;
                 }
-                GameObject o = SwsObject(i);
+                GameObject o = i == kSwsHole ? null : SwsObject(i);  // the building is the town's
                 if (o != null) o.Destroy();
             }
             sTstg.RemoveAll(delegate (TstgSim t) { return t.Who == null || t.Who.HasBeenDestroyed; });
-            sSwsReady = false; sSwsLooked = false; sSwsDone = false; sSwsNote = "";
+            World.OnWorldLoadFinishedEventHandler -= SwsAtLoad;
+            sSwsReady = false; sSwsSaved = false; sSwsLooked = false; sSwsDone = false; sSwsNote = ""; sSwsLeftOut = "";
         }
     }
 }

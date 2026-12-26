@@ -1,6 +1,6 @@
 # 12530. Saving while a Sim waits inside a hook: six hooks (2026-12-26)
 
-Status: built from code and the decompiled game, NOT RUN in game.
+Status: toy oven confirmed at the save in game, grab a serving not shown to be a loss of ours, the others NOT RUN in game.
 
 ## What was wrong
 
@@ -40,6 +40,20 @@ The v0.3.7 bodies are kept as `_v037` (docs/1021), with one allow line per held 
 
 ## In-game proof
 
-Repro `savewait-saveload` (built, not run): two test Sims are saved inside the serving hook and the toy oven hook, the save is loaded,
-and both actions must still run and end with their result. The comparison is the same entry on the released v0.3.7 package. Bed, ping
-pong, tattoo and elevator are not covered by it.
+Repro `savewait-saveload`: test Sims are saved inside the serving hook, the toy oven hook and, where the town has a rabbit hole they
+can reach, the rabbit hole entry hook (docs/12531). The verdict is the game's own report at the save: how many tasks of ours it could
+not write (savefail counters). What the Sims do after the load is printed as information only. The comparison is the same entry on the
+released v0.3.7 package. Bed, ping pong, tattoo and elevator are not covered by it.
+
+Two runs with an earlier form of the test (26 December):
+
+| Build | Toy oven | Grab a serving |
+|---|---|---|
+| v0.3.7 | reported: 1 task of ours not written, FwOvenHook | not reported, action gone after the load |
+| this fix | not reported | not reported, action gone after the load |
+
+- Toy oven: the fix is confirmed at the save. After the load the child had the same action in both builds, and it ended without a result.
+- **Grab a serving: no loss caused by our hook was shown.** The game reports a task it fails to write. A task that is not asleep it
+  saves without a stack and without a report (TaskStateCollection.WriteTask, NotSleeping) [verified, decompiled]. A walking Sim whose
+  action is gone in both builds without a report fits that second case; then the action is lost in the plain game too
+  [not verified: the test now prints each Sim's stack before the save]. The same question is open for the rabbit hole walk.

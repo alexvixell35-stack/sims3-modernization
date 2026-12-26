@@ -568,7 +568,7 @@ tubboombox_force,ForceTubWooHooHandlers,Live,"none: a new hot tub on a community
 raidback_force,ForceCareerBackHandlers,Live,none: an NPC is promoted and demoted and promoted again in Law Enforcement (docs/12330 repro),stress,,handler,none
 newsstoryagent_force,ForceCareerBackHandlers,Live,none: an NPC is promoted to Special Agent and on (docs/12330 repro),stress,,handler,none
 newsstorykeep_force,ForceCareerBackHandlers,Live,none: an NPC is promoted and demoted and promoted again in Journalism (docs/12330 repro),stress,,handler,none
-savewait_saveload,SaveWaitHandlers,Live,none: two test Sims get orders and are saved in the middle; read again after a load (docs/12530 repro),stress,,handler,live
+savewait_saveload,SaveWaitHandlers,Live,none: up to three test Sims get orders and are saved in the middle; read again after a load (docs/12530 repro),stress,,handler,live
 careerback_save,ForceCareerBackHandlers,Live,none: two NPCs in an old save's state; read again after a load (docs/12330 repro),stress,,handler,none
 bonfirecold_force,ForceBonfireSmallHandlers,Live,"none (forced repro, test set-up): a townie who stands about (University Life); makes a bonfire beside him, lights it and puts it out",stress,,handler,none
 firepitjoin_force,ForceBonfireSmallHandlers,Live,"none (forced repro, test set-up): a townie who stands about with nothing to do; makes a fire pit, gives him the orders of an invitation and takes them away again",stress,,handler,none
