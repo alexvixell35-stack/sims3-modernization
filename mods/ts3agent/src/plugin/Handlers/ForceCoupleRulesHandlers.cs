@@ -101,11 +101,18 @@ namespace Ts3Agent
         static void FcrqTrait(Sim s, TraitNames t)
         {
             if (s.TraitManager.HasElement(t)) return;
-            if (s.TraitManager.TraitsMaxed())  // the game refuses a trait when all slots are full: one makes room and comes back at undo
+            Trait clash;
+            for (int n = 0; n < 6 && s.TraitManager.IsConflictingTrait(t, out clash) && clash != null; n++)  // the game refuses a trait beside its opposite ...
+            {
+                s.TraitManager.RemoveElement(clash.Guid);
+                sFcrqGone.Add(new KeyValuePair<Sim, TraitNames>(s, clash.Guid));
+            }
+            for (int n = 0; n < 6 && s.TraitManager.TraitsMaxed(); n++)  // ... and when all slots are full; both come back at undo
             {
                 Trait out1 = null;
                 foreach (Trait o in s.TraitManager.List) if (o != null && o.IsVisible) { out1 = o; break; }
-                if (out1 != null) { TraitNames g = out1.Guid; s.TraitManager.RemoveElement(g); sFcrqGone.Add(new KeyValuePair<Sim, TraitNames>(s, g)); }
+                if (out1 == null) break;
+                TraitNames g = out1.Guid; s.TraitManager.RemoveElement(g); sFcrqGone.Add(new KeyValuePair<Sim, TraitNames>(s, g));
             }
             s.TraitManager.AddElement(t);
             if (!s.TraitManager.HasElement(t)) throw new McpException("the trait " + t + " was refused");
