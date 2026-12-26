@@ -109,7 +109,7 @@ namespace Ts3Agent
         static string sFpqWho = "", sFpqNote = "";
         static bool sFpqBrave, sFpqInterrupted, sFpqEnded, sFpqDone, sFpqAddedBuff;
         static long sFpqStart = -1, sFpqPutOutAt = -1, sFpqFinishedAt = -1, sFpqEndAt = -1;
-        static int sFpqGen;
+        static int sFpqGen, sFpqTries;
 
         static object ForceFirePutOut(Args a) { return FfPair(a, false); }
         static object ForceFireBrave(Args a) { return FfPair(a, true); }
@@ -140,6 +140,18 @@ namespace Ts3Agent
 
         static float FfMin(long from, long to) { return SimClock.ConvertFromTicks(to - from, TimeUnit.Minutes); }
 
+        // the burning Sim (again) on fire and EA's put-out queued next for the helper; null = queued, else what the game refused
+        static string FfStartPutOut()
+        {
+            if (!FirefighterSituation.IsSimOnFire(sFpqBurning))
+                sFpqBurning.BuffManager.AddElement(BuffNames.OnFire, Origin.FromSpell);  // FromSpell: EA's OnTimeout does not kill (test Sim)
+            if (!FirefighterSituation.IsSimOnFire(sFpqBurning)) return "the OnFire buff";
+            sFpqTries++;
+            sFpqBe = null;
+            sFpqInst = Sim.ExtinguishSim.Singleton.CreateInstance(sFpqBurning, sFpqHelper, new InteractionPriority(InteractionPriorityLevel.Fire, 10f), false, true) as Sim.ExtinguishSim;
+            return sFpqInst != null && sFpqHelper.InteractionQueue.AddNext(sFpqInst) ? null : "Sim.ExtinguishSim";
+        }
+
         // Runs once a simulator tick while a pair is under test (a OneShotFunctionTask: Sleep is allowed there).
         static void FfPairWatch(int gen)
         {
@@ -163,8 +175,23 @@ namespace Ts3Agent
                         sFpqFinishedAt = now;  // EA's helper ended its timed loop and told the burning Sim it is done
                     if (!sFpqEnded && sFpqStart >= 0 && !FfInQueue(sFpqHelper, sFpqInst) && sFpqHelper.CurrentInteraction != sFpqInst)
                     {
+                        if (sFpqPutOutAt < 0 && sFpqTries < 4 && !sFpqHelper.HasBeenDestroyed && !sFpqBurning.HasBeenDestroyed)
+                        {
+                            // the put-out stopped before EA's loop (route, a push on either Sim, fire out by itself): not the case under test, once more
+                            sFpqNote = "put-out " + sFpqTries + " stopped before the loop (partner " + (sFpqBe == null ? "never queued" : "queued") + ", "
+                                + (FirefighterSituation.IsSimOnFire(sFpqBurning) ? "still burning" : "fire out") + ", " + (sFpqHelper.Position - sFpqBurning.Position).Length().ToString("0.0") + " m)";
+                            sFpqHelper.InteractionQueue.CancelAllInteractions();
+                            sFpqBurning.InteractionQueue.CancelAllInteractions();
+                            Simulator.Sleep(60);
+                            if (gen != sFpqGen) return;
+                            sFpqHelper.ClearExitReasons();
+                            sFpqBurning.ClearExitReasons();
+                            string refused = FfStartPutOut();
+                            if (refused == null) { Simulator.Sleep(1); continue; }
+                            sFpqNote += ", then the game refused " + refused;
+                        }
                         sFpqEnded = true;
-                        sFpqEndAt = now;
+                        sFpqEndAt = SimClock.CurrentTicks;
                     }
                     if (sFpqEnded)
                     {
@@ -213,10 +240,9 @@ namespace Ts3Agent
                     sFpqAddedBuff = true;
                     if (!h.BuffManager.HasElement(BuffNames.OddlyPowerful)) throw new McpException(step + " trigger: the game refused EA's OddlyPowerful buff on " + h.FullName);
                 }
-                b.BuffManager.AddElement(BuffNames.OnFire, Origin.FromSpell);  // FromSpell: EA's OnTimeout does not kill (test Sim)
-                if (!FirefighterSituation.IsSimOnFire(b)) throw new McpException(step + " trigger: the game refused the OnFire buff on " + b.FullName);
-                sFpqInst = Sim.ExtinguishSim.Singleton.CreateInstance(b, h, new InteractionPriority(InteractionPriorityLevel.Fire, 10f), false, true) as Sim.ExtinguishSim;
-                if (sFpqInst == null || !h.InteractionQueue.AddNext(sFpqInst)) throw new McpException(step + " trigger: the game refused Sim.ExtinguishSim for " + h.FullName + " on " + b.FullName);
+                sFpqTries = 0;
+                string no = FfStartPutOut();
+                if (no != null) throw new McpException(step + " trigger: the game refused " + no);
                 sFpqStart = SimClock.CurrentTicks;
                 int gen = sFpqGen;
                 Simulator.AddObject(new OneShotFunctionTask(delegate { FfPairWatch(gen); }));
@@ -225,7 +251,7 @@ namespace Ts3Agent
             }
             if (op == "poll") { r["done"] = sFpqDone; r["note"] = sFpqNote; return r; }
             if (sFpqC0 == null || sFpqStart < 0) throw new McpException(step + " read: run setup and trigger first");
-            string who = sFpqHelper.FullName + " (" + sFpqWho + ") putting out " + sFpqBurning.FullName + " (npc)";
+            string who = sFpqWho + " helper putting out a burning npc (try " + sFpqTries + ")";
             string facts, verdict, deltas;
             if (!brave)
             {
