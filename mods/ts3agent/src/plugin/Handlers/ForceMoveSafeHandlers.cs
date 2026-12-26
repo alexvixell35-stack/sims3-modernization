@@ -276,7 +276,7 @@ namespace Ts3Agent
             if (BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList != null)
                 foreach (BoardingSchool.BoardingSchoolData s in BoardingSchool.BoardingSchoolData.sBoardingSchoolDataList.Values) { school = s; break; }
             if (school == null) throw new McpException("setup: no boarding schools (Generations missing?)");
-            sMsftFamily.Clear();
+            sMsftFamily.Clear(); sMsftTown = null;
             foreach (SimDescription d in h.AllSimDescriptions) sMsftFamily.Add(MsftKey(d));
             SimDescription pupil = MsftMake(CASAgeGenderFlags.Teen), mate = MsftMake(CASAgeGenderFlags.Adult);
             if (!pupil.IsValidDescription || !mate.IsValidDescription) throw new McpException("setup: the game disposed a test Sim");
@@ -306,6 +306,7 @@ namespace Ts3Agent
         {
             SimDescription pupil = MsftNamed(h, "Pupil"), mate = MsftNamed(h, "Mate");
             if (pupil == null || mate == null || sMsftFamily.Count == 0) throw new McpException("setup: the test Sims are not in the loaded game");
+            if (sMsftTown != null && World.GetWorldFileName() != sMsftTown) throw new McpException("setup: the loaded save is not from before the move: it is in the other town");
             if (!pupil.IsEnrolledInBoardingSchool() || pupil.CreatedSim != null) throw new McpException("setup: the pupil is not away at school after the load");
             if (!Household.RoommateManager.IsNPCRoommate(mate)) throw new McpException("setup: the test Sim is no roommate after the load");
             WorldFileMetadata info = new WorldFileMetadata();

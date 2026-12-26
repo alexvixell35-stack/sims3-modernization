@@ -1,6 +1,6 @@
 # 12485: moving and Edit Town without losses
 
-Status 2026-12-25: decompiled, built. The forced tests of `moveownedlot`, `evictbulldozecheck`, `cancelplacetype` and `canceldormmove` showed the fault with the switch off and the repair with it on (run r48-new01). `moveboardpockets`, `moveroommate` and `movegravewarn` HAVE NO RESULT YET. Code: `mods/ts3fixes/src/MoveSafe.cs`. Six EA bugs and one missing question (`movegravewarn`), each with its own switch, default ON.
+Status 2026-12-25: decompiled, built. The forced tests of `moveownedlot`, `evictbulldozecheck`, `cancelplacetype` and `canceldormmove` showed the fault with the switch off and the repair with it on (run r48-new01). `moveboardpockets` and `moveroommate` showed the fault in a real move with the switches off (run r51-move01), after the arrival and after a save and a load; their half with the switches on, and `movegravewarn`, HAVE NO RESULT YET. Code: `mods/ts3fixes/src/MoveSafe.cs`. Six EA bugs and one missing question (`movegravewarn`), each with its own switch, default ON.
 
 | Switch | EA | Now |
 |---|---|---|
@@ -43,11 +43,15 @@ Not covered: graves inside a mausoleum on the home lot.
 
 ## Save
 
-No type or field of ours is stored. For the last two switches the lot gets the type it had. For `moveboardpockets` the family is stored by EA's export as for Sims at home. The real move and a save there have a test, `movesafe-worldmove`, not run yet.
+No type or field of ours is stored. For the last two switches the lot gets the type it had. For `moveboardpockets` the family is stored by EA's export as for Sims at home. The real move and a save there have a test, `movesafe-worldmove`: with the switches off it ran, with them on not yet.
 
 ## Tests
 
-`movesafe-worldmove` (last job of the queue, its own load) really moves the played family of a scratch save from Sunset Valley to Twinbrook, twice from the same save, with `moveboardpockets` and `moveroommate` off and on. Before: a pupil at boarding school with a guitar, an NPC roommate, a guitar in the family inventory. It calls `GameStates.MoveToNewWorld` and, in the other town, `PlayFlowModel.PlayBinHousehold`; the phone, the questions and the taxi ride are left out. It reads after the arrival and again after a save and a load there. Control: another town, the whole family and the pupil there, the guitar still in the family inventory.
+`movesafe-worldmove` (last job of the queue, its own load) really moves the played family of a scratch save from Sunset Valley to Twinbrook, twice from two saves of the same moment, with `moveboardpockets` and `moveroommate` off and on. Before: a pupil at boarding school with a guitar, an NPC roommate, a guitar in the family inventory. It calls `GameStates.MoveToNewWorld` and, in the other town, `PlayFlowModel.PlayBinHousehold`; the phone, the questions and the taxi ride are left out. It reads after the arrival and again after a save and a load there. Control: another town, the whole family and the pupil there, the guitar still in the family inventory.
+
+"Still enrolled False" in the results is right with the switch off and on: the enrolment ends with the move in EA's game too, and our switch does not keep it. The switch saves the things of the pupil.
+
+Why two start saves: after the arrival EA makes the player save (`LiveModeState`, "Please Save Your Game"). In run r51-move01 that save went over the save the game had been loaded from, although another name was entered: `LiveModeState.SaveWhenModalExits` sets the new name, but calls `SaveGame` without `forceUseSaveName`, and `SaveGameSynchronous` then takes the name of the current save. The second load of the start save therefore came up in the other town. Not repaired here.
 
 What the move writes: `Bin.ExportHousehold` makes one package in the player's `Library` folder, and EA deletes it when the family has moved in (`PlayBinHouseholdScreenMaskedFunc`). The step `library_guard` (`tools/harness/library-guard.ts`) writes a manifest with the SHA-256 of every Library file before the move, notes the new package with its hash, deletes only that one if it is left, and fails if any other file changed. If the game dies in the seconds between the export and the note, one package stays; the step reports it and does not delete it.
 

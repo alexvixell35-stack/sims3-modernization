@@ -271581,7 +271581,7 @@
     "bug": "After a move to another town the pupil from boarding school has empty pockets, and an NPC roommate is a member nobody can select or dismiss (docs/12485)",
     "fix": "ts3fixes MoveSafe.cs: moveboardpockets, moveroommate (default on), docs/12485",
     "save": "Baseline-SV-Spring",
-    "note": "A REAL move of the played family of a scratch save, twice from the same save: both switches off, then on. SIMULATED start: a teen of the family is sent to boarding school with a guitar, an NPC roommate is added by EA's AddRoommate, a guitar goes into the family inventory. The move is EA's GameStates.MoveToNewWorld without the phone, the question and the taxi ride; the arrival is EA's PlayBinHousehold without the clicks. Read after the arrival and again after a save and a load in the other town. EA's move writes one package into the Library folder and deletes it on arrival: library_guard keeps a manifest with hashes, removes only that package if it is left, and checks that all other files are unchanged. The three scratch saves are deleted. Not covered: EA's question about the roommates, packed furniture, pets. Built 2026-12-25 from code, not yet run in game.",
+    "note": "A REAL move of the played family of a scratch save, twice from two saves of the same moment: both switches off, then on. SIMULATED start: a teen of the family is sent to boarding school with a guitar, an NPC roommate is added by EA's AddRoommate, a guitar goes into the family inventory. The move is EA's GameStates.MoveToNewWorld without the phone, the question and the taxi ride; the arrival is EA's PlayBinHousehold without the clicks. Read after the arrival and again after a save and a load in the other town. EA's move writes one package into the Library folder and deletes it on arrival: library_guard keeps a manifest with hashes, removes only that package if it is left, and checks that all other files are unchanged. The four scratch saves are deleted. After an arrival EA makes the player save, and that save goes over the save the game was loaded from, so each half has a start save of its own. Not covered: EA's question about the roommates, packed furniture, pets. Run r51-move01 (2026-12-26): the half with the switches off showed both faults, after the arrival and after a save and a load; the half with the switches on has not run yet.",
     "expect": "off: 'verdict: BROKEN' for both switches, after the arrival and after the load. on: 'verdict: FIXED' for both, both times. Errors 0. Library clean. 'setup:' = no verdict, 'BAD' = not everybody or not the thing in the family inventory arrived.",
     "switches": [
       "moveboardpockets",
@@ -271619,6 +271619,29 @@
       {
         "cmd": "save_game",
         "args": {
+          "name": "Repro-h1225-mvstart2"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1225-mvstart2.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "the same family again, for the half with the switches on: the save EA asks for after a move goes over the save the game was loaded from"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
           "name": "Repro-h1225-mvstart"
         },
         "waitS": 5,
@@ -271637,7 +271660,7 @@
           "everyS": 2,
           "maxS": 240
         },
-        "note": "the family before the move"
+        "note": "the family before the move, for the half with the switches off"
       },
       {
         "cmd": "patches",
@@ -271780,6 +271803,7 @@
           "speed": "normal"
         },
         "waitS": 2,
+        "timeoutS": 60,
         "until": {
           "cmd": "time",
           "all": [
@@ -271961,7 +271985,7 @@
       {
         "cmd": "load_save",
         "args": {
-          "file": "Repro-h1225-mvstart.sims3",
+          "file": "Repro-h1225-mvstart2.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -271974,7 +271998,7 @@
             },
             {
               "path": "load_file",
-              "equals": "Repro-h1225-mvstart.sims3"
+              "equals": "Repro-h1225-mvstart2.sims3"
             },
             {
               "path": "sub_state",
@@ -272088,6 +272112,7 @@
           "speed": "normal"
         },
         "waitS": 2,
+        "timeoutS": 60,
         "until": {
           "cmd": "time",
           "all": [
@@ -272260,6 +272285,7 @@
         "args": {
           "saves": [
             "Repro-h1225-mvstart",
+            "Repro-h1225-mvstart2",
             "Repro-h1225-mvoff",
             "Repro-h1225-mvon"
           ]
@@ -272290,6 +272316,7 @@
         "args": {
           "saves": [
             "Repro-h1225-mvstart",
+            "Repro-h1225-mvstart2",
             "Repro-h1225-mvoff",
             "Repro-h1225-mvon"
           ]
