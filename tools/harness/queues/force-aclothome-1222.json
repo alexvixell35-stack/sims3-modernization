@@ -1,0 +1,79 @@
+{
+  "note": "Pure-check repro of aclothome (kAcLotHome, default on), built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-aclothome",
+      "note": "[est 5 min] aclothome-force: pure check on constructed state, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "aclothome-force"
+      },
+      "timeoutMin": 21,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAcLotHome(, |$)": 1,
+        "^ts3fixes: aclothome result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: aclothome result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: aclothome result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAcLotHome(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kAcLotHome, kZ",
+            "ts3fixes: settings on: kAcLotHome"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kAcLotHomeX, kZ",
+            "ts3fixes: settings off: kAcLotHome"
+          ]
+        },
+        "^ts3fixes: aclothome result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aclothome result (switch off): would 42550=1, fixed 42551=0, errors 42552=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aclothome result (switch off): would 42550=0, fixed 42551=0, errors 42552=0",
+            "ts3fixes: aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=0"
+          ]
+        },
+        "^ts3fixes: aclothome result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aclothome result (switch on): would 42550=1, fixed 42551=0, errors 42552=0",
+            "ts3fixes: aclothome result (switch off): would 42550=1, fixed 42551=0, errors 42552=0"
+          ]
+        },
+        "^ts3fixes: aclothome result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=1"
+          ],
+          "noMatch": [
+            "ts3fixes: aclothome result (switch on): would 42550=1, fixed 42551=2, errors 42552=0",
+            "ts3fixes: aclothome result (switch off): would 42550=1, fixed 42551=0, errors 42552=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
