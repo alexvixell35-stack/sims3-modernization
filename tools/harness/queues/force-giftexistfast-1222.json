@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of giftexistfast (2026-12-22, docs/5105): Give Gift's availability test; EA copies both inventories, the fix stops at the first giftable item. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-giftexistfast",
+      "note": "[est 14 min] giftexistfast off then on: gift availability test",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "giftexistfast-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: giftexistfast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: giftexistfast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: giftexistfast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: giftexistfast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftexistfast result (switch off): would 44251=1, fixed 44250=0, errors 44252=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftexistfast result (switch on): would 44251=1, fixed 44250=0, errors 44252=0",
+            "ts3fixes: giftexistfast result (switch off): would 44251=0, fixed 44250=0, errors 44252=0"
+          ]
+        },
+        "^ts3fixes: giftexistfast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftexistfast result (switch on): would 44251=1, fixed 44250=1, errors 44252=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftexistfast result (switch off): would 44251=1, fixed 44250=1, errors 44252=0",
+            "ts3fixes: giftexistfast result (switch on): would 44251=0, fixed 44250=0, errors 44252=0"
+          ]
+        },
+        "^ts3fixes: giftexistfast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftexistfast result (switch on): would 44251=1, fixed 44250=1, errors 44252=2"
+          ],
+          "noMatch": [
+            "ts3fixes: giftexistfast result (switch on): would 44251=1, fixed 44250=1, errors 44252=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
