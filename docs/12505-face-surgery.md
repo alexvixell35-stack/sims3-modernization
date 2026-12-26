@@ -5,12 +5,12 @@ Status 2026-12-25: decompiled and read, built, NOT RUN. Code: `mods/ts3fixes/src
 | Switch | EA | Now |
 |---|---|---|
 | `surgeryspecial` | A failed or a corrective face surgery mixes up the special outfits (mermaid tail, mascot, costumes). | Each keeps its clothes and gets the new face. |
-| `surgeryrestore` | The corrective surgery gives an average face with at most one shape of the old one. | It gives the old face back. |
+| `surgeryrestore` | The corrective surgery gives an average face with at most one shape of the old one; with Pets installed none, and after a load it does nothing. | It gives the old face back. |
 
 ## Notes on each
 
 - **surgeryspecial** (`OutfitUtils.InjectBlends`): EA asks for the key of the special outfit at place 0, 1, 2... and removes that outfit before it asks for the next. Every removal moves the later ones down, so every second key is missed. With two outfits the second keeps the old face. From three on, one gets the clothes of another and its own are gone. EA's siblings (`ApplyBodyTypeToAllOutfits`, `RemoveBodyTypeFromAllOutfitsInList`) collect all keys first. We do the same: while a Sim's outfits get a new face, `GetSpecialOutfitKeyForIndex` answers from the keys as they were at place 0. EA's own method does the rest.
-- **surgeryrestore** (`OutfitUtils.SaveFacialBlends`): EA makes room for every shape its face presets use, then writes all of them to the first place, because the counter is never raised in the second loop (checked in the IL). Only the last shape is left, the other places are empty. `RestoreFace` clears all shapes and sets what was stored. Shapes that have a slider but are in no preset (ears, lashes and others) would be missing even with the counter. We store every shape of the worn outfit that is not 0; if a special outfit is worn, those of the first everyday outfit.
+- **surgeryrestore** (`OutfitUtils.SaveFacialBlends`): EA makes room for every shape its face presets use, then writes all of them to the first place, because the counter is never raised in the second loop (checked in the IL). Only the last shape is left, the other places are empty. With Pets installed it is worse: `GetPresetBlendsForRegion` compares the bare species of a preset with the Sim's age, gender and species together, which is never equal, so EA finds no preset and stores an empty list (in game 2026-12-26, switch off: stored places 0, all four test shapes gone after the corrective surgery). After a load an empty list counts as none, and the corrective surgery then changes nothing. `RestoreFace` clears all shapes and sets what was stored. Shapes that have a slider but are in no preset (ears, lashes and others) would be missing even with the counter. We store every shape of the worn outfit that is not 0; if a special outfit is worn, those of the first everyday outfit.
 
 ## The saved field
 

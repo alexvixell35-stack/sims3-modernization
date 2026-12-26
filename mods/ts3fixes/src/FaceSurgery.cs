@@ -91,7 +91,7 @@ namespace Ts3Fixes
             public uint KeyOrig(int index) { return 0u; }
         }
 
-        // ---- surgeryrestore: EA makes room for every shape its presets use, then writes them all to the first place, so only the last one is left -------
+        // ---- surgeryrestore: EA makes room for every shape its presets use, then writes them all to the first place, so only the last one is left. With Pets it finds no preset at all: nothing is stored -------
         public class FsgSaveHook
         {
             public static void SaveHook(Sim sim)

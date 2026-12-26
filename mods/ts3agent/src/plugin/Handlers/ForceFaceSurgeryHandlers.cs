@@ -105,10 +105,10 @@ namespace Ts3Agent
             return string.Join(",", parts.ToArray());
         }
 
-        // ---- special: EA's step that gives all outfits a new face, with four special outfits -------------------------------------------------------------
+        // ---- special: EA's step that gives all outfits a new face, with three to five special outfits -------------------------------------------------------------
         static string FsgSpecial(Sim s, SimDescription d)
         {
-            OutfitCategories[] from = { OutfitCategories.Everyday, OutfitCategories.Formalwear, OutfitCategories.Sleepwear, OutfitCategories.Swimwear };
+            OutfitCategories[] from = FsgDistinct(d);
             OutfitUtils.InjectBlends(s, FsgFaceOf("NoseDown"));  // the old face; no special outfit yet
             foreach (uint old in FsgSpecialKeys(d)) d.RemoveSpecialOutfit(old);
             uint[] keys = new uint[from.Length];
@@ -119,7 +119,6 @@ namespace Ts3Agent
                 if (o == null || !o.IsValid) throw new McpException("setup: no outfit for " + from[i]);
                 keys[i] = ResourceUtils.HashString32("FaceSurgeryTest" + i);
                 looks[i] = FsgLook(o);
-                for (int j = 0; j < i; j++) if (looks[j] == looks[i]) throw new McpException("setup: the outfits for " + from[j] + " and " + from[i] + " are the same");
                 d.AddSpecialOutfit(o, keys[i]);
                 if (!FsgHas(d.GetSpecialOutfit(keys[i]), "NoseDown")) throw new McpException("setup: the old face did not arrive at the outfit for " + from[i]);
             }
@@ -144,6 +143,24 @@ namespace Ts3Agent
             int count = d.GetOutfitCount(OutfitCategories.Special);
             return FsgLine("surgeryspecial", "special outfits after the surgery: " + seen + "; count " + count + " of " + keys.Length + "; ordinary outfits right " + ordinary,
                 ordinary && count == keys.Length, own < keys.Length || faces < keys.Length, own == keys.Length && faces == keys.Length);
+        }
+
+        // Categories whose outfits differ from each other: from three special outfits on EA gives one the clothes of another.
+        static OutfitCategories[] FsgDistinct(SimDescription d)
+        {
+            List<OutfitCategories> found = new List<OutfitCategories>();
+            List<string> looks = new List<string>();
+            foreach (OutfitCategories c in new OutfitCategories[] { OutfitCategories.Everyday, OutfitCategories.Formalwear, OutfitCategories.Sleepwear, OutfitCategories.Swimwear, OutfitCategories.Athletic })
+            {
+                SimOutfit o = d.GetOutfit(c, 0);
+                if (o == null || !o.IsValid) continue;
+                string look = FsgLook(o);
+                if (looks.Contains(look)) continue;
+                looks.Add(look);
+                found.Add(c);
+            }
+            if (found.Count < 3) throw new McpException("setup: only " + found.Count + " of the Sim's outfits differ, three are needed");
+            return found.ToArray();
         }
 
         static List<uint> FsgSpecialKeys(SimDescription d)
@@ -291,6 +308,7 @@ namespace Ts3Agent
             SimDescription copy = new SimDescription();
             copy.ImportSurgeryBlends(r);
             SimOutfit.BlendInfo[] back = copy.PreSurgeryFacialBlends;
+            if (kept.Length == 0) return back == null;  // EA with Pets stores an empty list, and its reader makes nothing of that
             if (back == null || back.Length != kept.Length) return false;
             for (int i = 0; i < kept.Length; i++) if (back[i].key != kept[i].key || back[i].amount != kept[i].amount) return false;
             return copy.PreSurgeryBodyFitness == d.PreSurgeryBodyFitness && copy.PreSurgeryBodyWeight == d.PreSurgeryBodyWeight;

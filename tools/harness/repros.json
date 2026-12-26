@@ -270683,7 +270683,7 @@
     "bug": "A failed face surgery mixes up the special outfits: some keep the old face, some get the clothes of another (docs/12505)",
     "fix": "ts3fixes FaceSurgery.cs: surgeryspecial (default on), docs/12505",
     "save": "Baseline-BP-Spring (any home town)",
-    "note": "SIMULATED: an adult made for the test gets four special outfits, then EA's own step that gives all outfits a new face is called. Control: the ordinary outfits keep their clothes and get the new face, and four special outfits are left.",
+    "note": "SIMULATED: an adult made for the test gets three to five special outfits that differ, then EA's own step that gives all outfits a new face is called. Control: the ordinary outfits keep their clothes and get the new face, and no special outfit is lost.",
     "expect": "off: 'verdict: BROKEN' (would 120371 up). on: 'verdict: FIXED' (fixed 120372 up). Errors 120373 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
     "switches": [
       "surgeryspecial"
