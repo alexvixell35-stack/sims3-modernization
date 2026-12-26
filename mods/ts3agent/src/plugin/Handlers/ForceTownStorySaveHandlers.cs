@@ -10,7 +10,9 @@ using Sims3.UI.Controller;
 namespace Ts3Agent
 {
     // townstory_save (repro townstory-move-save, docs/12455): {op: "plant"} lets EA's story move a stand-in parent with a small
-    // child, a dog and a cat into the partner's house, {op: "check"} compares after a save and a load, {op: "undo"} removes them.
+    // child, a dog and a cat into the partner's house, {op: "settled"} looks again a little later, {op: "check"} compares after a save and a load, {op: "undo"} removes them.
+    // EA empties the old lot at once but only queues the household for removal (ScriptObject.Destroy), so "plant" reports the old
+    // house without judging it; "settled" and "check" judge it.
     // What to expect travels in the save, in the played household's bio, so it only runs on a save that is not kept.
     public static partial class Handlers
     {
@@ -77,7 +79,7 @@ namespace Ts3Agent
             throw new McpException("setup: the town has no two free houses");
         }
 
-        static string TssState(ulong[] n, out bool ok)
+        static string TssState(ulong[] n, bool judgeOld, out bool ok)
         {
             ok = false;
             int doubles, found = 0, twice = 0;
@@ -95,11 +97,12 @@ namespace Ts3Agent
             Lot lot = to == null ? null : to.LotHome, old = LotManager.GetLot(n[3]);
             bool together = to != null && to.AllSimDescriptions.Count == kTssIds, home = lot != null && lot.LotId == n[1] && lot.Household == to;
             foreach (SimDescription d in f) { together &= d.Household == to; home &= d.LotHome == lot; }
-            bool closed = Household.Find(n[2]) == null && old != null && old.Household == null;
+            Household left = Household.Find(n[2]);
+            bool free = old != null && old.Household == null, closed = left == null && free;
             bool couple = f[0].Partner == f[1] && f[1].Partner == f[0], child = TssChildOf(f[2], f[0]) && TssChildOf(f[2], f[1]);
             bool ties = TssLikes(f[0], f[2]) && TssLikes(f[0], f[3]) && TssLikes(f[2], f[4]);
-            ok = together && home && closed && couple && child && ties && twice == 0 && (ulong)doubles <= n[4];
-            return "all five together " + together + ", in the new home " + home + ", old house empty " + closed + ", still a couple " + couple + ", child of both " + child
+            ok = together && home && (closed || !judgeOld) && couple && child && ties && twice == 0 && (ulong)doubles <= n[4];
+            return "all five together " + together + ", in the new home " + home + ", old house empty " + closed + " (lot free " + free + ", old household " + (left == null ? "gone" : "listed with " + left.AllSimDescriptions.Count) + "), still a couple " + couple + ", child of both " + child
                 + ", still like each other " + ties + ", test Sims in two households " + twice + ", in town " + doubles + " (before " + n[4] + ")";
         }
 
@@ -132,7 +135,7 @@ namespace Ts3Agent
                 string bio = played.BioTextUnlocalized;
                 played.BioText = note;
                 sTssBio = bio; sTssPlanted = mom;
-                string text = TssState(TssNote(played), out ok);
+                string text = TssState(TssNote(played), false, out ok);
                 ok &= ran && pets == 1 && kids == 1 && bad == 0;
                 sTsfSims.Clear();  // they stay for the save; undo finds them by the note
                 planted = true;
@@ -171,9 +174,14 @@ namespace Ts3Agent
             {
                 if (n == null) throw new McpException("setup: no planted family in this save");
                 if (sTssPlanted != null && TssFind(n[5]) == sTssPlanted) throw new McpException("setup: the save was not loaded");  // a load makes new objects
-                text = TssState(n, out ok);
+                text = TssState(n, true, out ok);
             }
-            else throw new McpException("townstory_save op plant|check|undo");
+            else if (op == "settled")
+            {
+                if (n == null) throw new McpException("setup: no planted family in this town");
+                text = TssState(n, true, out ok);
+            }
+            else throw new McpException("townstory_save op plant|settled|check|undo");
             res["line"] = "townstory save (" + op + "): " + text + "; verdict: " + (ok ? "OK" : "WRONG");
             return res;
         }

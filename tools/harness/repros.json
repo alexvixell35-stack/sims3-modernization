@@ -330743,7 +330743,24 @@
         },
         "timeoutS": 60,
         "mustMatch": "townstory save \\(plant\\): .*verdict: OK",
-        "note": "the family really moves"
+        "note": "the family really moves; the old house is only reported, EA removes the household a moment later"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 5,
+        "note": "the game gets to run"
+      },
+      {
+        "cmd": "townstory_save",
+        "args": {
+          "op": "settled"
+        },
+        "timeoutS": 60,
+        "mustMatch": "townstory save \\(settled\\): .*verdict: OK",
+        "note": "the old household is gone, before the save"
       },
       {
         "cmd": "save_game",
