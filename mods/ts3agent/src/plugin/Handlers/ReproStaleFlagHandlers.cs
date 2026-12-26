@@ -16,6 +16,7 @@ namespace Ts3Agent
     // The callback is put back and the sprinkler destroyed in every case. The switches are flipped by the repro's `patches` steps.
     public static partial class Handlers
     {
+        delegate bool RsfRunCall();
         const string kRsfStop = "repro_staleflag: planned stop of the walk";
 
         static void RegisterReproStaleFlag() { Dispatcher.Register("repro_staleflag", ReproStaleFlag); }
@@ -33,12 +34,12 @@ namespace Ts3Agent
                     if (r != null && r.Follower != null && ReferenceEquals(r.Follower.Target, me)) throw new InvalidOperationException(kRsfStop);
                     if (before != null) before(r, type, point);
                 };
-                run.Invoke(ii, null);
+                ((RsfRunCall)Delegate.CreateDelegate(typeof(RsfRunCall), ii, run))();  // bind-ok: harness only, protected in EA's assembly; MethodInfo.Invoke refuses a hooked method
                 return false;
             }
-            catch (TargetInvocationException x)
+            catch (InvalidOperationException x)
             {
-                if (x.InnerException is InvalidOperationException && x.InnerException.Message == kRsfStop) return true;
+                if (x.Message == kRsfStop) return true;
                 throw;
             }
             finally { Route.AboutToPlanCallback = before; }
