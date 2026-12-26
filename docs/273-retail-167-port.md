@@ -40,7 +40,7 @@ or counted by a tool this session; [inferred] = reading of them (docs/51 §489).
 - **Host check:** the asi runs only on PE timestamp 52D872DA + SizeOfImage 0xE5B000 (as EA); any other exe logs
   `SKIP all: host is not retail 1.67` and patches nothing. The log says `release: v0.2.12 retail`.
 - **Steam code paths, not EA's:** `ts3addr.h` picks the table; `TS3N_EA_PORT` stays EA-only, so [ImageGuard] and
-  [EaCrashFixes] SimNoTexture / SimNoTextureAtlas are not in the retail asi (not in v0.2.12 Steam either); [EaDiag] and the
+  [EaCrashFixes] SimNoTexture / SimNoTextureAtlas are in the retail asi since v0.3.7 (docs/67 §34b); [EaDiag] and the
   EA icall-table guard in autshadow.cpp are `TS3A_TABLE && !TS3A_RETAIL`.
 - **Per-build constants:** `TS3A_PICK(steam, ea, retail)` (ts3addr.h) for the code hashes of [FootprintIndex],
   [SaveCompress], [WaterJps], [MonoJit] FastCopy, the five `[MonoFast]` CallPath hashes (+ the MonoPatcher variant) and two
