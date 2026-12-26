@@ -8,6 +8,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00401BE0, 0x00401BE0},
     {0x00405410, 0x00412E20},
     {0x00408C3A, 0x00408C3A},
+    {0x004403BD, 0x00000000},
     {0x00441C61, 0x00441C41},
     {0x00445FB0, 0x00445F80},
     {0x00446019, 0x00445FE9},
@@ -19,9 +20,11 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00452630, 0x004526C0},
     {0x00452D30, 0x00452EB0},
     {0x0049C5F0, 0x0049C4E0},
+    {0x004A7630, 0x00000000},
     {0x004A7910, 0x004A7CE0},
     {0x004A8380, 0x004A86A0},
     {0x004A850F, 0x004A882F},
+    {0x004A9BF7, 0x00000000},
     {0x004AA1B0, 0x004AA490},
     {0x004AFFC0, 0x004B0110},
     {0x004B009E, 0x004B01EE},
@@ -1417,6 +1420,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
     {0x00F9A5AC, 0x00F9B5B4},
     {0x00FB24F8, 0x00FB3508},
     {0x00FB2DA0, 0x00FB3DB0},
+    {0x00FB8300, 0x00000000},
     {0x00FB901C, 0x00FBA05C},
     {0x00FBA5CC, 0x00FBB624},
     {0x00FC25C4, 0x00F99978},
@@ -1753,7 +1757,7 @@ constexpr unsigned long ts3addr_pairs[][2] = {
 // unresolved: 0x00E597F0 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59841 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
 // unresolved: 0x00E59872 no-retail-row native/ts3native/interpdepth.cpp ([Interp] Depth128, kIdSites in interpdepth.h; Steam 1.67 only, docs/873)
-constexpr int ts3addr_count = 1725;
+constexpr int ts3addr_count = 1729;
 // unresolved: 0x0061A340 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x0061A410 no-retail-row native/ts3native/eafix.cpp (VbFreeDelay, retail stub logs SKIP; docs/314 §5)
 // unresolved: 0x005A2C00 xref-none native/ts3native/allocsites-owners.h:16 (+1)
