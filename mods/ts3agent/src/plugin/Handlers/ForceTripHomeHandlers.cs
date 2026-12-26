@@ -47,6 +47,14 @@ namespace Ts3Agent
             return me;
         }
 
+        static ulong sFthMine;  // the first of the two: another Sim can be the selected one on the trip and at home
+        static Sim FthOne()
+        {
+            SimDescription d = SimDescription.Find(sFthMine);
+            if (d == null || d.CreatedSim == null) throw new McpException("the first traveller is not here");
+            return d.CreatedSim;
+        }
+
         static Relationship FthRel(Sim me)
         {
             SimDescription other = sFthWho != null ? SimDescription.Find(sFthWho.SimDescriptionId) : null;  // another object in every world
@@ -63,7 +71,9 @@ namespace Ts3Agent
             if (what == "change")  // the two become something else to each other during the trip
             {
                 if (!GameUtils.IsOnVacation()) throw new McpException("not on a trip");
-                FthDate(me).SetValue(FthRel(me).LTR, SimClock.CurrentTime());
+                Sim one = FthOne();
+                FthDate(one).SetValue(FthRel(one).LTR, SimClock.CurrentTime());
+                r["days"] = FthAge(one);
                 return r;
             }
             SimDescription who = SimDescription.Find(sFthWho.SimDescriptionId);
@@ -71,11 +81,11 @@ namespace Ts3Agent
             if (what == "leave")
             {
                 if (!GameUtils.IsUniversityWorld() || s == null) throw new McpException("the two are not at university");
-                List<Sim> one = new List<Sim>(), rest = new List<Sim>();
-                one.Add(s);
+                List<Sim> goes = new List<Sim>(), rest = new List<Sim>();
+                goes.Add(s);
                 foreach (Sim o in s.Household.Sims) if (o != s) rest.Add(o);
                 r["wishes"] = s.DreamsAndPromisesManager != null;
-                TravelUtil.TriggerTravelHomeFromUniversity(one, rest);
+                TravelUtil.TriggerTravelHomeFromUniversity(goes, rest);
                 return r;
             }
             if (what != "left") throw new McpException("op do: what is change, leave or left");
@@ -134,6 +144,7 @@ namespace Ts3Agent
                     sFthWho = null;
                     foreach (Sim s in me.Household.Sims) if (s != me && !s.SimDescription.ToddlerOrBelow) sFthWho = s.SimDescription;
                     if (sFthWho == null) throw new McpException("the family needs a second traveller");
+                    sFthMine = me.SimDescription.SimDescriptionId;
                     FthDate(me).SetValue(FthRel(me).LTR, SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Days, 10f));
                     break;
                 }
@@ -198,7 +209,7 @@ namespace Ts3Agent
                 }
                 case "tripclockstamp":
                 {
-                    r["days"] = FthAge(me);
+                    r["days"] = FthAge(FthOne());
                     break;
                 }
                 case "earlycutoff":
@@ -217,7 +228,7 @@ namespace Ts3Agent
         {
             if (kFthSwitch[part] == "tripclockstamp")
             {
-                float days = FthAge(FthMe());
+                float days = FthAge(FthOne());
                 sFthBug = days > 5f;
                 sFthWhat = "a couple that married during the trip counts at home as together for the old time " + sFthBug + " (" + days + " days)";
             }
