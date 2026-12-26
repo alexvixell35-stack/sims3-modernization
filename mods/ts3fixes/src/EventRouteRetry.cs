@@ -228,6 +228,7 @@ namespace Ts3Fixes
                 PatchCounters()[ring ? 2327 : protest ? 2338 : 2334]++;
                 return r;
             }
+            catch (Sims3.SimIFace.ResetException) { throw; }  // the plan can sleep, and a reset ends the task there
             catch (Exception e) { EvrError("crowd route", e); return null; }
         }
 

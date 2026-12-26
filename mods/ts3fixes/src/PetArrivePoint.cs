@@ -86,6 +86,7 @@ namespace Ts3Fixes
                     + (validated ? "skipped" : "not validated by it") + ", EA's mailbox / lot plan " + r.PlanResult.mType);
                 return true;
             }
+            catch (Sims3.SimIFace.ResetException) { throw; }  // the plan can sleep, and a reset ends the task there
             catch (Exception ex) { c[4173]++; PapLog("error " + ex.GetType().Name); return false; }
         }
 
