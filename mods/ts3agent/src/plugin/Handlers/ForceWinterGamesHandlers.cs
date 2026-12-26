@@ -173,7 +173,7 @@ namespace Ts3Agent
                 case "couplespinboth":
                 {
                     sFwgSims[0] = FwgPick(); sFwgSims[1] = FwgPick(sFwgSims[0]);
-                    sFwgRink = FwgCls<SkatingRink>();
+                    sFwgRink = FwgCls<SkatingRinkIceSmall>();  // SkatingRink is abstract: the game makes no script for it
                     break;
                 }
             }
@@ -229,14 +229,15 @@ namespace Ts3Agent
                 {
                     SnowAngel g = sFwgAngel;
                     InteractionInstance i = FwgMake(typeof(SnowAngel.DestroySnowAngel), g, sFwgSims[0]);
+                    object fade = FwgGet(g, typeof(SnowAngel), "mFadeAlarmHandle");
                     i.Cleanup();  // the order is cancelled while it waits in the queue
                     sFwgWhat = "the angel has not been looked at";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         Simulator.Sleep(300u);
-                        bool listens = !g.HasBeenDestroyed && FwgGet(g, typeof(SnowAngel), "mSnowLevelChangedListener") != null;  // deep snow: EA starts its melting
-                        sFwgBug = g.HasBeenDestroyed || listens;
-                        sFwgWhat = "after a cancelled order to destroy it the angel is gone " + g.HasBeenDestroyed + ", begins to melt " + listens;
+                        bool melts = !g.HasBeenDestroyed && !fade.Equals(FwgGet(g, typeof(SnowAngel), "mFadeAlarmHandle"));  // deep snow: EA sets the alarm that melts it (every angel has the listener from its start)
+                        sFwgBug = g.HasBeenDestroyed || melts;
+                        sFwgWhat = "after a cancelled order to destroy it the angel is gone " + g.HasBeenDestroyed + ", begins to melt " + melts;
                     }));
                     break;
                 }
