@@ -330200,6 +330200,14 @@
       {
         "cmd": "letterdeadreply_force",
         "args": {
+          "op": "grave"
+        },
+        "waitS": 3,
+        "note": "a dead test writer with a grave; the game finds a new grave only a moment later"
+      },
+      {
+        "cmd": "letterdeadreply_force",
+        "args": {
           "op": "force"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
@@ -330225,6 +330233,14 @@
         "mustMatch": "\"letterdeadreply\":true",
         "waitS": 1,
         "note": "arm on"
+      },
+      {
+        "cmd": "letterdeadreply_force",
+        "args": {
+          "op": "grave"
+        },
+        "waitS": 3,
+        "note": "a dead test writer with a grave; the game finds a new grave only a moment later"
       },
       {
         "cmd": "letterdeadreply_force",

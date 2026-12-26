@@ -14,7 +14,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12539, ops force|undo. "force" sets up, calls EA's own methods and reads in one step; its line is
+    // Forced repros for docs/12539, ops force|undo (letterdeadreply: grave first, the game sees a new grave only a moment later). "force" sets up, calls EA's own methods and reads in one step; its line is
     // "<switch> force (switch off|on): ...; would N, fixed N, errors N; verdict: BROKEN|FIXED|NOBUG". All that is made for the
     // test is taken away again. No Sim of the town dies: the dead writer is a person made for the test, with a test grave.
     public static partial class Handlers
@@ -37,10 +37,11 @@ namespace Ts3Agent
             string op = a.Str("op", "force");
             Dictionary<string, object> r = Util.Obj();
             if (op == "undo") { FglUndo(); r["undone"] = true; return r; }
+            if (op == "grave" && sw == "letterdeadreply") { FglUndo(); FglGrave(); r["grave"] = true; return r; }
             if (op != "force") throw new McpException(sw + "_force: op force|undo");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 120496) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            FglUndo();
+            if (sw == "giftpileorder") FglUndo();
             int w = c[would], f = c[would + 1], e = c[would + 2];
             bool bug, good;
             string detail;
@@ -93,19 +94,28 @@ namespace Ts3Agent
             return "4 guests, the 3rd cancels on his turn: ready " + ready.Count + ", next is guest " + turn;
         }
 
+        static SimDescription sFglDead;
+
+        // a person made for the test, dead, with a grave on the home lot: the game finds the dead only through a grave in the world
+        static void FglGrave()
+        {
+            sFglDead = FfkSim(CASAgeGenderFlags.Adult, "Test", "Writer", null);
+            sFglDead.SetDeathStyle(SimDescription.DeathType.OldAge, false);
+            Urnstone grave = Urnstone.CreateGrave(sFglDead, false, true);
+            if (grave == null) throw new McpException("setup: the game made no grave");
+            sFglMade.Add(grave);
+            TstgPlace(grave, Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome);
+            grave.AddToWorld();
+        }
+
         // The active Sim takes a reply whose writer is dead by now, with EA's own two calls of the mailbox.
         static string FglLetter(out bool bug, out bool good)
         {
             Sim actor = Sim.ActiveActor;
             if (actor == null) throw new McpException("setup: no active Sim");
-            SimDescription dead = FfkSim(CASAgeGenderFlags.Adult, "Test", "Writer", null);
-            dead.SetDeathStyle(SimDescription.DeathType.OldAge, false);
-            Urnstone grave = Urnstone.CreateGrave(dead, false, true);
-            if (grave == null) throw new McpException("setup: the game made no grave");
-            sFglMade.Add(grave);
-            TstgPlace(grave, Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome);  // the game finds the dead only through a grave in the world
-            grave.AddToWorld();
-            if (SimDescription.Find(dead.SimDescriptionId) != dead || !dead.IsDead || dead.IsPlayableGhost) throw new McpException("setup: the game does not know the test writer as dead");
+            SimDescription dead = sFglDead;
+            if (dead == null) throw new McpException("setup: op grave first");
+            if (SimDescription.Find(dead.SimDescriptionId) != dead || !dead.IsDead || dead.IsPlayableGhost) throw new McpException("setup: the game does not know the test writer as dead (found " + (SimDescription.Find(dead.SimDescriptionId) == dead) + ", dead " + dead.IsDead + ", playable ghost " + dead.IsPlayableGhost + ")");
             Relationship rel = Relationship.Get(actor.SimDescription, dead, true);
             LoveLetter l = GlobalFunctions.CreateObjectOutOfWorld("LoveLetter", ProductVersion.EP8) as LoveLetter;
             if (l == null) throw new McpException("setup: no love letter (Seasons is not installed)");
@@ -134,6 +144,7 @@ namespace Ts3Agent
             sFglGuests.Clear();
             foreach (GameObject g in sFglMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFglMade.Clear();
+            sFglDead = null;
             FfkUndo();
         }
     }
