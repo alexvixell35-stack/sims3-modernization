@@ -1,4 +1,4 @@
-// [PngFast] (2026-12-25): the game's pictures are packed with the fast zlib level. docs/2069.
+// [PngFast] (2026-12-25): the game's pictures are packed with the fast zlib level. docs/2086.
 //
 // Portraits of Sims and pictures of objects go into the thumbnail caches as PNG. libpng packs them on the main thread (0x445690, seven
 // callers; the only user of the deflate code) with zlib's default level 6. [measured, Icopolis 1225br: 12 portraits a minute, 3 to 7 ms

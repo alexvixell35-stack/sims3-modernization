@@ -1,4 +1,4 @@
-# 2069. New pictures of Sims and objects no longer hold up a frame
+# 2086. New pictures of Sims and objects no longer hold up a frame
 
 Status: `[CacheFlush]` (`cacheflush.cpp`) and `[PngFast]` (`pngfast.cpp`), both on by default. Steam 1.67 only. Tested in game on 2026-12-26 (§4).
 

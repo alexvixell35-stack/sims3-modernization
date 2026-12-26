@@ -1,4 +1,4 @@
-// [CacheFlush] (2026-12-25): the picture caches no longer make a frame wait for the disk. docs/2069.
+// [CacheFlush] (2026-12-25): the picture caches no longer make a frame wait for the disk. docs/2086.
 //
 // Each finished Sim or object texture is written to its cache at once (WorldCaches\<town>_sims.package and <town>_objects.package,
 // simCompositorCache.package and compositorCache.package where there is no town): the package commit

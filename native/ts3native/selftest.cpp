@@ -13596,8 +13596,8 @@ static void P6eUseFree() {  // nothing keeps g_rpUse: the consumer can drain
     assert(TryAcquireSRWLockExclusive(&g_rpUse));
     ReleaseSRWLockExclusive(&g_rpUse);
 }
-#include "cacheflush-test.h"  // TestCacheFlush ([CacheFlush], docs/2069)
-#include "pngfast-test.h"  // TestPngFast ([PngFast], docs/2069)
+#include "cacheflush-test.h"  // TestCacheFlush ([CacheFlush], docs/2086)
+#include "pngfast-test.h"  // TestPngFast ([PngFast], docs/2086)
 #include "stalelot-test.h"  // TestStaleLot ([RouteSnap] StaleLot, docs/189 phase 2), run after TestP6Early
 static void TestP6Early(int* list, int* s, int* g, u8* opts, DWORD& seq) {
     static_assert(offsetof(Ts3nCounters, p6Early) == 0x4B7C && offsetof(Ts3nCounters, p6eRel) == 0x4B8C &&
