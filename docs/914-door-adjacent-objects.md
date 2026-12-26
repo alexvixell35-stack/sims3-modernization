@@ -108,3 +108,5 @@ kick is not exercised by the repro (needs a horse).
   handed to `BuBegin`, which shows only that the fix takes the case; the grace time, the walk through objects and the snap
   are read in code, not forced.
   No arm has run in game: all four stopped at the old set-up step in job r24-on201. The 12-05 `dooradj` run never made the case (6 of 9 objects placed).
+
+Save (2026-12-26): the two jig hooks of `dooradjjig` hold only a `SaveHold` number while EA's methods wait, so a save made meanwhile can write them. After a load in between the game's own answer stays.

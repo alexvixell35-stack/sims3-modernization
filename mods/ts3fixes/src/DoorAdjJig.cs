@@ -91,10 +91,10 @@ namespace Ts3Fixes
         {
             public bool UpHook(Sim sim, out Jig upgradeJig)
             {
-                DaJigScope prev = sDaJigScope;
+                long prev = SaveHold.Put(sDaJigScope);  // only the number: EA's method waits, and a save cannot write the scope itself
                 sDaJigScope = DaJigEnter(sim, null, this, kDjUmbrella);
                 try { return UpOrig(sim, out upgradeJig); }
-                finally { sDaJigScope = prev; }
+                finally { sDaJigScope = SaveHold.Get<DaJigScope>(prev); SaveHold.Drop(prev); }
             }
             public bool UpOrig(Sim sim, out Jig upgradeJig) { upgradeJig = null; return false; }
         }
@@ -103,10 +103,10 @@ namespace Ts3Fixes
         {
             public bool KickHook(Sim actorA, Sim actorB)
             {
-                DaJigScope prev = sDaJigScope;
+                long prev = SaveHold.Put(sDaJigScope);  // only the number: EA's method waits, and a save cannot write the scope itself
                 sDaJigScope = DaJigEnter(actorA, actorB, actorB, kDjKick);
                 try { return KickOrig(actorA, actorB); }
-                finally { sDaJigScope = prev; }
+                finally { sDaJigScope = SaveHold.Get<DaJigScope>(prev); SaveHold.Drop(prev); }
             }
             public bool KickOrig(Sim actorA, Sim actorB) { return false; }
         }
