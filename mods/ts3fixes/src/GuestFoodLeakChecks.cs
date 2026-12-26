@@ -1,6 +1,7 @@
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -29,7 +30,8 @@ namespace Ts3Fixes
             if (what != "run") return "guestfoodleak <run|result>";
             bool rows = GflOrphan(true, false, false, false, false) && !GflOrphan(true, true, false, false, false)
                 && !GflOrphan(true, false, true, false, false) && !GflOrphan(true, false, false, true, false)
-                && !GflOrphan(false, false, false, false, false) && !GflOrphan(true, false, false, false, true);
+                && !GflOrphan(false, false, false, false, false) && !GflOrphan(true, false, false, false, true)
+                && !GflPlaced(true, Vector3.OutOfWorld) && !GflPlaced(false, Vector3.Origin) && GflPlaced(true, Vector3.Origin);
             int trips = 0, meals = 0;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {

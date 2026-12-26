@@ -17,7 +17,7 @@ namespace Ts3Fixes
     // world with nothing pointing at it, for good.
     // Fix: after InteractionInstance.Cleanup (the cleanupvfx swap, shared, no second one) of a TakeFoodToLot, destroy its
     // FoodToBring with EA's own DestroyObject - the end Run gives food it did not deliver - when the food still exists, is
-    // not in the world, not in an inventory and not parented (carried), and no other queued interaction of the Sim uses the
+    // not placed in the world (GflPlaced: InWorld alone is true for it, only its position says Vector3.OutOfWorld), not in an inventory and not parented (carried), and no other queued interaction of the Sim uses the
     // same definition. Delivered or dropped food is in the world and is never touched. A suspended interaction gets no
     // Cleanup (EA), so a trip that can resume keeps its food. Every Sim; nothing is moved or skipped.
     // Counters: [13425] undelivered food destroyed, [13426] kept (definition still queued), [13427] errors, [14180] would
@@ -34,10 +34,18 @@ namespace Ts3Fixes
             if (sGflOn && !sSwapsByHook.ContainsKey(typeof(B12CvHook))) AppliedLog().Add("guestfoodleak: the InteractionInstance.Cleanup swap (cleanupvfx) is not in, so this fix does nothing");
         }
 
-        // Pure (also used by the check): does an ended TakeFoodToLot leave its food orphaned?
-        internal static bool GflOrphan(bool exists, bool inWorld, bool inInventory, bool parented, bool definitionQueued)
+        // Pure (also used by the check): is the object somewhere in the world? [verified, decompiled GameObject.mFlags] InWorld is
+        // set on every new object and only RemoveFromWorld clears it, so a meal made at Vector3.OutOfWorld still says InWorld;
+        // EA asks both (Bill, Cabinetry: InWorld && Position == Vector3.OutOfWorld).
+        internal static bool GflPlaced(bool inWorldFlag, Vector3 p)
         {
-            return exists && !inWorld && !inInventory && !parented && !definitionQueued;
+            return inWorldFlag && (Math.Abs(p.x - Vector3.OutOfWorld.x) > 1f || Math.Abs(p.z - Vector3.OutOfWorld.z) > 1f);
+        }
+
+        // Pure (also used by the check): does an ended TakeFoodToLot leave its food orphaned?
+        internal static bool GflOrphan(bool exists, bool placed, bool inInventory, bool parented, bool definitionQueued)
+        {
+            return exists && !placed && !inInventory && !parented && !definitionQueued;
         }
 
         static void GflOnCleanup(InteractionInstance ii, bool on)
@@ -54,7 +62,7 @@ namespace Ts3Fixes
                 if (t.InstanceActor != null && t.InstanceActor.InteractionQueue != null)
                     foreach (InteractionInstance o in t.InstanceActor.InteractionQueue.InteractionList)
                         if (o != null && o != ii && o.InteractionDefinition == d) { queued = true; break; }
-                if (!GflOrphan(true, food.InWorld, food.InInventory, food.Parent != null, queued))
+                if (!GflOrphan(true, GflPlaced(food.InWorld, food.Position), food.InInventory, food.Parent != null, queued))
                 {
                     if (queued) c[kGflKept]++;
                     return;

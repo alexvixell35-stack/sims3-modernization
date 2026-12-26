@@ -330159,20 +330159,20 @@
       },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"would\":1,\"fixed\":0,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch off): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed False, meal left out of the world True; would 14180+1, fixed 13425+0, errors 13427+0, kept 13426+0; verdict: BROKEN\",\"leftover_destroyed\":true}"
+          "{\"would\":1,\"fixed\":0,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch off): trip queued True, cancelled before Run True, meal destroyed False, meal left out of the world True (InWorld True at -20000/-20000/-20000); would 14180+1, fixed 13425+0, errors 13427+0, kept 13426+0; verdict: BROKEN\",\"leftover_destroyed\":true}"
         ],
         "noMatch": [
-          "{\"would\":0,\"fixed\":1,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed True, meal left out of the world False; would 14180+0, fixed 13425+1, errors 13427+0, kept 13426+0; verdict: FIXED\"}",
-          "{\"line\":\"guestfoodleak force (switch off): guest Ann Bee, trip queued True, cancelled before Run False, meal destroyed False, meal left out of the world False; verdict: NOBUG\"}"
+          "{\"would\":0,\"fixed\":1,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): trip queued True, cancelled before Run True, meal destroyed True, meal left out of the world False (gone); would 14180+0, fixed 13425+1, errors 13427+0, kept 13426+0; verdict: FIXED\"}",
+          "{\"line\":\"guestfoodleak force (switch off): trip queued True, cancelled before Run False, meal destroyed False, meal left out of the world False (gone); verdict: NOBUG\"}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"would\":0,\"fixed\":1,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed True, meal left out of the world False; would 14180+0, fixed 13425+1, errors 13427+0, kept 13426+0; verdict: FIXED\"}"
+          "{\"would\":0,\"fixed\":1,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): trip queued True, cancelled before Run True, meal destroyed True, meal left out of the world False (gone); would 14180+0, fixed 13425+1, errors 13427+0, kept 13426+0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"would\":1,\"fixed\":0,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): guest Ann Bee, trip queued True, cancelled before Run True, meal destroyed False, meal left out of the world True; would 14180+1, fixed 13425+0, errors 13427+0, kept 13426+0; verdict: BROKEN\"}",
-          "{\"line\":\"guestfoodleak force (switch off): guest Ann Bee, meal destroyed True; verdict: FIXED\"}"
+          "{\"would\":1,\"fixed\":0,\"errors\":0,\"kept\":0,\"line\":\"guestfoodleak force (switch on): trip queued True, cancelled before Run True, meal destroyed False, meal left out of the world True (InWorld True at -20000/-20000/-20000); would 14180+1, fixed 13425+0, errors 13427+0, kept 13426+0; verdict: BROKEN\"}",
+          "{\"line\":\"guestfoodleak force (switch off): meal destroyed True; verdict: FIXED\"}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {

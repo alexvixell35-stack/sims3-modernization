@@ -7,6 +7,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Interfaces;
+using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
@@ -67,7 +68,7 @@ namespace Ts3Agent
                 sGfFood = null;
                 sGfQueued = sGfRemoved = false;
                 sGfBase = GfCounters();
-                r["guest"] = g.FullName;
+                r["guest"] = "found";
                 return r;
             }
             if (sGfGuest == null || sGfBase == null) throw new McpException("guestfoodleak_force: run op setup first");
@@ -91,7 +92,7 @@ namespace Ts3Agent
                 }
                 g.InteractionQueue.RemoveInteractionByRef(ii);   // cancelled before Run: EA calls Cleanup only
                 sGfRemoved = !GfQueued(g, ii);
-                r["guest"] = g.FullName;
+                r["guest"] = "found";
                 r["food"] = sGfFood.GetType().Name;
                 r["queued"] = sGfQueued;
                 r["removed"] = sGfRemoved;
@@ -101,7 +102,11 @@ namespace Ts3Agent
             if (sGfFood == null) throw new McpException("guestfoodleak_force read: run op trigger first");
             bool on = ModOn("guestfoodleak") == true;
             bool destroyed = sGfFood.HasBeenDestroyed;
-            bool leaked = !destroyed && !sGfFood.InWorld && !sGfFood.InInventory && sGfFood.Parent == null;
+            // InWorld stays true for an object made at Vector3.OutOfWorld (only RemoveFromWorld clears it): its position decides
+            Vector3 p = destroyed ? Vector3.OutOfWorld : sGfFood.Position;
+            bool placed = !destroyed && sGfFood.InWorld && (Math.Abs(p.x - Vector3.OutOfWorld.x) > 1f || Math.Abs(p.z - Vector3.OutOfWorld.z) > 1f);
+            string where = destroyed ? "gone" : "InWorld " + sGfFood.InWorld + " at " + (int)p.x + "/" + (int)p.y + "/" + (int)p.z;
+            bool leaked = !destroyed && !placed && !sGfFood.InInventory && sGfFood.Parent == null;
             int[] now = GfCounters();
             string deltas = "";
             for (int i = 0; i < now.Length; i++)
@@ -110,8 +115,8 @@ namespace Ts3Agent
                 deltas += (i > 0 ? ", " : "") + kGfNames[i] + " " + kGfSlots[i] + "+" + (now[i] - sGfBase[i]);
             }
             string verdict = !sGfRemoved ? "NOBUG" : leaked ? "BROKEN" : destroyed ? "FIXED" : "NOBUG";
-            r["line"] = "guestfoodleak force (switch " + (on ? "on" : "off") + "): guest " + sGfGuest.FullName + ", trip queued " + sGfQueued
-                + ", cancelled before Run " + sGfRemoved + ", meal destroyed " + destroyed + ", meal left out of the world " + leaked + "; " + deltas + "; verdict: " + verdict;
+            r["line"] = "guestfoodleak force (switch " + (on ? "on" : "off") + "): trip queued " + sGfQueued
+                + ", cancelled before Run " + sGfRemoved + ", meal destroyed " + destroyed + ", meal left out of the world " + leaked + " (" + where + "); " + deltas + "; verdict: " + verdict;
             if (leaked) { try { sGfFood.Destroy(); r["leftover_destroyed"] = true; } catch (Exception e) { r["leftover_error"] = e.Message; } }
             return r;
         }
