@@ -330016,7 +330016,7 @@
     "fix": "ts3fixes LadderKeep.cs stairkeep (default off) / stairkeephh (default on, acts only with stairkeep): within kClipPortalNear of the lane start, before the first step, the request is kept and handed back after the stairs as the game's own replan (ContinueAndPopPathAndReplan)",
     "save": "Baseline-BP-Spring",
     "note": "Case trace (decompiled PortalAnimateThroughAction / RoutingComponent, docs/696 addendum): in EA code only PathAdaptor callbacks on a route's destination object, ScriptAdaptor ExitReason.Replan and RoutingComponent.OnRoutingDataChanged send ForceReplan(false); Go Here walks never get one. ForceReplan(false) before AnimationStarted stops the portal action and the route is planned again from where the Sim stands; straight stairs do not replan after the portal on their own, so there is no later fallback that would absorb the request. The force step puts an idle Sim 2-4 m in front of a straight flight's bottom end, sends it up with Go Here and, as the portal_replan step of post/staircombo-1205 did in job s2672 (off: would 31), calls EA's RoutingComponent.OnRoutingDataChanged once when the Sim's current action is that flight's PortalAnimateThroughAction, before the animation, within 1.2 m of the lane start. Arms: NPC off (would: BROKEN), NPC on (kept and handed back: FIXED), household with stairkeephh off (exempt: BROKEN), household with stairkeephh on (FIXED). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. stairkeep_would >= 1, stairkeep_fixed >= 2 and stairkeep_back >= 2 (npc + household), stairkeep_exempt >= 1",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. stairkeep_would >= 1, stairkeep_fixed >= 2 and stairkeep_back >= 2 (npc + household), the household Sim with stairkeephh off too (docs/1024: a fix applies to all Sims)",
     "switches": [
       "stairkeep",
       "stairkeephh"
@@ -330173,7 +330173,7 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN"
+        "mustMatch": "\\(switch on\\): hh off, .*\\(household\\).*verdict: FIXED"
       },
       {
         "cmd": "reflect_call",
@@ -330183,7 +330183,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*exempt \\d+=[1-9]"
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b"
       },
       {
         "cmd": "patches",
@@ -330306,13 +330306,13 @@
           "stairkeep force (switch on): hh off, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
         ]
       },
-      "\\(switch on\\): hh off, .*\\(household\\).*verdict: BROKEN": {
+      "\\(switch on\\): hh off, .*\\(household\\).*verdict: FIXED": {
         "match": [
-          "stairkeep force (switch on): hh off, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN"
+          "stairkeep force (switch on): hh off, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
         ],
         "noMatch": [
-          "stairkeep force (switch on): hh on, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED",
-          "stairkeep force (switch on): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +1 decided +1 errors +0; verdict: BROKEN"
+          "stairkeep force (switch on): hh off, a Sim (household) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +0 handed back +0 exempt +0 decided +1 errors +0; verdict: BROKEN",
+          "stairkeep force (switch on): hh off, a Sim (npc) sent up flight 1234, replan sent 0.95 m from the lane start, counters would +0 fixed +1 handed back +1 exempt +0 decided +1 errors +0; verdict: FIXED"
         ]
       },
       "\\(switch on\\): hh on, .*\\(household\\).*verdict: FIXED": {
@@ -330342,12 +330342,14 @@
           "stairkeep result (switch on): would 7841=1, fixed 7840=1, errors 7247=1, handed back 7842=1, exempt 7242=0, decided 7843=2; hh off"
         ]
       },
-      "\\(switch on\\): .*exempt \\d+=[1-9]": {
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b": {
         "match": [
-          "stairkeep result (switch on): would 7841=1, fixed 7840=1, errors 7247=0, handed back 7842=1, exempt 7242=1, decided 7843=3; hh off"
+          "stairkeep result (switch on): would 7841=1, fixed 7840=2, errors 7247=0, handed back 7842=2, exempt 7242=0, decided 7843=3; hh off"
         ],
         "noMatch": [
-          "stairkeep result (switch on): would 7841=1, fixed 7840=1, errors 7247=0, handed back 7842=1, exempt 7242=0, decided 7843=2; hh off"
+          "stairkeep result (switch on): would 7841=1, fixed 7840=1, errors 7247=0, handed back 7842=1, exempt 7242=0, decided 7843=3; hh off",
+          "stairkeep result (switch off): would 7841=1, fixed 7840=2, errors 7247=0, handed back 7842=2, exempt 7242=0, decided 7843=3; hh off",
+          "stairkeep result (switch on): would 7841=1, fixed 7840=2, errors 7247=1, handed back 7842=2, exempt 7242=0, decided 7843=3; hh off"
         ]
       },
       "\\(switch on\\): would \\d+=\\d+, fixed \\d+=([2-9]|\\d\\d+), errors \\d+=0\\b.*; hh on": {
