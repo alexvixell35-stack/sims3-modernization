@@ -182,13 +182,13 @@ namespace Ts3Agent
             Sim adult = SwsMake(CASAgeGenderFlags.YoungAdult, meal.Position);
             // a start far enough away that the walk is still going when the game is saved
             bool far = false;
-            for (int i = 0; i < 80 && !far; i++)
+            for (int i = 0; i < 200 && !far; i++)
             {
-                if (!TstgTry(adult, lot.GetRandomPosition(false, true), lot, float.MaxValue) || (adult.Position - meal.Position).Length() < 7f) continue;
+                if (!TstgTry(adult, lot.GetRandomPosition(false, true), lot, float.MaxValue) || (adult.Position - meal.Position).Length() < 7f || (adult.Position - meal.Position).Length() > 20f) continue;
                 Route way = adult.CreateRoute();
                 far = way.PlanToPointRadialRange(meal.Position, 1f, 2f, Vector3.UnitZ, 360f, RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.TowardsObject).Succeeded();
             }
-            if (!far) throw new McpException("setup: no start 7 m from the meal with a way to it");
+            if (!far) throw new McpException("setup: no start 7 to 20 m from the meal with a way to it");
             r["walk_m"] = (adult.Position - meal.Position).Length();
 
             ToyOven oven = null;
@@ -263,12 +263,22 @@ namespace Ts3Agent
                 }
                 Vector3 start = adult.Position;
                 SwsOrder(kSwsServe, adult, SwsObject(kSwsServe));
-                while (!(SwsInAction(kSwsServe, adult) && SwsOnRecord(kSwsServe, adult) && (adult.Position - start).Length() > 1f) && System.Environment.TickCount - from < kSwsHoldMs) Simulator.Sleep(0u);
+                int again = 0;
+                while (!(SwsInAction(kSwsServe, adult) && SwsOnRecord(kSwsServe, adult) && (adult.Position - start).Length() > 1f) && System.Environment.TickCount - from < kSwsHoldMs)
+                {
+                    if (adult.InteractionQueue.Count == 0 && again < 3) { again++; SwsOrder(kSwsServe, adult, SwsObject(kSwsServe)); }
+                    Simulator.Sleep(0u);
+                }
             }
             catch (ResetException) { throw; }
             catch (Exception e) { sSwsNote = "orders: " + e.GetType().Name; }
             GF.SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed.Pause, GF.SetGameSpeedContext.User);
             for (int i = 0; i < 2; i++) { Sim s = SwsSim(i); sSwsHeld[i] = SwsInAction(i, s) && SwsOnRecord(i, s); }
+            if (!sSwsHeld[kSwsServe] && sSwsNote.Length == 0)
+            {
+                Sim a = SwsSim(kSwsServe);
+                sSwsNote = "the adult: " + SwsDoing(a) + (a == null ? "" : ", in the queue " + a.InteractionQueue.Count + ", " + (a.Position - sSwsAt[kSwsServe]).Length().ToString("0.0") + " m from the meal, on record " + SwsOnRecord(kSwsServe, a));
+            }
             ServingContainerGroup meal = SwsObject(kSwsServe) as ServingContainerGroup;
             sSwsServings = meal == null ? 0 : meal.NumServingsLeft;
             sSwsReady = true;
