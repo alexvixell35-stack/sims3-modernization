@@ -189,8 +189,6 @@ namespace Ts3Agent
                     Sim s = FccPick();
                     sFccSims[0] = FccPick(s);
                     sFccFilm = PromoteMovieSituation.Create(s, s.LotCurrent, 1, false);
-                    if (sFccFilm.IsInTargetsList(sFccSims[0])) sFccFilm.RemoveJobTarget(sFccSims[0]);
-                    FccSet(sFccFilm, typeof(FilmCareerSituation), "mSimsEnRoute", 0);
                     break;
                 }
                 case "jobfired":
@@ -227,10 +225,12 @@ namespace Ts3Agent
                 }
                 case "filmguests":
                 {
+                    if (sFccFilm.IsInTargetsList(sFccSims[0])) sFccFilm.RemoveJobTarget(sFccSims[0]);
+                    FccSet(sFccFilm, typeof(FilmCareerSituation), "mSimsEnRoute", 0);  // set here: EA calls Sims after the start, and each of them changes the count
                     sFccFilm.AddJobTarget(sFccSims[0]);  // somebody who was there already
                     int way = (int)FccGet(sFccFilm, typeof(FilmCareerSituation), "mSimsEnRoute");
                     sFccBug = way < 0;
-                    sFccWhat = "the count of Sims on the way is below zero " + sFccBug;
+                    sFccWhat = "the count of Sims on the way is below zero " + sFccBug + " (" + way + ")";
                     break;
                 }
                 case "jobfired":
