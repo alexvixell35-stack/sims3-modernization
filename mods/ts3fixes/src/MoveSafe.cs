@@ -375,40 +375,69 @@ namespace Ts3Fixes
         // EA's lists of the lots in town may have been made between EA's bulldoze and our repair: made again when next asked for.
         static void MsfForgetLists(object town) { foreach (FieldInfo f in sMsfLists) f.SetValue(town, null); }
 
+        // The game can save while EA's call waits, and it can't write an object of ours: the hooks hold only its number (SaveHold). After a
+        // load the number is unknown, and nothing is put back.
+        static bool MsfPutBackHeld(long held, string name, int would) { return MsfPutBack(SaveHold.Get<MsfWas>(held), name, would); }
+
+        static long CptNote(object placer)
+        {
+            try
+            {
+                Lot lot = sMsfLot.GetValue(placer) as Lot;
+                if (lot == null) return 0;
+                MsfWas was = new MsfWas();
+                was.Lot = lot; was.Type = (LotType)sMsfType.GetValue(placer);
+                was.Com = (CommercialLotSubType)sMsfCom.GetValue(placer); was.Res = (ResidentialLotSubType)sMsfRes.GetValue(placer);
+                return SaveHold.Put(was);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kCptErrors]++; return 0; }
+        }
+
         public class CptHook
         {
             public void CancelHook()
             {
-                MsfWas was = null;
+                long held = CptNote(this);
                 try
                 {
-                    Lot lot = sMsfLot.GetValue(this) as Lot;
-                    if (lot != null)
-                    {
-                        was = new MsfWas();
-                        was.Lot = lot; was.Type = (LotType)sMsfType.GetValue(this);
-                        was.Com = (CommercialLotSubType)sMsfCom.GetValue(this); was.Res = (ResidentialLotSubType)sMsfRes.GetValue(this);
-                    }
+                    CancelOrig();
+                    if (MsfPutBackHeld(held, "cancelplacetype", kCptWould)) MsfForgetLists(this);
                 }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kCptErrors]++; was = null; }
-                CancelOrig();
-                if (MsfPutBack(was, "cancelplacetype", kCptWould)) MsfForgetLists(this);
+                finally { SaveHold.Drop(held); }
             }
             public void CancelOrig() { }
         }
+
+        static long CdmNote(UIBinInfo info, ulong lotId)
+        {
+            sCdmWas = null;
+            Lot target = info == null || info.LotId == lotId ? null : LotManager.GetLot(lotId);  // turned in place: nothing to put back
+            return target == null ? 0 : SaveHold.Put(MsfWas.Of(target));
+        }
+
+        static long CdmTake(object placer)
+        {
+            MsfWas was = sCdmWas;
+            sCdmWas = null;
+            return was == null || was.Lot != sMsfLot.GetValue(placer) ? 0 : SaveHold.Put(was);
+        }
+
+        static void CdmUnderWay(long held) { sCdmWas = SaveHold.Get<MsfWas>(held); }
 
         public class CdmBeginHook
         {
             public bool BeginHook(UIBinInfo info, ulong lotId, out int rotationCount)
             {
-                sCdmWas = null;
-                Lot target = info == null || info.LotId == lotId ? null : LotManager.GetLot(lotId);  // turned in place: nothing to put back
-                MsfWas was = target == null ? null : MsfWas.Of(target);
-                bool begun = BeginOrig(info, lotId, out rotationCount);
-                if (begun) sCdmWas = was;
-                else if (MsfPutBack(was, "canceldormmove", kCdmWould)) MsfForgetLists(this);  // EA gives up and leaves the type changed
-                return begun;
+                long held = CdmNote(info, lotId);
+                try
+                {
+                    bool begun = BeginOrig(info, lotId, out rotationCount);
+                    if (begun) CdmUnderWay(held);
+                    else if (MsfPutBackHeld(held, "canceldormmove", kCdmWould)) MsfForgetLists(this);  // EA gives up and leaves the type changed
+                    return begun;
+                }
+                finally { SaveHold.Drop(held); }
             }
             public bool BeginOrig(UIBinInfo info, ulong lotId, out int rotationCount) { rotationCount = 0; return false; }
         }
@@ -417,11 +446,13 @@ namespace Ts3Fixes
         {
             public void CancelHook()
             {
-                MsfWas was = sCdmWas;
-                sCdmWas = null;
-                if (was != null && was.Lot != sMsfLot.GetValue(this)) was = null;
-                CancelOrig();
-                if (MsfPutBack(was, "canceldormmove", kCdmWould)) MsfForgetLists(this);
+                long held = CdmTake(this);
+                try
+                {
+                    CancelOrig();
+                    if (MsfPutBackHeld(held, "canceldormmove", kCdmWould)) MsfForgetLists(this);
+                }
+                finally { SaveHold.Drop(held); }
             }
             public void CancelOrig() { }
         }
