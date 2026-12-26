@@ -109,7 +109,7 @@ namespace Ts3Agent
         delegate List<DanceFloor> WplNearFn(IDanceable music);
         delegate void WplMusicFn(out bool a, out bool b, out bool c);
         delegate bool WplTestFn(Sim a, ArcadeMachineBase m, bool auto, ref GreyedOutTooltipCallback tip);
-        delegate void WplThree<A, B, C>(A a, B b, C c);
+        delegate void WplTeamFn(Sim actor, object team, bool sting);
         class WplEvent : IEvent
         {
             readonly uint mId;
@@ -279,7 +279,7 @@ namespace Ts3Agent
                     bool lost = false;
                     Sim b = sWplB;
                     EventListener l = EventTracker.AddListener(EventTypeId.kGameLost, delegate(Event e) { if (e.Actor == b) lost = true; return ListenerAction.Keep; });
-                    try { Delegate.CreateDelegate(typeof(WplThree<,,>).MakeGenericType(typeof(Sim), tt, typeof(bool)), t, typeof(Shuffleboard).GetMethod("SendGameEvents", kWplAll)).DynamicInvoke(new object[] { sWplSim, team, false }); }  // bind-ok: a private EA type
+                    try { ((WplTeamFn)Delegate.CreateDelegate(typeof(WplTeamFn), t, typeof(Shuffleboard).GetMethod("SendGameEvents", kWplAll)))(sWplSim, team, false); }  // bind-ok: hooked, and DynamicInvoke is MethodInfo.Invoke (TargetException); this overload checks no argument types, so object stands for the private Team
                     finally { EventTracker.RemoveListener(l); t.ReferenceList.Clear(); WplSet(t, typeof(Shuffleboard), "mTeams", null); }
                     sWplBug = lost;
                     sWplWhat = "a watcher has lost the game " + lost;
