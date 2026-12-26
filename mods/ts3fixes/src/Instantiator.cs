@@ -947,6 +947,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDoorStopHh = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); doorstophh: the same for household and selected Sims (acts only with doorstop)
         [Tunable] public static bool kDoorSeatOpen = false;  // doorseatopen (docs/737): doorseat finds doors by their opening too, not only by Position
         [Tunable] public static bool kFrontRoomOnce = false;  // frontroomonce (docs/737): EA front-door room walk counts each linked room once (swap only when on at load)
+        [Tunable] public static bool kGradRestart = true;  // gradrestart (docs/2084): a Sim left in EA's graduation list no longer stops every later graduation
+        [Tunable] public static bool kParcelName = true;  // parcelname (docs/2084): the parcel of a gift is called Package instead of Omni Plant (EA's wrong name key)
         [Tunable] public static bool kFrontRoomOnceHh = false;  // frontroomoncehh: the same on the player household lot (needs frontroomonce)
         [Tunable] public static bool kSocialJigClip = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  socialjigclip (docs/761): an NPC whose route fails only against another pair social jig (TeachToWalk, talk, dance) walks through that jig after the shared grace
         [Tunable] public static bool kSocialJigClipHousehold = true;  // ON since 2026-12-16, clip accepted (Rodney 12-16), household repro still wanted as proof (docs/handoff/household-on-1215.md); socialjigcliphh: socialjigclip for household and selected Sims (needs socialjigclip)

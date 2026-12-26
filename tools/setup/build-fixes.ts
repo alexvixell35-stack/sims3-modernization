@@ -1661,6 +1661,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kDoorStopHh value="True" />
     <kDoorSeatOpen value="False" />
     <kFrontRoomOnce value="False" />
+    <kGradRestart value="True" />
+    <kParcelName value="True" />
     <kFrontRoomOnceHh value="False" />
     <kSocialJigClip value="True" />
     <kSocialJigClipHousehold value="True" />

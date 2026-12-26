@@ -330011,6 +330011,83 @@
     "cleanup": []
   },
   {
+    "id": "gradrestart-check",
+    "bug": "A teen becomes a young adult and the graduation never comes: a Sim left in EA's graduation list keeps the alarm from being set (docs/2084)",
+    "fix": "ts3fixes gradrestart: leftovers go through EA's GraduateSim again just after midnight, which sets the alarm",
+    "save": "Baseline-BP",
+    "switches": [
+      "gradrestart"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradRestartCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "one Sim of the household is left in the list, as after a cancelled ceremony",
+        "mustMatch": "notice alarm 0, ceremony alarm 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradRestartCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "note": "what the fix does after a world load with a list",
+        "mustMatch": "check alarm 1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradRestartCheck",
+          "args": [
+            "night"
+          ]
+        },
+        "note": "what the fix does after midnight",
+        "mustMatch": "notice alarm 1.*\\[2199\\]=[1-9]"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GradRestartCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "note": "list and diplomas as before",
+        "mustMatch": "done"
+      }
+    ]
+  },
+  {
+    "id": "parcelname-check",
+    "bug": "The parcel of a gift is called Omni Plant (docs/2084)",
+    "fix": "ts3fixes parcelname: the parcel shows EA's own text for it",
+    "save": "Baseline-BP",
+    "switches": [
+      "parcelname"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ParcelNameCheck",
+          "args": [
+            "x"
+          ]
+        },
+        "note": "a new parcel of an attracted Sim",
+        "mustMatch": "parcel is called 'Package', Omni Plant is called 'Omni Plant'"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
