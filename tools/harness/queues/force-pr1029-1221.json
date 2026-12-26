@@ -1,0 +1,215 @@
+{
+  "note": "Forced repros of #1029 agingscan, startdup, activeactornull (2026-12-21, built from code, not yet run in game). agingscan is default off: its job pins a package built with kAgingScan on (the hook installs only when on at load). startdup and activeactornull ship default on, so the default package installs their hooks and each arm flips the switch at runtime.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "gateBranch": "merge/v037-final-1224",
+  "jobs": [
+    {
+      "id": "force-agingscan",
+      "note": "[est 5 min] agingscan-force on Baseline-SV-Spring: off arm then on arm. Pass: the off result line with would > 0, the on result line with fixed > 0, errors 0.",
+      "asi": "game-copy/ts3native.asi.v037-1225-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037-1225-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037-1225-steam167-onaging",
+      "agentPackage": "game-copy/ts3agent.package.v037-1225-steam167",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "agingscan-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAgingScan(, |$)": 1,
+        "^ts3fixes: agingscan result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: agingscan result \\(switch on\\): .*fixed [\\d.]+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: agingscan result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAgingScan(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kFoo, kAgingScan, kBar",
+            "ts3fixes: settings on: kAgingScan"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFoo, kAgingScanX",
+            "ts3fixes: settings on: kFoo"
+          ]
+        },
+        "^ts3fixes: agingscan result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agingscan result (switch off): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0"
+          ],
+          "noMatch": [
+            "agingscan result (switch off): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0",
+            "ts3fixes: agingscan result (switch off): would 27290=0, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0",
+            "ts3fixes: agingscan result (switch on): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0"
+          ]
+        },
+        "^ts3fixes: agingscan result \\(switch on\\): .*fixed [\\d.]+=[1-9]": {
+          "match": [
+            "ts3fixes: agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
+          ],
+          "noMatch": [
+            "ts3fixes: agingscan result (switch on): would 27290=1, fixed 8720=0, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=0, stale 8723=0",
+            
+            "agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
+          ]
+        },
+        "^ts3fixes: agingscan result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=1, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
+          ],
+          "noMatch": [
+            "ts3fixes: agingscan result (switch on): would 27290=1, fixed 8720=1, errors 8724=0, ea scan (lock held) 8721=0, verify 8722=1, stale 8723=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kAgingScan (hook installs only when on at load)"
+    },
+    {
+      "id": "force-startdup",
+      "note": "[est 5 min] startdup-force on Baseline-SV-Spring: off arm then on arm. Pass: the off result line with would > 0, the on result line with fixed > 0, errors 0.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "startdup-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: startdup result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: startdup result \\(switch on\\): .*fixed [\\d.]+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: startdup result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: startdup result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: startdup result (switch off): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0"
+          ],
+          "noMatch": [
+            "startdup result (switch off): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0",
+            "ts3fixes: startdup result (switch off): would 27291=0, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0",
+            "ts3fixes: startdup result (switch on): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0"
+          ]
+        },
+        "^ts3fixes: startdup result \\(switch on\\): .*fixed [\\d.]+=[1-9]": {
+          "match": [
+            "ts3fixes: startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
+          ],
+          "noMatch": [
+            "ts3fixes: startdup result (switch on): would 27291=1, fixed 8725..8726=0, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=0, field repointed 8727=0",
+            
+            "startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
+          ]
+        },
+        "^ts3fixes: startdup result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=1, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
+          ],
+          "noMatch": [
+            "ts3fixes: startdup result (switch on): would 27291=1, fixed 8725..8726=1, errors 8728=0, alarms removed 8725=0, broadcasters disposed 8726=1, field repointed 8727=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-activeactornull",
+      "note": "[est 5 min] activeactornull-force on Baseline-SV-Spring: off arm then on arm. Pass: the off result line with would > 0, the on result line with fixed > 0, errors 0.",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "activeactornull-force"
+      },
+      "timeoutMin": 12,
+      "logRequire": {
+        "^ts3fixes: activeactornull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: activeactornull result \\(switch on\\): .*fixed [\\d.]+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: activeactornull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: activeactornull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: activeactornull result (switch off): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0"
+          ],
+          "noMatch": [
+            "activeactornull result (switch off): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0",
+            "ts3fixes: activeactornull result (switch off): would 27292=0, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0",
+            "ts3fixes: activeactornull result (switch on): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0"
+          ]
+        },
+        "^ts3fixes: activeactornull result \\(switch on\\): .*fixed [\\d.]+=[1-9]": {
+          "match": [
+            "ts3fixes: activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=0, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
+          ],
+          "noMatch": [
+            "ts3fixes: activeactornull result (switch on): would 27292=1, fixed 8730..8735=0, errors 8734=0, zombie 8730=0, death 8731=0, fish 8732=0, call 8733=0, riders 8735=0",
+            
+            "activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=0, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
+          ]
+        },
+        "^ts3fixes: activeactornull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=1, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
+          ],
+          "noMatch": [
+            "ts3fixes: activeactornull result (switch on): would 27292=1, fixed 8730..8735=1, errors 8734=0, zombie 8730=1, death 8731=1, fish 8732=0, call 8733=1, riders 8735=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
