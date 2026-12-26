@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro of PR 1331 (2026-12-21): bartendercount ships default on, so the default package installs its hook and each arm flips the switch at runtime; a real bartender hire on the home lot, then one EA NeedsAssignment call per arm with EA's extra-bartender counts set stale for that call only; would / fixed / errors counters logged by BartenderCountCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bartendercount",
+      "note": "[est 8 min] bartendercount off then on: EA's BartenderService.NeedsAssignment(home lot), lot not requested, extra-bartender counts stale for that call",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bartendercount-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBartenderCount(, |$)": 1,
+        "^ts3fixes: bartendercount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bartendercount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bartendercount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBartenderCount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBartenderCount, kZzz",
+            "ts3fixes: settings on: kBartenderCount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBartenderCountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bartendercount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bartendercount result (switch off): would 14500=1, fixed 13610=0, errors 13612=0, zeroed 13611=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bartendercount result (switch off): would 14500=0, fixed 13610=0, errors 13612=0, zeroed 13611=0",
+            "ts3fixes: bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0",
+            "bartendercount result (switch off): would 14500=1, fixed 13610=0, errors 13612=0, zeroed 13611=0"
+          ]
+        },
+        "^ts3fixes: bartendercount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bartendercount result (switch on): would 14500=1, fixed 13610=0, errors 13612=0, zeroed 13611=0",
+            "ts3fixes: bartendercount result (switch off): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0",
+            "bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0"
+          ]
+        },
+        "^ts3fixes: bartendercount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=2, zeroed 13611=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bartendercount result (switch on): would 14500=1, fixed 13610=1, errors 13612=0, zeroed 13611=0",
+            "ts3fixes: bartendercount result (switch off): would 14500=1, fixed 13610=0, errors 13612=0, zeroed 13611=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
