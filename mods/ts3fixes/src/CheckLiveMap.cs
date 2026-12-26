@@ -464,6 +464,7 @@ namespace Ts3Fixes
                 case "leaveconvnull": return EpLive(typeof(B12LvHook), 1);
                 case "leavejobdispose": return EpLive(typeof(LeaveJobDisposeHook), 1, "sLeaveOnExit", sLeaveOnExit, null);
                 case "lecturebroadcaster": return EpLive(typeof(BLbHook), 1, "sLbParams", sLbParams, null, "sLbParams", sLbParams, "static");
+                case "lefthandkeep": return EpLive(typeof(LhkHook), 0);
                 case "legreplanskip": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));
                 case "lifeeventidfirst": return EpLive(typeof(LeIdHook), 3);
                 case "lifefruitextend": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));

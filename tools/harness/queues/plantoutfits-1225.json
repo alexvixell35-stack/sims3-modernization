@@ -67,16 +67,67 @@
       }
     },
     {
-      "id": "read-handedness",
-      "note": "[est 2 min] one call, kept or lost",
+      "id": "force-lefthandkeep",
+      "note": "[est 3 min] lefthandkeep off then on",
       "asi": "tested",
       "noiseCheck": false,
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "handedness-read"
+        "repro": "lefthandkeep-force"
       },
-      "timeoutMin": 18
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLeftHandKeep(, |$)": 1,
+        "^ts3fixes: lefthandkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lefthandkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lefthandkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLeftHandKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLeftHandKeep, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kLeftHandKeepX"
+          ]
+        },
+        "^ts3fixes: lefthandkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lefthandkeep result (switch off): would 120431=1, fixed 120432=1, errors 120433=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lefthandkeep result (switch off): would 120431=0, fixed 120432=1, errors 120433=0"
+          ]
+        },
+        "^ts3fixes: lefthandkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lefthandkeep result (switch on): would 120431=1, fixed 120432=2, errors 120433=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lefthandkeep result (switch on): would 120431=1, fixed 120432=0, errors 120433=0"
+          ]
+        },
+        "^ts3fixes: lefthandkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lefthandkeep result (switch on): would 120431=1, fixed 120432=2, errors 120433=3"
+          ],
+          "noMatch": [
+            "ts3fixes: lefthandkeep result (switch on): would 120431=1, fixed 120432=2, errors 120433=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
     }
   ]
 }

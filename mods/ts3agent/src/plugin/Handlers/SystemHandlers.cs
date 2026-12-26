@@ -26,7 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
-            RegisterForcePlantOutfits(); // ForcePlantOutfitsHandlers.cs, repros plantspecialoutfits-force, handedness-read (docs/7101)
+            RegisterForcePlantOutfits(); // ForcePlantOutfitsHandlers.cs, repros plantspecialoutfits-force, lefthandkeep-force (docs/7101)
             RegisterForcePlantSimCure(); // ForcePlantSimCureHandlers.cs, repros plantcurepays-force, plantcurehair-force, plantcureborn-force, cureplant-force (docs/7101)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test

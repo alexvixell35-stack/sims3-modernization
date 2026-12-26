@@ -271586,28 +271586,140 @@
     }
   },
   {
-    "id": "handedness-read",
-    "bug": "Not known yet: a left-handed Sim may lose that in an accepted Create-a-Sim (docs/7101, measurement)",
-    "fix": "measurement only: there is no fix. One call says kept or lost",
+    "id": "lefthandkeep-force",
+    "bug": "A Sim is no longer left- or right-handed after an accepted Create-a-Sim or a visit to the stylist, so a left-handed Sim holds the phone in the right hand (docs/7101)",
+    "fix": "ts3fixes LeftHandKeep.cs: lefthandkeep (default on), docs/7101",
     "save": "Baseline-BP-Spring (any home town)",
-    "note": "SIMULATED: a Sim made for the call is set left-handed, then EA's SimDescription.UpdateFromOutfit is called, the last step of an accepted Create-a-Sim.",
-    "expect": "'kept' = the lead is dropped. 'lost' = EA's code clears it. 'setup:' = no answer.",
+    "note": "SIMULATED: an adult made for the test is set left-handed, right-handed, both and none in turn, and each time EA's SimDescription.UpdateFromOutfit is called, the last step of an accepted Create-a-Sim. Control: age, gender, species and skin shade come from the outfit, and a Sim with no hand set gets none, in both arms.",
+    "expect": "off: 'verdict: BROKEN' (would 120431 up). on: 'verdict: FIXED' (fixed 120432 up). Errors 120433 = 0. 'setup:' = no verdict, 'BAD' = a control failed.",
+    "switches": [
+      "lefthandkeep"
+    ],
     "steps": [
       {
-        "cmd": "handedness_read",
-        "args": {},
-        "mustMatch": "Create-a-Sim: (kept|lost)\\b",
-        "note": "one call, everything put back by the same call"
+        "cmd": "patches",
+        "args": {
+          "lefthandkeep": false
+        },
+        "mustMatch": "\"lefthandkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lefthandkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftHandKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lefthandkeep": true
+        },
+        "mustMatch": "\"lefthandkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lefthandkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: one call, everything put back by the same call"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftHandKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lefthandkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lefthandkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing left to undo"
       }
     ],
     "regexCases": {
-      "Create-a-Sim: (kept|lost)\\b": {
+      "\"lefthandkeep\":false": {
         "match": [
-          "{\"line\": \"handedness after an accepted Create-a-Sim: kept (set LeftHanded, now LeftHanded)\"}",
-          "{\"line\": \"handedness after an accepted Create-a-Sim: lost (set LeftHanded, now None)\"}"
+          "{\"lefthandkeep\":false}"
         ],
         "noMatch": [
-          "{\"error\": \"setup: the Sim did not become left-handed\"}"
+          "{\"lefthandkeep\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lefthandkeep (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lefthandkeep (switch off): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"lefthandkeep (switch on): sample line; control ok; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lefthandkeep result (switch off): would 120431=1, fixed 120432=0, errors 120433=0"
+        ],
+        "noMatch": [
+          "lefthandkeep result (switch off): would 120431=0, fixed 120432=0, errors 120433=0",
+          "lefthandkeep result (switch off): would 120431=1, fixed 120432=0, errors 120433=3"
+        ]
+      },
+      "\"lefthandkeep\":true": {
+        "match": [
+          "{\"lefthandkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"lefthandkeep\":false}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lefthandkeep (switch on): sample line; control ok; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lefthandkeep (switch on): sample line; control ok; verdict: NOBUG\"}",
+          "{\"line\": \"lefthandkeep (switch off): sample line; control ok; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lefthandkeep result (switch on): would 120431=1, fixed 120432=1, errors 120433=0"
+        ],
+        "noMatch": [
+          "lefthandkeep result (switch on): would 120431=1, fixed 120432=0, errors 120433=0",
+          "lefthandkeep result (switch on): would 120431=1, fixed 120432=1, errors 120433=3"
         ]
       }
     }

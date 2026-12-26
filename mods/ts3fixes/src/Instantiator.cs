@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLeftHandKeep = true;  // ON by default (EA bug fix); lefthandkeep (docs/7101): a Sim stays left- or right-handed after Create-a-Sim and the stylist
         [Tunable] public static bool kPlantSpecialOutfits = true;  // ON by default (EA bug fix); plantspecialoutfits (docs/7101): a Sim that turns into a PlantSim or a genie, or is cured, keeps every special outfit
         [Tunable] public static bool kPlantCurePays = true;  // ON by default (EA bug fix); plantcurepays (docs/7101): the science lab's PlantSim cure takes the price that EA's menu shows
         [Tunable] public static bool kPlantCureHair = true;  // ON by default (EA bug fix); plantcurehair (docs/7101): a cured PlantSim gets its old hairstyle back in every outfit instead of a random one for each

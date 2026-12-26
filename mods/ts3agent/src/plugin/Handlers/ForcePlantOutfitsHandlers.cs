@@ -9,7 +9,8 @@ namespace Ts3Agent
 {
     // plantspecialoutfits_force {op: run | undo} (docs/7101): a Sim made for the call gets three special outfits, then EA's method that gives all
     // outfits a new skin is called as OccultPlantSim calls it for the turn and for the cure. One command, the Sim is gone again at its end.
-    // handedness_read {}: a left-handed Sim made for the call goes through EA's last step of an accepted Create-a-Sim. Says "kept" or "lost"; no fix.
+    // lefthandkeep_force {op: run | undo} (docs/7101): a Sim made for the call is set left-handed, right-handed, both and none in turn, and each
+    // time EA's last step of an accepted Create-a-Sim is called. One command, the Sim is gone again at its end.
     public static partial class Handlers
     {
         static readonly OutfitCategories[] kPloFrom = { OutfitCategories.Everyday, OutfitCategories.Formalwear, OutfitCategories.Sleepwear };
@@ -17,7 +18,7 @@ namespace Ts3Agent
         static void RegisterForcePlantOutfits()
         {
             Dispatcher.Register("plantspecialoutfits_force", PloRun);
-            Dispatcher.Register("handedness_read", PloHand);
+            Dispatcher.Register("lefthandkeep_force", PloHand);
         }
 
         static SimDescription PloMake()
@@ -107,18 +108,41 @@ namespace Ts3Agent
             return string.Join(",", parts.ToArray());
         }
 
+        static string PloSide(CASAgeGenderFlags f) { return f == 0 ? "none" : f == CASAgeGenderFlags.LeftHanded ? "left" : f == CASAgeGenderFlags.RightHanded ? "right" : "both"; }
+
         static object PloHand(Args a)
         {
             RequireLive();
+            string op = a.Str("op", "run");
             Dictionary<string, object> res = Util.Obj();
+            if (op == "undo") { res["line"] = "nothing left to undo: the test puts everything back itself"; return res; }
+            if (op != "run") throw new McpException("setup: op run | undo");
+            bool on = ModOn("lefthandkeep") == true;
             SimDescription d = PloMake();
             try
             {
-                CASAgeGenderFlags left = CASAgeGenderFlags.LeftHanded;
-                d.Handedness = left;
-                if (d.Handedness != left) throw new McpException("setup: the Sim did not become left-handed");
-                d.UpdateFromOutfit(OutfitCategories.Everyday);
-                res["line"] = "handedness after an accepted Create-a-Sim: " + (d.Handedness == left ? "kept" : "lost") + " (set " + left + ", now " + d.Handedness + ")";
+                SimOutfit o = d.GetOutfit(OutfitCategories.Everyday, 0);
+                if (o == null || !o.IsValid) throw new McpException("setup: no everyday outfit");
+                if ((o.AgeGenderSpecies & CASAgeGenderFlags.HandednessMask) != 0) throw new McpException("setup: the outfit has a hand of its own");
+                float shade = o.SkinToneIndex, odd = shade > 0.5f ? 0.1f : 0.9f;
+                CASAgeGenderFlags[] hands = { CASAgeGenderFlags.LeftHanded, CASAgeGenderFlags.RightHanded, CASAgeGenderFlags.HandednessMask, 0 };
+                int kept = 0;
+                bool control = true;
+                string seen = "";
+                foreach (CASAgeGenderFlags hand in hands)
+                {
+                    d.Handedness = hand;
+                    d.SkinToneIndex = odd;
+                    if (d.Handedness != hand || d.SkinToneIndex != odd) throw new McpException("setup: the Sim did not take the values");
+                    d.UpdateFromOutfit(OutfitCategories.Everyday);
+                    // Control, right in both arms: what EA takes from the outfit, and a Sim without a hand gets none.
+                    control &= ((d.Age | d.Gender | d.Species) == (o.AgeGenderSpecies & (CASAgeGenderFlags.AgeMask | CASAgeGenderFlags.GenderMask | CASAgeGenderFlags.SpeciesMask))) && d.SkinToneIndex == shade;
+                    if (hand == 0) control &= d.Handedness == 0;
+                    else if (d.Handedness == hand) kept++;
+                    seen += (seen.Length > 0 ? ", " : "") + PloSide(hand) + " -> " + PloSide(d.Handedness);
+                }
+                res["line"] = "lefthandkeep (switch " + (on ? "on" : "off") + "): " + seen + "; kept " + kept + " of 3; control " + (control ? "ok" : "failed") + "; verdict: "
+                    + (!control ? "BAD" : !on && kept == 0 ? "BROKEN" : on && kept == 3 ? "FIXED" : "NOBUG");
                 return res;
             }
             finally { d.Dispose(false, false, false); }

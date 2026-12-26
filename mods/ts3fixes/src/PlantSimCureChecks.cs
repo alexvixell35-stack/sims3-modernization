@@ -1,3 +1,5 @@
+using Sims3.SimIFace.CAS;
+
 namespace Ts3Fixes
 {
     // Harness checks of PlantSimCure.cs (docs/7101). Read-only.
@@ -10,6 +12,7 @@ namespace Ts3Fixes
         public static object PlantCureBornCheck(string what) { return PccCheck("plantcureborn", what, kPcbWould); }
         public static object CurePlantCheck(string what) { return PccCheck("cureplant", what, kCupWould); }
         public static object PlantSpecialOutfitsCheck(string what) { return PccCheck("plantspecialoutfits", what, kPloWould); }
+        public static object LeftHandKeepCheck(string what) { return PccCheck("lefthandkeep", what, kLhkWould); }
 
         // would / fixed / errors are three slots in a row
         static object PccCheck(string sw, string what, int would)
@@ -24,7 +27,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = PcNoColor(0u, 0u, 0u, 0u) && !PcNoColor(0u, 0u, 0u, 4278190080u) && !PcNoColor(1u, 0u, 0u, 0u) && PcClothes(Sims3.SimIFace.CAS.BodyTypes.FullBody) && !PcClothes(Sims3.SimIFace.CAS.BodyTypes.Hair);
+            bool rows = PcNoColor(0u, 0u, 0u, 0u) && !PcNoColor(0u, 0u, 0u, 4278190080u) && !PcNoColor(1u, 0u, 0u, 0u) && PcClothes(Sims3.SimIFace.CAS.BodyTypes.FullBody) && !PcClothes(Sims3.SimIFace.CAS.BodyTypes.Hair)
+                && LhkLost(CASAgeGenderFlags.LeftHanded, 0) && !LhkLost(0, 0) && !LhkLost(CASAgeGenderFlags.LeftHanded, CASAgeGenderFlags.RightHanded);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

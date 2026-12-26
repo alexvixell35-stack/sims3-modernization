@@ -11,6 +11,7 @@ touched. They apply to all Sims (docs/1024).
 | `plantcureborn` | `kPlantCureBorn` | on (EA bug fix) | 60026 / 60027 / 60028 |
 | `cureplant` | `kCurePlant` | on (EA bug fix) | 60029 / 60030 / 60031 |
 | `plantspecialoutfits` | `kPlantSpecialOutfits` | on (EA bug fix) | 120411 / 120412 / 120413 |
+| `lefthandkeep` | `kLeftHandKeep` | on (EA bug fix) | 120431 / 120432 / 120433 |
 
 60032-60039 are spare. All code claims below are [verified, decompiled, shipped tuning and shipped English text].
 
@@ -69,7 +70,17 @@ Siblings, all loops over the game code that take outfits away by their place: th
 go by the names, so they are right. Three loops for resort uniforms (`ResortWorker`, `ResortMaintenance`, `Sim.SpinSimIntoOutfit`) count up
 while they remove, so they leave every second old uniform when there are two or more. The worn uniform is right, so they are left alone.
 
-`handedness-read` is a measurement and no fix: it says whether EA's last step of an accepted Create-a-Sim keeps a left-handed Sim left-handed.
+## lefthandkeep
+
+Nothing to do with PlantSims, it is here because it was found beside them. EA makes each new Sim left-handed (30%), right-handed (60%) or both
+(10%) in `SimDescription.Init`. An accepted Create-a-Sim and the stylist end in `SimDescription.UpdateFromOutfit`, which writes the outfit's
+age, gender and species over all of the Sim's flags. The hand is one of those flags and is gone after that. The phone shows it: only a
+left-handed Sim holds it in the left hand (`PhoneCell`).
+
+Fix (`LeftHandKeep.cs`): the hand from before is put back if EA's method left none. A hand that comes with the outfit wins.
+
+Not covered: Sims that lost it earlier stay without one. The library and travel are fine: `ExportContent` saves all flags and `ImportContent`
+reads them back. The extra `kHandedness` value that nothing reads is only one of the labels of a shared Sim.
 
 ## cureplant
 
@@ -99,6 +110,7 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 | `plantcureborn-force` (SIMULATED, one command) | cures an NPC with green skin whose stored look was cleared | human skin, shade 0 | a parent's or a random shade |
 | `cureplant-force` | gives an infected NPC EA's Feeling Cured moodlet | still infected | not infected |
 | `plantspecialoutfits-force` (queue `plantoutfits-1225`, SIMULATED) | EA's method on a Sim made for the call, with three special outfits, values of the turn and of the cure | outfits lost or mixed up | six of six right |
+| `lefthandkeep-force` (queue `plantoutfits-1225`, SIMULATED) | EA's `UpdateFromOutfit` on a Sim made for the call: left, right, both, none | the hand is gone | all three kept |
 
 Not forced: the unpaid bill, the leaf outfit and the alchemist's count.
 
