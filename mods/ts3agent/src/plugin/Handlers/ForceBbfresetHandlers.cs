@@ -17,7 +17,7 @@ namespace Ts3Agent
     // "control failed" ends the run. The pairs are new ones, so undo is removing them. Never save afterwards.
     public static partial class Handlers
     {
-        static void RegisterForceBbfreset() { Dispatcher.Register("bbfreset_force", BbfForce); }
+        static void RegisterForceBbfreset() { Dispatcher.Register("bbfreset_force", Gate(kLiveOnly, BbfForce)); }
 
         const BindingFlags kBbfAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const Bits kBbfFriend = Bits.HasMet | Bits.HaveBeenFriends | Bits.HaveBeenBestFriends | Bits.WooHoo;
@@ -47,7 +47,6 @@ namespace Ts3Agent
 
         static object BbfForce(Args args)
         {
-            RequireLive();
             const int slot = 120456;
             Sim a = null;
             List<Sim> others = new List<Sim>();

@@ -185,27 +185,12 @@ namespace Ts3Fixes
             if (sLtMissing.Length > 0) { AppliedLog().Add("ltrhistorybits: not found: " + sLtMissing); return; }
             Patch(typeof(LongTermRelationship), "ForceChangeState", new Type[] { typeof(LongTermRelationshipTypes) }, typeof(BLtHook), "ForceHook", "ForceOrig");
             Patch(typeof(LongTermRelationship), "ChangeBitsForState", new Type[] { typeof(LongTermRelationshipTypes) }, typeof(BLtHook), "BitsHook", "BitsOrig");
-            Patch(typeof(LongTermRelationship), "ChangeState", new Type[] { typeof(LongTermRelationshipTypes) }, typeof(BLtHook), "StateHook", "StateOrig");  // bbfreset, docs/12533
         }
 
         // Pure: the bits after the forced change's own bit step: the saved history put back (fix), Stranger excepted.
         internal static LongTermRelationship.InteractionBits LtKeep(LongTermRelationship.InteractionBits now, LongTermRelationship.InteractionBits before, bool stranger)
         {
             return stranger ? now : now | (before & kLtHistory);
-        }
-
-        static void LtKeepHistory(LongTermRelationship me)
-        {
-            if (sLtForced == null || sLtForced != me || (sLtSaved & kLtHistory) == 0) return;
-            try
-            {
-                LongTermRelationship.InteractionBits now = (LongTermRelationship.InteractionBits)sLtBits.GetValue(me);
-                LongTermRelationship.InteractionBits kept = LtKeep(now, sLtSaved, false);
-                if (kept == now) return;
-                if (ShortcutOn("ltrhistorybits")) { sLtBits.SetValue(me, kept); PatchCounters()[3007]++; }
-                else PatchCounters()[3008]++;
-            }
-            catch (Exception) { PatchCounters()[3009]++; }
         }
 
         public class BLtHook
@@ -221,12 +206,8 @@ namespace Ts3Fixes
                     sLtSaved = (LongTermRelationship.InteractionBits)sLtBits.GetValue(me);
                 }
                 catch (Exception) { sLtForced = null; PatchCounters()[3009]++; }
-                LongTermRelationship prevReward = sBbfPair;
-                float prevLiking = sBbfLiking;
-                sBbfPair = BbfIsReward(me, newState) ? me : null;
-                sBbfLiking = me.Liking;
                 try { ForceOrig(newState); }
-                finally { sLtForced = prev; sLtSaved = prevSaved; sBbfPair = prevReward; sBbfLiking = prevLiking; }
+                finally { sLtForced = prev; sLtSaved = prevSaved; }
             }
 
             public void ForceOrig(LongTermRelationshipTypes newState) { }
@@ -234,23 +215,19 @@ namespace Ts3Fixes
             public void BitsHook(LongTermRelationshipTypes newState)
             {
                 BitsOrig(newState);
-                LtKeepHistory((LongTermRelationship)(object)this);
-                if (sBbfPair != null && (object)sBbfPair == (object)this) BbfKeep(sBbfPair, sLtSaved, sBbfLiking);
+                if (sLtForced == null || (object)sLtForced != (object)this || (sLtSaved & kLtHistory) == 0) return;
+                try
+                {
+                    LongTermRelationship.InteractionBits now = (LongTermRelationship.InteractionBits)sLtBits.GetValue(this);
+                    LongTermRelationship.InteractionBits kept = LtKeep(now, sLtSaved, false);
+                    if (kept == now) return;
+                    if (ShortcutOn("ltrhistorybits")) { sLtBits.SetValue(this, kept); PatchCounters()[3007]++; }
+                    else PatchCounters()[3008]++;
+                }
+                catch (Exception) { PatchCounters()[3009]++; }
             }
 
             public void BitsOrig(LongTermRelationshipTypes newState) { }
-
-            // bbfreset (BestFriendReward.cs): only marks the pair while EA's step to Good Friend runs, the one that can give the reward.
-            public void StateHook(LongTermRelationshipTypes newState)
-            {
-                if (newState != LongTermRelationshipTypes.GoodFriend) { StateOrig(newState); return; }
-                LongTermRelationship me = (LongTermRelationship)(object)this;
-                sBbfRising.Add(me);
-                try { StateOrig(newState); }
-                finally { sBbfRising.Remove(me); }
-            }
-
-            public void StateOrig(LongTermRelationshipTypes newState) { }
         }
 
         // ---- B11 §9 goodbyepure (U9) ------------------------------------------------------------------------------------

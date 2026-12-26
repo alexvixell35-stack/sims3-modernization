@@ -343,7 +343,8 @@ namespace Ts3Fixes
             ApplyCarpoolSchoolSkip();   // docs/589 B11 §5
             ApplyTvSyncAlarm();   // docs/589 B11 §6
             ApplyPhotoFunds();   // docs/589 B11 §7
-            ApplyLtrHistoryBits();   // docs/589 B11 §8; its hooks also carry bbfreset (docs/12533)
+            ApplyLtrHistoryBits();   // docs/589 B11 §8
+            ApplyBestFriendReward();  // BestFriendReward.cs (docs/12533): bbfreset, ON, read per call; stacked on the two hooks above
             ApplyGoodbyePure();   // docs/589 B11 §9
             ApplyBathCleanup();   // docs/589 B11 §10
             ApplyTvWatchSkill();   // docs/589 B11 §11
