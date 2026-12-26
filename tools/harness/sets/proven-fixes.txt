@@ -4,11 +4,17 @@
 # 2026-11-14/15), or a fix-repro-check.ts "measured off/on" note (socialfinish, socialreceivefail).
 # Excluded below: measurement, diagnostics, test-only, perf experiments, regressions and fixes not proven yet.
 # One switch per line; `node tools/harness/proven-fixes.ts` checks the file and prints it for EARLYFIX / `ag patches`.
+# tubboombox, woohoopartnernext (docs/12306), built 2026-12-23: default ON, so not listed.
 # Built 2026-11-15 from the 207 default-off switches (Fixes.cs ShortcutOn names -> Instantiator k* = false).
+
+# oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest (docs/12297), built 2026-12-23: default ON, so not listed.
 
 # +1 2026-12-09: reachmemofirehh, s2606 reachmemo-fire 3 off/on cycles, medians EA plan calls 80 -> 17, planner ms 5,971 -> 1,487, every reachable fire put out, 0 errors (docs/721 §4).
 reachmemofirehh
 
+# foreigndead (docs/3602), built 2026-12-22: default ON (EA bug fix / improvement), so not listed.
+
+# babymachineleft, mealguestleft (docs/12285), built 2026-12-23: default ON, so not listed.
 # Built 2026-11-15 from the 215 default-off switches (+8 docs/575-577, soak verdicts BROKEN/FIXED) (Fixes.cs ShortcutOn names -> Instantiator k* = false).
 # +23 2026-11-15: phase-20261115-2043 smallfix.txt, off BROKEN / on FIXED with controls ok (docs/582 batches 3-5, docs/575-577 sandwichalarm).
 # +13 2026-11-15: phase-20261115-2218 smallfix.txt (s56), off BROKEN / on FIXED (docs/582 batches 5b-7, residentspawnslot).
@@ -20,10 +26,288 @@ reachmemofirehh
 # 2026-12-10, moved to default ON in the v0.3.4 RC (fixed-by-us contributor fixes: each PR fixed by us, offline selftest + mutants; so no longer listed): safespotradius (#901), shorememo (#908), castquick castcolornow (#857), inusesweep siteatchair napseat tileguard (#918), portalask boxstallwait (#923), fglnmemo fglnadjroom fglnsaneany fglsocialmid fglropfloor (#911), elevhold bathtwin (#914), showstagerelease npcshowautonomy (#929), beeperend skipworkstale medalarmnull (#934), ladderkeep spiralkeep (#939), tvdisclisten fryertarget lineswitchaio weatherstonestuck fertilitybuff (#916), doorbumpdedup instnullguard servicesloopguard servicerobotnull sendhomenull (#925), penwait flagwait (#927), portalbeamgone waterjumpgone watchfirefail (#944), stairchain (#957), stairadj stairobjpass stairreset (#955), whackwatchnull horsejumploop (#941), linestale (#784), vhomefadewalk servicefadewalk (#1026). Their hh, log and census switches stay off below.
 
 # 2026-12-16, moved to default ON with the household twins (docs/handoff/household-on-1215.md, Rodney 12-15/12-16; so no longer listed): autographfanhh basementgreethh bathtwinhh beeperendhh blockedusehh boxstallwaithh celebimpresshh celebwaitreacthh doorstophh elevholdhh elevparkedhh fertilitybuffhh fglnadjroomhh fglnsaneanyhh fglropfloorhh fglsocialmidhh flagwaithh fridgelinehh fryertargethh horsejumploophh inusesweephh ladderfootshoohh ladderkeephh laddersharehh lanewaitspothh linestalehh lineswitchhh mopclaimhh napseathh npcshowautonomyhh penwaithh portalaskhh reachmorehh reachprophh reachuse2hh reachusehh rhexitsharehh rhsharehh sendhomenullhh servingsharehh sharelaneshh showstagereleasehh sibstalehh sinkfreehh siteatchairhh socialjigcliphh socialreachhh spiralkeephh spiralsharehh stairadjhh stairchainhh stairflowhh stairobjpasshh stairstophh standwaitfixhh standwaitnodesthh standwaitsocialhh tendcliphh tileguardhh tvdisclistenhh unstuckhh viewlenienthh weatherstonestuckhh.
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): ceventstale schooloppkeep.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): jazzparamremap.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): spellchance spellchancehh.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): designercookmetric.
+
+# broompickusable (docs/2526), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# technophobegame (docs/2600), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# barbrawlexit (docs/2566), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# unicornalarm (docs/2624), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# punisherbot (docs/2145), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# decorroomsize (docs/2111), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# botcopyrules (docs/2203), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# cooldownquit (docs/2132), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# 2026-12-22, default ON as an EA-intent gameplay fix (EA's own value or path restored; user rule 2026-12-21; built from code, forced repro discskillthrow-force built, not yet run in game; so not listed): discskillthrow.
+
+# 2026-12-22, default ON as an EA-intent gameplay fix (EA's own value or path restored; user rule 2026-12-21; built from code, forced repro firewalkskill-force built, not yet run in game; so not listed): firewalkskill.
+
+# fishfeeder (docs/2129), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# gossippets (docs/2133), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# npcpartystatic (docs/2126), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# 2026-12-22, default ON as an EA-intent gameplay fix (EA's own value or path restored; user rule 2026-12-21; built from code, forced repro panicdrowntimer-force built, not yet run in game; so not listed): panicdrowntimer.
+
+# snackbowlfunds (docs/2141), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# steadygignull (docs/2757), built 2026-12-22: default ON (crash guard), so not listed.
+
+# svcadultpet (docs/2139), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# antitvorder (docs/3112), built 2026-12-22: default ON (same answer, less work per disposed object), so not listed.
+
+# wishpromisedretest wishkillremove wishcompletefirst (docs/2903), built 2026-12-22: default ON (restore EA's intended behavior), so not listed.
+
+# wishtreeguard (docs/2905), built 2026-12-22: default ON (crash guard, no change with clean data), so not listed.
+
+# hydrophobicroll (docs/2909), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# shellbottle (docs/2951), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# fairyauraoverlap (docs/3300), built 2026-12-22: default ON (EA logic fix), so not listed.
+
+# petfoodtest (docs/3301), built 2026-12-22: default ON (exact speedup), so not listed.
+
+# harpcomp (docs/3403), built 2026-12-22: default ON (restores EA intent), so not listed.
+
+# evindex (docs/3404), built 2026-12-22: default ON (restores EA intent), so not listed.
+
+# lotscanorder (docs/3405), built 2026-12-22: default ON (restores EA intent), so not listed.
+
+# careertransfergate (docs/3501), built 2026-12-22: default ON (restores EA intent: no transfer offer that silently does nothing), so not listed.
+
+# oppsuppresscards (docs/3503), built 2026-12-22: default ON (logic fix: the option no longer eats the day's career event), so not listed.
+
+# oppupdatefast (docs/3506), built 2026-12-22: default ON (exact speedup), so not listed.
+
+# spprotectflags (docs/4000), built 2026-12-22: default ON (EA bug fix), so not listed.
+
+# spjobya (docs/4001), built 2026-12-22: default ON (EA bug fix), so not listed.
+
+# sproommatecap (docs/4002), built 2026-12-22: default ON (EA bug fix), so not listed.
+
+# spbedfit (docs/4003), built 2026-12-22: default ON (logic fix), so not listed.
+
+# scorethrowkeep (docs/3204), built 2026-12-22: default ON, so not listed.
+
+# desireslope (docs/3206), built 2026-12-22: default ON, so not listed.
+
+# lonerroom (docs/3207), built 2026-12-22: default ON, so not listed.
+
+# bcastorder (docs/3208), built 2026-12-22: default ON, so not listed.
+
+# caregivermonitorlazy (docs/4104), built 2026-12-22: default ON (performance, same result), so not listed.
+
+# hhbirthcap (docs/3803), built 2026-12-22: default ON (restores EA behavior), so not listed.
+
+# homecountmemo (docs/4304), built 2026-12-22: default ON (performance, count up to one sim-minute old), so not listed.
+
+# socialtipreset (docs/4400), built 2026-12-22: default ON (EA bug fix), so not listed.
+
+# shortnameguard (docs/4401), built 2026-12-22: default ON (crash guard), so not listed.
+
+# piecachefacts (docs/4405), built 2026-12-22: default ON (performance), so not listed.
+
+# randomcallrecheck (docs/3604), built 2026-12-22: default ON (EA bug fix), so not listed.
+
+# phonelistfast, partyinviteeset (docs/3608), built 2026-12-22: default ON (performance, same results), so not listed.
+
+# rakedeadpos (docs/4706), built 2026-12-22: default ON (user rule 12-22: fixes and improvements ship on), so not listed.
+
+# aclothome (docs/4815), built 2026-12-22: default ON (logic improvement and crash guard), so not listed.
+
+# pregmoodunsub (docs/5007), built 2026-12-22: default ON (restores EA intent or a clearly better logic), so not listed.,
+
+# giftexistfast (docs/5105), built 2026-12-22: default ON (user rule 12-22: fixes and improvements ship on), so not listed.
+
+# spoilwarncache (docs/5106), built 2026-12-22: default ON (user rule 12-22: fixes and improvements ship on), so not listed.
+
+# strayemptypick (docs/5600), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+
+# chasevoxname (docs/5603), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+
+# dishnoiseactor (docs/5701), built 2026-12-22: default ON (EA intent), so not listed.
+
+# canmakefacts (docs/5702), built 2026-12-22: default ON (performance, same answers inside one sim tick), so not listed.
+
+# cleanupwasher (docs/5702), built 2026-12-22: default ON (performance, same answers inside one sim tick), so not listed.
+
+# artsoldnull (docs/6001), built 2026-12-22: default ON, so not listed.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): statuearrowquit.
+
+# discouragetrait (docs/2480), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# lettermailnull (docs/2529), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# celebgatepet (docs/2562), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# tombfogskip, scubalotskip (docs/3201), built 2026-12-22: default ON (exact performance skips), so not listed.
+
+# celebpickfilter (docs/4408), built 2026-12-22: default ON (performance), so not listed.
+
+# simulonvload (docs/2181), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# rhtypeindex (docs/3903), built 2026-12-22: default ON (performance, same list as EA), so not listed.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): traitweights.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): outfitidxsync outfitidxsynchh.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): boobytrapsnitch boobytrapsnitchhh.
+
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): petsavechess.
+
+# friendvisitdecline (docs/2620), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# pregleaverefill (docs/2621), built 2026-12-21: default ON (restores EA's intended behavior), so not listed.
+
+# boatskireboard (docs/2643), built 2026-12-22: default ON (EA bug fix), so not listed.
+
+# buffloadlisten (docs/2171), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# lifeguardrelist (docs/2257), built 2026-12-22: default ON (water / boats improvements ship ON), so not listed.
+
+# meteortimer (docs/2124), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# rolekillrelisten (docs/2750), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# stagechatcooldown (docs/2136), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# ptopayevent (docs/2812), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# overtimetone (docs/2814), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# lostfriendorigin, hauntedbothsides (docs/3010), built 2026-12-22: default ON (restore EA's intended behavior), so not listed.
+
+# reactimmediate, neatimmediate (docs/3200), built 2026-12-22: default ON (restore EA's intended behavior), so not listed.
+
+# wishtravellist (docs/2900), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# petloverdraw, culturedraw (docs/2907), built 2026-12-22: default ON (restore EA's intended behavior), so not listed.
+
+# skillgainmult (docs/2950), built 2026-12-22: default ON (restores EA's tuned values), so not listed.
+
+# physedsports (docs/3401), built 2026-12-22: default ON (restores EA intent), so not listed.
+
+# oppcalltime (docs/3505), built 2026-12-22: default ON (logic fix: EA's own helper rule, same draw), so not listed.
+
+# carryboostexit carryboostonce (docs/4100), built 2026-12-22: default ON (EA bug fixes), so not listed.
+
+# fundsnochange (docs/3804), built 2026-12-22: default ON (restores EA behavior), so not listed.
+
+# hhbabymotive (docs/3808), built 2026-12-22: default ON (restores EA behavior), so not listed.
+
+# autoskilldesire (docs/4503), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# transformbakeonce (docs/4203), built 2026-12-22: default ON (performance and logic improvement), so not listed.
+
+# inserttraitorder (docs/4403), built 2026-12-22: default ON (EA logic fix), so not listed.
+
+# ghostjobload (docs/4801), built 2026-12-22: default ON (restores EA's intended behavior), so not listed.
+
+# hiddenroomambience (docs/4603), built 2026-12-22: default ON (restores EA's intent), so not listed.
+
+# forecastjump (docs/4702), built 2026-12-22: default ON (user rule 12-22: fixes and improvements ship on), so not listed.
+
+# renopurchaseflush (docs/4902), built 2026-12-22: default ON, so not listed.
+
+# rhtrybaby (docs/5001), built 2026-12-22: default ON (restores EA intent or a clearly better logic), so not listed.,
+
+# pregreveal (docs/5003), built 2026-12-22: default ON (restores EA intent or a clearly better logic), so not listed.,
+
+# treehousetrait (docs/5004), built 2026-12-22: default ON (restores EA intent or a clearly better logic), so not listed.,
+
+# groupieclear (docs/5006), built 2026-12-22: default ON (restores EA intent or a clearly better logic), so not listed.,
+
+# fridgemultnohome (docs/5101), built 2026-12-22: default ON (user rule 12-22: fixes and improvements ship on), so not listed.
+
+# spoilnever (docs/5107), built 2026-12-22: default ON (user rule 12-22: fixes and improvements ship on), so not listed.
+
+# catpresentlot (docs/5400), built 2026-12-22: default ON (EA intent), so not listed.
+
+# computerteardown, bubblebarstop, digsitecleanup (docs/5501), built 2026-12-22: default ON (EA bug fixes), so not listed.
+
+# ghostspawnresurrect ghostageupgrave resurrectevent (docs/5801), built 2026-12-22: default ON (EA bug fixes), so not listed; ghostspawncaptest is a test aid.
+
+# joinboatlot, resvehdead (docs/6000), built 2026-12-22: default ON, so not listed.
+
+# raidback, newsstoryagent, newsstorykeep (docs/12330), built 2026-12-23: default ON, so not listed.
+# 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): activeactornull startdup.
 
 # ---- excluded (default off, not in the set), by reason
+# boatsamenull / daycaresitnull (docs/2235, EA null Sim script errors from the 12-19 long soak), built 2026-12-20, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: boatsamenull daycaresitnull
+# musicboxreset (docs/2411), built 2026-12-21, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: musicboxreset
+# dishbcastend (docs/2450), built 2026-12-21, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: dishbcastend
+# rakepickhh (docs/2503), built 2026-12-21, moved to default ON 2026-12-24 (static analysis only, no game test), so no longer listed.
+# leftoversoonest (docs/2186), an improvement, built 2026-12-22: default ON (a clear improvement), so not listed; not yet run in game (forced repro leftoversoonest-force built).
+# motivetrigflip (docs/5200), built 2026-12-22: default ON (EA bug fix, EA end state kept), so not listed.
+
+# moodferalgate moodlerpgate plumbbobfade (docs/5201), built 2026-12-22: default ON (EA bug fix / no-change skips, EA fade kept), so not listed.
+# magicideal (docs/6201), built 2026-12-22: default ON (EA bug fixes), so not listed.
+# witchspellgate, haswandfast (docs/6203), built 2026-12-22: default ON (same result, less work), so not listed.
+# ufoabductlot, ufocrowdonce (docs/7300), built 2026-12-22: default ON, so not listed.
+# regrolenull (docs/2280, EA null-role script error in ShoppingRegister.BuyWithRegister.TryGetRegister), built 2026-12-21, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: regrolenull
+# statuearrowquit (docs/2103), built 2026-12-19, not yet run in game:
+# contemplateroom, contemplateroomhh (docs/2430), built 2026-12-21: default ON since 2026-12-23 (proven, 2026-12-22 off BROKEN / on FIXED), so not listed.
+# spellwaitcap, spelltips, fireblastbake (docs/6301), built 2026-12-22: default ON (EA bug fixes, EA intent), so not listed.
+# foodtruckdrive, foodtruckbusy, foodtruckplate (docs/7700), built 2026-12-22: default ON, so not listed.
+# futuretub, holoforum (docs/12180), built 2026-12-22: default ON, so not listed.
+# teddyauto (docs/12180), built 2026-12-22: default ON since 2026-12-23 (the user's decision; proven in game (r22-new2e: off BROKEN, on FIXED)), so not listed.
+# petsavechess (docs/2172, reaper script error after chess plus a pet save), built 2026-12-19, not yet run in game:
+# beeattackstale + beeattackstalehh (docs/2345), built 2026-12-21, not yet run in game -- moved to default ON 2026-12-21 (EA intent), so no longer listed: beeattackstale beeattackstalehh
+# ghostspawncaptest (docs/5801), built 2026-12-22: test aid of repro ghostlife-force (EA ghost count reads full inside a resurrect caller), never on in play:
+#   ghostspawncaptest
+# wandattemptkeep, dueltopic, fireplacewand, favwandkeep, beanluck (docs/6202), built 2026-12-22: default ON (EA bug fixes), so not listed.
+# fairytaglink, tagjigleak, tutorjigleak, tutorjigspot (docs/6400), built 2026-12-22: default ON (EA bug fixes), so not listed.
+# innerbeautyonceapply, innerbeautyrepair, felicityloadalarm, buffloadalarm, moonbuffsunrise, giftreceiver (docs/6401), built 2026-12-22: default ON (EA bug fixes), so not listed.
+# wingshapeinherit, hoveralarmonce, wingswhilehidden, traplaughlot (docs/6402), built 2026-12-22: default ON (EA bug fixes), so not listed.
+# innerbeautyabort, skivviestest, pollenpunch (docs/6503), built 2026-12-22: default ON (logic improvementes), so not listed.
+# optionsweatherkeep, moonlockapply, moontooltip (docs/6701), built 2026-12-22: default ON, so not listed.
+# fullmoonresume, moonendclean, zombiepickfit, zombiebiteagain, zombiedeathsocials (docs/6702), built 2026-12-22: default ON, so not listed.
+# graaiinsdummy, graaiinssweep (docs/6700), built 2026-12-22: default ON, so not listed.
+# occultmotivelock (docs/7100), built 2026-12-22: default ON, so not listed.
+# dancegainstop, drillgnome (docs/8206), built 2026-12-22: default ON, so not listed.
+# motodeathpark, motoresetstay, motospacekeep, motosnow (docs/8700), built 2026-12-22: default ON, so not listed.
+# ridehomeveh, teenjobcarpool, schoolbusskip (docs/9301), built 2026-12-22: default ON, so not listed.
+# traitlearned, orderedmoodends, wornjokes, friendicon, daylecture, badtalkreact, childleavestalk (docs/10002), built 2026-12-22: default ON, so not listed.
+# petsaveorphan (docs/12220), built 2026-12-22: default ON, so not listed.
+# mournghosthome (docs/12220), built 2026-12-22: default ON, so not listed.
+# ghosthomeback (docs/12220), built 2026-12-22, default off, not yet run in game:
+#   ghosthomeback
+# electricianshock, bonerepair, troughleak, botrepaironce, handyself (docs/12191), built 2026-12-22: default ON, so not listed.
+# partybuffstay, dateownleave, datehalfresult, dateageup, partyswitchlot (docs/12230), built 2026-12-23: default ON, so not listed.
+# snowtogether, snowhelper, partychairs (docs/12237), built 2026-12-23: default ON, so not listed.
+# massagebackache, vibrateamused, prankamused (docs/12245), built 2026-12-23: default ON, so not listed.
+# traitcancel, fundraiserhost (docs/12246), built 2026-12-23: default ON, so not listed.
+# tripgrowwish, tripgrowpreg, tripgrowbed (docs/12248), built 2026-12-23: default ON, so not listed.
+# fleawash, singedtwin, magnetroof (docs/12251), built 2026-12-23: default ON, so not listed.
+# heirfamilyinv (docs/2183), built 2026-12-22 from code: improvement beyond EA, default ON (a clear improvement), so not listed; not yet run in game (forced repro heirfamilyinv-force built).
+# famappreciate (docs/5104), built 2026-12-22: default OFF by user decision 12-22 (performance; economy unchanged); forced repro famappreciate-force uses a package built --on famappreciate:
+#   famappreciate
+# fireinsurecar, fireownedlot, firebravepanic, firesafe (docs/12150), built 2026-12-22: default ON, so not listed.
+# orphanroommate (docs/12150), built 2026-12-22, default off, not yet run in game:
+#   orphanroommate
+# containergiveback (docs/2185), built 2026-12-22 from code: improvement beyond EA, default ON (a clear improvement), so not listed; not yet run in game (forced repro containergiveback-force built).
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
+# outfitidxsync + outfitidxsynchh (docs/2110), built 2026-12-19, not yet run in game:
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
 # docs/686 §46 fridgeshare + fridgesharehh (Dalexlol #768) are ON by default since the 2026-11-28 import (8-Sim A/B and 12-min storm: 0 errors, 0 snaps, 0 clips; gain not proven; Rodney 2026-11-28); household and selected Sims are never unseen (no off-screen instant grab); the log line stays off:
 #   fridgesharelog
@@ -266,6 +550,8 @@ reachmemofirehh
 #   npcstallendlog
 # turnrealwalk (docs/950 §2, #895) proven by forced-state repro s1351/s1352 (off/on), moved to default ON in v0.3.5; no natural in-game case yet:
 # basementgreet (docs/748, #1017) proven in game s2532, moved to default ON in v0.3.5; basementgreethh (household, not run) stays off:
+# houseboatnodest (docs/2006, fix/houseboatnodest-1212), default off, log only, built from code 2026-12-12, not yet run in game: routing-state dump for Sims whose plans all end with no destination:
+#   houseboatnodest
 # contributor PR #897 balloondepth (docs/970 §6): built from code + log evidence, not yet run in game (forced repro balloondepth-depth-limit queued):
 #   balloondepth
 # docs/983 autqueue (2026-12-04): household entries first in EA's autonomy queue + the queue wait census; default off, A/B s2140 pending:
@@ -367,3 +653,19 @@ reachmemofirehh
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
+# owprobespawn (docs/2075, fix/owprobespawn-1212), default off, built from code 2026-12-12, not yet run in game: spawn-spot probes EA plans with the selected Sim hidden from NRaas Overwatch:
+#   owprobespawn
+# jazzparamremap (docs/2211), built 2026-12-19, not yet run in game:
+# spellchance (docs/2229, wand success chance: full-moon row in percent, Upgrade on its own spell level), built 2026-12-19, not yet run in game:
+# designercookmetric (docs/2226, an Architect's Natural Cook client scores non-cheap cooking appliances with EA's cooking-appliance tunable), built 2026-12-19, not yet run in game:
+# contributor branch post/cevent-1204 ceventstale, schooloppkeep (docs/969, docs/972): built from code + shipped data, not yet run in game:
+# traitweights (docs/2092): built from code 2026-12-18, not yet run in game
+# docs/2149 boobytrapsnitch (built 2026-12-19, not run in game):
+# seedidrestack (docs/2174), built 2026-12-22: default ON (EA bug fix), so not listed.
+
+# takeallrefused (docs/3701), built 2026-12-22: default ON (EA bug fix), so not listed.
+# bonfirecold, firepitjoin, ghoststoryend, calljarsfree (docs/12377), built 2026-12-23: default ON, so not listed.
+# revivedmemories, marrysurname, purgeurnhome (docs/12379), built 2026-12-23: default ON, so not listed.
+# agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
+#   agingscan
+# townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
