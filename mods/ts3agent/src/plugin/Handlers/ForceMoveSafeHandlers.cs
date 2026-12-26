@@ -151,6 +151,14 @@ namespace Ts3Agent
             return n;
         }
 
+        // The kinds of the things in a pocket, so that a missing one can be named.
+        static string MsftKinds(Inventory inv)
+        {
+            string s = "";
+            foreach (GameObject o in inv.FindAll<GameObject>(false)) s += (s.Length == 0 ? "" : " ") + o.GetType().Name;
+            return " (" + s + ")";
+        }
+
         static string MsftPockets(out bool control, out bool good, out bool bad)
         {
             Sim player = Sim.ActiveActor;
@@ -335,7 +343,7 @@ namespace Ts3Agent
             {
                 Inventory pocket = d.CreatedSim == null ? null : d.CreatedSim.Inventory;
                 s += (s.Length == 0 ? "" : ", ") + (d.LastName != kMsftLast ? "family" : d.FirstName == "Pupil" ? "pupil" : "roommate")
-                    + (d.CreatedSim == null ? " no body" : pocket == null ? " no pocket" : " " + pocket.NumItemsStored + " things " + MsftGuitars(pocket) + " guitars");
+                    + (d.CreatedSim == null ? " no body" : pocket == null ? " no pocket" : " " + pocket.NumItemsStored + " things " + MsftGuitars(pocket) + " guitars" + MsftKinds(pocket));
             }
             return s;
         }
