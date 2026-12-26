@@ -52,6 +52,7 @@ tools/harness/reach-check.ts
 tools/harness/realism.ts
 tools/harness/scratch-files.ts
 tools/harness/session-reuse.ts
+tools/harness/setup-retry.ts
 tools/harness/snap-report.ts
 tools/harness/snapshot-worlds.ts
 tools/harness/stove-repeat-core.ts
@@ -98,6 +99,7 @@ tools/selftest/burglarapt/run.ts
 tools/selftest/camsafe/run.ts
 tools/selftest/careerfix/run.ts
 tools/selftest/carnoroute/run.ts
+tools/selftest/containergiveback/run.ts
 tools/selftest/savestacke/run.ts
 tools/selftest/cartrip/run.ts
 tools/selftest/casdefaultskin/run.ts
@@ -120,10 +122,17 @@ tools/selftest/doormirror/run.ts
 tools/selftest/doorseat/run.ts
 tools/selftest/doorshare/run.ts
 tools/selftest/easpread/run.ts
+tools/selftest/pnsfix1216/run.ts
 tools/selftest/elevatorlightrig/run.ts
 tools/selftest/elevparked/run.ts
+tools/selftest/shwfix1215/run.ts
 tools/selftest/elevskip/run.ts
+tools/selftest/ssnfix1215/run.ts
+tools/selftest/dcrfix1215/run.ts
+tools/selftest/ghhfix1215/run.ts
+tools/selftest/ssffix1216/run.ts
 tools/selftest/envlistexact/run.ts
+tools/selftest/fryfix1215/run.ts
 tools/selftest/errortrapspread/run.ts
 tools/selftest/eventcost/run.ts
 tools/selftest/facilityplan/run.ts
@@ -152,10 +161,14 @@ tools/selftest/makebedboth/run.ts
 tools/selftest/maptag/run.ts
 tools/selftest/menumaven/run.ts
 tools/selftest/minihomelot/run.ts
+tools/selftest/oppfix1215/run.ts
 tools/selftest/moneyfix1214/run.ts
+tools/selftest/celfix1214/run.ts
 tools/selftest/mopclaim/run.ts
 tools/selftest/nearestlot/run.ts
 tools/selftest/nextplan/run.ts
+tools/selftest/imffix1215/run.ts
+tools/selftest/boobytrapsnitch/run.ts
 tools/selftest/nostart/run.ts
 tools/selftest/npcdriverpool/run.ts
 tools/selftest/nullservice/run.ts
@@ -172,6 +185,7 @@ tools/selftest/petarrivepoint/run.ts
 tools/selftest/petlonghome/run.ts
 tools/selftest/petrelax/run.ts
 tools/selftest/petstartleskip/run.ts
+tools/selftest/traitweights/run.ts
 tools/selftest/photosession/run.ts
 tools/selftest/picnicexit/run.ts
 tools/selftest/poolfailmemo/run.ts
@@ -399,6 +413,7 @@ tools/selftest/npcstallend/run.ts SLOW
 tools/selftest/objshare/run.ts SLOW
 tools/selftest/outfitwait/run.ts SLOW
 tools/selftest/overwatchspread/run.ts SLOW
+tools/selftest/panicdrowntimer/run.ts SLOW
 tools/selftest/replanlog/run.ts SLOW
 tools/selftest/routesrc/run.ts SLOW
 tools/selftest/savecomplete/run.ts SLOW
@@ -522,8 +537,10 @@ tools/selftest/boxstallwait/run.ts PURE
 tools/selftest/career2/run.ts PURE
 tools/selftest/gotoworkstale/run.ts PURE
 tools/selftest/celebrityfans/run.ts PURE
+tools/selftest/cevent/run.ts PURE
 tools/selftest/contribfix1210/run.ts PURE
 tools/selftest/eabugs500/run.ts PURE
+tools/selftest/eacaches/run.ts PURE
 tools/selftest/elevhold/run.ts PURE
 tools/selftest/emptypick2/run.ts PURE
 tools/selftest/epcareer/run.ts PURE
@@ -588,6 +605,7 @@ tools/harness/send-to-lenovo.ts
 tools/usage-latest.ts TIMING
 tools/pet-idle-clips.ts
 tools/selftest/houseboathelmend/run.ts
+tools/selftest/houseboatnodest/run.ts PURE
 tools/selftest/leftovers/run.ts
 tools/selftest/levelpin/run.ts
 tools/selftest/lifestagefix/run.ts
@@ -607,6 +625,7 @@ tools/selftest/socialrel/run.ts
 tools/selftest/socialrules/run.ts
 tools/selftest/spawnpop/run.ts
 tools/selftest/stalelevel/run.ts
+tools/selftest/outfitidxsync/run.ts
 tools/selftest/straycap/run.ts
 tools/selftest/tendskip/run.ts
 tools/selftest/travelfix1214/run.ts
@@ -629,16 +648,25 @@ tools/harness/walk-target.ts PURE
 tools/selftest/savedlanding/run.ts PURE
 tools/selftest/ssremap/run.ts PURE
 tools/selftest/plantalarms/run.ts PURE
+tools/selftest/regrolenull/run.ts PURE
 tools/selftest/socialworker/run.ts PURE
 tools/selftest/servicefix/run.ts PURE
 tools/selftest/bufffix/run.ts PURE
+tools/selftest/jazzparamremap/run.ts PURE
+tools/selftest/spellchance/run.ts PURE
+tools/selftest/nullsimguard/run.ts PURE
+tools/selftest/discskillthrow/run.ts PURE
+tools/selftest/firewalkskill/run.ts PURE
 # R7 build-laptop CI tools (redemptor/ci-build-1216, docs/1022): the trap is the proof; self-check paths use injected clocks and fakes.
 tools/usage-meter.ts TIMING
 tools/gen-retired-modules.ts PURE
 .claude/hooks/pr3-news.ts PURE
 .claude/hooks/pr3-news.ts TIMING
 .claude/hooks/agent-procs.ts TIMING
+tools/selftest/designercookmetric/run.ts PURE
+tools/selftest/petsavechess/run.ts PURE
 tools/selftest/icguard/run.ts PURE
+tools/selftest/identityserial/run.ts PURE
 tools/srm3-match.ts PURE
 tools/harness/srm3-scan.ts PURE
 tools/selftest/waitinglocals/run.ts SLOW
@@ -646,3 +674,6 @@ tools/waiting-hook-locals.ts PURE
 .claude/hooks/no-switch-off.ts TIMING
 tools/harness/detach.ts PURE
 tools/release/evidence.ts SLOW
+tools/selftest/bartendercount/run.ts
+tools/selftest/resortworkermotive/run.ts
+tools/selftest/ghostlife/run.ts
