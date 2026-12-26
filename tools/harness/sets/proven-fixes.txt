@@ -669,3 +669,4 @@ reachmemofirehh
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
+# leftbadtalk, dramaticslap, mergetopics (docs/12534), built 2026-12-26: default ON, so not listed.
