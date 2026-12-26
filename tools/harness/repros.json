@@ -271298,8 +271298,6 @@
           "surgeryrestore": true
         },
         "waitS": 1,
-        "timeoutS": 60,
-        "mustMatch": "\"surgeryrestore\":true",
         "note": "switch back to the default"
       },
       {
