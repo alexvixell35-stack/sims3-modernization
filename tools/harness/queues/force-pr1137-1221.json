@@ -1,0 +1,155 @@
+{
+  "note": "Forced repros of PR 1137 (2026-12-21): fairygiftweights-force, fairypartymood-force (runtime switches, default on, hh twins flipped with them). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fairygiftweights",
+      "note": "[est 6 min] fairygiftweights(+hh) off then on: EA's OnAskForFairyGiftSuccess with a low-level NPC fairy; off = static kRequestGiftWeights zeroed (would 23880), on = run on a clone (fixed 23881).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fairygiftweights-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFairyGiftWeights(, |$)": 1,
+        "^ts3fixes: fairygiftweights result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fairygiftweights result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fairygiftweights result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFairyGiftWeights(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFairyGiftWeights, kZzz",
+            "ts3fixes: settings on: kFairyGiftWeights"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFairyGiftWeightsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fairygiftweights result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairygiftweights result (switch off): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fairygiftweights result (switch off): would 23880=0, fixed 23881=0, restored 23882=0, errors 23883=0",
+            "ts3fixes: fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=0",
+            "fairygiftweights result (switch off): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0"
+          ]
+        },
+        "^ts3fixes: fairygiftweights result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fairygiftweights result (switch on): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0",
+            "ts3fixes: fairygiftweights result (switch off): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0",
+            "fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=0"
+          ]
+        },
+        "^ts3fixes: fairygiftweights result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fairygiftweights result (switch on): would 23880=1, fixed 23881=1, restored 23882=0, errors 23883=0",
+            "ts3fixes: fairygiftweights result (switch off): would 23880=1, fixed 23881=0, restored 23882=0, errors 23883=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-fairypartymood",
+      "note": "[est 6 min] fairypartymood(+hh) off then on: EA's FairyHouse.LeaveParty for an NPC that is no guest; off = mood entry stored (would 23884), on = undone (fixed 23886).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fairypartymood-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFairyPartyMood(, |$)": 1,
+        "^ts3fixes: fairypartymood result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fairypartymood result \\(switch on\\): .*fixed (undone )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fairypartymood result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFairyPartyMood(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFairyPartyMood, kZzz",
+            "ts3fixes: settings on: kFairyPartyMood"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFairyPartyMoodX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fairypartymood result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairypartymood result (switch off): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fairypartymood result (switch off): would 23884=0, fixed 23885=0, fixed undone 23886=0, errors 23887=0",
+            "ts3fixes: fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=0",
+            "fairypartymood result (switch off): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0"
+          ]
+        },
+        "^ts3fixes: fairypartymood result \\(switch on\\): .*fixed (undone )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0",
+            "ts3fixes: fairypartymood result (switch off): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0",
+            "fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=0"
+          ]
+        },
+        "^ts3fixes: fairypartymood result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fairypartymood result (switch on): would 23884=1, fixed 23885=0, fixed undone 23886=1, errors 23887=0",
+            "ts3fixes: fairypartymood result (switch off): would 23884=1, fixed 23885=0, fixed undone 23886=0, errors 23887=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
