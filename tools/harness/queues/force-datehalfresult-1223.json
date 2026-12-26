@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro datehalfresult-force (2026-12-23): datehalfresult off then on (runtime switch, default on): the own Sim is taken out of the date with the reason EA uses when he sees the partner kiss somebody else; off = BROKEN (would 114556), on = FIXED (fixed 114557). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-datehalfresult",
+      "note": "[est 8 min] datehalfresult off then on (runtime switch, default on): the own Sim is taken out of the date with the reason EA uses when he sees the partner kiss somebody else; off = BROKEN (would 114556), on = FIXED (fixed 114557).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "datehalfresult-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDatehalfresult(, |$)": 1,
+        "^ts3fixes: datehalfresult result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: datehalfresult result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: datehalfresult result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDatehalfresult(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDatehalfresult, kZzz",
+            "ts3fixes: settings on: kDatehalfresult"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDatehalfresultX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: datehalfresult result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datehalfresult result (switch off): would 114556=1, fixed 114557=0, errors 114558=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datehalfresult result (switch off): would 114556=0, fixed 114557=0, errors 114558=0",
+            "ts3fixes: datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=0",
+            "datehalfresult result (switch off): would 114556=1, fixed 114557=0, errors 114558=0"
+          ]
+        },
+        "^ts3fixes: datehalfresult result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=0"
+          ],
+          "noMatch": [
+            "ts3fixes: datehalfresult result (switch on): would 114556=1, fixed 114557=0, errors 114558=0",
+            "ts3fixes: datehalfresult result (switch off): would 114556=1, fixed 114557=0, errors 114558=0",
+            "datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=0"
+          ]
+        },
+        "^ts3fixes: datehalfresult result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=2"
+          ],
+          "noMatch": [
+            "ts3fixes: datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=0",
+            "ts3fixes: datehalfresult result (switch off): would 114556=1, fixed 114557=0, errors 114558=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
