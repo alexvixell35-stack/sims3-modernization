@@ -411,13 +411,13 @@ namespace Ts3Agent
             FieldInfo single = outer == null ? null : outer.GetField("Singleton", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             InteractionDefinition inst = single == null ? null : single.GetValue(null) as InteractionDefinition;
             if (def == null || inst == null || (!jog && Terrain.Singleton == null)) throw new McpException("trait force: Terrain." + (jog ? "GoJogging" : "PlayInPuddle") + ".Definition not found");
-            bool autonomous = !jog;  // EA's Couch Potato gate on WorkOut acts on both; the puddle gate is autonomous only
+            bool autonomous = true;  // the puddle gate is autonomous only, and EA's tuning disallows a user-directed GoJogging
             if (autonomous && s.Motives != null) s.Motives.SetValue(CommodityKind.Fun, 0f);  // EA's FunExit pre-test refuses a Sim whose fun is maxed
             GameObjectHit hit = new GameObjectHit(jog ? GameObjectHitType.Object : GameObjectHitType.LotTerrain);  // the puddle test wants a terrain hit on the puddle
             hit.mPoint = jog ? s.Position : sTsfPuddle;
             InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(inst, jog ? (IGameObject)s : Terrain.Singleton), s,
                 new InteractionPriority(autonomous ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected),
-                autonomous ? AutonomySearchType.Autonomy : AutonomySearchType.None, autonomous ? InteractionFlags.None : InteractionFlags.UserDirected, hit, null, false);
+                autonomous ? AutonomySearchType.Autonomy : AutonomySearchType.None, autonomous ? InteractionFlags.Autonomous : InteractionFlags.UserDirected, hit, null, false);
             GreyedOutTooltipCallback tip = null;
             InteractionTestResult res = inst.Test(ref p, ref tip);
             bool pass = IUtil.IsPass(res);
