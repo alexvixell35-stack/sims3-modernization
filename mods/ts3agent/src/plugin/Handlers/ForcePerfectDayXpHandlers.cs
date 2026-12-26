@@ -61,7 +61,6 @@ namespace Ts3Agent
                 sPdfXp = ac.Experience;
                 sPdfLevel = ac.CareerLevel;
                 sPdfRan = false;
-                r["sim"] = sPdfSim.FullName;
                 r["bonus"] = ac.GetCurrentLevelStaticDataForActiveCareer().DailyPerfectJobBonusExperience;
                 r["activeJobs"] = ac.NumActiveJobs;
                 return r;
@@ -70,11 +69,15 @@ namespace Ts3Agent
             {
                 ActiveCareer ac = sPdfSim == null ? null : sPdfSim.Occupation as ActiveCareer;
                 if (ac == null) throw new McpException("perfectdayxp_force trigger: no setup");
-                MethodInfo end = typeof(Occupation).GetMethod("RegularWorkDayEndAlarmHandler", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+                // CreateDelegate binds the exact method, no virtual dispatch: from Occupation's MethodInfo only the base day end
+                // ran, never ActiveCareer's with the bonus. Take the lowest override on the career's own class chain.
+                MethodInfo end = null;
+                for (Type t = ac.GetType(); t != null && end == null; t = t.BaseType)
+                    end = t.GetMethod("RegularWorkDayEndAlarmHandler", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
                 if (end == null) throw new McpException("perfectdayxp_force trigger: RegularWorkDayEndAlarmHandler not found");
                 try
                 {
-                    // bind-ok: EA's concrete Occupation.RegularWorkDayEndAlarmHandler (hooked: Invoke threw TargetException in the 12-22 load)
+                    // bind-ok: EA's concrete RegularWorkDayEndAlarmHandler, the career's own override (hooked: Invoke threw TargetException in the 12-22 load)
                     ((PdfEndFn)Delegate.CreateDelegate(typeof(PdfEndFn), ac, end))();  // bind-ok: see above
                 }
                 finally
@@ -84,6 +87,7 @@ namespace Ts3Agent
                     PdfUndo();
                 }
                 sPdfRan = true;
+                r["dayEnd"] = end.DeclaringType.Name;
                 r["xpGain"] = sPdfGain;
                 r["levels"] = sPdfLevels;
                 return r;
@@ -100,7 +104,9 @@ namespace Ts3Agent
                 deltas += ", " + kPdfNames[i] + " +" + d;
             }
             bool gained = sPdfGain > 0.01f || sPdfLevels > 0;
-            string verdict = gained ? "BROKEN" : on == true ? "FIXED" : "NOBUG";
+            int would = cc[kPdfSlots[0]] - sPdfBase[0], fixd = cc[kPdfSlots[1]] - sPdfBase[1], err = cc[kPdfSlots[2]] - sPdfBase[2];
+            // the counters must agree: no XP alone also happens when the day end never reaches EA's bonus test
+            string verdict = gained && would > 0 && fixd == 0 && err == 0 ? "BROKEN" : on == true && !gained && fixd > 0 && err == 0 ? "FIXED" : "NOBUG";
             r["line"] = "perfectdayxp force (switch " + (on == true ? "on" : "off") + "): day end with no job done gave " + sPdfGain + " XP, " + sPdfLevels + " levels"
                 + deltas + "; verdict: " + verdict;
             return r;
