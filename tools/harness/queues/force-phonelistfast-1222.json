@@ -1,0 +1,155 @@
+{
+  "note": "Forced repros phonelistfast-force and partyinviteeset-force (2026-12-22): each switch off then on (runtime, default on); the on arm must return the off arm's rows. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-phonelistfast",
+      "note": "[est 8 min] phonelistfast off then on: EA's callee and random-caller lists for the active Sim; off = would 35280, on = fixed 35281 and the same rows.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "phonelistfast-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhoneListFast(, |$)": 1,
+        "^ts3fixes: phonelistfast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: phonelistfast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: phonelistfast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhoneListFast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhoneListFast, kZzz",
+            "ts3fixes: settings on: kPhoneListFast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhoneListFastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: phonelistfast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phonelistfast result (switch off): would 35280=0, fixed 35281=0, skipped 35282=0, errors 35283=0",
+            "ts3fixes: phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0",
+            "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+          ]
+        },
+        "^ts3fixes: phonelistfast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0"
+          ],
+          "noMatch": [
+            "ts3fixes: phonelistfast result (switch on): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
+            "ts3fixes: phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
+            "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0"
+          ]
+        },
+        "^ts3fixes: phonelistfast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=2"
+          ],
+          "noMatch": [
+            "ts3fixes: phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0",
+            "ts3fixes: phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-partyinviteeset",
+      "note": "[est 8 min] partyinviteeset off then on: EA's invite-more-guests list with one guest; off = would 35290, on = fixed 35291 and the same rows.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "partyinviteeset-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPartyInviteeSet(, |$)": 1,
+        "^ts3fixes: partyinviteeset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: partyinviteeset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: partyinviteeset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPartyInviteeSet(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPartyInviteeSet, kZzz",
+            "ts3fixes: settings on: kPartyInviteeSet"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPartyInviteeSetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: partyinviteeset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyinviteeset result (switch off): would 35290=0, fixed 35291=0, saved 35292=0, errors 35293=0",
+            "ts3fixes: partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0",
+            "partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0"
+          ]
+        },
+        "^ts3fixes: partyinviteeset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0"
+          ],
+          "noMatch": [
+            "ts3fixes: partyinviteeset result (switch on): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0",
+            "ts3fixes: partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0",
+            "partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0"
+          ]
+        },
+        "^ts3fixes: partyinviteeset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=2"
+          ],
+          "noMatch": [
+            "ts3fixes: partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0",
+            "ts3fixes: partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
