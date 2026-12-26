@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro for PR 1132 (2026-12-21): impressdecayonce off then on, two impress meter shows on one 3 h old attempt. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-impressdecayonce",
+      "note": "[est 6 min] impressdecayonce off then on (runtime switch, default on): two impress meter shows on a 3 h old attempt between two NPCs; off = both charge (would 23680), on = the second charges 0 (fixed 23682). 12-21d retrigger: the attempt stamp is moved back EA live minimum (3 h in the game tuning) + 10 h; at exactly 3 h EA charges 0, so the 12-21 off arm read NOBUG.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "impressdecayonce-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kImpressDecayOnce(, |$)": 1,
+        "^ts3fixes: impressdecayonce result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: impressdecayonce result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: impressdecayonce result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kImpressDecayOnce(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kImpressDecayOnce, kZzz",
+            "ts3fixes: settings on: kImpressDecayOnce"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kImpressDecayOnceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: impressdecayonce result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: impressdecayonce result (switch off): would 23680=1, would hh 23681=0, fixed 23682=0, charged 23683=0, errors 23684=0"
+          ],
+          "noMatch": [
+            "ts3fixes: impressdecayonce result (switch off): would 23680=0, would hh 23681=0, fixed 23682=0, charged 23683=0, errors 23684=0",
+            "ts3fixes: impressdecayonce result (switch on): would 23680=1, would hh 23681=0, fixed 23682=1, charged 23683=1, errors 23684=0",
+            "impressdecayonce result (switch off): would 23680=1, would hh 23681=0, fixed 23682=0, charged 23683=0, errors 23684=0"
+          ]
+        },
+        "^ts3fixes: impressdecayonce result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: impressdecayonce result (switch on): would 23680=1, would hh 23681=0, fixed 23682=1, charged 23683=1, errors 23684=0"
+          ],
+          "noMatch": [
+            "ts3fixes: impressdecayonce result (switch on): would 23680=1, would hh 23681=0, fixed 23682=0, charged 23683=1, errors 23684=0",
+            "ts3fixes: impressdecayonce result (switch off): would 23680=1, would hh 23681=0, fixed 23682=0, charged 23683=0, errors 23684=0",
+            "impressdecayonce result (switch on): would 23680=1, would hh 23681=0, fixed 23682=1, charged 23683=1, errors 23684=0"
+          ]
+        },
+        "^ts3fixes: impressdecayonce result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: impressdecayonce result (switch on): would 23680=1, would hh 23681=0, fixed 23682=1, charged 23683=1, errors 23684=2"
+          ],
+          "noMatch": [
+            "ts3fixes: impressdecayonce result (switch on): would 23680=1, would hh 23681=0, fixed 23682=1, charged 23683=1, errors 23684=0",
+            "ts3fixes: impressdecayonce result (switch off): would 23680=1, would hh 23681=0, fixed 23682=0, charged 23683=0, errors 23684=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
