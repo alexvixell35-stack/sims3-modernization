@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro artsoldnull-force (2026-12-22): artsoldnull off then on (runtime switch, default on): a canvas whose painter id is unknown to this world for the test, then EA's GameObject.NotifySellBase, as the consignment register calls it; off = the bug (would 49620), on = fixed (49621). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-artsoldnull",
+      "note": "[est 8 min] artsoldnull off then on (runtime switch, default on): a canvas whose painter id is unknown to this world for the test, then EA's GameObject.NotifySellBase, as the consignment register calls it; off = the bug (would 49620), on = fixed (49621).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "artsoldnull-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kArtSoldNull(, |$)": 1,
+        "^ts3fixes: artsoldnull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: artsoldnull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: artsoldnull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kArtSoldNull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kArtSoldNull, kZzz",
+            "ts3fixes: settings on: kArtSoldNull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kArtSoldNullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: artsoldnull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0"
+          ],
+          "noMatch": [
+            "ts3fixes: artsoldnull result (switch off): would 49620=0, fixed 49621=0, errors 49622=0",
+            "ts3fixes: artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0",
+            "artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0"
+          ]
+        },
+        "^ts3fixes: artsoldnull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0"
+          ],
+          "noMatch": [
+            "ts3fixes: artsoldnull result (switch on): would 49620=1, fixed 49621=0, errors 49622=0",
+            "ts3fixes: artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0",
+            "artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0"
+          ]
+        },
+        "^ts3fixes: artsoldnull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=2"
+          ],
+          "noMatch": [
+            "ts3fixes: artsoldnull result (switch on): would 49620=1, fixed 49621=1, errors 49622=0",
+            "ts3fixes: artsoldnull result (switch off): would 49620=1, fixed 49621=0, errors 49622=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

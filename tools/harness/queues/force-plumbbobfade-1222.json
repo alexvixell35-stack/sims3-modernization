@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro plumbbobfade-force (2026-12-22): plumbbobfade off then on (runtime switch, default on). the selected Sim's UpdateMoodLerp with UI on: one settle call, then 5 same-band calls Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-plumbbobfade",
+      "note": "[est 6 min] plumbbobfade off then on: off: 'verdict: BROKEN' (would 44818 +5). on: 'verdict: FIXED' (fixed 44819 +5). errors 44813 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "plumbbobfade-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPlumbbobFade(, |$)": 1,
+        "^ts3fixes: plumbbobfade result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: plumbbobfade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: plumbbobfade result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPlumbbobFade(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPlumbbobFade, kZzz",
+            "ts3fixes: settings on: kPlumbbobFade"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPlumbbobFadeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: plumbbobfade result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plumbbobfade result (switch off): would 44818=1, fixed 44819=0, errors 44813=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plumbbobfade result (switch off): would 44818=0, fixed 44819=0, errors 44813=0",
+            "ts3fixes: plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=0",
+            "plumbbobfade result (switch off): would 44818=1, fixed 44819=0, errors 44813=0"
+          ]
+        },
+        "^ts3fixes: plumbbobfade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=0"
+          ],
+          "noMatch": [
+            "ts3fixes: plumbbobfade result (switch on): would 44818=1, fixed 44819=0, errors 44813=0",
+            "ts3fixes: plumbbobfade result (switch off): would 44818=1, fixed 44819=0, errors 44813=0",
+            "plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=0"
+          ]
+        },
+        "^ts3fixes: plumbbobfade result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=2"
+          ],
+          "noMatch": [
+            "ts3fixes: plumbbobfade result (switch on): would 44818=1, fixed 44819=1, errors 44813=0",
+            "ts3fixes: plumbbobfade result (switch off): would 44818=1, fixed 44819=0, errors 44813=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
