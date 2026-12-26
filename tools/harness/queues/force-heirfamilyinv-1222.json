@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro heirfamilyinv-force (2026-12-22): heirfamilyinv off then on (runtime switch): a throwaway two-member household with one member in the world; EA's MoveInventoryItemsToAFamilyMember keeps the items with the Sim when off (would 28816) and moves them to the family inventory when on (fixed 28817). The switch is on by default, so the hook is in at load; the arms flip the runtime switch. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-heirfamilyinv",
+      "note": "[est 8 min] heirfamilyinv off then on (runtime switch): a throwaway two-member household with one member in the world; EA's MoveInventoryItemsToAFamilyMember keeps the items with the Sim when off (would 28816) and moves them to the family inventory when on (fixed 28817).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "heirfamilyinv-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHeirFamilyInv(, |$)": 1,
+        "^ts3fixes: heirfamilyinv result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: heirfamilyinv result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: heirfamilyinv result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHeirFamilyInv(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHeirFamilyInv, kZzz",
+            "ts3fixes: settings on: kHeirFamilyInv"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHeirFamilyInvX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: heirfamilyinv result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heirfamilyinv result (switch off): would 28816=1, fixed 28817=0, items 28818=0, errors 28819=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heirfamilyinv result (switch off): would 28816=0, fixed 28817=0, items 28818=0, errors 28819=0",
+            "ts3fixes: heirfamilyinv result (switch on): would 28816=1, fixed 28817=1, items 28818=3, errors 28819=0",
+            "heirfamilyinv result (switch off): would 28816=1, fixed 28817=0, items 28818=0, errors 28819=0"
+          ]
+        },
+        "^ts3fixes: heirfamilyinv result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heirfamilyinv result (switch on): would 28816=1, fixed 28817=1, items 28818=3, errors 28819=0"
+          ],
+          "noMatch": [
+            "ts3fixes: heirfamilyinv result (switch on): would 28816=1, fixed 28817=0, items 28818=0, errors 28819=0",
+            "ts3fixes: heirfamilyinv result (switch off): would 28816=1, fixed 28817=0, items 28818=0, errors 28819=0",
+            "heirfamilyinv result (switch on): would 28816=1, fixed 28817=1, items 28818=3, errors 28819=0"
+          ]
+        },
+        "^ts3fixes: heirfamilyinv result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: heirfamilyinv result (switch on): would 28816=1, fixed 28817=1, items 28818=3, errors 28819=2"
+          ],
+          "noMatch": [
+            "ts3fixes: heirfamilyinv result (switch on): would 28816=1, fixed 28817=1, items 28818=3, errors 28819=0",
+            "ts3fixes: heirfamilyinv result (switch off): would 28816=1, fixed 28817=0, items 28818=0, errors 28819=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
