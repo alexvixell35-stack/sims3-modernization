@@ -270683,7 +270683,7 @@
     "bug": "A snowball fight player who is told to move but has no place any more throws IndexOutOfRangeException in SnowWaterFightWait.IdleLoop, and a move onto a place somebody else took pushes that player out",
     "fix": "ts3fixes PlayerLogs1226.cs: fightslotlost (default on), docs/12520",
     "save": "any home town with a lot nobody lives on",
-    "note": "SIMULATED: a fight object out of the world, one test Sim made and removed in the same call, places and planned moves written in; EA's IdleLoop is called three times (free place = control, no place, taken place). Needs Seasons. Nobody plays a fight.",
+    "note": "SIMULATED: a fight object out of the world, one test Sim made and removed in the same call, places and planned moves written in; EA's IdleLoop is called three times (free place = control, no place, taken place). The step's animation is asked for, not waited for. Needs Seasons. Nobody plays a fight.",
     "expect": "off: 'verdict: BROKEN' (would 120421 up). on: 'verdict: FIXED' (fixed 120422 up). Errors = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
     "switches": [
       "fightslotlost"

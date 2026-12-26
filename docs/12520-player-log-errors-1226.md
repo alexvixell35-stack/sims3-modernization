@@ -29,4 +29,4 @@ Decompiled, built, not run in game. `fightslotlost` and `toddlercareempty` (EA b
 
 ## Proof
 
-Queue `playerlogs-1226`, repros `fightslotlost-force`, `toddlercareempty-force` and `petwatertaxi-force`, simulated: EA's own method on prepared values, off and on, with a control.
+Queue `playerlogs-1226`, repros `fightslotlost-force`, `toddlercareempty-force` and `petwatertaxi-force`, simulated: EA's own method on prepared values, off and on, with a control. The fight test asks for the animation of the step but doesn't wait for it: the test Sim stands in no fight, and the wait stopped with an error before EA's write to the places (first game run, 2026-12-26).

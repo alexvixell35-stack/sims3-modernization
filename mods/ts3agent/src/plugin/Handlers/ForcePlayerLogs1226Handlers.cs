@@ -152,7 +152,8 @@ namespace Ts3Agent
             }
         }
 
-        // One call of EA's IdleLoop: the player stands on `from` (-1: nowhere) and is to go to place 1, where `there` stands.
+        // One call of EA's IdleLoop: the player stands on `from` (-1: nowhere) and is to go to place 1, where `there` stands. The animation of the
+        // step is asked for, not waited for: the test Sim stands in no fight, so the wait ended in an error before EA wrote the places.
         static string Pl26Move(SnowWaterFight fight, Sim sim, int from, Sim there)
         {
             Sim[] slots = (Sim[])Pl26Get(typeof(SnowWaterFight), fight, "PlayerSlots");
@@ -174,8 +175,20 @@ namespace Ts3Agent
                 smc.EnterState("x", "Enter");
                 machine.SetValue(wait, smc);
                 InteractionInstance.InsideLoopFunction idle = (InteractionInstance.InsideLoopFunction)Delegate.CreateDelegate(typeof(InteractionInstance.InsideLoopFunction), wait, m);  // bind-ok: concrete method of a concrete class
-                try { idle(smc, default(InteractionInstance.LoopData)); }
-                catch (IndexOutOfRangeException) { return "EA's error"; }
+                // Nothing yields between the two writes, so no other Sim's animation sees the changed value.
+                FieldInfo yields = typeof(StateMachineClient).GetField("DefaultYield", kPl26All);
+                if (yields == null) throw new McpException("setup: StateMachineClient.DefaultYield not found");
+                object was = yields.GetValue(null);
+                bool threw = false;
+                try
+                {
+                    yields.SetValue(null, false);
+                    if ((bool)yields.GetValue(null)) throw new McpException("setup: StateMachineClient.DefaultYield can't be changed");
+                    idle(smc, default(InteractionInstance.LoopData));
+                }
+                catch (IndexOutOfRangeException) { threw = true; }
+                finally { yields.SetValue(null, was); }
+                if (threw) return "EA's error";
                 if (moves.ContainsKey(sim)) return "still to move";
                 if (from < 0) return Array.IndexOf(slots, sim) < 0 && slots[1] == there ? "nothing" : "changed";
                 if (there != null) return slots[1] == there && slots[from] == sim ? "both kept theirs" : slots[1] == sim ? "the other lost it" : "changed";
