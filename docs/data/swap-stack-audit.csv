@@ -798,6 +798,20 @@ FtrUnicornHook.AddHook,UnicornCreator,AddCharacteristics,SimbotWater.cs,AddOrig,
 FtrMaidHook.InitHook,MaidSituation.HangAroundBeforeLeaving,Init,SimbotWater.cs,InitOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
 XmhHook.AddHook,OccultMermaid,OnAddition,SimbotWater.cs,AddOrig,?,not recomputed (no call graph here),---- 4. mermaidhydrophobic,"keep, stub remap (SavedStacks.cs)"
 XwgPoolHook.TestHook,pool,Test,SimbotWater.cs,TestOrig,?,not recomputed (no call graph here),SimbotWater,"keep, stub remap (SavedStacks.cs)"
+ScBuffHook.BuffsHook,Motive,UpdateMotiveBuffs,SmallCuts.cs,BuffsOrig,yes,EA body adds and removes moodlets,SmallCuts,"keep, stub remap (SavedStacks.cs)"
+ScTestHook.ScubaHook,InteractionDefinitionUtilities,ScubaLotTests,SmallCuts.cs,ScubaOrig,no,EA body: field and type tests,SmallCuts,keep
+ScTestHook.SpecialHook,InteractionDefinitionUtilities,SpecialCaseTests,SmallCuts.cs,SpecialOrig,no,EA body: field and type tests,SmallCuts,keep
+ScLookAtHook.RemoveHook,Lot,RemoveRoomLookAt,SmallCuts.cs,RemoveOrig,no,EA body: list removal,SmallCuts,keep
+ScLeavesHook.LeavesHook,trees,DropLeaves,SmallCuts.cs,LeavesOrig,no,EA body: lot loop, effects,SmallCuts,keep
+ScMinuteHook.MinuteHook,SimDisplay,OnSimMinuteChanged,SmallCuts.cs,MinuteOrig,no,EA body: moodlet texts,SmallCuts,keep
+ScTagsHook.TagsHook,MapTagManager,Update,SmallCuts.cs,TagsOrig,no,EA body: map tag ages,SmallCuts,keep
+ScClerkHook.ClerkHook,clerk,LoopCallback,SmallCuts.cs,ClerkOrig,yes,EA body: a loop step of an interaction,SmallCuts,"keep, stub remap (SavedStacks.cs)"
+ScBaristaHook.BaristaHook,barista,LoopCallback,SmallCuts.cs,BaristaOrig,yes,EA body: a loop step of an interaction,SmallCuts,"keep, stub remap (SavedStacks.cs)"
+ModAlarmHook.AddHook,AlarmManager,AddAlarmRepeating,SmallCuts.cs,AddOrig,no,EA body: queue insert,SmallCuts,keep
+ScOutfitHook.SetHook,OutfitUtils,SetOutfit,SmallCuts.cs,SetOrig,yes,the hook sleeps between two outfits of a job,SmallCuts,"keep, stub remap (SavedStacks.cs)"
+ScContentHook.TypeHook,Sims3.UI.UIUtils,GetCustomContentType,SmallCuts.cs,TypeOrig,yes,the hook sleeps in a long clothes search,SmallCuts,"keep, stub remap (SavedStacks.cs)"
+ScAgeHook.PartHook,OutfitUtils,AddPartAndPreset,SmallCuts.cs,PartOrig,yes,the hook sleeps between two parts of a long age-up,SmallCuts,"keep, stub remap (SavedStacks.cs)"
+ScAgeHook.HairHook,OutfitUtils,AdjustPresetForHairColor,SmallCuts.cs,HairOrig,yes,the hook sleeps between two parts of a long age-up,SmallCuts,"keep, stub remap (SavedStacks.cs)"
 SavGetHook.GetHook,ActionAvailabilityData,GetInternal,SocialAvail.cs,GetOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.KissHook,SocialTest,TestJuicedKiss,SocialAvail.cs,KissOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"
 SavJuicedHook.MakeOutHook,SocialTest,TestJuicedMakeOut,SocialAvail.cs,MakeOutOrig,?,not recomputed (no call graph here),SocialAvail,"keep, stub remap (SavedStacks.cs)"

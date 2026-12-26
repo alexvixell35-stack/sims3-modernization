@@ -183,6 +183,10 @@ Measured with all fixes on, 10 minutes at speed 3 against the same saves without
 | `kAlarmTeardown2Hh` | off | The above (the shop and venue visits) also for your own Sims. |
 | `kDisposeBase3` | off | Pinball machines (both) and the basketball arcade skipped part of the game's clean-up when deleted (alarms, event handlers, queued actions stayed). With this on they clean up like every other object. |
 | `kBeehiveAlarm` | off | Beehives produced honey faster and faster after each full harvest, because the game stopped the old honey timer in the wrong place. With this on the old timer is stopped. |
+| `kSmallCuts` | on | A group of small jobs that the game repeats far more often than their answer changes: moodlets of needs, checks of every action, leaf fall, map tags, "time left" texts. Long outfit jobs and birthdays pause between two outfits. |
+| `kModAlarmPace` | on | Work that mods repeat every sim minute runs at most twice a real second at the fast speeds. |
+| `kPostureFirst` | on | A Sim that looks for a way into a posture (sit at this table) asks for the place first and scores only the objects there. |
+| `kClerkRest` | on | A clerk or barista whom nobody can see stays where they stand until somebody comes near. |
 | (none; only with NRaas Overwatch) | on | Overwatch's nightly Stuck Check runs one route check per sim tick instead of all in one (a ~300 ms hitch per sim night). Same checks, same order, same resets; later Sims and Overwatch's other nightly cleanups finish a few ticks later. Nothing happens without Overwatch. Test switch `overwatchstuck`; counters `overwatch_checks`, `overwatch_yields`. |
 
 Never affected by the shortcuts: your household, any Sim near the camera or near your Sims (the stuck checks above are the only exceptions, as listed), Sims travelling with others, and lots with their own arrival rules (apartments, resorts, diving lots, moving houseboats). After a shortcut the game's own code runs the last few metres and the arrival, so what the Sim does next is unchanged; spots are checked with the game's own "can walk off this spot" test so nobody is left stuck.

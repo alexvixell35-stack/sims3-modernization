@@ -601,6 +601,7 @@ namespace Ts3Fixes
             ApplyAutShadow();
             ApplyAutRoomMemo();  // docs/97 AM-1 H1-H3/H5 (AutRoomMemo.cs), off by default; after AutShadow (rides on its IsAllowedInRoom swap)
             ApplyBcastOrder();       // BcastOrder.cs (docs/3208): bcastorder, on; must stay BEFORE ApplyAutOffload so AutBcastHook wraps it (its RadiusOrig gets our same set)
+            ApplySmallCuts();  // docs/2080 (SmallCuts.cs): loops that ask the same thing over and over
             ApplyAutOffload();
             ApplyReplanDefer();
             ApplyUnseenThrottle();
@@ -4540,6 +4541,10 @@ namespace Ts3Fixes
                 case "chasevoxname": return Instantiator.kChaseVoxName;  // ChaseVoxName.cs (docs/5603): the chase route callbacks (Sim.ChaseBaseClass and ChaseSocialInteractionB PlayVoxCallback) name the adult mean-chase voice line with a leading TAB, so half of the adult mean-chase voice rolls play nothing; the line plays under its real name; hooks only when on at load, ON
                 case "giganorphan": return Instantiator.kGigOrphan;  // EA bug fix, ON (ShowFix1215.cs, docs/2063): a gig dropped when its booking failed no longer sends a missed-job event at its end
                 case "giganorphanhh": return Instantiator.kGigOrphanHh;  // household performers too, ON (ShowFix1215.cs, docs/2063)
+                case "smallcuts": return Instantiator.kSmallCuts;  // loops that ask the same thing over and over (SmallCuts.cs, docs/2080)
+                case "modalarmpace": return Instantiator.kModAlarmPace;  // each-minute alarms of mods at the fast speeds
+                case "posturefirst": return Instantiator.kPostureFirst;  // the posture check before all other tests
+                case "clerkrest": return Instantiator.kClerkRest;  // shop clerks and baristas nobody sees stand still
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
                 case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
                 case "placeholderunseen": return Instantiator.kPlaceholderUnseen;
