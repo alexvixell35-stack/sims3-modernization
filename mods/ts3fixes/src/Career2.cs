@@ -167,7 +167,11 @@ namespace Ts3Fixes
             if (what == BeeperEndCore.kWould) { n[kBeWould]++; return false; }
             // EA's body without the exit reason. Medical rolls the next page first; only a job still held with its Sim
             // in the world can use one (BeeperEventHandler tests both again when it fires).
-            if (medical && held && sim != null) sBeRollMed.Invoke(c, new object[] { (float)sBeChance.GetValue(null) });
+            if (medical && held && sim != null)
+            {
+                Sm7BeepClear(c);  // beeperagain
+                sBeRollMed.Invoke(c, new object[] { (float)sBeChance.GetValue(null) });
+            }
             sBeSpecial.SetValue(c, false);
             punish.SetValue(c, false);
             n[household ? kBeHh : kBeNpc]++;

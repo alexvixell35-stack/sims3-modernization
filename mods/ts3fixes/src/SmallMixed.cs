@@ -258,17 +258,21 @@ namespace Ts3Fixes
 
         // ---- beeperagain -------------------------------------------------------------------------------------------------
 
+        // EA clears both a line after the draw; until then "hours until work" is 0 or 1 and every new call is refused.
+        // Also for beeperend (Career2.cs), which draws the next call itself when the doctor is not at work.
+        static void Sm7BeepClear(object medical)
+        {
+            if (sSm7Special == null || sSm7Punish == null || !(bool)sSm7Special.GetValue(medical) && !(bool)sSm7Punish.GetValue(medical) || !Sm7Try("beeperagain", kSm7Beep)) return;
+            sSm7Special.SetValue(medical, false);
+            sSm7Punish.SetValue(medical, false);
+            PatchCounters()[kSm7Beep + 1]++;
+        }
+
         public class Sm7BeepHook
         {
             public void EndHook()
             {
-                if (((bool)sSm7Special.GetValue(this) || (bool)sSm7Punish.GetValue(this)) && Sm7Try("beeperagain", kSm7Beep))
-                {
-                    // EA clears both a line later; until then "hours until work" is 0 or 1 and every new call is refused
-                    sSm7Special.SetValue(this, false);
-                    sSm7Punish.SetValue(this, false);
-                    PatchCounters()[kSm7Beep + 1]++;
-                }
+                Sm7BeepClear(this);
                 EndOrig();
             }
             public void EndOrig() { }
@@ -342,8 +346,8 @@ namespace Ts3Fixes
             {
                 GameObject g = i.Target as GameObject;
                 if (!done || g == null || g.HasBeenDestroyed || g.InInventory || !Sm7Try("vgnomegone", kSm7Gone)) return done;
-                g.Destroy();
-                Sm7Done(g.HasBeenDestroyed, kSm7Gone);
+                g.Destroy();  // takes effect after this tick
+                Sm7Done(true, kSm7Gone);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kSm7Gone + 2]++; }

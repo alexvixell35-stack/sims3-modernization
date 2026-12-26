@@ -171,25 +171,29 @@ namespace Ts3Agent
             {
                 case "fridgegrill":
                 {
-                    sFsxSim = FsxPick();
-                    FsxHere<StoveCheap>(1f); FsxHere<GrillValue>(2f);
+                    sFsxSim = Sim.ActiveActor;  // the repro buys a stove and a grill for the home lot
+                    if (sFsxSim == null || sFsxSim.LotHome == null) throw new McpException("no active Sim with a home");
+                    if (!Food.LotHasUsableStove(sFsxSim.LotHome) || !Food.LotHasUsableGrill(sFsxSim.LotHome)) throw new McpException("fridgegrill_force: no usable stove or grill on the home lot (the repro's buy_object steps buy them)");
                     break;
                 }
                 case "watchskatersnull":
                 {
                     sFsxSim = FsxPick();
-                    sFsxThing = FsxCls<SkatingRinkSmall>();
+                    sFsxOther = FsxPick(sFsxSim);  // the balloon is for a group talk: a second watcher
+                    sFsxThing = FsxCls<SkatingRinkIceSmall>();
                     break;
                 }
                 case "skateexit":
                 {
                     sFsxSim = FsxPick();
-                    sFsxThing = FsxHere<SkatingRinkSmall>(3f);
+                    sFsxThing = FsxHere<SkatingRinkIceSmall>(3f);
                     break;
                 }
                 case "hologhost":
                 {
-                    sFsxSim = FsxPick(); sFsxOther = FsxPick(sFsxSim);
+                    sFsxSim = FsxPick();
+                    // The guest is away from home, or "go home" is refused.
+                    for (List<Sim> not = new List<Sim>(new Sim[] { sFsxSim }); sFsxOther == null || sFsxOther.LotCurrent == sFsxOther.LotHome; not.Add(sFsxOther)) sFsxOther = FsxPick(not.ToArray());
                     break;
                 }
                 case "beeperagain":
@@ -213,9 +217,10 @@ namespace Ts3Agent
                 }
                 case "vgnomegone":
                 {
-                    sFsxSim = FsxPick();
+                    sFsxSim = Sim.ActiveActor;  // EA destroys such a thing in the pocket of an NPC at once
+                    if (sFsxSim == null) throw new McpException("no active Sim");
                     sFsxThing = FsxCls<VGnome>();
-                    if (!sFsxSim.Inventory.TryToAdd(sFsxThing)) throw new McpException("the NPC cannot take the gnome");
+                    if (!sFsxSim.Inventory.TryToAdd(sFsxThing) || !sFsxSim.Inventory.Contains(sFsxThing)) throw new McpException("the active Sim cannot take the gnome, NPC " + sFsxSim.IsNPC);
                     break;
                 }
                 case "gnomescan":
@@ -244,7 +249,7 @@ namespace Ts3Agent
                     int onGrill = 0;
                     for (int n = 0; n < 40; n++)
                     {
-                        CookingProcess meal = new CookingProcess(dish, null, null, sFsxSim.LotCurrent, Recipe.MealDestination.SurfaceOnly, Recipe.MealQuantity.Group, Recipe.MealRepetition.MakeOne, "", new string[0], null, sFsxSim);
+                        CookingProcess meal = new CookingProcess(dish, null, null, sFsxSim.LotHome, Recipe.MealDestination.SurfaceOnly, Recipe.MealQuantity.Group, Recipe.MealRepetition.MakeOne, "", new string[0], null, sFsxSim);
                         if (grill != null && meal.RemainingCookingProcess.Count == grill.Count && meal.RemainingCookingProcess[grill.Count - 1] == grill[grill.Count - 1]) onGrill++;
                     }
                     sFsxBug = onGrill == 0;
@@ -259,11 +264,28 @@ namespace Ts3Agent
                     FsxSet(i, t, "mTimeUntilNextReaction", -100000f);
                     InteractionInstance.LoopData d = new InteractionInstance.LoopData();
                     d.mDeltaTime = 60f;
-                    sFsxSim.RegisterGroupTalk();
+                    FsxHold(typeof(Sim), "kGroupTalkSocialThreshold", 1000f);
+                    Vector3 was = sFsxOther.Position;
+                    int room = sFsxOther.RoomId;
                     string fault = "none";
-                    try { i.ManLoopDelegate(null, d); }
+                    try
+                    {
+                        // Both in one group talk and the other one has the word, so EA's step says nothing itself (that would wait) after the balloon.
+                        sFsxSim.UnregisterGroupTalk(); sFsxOther.UnregisterGroupTalk();
+                        sFsxSim.RegisterGroupTalk();
+                        object talk = FsxGet(sFsxSim, typeof(Sim), "mGroupTalk");
+                        if (talk == null) throw new McpException("watchskatersnull_force: no group talk for " + sFsxSim.FullName);
+                        talk.GetType().GetMethod("AddMember", kFsxAll).Invoke(talk, new object[] { sFsxOther });
+                        FsxSet(talk, talk.GetType(), "LastPersonToSpeak", null);
+                        sFsxOther.SetPosition(sFsxSim.Position + sFsxSim.ForwardVector);
+                        FsxSet(sFsxOther, typeof(GameObject), "mRoomId", sFsxSim.RoomId);  // the engine tells the room only after the tick
+                        sFsxSim.GroupTalkCurrentSpeaker = sFsxOther;
+                        // Without a group talk EA idles here, which only the Sim's own task may do.
+                        if (!sFsxSim.CanGroupTalk) throw new McpException("watchskatersnull_force: no group talk possible, members " + sFsxSim.GroupTalkMembers.Count + ", rooms " + sFsxSim.RoomId + "/" + sFsxOther.RoomId + ", faces the other " + sFsxSim.IsFacingRightDirectionToSeeObject(sFsxOther));
+                        i.ManLoopDelegate(null, d);
+                    }
                     catch (NullReferenceException e) { fault = e.GetType().Name; }
-                    finally { sFsxSim.UnregisterGroupTalk(); sFsxSim.ClearExitReasons(); }
+                    finally { FsxRelease(); sFsxOther.SetPosition(was); FsxSet(sFsxOther, typeof(GameObject), "mRoomId", room); sFsxOther.UnregisterGroupTalk(); sFsxSim.UnregisterGroupTalk(); sFsxSim.ClearExitReasons(); }
                     sFsxBug = fault != "none";
                     sFsxWhat = "somebody watches a rink where nobody skates yet, error " + fault;
                     break;
@@ -290,10 +312,16 @@ namespace Ts3Agent
                     FsxSet(i, t, "mVisitingSimId", sFsxOther.ObjectId);
                     sFsxOther.SetOpacity(0f, 0f);
                     i.Cleanup();  // no spot was found, or the player cancelled the walk
-                    bool goes = sFsxOther.InteractionQueue.HasInteractionOfType(typeof(GoHome));
+                    bool goes = false;
+                    string queue = "";
+                    foreach (InteractionInstance q in sFsxOther.InteractionQueue.InteractionList)
+                    {
+                        goes |= q is GoHome || q is Sim.GoToVirtualHome;  // the second one: he has no house in this town
+                        queue += " " + q.GetType().Name;
+                    }
                     sFsxOther.SetOpacity(1f, 0f);
                     sFsxBug = !goes;
-                    sFsxWhat = "the projection has failed, the unseen guest goes home " + goes;
+                    sFsxWhat = "the projection has failed, the unseen guest goes home " + goes + " (queue:" + queue + ")";
                     break;
                 }
                 case "beeperagain":
@@ -341,12 +369,13 @@ namespace Ts3Agent
                 case "vgnomegone":
                 {
                     Type t = FsxNest(typeof(MagicGnomeBase), "Disassemble");
+                    if (sFsxThing.HasBeenDestroyed || !sFsxSim.Inventory.Contains(sFsxThing)) throw new McpException("vgnomegone_force: the gnome is not in the pocket any more, destroyed " + sFsxThing.HasBeenDestroyed);
+                    List<GameObject> had = new List<GameObject>(sFsxSim.Inventory.FindAll<GameObject>(false));
                     InteractionInstance i = FsxMake(t, sFsxThing, sFsxSim);
-                    ((FsxRunFn)FsxFn(typeof(FsxRunFn), i, t, "RunFromInventory"))();
-                    bool there = !sFsxThing.HasBeenDestroyed;
-                    sFsxBug = there;
-                    sFsxWhat = "a gnome was taken apart, it still exists " + there;
-                    foreach (GameObject o in sFsxSim.Inventory.FindAll<GameObject>(false)) if (o.GetType().Name.IndexOf("Llama") >= 0) { sFsxSim.Inventory.RemoveByForce(o); o.Destroy(); }
+                    bool ran = ((FsxRunFn)FsxFn(typeof(FsxRunFn), i, t, "RunFromInventory"))();
+                    int parts = 0;
+                    foreach (GameObject o in new List<GameObject>(sFsxSim.Inventory.FindAll<GameObject>(false))) if (!had.Contains(o)) { parts++; sFsxSim.Inventory.RemoveByForce(o); o.Destroy(); }
+                    sFsxWhat = "a gnome was taken apart " + ran + " into " + parts + " parts, still in the pocket " + sFsxSim.Inventory.Contains(sFsxThing);
                     break;
                 }
                 case "gnomescan":
@@ -367,14 +396,25 @@ namespace Ts3Agent
 
         static string FsxRead(int part, out bool bug)
         {
+            if (kFsxSwitch[part] == "vgnomegone")  // Destroy() takes effect after the tick of the trigger
+            {
+                sFsxBug = !sFsxThing.HasBeenDestroyed;
+                bug = sFsxBug;
+                return sFsxWhat + ", it still exists " + sFsxBug;
+            }
             bug = sFsxBug;
             return sFsxWhat;
         }
 
-        static void FsxUndo()
+        static void FsxRelease()  // takes back every FsxHold
         {
             for (int i = sFsxWas.Count - 1; i >= 0; i--) ((FieldInfo)sFsxWas[i][0]).SetValue(null, sFsxWas[i][1]);
             sFsxWas.Clear();
+        }
+
+        static void FsxUndo()
+        {
+            FsxRelease();
             if (sFsxOther != null && !sFsxOther.HasBeenDestroyed) sFsxOther.InteractionQueue.CancelAllInteractions();
             sFsxThing = null;
             if (sFsxSim != null && !sFsxSim.HasBeenDestroyed) sFsxSim.InteractionQueue.CancelAllInteractions();

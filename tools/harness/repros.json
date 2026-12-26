@@ -330031,6 +330031,36 @@
         "note": "daytime, Sims instantiated"
       },
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "StoveCheap",
+          "name": "stove",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stove on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Grill",
+          "name": "grill",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a grill on the home lot"
+      },
+      {
         "cmd": "patches",
         "args": {
           "fridgegrill": false
