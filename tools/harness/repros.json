@@ -330015,7 +330015,7 @@
     "bug": "PizzaDeliverySituation.ReceivePizza.Run sets DeliveredPizza = true and removes Receive Pizza from the worker before the walk to the door; a reset of the receiving Sim leaves both, and Waiting.TimeToLeave then re-arms its alarm forever: the pizza guy stands at the door for good and blocks new orders (docs/2528)",
     "fix": "ts3fixes PizzaReceiveStuck.cs (switch pizzareceivestuck, tuning kPizzaReceiveStuck, default on): at Waiting.TimeToLeave with DeliveredPizza and no ReceivePizza active, EA's failure-path restore (box still held), EA's success tail (handed over) or EA's Leave (box gone); counters 14120 would, 13350 fixed (restored), 13353 errors",
     "save": "Baseline-SV-Spring",
-    "note": "Case trace: Waiting.TimeToLeave leaves only when !DeliveredPizza; otherwise it re-adds its ServiceLength alarm, and nothing else clears the flag: ReceivePizza has no Cleanup, only BeginSocialInteraction's false return restores the interaction and the flag, and a reset never gets there. The repro orders EA's pizza (PizzaDelivery.MakeServiceRequest, immediate) for the active household's lot, waits for the Waiting state with the box in the pizza guy's hand, then does what ReceivePizza.Run does before its walk (flag set, interaction removed) with no Sim running it (the reset), and invokes EA's private TimeToLeave once per arm; between the arms the step's undo gives back EA's failure-path state. Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: Waiting.TimeToLeave leaves only when !DeliveredPizza; otherwise it re-adds its ServiceLength alarm, and nothing else clears the flag: ReceivePizza has no Cleanup, only BeginSocialInteraction's false return restores the interaction and the flag, and a reset never gets there. The repro orders EA's pizza (PizzaDelivery.MakeServiceRequest, immediate) for the active household's lot, waits for the Waiting state with the box in the pizza guy's hand and resets the household Sim on which EA pushed Receive Pizza when the bell rang (PizzaDelivery_RouteToFrontDoor.Run; it also comes with autonomy off, and with it queued the fix rightly leaves the delivery alone), then, in one step per arm, does what ReceivePizza.Run does before its walk (flag set, interaction removed) and invokes EA's private TimeToLeave once; between the arms the step's undo gives back EA's failure-path state. Built 2026-12-21 from code; the runs of 22 to 26 Dec counted no would because that Sim still had Receive Pizza queued; set-up corrected 2026-12-26, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm pizzareceivestuck_would (14120) +1 and the delivery still Waiting with the flag set; on arm pizzareceivestuck_fixed (13350) +1 and the flag clear (EA's Leave).",
     "switches": [
       "pizzareceivestuck"
@@ -330047,7 +330047,7 @@
           "op": "request"
         },
         "waitS": 1,
-        "note": "EA's pizza order for the home lot",
+        "note": "EA's pizza order for the home lot; until he waits with the box and the household Sim that EA pushed to receive it was reset",
         "until": {
           "cmd": "pizzareceivestuck_force",
           "args": {
@@ -330059,7 +330059,7 @@
               "equals": true
             }
           ],
-          "everyS": 3,
+          "everyS": 1,
           "maxS": 600
         }
       },
@@ -330084,26 +330084,10 @@
       {
         "cmd": "pizzareceivestuck_force",
         "args": {
-          "op": "setup"
+          "op": "run"
         },
         "waitS": 1,
-        "note": "off arm: ReceivePizza's start, then the receiver reset"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's TimeToLeave"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: still waiting, flag set",
+        "note": "off arm: ReceivePizza's start, then EA's TimeToLeave: still waiting, flag set",
         "mustMatch": "\\(switch off\\).*verdict: BROKEN"
       },
       {
@@ -330138,26 +330122,10 @@
       {
         "cmd": "pizzareceivestuck_force",
         "args": {
-          "op": "setup"
+          "op": "run"
         },
         "waitS": 1,
-        "note": "on arm: the same stuck state"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the fix's TimeToLeave"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: flag clear, the pizza guy leaves",
+        "note": "on arm: the same stuck state, then the fix's TimeToLeave: flag clear, the pizza guy leaves",
         "mustMatch": "\\(switch on\\).*verdict: FIXED"
       },
       {

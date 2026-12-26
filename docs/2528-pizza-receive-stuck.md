@@ -24,7 +24,9 @@ No EA tuning value changes. No walk teleport: the worker leaves through EA's own
 ## Proof status
 
 Forced repro `pizzareceivestuck-force`, queue `tools/harness/queues/force-pizzareceivestuck-1221.json` (Baseline-SV-Spring).
-Built 2026-12-21 from code, not yet run in game. The agent step `pizzareceivestuck_force` orders EA's pizza, waits for the
+Not yet proven in game. The runs of 22 to 26 December showed EA's stuck state in the off arm but counted no would: when the
+bell rings EA pushes Receive Pizza on a household Sim (`PizzaDelivery_RouteToFrontDoor.Run`, also with autonomy off), and with
+that queued the fix rightly leaves the delivery alone. Since 2026-12-26 the set-up resets that Sim first. The agent step `pizzareceivestuck_force` orders EA's pizza, waits for the
 pizza guy at the door, makes the state a reset receiver leaves and runs EA's `TimeToLeave` once per arm. Off: he keeps
 waiting with the flag set, counter 14120 (would) +1. On: the flag is clear and he leaves, 13350 (fixed) +1, 13353 (errors)
 stays 0. `PizzaReceiveStuckCheck("result")` logs the counter line.
