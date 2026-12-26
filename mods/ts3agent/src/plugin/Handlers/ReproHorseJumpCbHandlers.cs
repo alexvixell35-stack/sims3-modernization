@@ -3,151 +3,126 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
-using Sims3.Gameplay.Core;
-using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.HobbiesSkills;
 using Sims3.SimIFace;
 
 namespace Ts3Agent
 {
-    // repro_horsejumpcb {phase: "start" | "poll" | "cut" | "end"} (repro-1221; forced repro horsejumpcb-forced; Pets world with a
-    //   horse jump course, e.g. Appaloosa Plains). Builds "a course jump is deleted while a horse runs HorseJump+RunJumpingCourse"
-    //   with EA's own interaction:
-    //   start: picks a lot with at least 2 usable front jumps (not cavaletti, not down; a lot not used by an earlier start when
-    //     there is one), a free front jump there and the nearest adult NPC horse (not in the active household, not wild, not a
-    //     unicorn); the horse's queue is cancelled, it is moved 4 m behind the jump when it is over 15 m away, and EA's
-    //     RunJumpingCourse.Singleton is pushed user-directed on that jump.
-    //     Answer {"phase":"start","lot":"<name>","jumps":<n>,"queued":true}.
-    //   poll: {"phase":"poll","running":<the horse's CurrentInteraction is that run and its HorseJumps has 2+ entries>} (for until).
-    //   cut: destroys one other jump of the run's HorseJumps (GameObject.Destroy, as a sale or delete does) and cancels the horse's
-    //     interactions, so EA's RunJumpingCourse.Cleanup runs with a course jump GetObject can no longer find; ts3fixes' hook judges
-    //     it there. Answer {"phase":"cut","running":true,"course":<n>,"destroyed":true,"callbacks":<run's PostPlanCallback entries>}.
-    //   end: counts the run's entries still on the static Route.PostPlanCallback ("left"), then takes them off (test cleanup, so
-    //     the OFF arm does not leave a dead callback for the rest of the run). Answer {"phase":"end","left":<n>,"removed":<n>}.
+    // repro_horsejumpcb (forced repro horsejumpcb-forced, docs/2089; a Pets world with a horse jump, e.g. Appaloosa Plains).
+    //   One command, no queue and no ride: the state a course run is in when one of its jumps was deleted is built on an
+    //   HorseJump+RunJumpingCourse instance that never runs, and EA's own Cleanup is called on it.
+    //   Instance: EA's Singleton.CreateInstance on a jump and a Sim (a horse when there is one). mActiveRoute = the Sim's CreateRoute()
+    //   (not planned); EA's own PersistPostLoad puts the PostPlanDelegate on Route.PostPlanCallback; HorseJumps gets one guid
+    //   that belongs to no object.
+    //   Control: the same with HorseJumps empty. EA's Cleanup must not throw and must take its callback off, in both arms.
+    //   Answer {"line":"horsejumpcb force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG", ...}. BROKEN = Cleanup threw, the
+    //   callback is still there, would (9998) up; FIXED = no throw, none left, 9996 and 9997 up. A callback that is left is
+    //   taken off before the answer. No jump, Sim or queue is changed.
     //   The switch is flipped by the repro's `patches` steps, never here.
     public static partial class Handlers
     {
         static void RegisterReproHorseJumpCb() { Dispatcher.Register("repro_horsejumpcb", ReproHorseJumpCb); }
 
         const BindingFlags kRhjAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
-        static List<ulong> sRhjUsed = new List<ulong>();
-        static HorseJump sRhjJump;
-        static Sim sRhjHorse;
-        static InteractionInstance sRhjRun;
+        const int kRhjRemoved = 9996, kRhjMissing = 9997, kRhjWould = 9998, kRhjErr = 9999;
 
-        static bool RhjUsable(HorseJump j)
+        static int[] RhjCounters()
         {
-            if (j == null || !j.InWorld || j.LotCurrent == null || !j.IsFrontJump) return false;
-            foreach (string n in new string[] { "IsCavaletti", "IsDown" })
-            {
-                PropertyInfo p = typeof(HorseJump).GetProperty(n, kRhjAll);
-                if (p != null && (bool)p.GetValue(j, null)) return false;
-            }
-            return true;
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= kRhjErr) throw new McpException("setup: ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            return (int[])c.Clone();
         }
 
-        static int RhjCallbacks(object only)
+        // The entries of this run on the static Route.PostPlanCallback; takeOff = remove them as well.
+        static int RhjCallbacks(object run, bool takeOff)
         {
             Delegate d = Route.PostPlanCallback;
-            if (d == null || only == null) return 0;
+            if (d == null) return 0;
             int n = 0;
-            foreach (Delegate x in d.GetInvocationList()) if (object.ReferenceEquals(x.Target, only)) n++;
+            foreach (Delegate x in d.GetInvocationList())
+            {
+                if (!object.ReferenceEquals(x.Target, run)) continue;
+                n++;
+                if (takeOff) Route.PostPlanCallback = (Route.PostPlanDelegate)Delegate.Remove(Route.PostPlanCallback, x);
+            }
             return n;
         }
 
-        static List<ObjectGuid> RhjCourse(Type runT)
+        // Builds one run, calls EA's Cleanup on it. threw = the exception's type name or null; left = callbacks still there.
+        static void RhjCleanupOnce(Type runT, HorseJump jump, Sim sim, bool missing, out string threw, out int left)
         {
-            FieldInfo f = runT.GetField("HorseJumps", kRhjAll);
-            return sRhjRun == null || f == null ? null : f.GetValue(sRhjRun) as List<ObjectGuid>;
-        }
-
-        static bool RhjRunning(Type runT)
-        {
-            if (sRhjHorse == null || sRhjHorse.HasBeenDestroyed || sRhjRun == null) return false;
-            List<ObjectGuid> c = RhjCourse(runT);
-            return sRhjHorse.CurrentInteraction == sRhjRun && c != null && c.Count >= 2;
+            FieldInfo sf = runT.GetField("Singleton", kRhjAll), rf = runT.GetField("mActiveRoute", kRhjAll), jf = runT.GetField("HorseJumps", kRhjAll);
+            MethodInfo add = runT.GetMethod("PersistPostLoad", kRhjAll);
+            InteractionDefinition def = sf == null ? null : sf.GetValue(null) as InteractionDefinition;
+            if (def == null || rf == null || jf == null || add == null) throw new McpException("setup: RunJumpingCourse members not found");
+            InteractionInstance run = def.CreateInstance(jump, sim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            List<ObjectGuid> jumps = run == null ? null : jf.GetValue(run) as List<ObjectGuid>;
+            if (jumps == null) throw new McpException("setup: no RunJumpingCourse instance");
+            if (missing)
+            {
+                ObjectGuid gone = new ObjectGuid(0x7FFFFFF0DEAD0001UL);
+                if (GameObject.GetObject<HorseJump>(gone) != null) throw new McpException("setup: the made-up guid belongs to an object");
+                jumps.Add(gone);
+            }
+            Route route = sim.CreateRoute();
+            if (route == null) throw new McpException("setup: CreateRoute gave no route");
+            threw = null; left = 0;
+            try
+            {
+                rf.SetValue(run, route);
+                add.Invoke(run, null);
+                int n = RhjCallbacks(run, false);
+                if (n != 1) throw new McpException("setup: " + n + " callbacks of the run instead of 1");
+                try { run.Cleanup(); }
+                catch (Exception e) { threw = e.GetType().Name; }
+                left = RhjCallbacks(run, false);
+            }
+            finally
+            {
+                RhjCallbacks(run, true);
+                rf.SetValue(run, null);
+                jumps.Clear();
+            }
         }
 
         static object ReproHorseJumpCb(Args a)
         {
             RequireLive();
-            string phase = a.Str("phase", "start");
-            Dictionary<string, object> r = Util.Obj();
-            r["phase"] = phase;
             Type runT = typeof(HorseJump).GetNestedType("RunJumpingCourse", kRhjAll);
-            if (runT == null) throw new McpException("repro_horsejumpcb: HorseJump+RunJumpingCourse not found");
-            if (phase == "poll") { r["running"] = RhjRunning(runT); return r; }
-            if (phase == "cut")
-            {
-                bool running = RhjRunning(runT);
-                r["running"] = running;
-                if (!running) throw new McpException("repro_horsejumpcb cut: the course run is not going");
-                List<ObjectGuid> jumps = RhjCourse(runT);
-                r["course"] = jumps.Count;
-                r["callbacks"] = RhjCallbacks(sRhjRun);
-                HorseJump gone = null;
-                for (int i = jumps.Count - 1; i >= 0 && gone == null; i--)
-                {
-                    HorseJump j = GameObject.GetObject<HorseJump>(jumps[i]);
-                    if (j != null && j != sRhjJump) gone = j;
-                }
-                if (gone == null) throw new McpException("repro_horsejumpcb cut: no other course jump");
-                gone.Destroy();
-                r["destroyed"] = GameObject.GetObject<HorseJump>(gone.ObjectId) == null;
-                sRhjHorse.InteractionQueue.CancelAllInteractions();
-                return r;
-            }
-            if (phase == "end")
-            {
-                int left = RhjCallbacks(sRhjRun), removed = 0;
-                r["left"] = left;
-                if (left > 0)
-                {
-                    foreach (Delegate x in Route.PostPlanCallback.GetInvocationList())
-                        if (object.ReferenceEquals(x.Target, sRhjRun)) { Route.PostPlanCallback = (Route.PostPlanDelegate)Delegate.Remove(Route.PostPlanCallback, x); removed++; }
-                }
-                r["removed"] = removed;
-                sRhjRun = null; sRhjJump = null; sRhjHorse = null;
-                return r;
-            }
-            if (phase != "start") throw new McpException("repro_horsejumpcb: phase start|poll|cut|end");
-            Dictionary<Lot, int> per = new Dictionary<Lot, int>();
+            if (runT == null) throw new McpException("setup: HorseJump+RunJumpingCourse not found");
+            HorseJump jump = null;
             foreach (HorseJump j in Sims3.Gameplay.Queries.GetObjects<HorseJump>())
-            {
-                if (!RhjUsable(j)) continue;
-                int n; per.TryGetValue(j.LotCurrent, out n); per[j.LotCurrent] = n + 1;
-            }
-            Lot best = null; int bn = 0; bool fresh = false;
-            foreach (KeyValuePair<Lot, int> kv in per)
-            {
-                if (kv.Value < 2) continue;
-                bool f = !sRhjUsed.Contains(kv.Key.LotId);
-                if (best == null || (f && !fresh) || (f == fresh && kv.Value > bn)) { best = kv.Key; bn = kv.Value; fresh = f; }
-            }
-            if (best == null) throw new McpException("repro_horsejumpcb: no lot with 2 usable course jumps (" + per.Count + " lots with jumps)");
-            sRhjUsed.Add(best.LotId);
-            sRhjJump = null;
-            foreach (HorseJump j in best.GetObjects<HorseJump>()) if (RhjUsable(j) && !j.InUse) { sRhjJump = j; break; }
-            if (sRhjJump == null) throw new McpException("repro_horsejumpcb: every course jump on " + best.Name + " is in use");
-            Household act = Household.ActiveHousehold;
-            float bd = float.MaxValue; sRhjHorse = null;
+                if (j != null && j.InWorld && !j.HasBeenDestroyed && !j.InUse) { jump = j; break; }
+            if (jump == null) throw new McpException("setup: no free horse jump in this world (Appaloosa Plains has them)");
+            Sim sim = null;
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (s == null || !s.InWorld || !s.IsHorse || s.IsWildAnimal || s.SimDescription.IsUnicorn || s.Household == act || s.SimDescription.ChildOrBelow) continue;
-                float d = (s.Position - sRhjJump.Position).LengthSqr();
-                if (d < bd) { bd = d; sRhjHorse = s; }
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || s.InteractionQueue == null) continue;
+                if (sim == null || s.IsHorse) sim = s;
+                if (s.IsHorse) break;
             }
-            if (sRhjHorse == null) throw new McpException("repro_horsejumpcb: no adult NPC horse in the world (spawn_horse first)");
-            sRhjHorse.InteractionQueue.CancelAllInteractions();
-            if ((sRhjHorse.Position - sRhjJump.Position).Length() > 15f) sRhjHorse.SetPosition(sRhjJump.Position + sRhjJump.ForwardVector * -4f);
-            FieldInfo sf = runT.GetField("Singleton", kRhjAll);
-            InteractionDefinition def = sf == null ? null : sf.GetValue(null) as InteractionDefinition;
-            if (def == null) throw new McpException("repro_horsejumpcb: RunJumpingCourse.Singleton not found");
-            sRhjRun = def.CreateInstance(sRhjJump, sRhjHorse, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            r["lot"] = best.Name;
-            r["jumps"] = bn;
-            r["queued"] = sRhjRun != null && sRhjHorse.InteractionQueue.Add(sRhjRun);
+            if (sim == null) throw new McpException("setup: no Sim in the world");
+
+            string ctlThrew, threw;
+            int ctlLeft, left;
+            RhjCleanupOnce(runT, jump, sim, false, out ctlThrew, out ctlLeft);
+            bool ctl = ctlThrew == null && ctlLeft == 0;
+            int[] c0 = RhjCounters();
+            RhjCleanupOnce(runT, jump, sim, true, out threw, out left);
+            int[] c1 = RhjCounters();
+            int removed = c1[kRhjRemoved] - c0[kRhjRemoved], gone = c1[kRhjMissing] - c0[kRhjMissing];
+            int would = c1[kRhjWould] - c0[kRhjWould], err = c1[kRhjErr] - c0[kRhjErr];
+            bool? on = ModOn("horsejumpcb");
+            string verdict = !ctl || err > 0 ? "NOBUG"
+                : on != true && threw != null && left == 1 && would > 0 ? "BROKEN"
+                : on == true && threw == null && left == 0 && removed > 0 && gone > 0 ? "FIXED" : "NOBUG";
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "horsejumpcb force (switch " + (on == true ? "on" : "off") + "): EA's course Cleanup with one jump gone, on a "
+                + (sim.IsHorse ? "horse" : "Sim") + ": " + (threw == null ? "no exception" : "threw " + threw) + ", callbacks left " + left
+                + "; control without a missing jump: " + (ctlThrew == null ? "no exception" : "threw " + ctlThrew) + ", callbacks left " + ctlLeft
+                + "; would " + would + ", callbacks removed " + removed + ", jumps dropped " + gone + ", errors " + err + "; verdict: " + verdict;
+            r["would_9998"] = would; r["removed_9996"] = removed; r["missing_9997"] = gone; r["errors_9999"] = err;
             return r;
         }
     }

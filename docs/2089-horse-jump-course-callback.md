@@ -34,8 +34,7 @@ None found. NRaas Overwatch adds its own `Route.PostPlanCallback` handler (Stuck
 
 ## 5. Repro (not run)
 
-1. Set up a lot with a course of three jumps (`HorseJump` objects in line) and a rider running `RunJumpingCourse`.
-2. Destroy one jump through ts3agent while the course runs, then reset the rider, or let the run end.
+`horsejumpcb-forced` (`repro_horsejumpcb`) needs no course and no rider. It makes a `RunJumpingCourse` instance that never runs, gives it a route, lets EA's own `PersistPostLoad` add the callback, puts one guid without an object into `HorseJumps` and calls `Cleanup`. The same call without that guid is the control.
 
 Expected results:
 - **Switch off:** a NullReferenceException in `RunJumpingCourse.Cleanup`, and the invocation list of `Route.PostPlanCallback` stays longer than its value before the run (9998 = 1).
