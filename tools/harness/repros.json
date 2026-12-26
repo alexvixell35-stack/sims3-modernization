@@ -270684,7 +270684,7 @@
     "fix": "ts3fixes CareerLimo.cs: careerlimo + careerlimosweep (default ON), docs/4700",
     "save": "Baseline-BP",
     "note": "Case trace: GetOwnedAndUsableVehicle answers the interaction's vehicle, a firefighter car, the reserved vehicle, a performer car, the scam limo, the preferred vehicle, a motorcycle or bike by trait, the inventory, parked cars, and last Sim.GetCareerCar. The step makes an NPC without a job (or one already in Political) Political at kLevelForLimo with EA's own AcquireOccupation and PromoteSim, and throws when EA's answer is not a throwaway CarLimo (the Sim has a car: the case cannot be shown). Then 20 x EA's CreateRoute. The sweep check runs two passes (the first marks, the second acts), so the off arm's 20 limos are destroyed in the on arm. Needs Seasons (EP8). The force steps need an install without simler90's Gameplay Core Mod: its GetOwnedAndUsableVehicle asks the career branches only with bAddPending true and the UFO test passes false, so there no limo leaks and the off arm stops with that reason. The two n 0 steps before it (career car KEPT) work with it.",
-    "expect": "off: 'verdict: BROKEN' (20 new out-of-world limos), sweep would 41806 up. on: 'verdict: FIXED' (no new limo), sweep fixed 41805 up (the off arm's limos). errors 41802 = 0.",
+    "expect": "20 routes with the switch off: BROKEN (20 new out-of-world limos), sweep would 41806 up. With it on: FIXED (no new limo), sweep fixed 41805 up (the off arm's limos). errors 41802 = 0. The two n 0 steps are controls: KEPT.",
     "switches": [
       "careerlimo",
       "careerlimosweep"
