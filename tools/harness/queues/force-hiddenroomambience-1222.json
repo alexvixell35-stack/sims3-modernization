@@ -1,0 +1,80 @@
+{
+  "note": "hiddenroomambience off then on (runtime switch, default on) on a Bridgeport hidden-room marker: off = night alarm left at a stale hour and the would counter, on = moved to today's sunset + delta and the fixed counter. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-hiddenroomambience",
+      "note": "[est 8 min] hiddenroomambience off then on (runtime switch, default on) on a Bridgeport hidden-room marker: off = night alarm left at a stale hour and the would counter, on = moved to today's sunset + delta and the fixed counter.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "hiddenroomambience-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHiddenRoomAmbience(, |$)": 1,
+        "^ts3fixes: hiddenroomambience result \\(switch off\\): would 41261=[1-9]": 1,
+        "^ts3fixes: hiddenroomambience result \\(switch on\\): would 41261=\\d+, fixed 41260=[1-9].*errors 41262=0$": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hiddenroomambience result .*errors (\\d+=)?[1-9]\\d*$": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHiddenRoomAmbience(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHiddenRoomAmbience, kZzz",
+            "ts3fixes: settings on: kHiddenRoomAmbience"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHiddenRoomAmbienceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hiddenroomambience result \\(switch off\\): would 41261=[1-9]": {
+          "match": [
+            "ts3fixes: hiddenroomambience result (switch off): would 41261=1, fixed 41260=0, already right 41263=0, errors 41262=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hiddenroomambience result (switch off): would 41261=0, fixed 41260=0, already right 41263=0, errors 41262=0",
+            "ts3fixes: hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=0",
+            "hiddenroomambience result (switch off): would 41261=1, fixed 41260=0, already right 41263=0, errors 41262=0"
+          ]
+        },
+        "^ts3fixes: hiddenroomambience result \\(switch on\\): would 41261=\\d+, fixed 41260=[1-9].*errors 41262=0$": {
+          "match": [
+            "ts3fixes: hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hiddenroomambience result (switch off): would 41261=1, fixed 41260=0, already right 41263=0, errors 41262=0",
+            "hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=0"
+          ]
+        },
+        "^ts3fixes: hiddenroomambience result .*errors (\\d+=)?[1-9]\\d*$": {
+          "match": [
+            "ts3fixes: hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=1"
+          ],
+          "noMatch": [
+            "ts3fixes: hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=0",
+            "ts3fixes: hiddenroomambience result (switch off): would 41261=1, fixed 41260=0, already right 41263=0, errors 41262=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
