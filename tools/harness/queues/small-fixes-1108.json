@@ -1,4 +1,5 @@
 {
+  "rewind": "auto",
   "note": "Rodney's small-fix rule 2026-11-08: really small localized EA-bug guards need self-check + compile + ONE repro run where the bug triggers and the fix handles it (no timing, no A/B, no second run; N/A once = report). One job per fix, fix ON through the repro, latest master pair. Table and verdicts: docs/540-small-fix-rule-candidates.md. Not run yet.",
   "jobs": [
     {
