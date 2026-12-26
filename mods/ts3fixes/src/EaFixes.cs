@@ -145,7 +145,7 @@ namespace Ts3Fixes
             ApplyVehicleLeaks();  // VehicleLeaks.cs, docs/544
             ApplyBoatLandStuck();  // BoatLandStuck.cs (default off)
             ApplyBoatExitBusy();  // BoatExitBusy.cs (default off)
-            ApplySitOnSimSeat();  // SitOnSimSeat.cs (default off)
+            ApplySitOnSimSeat();  // SitOnSimSeat.cs (default ON)
             ApplySnowCatchNoSm();  // SnowCatchNoSm.cs (default off)
         }
 

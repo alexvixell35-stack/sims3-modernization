@@ -95118,7 +95118,7 @@
   {
     "id": "sitonsimseat-check",
     "bug": "A pet's Sit On Sim whose Sim moved to a chair with no Seat during the sync wait ends as false instead of a NullReferenceException in SitOnSim.Run",
-    "fix": "ts3fixes SitOnSimSeat.cs: sitonsimseat (default off)",
+    "fix": "ts3fixes SitOnSimSeat.cs: sitonsimseat (default on)",
     "save": "any world (pure check)",
     "note": "SitOnSimSeatCheck 'run' evaluates the fix's decision with controls (read-only); 'result' shows the counters and members found.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
@@ -95182,7 +95182,7 @@
       {
         "cmd": "patches",
         "args": {
-          "sitonsimseat": false
+          "sitonsimseat": true
         },
         "note": "back to the default"
       }
@@ -95191,7 +95191,7 @@
       {
         "cmd": "patches",
         "args": {
-          "sitonsimseat": false
+          "sitonsimseat": true
         }
       }
     ]

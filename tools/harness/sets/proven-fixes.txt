@@ -367,5 +367,5 @@ reachmemofirehh
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
-# EA script errors (PR #844): boatexitbusy, sitonsimseat, snowcatchnosm, default off, built, not proven in game yet:
-#   boatexitbusy sitonsimseat snowcatchnosm
+# EA script errors (PR #844): boatexitbusy, snowcatchnosm, default off, built, not proven in game yet (sitonsimseat is ON by default since 2026-12-26):
+#   boatexitbusy snowcatchnosm

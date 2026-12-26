@@ -5,7 +5,7 @@ using Sims3.Gameplay.Objects.Seating;
 
 namespace Ts3Fixes
 {
-    // sitonsimseat (local 2026-12-03, tuning kSitOnSimSeat, default off).
+    // sitonsimseat (local 2026-12-03, tuning kSitOnSimSeat, default ON since 2026-12-26: a player's log from 25 Dec 2026 shows this error at the same spot).
     // [verified, decompiled, and the script error of an Isla Paradiso natural run 2026-12-02] SitOnSim.Run (a pet sits on
     // a seated Sim's lap) starts the sync with the Sim, waits up to 60 minutes for it
     // (WaitForSynchronizationLevelWithSim), and then tests only that the Sim's posture is an ISeatPosture:
