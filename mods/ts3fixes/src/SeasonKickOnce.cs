@@ -97,13 +97,32 @@ namespace Ts3Fixes
             }
             if (what != "force") return "seasonkickonce <run|result|force>";
             Lot pick = null;
+            FieldInfo season = typeof(Sims3.Gameplay.Objects.SeasonalLotMarker).GetField("mLotSeason", BindingFlags.Instance | BindingFlags.NonPublic);
+            Sims3.Gameplay.Objects.SeasonalLotMarker lent = null;  // no lot is due: one gets another season for this call
+            Sims3.Gameplay.Objects.SeasonalLotMarker.LotSeason was = Sims3.Gameplay.Objects.SeasonalLotMarker.LotSeason.Common;
+            int markers = 0;
             foreach (Lot lot in LotManager.AllLots)
             {
                 if (lot == null || lot.IsWorldLot) continue;
                 Sims3.Gameplay.Objects.SeasonalLotMarker[] m = lot.GetObjects<Sims3.Gameplay.Objects.SeasonalLotMarker>();
                 if (m.Length > 0 && m[0].IsKickNeeded()) { pick = lot; break; }
             }
-            if (pick == null) return "seasonkickonce force (switch " + (on ? "on" : "off") + "): no lot needs a season kick (season just changed everywhere, or no Seasons); verdict: NOBUG";
+            if (pick == null && season != null)
+                foreach (Lot lot in LotManager.AllLots)
+                {
+                    if (lot == null || lot.IsWorldLot || pick != null) continue;
+                    Sims3.Gameplay.Objects.SeasonalLotMarker[] m = lot.GetObjects<Sims3.Gameplay.Objects.SeasonalLotMarker>();
+                    if (m.Length == 0) continue;
+                    markers++;
+                    was = m[0].MarkerSeason;
+                    for (uint i = 0; i <= 5 && pick == null; i++)
+                    {
+                        season.SetValue(m[0], (Sims3.Gameplay.Objects.SeasonalLotMarker.LotSeason)i);
+                        if (m[0].IsKickNeeded()) { pick = lot; lent = m[0]; }
+                    }
+                    if (pick == null) season.SetValue(m[0], was);
+                }
+            if (pick == null) return "seasonkickonce force (switch " + (on ? "on" : "off") + "): no lot needs a season kick (" + markers + " lots with a season marker tried); verdict: NOBUG";
             int f0 = c[kSkoFixed], w0 = c[kSkoWould], e0 = c[kSkoErrors];
             AlarmHandle first;
             pick.MagicallyChangeSeason();
@@ -115,6 +134,14 @@ namespace Ts3Fixes
             int fixd = c[kSkoFixed] - f0, would = c[kSkoWould] - w0, err = c[kSkoErrors] - e0;
             string verdict = err > 0 || first == second ? "NOBUG" : on ? (fixd == 1 && pending == 1 ? "FIXED" : "NOBUG") : (would == 1 && pending == 2 ? "BROKEN" : "NOBUG");
             string line2 = "seasonkickonce force (switch " + (on ? "on" : "off") + "): " + pick.Name + ", pending " + pending + ", removed +" + fixd + ", would +" + would + ", errors +" + err + "; verdict: " + verdict;
+            if (lent != null)  // only lent: no season change is due here
+            {
+                season.SetValue(lent, was);
+                am.RemoveAlarm(first);
+                am.RemoveAlarm(second);
+                sSkoTimer.SetValue(pick, AlarmHandle.kInvalidHandle);
+                line2 += " (simulated: the lot was given another season for the call)";
+            }
             DiagLine(line2);
             return line2;
         }
