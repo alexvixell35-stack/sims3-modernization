@@ -31,6 +31,13 @@ namespace Ts3Fixes
             return !lot.IsWorldLot && lot.LotType == LotType.Residential && lot.Household == null && lot.ResidentialLotSubType == ResidentialLotSubType.kEP1_PlayerOwnable;
         }
 
+        static List<Lot> VhlLots()
+        {
+            List<Lot> r = new List<Lot>();
+            foreach (Lot lot in LotManager.AllLots) r.Add(lot);
+            return r;
+        }
+
         public class VhlHook
         {
             public static List<Lot> LotsHook()
@@ -41,8 +48,10 @@ namespace Ts3Fixes
                     List<Lot> r = new List<Lot>();
                     List<PropertyData> owned = null;
                     int asked = 0;
-                    foreach (Lot lot in LotManager.AllLots)
+                    List<Lot> lots = VhlLots();  // a copy and index loops: a hook may not hold an enumerator across a game call
+                    for (int i = 0; i < lots.Count; i++)
                     {
+                        Lot lot = lots[i];
                         if (!VhlForSale(lot)) continue;
                         if (asked++ == 0)
                         {
@@ -50,7 +59,7 @@ namespace Ts3Fixes
                             if (hh != null) owned = hh.RealEstateManager.GetAllVacationHomesInWorld(GameUtils.GetCurrentWorld());
                         }
                         bool mine = false;
-                        if (owned != null) foreach (PropertyData p in owned) if (p.LotId == lot.LotId) { mine = true; break; }
+                        if (owned != null) for (int k = 0; k < owned.Count; k++) if (owned[k].LotId == lot.LotId) { mine = true; break; }
                         if (!mine) r.Add(lot);
                     }
                     int saved = owned != null && asked > 1 ? asked - 1 : 0;

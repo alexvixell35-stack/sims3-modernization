@@ -22,6 +22,8 @@ Counters: 49023 would (extra lists EA built), 49024 fixed (lists saved), 49025 e
 
 Follow-up, not done: `Lot.IsOwned` makes the same list per lot on a map-tag refresh. `IsVacationLotOwned` is in the off-thread autonomy closure (`AutShadowLists.cs`), so swapping it for a small gain is not worth the risk.
 
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
+
 ## 3. Forced repros
 
 Queue `tools/harness/queues/force-travelsmall1222-1222.json`:
