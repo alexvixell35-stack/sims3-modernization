@@ -146,8 +146,13 @@ namespace Ts3Agent
                 case "snownobus":
                 {
                     FsdqPupil();
-                    FsdqClock(7, delegate { return (sFsdqSchool.DaysOfWeekToWork & SimClock.CurrentDayOfWeek) != 0; });
-                    if (sFsdqSchool.PickUpCarpool != null) throw new McpException("snownobus_force: this child has a school bus");
+                    FsdqClock(7, delegate { return (sFsdqSchool.DaysOfWeekToWork & SimClock.CurrentDayOfWeek) != 0 && !Sims3.Gameplay.Seasons.HolidayManager.Instance.IsThisDayAHoliday(SimClock.CurrentTime()); });
+                    DateAndTime lesson = SimClock.CurrentTime();
+                    lesson.Ticks += SimClock.ConvertToTicks(2.1f, TimeUnit.Hours);
+                    sFsdqSchool = null;  // the first child may have a day off, or a bus: EA's method then does something else
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (sFsdqSchool == null && s != null && !s.HasBeenDestroyed && s.IsHuman && s.IsNPC && s.SimDescription.Child && s.School != null && s.School.PickUpCarpool == null && s.School.IsWorkHour(lesson)) { sFsdqSim = s; sFsdqSchool = s.School; }
+                    if (sFsdqSchool == null) throw new McpException("snownobus_force: no child has lessons today and comes without a bus");
                     break;
                 }
                 case "clubdayoff":
@@ -173,7 +178,7 @@ namespace Ts3Agent
                         }
                     if (park == null) throw new McpException("latejobcurfew_force: no community lot");
                     FsdqClock(1, delegate { return true; });
-                    sFsdqSim.InteractionQueue.CancelAllInteractions();
+                    sFsdqSim.SetObjectToReset();  // an action with something at home still counts as supervised
                     sFsdqAt = sFsdqSim.Position; sFsdqMoved = true;
                     Vector3 spot = park.GetRandomPosition(false, true, TerrainType.LotTerrain, 0);
                     if (spot == Vector3.Invalid) throw new McpException("latejobcurfew_force: no free place on " + park.Name + "; run setup again");
@@ -193,7 +198,7 @@ namespace Ts3Agent
                     FsdqSnow(true);
                     try { ((FsdqVoidFn)FsdqFn(typeof(FsdqVoidFn), sFsdqSchool, typeof(School), "RegularWorkDayTwoHourBeforeStartAlarmHandler"))(); }
                     finally { FsdqSnow(false); }
-                    sFsdqText = sFsdqSchool.IsSnowDay ? "" : "NO SNOW DAY";
+                    sFsdqText = sFsdqSchool.IsSnowDay ? "" : "NO SNOW DAY, " + SimClock.CurrentTime() + ", snow level " + Sims3.Gameplay.Seasons.SeasonsManager.CurrentSnowLevel;
                     AlarmHandle go = (AlarmHandle)FsdqGet(sFsdqSchool, typeof(Occupation), "mRegularWorkDayGoToWorkHandle");
                     sFsdqBug = go != AlarmHandle.kInvalidHandle;
                     AlarmManager.Global.RemoveAlarm(go);
