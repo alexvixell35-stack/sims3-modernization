@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro spjobya-force (2026-12-22): spjobya off then on (runtime switch, default on): EA's GetJob / LeaveJob factories build the Adult keys; off = no young adult ever picked (would 37610), on = young adults picked (fixed 37611, 37613). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-spjobya",
+      "note": "[est 8 min] spjobya off then on (runtime switch, default on): EA's GetJob / LeaveJob factories build the Adult keys; off = no young adult ever picked (would 37610), on = young adults picked (fixed 37611, 37613).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "spjobya-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSpJobYa(, |$)": 1,
+        "^ts3fixes: spjobya result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: spjobya result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: spjobya result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSpJobYa(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSpJobYa, kZzz",
+            "ts3fixes: settings on: kSpJobYa"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSpJobYaX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: spjobya result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spjobya result (switch off): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0"
+          ],
+          "noMatch": [
+            "ts3fixes: spjobya result (switch off): would 37610=0, fixed 37611=0, errors 37612=0, young adults picked 37613=0",
+            "ts3fixes: spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2",
+            "spjobya result (switch off): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0"
+          ]
+        },
+        "^ts3fixes: spjobya result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2"
+          ],
+          "noMatch": [
+            "ts3fixes: spjobya result (switch on): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0",
+            "ts3fixes: spjobya result (switch off): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0",
+            "spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2"
+          ]
+        },
+        "^ts3fixes: spjobya result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=2, young adults picked 37613=2"
+          ],
+          "noMatch": [
+            "ts3fixes: spjobya result (switch on): would 37610=600, fixed 37611=4, errors 37612=0, young adults picked 37613=2",
+            "ts3fixes: spjobya result (switch off): would 37610=600, fixed 37611=0, errors 37612=0, young adults picked 37613=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
