@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro zombiedeathsocials-force (2026-12-22): zombiedeathsocials off then on (runtime switch, default on): sets a death style and hides its socials as KillSim does, then removes the moodlet; off = BROKEN (would 56052), on = FIXED (fixed 56053). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-zombiedeathsocials",
+      "note": "[est 8 min] zombiedeathsocials off then on (runtime switch, default on): sets a death style and hides its socials as KillSim does, then removes the moodlet; off = BROKEN (would 56052), on = FIXED (fixed 56053).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "zombiedeathsocials-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kZombieDeathSocials(, |$)": 1,
+        "^ts3fixes: zombiedeathsocials result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: zombiedeathsocials result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: zombiedeathsocials result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kZombieDeathSocials(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kZombieDeathSocials, kZzz",
+            "ts3fixes: settings on: kZombieDeathSocials"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kZombieDeathSocialsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: zombiedeathsocials result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiedeathsocials result (switch off): would 56052=0, fixed 56053=0, errors 56054=0",
+            "ts3fixes: zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0",
+            "zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0"
+          ]
+        },
+        "^ts3fixes: zombiedeathsocials result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiedeathsocials result (switch on): would 56052=1, fixed 56053=0, errors 56054=0",
+            "ts3fixes: zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0",
+            "zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0"
+          ]
+        },
+        "^ts3fixes: zombiedeathsocials result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=2"
+          ],
+          "noMatch": [
+            "ts3fixes: zombiedeathsocials result (switch on): would 56052=1, fixed 56053=1, errors 56054=0",
+            "ts3fixes: zombiedeathsocials result (switch off): would 56052=1, fixed 56053=0, errors 56054=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
