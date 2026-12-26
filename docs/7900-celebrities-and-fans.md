@@ -125,3 +125,5 @@ otherwise.
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `paparazziretry` and `audiencehuman` are SIMULATED: one direct call of EA's method.
 `disgracesides` is SIMULATED too: one direct call of the installed `TriggerDisgrace`.
+
+Save (2026-12-26): the pause of `brollyield` holds only the Sim and the time in its frame, so a save made in it can write the Sim's order.

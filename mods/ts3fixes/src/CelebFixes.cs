@@ -256,6 +256,13 @@ namespace Ts3Fixes
         }
 
         // Works around whichever body is installed, EA's or simler90's: both read the star's relationships once and take side B as the other Sim.
+        // Is he the second Sim in one of his relationships?
+        static bool LncIsSecond(Sim s)
+        {
+            foreach (Relationship r in s.SocialComponent.Relationships) if (r.SimDescriptionB == s.SimDescription) return true;
+            return false;
+        }
+
         public class LncSidesHook
         {
             public void DisgraceHook()
@@ -267,7 +274,7 @@ namespace Ts3Fixes
                     Sim s = (Sim)sLncOwner.GetValue(me, null);
                     List<DisgracefulActionEvent> queue = (List<DisgracefulActionEvent>)sLncQueue.GetValue(me);
                     if (s != null && s.SocialComponent != null && queue != null && queue.Count > 0 && !((LncBoolFn)Bind(typeof(LncBoolFn), me, sLncManager.GetMethod("CantBeDisgraced", kLncAll)))())
-                        foreach (Relationship r in s.SocialComponent.Relationships) if (r.SimDescriptionB == s.SimDescription) { star = s; break; }
+                        star = LncIsSecond(s) ? s : null;
                     if (star != null && !ShortcutOn("disgracesides")) { PatchCounters()[kLncSides]++; star = null; }
                 }
                 catch (ResetException) { throw; }
@@ -329,11 +336,16 @@ namespace Ts3Fixes
         // EA has said yes to this Sim
         static bool LncCrowd(Sim s) { return LncCrowdOk(s.IsHuman, s.SimDescription.ToddlerOrBelow) || !LncAct("audiencehuman", kLncHuman); }
 
+        static RabbitHole.RouteRandomNPCSimsHereTest LncCrowdTest(RabbitHole.RouteRandomNPCSimsHereTest test)
+        {
+            return delegate(Sim s, RabbitHole hole) { return test(s, hole) && LncCrowd(s); };
+        }
+
         public class LncHoleHook
         {
             public void HoleHook(int n, bool walk, RabbitHole.RouteRandomNPCSimsHereTest test)
             {
-                HoleOrig(n, walk, delegate(Sim s, RabbitHole hole) { return test(s, hole) && LncCrowd(s); });
+                HoleOrig(n, walk, LncCrowdTest(test));
             }
             public void HoleOrig(int n, bool walk, RabbitHole.RouteRandomNPCSimsHereTest test) { }
         }
@@ -470,21 +482,39 @@ namespace Ts3Fixes
         }
 
         // The loop asks for a new place once per pass. A pass in which no time went by found nothing.
+        // Is this task asking again in the same tick? Then the hook waits, with game types only: a save cannot write the note itself.
+        static bool LncAgain(out Sim actor, out DateAndTime since)
+        {
+            actor = null; since = default(DateAndTime);
+            LncShoot shoot;
+            if (!sLncShoots.TryGetValue(Simulator.CurrentTask, out shoot)) return false;
+            if (SimClock.CurrentTicks != shoot.Tick) { shoot.Since = SimClock.CurrentTime(); return false; }
+            if (!LncAct("brollyield", kLncBroll)) return false;
+            actor = shoot.Actor; since = shoot.Since;
+            return true;
+        }
+
+        static void LncAsked()
+        {
+            LncShoot shoot;
+            if (sLncShoots.TryGetValue(Simulator.CurrentTask, out shoot)) shoot.Tick = SimClock.CurrentTicks;
+        }
+
         public class LncPlaceHook
         {
             public Vector3 PlaceHook(bool inside, bool outside, TerrainType types, Vector3 start, float size, sbyte[] floors)
             {
-                LncShoot shoot;
-                if (sLncShoots.Count > 0 && sLncShoots.TryGetValue(Simulator.CurrentTask, out shoot))
+                if (sLncShoots.Count > 0)
                 {
-                    if (SimClock.CurrentTicks != shoot.Tick) shoot.Since = SimClock.CurrentTime();
-                    else if (LncAct("brollyield", kLncBroll))
+                    Sim actor;
+                    DateAndTime since;
+                    if (LncAgain(out actor, out since))
                     {
                         Simulator.Sleep(1u);
                         // EA's longest shot has gone by without one shot made: this lot has no place
-                        if (SimClock.ElapsedTime(TimeUnit.Minutes, shoot.Since) > (float)sLncShotTime.GetValue(null)) shoot.Actor.AddExitReason(ExitReason.RouteFailed);
+                        if (SimClock.ElapsedTime(TimeUnit.Minutes, since) > (float)sLncShotTime.GetValue(null)) actor.AddExitReason(ExitReason.RouteFailed);
                     }
-                    shoot.Tick = SimClock.CurrentTicks;
+                    LncAsked();
                 }
                 return PlaceOrig(inside, outside, types, start, size, floors);
             }
