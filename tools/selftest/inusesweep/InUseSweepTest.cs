@@ -19,15 +19,19 @@ static class InUseSweepTest
         // decision table
         Check(InUseSweepCore.Decide(true, true, false, 99f, 30f, G) == K, "busy: kept whatever was marked");
         Check(InUseSweepCore.Decide(false, false, false, float.NaN, 30f, G) == M, "first orphaned sighting: marked only");
-        Check(InUseSweepCore.Decide(false, true, true, 99f, 30f, G) == Wt, "same head interaction as at the mark: wait (it may still release)");
+        Check(InUseSweepCore.Decide(false, true, true, 99f, 30f, G) == Wt, "the Sim has an interaction: wait (it may be using the hold, a guarded add leaves no trace)");
         Check(InUseSweepCore.Decide(false, true, false, 29.9f, 30f, G) == Wt, "too young a mark: wait");
         Check(InUseSweepCore.Decide(false, true, false, float.NaN, 30f, G) == Wt && InUseSweepCore.Decide(false, true, false, -5f, 30f, G) == Wt, "clock NaN / went back: wait");
-        Check(InUseSweepCore.Decide(false, true, false, 30f, 30f, G) == R, "orphaned, old enough, other head: released");
+        Check(InUseSweepCore.Decide(false, true, false, 30f, 30f, G) == R, "orphaned, old enough, no interaction: released");
         Check(InUseSweepCore.Decide(false, true, false, 30f, 30f, W) == InUseSweepCore.kWould, "switch off: would");
         Check(InUseSweepCore.Decide(false, true, false, 30f, 30f, X) == InUseSweepCore.kExempt, "out of scope: exempt");
-        // head identity
-        Check(!InUseSweepCore.SameHead(0, 0), "two idle heads are not the same interaction");
-        Check(InUseSweepCore.SameHead(7, 7) && !InUseSweepCore.SameHead(7, 8) && !InUseSweepCore.SameHead(7, 0), "head ids");
+        // same object taken again between two passes (the use list changed)
+        Check(InUseSweepCore.Decide(false, true, false, 30f, 30f, G, true) == M, "list changed: marked anew");
+        Check(InUseSweepCore.Decide(false, true, true, 30f, 30f, G, true) == Wt, "list changed while the Sim acts: wait");
+        Check(InUseSweepCore.Retaken(3, 4) && !InUseSweepCore.Retaken(3, 3), "version changed / unchanged");
+        Check(InUseSweepCore.Retaken(-1, -1) && InUseSweepCore.Retaken(3, -1), "unreadable version: never released");
+        // deliberate hold without an interaction on the object
+        Check(InUseSweepCore.SkipType("BonehildaCoffin") && !InUseSweepCore.SkipType("Stove"), "Bonehilda's coffin keeps her listed: skipped");
         Check(InUseSweepCore.MinMinutes(30f) == 30f && InUseSweepCore.MinMinutes(0f) == 1f && InUseSweepCore.MinMinutes(float.NaN) == 1f && InUseSweepCore.MinMinutes(-3f) == 1f, "min minutes floor");
         // scope through the shared rule
         Check(HhSharedCore.Scope(true, true, false, true, false) == G && HhSharedCore.Scope(true, true, true, true, false) == X, "npc on, household needs hh");
@@ -36,18 +40,21 @@ static class InUseSweepTest
         InUseSweepCore.Marks m = new InUseSweepCore.Marks();
         InUseSweepCore.Marks.Mark old;
         m.BeginPass();
-        Check(!m.Seen(1, 2, InUseSweepCore.kUseList, 5, 10f, out old), "new mark");
-        Check(!m.Seen(1, 2, InUseSweepCore.kPart, 5, 10f, out old), "part kind is its own mark");
-        Check(!m.Seen(3, 2, InUseSweepCore.kUseList, 5, 10f, out old) && m.Count == 3, "three marks");
+        Check(!m.Seen(1, 2, InUseSweepCore.kUseList, 10f, out old), "new mark");
+        Check(!m.Seen(1, 2, InUseSweepCore.kPart, 10f, out old), "part kind is its own mark");
+        Check(!m.Seen(3, 2, InUseSweepCore.kUseList, 10f, out old) && m.Count == 3, "three marks");
         Check(m.Sweep() == 0, "nothing dropped inside its own pass");
+        m.Seen(8, 8, 0, 0f, out old, 42); m.Seen(8, 8, 0, 1f, out old, 43);
+        Check(old.Ver == 42, "the mark keeps the version of the first sighting");
+        m.Forget(8, 8, 0);
         m.BeginPass();
-        Check(m.Seen(1, 2, InUseSweepCore.kUseList, 9, 50f, out old) && old.Head == 5 && old.At == 10f, "second sighting keeps the first mark");
+        Check(m.Seen(1, 2, InUseSweepCore.kUseList, 50f, out old) && old.At == 10f, "second sighting keeps the first mark");
         m.Forget(1, 2, InUseSweepCore.kPart);
         Check(m.Sweep() == 1 && m.Count == 1, "unseen marks dropped at the end of a pass");
         m.BeginPass();
         Check(m.Sweep() == 1 && m.Count == 0, "a hold no longer orphaned loses its mark");
         InUseSweepCore.Marks cap = new InUseSweepCore.Marks(); cap.Cap = 4; cap.BeginPass();
-        for (ulong i = 0; i < 9; i++) cap.Seen(i, 1, 0, 0, 0f, out old);
+        for (ulong i = 0; i < 9; i++) cap.Seen(i, 1, 0, 0f, out old);
         Check(cap.Count <= 4 && cap.Overflows == 2 && cap.High == 4, "capped: cleared on overflow");
         // direct fixes (docs/961 §7)
         Check(InUseDirectCore.Chair(true, false, G) == R && InUseDirectCore.Chair(true, true, G) == K && InUseDirectCore.Chair(false, false, G) == K, "siteatchair: orphaned chair released; seated or not listed kept");
