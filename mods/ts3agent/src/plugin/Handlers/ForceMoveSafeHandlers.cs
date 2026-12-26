@@ -354,7 +354,69 @@ namespace Ts3Agent
                 catch (ResetException) { throw; }
                 catch (Exception e) { now = "not readable, " + e.GetType().Name; }
                 if (now != last) DiagLine("movesafe move before the export, step " + step + ": " + now);
-                last = now;
+                sMsftBefore = last = now;
+                Simulator.Sleep(0u);
+            }
+        }
+
+        static string sMsftBefore;  // the pockets just before the export, to compare after the arrival
+        static bool sMsftArrived;  // the first reading in the other town was made: the watch ends
+
+        // Guitars that are in no inventory (a Sim takes his own out to play it), and what the pupil does.
+        static string MsftLoose(Household h)
+        {
+            int loose = 0, held = 0, home = 0, taken = 0;
+            foreach (Sims3.Gameplay.Objects.HobbiesSkills.Guitar g in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.HobbiesSkills.Guitar>())
+            {
+                if (g.InInventory || g.HasBeenDestroyed) continue;
+                loose++;
+                Sim by = g.Parent as Sim;
+                if (by != null && by.Household == h) held++;
+                if (h.LotHome != null && g.LotCurrent == h.LotHome) home++;
+                if (g.WasPlayedFromInventory) taken++;
+            }
+            SimDescription pupil = MsftNamed(h, "Pupil");
+            Sim body = pupil == null ? null : pupil.CreatedSim;
+            return "guitars in no inventory " + loose + " (held by the family " + held + ", on the home lot " + home + ", played from a pocket " + taken + "); pupil does "
+                + (body == null ? "no body" : body.CurrentInteraction == null ? "nothing" : body.CurrentInteraction.GetType().FullName);
+        }
+
+        // What came out of the package: which places of the stored list hold a pocket (members in order, fridge, family inventory), and
+        // whether EA's index map knows the ids of the family it places.
+        static string MsftBin(ExportBinContents bin)
+        {
+            HouseholdContents c = bin.HouseholdContents;
+            string s = "";
+            if (c.Inventories == null) s = "none";
+            else foreach (ulong id in c.Inventories) s += (s.Length == 0 ? "" : " ") + (id != 0 ? "full" : "0");
+            int known = 0, count = c.Household == null ? 0 : c.Household.AllSimDescriptions.Count;
+            if (bin.IndexMap != null && c.Household != null) foreach (SimDescription d in c.Household.AllSimDescriptions) if (bin.IndexMap.Contains(d.SimDescriptionId)) known++;
+            return "stored pockets [" + s + "], members " + count + ", index map " + (bin.IndexMap == null ? "none" : bin.IndexMap.Count + " ids, " + known + " of them in the family");
+        }
+
+        // Follows the pockets from the placing to the first reading. Only changes are logged.
+        static void MsftWatchArrival(ExportBinContents bin)
+        {
+            Household h = null;
+            string last = null;
+            for (int step = 0, lines = 0; step < 20000 && lines < 40 && !sMsftArrived; step++)
+            {
+                try
+                {
+                    if (h == null && bin.HouseholdContents != null && bin.HouseholdContents.Household != null)
+                    {
+                        h = bin.HouseholdContents.Household;
+                        DiagLine("movesafe move arrival, step " + step + ": " + MsftBin(bin));
+                    }
+                    if (h != null && (bin.HouseholdContents != null || step % 10 == 0))  // each step while EA places them
+                    {
+                        string now = MsftOrder(h);
+                        if (now != last) { lines++; DiagLine("movesafe move arrival, step " + step + ": " + now + "; " + MsftLoose(h)); }
+                        last = now;
+                    }
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { lines++; DiagLine("movesafe move arrival, step " + step + ": not readable, " + e.GetType().Name); }
                 Simulator.Sleep(0u);
             }
         }
@@ -371,6 +433,7 @@ namespace Ts3Agent
             if (!Sims3.Gameplay.UI.Responder.Instance.MainMenuModel.GetWorldFileDetails(ref info)) throw new McpException("setup: unknown world file " + world);
             sMsftTown = World.GetWorldFileName();
             sMsftReads.Clear();
+            sMsftBefore = null;
             string stored = MsftStored(pupil);
             List<ulong> who = new List<ulong>();
             foreach (SimDescription d in h.AllSimDescriptions) if (d.CreatedSim != null) who.Add(d.SimDescriptionId);
@@ -418,6 +481,12 @@ namespace Ts3Agent
                 + "; verdict: " + (!control ? "BAD" : !on && bad ? "BROKEN" : on && good ? "FIXED" : "NOBUG");
             sMsftReads[name + "|" + when] = line;
             DiagLine(line);
+            if (name == "moveboardpockets")
+            {
+                sMsftArrived = true;
+                DiagLine("movesafe move pockets before the export: " + (sMsftBefore ?? "not seen"));
+                DiagLine("movesafe move pockets " + when + ": " + MsftOrder(h) + "; " + MsftLoose(h));
+            }
             return line;
         }
 
@@ -451,6 +520,9 @@ namespace Ts3Agent
             if (best == null) throw new McpException("setup: no free lot the family can buy");
             sMsftSaveAs = a.Str("saveas", "");
             if (!sMsftSaveAs.StartsWith("Repro-")) { sMsftSaveAs = null; throw new McpException("setup: saveas must be a Repro-* name"); }
+            sMsftArrived = false;
+            ExportBinContents bin = moved as ExportBinContents;
+            if (bin != null) RunAsync("movesafe_arrival_watch", delegate { MsftWatchArrival(bin); });
             RunAsync("movesafe_arrive", delegate { m.PlayBinHousehold(moved, best.LotId, false); });
             res["placing"] = true;
             return res;
