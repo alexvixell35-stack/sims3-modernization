@@ -343,7 +343,7 @@ namespace Ts3Agent
             {
                 Inventory pocket = d.CreatedSim == null ? null : d.CreatedSim.Inventory;
                 s += (s.Length == 0 ? "" : ", ") + (d.LastName != kMsftLast ? "family" : d.FirstName == "Pupil" ? "pupil" : "roommate")
-                    + (d.CreatedSim == null ? " no body" : pocket == null ? " no pocket" : " " + pocket.NumItemsStored + " things " + MsftGuitars(pocket) + " guitars" + MsftKinds(pocket));
+                    + (d.CreatedSim == null ? " no body" : pocket == null ? " no pocket" : " " + pocket.NumItemsStored + " things " + MsftGuitars(pocket) + " guitars" + (d.FirstName == "Pupil" && d.LastName == kMsftLast ? MsftKinds(pocket) : ""));  // the log cuts long lines
             }
             return s;
         }
@@ -369,6 +369,18 @@ namespace Ts3Agent
 
         static string sMsftBefore;  // the pockets just before the export, to compare after the arrival
         static bool sMsftArrived;  // the first reading in the other town was made: the watch ends
+
+        static int sMsftCame;  // most guitars seen in the pupil's pocket while the family arrived
+
+        // The pupil's own guitar while he plays it: EA takes it out of his pocket and puts it back afterwards.
+        static int MsftPlayed(Sim pupil)
+        {
+            int n = 0;
+            foreach (Sims3.Gameplay.Objects.HobbiesSkills.Guitar g in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.HobbiesSkills.Guitar>())
+                if (!g.InInventory && !g.HasBeenDestroyed && g.WasPlayedFromInventory
+                    && (g.Parent == pupil || (pupil.CurrentInteraction != null && pupil.CurrentInteraction.Target == g))) n++;
+            return n;
+        }
 
         // Guitars that are in no inventory (a Sim takes his own out to play it), and what the pupil does.
         static string MsftLoose(Household h)
@@ -419,6 +431,8 @@ namespace Ts3Agent
                     if (h != null && (bin.HouseholdContents != null || step % 10 == 0))  // each step while EA places them
                     {
                         string now = MsftOrder(h);
+                        SimDescription pupil = MsftNamed(h, "Pupil");
+                        if (pupil != null && pupil.CreatedSim != null) sMsftCame = Math.Max(sMsftCame, MsftGuitars(pupil.CreatedSim.Inventory));
                         if (now != last) { lines++; DiagLine("movesafe move arrival, step " + step + ": " + now + "; " + MsftLoose(h)); }
                         last = now;
                     }
@@ -442,6 +456,7 @@ namespace Ts3Agent
             sMsftTown = World.GetWorldFileName();
             sMsftReads.Clear();
             sMsftBefore = null;
+            sMsftCame = 0;
             string stored = MsftStored(pupil);
             List<ulong> who = new List<ulong>();
             foreach (SimDescription d in h.AllSimDescriptions) if (d.CreatedSim != null) who.Add(d.SimDescriptionId);
@@ -473,9 +488,10 @@ namespace Ts3Agent
             if (name == "moveboardpockets")
             {
                 int pocket = body ? MsftGuitars(pupil.CreatedSim.Inventory) : 0;
-                good = pocket == 1 && !pupil.IsEnrolledInBoardingSchool();
-                bad = pocket == 0;
-                seen = "guitars in the pupil's pocket " + pocket + " of 1, still enrolled " + (pupil != null && pupil.IsEnrolledInBoardingSchool());
+                int played = body ? MsftPlayed(pupil.CreatedSim) : 0;
+                good = pocket + played == 1 && !pupil.IsEnrolledInBoardingSchool();
+                bad = pocket + played == 0;
+                seen = "guitars in the pupil's pocket " + pocket + " of 1, his own being played " + played + ", in the pocket while arriving " + sMsftCame + ", still enrolled " + (pupil != null && pupil.IsEnrolledInBoardingSchool());
             }
             else
             {
