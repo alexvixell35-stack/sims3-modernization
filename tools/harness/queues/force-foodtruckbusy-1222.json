@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro foodtruckbusy-force (2026-12-22): foodtruckbusy off then on (runtime switch, default on): ends the service of a truck that a Sim uses; off = BROKEN (would 66003), on = FIXED (fixed 66004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-foodtruckbusy",
+      "note": "[est 8 min] foodtruckbusy off then on (runtime switch, default on): ends the service of a truck that a Sim uses; off = BROKEN (would 66003), on = FIXED (fixed 66004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "foodtruckbusy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFoodTruckBusy(, |$)": 1,
+        "^ts3fixes: foodtruckbusy result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: foodtruckbusy result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: foodtruckbusy result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFoodTruckBusy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFoodTruckBusy, kZzz",
+            "ts3fixes: settings on: kFoodTruckBusy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFoodTruckBusyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: foodtruckbusy result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foodtruckbusy result (switch off): would 66003=1, fixed 66004=0, errors 66005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foodtruckbusy result (switch off): would 66003=0, fixed 66004=0, errors 66005=0",
+            "ts3fixes: foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=0",
+            "foodtruckbusy result (switch off): would 66003=1, fixed 66004=0, errors 66005=0"
+          ]
+        },
+        "^ts3fixes: foodtruckbusy result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foodtruckbusy result (switch on): would 66003=1, fixed 66004=0, errors 66005=0",
+            "ts3fixes: foodtruckbusy result (switch off): would 66003=1, fixed 66004=0, errors 66005=0",
+            "foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=0"
+          ]
+        },
+        "^ts3fixes: foodtruckbusy result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=0",
+            "ts3fixes: foodtruckbusy result (switch off): would 66003=1, fixed 66004=0, errors 66005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
