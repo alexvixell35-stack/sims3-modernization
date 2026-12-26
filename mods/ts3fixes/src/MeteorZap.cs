@@ -41,13 +41,11 @@ namespace Ts3Fixes
         const BindingFlags kMtzInst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const BindingFlags kMtzStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
-        delegate bool MtzStep();
-        delegate void MtzDo();
 
         static FieldInfo sMtzMetAlarm, sMtzMetCringe, sMtzMetReact, sMtzShoAlarm, sMtzShoCringe, sMtzShoReact;
         static FieldInfo sMtzCloudFx, sMtzCloudStop, sMtzFxGone, sMtzReaction, sMtzBodyCost, sMtzFaceCost;
         static FieldInfo sMtzZapNaked;
-        static MethodInfo sMtzZapRoute, sMtzZapPlay, sMtzSurgeryType;
+        static MethodInfo sMtzSurgeryType;
 
         static void ApplyMeteorZap()
         {
@@ -157,14 +155,17 @@ namespace Ts3Fixes
 
         const float kMtzZapWait = 15f;  // EA's wait in both halves, in Sim minutes; only for the count with the switch off
 
+        static bool sMtzZapRoute, sMtzZapPlay;  // their stubs are in
+
         static void MtzApplyZap()
         {
-            sMtzZapRoute = typeof(MoodModifier.CureZap).GetMethod("DoRoute", kMtzInst, null, Type.EmptyTypes, null);
-            sMtzZapPlay = typeof(MoodModifier.CureZap).GetMethod("AnimateMoodModifier", kMtzInst, null, Type.EmptyTypes, null);
             sMtzZapNaked = typeof(MoodModifier.CureZap).GetField("mZapToNaked", kMtzInst);
-            if (sMtzZapRoute == null || sMtzZapPlay == null || sMtzZapNaked == null) { MtzMissing("zapwalkfirst, zapself"); return; }
+            if (sMtzZapNaked == null) { MtzMissing("zapwalkfirst, zapself"); return; }
             Patch(typeof(MoodModifier.CureZap), "RunFromInventory", Type.EmptyTypes, typeof(MtzZapStartHook), "StartHook", "StartOrig");
             Patch(typeof(MoodModifier.CureZap), "RunZapToNaked", Type.EmptyTypes, typeof(MtzZapHook), "ZapHook", "ZapOrig");
+            // EA's private walk and animation, called through their stubs: a delegate would be held while the Sim walks, and no save can write it.
+            sMtzZapRoute = Patch(typeof(MoodModifier.CureZap), "DoRoute", Type.EmptyTypes, typeof(MtzZapStartHook), "RouteHook", "RouteOrig");
+            sMtzZapPlay = Patch(typeof(MoodModifier.CureZap), "AnimateMoodModifier", Type.EmptyTypes, typeof(MtzZapHook), "PlayHook", "PlayOrig");
         }
 
         // Pure rule: only a zap at another Sim that stands can become the zap into the nude.
@@ -179,45 +180,28 @@ namespace Ts3Fixes
             {
                 MoodModifier.CureZap z = (MoodModifier.CureZap)(object)this;
                 if (!ShortcutOn("zapwalkfirst")) return StartOrig();
-                MtzStep walk = null;
+                bool walk = false;
                 try
                 {
                     Sim target = z.mTargetSim;
                     if (target == null && z.SelectedObjects != null && z.SelectedObjects.Count > 0) target = z.SelectedObjects[0] as Sim;
                     if (MtzWalkFirst(z.InteractionDefinition is MoodModifier.CureZap.ZapDefinition, target != null, target == z.Actor, MtzZapStands(target)))
                     {
-                        walk = (MtzStep)Bind(typeof(MtzStep), z, sMtzZapRoute);
-                        z.mTargetSim = target;  // as EA's body does
+                        if (sMtzZapRoute)
+                        {
+                            z.mTargetSim = target;  // as EA's body does
+                            walk = true;
+                        }
+                        else PatchCounters()[kMtzZap + 2]++;
                     }
                 }
-                catch (Exception) { walk = null; PatchCounters()[kMtzZap + 2]++; }
-                if (walk != null && (!walk() || z.mTargetSim.HasBeenDestroyed || z.mTargetSim.Posture == null)) return false;
+                catch (Exception) { walk = false; PatchCounters()[kMtzZap + 2]++; }
+                if (walk && (!RouteOrig() || z.mTargetSim.HasBeenDestroyed || z.mTargetSim.Posture == null)) return false;
                 return StartOrig();
             }
             public bool StartOrig() { return false; }
-        }
-
-        // Both halves of EA's zap into the nude for one Sim, without the waits for each other.
-        static bool MtzZapSelf(MoodModifier.CureZap z, MtzDo play)
-        {
-            Sim a = z.Actor;
-            if (!a.Inventory.Contains(z.Target)) return false;
-            sMtzZapNaked.SetValue(z, true);
-            play();
-            z.AnimateSim("Exit");
-            z.EndCommodityUpdates(false);
-            z.StandardExit();
-            using (Sim.SwitchOutfitHelper nude = new Sim.SwitchOutfitHelper(a, Sim.ClothesChangeReason.Force, OutfitCategories.Naked))
-            {
-                nude.Start();
-                nude.Wait(true);
-                nude.ChangeOutfit();
-            }
-            a.PlayReaction(ReactionTypes.Surprise, ReactionSpeed.ImmediateWithoutOverlay);
-            a.LoopIdle();
-            a.BuffManager.AddElement(BuffNames.Embarrassed, Origin.FromMoodModifier);
-            a.SwitchToPreviousOutfitWithSpin();
-            return true;
+            public bool RouteHook() { return RouteOrig(); }
+            public bool RouteOrig() { return false; }
         }
 
         public class MtzZapHook
@@ -228,15 +212,11 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 if (z.mTargetSim == z.Actor)
                 {
-                    MtzDo play = null;
-                    if (ShortcutOn("zapself"))
-                    {
-                        try { play = (MtzDo)Bind(typeof(MtzDo), z, sMtzZapPlay); } catch (Exception) { }
-                        if (play == null) c[kMtzSelf + 2]++;
-                    }
-                    bool done = play != null ? MtzZapSelf(z, play) : ZapOrig();
-                    if (play != null && done) c[kMtzSelf + 1]++;
-                    else if (play == null && !done) c[kMtzSelf]++;
+                    bool play = ShortcutOn("zapself");
+                    if (play && !sMtzZapPlay) { play = false; c[kMtzSelf + 2]++; }
+                    bool done = play ? ZapSelf() : ZapOrig();
+                    if (play && done) c[kMtzSelf + 1]++;
+                    else if (!play && !done) c[kMtzSelf]++;
                     return done;
                 }
                 bool on = ShortcutOn("zapwalkfirst");
@@ -247,6 +227,32 @@ namespace Ts3Fixes
                 return r;
             }
             public bool ZapOrig() { return false; }
+            public void PlayHook() { PlayOrig(); }
+            public void PlayOrig() { }
+
+            // Both halves of EA's zap into the nude for one Sim, without the waits for each other.
+            bool ZapSelf()
+            {
+                MoodModifier.CureZap z = (MoodModifier.CureZap)(object)this;
+                Sim a = z.Actor;
+                if (!a.Inventory.Contains(z.Target)) return false;
+                sMtzZapNaked.SetValue(z, true);
+                PlayOrig();
+                z.AnimateSim("Exit");
+                z.EndCommodityUpdates(false);
+                z.StandardExit();
+                using (Sim.SwitchOutfitHelper nude = new Sim.SwitchOutfitHelper(a, Sim.ClothesChangeReason.Force, OutfitCategories.Naked))
+                {
+                    nude.Start();
+                    nude.Wait(true);
+                    nude.ChangeOutfit();
+                }
+                a.PlayReaction(ReactionTypes.Surprise, ReactionSpeed.ImmediateWithoutOverlay);
+                a.LoopIdle();
+                a.BuffManager.AddElement(BuffNames.Embarrassed, Origin.FromMoodModifier);
+                a.SwitchToPreviousOutfitWithSpin();
+                return true;
+            }
         }
 
         // ---- cloudraystay ------------------------------------------------------------------------------------------------
