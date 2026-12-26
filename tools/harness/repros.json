@@ -270690,18 +270690,6 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {
-          "sims": [
-            "active"
-          ],
-          "autonomy": false
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "the active Sim: queue cancelled, motives maxed, autonomy off"
-      },
-      {
         "cmd": "patches",
         "args": {
           "cakeageup": false
