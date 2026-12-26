@@ -330011,6 +330011,338 @@
     "cleanup": []
   },
   {
+    "id": "askdivorcewitness-force",
+    "bug": "A marriage ended by Ask to Break Up With is no divorce for the family nearby (docs/12537)",
+    "fix": "ts3fixes DivorceBell.cs: askdivorcewitness (default on, EA bug fix), docs/12537",
+    "save": "Baseline-SV",
+    "note": "Case trace: BreakUpRequestSucceded tells BreakUpDescriptions isMarriage: false for every couple, so ReactToDivorce, the only place that gives the child nearby Witnessed Divorce, is never reached. The command calls that callback on test Sims with own households who stand together outside. Controls in the same command: a couple without a marriage, and a married partner without a body in the world: no moodlet, nothing counted. All test Sims are taken away again. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120479 up). on: 'verdict: FIXED' (120480 up). errors 120481 = 0.",
+    "switches": [
+      "askdivorcewitness"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorceBellCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "divorcebell check: hooks 3 of 3; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askdivorcewitness": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"askdivorcewitness\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "askdivorcewitness_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "askdivorcewitness force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorceBellCheck",
+          "args": [
+            "askdivorcewitness"
+          ]
+        },
+        "mustMatch": "askdivorcewitness result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askdivorcewitness": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"askdivorcewitness\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "askdivorcewitness_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "askdivorcewitness force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorceBellCheck",
+          "args": [
+            "askdivorcewitness"
+          ]
+        },
+        "mustMatch": "askdivorcewitness result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "askdivorcewitness": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "divorcebell check: hooks 3 of 3; verdict: OK": {
+        "match": [
+          "divorcebell check: hooks 3 of 3; verdict: OK"
+        ],
+        "noMatch": [
+          "divorcebell check: hooks 2 of 3; verdict: UNEXPECTED"
+        ]
+      },
+      "\"askdivorcewitness\":false": {
+        "match": [
+          "{\"askdivorcewitness\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"askdivorcewitness\":true}"
+        ]
+      },
+      "askdivorcewitness force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "askdivorcewitness force (switch off): a marriage ended by asking, child nearby saw a divorce: no, would 1, fixed 0; control ok; errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "askdivorcewitness force (switch on): a marriage ended by asking, child nearby saw a divorce: yes, would 1, fixed 1; control ok; errors 0; verdict: FIXED",
+          "control failed: a couple without a marriage: child saw a divorce True, would 1"
+        ]
+      },
+      "askdivorcewitness result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "askdivorcewitness result (switch off): would 120479=1, fixed 120480=0, errors 120481=0"
+        ],
+        "noMatch": [
+          "askdivorcewitness result (switch off): would 120479=0, fixed 120480=0, errors 120481=0"
+        ]
+      },
+      "\"askdivorcewitness\":true": {
+        "match": [
+          "{\"askdivorcewitness\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"askdivorcewitness\":false}"
+        ]
+      },
+      "askdivorcewitness force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "askdivorcewitness force (switch on): a marriage ended by asking, child nearby saw a divorce: yes, would 1, fixed 1; control ok; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "askdivorcewitness force (switch off): a marriage ended by asking, child nearby saw a divorce: no, would 1, fixed 0; control ok; errors 0; verdict: BROKEN",
+          "control failed: a couple without a marriage: child saw a divorce True, would 1"
+        ]
+      },
+      "askdivorcewitness result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "askdivorcewitness result (switch on): would 120479=1, fixed 120480=1, errors 120481=0"
+        ],
+        "noMatch": [
+          "askdivorcewitness result (switch on): would 120479=1, fixed 120480=0, errors 120481=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "descendantbell-force",
+    "bug": "After one visit to a descendant who was in the yard, nobody rings the bell at a descendant's home any more (docs/12537)",
+    "fix": "ts3fixes DivorceBell.cs: descendantbell (default on, EA bug fix), docs/12537",
+    "save": "Baseline-SV",
+    "note": "Case trace: AskToStayOverDescendantHome.Run writes bRingDoorbell = false into the definition all visits share, and nothing writes true again. SIMULATED: EA writes it in the middle of Run, and then the Sim walks, which cannot be played in one call. So the command writes the false itself and calls the installed Run with a visit without a lot: EA's body stops at its first line that needs the lot, and the fix's step at the end of the visit runs. It does not show that EA's own write happens. Control in the same command: a visit that left the bell alone changes and counts nothing. The bell gets its old value back. \"control failed\" ends the run; \"setup:\" says nothing about the fix. Built 2026-12-26 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 120482 up). on: 'verdict: FIXED' (120483 up). errors 120484 = 0.",
+    "switches": [
+      "descendantbell"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorceBellCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "divorcebell check: hooks 3 of 3; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descendantbell": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"descendantbell\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "descendantbell_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "descendantbell force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorceBellCheck",
+          "args": [
+            "descendantbell"
+          ]
+        },
+        "mustMatch": "descendantbell result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0",
+        "note": "off arm counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descendantbell": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"descendantbell\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "descendantbell_force",
+        "args": {},
+        "timeoutS": 60,
+        "mustMatch": "descendantbell force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict (set-up, controls, case, reading and undo in one command)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorceBellCheck",
+          "args": [
+            "descendantbell"
+          ]
+        },
+        "mustMatch": "descendantbell result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descendantbell": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "divorcebell check: hooks 3 of 3; verdict: OK": {
+        "match": [
+          "divorcebell check: hooks 3 of 3; verdict: OK"
+        ],
+        "noMatch": [
+          "divorcebell check: hooks 2 of 3; verdict: UNEXPECTED"
+        ]
+      },
+      "\"descendantbell\":false": {
+        "match": [
+          "{\"descendantbell\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"descendantbell\":true}"
+        ]
+      },
+      "descendantbell force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "descendantbell force (switch off): SIMULATED (bell turned off by the test), next visitor rings: no, would 1, fixed 0; control ok; errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "descendantbell force (switch on): SIMULATED (bell turned off by the test), next visitor rings: yes, would 1, fixed 1; control ok; errors 0; verdict: FIXED",
+          "control failed: a visit that left the bell alone: bell False, would 1"
+        ]
+      },
+      "descendantbell result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0": {
+        "match": [
+          "descendantbell result (switch off): would 120482=1, fixed 120483=0, errors 120484=0"
+        ],
+        "noMatch": [
+          "descendantbell result (switch off): would 120482=0, fixed 120483=0, errors 120484=0"
+        ]
+      },
+      "\"descendantbell\":true": {
+        "match": [
+          "{\"descendantbell\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"descendantbell\":false}"
+        ]
+      },
+      "descendantbell force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "descendantbell force (switch on): SIMULATED (bell turned off by the test), next visitor rings: yes, would 1, fixed 1; control ok; errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "descendantbell force (switch off): SIMULATED (bell turned off by the test), next visitor rings: no, would 1, fixed 0; control ok; errors 0; verdict: BROKEN",
+          "control failed: a visit that left the bell alone: bell False, would 1"
+        ]
+      },
+      "descendantbell result \\(switch on\\): would \\d+=[1-9]\\d*, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "descendantbell result (switch on): would 120482=1, fixed 120483=1, errors 120484=0"
+        ],
+        "noMatch": [
+          "descendantbell result (switch on): would 120482=1, fixed 120483=0, errors 120484=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
