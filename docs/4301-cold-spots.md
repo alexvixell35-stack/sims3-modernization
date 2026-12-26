@@ -35,6 +35,8 @@ The daily `Autonomy.OnceADayCallback` picks them: `MetaAutonomyManager.DecidePla
   player who never visited a community lot. Default ON as a clear logic improvement; it also lowers NPC counts on venues the
   player does not use.
 
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
+
 ## Counters
 
 | Slot | Meaning |

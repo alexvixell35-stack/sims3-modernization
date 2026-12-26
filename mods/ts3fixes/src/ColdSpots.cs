@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
@@ -56,6 +57,13 @@ namespace Ts3Fixes
             return mapNull ? 2 : 0;
         }
 
+        static List<Lot> CspLots()
+        {
+            List<Lot> r = new List<Lot>();
+            foreach (Lot lot in LotManager.AllLots) r.Add(lot);
+            return r;
+        }
+
         public class CspHook
         {
             public static void SelectHook()
@@ -70,12 +78,16 @@ namespace Ts3Fixes
                     mapNull = map == null;
                     int cand = 0, tuned = 0;
                     if (past)
-                        foreach (Lot lot in LotManager.AllLots)
+                    {
+                        List<Lot> lots = CspLots();  // a copy and an index loop: the venue read can wait, and the game cannot save an enumerator
+                        for (int i = 0; i < lots.Count; i++)
                         {
+                            Lot lot = lots[i];
                             if (lot == null || (!lot.IsCommunityLot && !lot.IsDormitoryLot) || (map != null && map.Contains(lot.LotId))) continue;
                             cand++;
                             if (MetaAutonomyManager.GetTuning(lot.GetMetaAutonomyVenueType()) != null) tuned++;
                         }
+                    }
                     plan = CspPlan(past, mapNull, cand, tuned, nullOn, emptyOn);
                     if (past && cand > 0)
                     {
