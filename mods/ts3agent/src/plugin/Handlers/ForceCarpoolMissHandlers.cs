@@ -33,7 +33,7 @@ namespace Ts3Agent
         static Sim sFcmSim;
         static Career sFcmJob;
         static bool sFcmSchool, sFcmDone, sFcmRan;
-        static CarNpc sFcmCar;
+        static CarNpcWithNpcDriver sFcmCar;
         static List<object> sFcmBox;
         static InteractionInstance sFcmRide;
         static int[] sFcmC0;
@@ -73,6 +73,23 @@ namespace Ts3Agent
         {
             return job != null && job.CareerLoc != null && job.CareerLoc.Owner != null && job.CurLevel != null && job.OwnerDescription == x.SimDescription
                 && !job.IsDayOff && !job.SpecialWorkDay;
+        }
+
+        // every exit reason the Sim gets while the ride is on, with the state of the car at that moment
+        static string sFcmLog = "";
+        static void FcmOnExitReason(ExitReason reason)
+        {
+            try
+            {
+                string t = reason + " (car " + FcmCarState() + (sFcmRide != null && sFcmRide.Cancelled ? ", ride cancelled" : "") + ")";
+                if (sFcmLog.Length < 300 && !sFcmLog.EndsWith(t)) sFcmLog += (sFcmLog.Length > 0 ? " > " : "") + t;
+            }
+            catch (Exception) { }
+        }
+
+        static string FcmCarState()
+        {
+            return sFcmCar == null ? "none" : sFcmCar.HasBeenDestroyed ? "destroyed" : !sFcmCar.InWorld ? "out of world" : sFcmCar.Driver == null ? "no driver" : "with driver";
         }
 
         static object ForceCarpoolMiss(Args a)
@@ -137,6 +154,9 @@ namespace Ts3Agent
                     if (at == Vector3.Invalid) { FcmRemove(); throw new McpException("carpoolmisshh_force trigger: no land 15 m from the Sim connected to him (GetInCarpool would teleport)"); }
                     sFcmCar.SetPosition(at);
                     sFcmCar.AddToWorld();
+                    // as EA's CreateNpcCarWithDriver: a car that comes for a rider has a driver
+                    Sim driver = sFcmCar.CreateDriver();
+                    if (driver != null) sFcmCar.PutInDriver(driver);
                 }
                 // EA's own ride, as DoCarpoolPickupAndDropoff.Run builds it: riders = the Sim, pick-up (the Sim's home lot)
                 CarpoolManager.GetInCarpool.Definition def = new CarpoolManager.GetInCarpool.Definition(new List<Sim>(new Sim[] { s }), "Gameplay/Careers/Career:GoToWork", true);
@@ -147,6 +167,10 @@ namespace Ts3Agent
                 r["test"] = ride.Test();   // EA asks this again when the ride comes up; false = GetInCarpool.Run never runs
                 if (!s.InteractionQueue.Add(ride)) throw new McpException("carpoolmisshh_force trigger: the queue refused GetInCarpool");
                 sFcmRide = ride;
+                sFcmLog = "";
+                s.OnExitReasonsAdded -= FcmOnExitReason;
+                s.OnExitReasonsAdded += FcmOnExitReason;
+                r["car_state"] = FcmCarState();
                 r["sim"] = "household Sim";
                 r["car"] = sFcmCar.GetType().Name;
                 r["metres"] = Math.Round((sFcmCar.Position - s.Position).Length(), 1);
@@ -167,8 +191,9 @@ namespace Ts3Agent
                     bool alarm = h != AlarmHandle.kInvalidHandle && h != sFcmAlarm0;
                     bool seated = s.Posture is SittingInVehicle;
                     sFcmFacts = "a Sim (household, " + (sFcmSchool ? "school bus" : "carpool") + ") boxed in at home: ride " + (sFcmRan ? "ran and" : "never seen running,") + " ended " + (seated ? "seated in the car" : "without a seat")
-                        + ", exit " + s.ExitReason + ", work queued " + work + ", go-to-work alarm set " + alarm;
+                        + ", exit " + s.ExitReason + " [" + sFcmLog + "; car now " + FcmCarState() + "], work queued " + work + ", go-to-work alarm set " + alarm;
                     sFcmVerdict = seated ? "NOBUG" : work || alarm ? "FIXED" : "BROKEN";
+                    s.OnExitReasonsAdded -= FcmOnExitReason;
                     sFcmDone = true;
                 }
                 r["done"] = sFcmDone;
@@ -205,7 +230,17 @@ namespace Ts3Agent
                 au["sim"] = sFcmSim.FullName; au["enabled"] = true;
                 try { AutonomyCmd(new Args(au)); } catch (McpException) { }
             }
-            if (sFcmCar != null && !sFcmCar.HasBeenDestroyed) { sFcmCar.Destroy(); n++; }
+            if (sFcmSim != null) sFcmSim.OnExitReasonsAdded -= FcmOnExitReason;
+            if (sFcmCar != null && !sFcmCar.HasBeenDestroyed)
+            {
+                Sim driver = sFcmCar.Driver;
+                if (driver != null && CarNpcManager.Singleton.NpcDriversManager.IsNpcDriver(driver))
+                {
+                    CarNpcManager.Singleton.NpcDriversManager.ReleaseNpcDriver(driver);
+                    if (!driver.HasBeenDestroyed) driver.Destroy();
+                }
+                sFcmCar.Destroy(); n++;
+            }
             sFcmCar = null;
             if (sFcmBox != null)
                 foreach (object id in sFcmBox)
