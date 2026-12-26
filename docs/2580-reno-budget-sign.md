@@ -41,4 +41,10 @@ In play: take an Architect gig, spend most of the budget, and look at a family-i
 
 ## Overlap
 
-None in the repo (switches, docs, leads); `designercookmetric` touches another member of the class.
+`designerfunds` (docs/2047, `MoneyFix1214.cs`, released and on by default) hooks the same `CouldChangeBalance` and already
+corrects this case. With it on, EA's wrong answer never shows: runs r22-h and r86-low26c read True and `would` 0 in the off
+arm. The forced repro therefore turns `designerfunds` off in both arms and on again at the end.
+
+The two rules differ once the budget is overspent. `ChangeBalance` has then already taken the overspend from the family funds
+(`mDebitToFamilyFunds`); `designerfunds` counts it once, the rule here counts it twice. Example: balance -500, debit -500,
+funds 550, item 100: the family can pay, `designerfunds` and EA say yes, the rule here says no.
