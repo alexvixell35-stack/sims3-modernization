@@ -40,6 +40,7 @@ namespace Ts3Agent
         static SimDescription sFbcSim;
         static int sFbcHad;
         static ResourceKey sFbcCoat;
+        static object sFbcTask;
         static bool sFbcBug;
         static string sFbcWhat;
         delegate object FbcStartFn(bool agingDown);
@@ -112,7 +113,8 @@ namespace Ts3Agent
                     r["coat"] = FbcParts(sFbcSim.GetOutfit(OutfitCategories.Outerwear, 0));
                     sFbcCoat = sFbcSim.GetOutfit(OutfitCategories.Outerwear, 0).Key;
                     // EA's own build of the clothes for the next age, on its own task; a Sim who is not in the world gets them at once
-                    ((FbcStartFn)Delegate.CreateDelegate(typeof(FbcStartFn), sFbcSim.AgingState, typeof(AgingState).GetMethod("StartSimBuilderTask", kFbcAll, null, new Type[] { typeof(bool) }, null)))(false);  // bind-ok: made at the call, so the hook is met
+                    sFbcTask = ((FbcStartFn)Delegate.CreateDelegate(typeof(FbcStartFn), sFbcSim.AgingState, typeof(AgingState).GetMethod("StartSimBuilderTask", kFbcAll, null, new Type[] { typeof(bool) }, null)))(false);  // bind-ok: made at the call, so the hook is met
+                    FbcSet(sFbcSim.AgingState, typeof(AgingState), "SimBuilderTask", null);  // else the game's aging stops the task: this Sim has no birthday
                     break;
                 }
             }
@@ -120,9 +122,15 @@ namespace Ts3Agent
 
         static string FbcRead(int part, out bool bug)
         {
-            object task = FbcGet(sFbcSim.AgingState, typeof(AgingState), "SimBuilderTask");
-            if (task == null || !(bool)FbcGet(task, typeof(SimBuilderTask), "Done")) throw new McpException("ageupouterwear_force: the clothes are not ready yet");
-            if ((bool)FbcGet(task, typeof(SimBuilderTask), "Failed")) throw new McpException("ageupouterwear_force: EA's build failed: " + FbcGet(task, typeof(SimBuilderTask), "FailureException"));
+            object task = sFbcTask;
+            bool aged = sFbcSim.Age != CASAgeGenderFlags.YoungAdult;  // EA has used the clothes and dropped the task already
+            if (!aged && (task == null || !(bool)FbcGet(task, typeof(SimBuilderTask), "Done")))
+            {
+                System.Collections.IDictionary made = task == null ? null : FbcGet(task, typeof(SimBuilderTask), "NewOutfits") as System.Collections.IDictionary;
+                throw new McpException("ageupouterwear_force: the clothes are not ready yet: task " + (task == null ? "gone" : "begun " + (FbcGet(task, typeof(SimBuilderTask), "SimBuilder") != null)
+                    + ", kinds made " + (made == null ? 0 : made.Count) + ", swap pending " + FbcGet(task, typeof(SimBuilderTask), "SwapPending") + ", alive " + (Simulator.GetProxy(((SimBuilderTask)task).ObjectId) != null)));
+            }
+            if (!aged && (bool)FbcGet(task, typeof(SimBuilderTask), "Failed")) throw new McpException("ageupouterwear_force: EA's build failed: " + FbcGet(task, typeof(SimBuilderTask), "FailureException"));
             int n = sFbcSim.GetOutfitCount(OutfitCategories.Outerwear);
             sFbcBug = n < sFbcHad;
             sFbcWhat = "coats before the birthday " + sFbcHad + ", after it " + n + (n > 0 ? ", coat " + FbcParts(sFbcSim.GetOutfit(OutfitCategories.Outerwear, 0)) + ", rebuilt " + (sFbcSim.GetOutfit(OutfitCategories.Outerwear, 0).Key != sFbcCoat) : "");
@@ -134,6 +142,7 @@ namespace Ts3Agent
         {
             if (sFbcSim != null)
             {
+                if (sFbcTask != null) { ((SimBuilderTask)sFbcTask).Stop(); sFbcTask = null; }
                 if (sFbcSim.AgingState != null) ((FbcVoidFn)FbcFn(typeof(FbcVoidFn), sFbcSim.AgingState, typeof(AgingState), "AbortSimBuilderTask"))();
                 if (sFbcSim.Household != null) sFbcSim.Household.Remove(sFbcSim);
                 sFbcSim.Dispose();
