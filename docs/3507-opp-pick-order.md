@@ -23,6 +23,8 @@ EA's `GetWeightedIndex`. The candidate list is identical; only requirement check
 skipped. [inferred] Requirement delegates are pure checks; if one draws a random number, skipping it changes only which
 random number the pick sees, not the distribution. No tuning changes.
 
+The hook holds no enumerator or closure across a game call (`waitinglocals`): the game cannot save one that is asleep at that moment.
+
 ## Counters
 
 | slot | meaning |

@@ -102,8 +102,9 @@ namespace Ts3Fixes
                 ArrayList picks = new ArrayList();
                 List<float> weights = new List<float>();
                 int skipped = 0;
-                foreach (Opportunity item in all)
+                for (int k = 0; k < all.Count; k++)  // index loop: IsAvailable can wait, and the game cannot save an enumerator
                 {
+                    Opportunity item = all[k];
                     if (!OpoCheap(item.SharedData.mOpportunityAvailability, availability, disallowedOpps.Contains(item.Guid), item.ChanceToGetOnPhone)) { skipped++; continue; }
                     if (!item.IsAvailable(sim)) continue;
                     float m = sim.SimDescription.OpportunityHistory.HasRejectedOpportunity(item.Guid) ? OpportunityHistory.kUserRejectedOpportunityWeightMultiplier : 1f;
