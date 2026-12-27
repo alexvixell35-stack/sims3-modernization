@@ -80,6 +80,7 @@ namespace Ts3Fixes
         // ---- 1. resurrectmarryable -----------------------------------------------------------------------------------
         static void LsfMarry(Sim sim)
         {
+            if (sim != null) AfkKeep(sim.SimDescription);  // agefreezekeep (AgeFreezeKeep.cs): EA switched aging on
             if (sim == null || !ShortcutOn("resurrectmarryable")) return;
             SimDescription sd = sim.SimDescription;
             if (sd == null || !LifeStageFixCore.MarryAfterGhost(sd.IsGhost, sd.Marryable)) return;

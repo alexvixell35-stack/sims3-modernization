@@ -330011,6 +330011,90 @@
     "cleanup": []
   },
   {
+    "id": "agefreezekeep-force",
+    "bug": "Saved from death or brought back to life, a Sim who drank the Age Freeze potion ages again: EA switches aging on for everybody but bots (docs/12563)",
+    "fix": "ts3fixes AgeFreezeKeep.cs: agefreezekeep (default on, EA bug fix), docs/12563",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: aging is switched on in SetDeathStyle(None), KillSim.Cleanup and GhostToSim, each without a test for the trait; both ways are called directly, so no reaper, moodlet or draw of EA can change the case. The potion is not drunk: its two effects are set. make_sim adds a second Sim (the household may have one only). Everything is put back in the same command. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120550 up). on: 'verdict: FIXED' (fixed 120551 up). errors 120552 = 0.",
+    "switches": [
+      "agefreezekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Adult"
+        },
+        "setup": true,
+        "optional": true,
+        "waitS": 10,
+        "note": "a second Sim of the household, in case there is one only (refused when the household is full)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agefreezekeep": false
+        },
+        "mustMatch": "\"agefreezekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "agefreezekeep_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: a household Sim frozen as by the Age Freeze potion goes through EA's KillSim.Cleanup (death cancelled) and GhostToSim, and the same Sim without the potion as control; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgefreezekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "agefreezekeep": true
+        },
+        "mustMatch": "\"agefreezekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "agefreezekeep_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: a household Sim frozen as by the Age Freeze potion goes through EA's KillSim.Cleanup (death cancelled) and GhostToSim, and the same Sim without the potion as control; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgefreezekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

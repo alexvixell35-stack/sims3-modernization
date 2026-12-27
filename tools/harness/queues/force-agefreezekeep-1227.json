@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro agefreezekeep-force (2026-12-27): agefreezekeep off then on (runtime switch, default on): a household Sim frozen as by the Age Freeze potion goes through EA's KillSim.Cleanup (death cancelled) and GhostToSim, and the same Sim without the potion as control; off = BROKEN (would 120550), on = FIXED (fixed 120551). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-agefreezekeep",
+      "note": "[est 8 min] agefreezekeep off then on (runtime switch, default on): a household Sim frozen as by the Age Freeze potion goes through EA's KillSim.Cleanup (death cancelled) and GhostToSim, and the same Sim without the potion as control; off = BROKEN (would 120550), on = FIXED (fixed 120551).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "agefreezekeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAgefreezekeep(, |$)": 1,
+        "^ts3fixes: agefreezekeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: agefreezekeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: agefreezekeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAgefreezekeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAgefreezekeep, kZzz",
+            "ts3fixes: settings on: kAgefreezekeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAgefreezekeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: agefreezekeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agefreezekeep result (switch off): would 120550=1, fixed 120551=0, errors 120552=0"
+          ],
+          "noMatch": [
+            "ts3fixes: agefreezekeep result (switch off): would 120550=0, fixed 120551=0, errors 120552=0",
+            "ts3fixes: agefreezekeep result (switch on): would 120550=1, fixed 120551=1, errors 120552=0",
+            "agefreezekeep result (switch off): would 120550=1, fixed 120551=0, errors 120552=0"
+          ]
+        },
+        "^ts3fixes: agefreezekeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agefreezekeep result (switch on): would 120550=1, fixed 120551=1, errors 120552=0"
+          ],
+          "noMatch": [
+            "ts3fixes: agefreezekeep result (switch on): would 120550=1, fixed 120551=0, errors 120552=0",
+            "ts3fixes: agefreezekeep result (switch off): would 120550=1, fixed 120551=0, errors 120552=0",
+            "agefreezekeep result (switch on): would 120550=1, fixed 120551=1, errors 120552=0"
+          ]
+        },
+        "^ts3fixes: agefreezekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: agefreezekeep result (switch on): would 120550=1, fixed 120551=1, errors 120552=2"
+          ],
+          "noMatch": [
+            "ts3fixes: agefreezekeep result (switch on): would 120550=1, fixed 120551=1, errors 120552=0",
+            "ts3fixes: agefreezekeep result (switch off): would 120550=1, fixed 120551=0, errors 120552=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
