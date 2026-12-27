@@ -65,9 +65,9 @@ namespace Ts3Agent
                             all++;
                             if ((float)fit.Invoke(null, new object[] { sd, k }) > 0f) yes++;
                         }
-                        if (yes > 0 && yes < all) { sCsSim = sd; sCsCareersFit = yes; sCsCareersAll = all; break; }
+                        // the most fitting careers up to half of all: with one in 23 a second draw seldom fits better
+                        if (yes > 0 && yes * 2 <= all && (sCsSim == null || yes > sCsCareersFit)) { sCsSim = sd; sCsCareersFit = yes; sCsCareersAll = all; }
                     }
-                    if (sCsSim != null) break;
                 }
                 if (sCsSim == null) throw new McpException("spcareerskill_force: no NPC adult with a skill some careers measure");
                 sCsBase = (int[])CsCounters().Clone();
