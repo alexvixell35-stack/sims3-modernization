@@ -483,7 +483,7 @@ namespace Ts3Agent
         static readonly string[] kRejectWords = { "cancel", "no", "back", "quit", "exit", "decline", "never", "customize" }; // customize opens a second picker (lifetime wish) the autopilot cannot answer
         // Answers for a dialog no rule knows when nobody asked to accept it, in this order (the long-distance move offer was
         // accepted by the old highest-score default and took the household out of the world: runs 7h, 7j2).
-        static readonly string[] kSafeWords = { "cancel", "not now", "later", "no", "decline", "close", "don't", "dont", "ignore", "reject", "refuse" };
+        static readonly string[] kSafeWords = { "cancel", "not now", "later", "no", "decline", "close", "don't", "dont", "ignore", "reject", "refuse", "sorry" }; // "sorry, can't make it": the answer to EA's phone invitation to a party (2026-12-27, a run stood still)
         static readonly string[] kNames = { "Alex", "Sam", "Jamie", "Robin", "Casey", "Morgan", "Riley", "Quinn", "Avery", "Reese" };
         static int sNameIndex;
 
