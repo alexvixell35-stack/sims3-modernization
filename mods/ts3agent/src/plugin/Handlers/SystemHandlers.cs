@@ -59,6 +59,7 @@ namespace Ts3Agent
             RegisterForceMagicIdeal(); // ForceMagicIdealHandlers.cs, repros magicideal-force (docs/6201)
             RegisterForceWitchPerf(); // ForceWitchPerfHandlers.cs, repros witchspellgate-force, haswandfast-force (docs/6203)
             RegisterForceUfo(); // ForceUfoHandlers.cs, repros ufoabductlot-force, ufocrowdonce-force (docs/7300)
+            RegisterForceFanAskBusy(); // ForceFanAskBusyHandlers.cs, repro fanaskbusy-force (docs/2093)
             RegisterForceCelebPickFilter(); // ForceCelebPickFilterHandlers.cs, repro celebpickfilter-force (docs/4408)
             RegisterForceWitchLogic(); // ForceWitchLogicHandlers.cs, docs/6301
             RegisterForceTruck(); // ForceTruckHandlers.cs, repros foodtruckdrive-force, foodtruckbusy-force, foodtruckplate-force (docs/7700)

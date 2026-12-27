@@ -1584,6 +1584,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSnoopLeak value="False" />
     <kOldSibHh value="False" />
     <kDisposeBase2 value="False" />
+    <kFanAskBusy value="True" />
     <kGypsyFishPick value="False" />
     <kRelicRegAlarm value="False" />
     <kCrowdEndAlarm value="False" />

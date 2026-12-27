@@ -330011,6 +330011,126 @@
     "cleanup": []
   },
   {
+    "id": "fanaskbusy-force",
+    "bug": "A fan who wants an autograph cancels what the player told a celebrity to do, such as an eating contest (docs/2093)",
+    "fix": "ts3fixes FanAskBusy.cs: fanaskbusy (default on), docs/2093",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "fanaskbusy"
+    ],
+    "note": "EA's own reaction and social code run; only the kind of reaction is fixed to the autograph (weights) and a single contestant waits longer than 30 minutes.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fanaskbusy": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "waitS": 2
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "ask"
+        },
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fanaskbusy": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "waitS": 2
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "ask"
+        },
+        "timeoutS": 60,
+        "waitS": 2
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "free"
+        },
+        "mustMatch": "without an order is asked True",
+        "note": "control: a free celebrity is still asked",
+        "waitS": 1
+      },
+      {
+        "cmd": "fanaskbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

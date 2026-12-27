@@ -915,6 +915,7 @@ namespace Ts3Fixes
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
             ApplyTransformBakeOnce();  // TransformBakeOnce.cs (docs/4203): transformbakeonce, ON; swaps BuffTransformationInstance.GenerateTransformOutfit, Sim.GetCategoryAndIndexToUse, two Sim.SwitchToOutfitWithSpin overloads and SwitchOutfitHelper.Init(Sim, OutfitCategories, int) (stacked on OutfitMissing) only when on at load
             ApplyOldSib1205();    // docs/986 (OldSib1205.cs): gnomegrabwalk (swaps MagicGnomeBase.GrabAngryGnome.Run/Cleanup), snoopleak (PrivateEyeInteractions.SnoopForClues.Run/Cleanup), household gate oldsibhh, disposebase2 (MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose), all off by default
+            ApplyFanAskBusy();  // FanAskBusy.cs (docs/2093): CelebrityManager.ReactionToCelebrityTypeTest(int)
             ApplySib3Fix1205();   // docs/926 (Sib3Fix1205.cs): gypsyfishpick (swaps GypsyCaravan.GetRandomItem(Sim)), relicregalarm (RelicStoreRegister.Dispose), crowdendalarm (CrowdMonster.ProcessEvent), bowlcosmicalarm (BowlingLane.StopTimers), all off by default
             ApplyAlarmSib1205();  // docs/907 (AlarmSib1205.cs): alarmteardown2 (swaps InteractionInstance.Cleanup, Sprinkler.PlayWithSprinkler.Cleanup), household gate alarmteardown2hh, disposebase3 (PinballMachine / PinballMachineDecades / BBallArcade.Dispose), beehivealarm (BeekeepingBox.ProduceHoney), all off by default
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
@@ -2427,6 +2428,7 @@ namespace Ts3Fixes
         // [53050-53061] wingshapeinherit / hoveralarmonce / wingswhilehidden / traplaughlot (FairyWings.cs, docs/6402; block 53050-53079): would / fixed / errors each, in that order.
         // [54050-54058] innerbeautyabort / skivviestest / pollenpunch (FairyGifts.cs, docs/6503; block 54050-54069): would / fixed / errors each, in that order.
         // [56020-56028] optionsweatherkeep / moonlockapply / moontooltip (MoonOptions.cs, docs/6701; block 56020-56039): would / fixed / errors each, in that order.
+        // [56058-56059] fanaskbusy (FanAskBusy.cs, docs/2093): asks held back / seen with the switch off.
         // [56040-56054] fullmoonresume / moonendclean / zombiepickfit / zombiebiteagain / zombiedeathsocials (FullMoonNight.cs, docs/6702; block 56040-56059): would / fixed / errors each, in that order.
         // [56000-56005] graaiinsdummy / graaiinssweep (ZombieGarden.cs, docs/6700; block 56000-56019): would / fixed / errors each, in that order.
         // [60000-60002] occultmotivelock (OccultMotiveLock.cs, docs/7100; block 60000-60019): would / fixed / errors each, in that order.
@@ -2885,6 +2887,7 @@ namespace Ts3Fixes
                 case "disposebase2": return Instantiator.kDisposeBase2;  // OldSib1205.cs (docs/986): base Dispose after MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose
                 case "emptypick2": return Instantiator.kEmptyPick2;  // EmptyPick2.cs (docs/957): an empty pick EA null-checks right after ends on EA's null path instead of resetting the Sim, NPCs
                 case "emptypick2hh": return Instantiator.kEmptyPick2Hh;  // household gate of emptypick2
+                case "fanaskbusy": return Instantiator.kFanAskBusy;  // FanAskBusy.cs (docs/2093): a fan's "Ask for Autograph" does not cancel an order of the player
                 case "gypsyfishpick": return Instantiator.kGypsyFishPick;  // Sib3Fix1205.cs (docs/926): the fortune teller's fish pick stays in range (EA: GetInt inclusive, 1 fish pick in 21 throws and ends the visit's items)
                 case "relicregalarm": return Instantiator.kRelicRegAlarm;  // Sib3Fix1205.cs (docs/926): a deleted relic register's daily alarm is removed from the Global manager (EA removes it from the lot's: it runs on the disposed register every day)
                 case "crowdendalarm": return Instantiator.kCrowdEndAlarm;  // Sib3Fix1205.cs (docs/926): a show end removes the previous crowd clean-up alarm from the Global manager (EA: lot manager, no-op; crowd vanishes mid-show / NRE)
