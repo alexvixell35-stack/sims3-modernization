@@ -33,7 +33,7 @@ namespace Ts3Agent
     {
         static void RegisterForceMuralStart()
         {
-            Dispatcher.Register("muralstartover_force", MsofMural);
+            Dispatcher.Register("muralstartkeep_force", MsofMural);
             Dispatcher.Register("cowplantlure_force", MsofCow);
         }
 
@@ -53,7 +53,7 @@ namespace Ts3Agent
         static object MsofMural(Args a)
         {
             RequireLive();
-            return MsofOp(a, "muralstartover");
+            return MsofOp(a, "muralstartkeep");
         }
 
         static object MsofCow(Args a)
@@ -99,7 +99,7 @@ namespace Ts3Agent
 
         static IEnumerable<string> MsofRunOf(string sw)
         {
-            return sw == "muralstartover" ? MsofMuralRun() : MsofCowRun();
+            return sw == "muralstartkeep" ? MsofMuralRun() : MsofCowRun();
         }
 
         static int MsofUndo()
@@ -128,7 +128,7 @@ namespace Ts3Agent
         static int MsofMoved(int which)
         {
             string sw = sMsofSwitch;
-            int slot = (sw == "muralstartover" ? 118231 : 118234) + which;
+            int slot = (sw == "muralstartkeep" ? 118231 : 118234) + which;
             return MsofCounters()[slot] - sMsofBase[slot];
         }
 
@@ -228,7 +228,7 @@ namespace Ts3Agent
             return b;
         }
 
-        // ---- muralstartover: EA's mural with EA's orders; the walk, the washing and the spraying are not played
+        // ---- muralstartkeep: EA's mural with EA's orders; the walk, the washing and the spraying are not played
 
         delegate void MsofTryFn(Sim s, ref bool caught);
 

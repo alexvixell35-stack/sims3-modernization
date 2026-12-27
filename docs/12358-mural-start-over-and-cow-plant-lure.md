@@ -2,7 +2,7 @@
 
 2026-12-23. Built from code, NOT RUN in game. Read in the decompiled C#; the calls the mural fix relies on also checked in the IL. Code: `mods/ts3fixes/src/MuralStart.cs`. Both switches are ON by default and read per call. Counters are would / fixed / errors. No tuning value changes, no save data is added.
 
-## muralstartover (118231-118233, University Life)
+## muralstartkeep (118231-118233, University Life)
 
 - What the player sees: a half-painted mural offers "Continue" and "Start Over". Click "Start Over", then cancel. The old picture stays on the wall, but "Continue" goes on with another picture, quality and duration. A masterpiece can be lost that way, or won by clicking until it is one.
 - Cause: `GraffitiSurface.Start.ConfigureInteraction` draws the picture and writes it onto the mural. The game calls it when the order is made, not when it starts.
@@ -38,7 +38,7 @@ Queue `muralstart-1223`, each off then on, with controls inside.
 
 | Repro | What it does | What it does not show |
 |---|---|---|
-| `muralstartover-force` | EA's ground mural, set to half painted. EA's "Start Over" is made and cancelled; a second one waits and then begins. Controls: first order on an empty mural, "Continue". | The walk, the washing and the spraying; the begin is EA's call made by the test. |
+| `muralstartkeep-force` | EA's ground mural, set to half painted. EA's "Start Over" is made and cancelled; a second one waits and then begins. Controls: first order on an empty mural, "Continue". | The walk, the washing and the spraying; the begin is EA's call made by the test. |
 | `cowplantlure-force` | EA's cow plant class on a toy's body. Lure, reset, another Sim beside it; then a second lure while the first runs. Control: a plant that does not lure. | The plant's animation, the meal. Without the Store item the class may fail on the toy's body: then the run says "setup:" or has script errors. |
 
 The duration of 1234.5 minutes on the test mural and the 10 Sim minutes for a newcomer are numbers of ours, for the test only.

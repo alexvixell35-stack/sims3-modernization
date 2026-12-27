@@ -7,7 +7,7 @@ namespace Ts3Fixes
         //   result  one line per switch "<switch> result (switch on|off): would N=, fixed N=, errors N=" (also to ts3native.log)
         public static object MuralStartCheck(string what)
         {
-            if (what == "result") return MsoLine("muralstartover", kMsoMural) + "\n" + MsoLine("cowplantlure", kMsoCow);
+            if (what == "result") return MsoLine("muralstartkeep", kMsoMural) + "\n" + MsoLine("cowplantlure", kMsoCow);
             if (what != "run") return "muralstart <run|result>";
             string gone = MsoMissing(typeof(MsoClickHook)) + MsoMissing(typeof(MsoBeginHook)) + MsoMissing(typeof(MsoCowResetHook)) + MsoMissing(typeof(MsoCowLureHook));
             bool rules = MsoKeeps(2, false, true) && MsoKeeps(0, true, true) && !MsoKeeps(0, false, true) && !MsoKeeps(2, false, false)

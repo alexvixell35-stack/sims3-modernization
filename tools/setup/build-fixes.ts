@@ -1969,7 +1969,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPregReveal value="True" />
     <kTreehouseTrait value="True" />
     <kGroupieClear value="True" />
-    <kMuralStartOver value="True" />
+    <kMuralStartKeep value="True" />
     <kCowPlantLure value="True" />
   </Current_Tuning>
 </base>

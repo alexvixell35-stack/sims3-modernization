@@ -14,7 +14,7 @@ namespace Ts3Fixes
     // docs/12358: an order that changes a mural before it begins, and a cow plant that goes on luring. Read per call; the hooks always go in.
     // [verified, decompiled] Counters are would (switch off) / fixed (switch on) / errors.
     //
-    //   muralstartover  [118231-118233] ON  "Start Over" on a half-painted mural changes it only when the painting begins; 118237 pictures drawn then
+    //   muralstartkeep  [118231-118233] ON  "Start Over" on a half-painted mural changes it only when the painting begins; 118237 pictures drawn then
     //   cowplantlure    [118234-118236] ON  a reset or a second lure of the Store's cow plant ends the old lure
     public static partial class Fixes
     {
@@ -43,7 +43,7 @@ namespace Ts3Fixes
 
         static void ApplyMuralStart()
         {
-            if (Array.IndexOf(sMsoPicture, null) >= 0 || sMsoStage == null || sMsoName == null) AppliedLog().Add("muralstartover: a member of GraffitiSurface not found, not patched");
+            if (Array.IndexOf(sMsoPicture, null) >= 0 || sMsoStage == null || sMsoName == null) AppliedLog().Add("muralstartkeep: a member of GraffitiSurface not found, not patched");
             // the second hook makes up for the first, so the first goes in only with it
             else if (Patch(typeof(GraffitiSurface), "TryToCatch", new Type[] { typeof(Sim), typeof(bool).MakeByRefType() }, typeof(MsoBeginHook), "Hook", "Orig"))
                 Patch(typeof(GraffitiSurface.Start), "ConfigureInteraction", Type.EmptyTypes, typeof(MsoClickHook), "Hook", "Orig");
@@ -52,7 +52,7 @@ namespace Ts3Fixes
             Patch(typeof(CowPlant), "OnLureAlarm", Type.EmptyTypes, typeof(MsoCowLureHook), "Hook", "Orig");
         }
 
-        // ---- muralstartover
+        // ---- muralstartkeep
 
         // Pure: does the click have to leave the mural alone? There is a picture on it, or somebody paints one. An empty mural keeps
         // what EA writes: nothing is lost there, and its values may never have been set.
@@ -72,11 +72,11 @@ namespace Ts3Fixes
                 try
                 {
                     g = order.Target as GraffitiSurface;
-                    if (g != null && !order.StandardEntryCalled && MsoKeeps((int)sMsoStage.GetValue(g), g.InUse, sMsoPicture[0].GetValue(g) != null) && MsoCase("muralstartover", kMsoMural))
+                    if (g != null && !order.StandardEntryCalled && MsoKeeps((int)sMsoStage.GetValue(g), g.InUse, sMsoPicture[0].GetValue(g) != null) && MsoCase("muralstartkeep", kMsoMural))
                         was = Array.ConvertAll<FieldInfo, object>(sMsoPicture, delegate (FieldInfo f) { return f.GetValue(g); });
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { MsoError("muralstartover", kMsoMural, e); }
+                catch (Exception e) { MsoError("muralstartkeep", kMsoMural, e); }
                 try { Orig(); }
                 finally { if (was != null) for (int i = 0; i < was.Length; i++) sMsoPicture[i].SetValue(g, was[i]); }
             }
@@ -93,7 +93,7 @@ namespace Ts3Fixes
                 {
                     GraffitiSurface g = (GraffitiSurface)(object)this;
                     GraffitiSurface.Start order = Actor != null && Actor.InteractionQueue != null ? Actor.InteractionQueue.RunningInteraction as GraffitiSurface.Start : null;
-                    if (order != null && order.Target == g && MsoBegins(order.StandardEntryCalled, order.mCurrentStateMachine != null, (int)sMsoStage.GetValue(g)) && ShortcutOn("muralstartover"))
+                    if (order != null && order.Target == g && MsoBegins(order.StandardEntryCalled, order.mCurrentStateMachine != null, (int)sMsoStage.GetValue(g)) && ShortcutOn("muralstartkeep"))
                     {
                         order.ConfigureInteraction();
                         g.SetMaterial((string)sMsoPicture[0].GetValue(g) + (string)sMsoName.GetValue(g) + (string)sMsoPicture[1].GetValue(g) + "Stage0");
@@ -101,7 +101,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception e) { MsoError("muralstartover", kMsoMural, e); }
+                catch (Exception e) { MsoError("muralstartkeep", kMsoMural, e); }
                 Orig(Actor, ref mCaught);
             }
             public void Orig(Sim Actor, ref bool mCaught) { }

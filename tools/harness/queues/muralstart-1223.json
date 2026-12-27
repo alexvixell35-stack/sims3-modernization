@@ -4,8 +4,8 @@
   "rewind": "auto",
   "jobs": [
     {
-      "id": "force-muralstartover",
-      "note": "[est 14 min] muralstartover off then on (runtime switch, default on): Start Over at a half-painted mural, cancelled before it began; off = BROKEN (would 118231), on = FIXED (118232).",
+      "id": "force-muralstartkeep",
+      "note": "[est 14 min] muralstartkeep off then on (runtime switch, default on): Start Over at a half-painted mural, cancelled before it began; off = BROKEN (would 118231), on = FIXED (118232).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -14,46 +14,46 @@
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "muralstartover-force"
+        "repro": "muralstartkeep-force"
       },
       "timeoutMin": 35,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kMuralStartOver(, |$)": 1,
-        "^ts3fixes: muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
-        "^ts3fixes: muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+        "^ts3fixes: settings on: (.*, )?kMuralStartKeep(, |$)": 1,
+        "^ts3fixes: muralstartkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: muralstartkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
       },
       "logForbid": {
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kMuralStartOver(, |$)": {
+        "^ts3fixes: settings on: (.*, )?kMuralStartKeep(, |$)": {
           "match": [
-            "ts3fixes: settings on: kAaa, kMuralStartOver, kZzz",
-            "ts3fixes: settings on: kMuralStartOver"
+            "ts3fixes: settings on: kAaa, kMuralStartKeep, kZzz",
+            "ts3fixes: settings on: kMuralStartKeep"
           ],
           "noMatch": [
-            "ts3fixes: settings on: kAaa, kMuralStartOverX, kZzz",
+            "ts3fixes: settings on: kAaa, kMuralStartKeepX, kZzz",
             "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
-        "^ts3fixes: muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "^ts3fixes: muralstartkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
           "match": [
-            "ts3fixes: muralstartover result (switch off): would 118231=1, fixed 118232=0"
+            "ts3fixes: muralstartkeep result (switch off): would 118231=1, fixed 118232=0"
           ],
           "noMatch": [
-            "ts3fixes: muralstartover result (switch off): would 118231=0, fixed 118232=0",
-            "ts3fixes: muralstartover result (switch on): would 118231=1, fixed 118232=1",
-            "muralstartover result (switch off): would 118231=1, fixed 118232=0"
+            "ts3fixes: muralstartkeep result (switch off): would 118231=0, fixed 118232=0",
+            "ts3fixes: muralstartkeep result (switch on): would 118231=1, fixed 118232=1",
+            "muralstartkeep result (switch off): would 118231=1, fixed 118232=0"
           ]
         },
-        "^ts3fixes: muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "^ts3fixes: muralstartkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
           "match": [
-            "ts3fixes: muralstartover result (switch on): would 118231=1, fixed 118232=1"
+            "ts3fixes: muralstartkeep result (switch on): would 118231=1, fixed 118232=1"
           ],
           "noMatch": [
-            "ts3fixes: muralstartover result (switch on): would 118231=1, fixed 118232=0",
-            "ts3fixes: muralstartover result (switch off): would 118231=1, fixed 118232=1",
-            "muralstartover result (switch on): would 118231=1, fixed 118232=1"
+            "ts3fixes: muralstartkeep result (switch on): would 118231=1, fixed 118232=0",
+            "ts3fixes: muralstartkeep result (switch off): would 118231=1, fixed 118232=1",
+            "muralstartkeep result (switch on): would 118231=1, fixed 118232=1"
           ]
         },
         "^FAIL\\b": {

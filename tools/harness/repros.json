@@ -330011,14 +330011,14 @@
     "cleanup": []
   },
   {
-    "id": "muralstartover-force",
+    "id": "muralstartkeep-force",
     "bug": "a click on \"Start Over\" at a half-painted mural swaps its picture even when the order is cancelled (docs/12358)",
-    "fix": "ts3fixes MuralStart.cs: muralstartover (default on, EA bug fix), docs/12358",
+    "fix": "ts3fixes MuralStart.cs: muralstartkeep (default on, EA bug fix), docs/12358",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: One resident, EA's ground mural set to half painted with a duration of ours. EA's Start Over order is made and cancelled; then one waits and begins (EA's call after the stage went to 0). Controls: the first order on an empty mural, Continue. Walk, washing and spraying are not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 118231 up). on: 'verdict: FIXED' (118232 up).",
     "switches": [
-      "muralstartover"
+      "muralstartkeep"
     ],
     "steps": [
       {
@@ -330052,21 +330052,21 @@
       {
         "cmd": "patches",
         "args": {
-          "muralstartover": false
+          "muralstartkeep": false
         },
         "timeoutS": 60,
-        "mustMatch": "\"muralstartover\":false",
+        "mustMatch": "\"muralstartkeep\":false",
         "waitS": 1,
         "note": "arm off"
       },
       {
-        "cmd": "muralstartover_force",
+        "cmd": "muralstartkeep_force",
         "args": {
           "op": "start"
         },
         "timeoutS": 60,
         "until": {
-          "cmd": "muralstartover_force",
+          "cmd": "muralstartkeep_force",
           "args": {
             "op": "step"
           },
@@ -330083,11 +330083,11 @@
         "note": "off arm: Start Over at a half-painted mural, cancelled before it began"
       },
       {
-        "cmd": "muralstartover_force",
+        "cmd": "muralstartkeep_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "muralstartover force \\(switch off\\): .*verdict: BROKEN",
+        "mustMatch": "muralstartkeep force \\(switch off\\): .*verdict: BROKEN",
         "note": "off arm verdict"
       },
       {
@@ -330098,11 +330098,11 @@
             "result"
           ]
         },
-        "mustMatch": "muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "mustMatch": "muralstartkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "muralstartover_force",
+        "cmd": "muralstartkeep_force",
         "args": {
           "op": "undo"
         },
@@ -330113,21 +330113,21 @@
       {
         "cmd": "patches",
         "args": {
-          "muralstartover": true
+          "muralstartkeep": true
         },
         "timeoutS": 60,
-        "mustMatch": "\"muralstartover\":true",
+        "mustMatch": "\"muralstartkeep\":true",
         "waitS": 1,
         "note": "arm on"
       },
       {
-        "cmd": "muralstartover_force",
+        "cmd": "muralstartkeep_force",
         "args": {
           "op": "start"
         },
         "timeoutS": 60,
         "until": {
-          "cmd": "muralstartover_force",
+          "cmd": "muralstartkeep_force",
           "args": {
             "op": "step"
           },
@@ -330144,11 +330144,11 @@
         "note": "on arm: Start Over at a half-painted mural, cancelled before it began"
       },
       {
-        "cmd": "muralstartover_force",
+        "cmd": "muralstartkeep_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "muralstartover force \\(switch on\\): .*verdict: FIXED",
+        "mustMatch": "muralstartkeep force \\(switch on\\): .*verdict: FIXED",
         "note": "on arm verdict"
       },
       {
@@ -330159,11 +330159,11 @@
             "result"
           ]
         },
-        "mustMatch": "muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "mustMatch": "muralstartkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "muralstartover_force",
+        "cmd": "muralstartkeep_force",
         "args": {
           "op": "undo"
         },
@@ -330176,12 +330176,12 @@
       {
         "cmd": "patches",
         "args": {
-          "muralstartover": true
+          "muralstartkeep": true
         },
         "note": "switch back to the default"
       },
       {
-        "cmd": "muralstartover_force",
+        "cmd": "muralstartkeep_force",
         "args": {
           "op": "undo"
         },
@@ -330197,56 +330197,56 @@
           "muralstart check: hooks missing: MsoClickHook; rules right; verdict: UNEXPECTED"
         ]
       },
-      "\"muralstartover\":false": {
+      "\"muralstartkeep\":false": {
         "match": [
-          "{\"muralstartover\":false,\"x\":true}"
+          "{\"muralstartkeep\":false,\"x\":true}"
         ],
         "noMatch": [
-          "{\"muralstartover\":true}"
+          "{\"muralstartkeep\":true}"
         ]
       },
-      "\"muralstartover\":true": {
+      "\"muralstartkeep\":true": {
         "match": [
-          "{\"muralstartover\":true}"
+          "{\"muralstartkeep\":true}"
         ],
         "noMatch": [
-          "{\"muralstartover\":false}"
+          "{\"muralstartkeep\":false}"
         ]
       },
-      "muralstartover force \\(switch off\\): .*verdict: BROKEN": {
+      "muralstartkeep force \\(switch off\\): .*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"muralstartover force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"muralstartkeep force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"line\": \"muralstartover force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"muralstartover force (switch on): after Start Over, cancelled: old picture kept True; while the next order waits: kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"muralstartkeep force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"muralstartkeep force (switch on): after Start Over, cancelled: old picture kept True; while the next order waits: kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ]
       },
-      "muralstartover force \\(switch on\\): .*verdict: FIXED": {
+      "muralstartkeep force \\(switch on\\): .*verdict: FIXED": {
         "match": [
-          "{\"line\": \"muralstartover force (switch on): after Start Over, cancelled: old picture kept True; while the next order waits: kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+          "{\"line\": \"muralstartkeep force (switch on): after Start Over, cancelled: old picture kept True; while the next order waits: kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "{\"line\": \"muralstartover force (switch on): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
-          "{\"line\": \"muralstartover force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+          "{\"line\": \"muralstartkeep force (switch on): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"muralstartkeep force (switch off): after Start Over, cancelled: old picture kept False; while the next order waits: kept False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
         ]
       },
-      "muralstartover result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+      "muralstartkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
         "match": [
-          "{\"result\": \"muralstartover result (switch off): would 118231=1, fixed 118232=0, errors 117953=0\"}"
+          "{\"result\": \"muralstartkeep result (switch off): would 118231=1, fixed 118232=0, errors 117953=0\"}"
         ],
         "noMatch": [
-          "{\"result\": \"muralstartover result (switch off): would 118231=0, fixed 118232=0, errors 117953=0\"}",
-          "{\"result\": \"muralstartover result (switch on): would 118231=1, fixed 118232=0, errors 117953=0\"}"
+          "{\"result\": \"muralstartkeep result (switch off): would 118231=0, fixed 118232=0, errors 117953=0\"}",
+          "{\"result\": \"muralstartkeep result (switch on): would 118231=1, fixed 118232=0, errors 117953=0\"}"
         ]
       },
-      "muralstartover result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+      "muralstartkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
         "match": [
-          "{\"result\": \"muralstartover result (switch on): would 118231=0, fixed 118232=1, errors 117953=0\"}"
+          "{\"result\": \"muralstartkeep result (switch on): would 118231=0, fixed 118232=1, errors 117953=0\"}"
         ],
         "noMatch": [
-          "{\"result\": \"muralstartover result (switch on): would 118231=0, fixed 118232=0, errors 117953=0\"}",
-          "{\"result\": \"muralstartover result (switch off): would 118231=0, fixed 118232=1, errors 117953=0\"}"
+          "{\"result\": \"muralstartkeep result (switch on): would 118231=0, fixed 118232=0, errors 117953=0\"}",
+          "{\"result\": \"muralstartkeep result (switch off): would 118231=0, fixed 118232=1, errors 117953=0\"}"
         ]
       }
     }

@@ -1989,7 +1989,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kRaidback = true;  // ON by default (EA bug fix); raidback (docs/12330): an International Super Spy who is promoted to level 10 again may raid the hideout again
         [Tunable] public static bool kNewsstoryagent = true;  // ON by default (EA bug fix); newsstoryagent (docs/12330): the Special Agent (levels 8 to 10) gets "Tell Intriguing News Story"; the range is our choice
         [Tunable] public static bool kNewsstorykeep = true;  // ON by default (EA bug fix); newsstorykeep (docs/12330): that social comes back when newer topics pushed it out, and after a new promotion
-        [Tunable] public static bool kMuralStartOver = true;  // ON by default; muralstartover (docs/12358): "Start Over" on a half-painted mural changes it only when the painting begins, not at the click
+        [Tunable] public static bool kMuralStartKeep = true;  // ON by default; muralstartkeep (docs/12358): "Start Over" on a half-painted mural changes it only when the painting begins, not at the click
         [Tunable] public static bool kCowPlantLure = true;  // ON by default; cowplantlure (docs/12358): a reset or a second lure of the Store's cow plant ends the old lure
 
         public const string Version = "0.1.1";
