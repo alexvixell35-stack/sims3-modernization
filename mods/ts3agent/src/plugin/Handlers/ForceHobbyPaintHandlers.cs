@@ -82,6 +82,7 @@ namespace Ts3Agent
         static int sFhpRoom;
         static bool sFhpBug, sFhpAdded;
         static string sFhpWhat;
+        static EaselCanvas sFhpTaken;  // gone only after the step that destroys it
 
         // An NPC who does not paint yet gets the skill for the test.
         static void FhpSkill()
@@ -253,8 +254,7 @@ namespace Ts3Agent
                         ((FhpVoidFn)FhpFn(typeof(FhpVoidFn), take, t, "FadeOutComplete"))();
                     }
                     finally { inv.mMaxInventoryCapacity = sFhpRoom; }
-                    sFhpBug = c.HasBeenDestroyed;
-                    sFhpWhat = "painting taken with a full inventory is destroyed " + sFhpBug;
+                    sFhpTaken = c;
                     break;
                 }
             }
@@ -262,6 +262,7 @@ namespace Ts3Agent
 
         static string FhpRead(int part, out bool bug)
         {
+            if (sFhpTaken != null) { sFhpBug = sFhpTaken.HasBeenDestroyed; sFhpWhat = "painting taken with a full inventory is destroyed " + sFhpBug; }
             bug = sFhpBug;
             return sFhpWhat;
         }
@@ -272,7 +273,7 @@ namespace Ts3Agent
             foreach (GameObject g in sFhpMade) if (g != null && !g.HasBeenDestroyed) { if (g.InInventory && sFhpSim != null) sFhpSim.Inventory.RemoveByForce(g); g.Destroy(); }
             sFhpMade.Clear(); sFhpNot.Clear();
             if (sFhpAdded && sFhpSim != null && sFhpSim.SkillManager != null) sFhpSim.SkillManager.RemoveElement(SkillNames.Painting);
-            sFhpSim = null; sFhpEasel = null; sFhpGallery = null; sFhpWhat = null; sFhpBug = false; sFhpAdded = false;
+            sFhpSim = null; sFhpEasel = null; sFhpGallery = null; sFhpWhat = null; sFhpBug = false; sFhpAdded = false; sFhpTaken = null;
             sFhpSet = false; sFhpBase = null;
         }
     }
