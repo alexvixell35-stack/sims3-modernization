@@ -330086,6 +330086,18 @@
         "note": "counters (also written to ts3native.log)"
       },
       {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "; ready",
+        "max": 2000,
+        "timeoutS": 90,
+        "waitS": 5,
+        "setup": true,
+        "note": "fresh Sims and objects for the on arm"
+      },
+      {
         "cmd": "patches",
         "args": {
           "pickaloneno": true
@@ -330210,6 +330222,18 @@
         "mustMatch": "pickalone result \\(switch off\\): would \\d+=[1-9]",
         "max": 400,
         "note": "counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "; ready",
+        "max": 2000,
+        "timeoutS": 90,
+        "waitS": 5,
+        "setup": true,
+        "note": "fresh Sims and objects for the on arm"
       },
       {
         "cmd": "patches",

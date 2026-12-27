@@ -178,6 +178,7 @@ namespace Ts3Agent
             sPkafActor = PkafSim(PkafAdult(CASAgeGenderFlags.Male), at);
             sPkafPartner = PkafSim(PkafAdult(CASAgeGenderFlags.Female), at);
             if (sPkafActor == null || sPkafPartner == null) { PkafUndo(); throw new McpException("setup: a test Sim was not made"); }
+            foreach (Sim s in new Sim[] { sPkafActor, sPkafPartner }) s.GreetSimOnLot(played.LotHome);  // EA lets only a greeted Sim pose
             foreach (CASAgeGenderFlags kind in new CASAgeGenderFlags[] { CASAgeGenderFlags.Cat, CASAgeGenderFlags.Horse })
             {
                 Sim pet = null;
@@ -357,7 +358,10 @@ namespace Ts3Agent
         {
             if (item == null) throw new McpException("item not made");
             sPkafBack.Add(delegate { to.Inventory.TryToRemove(item); item.Destroy(); });
-            if (!to.Inventory.TryToAddTemporary(item)) throw new McpException("item refused by the inventory");
+            bool any = to.Inventory.IgnoreInventoryValidation, added;
+            to.Inventory.IgnoreInventoryValidation = true;
+            try { added = to.Inventory.TryToAddTemporary(item); } finally { to.Inventory.IgnoreInventoryValidation = any; }
+            if (!added) throw new McpException("item refused by the inventory");
         }
 
         static void PkafIngredient(Sim to, bool herb)
@@ -406,6 +410,7 @@ namespace Ts3Agent
             sPkafPartner.SimDescription.IncreaseGenderPreferenceMale();
             Relationship r = Relationship.Get(sPkafActor, sPkafPartner, true);
             r.LTR.ForceChangeState(LongTermRelationshipTypes.Partner);
+            r.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.Kissed);  // EA asks for it before WooHoo
             r.LTR.SetLiking(100f);  // both Sims go at the end of the test
         }
 
