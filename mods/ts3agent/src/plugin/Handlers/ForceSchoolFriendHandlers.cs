@@ -28,7 +28,8 @@ namespace Ts3Agent
         const BindingFlags kSffAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         const int kSffBus = 120517, kSffStale = 120520;
         static readonly FieldInfo sSffLot = typeof(GameObject).GetField("mLotCurrent", kSffAll), sSffExit = typeof(Sim).GetField("mExitReason", kSffAll),
-            sSffHeard = typeof(Sim).GetField("OnExitReasonsAdded", kSffAll), sSffRunning = typeof(InteractionQueue).GetField("mRunningInteractions", kSffAll),
+            sSffHeard = typeof(Sim).GetField("OnExitReasonsAdded", kSffAll), sSffQueue = typeof(InteractionQueue).GetField("mInteractionList", kSffAll),
+            sSffActive = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kSffAll),
             sSffClub = typeof(GoToSchoolInRabbitHole).GetField("mParticipatedInAfterschoolActivity", kSffAll);
         delegate List<Sim> SffPickFn(Lot startLot, Lot destLot, bool bCheckCurrentLot, CASAgeGenderFlags age);
 
@@ -213,15 +214,15 @@ namespace Ts3Agent
             bool waits = p.Riders().Contains(p.Pupil);
 
             // (b)
-            object running = sSffRunning.GetValue(p.Friend.InteractionQueue), exit = sSffExit.GetValue(p.Friend), heard = sSffHeard.GetValue(p.Friend);
+            object queue = sSffQueue.GetValue(p.Friend.InteractionQueue), active = sSffActive.GetValue(p.Friend.InteractionQueue), exit = sSffExit.GetValue(p.Friend), heard = sSffHeard.GetValue(p.Friend);
             bool home, visit, listed;
             try
             {
                 GoToSchoolInRabbitHole day = FcpBlank<GoToSchoolInRabbitHole>();
                 sSffClub.SetValue(day, true);
-                Stack<InteractionInstance> stack = new Stack<InteractionInstance>();
-                stack.Push(day);
-                sSffRunning.SetValue(p.Friend.InteractionQueue, stack);
+                // EA's current interaction is the head of the queue's own list
+                sSffQueue.SetValue(p.Friend.InteractionQueue, new List<InteractionInstance>(new InteractionInstance[] { day }));
+                sSffActive.SetValue(p.Friend.InteractionQueue, true);
                 sSffHeard.SetValue(p.Friend, null);  // what the friend really does now must not hear of it
                 sSffExit.SetValue(p.Friend, ExitReason.None);
                 p.Schools(false);
@@ -237,7 +238,8 @@ namespace Ts3Agent
             }
             finally
             {
-                sSffRunning.SetValue(p.Friend.InteractionQueue, running);
+                sSffQueue.SetValue(p.Friend.InteractionQueue, queue);
+                sSffActive.SetValue(p.Friend.InteractionQueue, active);
                 sSffExit.SetValue(p.Friend, exit);
                 sSffHeard.SetValue(p.Friend, heard);
             }
