@@ -330052,17 +330052,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
         "mustMatch": "\"pushed\":true",
-        "note": "off arm: EA's freeze, then EA's Helm.AbandonPort pushed (LeavePort waits)"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 4,
-        "note": "off arm: exit reason on the Sim: LeavePort returns false, boat Docked"
+        "note": "off arm: EA's Helm.AbandonPort pushed; a task keeps EA's freeze up and cancels the order while LeavePort waits: it returns false, boat Docked",
+        "until": {
+          "cmd": "helmportkeep_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "helmportkeep_force",
@@ -330113,17 +330118,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
         "mustMatch": "\"pushed\":true",
-        "note": "on arm: EA's freeze, then EA's Helm.AbandonPort pushed (LeavePort waits)"
-      },
-      {
-        "cmd": "helmportkeep_force",
-        "args": {
-          "op": "cancel"
-        },
-        "waitS": 4,
-        "note": "on arm: exit reason on the Sim: LeavePort returns false, boat Docked"
+        "note": "on arm: EA's Helm.AbandonPort pushed; a task keeps EA's freeze up and cancels the order while LeavePort waits: it returns false, boat Docked",
+        "until": {
+          "cmd": "helmportkeep_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "helmportkeep_force",
