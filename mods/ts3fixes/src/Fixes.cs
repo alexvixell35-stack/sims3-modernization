@@ -83,6 +83,7 @@ namespace Ts3Fixes
             Patch(typeof(GoToCommunityLot), "Run", typeof(GoToCommunityLotHook), "RunHook", "RunOrig");
             ApplyTripSubclasses();
             ApplyMotiveBuf();  // motivebuf (MotiveBuf.cs): pass-through while off
+            ApplyKeepMarriage();  // KeepMarriage.cs (docs/2090): SimDescription.MergeTravelInformation(MiniSimDescription), LongTermRelationship
             ApplySocialStc();  // stcsocials (SocialStc.cs): pass-through while off
             ApplyCallCensus();  // callcensus (CallCensus.cs): pass-through, counts only while on
             ApplyUnseenVisitTrip();  // visitcar (UnseenVisitTrip.cs): the visit's driving chance, pass-through unless a Run asked
@@ -3835,6 +3836,7 @@ namespace Ts3Fixes
                 case "ghoststoryend": return Instantiator.kGhostStoryEnd;  // BonfireSmall.cs (docs/12377): listeners of a ghost story whose teller is gone get free, ON
                 case "calljarsfree": return Instantiator.kCallJarsFree;  // BonfireSmall.cs (docs/12377): calling a mummy works with six or more canopic jars and leaves none marked as in use, ON
                 case "revivedmemories": return Instantiator.kRevivedMemories;  // FamilyKeep.cs (docs/12379): a Sim brought back to life keeps his memories, ON
+                case "keepmarriage": return Instantiator.kKeepMarriage;  // KeepMarriage.cs (docs/2090): an old travel record does not end a marriage, a couple lost that way is a couple again after a load
                 case "marrysurname": return Instantiator.kMarrySurname;  // FamilyKeep.cs (docs/12379): at a wedding children who live with neither of the two keep their surname, ON
                 case "purgeurnhome": return Instantiator.kPurgeUrnHome;  // FamilyKeep.cs (docs/12379): graves brought along from another town protect their place in the family tree, ON
                 case "jogterrain": return Instantiator.kJogTerrain;

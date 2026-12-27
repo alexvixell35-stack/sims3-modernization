@@ -124,6 +124,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGhostStoryEnd value="True" />
     <kCallJarsFree value="True" />
     <kRevivedMemories value="True" />
+    <kKeepMarriage value="True" />
     <kMarrySurname value="True" />
     <kPurgeUrnHome value="True" />
     <kFireinsurecar value="True" />

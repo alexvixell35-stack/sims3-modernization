@@ -1510,6 +1510,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kGhostStoryEnd = true;  // ON by default (EA bug fix); ghoststoryend (docs/12377): listeners of a ghost story whose teller is gone get free
         [Tunable] public static bool kCallJarsFree = true;  // ON by default (EA bug fix); calljarsfree (docs/12377): calling a mummy works with six or more canopic jars and leaves none marked as in use
         [Tunable] public static bool kRevivedMemories = true;  // ON by default (EA bug fix); revivedmemories (docs/12379): a Sim brought back to life keeps his memories
+        [Tunable] public static bool kKeepMarriage = true;  // keepmarriage (docs/2090): an old travel record does not turn a couple into friends; a couple lost that way is mended at a world load
         [Tunable] public static bool kMarrySurname = true;  // ON by default (EA bug fix); marrysurname (docs/12379): at a wedding children who live with neither of the two keep their surname
         [Tunable] public static bool kPurgeUrnHome = true;  // ON by default (EA bug fix); purgeurnhome (docs/12379): graves brought along from another town protect their place in the family tree
         [Tunable] public static bool kJogTerrain = true;    // jogterrain (B12 §2, docs/590 B3): a fatigued jogger's walk back is created on the terrain instead of throwing every minute

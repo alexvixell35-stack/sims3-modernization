@@ -330011,6 +330011,237 @@
     "cleanup": []
   },
   {
+    "id": "keepmarriage-force",
+    "bug": "A trip home, a wrong state calculation or an older save turns a married couple into friends, with no break-up and no ex mark (docs/2090)",
+    "fix": "ts3fixes KeepMarriage.cs: keepmarriage (default on), docs/2090",
+    "save": "Baseline-BP-Spring (any town with a married couple)",
+    "note": "A married couple of the town goes through EA's MergeTravelInformation, UpdateFromMiniRelationship, CopyLtr and ChangeState with the travel state set as on the way home; everything is put back after each case.",
+    "expect": "off: 'verdict: BROKEN' in five cases. on: 'verdict: FIXED' in the same five. 'news from the trip taken: True' in both arms for a divorce on the trip and for the way out.",
+    "switches": [
+      "keepmarriage"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keepmarriage": false
+        },
+        "mustMatch": "\"keepmarriage\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "record"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the travel record of one who stayed at home says Friend, from before the wedding",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "back"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the same record, for one who came back",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "together"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: both travelled, the copy from there says Friend",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "answer"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the state calculation answers Stranger",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the couple stands as Friend, both name each other; a world load",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "divorced"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*news from the trip taken: True",
+        "note": "off arm: a divorce on the trip counts",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*news from the trip taken: True",
+        "note": "off arm: on the way out the home world is the newer side",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keepmarriage": true
+        },
+        "mustMatch": "\"keepmarriage\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "record"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the travel record of one who stayed at home says Friend, from before the wedding",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "back"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the same record, for one who came back",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "together"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: both travelled, the copy from there says Friend",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "answer"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the state calculation answers Stranger",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the couple stands as Friend, both name each other; a world load",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "divorced"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*news from the trip taken: True",
+        "note": "on arm: a divorce on the trip counts",
+        "max": 1500,
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageCheck",
+          "args": [
+            "out"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*news from the trip taken: True",
+        "note": "on arm: on the way out the home world is the newer side",
+        "max": 1500,
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "keepmarriage": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
