@@ -330043,8 +330043,17 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
+        "waitS": 1,
         "note": "off arm: EA's SetObjectToReset on the NPC (world-lot alarm pass)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "buffs"
+        },
+        "waitS": 1,
+        "max": 1500,
+        "note": "the Sim's moodlets one second after the reset"
       },
       {
         "cmd": "lightningrearm_force",
@@ -330095,8 +330104,17 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
+        "waitS": 1,
         "note": "on arm: EA's SetObjectToReset on the NPC (world-lot alarm pass)"
+      },
+      {
+        "cmd": "lightningrearm_force",
+        "args": {
+          "op": "buffs"
+        },
+        "waitS": 1,
+        "max": 1500,
+        "note": "the Sim's moodlets one second after the reset"
       },
       {
         "cmd": "lightningrearm_force",

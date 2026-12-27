@@ -91,6 +91,13 @@ namespace Ts3Agent
                 r["npc"] = pick.FullName; r["world_lot"] = pick.LotCurrent.IsWorldLot; r["armed"] = sLrfArmedBefore;
                 return r;
             }
+            if (op == "buffs")
+            {
+                if (sLrfSim == null || sLrfSim.HasBeenDestroyed) throw new McpException("lightningrearm_force: the Sim is gone");
+                foreach (BuffInstance b in sLrfSim.BuffManager.List) r[b.Guid.ToString()] = b.TimeoutCount;
+                r["lot"] = sLrfSim.LotCurrent == null ? "none" : sLrfSim.LotCurrent.Name;
+                return r;
+            }
             if (sLrfSim == null || sLrfBase == null || sLrfSim.HasBeenDestroyed) throw new McpException("lightningrearm_force: run op setup first");
             if (op == "trigger")
             {
