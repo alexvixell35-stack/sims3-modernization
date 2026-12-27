@@ -1,0 +1,155 @@
+{
+  "note": "Forced repro containergiveback-force (2026-12-22): containergiveback off then on (runtime switch): a buy-mode delete of a bought treasure chest holding two toys destroys them when off (would 28824) and moves them to the family inventory when on (fixed 28825). The switch is on by default, so the hook is in at load; the arms flip the runtime switch. Built from code, not yet run in game. Second job (2026-12-23): the same for a sandbox with two buried toys.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-containergiveback",
+      "note": "[est 8 min] containergiveback off then on (runtime switch): a buy-mode delete of a bought treasure chest holding two toys destroys them when off (would 28824) and moves them to the family inventory when on (fixed 28825).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "containergiveback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kContainerGiveBack(, |$)": 1,
+        "^ts3fixes: containergiveback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: containergiveback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: containergiveback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kContainerGiveBack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kContainerGiveBack, kZzz",
+            "ts3fixes: settings on: kContainerGiveBack"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kContainerGiveBackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: containergiveback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+          ],
+          "noMatch": [
+            "ts3fixes: containergiveback result (switch off): would 28824=0, fixed 28825=0, items 28826=0, errors 28827=0",
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0",
+            "containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+          ]
+        },
+        "^ts3fixes: containergiveback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0"
+          ],
+          "noMatch": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0",
+            "ts3fixes: containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0",
+            "containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0"
+          ]
+        },
+        "^ts3fixes: containergiveback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=2"
+          ],
+          "noMatch": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0",
+            "ts3fixes: containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-containergiveback-sandbox",
+      "note": "[est 8 min] containergiveback off then on (runtime switch): a buy-mode delete of a bought sandbox holding two toys destroys them when off (would 28824) and moves them to the family inventory when on (fixed 28825).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "containergiveback-sandbox-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kContainerGiveBack(, |$)": 1,
+        "^ts3fixes: containergiveback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: containergiveback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: containergiveback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kContainerGiveBack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kContainerGiveBack, kZzz",
+            "ts3fixes: settings on: kContainerGiveBack"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kContainerGiveBackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: containergiveback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+          ],
+          "noMatch": [
+            "ts3fixes: containergiveback result (switch off): would 28824=0, fixed 28825=0, items 28826=0, errors 28827=0",
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0",
+            "containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+          ]
+        },
+        "^ts3fixes: containergiveback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0"
+          ],
+          "noMatch": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0",
+            "ts3fixes: containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0",
+            "containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0"
+          ]
+        },
+        "^ts3fixes: containergiveback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=2"
+          ],
+          "noMatch": [
+            "ts3fixes: containergiveback result (switch on): would 28824=1, fixed 28825=1, items 28826=2, errors 28827=0",
+            "ts3fixes: containergiveback result (switch off): would 28824=1, fixed 28825=0, items 28826=0, errors 28827=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

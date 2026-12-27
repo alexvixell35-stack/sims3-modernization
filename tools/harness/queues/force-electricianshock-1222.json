@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro electricianshock-force (2026-12-22): electricianshock off then on (runtime switch, default on): the NPC starts the repair with EA's own StartRepair, first with no electrical repairs on record, then with as many as the Electrician reward needs; off = BROKEN (would 112900), on = FIXED (fixed 112901). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-electricianshock",
+      "note": "[est 8 min] electricianshock off then on (runtime switch, default on): the NPC starts the repair with EA's own StartRepair, first with no electrical repairs on record, then with as many as the Electrician reward needs; off = BROKEN (would 112900), on = FIXED (fixed 112901).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "electricianshock-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kElectricianshock(, |$)": 1,
+        "^ts3fixes: electricianshock result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: electricianshock result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: electricianshock result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kElectricianshock(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kElectricianshock, kZzz",
+            "ts3fixes: settings on: kElectricianshock"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kElectricianshockX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: electricianshock result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: electricianshock result (switch off): would 112900=1, fixed 112901=0, errors 112902=0"
+          ],
+          "noMatch": [
+            "ts3fixes: electricianshock result (switch off): would 112900=0, fixed 112901=0, errors 112902=0",
+            "ts3fixes: electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=0",
+            "electricianshock result (switch off): would 112900=1, fixed 112901=0, errors 112902=0"
+          ]
+        },
+        "^ts3fixes: electricianshock result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=0"
+          ],
+          "noMatch": [
+            "ts3fixes: electricianshock result (switch on): would 112900=1, fixed 112901=0, errors 112902=0",
+            "ts3fixes: electricianshock result (switch off): would 112900=1, fixed 112901=0, errors 112902=0",
+            "electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=0"
+          ]
+        },
+        "^ts3fixes: electricianshock result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=2"
+          ],
+          "noMatch": [
+            "ts3fixes: electricianshock result (switch on): would 112900=1, fixed 112901=1, errors 112902=0",
+            "ts3fixes: electricianshock result (switch off): would 112900=1, fixed 112901=0, errors 112902=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
