@@ -62,3 +62,4 @@ RouteBackoffHook.UfGhostCut  as UfPre
 RouteBackoffHook.UfPre#locals  as UfPre: the ghost-line local becomes a long token; a v0.3.5 frame (UfGhostLine local) is the fault being fixed and restarts once
 RouteBackoffHook.UfArrive#locals  as UfPre#locals
 RouteBackoffHook.UfGhostCut#locals  as UfPre#locals
+S3FishHook.PickHook  GypsyCaravan.GetRandomItem never sleeps (an item is made and put into the inventory), so no saved stack holds it; the old body did not work (docs/926 §3.1)

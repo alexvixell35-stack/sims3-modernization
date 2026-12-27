@@ -49,9 +49,10 @@ Our own `mods/` hits were all checked: none is a bug (EA reproductions in pure r
 [verified, decompiled] `GypsyCaravan.GetRandomItem(Sim)` (the item given during "Have Fortune Told", from the item
 alarm) picks a fish with `kFishTypes[RandomUtil.GetInt(0, kFishTypes.Length)]`: 1 fish pick in 21 throws
 IndexOutOfRangeException in the alarm callback, before it re-arms the item alarm, so the Sim gets no more items for the
-rest of the visit (script error). Fix: during EA's own call the table is one entry longer, the extra entry a uniform pick
-from the real table, so every fish keeps chance 1/20 (EA's intent) and EA's code is otherwise untouched; the table is put
-back after. Counters: [7560] picks with the extended table, [7561] errors.
+rest of the visit (script error). Fix: when EA's pick runs past the table (it has made nothing yet), a fish of the table is
+given instead, as EA's next lines give it, so every fish has chance 1/20. Counters: [7560] picks past the table answered,
+[7561] errors. The first version (v0.3.4 to v0.3.7) made the table one entry longer during the call. EA reads the length of
+that longer table, so the pick still ran past it: 5 of 200 in game (2026-12-27), as without it (8 of 200).
 
 ### 3.2 `relicregalarm` (ALARMWRONGMGR)
 

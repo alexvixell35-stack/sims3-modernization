@@ -20,10 +20,10 @@ namespace Ts3Fixes
     // Sim gets during "Have Fortune Told", from the caravan's item alarm) picks a fish with
     // kFishTypes[RandomUtil.GetInt(0, kFishTypes.Length)]; GetInt is inclusive, so 1 fish pick in 21 throws
     // IndexOutOfRangeException inside the alarm callback: script error, no item, and the callback dies before it re-arms
-    // the item alarm, so the Sim gets no more items for the rest of that visit. Fix: for the duration of EA's own
-    // GetRandomItem the table is one entry longer, the extra entry a uniform pick from the real table (Sib3Fix1205Core.Extend:
-    // every fish keeps chance 1/20, EA's intent; nothing else in the method changes). Counters [7560] picks run with the
-    // extended table, [7561] errors.
+    // the item alarm, so the Sim gets no more items for the rest of that visit. Fix: when EA's pick runs past the table (it
+    // has made nothing yet), any fish of the table is given instead, as EA's next lines give it: every fish has chance 1/20.
+    // The first version made the table one entry longer during the call; EA reads the length of that longer table, so the
+    // pick still ran past it (in game 5 of 200). Counters [7560] picks past the table answered, [7561] errors.
     //
     // relicregalarm (ALARMWRONGMGR). [verified, decompiled] RelicStoreRegister.OnStartup arms its daily
     // "RelicRegister.DayPassed" alarm on AlarmManager.Global with no owner; Dispose removes it with GameObject.RemoveAlarm,
@@ -75,23 +75,15 @@ namespace Ts3Fixes
             public string PickHook(Sim sim)
             {
                 if (!ShortcutOn("gypsyfishpick")) return PickOrig(sim);
-                FishType[] table = null, ext = null;
-                try
-                {
-                    table = sS3Fish.GetValue(null) as FishType[];
-                    if (table != null && table.Length > 0) ext = Sib3Fix1205Core.Extend(table, RandomUtil.GetInt(0, table.Length - 1));
-                    if (ext != null) { sS3Fish.SetValue(null, ext); PatchCounters()[7560]++; }
-                }
-                catch (Exception) { PatchCounters()[7561]++; ext = null; }
                 try { return PickOrig(sim); }
-                finally
+                catch (IndexOutOfRangeException)
                 {
-                    if (ext != null)
-                    {
-                        // put EA's table back unless something replaced the extended one meanwhile (tuning reload)
-                        try { if (object.ReferenceEquals(sS3Fish.GetValue(null), ext)) sS3Fish.SetValue(null, table); }
-                        catch (Exception) { PatchCounters()[7561]++; }
-                    }
+                    FishType[] table = sS3Fish.GetValue(null) as FishType[];
+                    if (table == null || table.Length == 0) { PatchCounters()[7561]++; throw; }
+                    PatchCounters()[7560]++;
+                    Fish fish = Fish.MakeFish(table[RandomUtil.GetInt(0, table.Length - 1)], false);
+                    if (fish != null && !sim.Inventory.TryToAdd(fish)) { fish.Destroy(); return null; }
+                    return "";  // EA gives a fish no name here
                 }
             }
             public string PickOrig(Sim sim) { return null; } // receives GypsyCaravan.GetRandomItem(Sim)
@@ -152,34 +144,18 @@ namespace Ts3Fixes
             public void StopOrig() { } // receives BowlingLane.StopTimers
         }
 
-        // ---- harness check: Sib3Fix1205Check("gypsyfishpick" | "relicregalarm" | "crowdendalarm" | "bowlcosmicalarm", "run" | "result")
-        // run: the pure rule with controls (gypsyfishpick: every fish equally likely and no index out of range over all
-        // (pick, pre-roll) pairs of the live table; alarms: remove only when on and the handle is set), plus for the alarm
-        // switches a live round trip: an alarm armed the way EA arms it is gone after the fix's removal.
+        // ---- harness check: Sib3Fix1205Check("relicregalarm" | "crowdendalarm" | "bowlcosmicalarm", "run" | "result")
+        // run: the pure rule with controls (remove only when on and the handle is set), plus a live round trip: an alarm armed
+        // the way EA arms it is gone after the fix's removal. gypsyfishpick: repro eaon-force, EA's own pick 200 times.
         public static object Sib3Fix1205Check(string sw, string what)
         {
-            int first = sw == "gypsyfishpick" ? 7560 : sw == "relicregalarm" ? 7563 : sw == "crowdendalarm" ? 7566 : sw == "bowlcosmicalarm" ? 7569 : -1;
-            if (first < 0) return "Sib3Fix1205Check <gypsyfishpick|relicregalarm|crowdendalarm|bowlcosmicalarm> <run|result>";
-            string[] names = sw == "gypsyfishpick" ? new[] { "picks with the extended table", "errors" } : new[] { "handles removed", "seen with switch off", "errors" };
+            int first = sw == "relicregalarm" ? 7563 : sw == "crowdendalarm" ? 7566 : sw == "bowlcosmicalarm" ? 7569 : -1;
+            if (first < 0) return "Sib3Fix1205Check <relicregalarm|crowdendalarm|bowlcosmicalarm> <run|result>";
+            string[] names = new[] { "handles removed", "seen with switch off", "errors" };
             string counters = B582Counters(sw, first, names, sS3Missing);
             if (what == "result") return counters;
             if (what != "run") return "Sib3Fix1205Check " + sw + " <run|result>";
             bool on = ShortcutOn(sw);
-            if (sw == "gypsyfishpick")
-            {
-                FishType[] t = sS3Fish == null ? null : sS3Fish.GetValue(null) as FishType[];
-                int n = t == null ? 0 : t.Length;
-                bool uniform = n > 0;
-                int[] hits = new int[n];
-                for (int pre = 0; pre < n && uniform; pre++)
-                {
-                    FishType[] e = Sib3Fix1205Core.Extend(t, pre);
-                    for (int pick = 0; pick <= e.Length - 1; pick++) hits[Array.IndexOf(t, e[pick]) < 0 ? 0 : Array.IndexOf(t, e[pick])]++;
-                }
-                for (int i = 0; i < n; i++) if (hits[i] != n + 1 && Array.IndexOf(t, t[i]) == i) uniform = false;
-                bool eaThrows = n > 0;   // EA: GetInt(0, n) can give n, past the end of an n-entry table
-                return B582Line(sw, on, "extended pick in range and uniform over " + n + " fish", on && uniform, "EA's pick can reach index " + n + " (throws)", eaThrows, sS3Missing, counters);
-            }
             bool ruleOk = Sib3Fix1205Core.RemoveRight(true, true) && !Sib3Fix1205Core.RemoveRight(true, false) && !Sib3Fix1205Core.RemoveRight(false, true);
             string live = "live: not run";
             bool liveOk = false;

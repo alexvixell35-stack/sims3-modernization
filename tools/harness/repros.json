@@ -223479,16 +223479,15 @@
   },
   {
     "id": "sib3fix1205-check",
-    "bug": "GypsyCaravan.GetRandomItem's fish pick is inclusive (1 in 21 throws); RelicStoreRegister, CrowdMonster and BowlingLane remove their alarms through the wrong alarm manager (docs/926)",
-    "fix": "ts3fixes Sib3Fix1205.cs: gypsyfishpick, relicregalarm, crowdendalarm, bowlcosmicalarm (default off), docs/926",
+    "bug": "RelicStoreRegister, CrowdMonster and BowlingLane remove their alarms through the wrong alarm manager (docs/926)",
+    "fix": "ts3fixes Sib3Fix1205.cs: relicregalarm, crowdendalarm, bowlcosmicalarm (default off), docs/926",
     "save": "any world",
-    "note": "Sib3Fix1205Check <switch> run: pure rule with controls over the live fish table; the alarm switches also arm and remove an owner-less Global alarm.",
+    "note": "Sib3Fix1205Check <switch> run: pure rule with controls; also arms and removes an owner-less Global alarm. gypsyfishpick, from the same file: eaon-force.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
     "steps": [
       {
         "cmd": "patches",
         "args": {
-          "gypsyfishpick": false,
           "relicregalarm": false,
           "crowdendalarm": false,
           "bowlcosmicalarm": false
@@ -223501,17 +223500,6 @@
         "args": {
           "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
           "args": [
-            "gypsyfishpick",
-            "run"
-          ]
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
-          "args": [
             "relicregalarm",
             "run"
           ]
@@ -223543,7 +223531,6 @@
       {
         "cmd": "patches",
         "args": {
-          "gypsyfishpick": true,
           "relicregalarm": true,
           "crowdendalarm": true,
           "bowlcosmicalarm": true
@@ -223556,17 +223543,6 @@
         "args": {
           "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
           "args": [
-            "gypsyfishpick",
-            "run"
-          ]
-        },
-        "waitS": 2
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.Sib3Fix1205Check",
-          "args": [
             "relicregalarm",
             "run"
           ]
@@ -223598,7 +223574,6 @@
       {
         "cmd": "patches",
         "args": {
-          "gypsyfishpick": false,
           "relicregalarm": false,
           "crowdendalarm": false,
           "bowlcosmicalarm": false
@@ -330009,6 +329984,774 @@
       }
     ],
     "cleanup": []
+  },
+  {
+    "id": "eaon-force",
+    "bug": "Eighteen small EA bugs of the default-on list (docs/582, 907, 926, 986, OneOffGuards.cs): errors, alarms that nobody stops, a moodlet for the first Sim only",
+    "fix": "ts3fixes: the eighteen switches below",
+    "save": "Baseline-BP-Spring",
+    "note": "One call of EA's own method per switch and arm, in the state that shows the bug; the verdict comes from the outcome, not from a counter of the fix. Each case puts back what it changed; one townsperson is deleted per arm (overwatchresetgone).",
+    "expect": "off: 'verdict: BROKEN' for every switch. on: 'verdict: FIXED' for every switch.",
+    "switches": [
+      "trashpileimport",
+      "gypsyfishpick",
+      "crowdendalarm",
+      "bowlcosmicalarm",
+      "beehivealarm",
+      "alarmteardown2",
+      "disposebase2",
+      "disposebase3",
+      "traitlistenerremove",
+      "traitremovenull",
+      "portasknohome",
+      "lecturebroadcaster",
+      "betrayednullsim",
+      "topictestnull",
+      "laundrymoodeach",
+      "midlifeuiending",
+      "homeworkcopyold",
+      "overwatchresetgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trashpileimport": false,
+          "gypsyfishpick": false,
+          "crowdendalarm": false,
+          "bowlcosmicalarm": false,
+          "beehivealarm": false,
+          "alarmteardown2": false,
+          "disposebase2": false,
+          "disposebase3": false,
+          "traitlistenerremove": false,
+          "traitremovenull": false,
+          "portasknohome": false,
+          "lecturebroadcaster": false,
+          "betrayednullsim": false,
+          "topictestnull": false,
+          "laundrymoodeach": false,
+          "midlifeuiending": false,
+          "homeworkcopyold": false,
+          "overwatchresetgone": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "trashpileimport"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: an imported trash pile, and an Ancient one"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "gypsyfishpick"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: 200 fish from the fortune teller"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "crowdendalarm"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: two show ends within the hour"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "bowlcosmicalarm"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a bowling lane stops its timers"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "beehivealarm"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a hive gets full"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "alarmteardown2"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a rabbit hole visit and a sprinkler play end early"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "disposebase2"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a bottomless pet bowl and a mosquito repellent are deleted"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "disposebase3"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a pinball machine and a basketball arcade are deleted"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "traitlistenerremove"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a Sim loses a trait that listens to events"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "traitremovenull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a Sim loses a trait of a missing pack"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "portasknohome"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a Sim without a home asks about the houseboat port"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "lecturebroadcaster"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: two great lectures"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "betrayednullsim"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: betrayed by a Sim who is not in the world"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "topictestnull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: topic tests for a Sim who is not in the world"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "laundrymoodeach"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: two Sims wear clothes from an expensive washer"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "midlifeuiending"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the tooltip of a midlife crisis"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "homeworkcopyold"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: copying old homework"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "overwatchresetgone"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: an object that lists a Sim who is gone is reset"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trashpileimport": true,
+          "gypsyfishpick": true,
+          "crowdendalarm": true,
+          "bowlcosmicalarm": true,
+          "beehivealarm": true,
+          "alarmteardown2": true,
+          "disposebase2": true,
+          "disposebase3": true,
+          "traitlistenerremove": true,
+          "traitremovenull": true,
+          "portasknohome": true,
+          "lecturebroadcaster": true,
+          "betrayednullsim": true,
+          "topictestnull": true,
+          "laundrymoodeach": true,
+          "midlifeuiending": true,
+          "homeworkcopyold": true,
+          "overwatchresetgone": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "trashpileimport"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: an imported trash pile, and an Ancient one"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "gypsyfishpick"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: 200 fish from the fortune teller"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "crowdendalarm"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: two show ends within the hour"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "bowlcosmicalarm"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a bowling lane stops its timers"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "beehivealarm"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a hive gets full"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "alarmteardown2"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a rabbit hole visit and a sprinkler play end early"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "disposebase2"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a bottomless pet bowl and a mosquito repellent are deleted"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "disposebase3"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a pinball machine and a basketball arcade are deleted"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "traitlistenerremove"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a Sim loses a trait that listens to events"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "traitremovenull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a Sim loses a trait of a missing pack"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "portasknohome"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a Sim without a home asks about the houseboat port"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "lecturebroadcaster"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: two great lectures"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "betrayednullsim"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: betrayed by a Sim who is not in the world"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "topictestnull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: topic tests for a Sim who is not in the world"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "laundrymoodeach"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: two Sims wear clothes from an expensive washer"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "midlifeuiending"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the tooltip of a midlife crisis"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "homeworkcopyold"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: copying old homework"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "overwatchresetgone"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: an object that lists a Sim who is gone is reset"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trashpileimport": false,
+          "gypsyfishpick": false,
+          "crowdendalarm": false,
+          "bowlcosmicalarm": false,
+          "beehivealarm": false,
+          "alarmteardown2": false,
+          "disposebase2": false,
+          "disposebase3": false,
+          "traitlistenerremove": false,
+          "traitremovenull": false,
+          "portasknohome": false,
+          "lecturebroadcaster": false,
+          "betrayednullsim": false,
+          "topictestnull": false,
+          "laundrymoodeach": false,
+          "midlifeuiending": false,
+          "homeworkcopyold": false,
+          "overwatchresetgone": false
+        },
+        "note": "switches back to their default"
+      }
+    ]
+  },
+  {
+    "id": "eaon2-force",
+    "bug": "Four situations of EA that never end when their one interaction fails, a listener restored from nothing, a party that ends without its host, a Sim without a household, a hidden Sim after a reset (docs/964, 210, 582)",
+    "fix": "ts3fixes: the eight switches below",
+    "save": "Baseline-BP-Spring",
+    "note": "As eaon-force. The four situations are looked at 30 sim minutes after their interaction was cancelled.",
+    "expect": "off: 'verdict: BROKEN' for every switch. on: 'verdict: FIXED' for every switch.",
+    "switches": [
+      "wwagonexit",
+      "burglarreact",
+      "copbreakleave",
+      "timetravelleave",
+      "vaclistenernull",
+      "partycleanupnull",
+      "motivesnohousehold",
+      "safelocunhide"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wwagonexit": false,
+          "burglarreact": false,
+          "copbreakleave": false,
+          "timetravelleave": false,
+          "vaclistenernull": false,
+          "partycleanupnull": false,
+          "motivesnohousehold": false,
+          "safelocunhide": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "wwagonexit"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the visit of the welcome wagon fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "burglarreact"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the burglar's fright at the alarm fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "copbreakleave"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the police officer cannot reach the teen"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "timetravelleave"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: the time traveler's way out fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "vaclistenernull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a listener without a stored state"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "partycleanupnull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a party ends without its host"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "motivesnohousehold"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: needs for a Sim without a household"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "safelocunhide"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "max": 900,
+        "note": "off arm: a hidden Sim is reset without a free place"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wwagonexit": true,
+          "burglarreact": true,
+          "copbreakleave": true,
+          "timetravelleave": true,
+          "vaclistenernull": true,
+          "partycleanupnull": true,
+          "motivesnohousehold": true,
+          "safelocunhide": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "wwagonexit"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the visit of the welcome wagon fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "burglarreact"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the burglar's fright at the alarm fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "copbreakleave"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the police officer cannot reach the teen"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "timetravelleave"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: the time traveler's way out fails"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "vaclistenernull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a listener without a stored state"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "partycleanupnull"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a party ends without its host"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "motivesnohousehold"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: needs for a Sim without a household"
+      },
+      {
+        "cmd": "eaon_force",
+        "args": {
+          "what": "safelocunhide"
+        },
+        "soft": true,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "max": 900,
+        "note": "on arm: a hidden Sim is reset without a free place"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wwagonexit": false,
+          "burglarreact": false,
+          "copbreakleave": false,
+          "timetravelleave": false,
+          "vaclistenernull": false,
+          "partycleanupnull": false,
+          "motivesnohousehold": false,
+          "safelocunhide": false
+        },
+        "note": "switches back to their default"
+      }
+    ]
   },
   {
     "id": "sweep-ep1",

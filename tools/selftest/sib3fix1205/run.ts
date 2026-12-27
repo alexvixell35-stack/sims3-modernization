@@ -1,4 +1,4 @@
-// Offline self-check of the game-independent rules of gypsyfishpick, relicregalarm, crowdendalarm and bowlcosmicalarm
+// Offline self-check of the game-independent rules of relicregalarm, crowdendalarm and bowlcosmicalarm
 // (mods/ts3fixes/src/Sib3Fix1205Core.cs, docs/926). Windows (.NET Framework csc), or TS3_CSC on Linux.
 //   node tools/selftest/sib3fix1205/run.ts
 import { execFileSync, CSC } from '../csc-shim.ts';
