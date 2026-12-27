@@ -60,6 +60,12 @@ namespace Ts3Agent
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
+            foreach (Type c in typeof(T).Assembly.GetTypes())  // by its class, on the model of a book: any model will do
+            {
+                if (c.IsAbstract || !typeof(T).IsAssignableFrom(c)) continue;
+                T t = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, c.FullName, null) as T;
+                if (t != null) { sWreMade.Add(t); return t; }
+            }
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
