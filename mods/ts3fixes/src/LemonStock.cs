@@ -151,6 +151,9 @@ namespace Ts3Fixes
             public bool TestOrig(Sim a, LemonadeStand target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // LemonadeStand.Stock.Definition.Test
         }
 
+        // Inventory.Contains trusts the item's flag, which EA's order clears: the list itself is read.
+        static bool LsqHas(Inventory inv, Ingredient item) { return inv.FindAll<Ingredient>(false).Contains(item); }
+
         // LemonStockCheck run     pure rows
         //                 force   gives a Sim (the active one, else any human) one stand ingredient and moves it as Stock does:
         //                         switch off: EA's add-then-remove; on: the fix's TryToMove. Target: a Lemonade Stand in the
@@ -184,6 +187,13 @@ namespace Ts3Fixes
             LemonadeStand stand = null;
             foreach (LemonadeStand l in Sims3.Gameplay.Queries.GetObjects<LemonadeStand>())
                 if (l != null && !l.HasBeenDestroyed && l.Inventory != null) { stand = l; break; }
+            bool lent = false;
+            if (stand == null)  // the class with any model: a fridge refuses what a Sim still holds
+            {
+                stand = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Store.Objects.LemonadeStand", null) as LemonadeStand;
+                lent = stand != null;
+                if (lent && stand.Inventory == null) { stand.Destroy(); stand = null; lent = false; }
+            }
             Inventory to = stand != null ? stand.Inventory : (sim.Household != null && sim.Household.SharedFridgeInventory != null ? sim.Household.SharedFridgeInventory.Inventory : null);
             if (to == null) return "lemonstock force " + sw + ": no stand and no fridge inventory; verdict: NOBUG";
             IngredientData data = null;
@@ -192,7 +202,10 @@ namespace Ts3Fixes
                 foreach (LemonadeStand.LSDrinkInfo d in infos)
                     if (d != null && d.mRequiredIngredient != null && IngredientData.NameToDataMap.TryGetValue(d.mRequiredIngredient, out data) && data != null && !data.IsAbstract) break;
                     else data = null;
-            if (data == null) return "lemonstock force " + sw + ": no stand ingredient data; verdict: NOBUG";
+            if (data == null)  // no stand in this game (store object): any ingredient, the move is the same Inventory code
+                foreach (IngredientData d in IngredientData.NameToDataMap.Values)
+                    if (d != null && !d.IsAbstract) { data = d; break; }
+            if (data == null) return "lemonstock force " + sw + ": no ingredient data; verdict: NOBUG";
             int f0 = c[kLsqFixed], w0 = c[kLsqWould], b0 = c[kLsqBack], e0 = c[kLsqErrors];
             Ingredient item = null;
             string where = "?";
@@ -206,9 +219,9 @@ namespace Ts3Fixes
                     // EA's two calls, in EA's order
                     to.TryToAdd(item);
                     sim.Inventory.TryToRemove(item);
-                    if (item.ItemComp != null && item.ItemComp.InventoryParent != to && to.Contains(item)) c[kLsqWould]++;
+                    if (item.ItemComp != null && item.ItemComp.InventoryParent != to && LsqHas(to, item)) c[kLsqWould]++;
                 }
-                bool inTo = to.Contains(item), inSim = sim.Inventory.Contains(item);
+                bool inTo = LsqHas(to, item), inSim = sim.Inventory.Contains(item);
                 bool parentOk = item.ItemComp != null && item.ItemComp.InventoryParent == to;
                 where = "in target list " + inTo + ", parent is target " + parentOk + ", InInventory flag " + item.InInventory + ", still with the Sim " + inSim;
             }
@@ -218,11 +231,12 @@ namespace Ts3Fixes
             {
                 if (item != null && !item.HasBeenDestroyed)
                 {
-                    try { if (to.Contains(item)) to.RemoveByForce(item); if (sim.Inventory.Contains(item)) sim.Inventory.RemoveByForce(item); item.Destroy(); }
+                    try { if (LsqHas(to, item)) to.RemoveByForce(item); if (sim.Inventory.Contains(item)) sim.Inventory.RemoveByForce(item); item.Destroy(); }
                     catch (ResetException) { throw; }
                     catch (Exception) { }
                 }
             }
+            if (lent) stand.Destroy();
             int fixd = c[kLsqFixed] - f0, would = c[kLsqWould] - w0, back = c[kLsqBack] - b0, err = c[kLsqErrors] - e0;
             string verdict = err > 0 ? "NOBUG" : on ? (fixd > 0 && would == 0 ? "FIXED" : "NOBUG") : (would > 0 && fixd == 0 ? "BROKEN" : "NOBUG");
             string line2 = "lemonstock force " + sw + ": " + sim.FullName + ", " + data.Key + " -> " + (stand != null ? "lemonade stand" : "fridge inventory (stand-in, no stand in the world)")
