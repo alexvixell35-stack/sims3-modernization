@@ -1,0 +1,27 @@
+{
+  "note": "deep-values-1222: forced repro of firewalkskill (docs/2118): OFF arm counts would-fix, ON arm fixed, errors 0 (built from code, not yet run in game)",
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "repro-firewalkskill-1222",
+      "asi": "tested",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP",
+      "scriptErrorsMax": 0,
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "firewalkskill-force"
+        }
+      }
+    }
+  ]
+}
