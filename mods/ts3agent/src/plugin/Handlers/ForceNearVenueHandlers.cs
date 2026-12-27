@@ -38,14 +38,15 @@ namespace Ts3Agent
         static bool sFnvBug;
 
         // The pull of a lot for a Sim, with nearvenue or as EA gives it.
-        static float FnvAsk(Lot lot, Sim s, bool near)
+        static float FnvAsk(Lot lot, Sim s, bool near) { return FnvAsk("nearvenue", near, lot, s); }
+        static float FnvAsk(string name, bool near, Lot lot, Sim s)
         {
             Dictionary<string, bool> sw = AppDomain.CurrentDomain.GetData("ts3fixes.switches") as Dictionary<string, bool>;
             if (sw == null) throw new McpException("run patches first");
-            bool had = sw.ContainsKey("nearvenue"), was = had && sw["nearvenue"];
-            sw["nearvenue"] = near; Util.SwitchesChanged();
+            bool had = sw.ContainsKey(name), was = had && sw[name];
+            sw[name] = near; Util.SwitchesChanged();
             try { return lot.HowMuchItWantsSimToCome(s, SimClock.HoursPassedOfDay); }
-            finally { if (had) sw["nearvenue"] = was; else sw.Remove("nearvenue"); Util.SwitchesChanged(); }
+            finally { if (had) sw[name] = was; else sw.Remove(name); Util.SwitchesChanged(); }
         }
 
 
@@ -97,8 +98,14 @@ namespace Ts3Agent
                             foreach (Lot l in LotManager.AllLots)
                                 nearer |= l != null && l != far && !l.IsWorldLot && l.IsCommunityLot && l.GetMetaAutonomyType == far.GetMetaAutonomyType && l.IsOpenVenue() && (l.EntryPoint() - s.Position).Length() * 2f < d;
                             if (!nearer) continue;
+                            FieldInfo at = typeof(GameObject).GetField("mLotCurrent", kFnvAll);
+                            object was = at.GetValue(me);
+                            bool wants;
                             me.SetPosition(far.GetCenterPosition());
-                            if (me.LotCurrent == far && FnvAsk(far, s, false) > 0f) { sFnvNpc = s; sFnvLot = far; break; }
+                            at.SetValue(me, far);  // the engine tells the lot only after the tick
+                            try { float ea = FnvAsk(far, s, false); wants = ea > 0f && FnvAsk("nearvenueplayer", false, far, s) < ea * 0.999f; }  // the rule lowers this one
+                            finally { at.SetValue(me, was); }
+                            if (wants) { sFnvNpc = s; sFnvLot = far; break; }
                             me.SetPosition(sFnvAt);
                         }
                     }
@@ -116,11 +123,19 @@ namespace Ts3Agent
             {
                 case "nearvenueplayer":
                 {
-                    float with = FnvAsk(sFnvLot, sFnvNpc, true), ea = 0f;
+                    FieldInfo at = typeof(GameObject).GetField("mLotCurrent", kFnvAll);
+                    object where = at.GetValue(sFnvMe);
+                    at.SetValue(sFnvMe, sFnvLot);  // as in the setup: the engine may have put the Sim back
+                    float with, ea;
+                    try
+                    {
+                    with = FnvAsk(sFnvLot, sFnvNpc, true);
                     int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                     int[] was = (int[])c.Clone();
                     ea = FnvAsk(sFnvLot, sFnvNpc, false);
                     for (int i = 0; i < 3; i++) c[102030 + i] = was[102030 + i];
+                    }
+                    finally { at.SetValue(sFnvMe, where); }
                     sFnvBug = with < ea * 0.999f;
                     sFnvText = "the played Sim is at " + sFnvLot.GetMetaAutonomyVenueType() + ", a townie with a nearer one of that kind: pull " + with + ", EA " + ea;
                     break;
