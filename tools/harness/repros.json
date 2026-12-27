@@ -330053,7 +330053,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: ends an order to clean the first one"
+        "note": "off arm: ends an order to clean the first one",
+        "max": 1500
       },
       {
         "cmd": "cleanround_force",
@@ -330105,7 +330106,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: ends an order to clean the first one"
+        "note": "on arm: ends an order to clean the first one",
+        "max": 1500
       },
       {
         "cmd": "cleanround_force",
@@ -330287,7 +330289,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: ends any action of that Sim"
+        "note": "off arm: ends any action of that Sim",
+        "max": 1500
       },
       {
         "cmd": "laundryfollow_force",
@@ -330339,7 +330342,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: ends any action of that Sim"
+        "note": "on arm: ends any action of that Sim",
+        "max": 1500
       },
       {
         "cmd": "laundryfollow_force",
@@ -330506,7 +330510,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: ends the clean-up of the plate"
+        "note": "off arm: ends the clean-up of the plate",
+        "max": 2500
       },
       {
         "cmd": "leftoversaway_force",
@@ -330558,7 +330563,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: ends the clean-up of the plate"
+        "note": "on arm: ends the clean-up of the plate",
+        "max": 2500
       },
       {
         "cmd": "leftoversaway_force",
@@ -330944,7 +330950,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: lets the Sim look for a bin for his rubbish, and ends the action"
+        "note": "off arm: lets the Sim look for a bin for his rubbish, and ends the action",
+        "max": 1500
       },
       {
         "cmd": "emptybin_force",
@@ -330996,7 +331003,8 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: lets the Sim look for a bin for his rubbish, and ends the action"
+        "note": "on arm: lets the Sim look for a bin for his rubbish, and ends the action",
+        "max": 1500
       },
       {
         "cmd": "emptybin_force",

@@ -166,6 +166,9 @@ namespace Ts3Agent
             foreach (Sim s in Household.ActiveHousehold.LotHome.GetSims())
                 foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Hygiene, CommodityKind.Social, CommodityKind.Energy, CommodityKind.Fun, CommodityKind.Bladder }) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
             sFchwSims[0] = FchwGrown(near, false);
+            sFchwSims[0].BuffManager.RemoveAllElements();  // he may come from outside, cold or hungry
+            foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Hygiene, CommodityKind.Social, CommodityKind.Energy, CommodityKind.Fun, CommodityKind.Bladder }) if (sFchwSims[0].Motives.HasMotive(k)) sFchwSims[0].Motives.SetMax(k);
+            if (sFchwSims[0].Motives.HasMotive(CommodityKind.Temperature)) sFchwSims[0].Motives.SetValue(CommodityKind.Temperature, 0f);
             if (!sFchwSims[0].IsSelectable || sFchwSims[0].HasTrait(TraitNames.Slob) || sFchwSims[0].HasTrait(TraitNames.CouchPotato)) throw new McpException("the household has no grown Sim for this test (not a Slob or Couch Potato)");
         }
 
@@ -176,12 +179,61 @@ namespace Ts3Agent
         {
             Sim s = sFchwSims[0];
             InteractionQueue q = s.InteractionQueue;
-            if (q.Count != 0) throw new McpException("the Sim is busy");
+            if (q.Count != 0) { q.CancelAllInteractions(); throw new McpException("the Sim is still busy"); }
             s.ClearExitReasons();
             ((List<InteractionInstance>)FchwGet(q, typeof(InteractionQueue), "mInteractionList")).Add(i);
             s.Autonomy.DecrementAutonomyDisabled();
+            sFchwWhy = FchwWhy(s);
             try { q.DeQueue(true); }
             finally { s.Autonomy.IncrementAutonomyDisabled(); }
+        }
+
+        // What the mod asks before it adds a chore, at the moment the action ends: goes into the answer of the trigger.
+        static string sFchwWhy;
+        static object FchwMod(string name, params object[] args)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes");
+                MethodInfo m = t != null ? t.GetMethod(name, kFchwAll) : null;
+                if (m != null) return m.Invoke(null, args);  // the mod's own rules, never hooked
+            }
+            return "no " + name;
+        }
+        static string FchwWhy(Sim s)
+        {
+            string w = s.FullName + ": at home " + (s.LotCurrent != null && s.LotCurrent == s.LotHome) + ", own choices " + AutonomyRestrictions.IsAnyAutonomyEnabled(s) + ", need " + FchwMod("UrgentNeed", s) + ", exit reason " + s.ExitReason + ", moodlets";
+            foreach (BuffInstance b in s.BuffManager.List) w += " " + b.Guid;
+            foreach (GameObject o in new GameObject[] { sFchwA, sFchwB }) if (o != null) w += "; " + o.GetType().Name + " in use " + o.InUse + ", blocked " + o.IsBlocked + ", room " + o.RoomId;
+            ServingContainerGroup g = sFchwA as ServingContainerGroup;
+            if (g != null) w += ", can be put away " + ServingContainer.PutAwayLeftovers.CanContainerBePutAway(g) + " (food left " + g.HasFoodLeft() + ", step " + (g.CookingProcess == null ? "-" : g.CookingProcess.CurrentStep.ToString()) + ", spoiled " + g.IsSpoiled + "), wanted " + FchwMod("ChfWanted", g.LotCurrent, s.Household, false);
+            if (g != null) w += ", put away as his own choice: " + FchwTest(ServingContainer.PutAwayLeftovers.Singleton.CreateInstance(g, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true));
+            return w;
+        }
+
+        // Each step of the mod's own way, for a result nobody expected.
+        static string FchwParts(InteractionInstance wash, int[] before)
+        {
+            int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
+            string w = wash.GetType().FullName + ", counters";
+            for (int k = 83100; k <= 83114; k++) if (c[k] != before[k]) w += " " + k + "+" + (c[k] - before[k]);
+            Sim s = sFchwSims[0];
+            FchwMod("ChfNotePlate", s, s.ObjectId.Value, wash, true, false);
+            object plates = null, plate = null;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { Type t = a.GetType("Ts3Fixes.Fixes"); if (t != null) plates = t.GetField("sChfPlates", kFchwAll).GetValue(null); }
+            System.Collections.IDictionary d = (System.Collections.IDictionary)plates;
+            if (d.Contains(s.ObjectId.Value)) { plate = d[s.ObjectId.Value]; d.Remove(s.ObjectId.Value); }
+            if (plate == null) return w + "; the plate is not noted";
+            w += "; plate room " + plate.GetType().GetField("Room").GetValue(plate) + ", same lot " + (plate.GetType().GetField("Lot").GetValue(plate) == s.LotCurrent) + ", groups there";
+            foreach (ServingContainerGroup g in s.LotCurrent.GetObjects<ServingContainerGroup>()) w += " " + g.GetType().Name + "/" + g.RoomId + "/" + (g.Parent == null ? "-" : g.Parent.GetType().Name);
+            return w + "; next by itself " + FchwMod("ChfFoodNext", s, plate);
+        }
+
+        static string FchwTest(InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback c = null;
+            return i.InteractionDefinition.Test(ref p, ref c).ToString();
         }
 
         static object FchwRun(Args a, int part)
@@ -194,7 +246,7 @@ namespace Ts3Agent
             if (!sFchwSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 83114) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFchwBase = (int[])c.Clone(); FchwTrigger(part, r); return r; }
+            if (op == "trigger") { sFchwBase = (int[])c.Clone(); sFchwWhy = null; FchwTrigger(part, r); r["why"] = sFchwWhy; return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFchwBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFchwWould[part];
@@ -236,8 +288,7 @@ namespace Ts3Agent
                     sFchwA = w;
                     FchwReady(w.Position);
                     sFchwState = FchwGet(w, typeof(WashingMachine), "mWashState");
-                    FchwSet(w, typeof(WashingMachine), "mWashState", Enum.Parse(sFchwState.GetType(), "HasCleanLaundry"));  // the wash is done
-                    FchwSet(w, typeof(WashingMachine), "mWashCycleOwnerId", sFchwSims[0].SimDescription.SimDescriptionId);  // he had started it
+                    sFchwB = d;
                     break;
                 }
                 case "leftoversaway":
@@ -300,7 +351,10 @@ namespace Ts3Agent
                 }
                 case "laundryfollow":
                 {
-                    int before = sFchwSims[0].InteractionQueue.Count;
+                    // in one step with the end of the order: another Sim of the house may take the wash out by himself
+                    if (((Dryer)sFchwB).CurDryerState != Dryer.DryerState.Empty) throw new McpException("laundryfollow_force: the dryer is not empty");
+                    FchwSet(sFchwA, typeof(WashingMachine), "mWashState", Enum.Parse(sFchwState.GetType(), "HasCleanLaundry"));  // the wash is done
+                    FchwSet(sFchwA, typeof(WashingMachine), "mWashCycleOwnerId", sFchwSims[0].SimDescription.SimDescriptionId);  // he had started it
                     FchwEndOf(FchwWalk());  // the order has just ended well
                     InteractionInstance next = sFchwSims[0].InteractionQueue.GetHeadInteraction();
                     sFchwBug = next == null || !(next is WashingMachine.DryClothesInDryer || next is WashingMachine.DryClothesOnClothesline);
@@ -312,7 +366,12 @@ namespace Ts3Agent
                 case "leftoversaway":
                 {
                     int before = sFchwSims[0].InteractionQueue.Count;
-                    FchwEndOf(FchwMake(typeof(ServingContainer.ServingContainer_CleanUp), sFchwB, sFchwSims[0]));  // the order has just ended well
+                    // EA's own definition: a mod may have put its own class behind the Singleton
+                    InteractionDefinition eaWash = (InteractionDefinition)Activator.CreateInstance(typeof(ServingContainer.ServingContainer_CleanUp).GetNestedType("Definition", kFchwAll), true);
+                    InteractionInstance wash = eaWash.CreateInstance(sFchwB, sFchwSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    int[] c0 = (int[])((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters")).Clone();
+                    FchwEndOf(wash);  // the order has just ended well
+                    r["parts"] = FchwParts(wash, c0);
                     InteractionInstance next = sFchwSims[0].InteractionQueue.GetHeadInteraction();
                     sFchwBug = next == null || !(next is ServingContainer.PutAwayLeftovers);
                     sFchwWhat = "the platter with good food is left to spoil " + sFchwBug;
@@ -360,7 +419,7 @@ namespace Ts3Agent
         {
             FchwLetGo();
             FchwKidsAway();
-            if (sFchwState != null && sFchwA is WashingMachine) { FchwSet(sFchwA, typeof(WashingMachine), "mWashState", sFchwState); FchwSet(sFchwA, typeof(WashingMachine), "mWashCycleOwnerId", 0uL); }
+            if (sFchwState != null && sFchwA is WashingMachine) { ((Dryer)sFchwB).TakeClothes(false, 0uL); FchwSet(sFchwA, typeof(WashingMachine), "mWashState", sFchwState); FchwSet(sFchwA, typeof(WashingMachine), "mWashCycleOwnerId", 0uL); }
             else if (sFchwA is TrashcanIndoor && !sFchwA.HasBeenDestroyed) ((TrashcanIndoor)sFchwA).TrashUnitsUsed = sFchwUnits;
             else if (sFchwA is PottyChair) FchwSet(sFchwA, typeof(PottyChair), "mVolume", 0);
             else foreach (GameObject o in new GameObject[] { sFchwA, sFchwB }) if (o != null && !o.HasBeenDestroyed && FchwFit(o)) o.Cleanable.ForceClean();
