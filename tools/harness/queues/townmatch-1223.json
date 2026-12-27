@@ -1,0 +1,148 @@
+{
+  "note": "townmatch-force and townjobs-force (docs/12385), both only read and draw. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "gateBranch": "merge/v037-final-1224",
+  "jobs": [
+    {
+      "id": "force-townmatch",
+      "note": "[est 5 min] townmatch off then on",
+      "asi": "game-copy/ts3native.asi.v037-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "pinReason": "leftover alarm cancel: fixes and agent v037alarm-1225-steam167, native asi/ini unchanged from v037-1226-steam167 (docs/data/builds.json)",
+      "fixesPackage": "game-copy/ts3fixes.package.v037alarm-1225-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037alarm-1225-steam167",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townmatch-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTownMatch(, |$)": 1,
+        "^ts3fixes: townmatch result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: townmatch result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: townmatch result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTownMatch(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTownMatch, kZzz",
+            "ts3fixes: settings on: kTownMatch"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTownMatchX, kZzz"
+          ]
+        },
+        "^ts3fixes: townmatch result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: townmatch result (switch off): would 119091=40, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ],
+          "noMatch": [
+            "ts3fixes: townmatch result (switch off): would 119091=0, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+            "townmatch result (switch off): would 119091=40, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ]
+        },
+        "^ts3fixes: townmatch result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: townmatch result (switch on): would 119091=0, fixed 119092=40, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ],
+          "noMatch": [
+            "ts3fixes: townmatch result (switch on): would 119091=0, fixed 119092=0, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+            "ts3fixes: townmatch result (switch off): would 119091=40, fixed 119092=40, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ]
+        },
+        "^ts3fixes: townmatch result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: townmatch result (switch on): would 119091=0, fixed 119092=40, another Sim 119093=5, scores 119094=9, errors 119095=2, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ],
+          "noMatch": [
+            "ts3fixes: townmatch result (switch on): would 119091=0, fixed 119092=40, another Sim 119093=5, scores 119094=9, errors 119095=0, NRaas 119096=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-townjobs",
+      "note": "[est 5 min] townjobs off then on",
+      "asi": "game-copy/ts3native.asi.v037-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "pinReason": "leftover alarm cancel: fixes and agent v037alarm-1225-steam167, native asi/ini unchanged from v037-1226-steam167 (docs/data/builds.json)",
+      "fixesPackage": "game-copy/ts3fixes.package.v037alarm-1225-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037alarm-1225-steam167",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "townjobs-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTownJobs(, |$)": 1,
+        "^ts3fixes: townjobs result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: townjobs result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: townjobs result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTownJobs(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTownJobs, kZzz",
+            "ts3fixes: settings on: kTownJobs"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTownJobsX, kZzz"
+          ]
+        },
+        "^ts3fixes: townjobs result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: townjobs result (switch off): would 119101=40, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ],
+          "noMatch": [
+            "ts3fixes: townjobs result (switch off): would 119101=0, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+            "townjobs result (switch off): would 119101=40, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ]
+        },
+        "^ts3fixes: townjobs result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: townjobs result (switch on): would 119101=0, fixed 119102=40, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ],
+          "noMatch": [
+            "ts3fixes: townjobs result (switch on): would 119101=0, fixed 119102=0, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)",
+            "ts3fixes: townjobs result (switch off): would 119101=40, fixed 119102=40, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ]
+        },
+        "^ts3fixes: townjobs result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: townjobs result (switch on): would 119101=0, fixed 119102=40, fits 119103=60, errors 119104=2, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ],
+          "noMatch": [
+            "ts3fixes: townjobs result (switch on): would 119101=0, fixed 119102=40, fits 119103=60, errors 119104=0, NRaas 119105=0; hooks 2 of 2, simler90's core installed (its bodies and rules run)"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}
