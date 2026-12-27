@@ -330011,6 +330011,112 @@
     "cleanup": []
   },
   {
+    "id": "firesvcnull-force",
+    "bug": "ReactToFire asks for the repoman's (or burglar's) service visit after his reaction and uses it unchecked; a visit that has ended gives a NullReferenceException and resets the Sim (docs/2367)",
+    "fix": "ts3fixes FirePool.cs: firesvcnull (default on, EA bug fix), docs/2367",
+    "save": "Baseline-BP-Spring",
+    "note": "A townie gets the repoman's service but no visit, and EA's reaction runs for him with nothing left that burns.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "normal speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firesvcnull": false
+        },
+        "mustMatch": "\"firesvcnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firesvcnull_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: a repoman whose visit is over reacts to a fire"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firesvcnull": true
+        },
+        "mustMatch": "\"firesvcnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firesvcnull_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: a repoman whose visit is over reacts to a fire"
+      }
+    ]
+  },
+  {
+    "id": "reporeschedfire-force",
+    "bug": "a repoman who comes a second time because of a fire, and finds another fire, is given nothing to do and has no way out (docs/2367)",
+    "fix": "ts3fixes FirePool.cs: reporeschedfire (default on, EA bug fix), docs/2367",
+    "save": "Baseline-BP-Spring",
+    "note": "A fire is lit on the home lot and a townie gets a repoman's visit that is marked as the second one; EA starts its repossession step. The fire and the visit are removed in the same call.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "normal speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reporeschedfire": false
+        },
+        "mustMatch": "\"reporeschedfire\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reporeschedfire_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: a second visit while it burns"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reporeschedfire": true
+        },
+        "mustMatch": "\"reporeschedfire\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reporeschedfire_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: a second visit while it burns"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -1,6 +1,7 @@
 # 2367: fire reaction, rescheduled repoman and stray pet pool rescue (`firesvcnull`, `reporeschedfire`, `poolstraypet`)
 
-2026-12-21. Decompiled code (ilspycmd), built from code, not yet run in game. Three switches, all default ON since 2026-12-21, each
+2026-12-21. Decompiled code (ilspycmd), built from code. `firesvcnull` and `reporeschedfire` passed
+their forced tests in game on 2026-12-27 (off BROKEN, on FIXED); `poolstraypet` was not run in game. Three switches, all default ON since 2026-12-21, each
 swapped only when True at load (`ApplyTuned`). Source `mods/ts3fixes/src/FirePool.cs`, rules in `FirePoolCore.cs`,
 check `tools/selftest/firepool` (15 checks, 9/9 mutants).
 

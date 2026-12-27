@@ -133,6 +133,7 @@ namespace Ts3Agent
             RegisterForceSpJobYa(); // ForceSpJobYaHandlers.cs, repro spjobya-force (docs/4001)
             RegisterForceSpRoommateCap(); // ForceSpRoommateCapHandlers.cs, repro sproommatecap-force (docs/4002)
             RegisterForceSpBedFit(); // ForceSpBedFitHandlers.cs, repro spbedfit-force (docs/4003)
+            RegisterForceFirePool(); // ForceFirePoolHandlers.cs, repros firesvcnull-force, reporeschedfire-force (docs/2367)
             RegisterForcePtoPayEvent(); // ForcePtoPayEventHandlers.cs, repro ptopayevent-force (docs/2812)
             RegisterForceOvertimeTone(); // ForceOvertimeToneHandlers.cs, repro overtimetone-force (docs/2814)
             RegisterForceLtrUpdates(); // ForceLtrUpdatesHandlers.cs, repros lostfriendorigin-force / hauntedbothsides-force (docs/3010)
