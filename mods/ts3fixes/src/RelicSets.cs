@@ -244,7 +244,12 @@ namespace Ts3Fixes
                     if (a == null || r.InInventory || r.LotCurrent == null || r.LotCurrent.IsWorldLot || !RlsAnyComplete(r.LotCurrent, r.RoomId)) continue;
                     string was = a.LotCurrent == r.LotCurrent && a.RoomId == r.RoomId ? "in the room" : "in room " + a.RoomId + ", set in room " + r.RoomId;
                     a.InteractionQueue.CancelAllInteractions();
-                    a.SetPosition(r.Position + r.ForwardVector * 0.6f);
+                    a.Autonomy.IncrementAutonomyDisabled();  // stays there until the next load
+                    // between the pieces: beside one of them can be the other side of a wall
+                    Vector3 mid = Vector3.Zero;
+                    int pieces = 0;
+                    foreach (CollectableRelic p in r.LotCurrent.GetObjectsInRoom<CollectableRelic>(r.RoomId)) if (!p.InInventory) { mid += p.Position; pieces++; }
+                    a.SetPosition(mid * (1f / pieces));
                     return "active Sim was " + was + ", now beside the set";
                 }
                 return "ran: no whole set";
