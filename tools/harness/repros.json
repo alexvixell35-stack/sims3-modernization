@@ -330399,6 +330399,17 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "own"
+          ]
+        },
+        "note": "the last jar is a new find and goes into the family inventory, then lies there at a load",
+        "mustMatch": "in the family inventory True, kinds found 4, then 5, at a load 5"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
           "args": [
             "clean"

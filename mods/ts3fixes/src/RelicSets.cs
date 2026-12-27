@@ -6,6 +6,7 @@ using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
@@ -16,7 +17,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // relicsets (kRelicSets, docs/2085). Five EA bugs of the relic collections, all [verified, decompiled].
+    // relicsets (kRelicSets, docs/2085). Seven EA bugs of the relic collections, all [verified, decompiled].
     //
     // 1. A whole set in one room gives the Wondrous Collection moodlet through a broadcaster on one of its pieces. Only the hand tool
     //    (OnHandToolPickup) ends it. A piece that a Sim picks up, or that is stolen, sold or destroyed, leaves the moodlet running
@@ -35,6 +36,9 @@ namespace Ts3Fixes
     // 6. The moodlet's broadcaster starts only when a piece is placed by hand (or a house is). A set whose broadcaster was lost (lot
     //    clean-up disposes it; a placement that threw on a dead entry never made the new one, docs/2083) stands there without the
     //    moodlet for good. Now a world load starts it for every room with a whole set and no live broadcaster.
+    // 7. A piece counts as found only when it goes into a Sim's inventory. One that went straight into the family inventory or a
+    //    chest at home is owned and never counted ("7 / 9 discovered" on a stack of nine). Now it counts there, for the whole
+    //    household as EA does it, and a world load counts the ones that lie there already.
     public static partial class Fixes
     {
         static readonly int kSwRelicSets = SwSlot("relicsets");
@@ -54,8 +58,27 @@ namespace Ts3Fixes
 
         static void RlsWorldLoaded(object sender, EventArgs e)
         {
-            try { if (SwOn(kSwRelicSets)) DiagLine("relicsets: " + RlsRooms(true)); }
+            try { if (SwOn(kSwRelicSets)) DiagLine("relicsets: " + RlsRooms(true) + ", pieces counted " + RlsCountOwned()); }
             catch (Exception x) { DiagLine("relicsets: at load: " + x); }
+        }
+
+        static int RlsCountOwned()
+        {
+            int n = 0;
+            foreach (CollectableRelic r in Sims3.Gameplay.Queries.GetObjects<CollectableRelic>()) if (RlsCount(r, Inventory.ParentInventory(r))) n++;
+            return n;
+        }
+
+        // While a lot or a traveller is read in, a piece has no guid yet: that is no find.
+        static bool RlsCount(CollectableRelic r, Inventory inv)
+        {
+            if (inv == null || r.HasBeenAddedToInventory || (uint)r.RelicGuid == 0u || inv.Owner is Sim) return false;
+            SharedFamilyInventory family = inv.Owner as SharedFamilyInventory;
+            Household h = family != null ? family.OwnerHousehold : inv.Owner.LotCurrent == null ? null : inv.Owner.LotCurrent.Household;
+            if (h == null || h.Sims.Count == 0) return false;
+            r.HasBeenAddedToInventory = true;
+            h.Sims[0].SimDescription.RelicStats.RelicCollected(r);  // counts for every Sim of the household
+            return true;
         }
 
         delegate void RlsStartFn();
@@ -111,7 +134,9 @@ namespace Ts3Fixes
                 AddOrig(inventory);
                 if (!SwOn(kSwRelicSets)) return;
                 CollectableRelic r = ((RelicItemComponent)(object)this).Owner as CollectableRelic;
-                if (r != null) RlsRecheck(r, r);
+                if (r == null) return;
+                RlsRecheck(r, r);
+                RlsCount(r, inventory);
             }
             public void AddOrig(Inventory inventory) { }  // receives RelicItemComponent.OnAddToInventory's original body
         }
@@ -203,6 +228,7 @@ namespace Ts3Fixes
         //   take    the last jar goes into the selected Sim's inventory: the set no longer counts
         //   hoard   the selected Sim as a Historical Hoarder collects a relic that lies in a tomb: its value
         //   lose    the set's broadcaster is disposed as lot clean-up does it: its entry stays in the list, dead
+        //   own     the last jar is a new find and goes into the family inventory, then the same for one that lies there at a load
         //   go      needs no jars: the selected Sim stands beside the first relic of a whole set (after a load)
         //   rooms   needs no jars: rooms with a whole set, and how many have a live broadcaster (after a load)
         //   dig     needs no jars: 60 finds of a generic dig site for the selected Sim as a Historical Hoarder
@@ -230,6 +256,14 @@ namespace Ts3Fixes
             }
             finally { Array.Copy(was, t, t.Length); }
             return "60 finds, threw " + threw + first + ", nothing " + none + ", relics " + relics + ", other " + other;
+        }
+        static void RlsForget(Sim s, CollectableRelic r, bool forget)
+        {
+            Dictionary<CollectableRelicGuid, CollectableRelicJournalData> found;
+            Dictionary<CollectableRelicType, Dictionary<CollectableRelicGuid, CollectableRelicJournalData>> all = s.SimDescription.RelicStats.mRelicTypeToRelicGuidMap;
+            if (!all.TryGetValue(r.CollectionType, out found)) all[r.CollectionType] = found = new Dictionary<CollectableRelicGuid, CollectableRelicJournalData>();
+            if (forget) found.Remove(r.RelicGuid);
+            else if (!found.ContainsKey(r.RelicGuid)) found[r.RelicGuid] = new CollectableRelicJournalData(r.RelicGuid);
         }
         public static string RelicSetsCheck(string what)
         {
@@ -282,7 +316,23 @@ namespace Ts3Fixes
                 }
                 finally { Array.Copy(was, t, t.Length); first.HasBeenAddedToInventory = had; }
             }
-            else return "relicsets <blank|start|take|hoard|lose|go|rooms|dig>";
+            else if (what == "own")
+            {
+                RelicStatTracking st = a.SimDescription.RelicStats;
+                Inventory family = a.Household.SharedFamilyInventory.Inventory;
+                foreach (CollectableRelic r in sHtgJars) foreach (Sim s in a.Household.Sims) RlsForget(s, r, r == last);
+                int was = st.GetNumFoundInCollection(last.CollectionType);
+                last.HasBeenAddedToInventory = false;
+                Inventory now = Inventory.ParentInventory(last);  // a second run finds it in the family inventory
+                if (now != null) now.TryToRemove(last);
+                bool there = family.TryToAdd(last);
+                int added = st.GetNumFoundInCollection(last.CollectionType);
+                RlsForget(a, last, true);
+                last.HasBeenAddedToInventory = false;
+                if (SwOn(kSwRelicSets)) RlsCountOwned();
+                return head + "in the family inventory " + there + ", kinds found " + was + ", then " + added + ", at a load " + st.GetNumFoundInCollection(last.CollectionType);
+            }
+            else return "relicsets <blank|start|take|hoard|own|lose|go|rooms|dig>";
             int n = 0;
             IList list = sHtgRelics.GetValue(null) as IList;
             if (list != null) foreach (ReactionBroadcaster b in list) if (b.BroadcastingObject is CollectableRelic && sHtgJars.Contains((CollectableRelic)b.BroadcastingObject)) n++;
