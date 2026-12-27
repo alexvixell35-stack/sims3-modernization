@@ -155,7 +155,8 @@ namespace Ts3Agent
 
         static void WmfqSetup(int part, Dictionary<string, object> r)
         {
-            sWmfqSim = WmfqPick();
+            sWmfqSim = kWmfqSwitch[part] == "boardwatch" ? Sim.ActiveActor : WmfqPick();  // the game may take an NPC away during the walk
+            if (sWmfqSim == null) throw new McpException("no active Sim");
             r["sim"] = sWmfqSim.FullName;
             switch (kWmfqSwitch[part])
             {
@@ -331,9 +332,10 @@ namespace Ts3Agent
             if (kWmfqSwitch[part] == "boardwatch")
             {
                 if (!WmfqWatchOver()) throw new McpException("boardwatch_force: the watcher is still walking");
-                if (sWmfqSim.HasBeenDestroyed) throw new McpException("boardwatch_force: the game took the watcher away during the walk; run the repro again");
                 int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                 sWmfqBug = c[kWmfqWould[part]] > sWmfqBase[kWmfqWould[part]];  // counted only where EA's read has thrown
+                // EA's script error itself destroys the watcher (an error trap makes the Sim again), so a destroyed one is no fault of the test then
+                if (!sWmfqBug && sWmfqSim.HasBeenDestroyed) throw new McpException("boardwatch_force: the game took the watcher away during the walk; run the repro again");
                 sWmfqWhat = "watching a board breaker who has left ends with a script error " + sWmfqBug;
             }
             bug = sWmfqBug;
