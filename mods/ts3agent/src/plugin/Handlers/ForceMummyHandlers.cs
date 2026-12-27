@@ -89,7 +89,7 @@ namespace Ts3Agent
         static InteractionInstance sWmuInst;
         static bool sWmuBug, sWmuWitch;
         static uint sWmuLoop;
-        static string sWmuWhat;
+        static string sWmuWhat, sWmuTrace;
         static readonly List<TraitNames> sWmuTaken = new List<TraitNames>();
         static readonly List<bool> sWmuTakenVisible = new List<bool>();
 
@@ -117,7 +117,7 @@ namespace Ts3Agent
             return c;
         }
 
-        // two unrelated adults of either sex on one lot
+        // two unrelated adults of either sex; the second one is brought to the first
         static void WmuCouple()
         {
             List<Sim> no = new List<Sim>();
@@ -125,7 +125,17 @@ namespace Ts3Agent
             {
                 Sim s = WmuPick(no.ToArray());
                 foreach (Sim t in no)
-                    if (t.LotCurrent == s.LotCurrent && t.IsFemale != s.IsFemale && !t.IsBloodRelated(s)) { sWmuSim = t; sWmuB = s; return; }
+                {
+                    if (t.IsFemale == s.IsFemale || t.IsBloodRelated(s)) continue;
+                    Relationship rel = Relationship.Get(t, s, true);
+                    rel.LTR.ForceChangeState(LongTermRelationshipTypes.Partner);  // sets the liking to a value of its own
+                    rel.LTR.UpdateLiking(200f);
+                    GreyedOutTooltipCallback tip = null;
+                    if (rel.LTR.Liking < 100f || !Pregnancy.CanTryForBaby(t, s, ref tip)) continue;  // EA's test for the order
+                    sWmuSim = t; sWmuB = s;
+                    if (s.LotCurrent != t.LotCurrent) SetupSimsAt(new List<Sim> { s }, t.LotCurrent, t.Position, true, false, false, false);
+                    return;
+                }
                 no.Add(s);
             }
             throw new McpException("no couple");
@@ -159,12 +169,7 @@ namespace Ts3Agent
         {
             string sw = kWmuSwitch[part];
             if (sw == "sarcwoohoobaby")
-            {
                 WmuCouple();
-                Relationship rel = Relationship.Get(sWmuSim, sWmuB, true);
-                rel.LTR.UpdateLiking(200f);
-                rel.LTR.ForceChangeState(LongTermRelationshipTypes.Partner);
-            }
             else sWmuSim = WmuPick();
             Sim s = sWmuSim;
             r["sim"] = s.FullName;
@@ -192,7 +197,11 @@ namespace Ts3Agent
                 {
                     InteractionInstance i = WmuMake(typeof(Sarcophagus).GetNestedType("TryForBaby", kWmuAll), sWmuSarc, s);
                     i.SelectedObjects = new List<object>(new object[] { sWmuB });
-                    if (!s.InteractionQueue.Add(i)) throw new McpException("sarcwoohoobaby_force: the queue refused Try for Baby");
+                    // the cancel in setup leaves an exit reason, and that would end the new order at its first step
+                    if (s.InteractionQueue.Count == 0) s.ClearExitReasons();
+                    if (sWmuB.InteractionQueue.Count == 0) sWmuB.ClearExitReasons();
+                    sWmuTrace = "not started";
+                    if (!s.InteractionQueue.Add(i)) throw new McpException("sarcwoohoobaby_force: the queue refused Try for Baby; same lot " + (s.LotCurrent == sWmuB.LotCurrent) + ", possible partners " + Sarcophagus.GetPotentialMates(s).Count);
                     sWmuInst = i;
                     Sim b = sWmuB;
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
@@ -201,7 +210,9 @@ namespace Ts3Agent
                         for (int n = 0; n < 6000 && sWmuInst == i; n++)
                         {
                             foreach (InteractionInstance q in new List<InteractionInstance>(b.InteractionQueue.InteractionList))
-                                if (q.LinkedInteractionInstance == i) { b.InteractionQueue.CancelAllInteractions(); return; }
+                                if (q.LinkedInteractionInstance == i) { b.InteractionQueue.CancelAllInteractions(); sWmuTrace = "partner called off after " + n + " ticks"; return; }
+                            if (s.HasBeenDestroyed || !WmuQueued(s, i)) { sWmuTrace = "the order ended after " + n + " ticks, before the partner was called; exit " + s.ExitReason + ", " + (int)(s.Position - sWmuSarc.Position).Length() + " m from the sarcophagus"; return; }
+                            sWmuTrace = "tick " + n + ", running " + (s.CurrentInteraction == i) + ", routing " + s.IsRouting;
                             Simulator.Sleep(0u);
                         }
                     }));
@@ -230,7 +241,7 @@ namespace Ts3Agent
                 case "pleadsound":
                 {
                     Type plead = typeof(Sphinx).GetNestedType("Plead", kWmuAll);
-                    InteractionInstance i = WmuMake(plead, s, s);  // any target: only Cleanup is looked at
+                    InteractionInstance i = WmuMake(plead, new Sphinx(), s);  // a Sphinx outside the world: only Cleanup is looked at
                     sWmuLoop = Audio.StartObjectSound(s.ObjectId, "meditate_lp", true);
                     if (sWmuLoop == 0) throw new McpException("pleadsound_force: the loop did not start");
                     WmuSet(i, plead, "mSoundId", sWmuLoop);
@@ -258,7 +269,13 @@ namespace Ts3Agent
                     m.InteractionQueue.CancelAllInteractions();
                     m.SetHiddenFlags(HiddenFlags.Nothing);
                     foreach (GameObject g in s.LotCurrent.GetObjects<GameObject>())
-                        if (g.InWorld && g.RoomId != sWmuSarc.RoomId) { m.SetPosition(g.Position); if (m.RoomId != sWmuSarc.RoomId) break; }
+                        if (g.InWorld && g.RoomId != sWmuSarc.RoomId)
+                        {
+                            m.SetPosition(g.Position);  // the engine tells the room only after the tick
+                            typeof(GameObject).GetField("mRoomId", kWmuAll).SetValue(m, g.RoomId);
+                            typeof(GameObject).GetField("mLotCurrent", kWmuAll).SetValue(m, g.LotCurrent);
+                            break;
+                        }
                     if (m.LotCurrent != sWmuSarc.LotCurrent || m.RoomId == sWmuSarc.RoomId) throw new McpException("mummylosesaway_force: no second room on this lot");
                     SocialInteractionA i = (SocialInteractionA)new SocialInteractionA.Definition("Fight!", null, null, false).CreateInstance(s, m, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     i.ActorWinsFight = false;
@@ -277,7 +294,7 @@ namespace Ts3Agent
                 if (WmuQueued(sWmuSim, sWmuInst)) throw new McpException("sarcwoohoobaby_force: the Sim is still at it");
                 int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                 sWmuBug = c[kWmuWould[part]] > sWmuBase[kWmuWould[part]];
-                sWmuWhat = "Try for Baby without the partner goes on to the pregnancy roll " + sWmuBug;
+                sWmuWhat = "Try for Baby without the partner goes on to the pregnancy roll " + sWmuBug + " (" + sWmuTrace + ")";
             }
             bug = sWmuBug;
             return sWmuWhat;
