@@ -77,7 +77,7 @@ namespace Ts3Agent
         delegate void NqfVoidFn();
         static object NqfGet(object o, Type t, string f) { return t.GetField(f, kNqfAll).GetValue(o); }
         static void NqfSet(object o, Type t, string f, object v) { t.GetField(f, kNqfAll).SetValue(o, v); }
-        static Delegate NqfFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kNqfAll)); }  // bind-ok: EA's concrete methods
+        static Delegate NqfFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kNqfAll | BindingFlags.DeclaredOnly)); }  // bind-ok: EA's concrete methods; the base class has a second Test
         static InteractionInstance NqfMake(Type t, IGameObject target, Sim actor)
         {
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kNqfAll | BindingFlags.DeclaredOnly).GetValue(null);
@@ -185,7 +185,7 @@ namespace Ts3Agent
                 {
                     NectarSkill n = NqfSkill(s);
                     List<uint> made = new List<uint>();
-                    for (uint i = 0; i < 40; i++) made.Add(i);
+                    for (uint i = 0; i < NectarSkill.kMixesForMixMaster + 10; i++) made.Add(i);
                     NqfSet(n, sNqfSk, "mHashesMade", made);
                     NectarMaker m = NqfObj<NectarMaker>("NectarMaker");
                     if (!sNqfMade.Contains(m)) throw new McpException("nectarpredict_force: no nectar maker could be made");
@@ -215,7 +215,7 @@ namespace Ts3Agent
                     }
                     if (!found) throw new McpException("nectarpredict_force: no mix with a wrong prediction found");
                     sNqfInst = NqfMake(typeof(NectarMaker.PredictComboEffectiveness), m, s);
-                    if (!s.InteractionQueue.Add(sNqfInst)) throw new McpException("nectarpredict_force: the NPC's queue refused the prediction");
+                    if (!s.InteractionQueue.Add(sNqfInst)) throw new McpException("nectarpredict_force: the NPC's queue refused the prediction (Mix Master " + n.IsMixMaster() + ", fruit " + m.Inventory.NumItemsStored + ", full " + m.Inventory.IsFull() + ", state " + m.CurrentState + ", in the queue " + s.InteractionQueue.Count + ")");
                     break;
                 }
                 case "nectarmixbadge":
