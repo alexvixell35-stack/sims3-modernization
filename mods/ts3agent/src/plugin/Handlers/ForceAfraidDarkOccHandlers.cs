@@ -42,6 +42,33 @@ namespace Ts3Agent
             return f == null ? null : f.GetValue(null) as TraitNames[];
         }
 
+        // Did EA accept the moodlet? It comes with a delay (Buff.GetDelayTimer), so one that waits counts too. Takes it away again.
+        static bool FadTake(Sim s)
+        {
+            bool had = s.BuffManager.HasElement(BuffNames.AfraidOfTheDark);
+            if (had) s.BuffManager.RemoveElement(BuffNames.AfraidOfTheDark);
+            FieldInfo f = typeof(BuffManager).GetField("mDelayedBuffs", BindingFlags.Instance | BindingFlags.NonPublic);
+            System.Collections.IList waiting = f == null ? null : f.GetValue(s.BuffManager) as System.Collections.IList;
+            if (waiting == null) throw new McpException("afraiddarkocc_force: BuffManager.mDelayedBuffs not readable");
+            for (int i = waiting.Count - 1; i >= 0; i--)
+            {
+                object buff = FadBuff(waiting[i]);
+                if (buff == null || (ulong)buff != (ulong)BuffNames.AfraidOfTheDark) continue;
+                waiting.RemoveAt(i);
+                had = true;
+            }
+            return had;
+        }
+
+        static object FadBuff(object timer)
+        {
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            FieldInfo f = timer.GetType().GetField("Buff", all);
+            if (f != null) return Convert.ToUInt64(f.GetValue(timer));
+            PropertyInfo p = timer.GetType().GetProperty("Buff", all);
+            return p == null ? null : (object)Convert.ToUInt64(p.GetValue(timer, null));
+        }
+
         static object ForceAfraidDarkOcc(Args a)
         {
             string op = a.Str("op", "read");
@@ -73,7 +100,7 @@ namespace Ts3Agent
                 }
                 if (sFadSim == null) throw new McpException("afraiddarkocc_force: no teen+ human Sim has or takes a listed trait");
                 sFadHad = sFadSim.BuffManager.HasElement(BuffNames.AfraidOfTheDark);
-                if (sFadHad) sFadSim.BuffManager.RemoveElement(BuffNames.AfraidOfTheDark);
+                FadTake(sFadSim);
                 sFadBase = FadCounters();
                 r["sim"] = sFadSim.FullName; r["trait"] = sFadTrait.ToString(); r["given"] = sFadTraitSim == sFadSim;
                 return r;
@@ -89,8 +116,7 @@ namespace Ts3Agent
             if (op == "trigger")
             {
                 sFadSim.BuffManager.AddElement(BuffNames.AfraidOfTheDark, Origin.None);
-                sFadHad = sFadSim.BuffManager.HasElement(BuffNames.AfraidOfTheDark);
-                if (sFadHad) sFadSim.BuffManager.RemoveElement(BuffNames.AfraidOfTheDark);
+                sFadHad = FadTake(sFadSim);
                 sFadTriggered = true;
                 r["got_buff"] = sFadHad;
                 return r;
