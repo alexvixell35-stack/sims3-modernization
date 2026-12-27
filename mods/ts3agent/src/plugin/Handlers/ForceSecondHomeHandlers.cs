@@ -92,7 +92,7 @@ namespace Ts3Agent
                 foreach (Sim x in h.Sims) if (x.IsHuman && x.SimDescription.TeenOrAbove) { s = x; break; }
                 if (s == null) throw new McpException("setup: no teen or older of the played household is in this town");
                 sSnhfPlayed = Sim.ActiveActor;
-                PlumbBob.SelectActor(s);
+                Util.SelectGuard(s, new Args(new Dictionary<string, object>())); PlumbBob.SelectActor(s);
             }
             sSnhfWho = s; sSnhfFrom = s.Position;
             bool was = s.LotCurrent == h.LotHome;
@@ -129,7 +129,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             r["undone"] = sSnhfWho == null ? 0 : 1;
             if (sSnhfWho != null && !sSnhfWho.HasBeenDestroyed && (sSnhfWho.Position - sSnhfFrom).Length() > 5f) sSnhfWho.SetPosition(sSnhfFrom);
-            if (sSnhfPlayed != null && !sSnhfPlayed.HasBeenDestroyed) PlumbBob.SelectActor(sSnhfPlayed);
+            if (sSnhfPlayed != null && !sSnhfPlayed.HasBeenDestroyed) { Util.SelectGuard(sSnhfPlayed, new Args(new Dictionary<string, object>())); PlumbBob.SelectActor(sSnhfPlayed); }
             sSnhfWho = null; sSnhfPlayed = null;
             if (sSnhfMicro != null && !sSnhfMicro.HasBeenDestroyed) sSnhfMicro.Destroy();
             sSnhfMicro = null;
