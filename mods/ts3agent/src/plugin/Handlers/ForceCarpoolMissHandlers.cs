@@ -83,6 +83,8 @@ namespace Ts3Agent
             {
                 string t = reason + " (car " + FcmCarState() + (sFcmRide != null && sFcmRide.Cancelled ? ", ride cancelled" : "") + ")";
                 if (sFcmLog.Length < 300 && !sFcmLog.EndsWith(t)) sFcmLog += (sFcmLog.Length > 0 ? " > " : "") + t;
+                // the walk to the car has failed: the ring is opened in both arms, else the pushed way to work fails at once too
+                if ((reason & ExitReason.RouteFailed) != 0 && sFcmBox != null) Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { FcmOpenBox(); }));
             }
             catch (Exception) { }
         }
@@ -186,7 +188,7 @@ namespace Ts3Agent
                     // the ride ended: the fix (on) has already run inside GetInCarpool.Run, before the queue dropped the ride
                     InteractionInstance w = sFcmJob.CreateWorkInteractionInstance();
                     InteractionInstance cur = s.CurrentInteraction;
-                    bool work = w != null && (s.InteractionQueue.HasInteractionOfType(w.InteractionDefinition) || (cur != null && cur.InteractionDefinition == w.InteractionDefinition));
+                    bool work = w != null && (s.InteractionQueue.HasInteractionOfType(w.InteractionDefinition) || (cur != null && cur.InteractionDefinition != null && cur.InteractionDefinition.GetType() == w.InteractionDefinition.GetType()));
                     AlarmHandle h = FcmAlarm(sFcmJob);
                     bool alarm = h != AlarmHandle.kInvalidHandle && h != sFcmAlarm0;
                     bool seated = s.Posture is SittingInVehicle;
@@ -219,6 +221,21 @@ namespace Ts3Agent
             return r;
         }
 
+        static int FcmOpenBox()
+        {
+            int n = 0;
+            if (sFcmBox != null)
+                foreach (object id in sFcmBox)
+                {
+                    Dictionary<string, object> t = new Dictionary<string, object>();
+                    t["target"] = id;
+                    try { GameObject g = FindTarget(new Args(t), "target"); if (g != null && !g.HasBeenDestroyed) { g.Destroy(); n++; } }
+                    catch (McpException) { }
+                }
+            sFcmBox = null;
+            return n;
+        }
+
         // test restore: the Sim's queue cancelled, the car and the box removed
         static int FcmRemove()
         {
@@ -242,15 +259,7 @@ namespace Ts3Agent
                 sFcmCar.Destroy(); n++;
             }
             sFcmCar = null;
-            if (sFcmBox != null)
-                foreach (object id in sFcmBox)
-                {
-                    Dictionary<string, object> t = new Dictionary<string, object>();
-                    t["target"] = id;
-                    try { GameObject g = FindTarget(new Args(t), "target"); if (g != null && !g.HasBeenDestroyed) { g.Destroy(); n++; } }
-                    catch (McpException) { }
-                }
-            sFcmBox = null;
+            n += FcmOpenBox();
             sFcmRide = null;
             return n;
         }
