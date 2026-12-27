@@ -46,7 +46,9 @@ namespace Ts3Agent
 
         static bool SofCandidate(Sim s)
         {
-            return s.Punishment != null && s.BuffManager != null && SofField("mSneakingOnHomeLotListener").GetValue(s.Punishment) == null
+            if (s.BuffManager == null || !s.SimDescription.Teen) return false;
+            if (s.Punishment == null) return true;  // EA makes the record for played Sims only: the setup makes one
+            return SofField("mSneakingOnHomeLotListener").GetValue(s.Punishment) == null
                 && SofField("mSneakingFromHomeLotListener").GetValue(s.Punishment) == null;
         }
 
@@ -78,6 +80,7 @@ namespace Ts3Agent
                 if (sSofSim != null && !sSofSim.HasBeenDestroyed && sSofSim.Punishment != null) SofClear(onHome); // the other arm's state
                 if (sSofSim == null || sSofSim.HasBeenDestroyed || !SofCandidate(sSofSim)) sSofSim = TbNpc(SofCandidate);
                 if (sSofSim == null) throw new McpException("sneakoutload_force: no uncontrolled child or teen NPC with a punishment record (Generations) in the world");
+                if (sSofSim.Punishment == null) sSofSim.Punishment = (Punishment)typeof(Punishment).GetConstructor(kSofAll, null, new Type[] { typeof(Sim) }, null).Invoke(new object[] { sSofSim });
                 Punishment p = sSofSim.Punishment;
                 sSofHadSnuck = sSofSim.BuffManager.HasElement(BuffNames.SnuckOut);
                 sSofHadFight = sSofSim.BuffManager.HasElement(BuffNames.FightThePower);
