@@ -330042,6 +330042,17 @@
         "note": "a charging station on the home lot"
       },
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "StereoCheap",
+          "free": true,
+          "on_lot": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "an appliance it could drain"
+      },
+      {
         "cmd": "patches",
         "args": {
           "botstationfirst": false
@@ -330871,7 +330882,8 @@
       {
         "cmd": "patches",
         "args": {
-          "botownchoice": false
+          "botownchoice": false,
+          "botchefwho": false
         },
         "mustMatch": "\"botownchoice\":false",
         "waitS": 1,
@@ -330923,7 +330935,8 @@
       {
         "cmd": "patches",
         "args": {
-          "botownchoice": true
+          "botownchoice": true,
+          "botchefwho": false
         },
         "mustMatch": "\"botownchoice\":true",
         "waitS": 1,
@@ -330975,7 +330988,8 @@
       {
         "cmd": "patches",
         "args": {
-          "botownchoice": true
+          "botownchoice": true,
+          "botchefwho": true
         },
         "note": "switch back to the default"
       }
@@ -330984,7 +330998,8 @@
       {
         "cmd": "patches",
         "args": {
-          "botownchoice": true
+          "botownchoice": true,
+          "botchefwho": true
         },
         "note": "switch back to the default"
       },

@@ -47,6 +47,7 @@ namespace Ts3Agent
         const BindingFlags kFbfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFbfqBase;
         static bool sFbfqSet;
+        static string sFbfqOther;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FbfqPick(params Sim[] not)
         {
@@ -71,6 +72,7 @@ namespace Ts3Agent
         static float sFbfqHunger;
         static bool sFbfqBug, sFbfqHeld;
         static string sFbfqWhat;
+        static int sFbfqOdds = -1;
 
         static MethodInfo FbfqMod(string name)
         {
@@ -91,6 +93,13 @@ namespace Ts3Agent
             throw new McpException("no free " + typeof(T).Name + " on the home lot (the repro buys one first)");
         }
 
+        // A free place on the lot; the entry point lies on the street.
+        static Vector3 FbfqInside(Lot lot)
+        {
+            Vector3 v = lot.GetRandomPosition(false, true, TerrainType.LotTerrain, 0);
+            return v == Vector3.Invalid ? lot.EntryPoint() : v;
+        }
+
         // A Plumbot in this household, next to this place, that does nothing by itself.
         static Sim FbfqBot(Dictionary<string, object> r, Household h, Vector3 at)
         {
@@ -104,9 +113,36 @@ namespace Ts3Agent
             GlobalFunctions.FindGoodLocationNearby(b, ref pos, ref fwd);
             b.SetPosition(pos);
             b.SetForward(fwd);
+            b.TraitManager.AddHiddenElement(Sims3.Gameplay.ActorSystems.TraitNames.ChefChip);      // cooking and repairing ask for these
+            b.TraitManager.AddHiddenElement(Sims3.Gameplay.ActorSystems.TraitNames.HandiBotChip);
             b.Autonomy.IncrementAutonomyDisabled();
             r["bot"] = d.FirstName;
             return b;
+        }
+
+        // EA's own word for a refused action
+        // EA calls a Sim hungry only inside the range of a hunger moodlet, and the ranges do not touch.
+        // EA counts a Sim as hungry only inside the ranges of the hunger moodlets; Motives.SetValue does nothing while the need is held
+        static void FbfqStarve(Sim s)
+        {
+            Motive m = s.Motives.GetMotive(CommodityKind.Hunger);
+            if (m == null) throw new McpException(s.FullName + " has no hunger");
+            string seen = "";
+            foreach (MotiveTuning.MotiveBuffTrigger t in m.Tuning.BuffTriggers)
+            {
+                if (t.mAddBuff != BuffNames.Hungry && t.mAddBuff != BuffNames.VeryHungry && t.mAddBuff != BuffNames.Starving) continue;
+                m.Value = (t.mTriggerValueStart + t.mTriggerValueEnd) / 2f;
+                if (s.Motives.IsHungry()) return;
+                seen += " " + t.mAddBuff + " " + t.mTriggerValueStart + ".." + t.mTriggerValueEnd + " value " + m.Value;
+            }
+            throw new McpException(s.FullName + " does not get hungry:" + seen);
+        }
+
+        static string FbfqWhy(InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return i.InteractionDefinition.Test(ref p, ref tip).ToString();
         }
 
         static object FbfqRun(Args a, int part)
@@ -159,7 +195,7 @@ namespace Ts3Agent
                         break;
                     }
                     if (sFbfqSim == null) throw new McpException("botchefwho_force: no resident who is away from home");
-                    sFbfqBot = FbfqBot(r, sFbfqSim.Household, sFbfqSim.LotHome.EntryPoint());
+                    sFbfqBot = FbfqBot(r, sFbfqSim.Household, FbfqInside(sFbfqSim.LotHome));
                     break;
                 }
                 case "botbuildon":
@@ -184,7 +220,7 @@ namespace Ts3Agent
                 case "botrepairnext":
                 {
                     sFbfqSim = Sim.ActiveActor;
-                    sFbfqBot = FbfqBot(r, sFbfqSim.Household, sFbfqSim.LotHome.EntryPoint());
+                    sFbfqBot = FbfqBot(r, sFbfqSim.Household, FbfqInside(sFbfqSim.LotHome));
                     foreach (GameObject o in sFbfqSim.LotHome.GetObjects<GameObject>())
                     {
                         if (o is Sim || o.Repairable == null || o.Repairable.Broken || o.InUse || !o.InWorld || !o.IsServiceableBySim(sFbfqBot)) continue;
@@ -231,7 +267,8 @@ namespace Ts3Agent
                 case "botchefwho":
                 {
                     foreach (Sim s in sFbfqSim.Household.Sims) if (s != sFbfqBot && s.Motives.HasMotive(CommodityKind.Hunger)) s.Motives.SetValue(CommodityKind.Hunger, s == sFbfqSim ? -80f : 50f);
-                    if (sFbfqBot.LotCurrent != sFbfqBot.LotHome || !sFbfqSim.Motives.IsHungry()) throw new McpException("botchefwho_force: the bot is not at home, or the Sim who is away is not hungry");
+                    FbfqStarve(sFbfqSim);
+                    if (sFbfqBot.LotCurrent != sFbfqBot.LotHome || !sFbfqSim.Motives.IsHungry()) throw new McpException("botchefwho_force: the bot is at home " + (sFbfqBot.LotCurrent == sFbfqBot.LotHome) + ", the Sim who is away is hungry " + sFbfqSim.Motives.IsHungry());
                     GreyedOutTooltipCallback tip = null;
                     FbfqMealFn ask = (FbfqMealFn)FbfqFn(typeof(FbfqMealFn), Sim.PrepareFavoriteMeal.Singleton, Sim.PrepareFavoriteMeal.Singleton.GetType(), "Test");
                     sFbfqBug = ask(sFbfqBot, sFbfqBot, true, ref tip);
@@ -259,6 +296,9 @@ namespace Ts3Agent
                 {
                     Sim s = sFbfqSim;
                     s.Motives.MaxEverything();
+                    int[] odds = (int[])typeof(BotMakingStation).GetField("kDesignSchematicsOutcomes", kFbfqAll).GetValue(null);
+                    if (sFbfqOdds < 0) sFbfqOdds = odds[0];
+                    odds[0] = 100;  // the first try fails at once: EA's short way, no long loop
                     InteractionInstance i = BotMakingStation.DesignNanites.Singleton.CreateInstance(FbfqHomeOnly<BotMakingStation>(), s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     if (!s.InteractionQueue.AddNext(i)) throw new McpException("botbuildon_force: the order was refused");
                     sFbfqWhat = "the first try has not come to its end";
@@ -278,10 +318,15 @@ namespace Ts3Agent
                 case "botownchoice":
                 {
                     Sim b = sFbfqBot;
-                    sFbfqSim.Motives.SetValue(CommodityKind.Hunger, -80f);
+                    FbfqStarve(sFbfqSim);
+                    if (b.LotCurrent != b.LotHome)  // the place nearby can be off the lot
+                    {
+                        GlobalFunctions.PlaceAtGoodLocation(b, new World.FindGoodLocationParams(b.LotHome.GetRandomPosition(false, true)), false);
+                        throw new McpException("botownchoice_force: the bot is not at home yet");
+                    }
                     InteractionInstance i = Sim.PrepareFavoriteMeal.Singleton.CreateInstance(b, b, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                    if (!b.InteractionQueue.AddNext(i)) throw new McpException("botownchoice_force: the bot's choice was refused");
-                    sFbfqWhat = "the bot has not begun to cook";
+                    if (!b.InteractionQueue.AddNext(i)) throw new McpException("botownchoice_force: the bot's choice was refused: " + FbfqWhy(i) + ", at home " + (b.LotCurrent == b.LotHome) + ", the family has " + b.Household.Sims.Count + " Sims, hungry " + sFbfqSim.Motives.IsHungry() + " " + sFbfqSim.Motives.GetValue(CommodityKind.Hunger) + ", same family " + (sFbfqSim.Household == b.SimDescription.Household) + ", selectable " + b.IsSelectable);
+                    sFbfqWhat = "the bot has not begun to cook"; sFbfqOther = null;
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         for (int n = 0; n < 600 && !b.HasBeenDestroyed; n++)
@@ -289,8 +334,9 @@ namespace Ts3Agent
                             foreach (InteractionInstance q in b.InteractionQueue.InteractionList)
                             {
                                 if (q == null || q == i || q is Sim.PrepareFavoriteMeal) continue;
+                                if (!(q.Target is Sims3.Gameplay.Objects.FoodObjects.IFoodPrepObject)) { sFbfqOther = q.GetType().Name; continue; }  // not the cooking
                                 sFbfqBug = q.GetPriority().Level > InteractionPriorityLevel.Autonomous;
-                                sFbfqWhat = "the bot cooks by its own choice with the rank " + q.GetPriority().Level;
+                                sFbfqWhat = "the bot cooks by its own choice (" + q.GetType().Name + ") with the rank " + q.GetPriority().Level;
                                 b.InteractionQueue.CancelAllInteractions();
                                 return;
                             }
@@ -304,7 +350,7 @@ namespace Ts3Agent
                     Sim b = sFbfqBot;
                     RepairableComponent.ServoBotRepair i = (RepairableComponent.ServoBotRepair)RepairableComponent.ServoBotRepair.Singleton.CreateInstance(sFbfqA, b, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     i.mFromSocial = true;
-                    if (!b.InteractionQueue.AddNext(i)) throw new McpException("botrepairnext_force: the order was refused");
+                    if (!b.InteractionQueue.AddNext(i)) throw new McpException("botrepairnext_force: the order was refused: " + FbfqWhy(i));
                     sFbfqWhat = "the first try has not come to its end";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
@@ -364,7 +410,7 @@ namespace Ts3Agent
         static string FbfqRead(int part, out bool bug)
         {
             bug = sFbfqBug;
-            return sFbfqWhat;
+            return sFbfqWhat + (part == 4 && sFbfqOther != null ? " (seen before it: " + sFbfqOther + ")" : "");
         }
 
         static void FbfqUndo()
@@ -382,6 +428,7 @@ namespace Ts3Agent
             }
             if (sFbfqBot != null && !sFbfqBot.HasBeenDestroyed) { sFbfqBot.InteractionQueue.CancelAllInteractions(); sFbfqBot.Destroy(); }
             if (sFbfqDesc != null && sFbfqDesc.IsValidDescription) { if (sFbfqDesc.Household != null) sFbfqDesc.Household.Remove(sFbfqDesc); sFbfqDesc.Dispose(); }
+            if (sFbfqOdds >= 0) { ((int[])typeof(BotMakingStation).GetField("kDesignSchematicsOutcomes", kFbfqAll).GetValue(null))[0] = sFbfqOdds; sFbfqOdds = -1; }
             sFbfqSim = null; sFbfqBot = null; sFbfqDesc = null; sFbfqA = null; sFbfqB = null; sFbfqHunger = 0f; sFbfqBug = false; sFbfqHeld = false; sFbfqWhat = null;
             sFbfqSet = false; sFbfqBase = null;
         }
