@@ -82,7 +82,8 @@ namespace Ts3Fixes
             {
                 string name = ((TaskStaticData)t).TrackedAs;
                 if (string.IsNullOrEmpty(name) || labels.Contains(name) || lost.Contains(name)) continue;
-                foreach (object k in labels.Keys) if (string.Equals((string)k, name, StringComparison.OrdinalIgnoreCase)) { lost.Add(name); found.Add((string)k); break; }
+                // not OrdinalIgnoreCase: the game's Mono compares case-sensitive with it
+                foreach (object k in labels.Keys) if (((string)k).ToLowerInvariant() == name.ToLowerInvariant()) { lost.Add(name); found.Add((string)k); break; }
             }
             if (lost.Count > 0)
             {
@@ -114,11 +115,14 @@ namespace Ts3Fixes
             return s == null || at == Vector3.Invalid || s.CreateRoute().PlanToPointRadius(at, 0.5f).Succeeded();  // EA's own test
         }
 
+        static Vector3 sFreNext = Vector3.Invalid;  // forced repro: the place EA chose in the other arm
+
         public class FreReachHook
         {
             public Vector3 FindHook()
             {
-                Vector3 at = FindOrig(), first = at;
+                Vector3 at = sFreNext == Vector3.Invalid ? FindOrig() : sFreNext, first = at;
+                sFreNext = Vector3.Invalid;
                 try
                 {
                     FireFightingJob job = (FireFightingJob)(object)this;

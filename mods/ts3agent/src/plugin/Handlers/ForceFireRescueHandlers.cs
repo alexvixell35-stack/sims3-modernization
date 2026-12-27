@@ -84,7 +84,7 @@ namespace Ts3Agent
             foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (c != null && !c.HasBeenDestroyed && c.InWorld && c.IsHuman && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.Elder && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
                     && !c.SimDescription.IsMummy && c.Service == null && c.SimDescription.AssignedRole == null && c.Occupation == null && c.SimDescription.CareerManager.School == null && c.LotCurrent != null && !c.LotCurrent.IsWorldLot && c.Household != null && c.Parent == null)
-                { s = c; break; }
+                { if (s == null || c == sFrdWho) s = c; if (sFrdWho == null || c == sFrdWho) break; }
             if (s == null) throw new McpException("no idle NPC without a job on a lot");
             s.InteractionQueue.CancelAllInteractions();
             if (!s.AcquireOccupation(new Sims3.Gameplay.Careers.AcquireOccupationParameters(career, false, true)) || s.Occupation == null || s.Occupation.Guid != career) throw new McpException("the game refused the career " + career);
@@ -116,6 +116,21 @@ namespace Ts3Agent
             FrdSet(job, j, "mPendingTasks", new List<Sims3.Gameplay.Careers.TaskId>(tasks));
         }
         static FireFightingJob sFrdJob;
+        static Lot sFrdBad;  // kept for the other arm, as the two below
+        static Sim sFrdWho;
+        static Vector3 sFrdAt;
+
+        static string FrdLabel()
+        {
+            Occupation o = sFrdHired.Occupation;
+            if (o.CurrentJob != sFrdJob || sFrdJob.Tasks == null || !sFrdJob.Tasks.Contains(TaskId.WindowFires)) return "the staged job is no longer the current one";
+            OccupationStaticData d = Occupation.GetOccupationStaticData(o.Guid);
+            System.Collections.IDictionary tasks = (System.Collections.IDictionary)FrdGet(d, typeof(OccupationStaticData), "TaskStaticDataMap"), labels = (System.Collections.IDictionary)FrdGet(d, typeof(OccupationStaticData), "TrackedAsStaticDataMap");
+            if (!tasks.Contains((uint)TaskId.WindowFires)) return "the task is not in the game's table";
+            string name = ((TaskStaticData)tasks[(uint)TaskId.WindowFires]).TrackedAs, all = "";
+            foreach (object k in labels.Keys) all += " " + k;
+            return "label " + name + (labels.Contains(name) ? " is in the table" : " is not in the table:" + all);
+        }
         static bool sFrdBug;
         static string sFrdWhat;
         delegate Vector3 FrdSpotFn();
@@ -197,25 +212,36 @@ namespace Ts3Agent
                 case "windowtask":
                 {
                     sFrdBug = !sFrdHired.Occupation.ActiveJobTasks.ContainsKey((uint)TaskId.WindowFires);
-                    sFrdWhat = "the panel leaves out the open task of the burning windows " + sFrdBug;
+                    sFrdWhat = "the panel leaves out the open task of the burning windows " + sFrdBug + " (" + FrdLabel() + ")";
                     break;
                 }
                 case "firereach":
                 {
                     int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
                     int would = c[78033], done = c[78034], tries = 0;
-                    foreach (Lot l in LotManager.AllLots)
+                    Vector3 last = Vector3.Invalid;
+                    List<Lot> lots = new List<Lot>();
+                    foreach (Lot l in LotManager.AllLots) lots.Add(l);
+                    if (sFrdBad != null)  // EA's bad place of the other arm once more: such a place is too rare to wait for
                     {
-                        if (l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || tries >= 120) continue;
+                        if (sFrdHired.CreateRoute().PlanToPointRadius(sFrdAt, 0.5f).Succeeded()) throw new McpException("firereach_force: " + sFrdHired.FullName + " can walk to the place that " + sFrdWho.FullName + " could not reach");
+                        FieldInfo next = null;
+                        foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { Type t = a.GetType("Ts3Fixes.Fixes"); if (t != null) next = t.GetField("sFreNext", kFrdAll); }
+                        next.SetValue(null, sFrdAt);
+                        lots.Insert(0, sFrdBad);
+                    }
+                    foreach (Lot l in lots)
+                    {
+                        if (l.IsWorldLot || !l.IsResidentialLot || l.Household == null || l.Household.IsActive || tries >= 240) continue;
                         sFrdJob = FrdJob(sFrdHired.Occupation, JobId.LargeFires, l);
                         FrdSpotFn find = (FrdSpotFn)FrdFn(typeof(FrdSpotFn), sFrdJob, typeof(FireFightingJob), "FindIsolatedFirePosition");
                         for (int n = 0; n < 10 && c[78033] == would && c[78034] == done; n++, tries++)
                         {
-                            Vector3 at = find();
+                            Vector3 at = last = find();
                             if (c[78033] == would && c[78034] == done) continue;
                             sFrdBug = at != Vector3.Invalid && !sFrdHired.CreateRoute().PlanToPointRadius(at, 0.5f).Succeeded();
                         }
-                        if (c[78033] != would || c[78034] != done) break;
+                        if (c[78033] != would || c[78034] != done) { if (sFrdBad == null) { sFrdBad = l; sFrdWho = sFrdHired; sFrdAt = last; } break; }
                     }
                     sFrdWhat = "after " + tries + " places the game chose one nobody can walk to " + sFrdBug;
                     break;
