@@ -38,7 +38,7 @@ otherwise.
 
 - Cause: the day counts as done from the moment the worker is sent, and a single call is closed then, whether he arrives or not.
 - When: The drive fails (four tries, the pizza only one), or the mail and the paper find no way: no maid, mail or paper until tomorrow, and the pizza or the repairman never comes at all.
-- Fix: when a maid, mail carrier, paper carrier, pizza courier or repairman gives up before the work began, the day (or the call) is opened again, once per service and lot a day. EA's own hours and tests decide whether somebody still comes. All of them are paid at the end, so nothing is charged twice. Nothing happens when another worker of the same service is on the lot.
+- Fix: when a maid, mail carrier, paper carrier, pizza courier or repairman gives up before the work began, the day (or the call) is opened again, once per service and lot a day. EA's own hours and tests decide whether somebody still comes. All of them are paid at the end, so nothing is charged twice. Nothing happens when another worker of the same service is on the lot. EA drops the state of a job before it tells the service, so the fix reads at the start of `Situation.Exit` whether the worker was still on his way.
 
 ## servicesenter
 

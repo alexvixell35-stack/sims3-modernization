@@ -78,7 +78,10 @@ namespace Ts3Fixes
                 Patch(typeof(ServicesModel), "MakeServiceRequest", new Type[] { typeof(ServiceInfo) }, typeof(SwkAgainHook), "AskHook", "AskOrig");
             }
             if (ShortcutOn("deliveryretry") && SwkHave("deliveryretry", sSwkServed, "Service.mWhenLastAssignedToLot"))
+            {
+                Patch(typeof(Situation), "Exit", Type.EmptyTypes, typeof(SwkExitHook), "ExitHook", "ExitOrig");
                 Patch(typeof(Service), "OnAssignmentFinished", new Type[] { typeof(Situation) }, typeof(SwkRetryHook), "DoneHook", "DoneOrig");
+            }
             if (ShortcutOn("servicesenter") && SwkHave("servicesenter", sSwkAccept, "ServicesController.mAcceptButton"))
                 Patch(typeof(ServicesController), "OnTriggerControl", new Type[] { typeof(uint) }, typeof(SwkEnterHook), "EnterHook", "EnterOrig");
             if (ShortcutOn("mailreachnote"))
@@ -171,7 +174,7 @@ namespace Ts3Fixes
         {
             Butler b = Butler.Instance;
             if (b != null && (b.NumSimsAssignedToLot(lot) > 0 || b.IsServiceRequested(lot))) return true;
-            foreach (Sim s in lot.GetSims()) if (s.SimDescription.IsBonehilda) return true;
+            foreach (Sim s in lot.GetSims()) if (s != null && s.SimDescription != null && s.SimDescription.IsBonehilda) return true;
             return false;
         }
 
@@ -288,6 +291,28 @@ namespace Ts3Fixes
         // The day counts as served from the moment the worker is sent, and a one-time call is closed then.
         static bool SwkRetries(ServiceType t) { return t == ServiceType.Maid || t == ServiceType.MailCarrier || t == ServiceType.NewspaperDelivery || t == ServiceType.PizzaDelivery || t == ServiceType.Repairman; }
 
+        // The job that ends on the way there. EA drops the state of a job before it tells the service, so it is read here.
+        static Situation sSwkOnTheWay;
+
+        public class SwkExitHook
+        {
+            public void ExitHook()
+            {
+                Situation root = (Situation)(object)this;
+                try
+                {
+                    Situation leaf = root.GetLeaf();
+                    while (root.GenericParent != null) root = root.GenericParent;
+                    if (root is ServiceSituation && SwkNeverCame(leaf.GetType().Name)) sSwkOnTheWay = root;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSwkRetry + 2]++; }
+                try { ExitOrig(); }
+                finally { if (sSwkOnTheWay == root) sSwkOnTheWay = null; }
+            }
+            public void ExitOrig() { }
+        }
+
         public class SwkRetryHook
         {
             public void DoneHook(Situation assignment)
@@ -298,7 +323,7 @@ namespace Ts3Fixes
                 try
                 {
                     job = SwkRetries(v.ServiceType) && GameStates.IsLiveState ? assignment as ServiceSituation : null;
-                    if (job != null && !job.IsSocializing && SwkNeverCame(job.GetLeaf().GetType().Name)) lot = job.Lot;
+                    if (job != null && !job.IsSocializing && job == sSwkOnTheWay) lot = job.Lot;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSwkRetry + 2]++; }
@@ -396,7 +421,7 @@ namespace Ts3Fixes
         // With Bonehilda about EA's own order of tests decides (she scares the maid away).
         static bool SwkBones(Lot lot)
         {
-            foreach (Sim s in lot.GetSims()) if (s.SimDescription.IsBonehilda) return true;
+            foreach (Sim s in lot.GetSims()) if (s != null && s.SimDescription != null && s.SimDescription.IsBonehilda) return true;
             return false;
         }
     }

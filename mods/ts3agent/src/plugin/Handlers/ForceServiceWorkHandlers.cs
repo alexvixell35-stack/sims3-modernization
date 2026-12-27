@@ -128,6 +128,25 @@ namespace Ts3Agent
         }
         static Lot sFswLot;
         static Sim sFswMan;
+        static string sFswWork;
+        // Orders the first cleaning work in town that EA accepts (a glass, for one, is put away only out of her own hand).
+        static string FswClean(Sim s)
+        {
+            string no = "";
+            foreach (GameObject g in Sims3.Gameplay.Queries.GetObjects<GameObject>())
+            {
+                if (!g.InWorld || g.HasBeenDestroyed || g.Interactions == null) continue;
+                foreach (InteractionObjectPair p in g.Interactions)
+                {
+                    if (p.Tradeoff == null || !p.Tradeoff.SatisfiesCommodity(CommodityKind.BeMaid)) continue;
+                    InteractionInstance work = p.InteractionDefinition.CreateInstance(p.Target, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    work.InteractionObjectPair = p;
+                    if (s.InteractionQueue.AddNext(work)) return work.GetType().FullName;
+                    if (no.Length < 600) no += " " + work.GetType().FullName;
+                }
+            }
+            return "cleaning work in town, all refused or none:" + no;
+        }
         static Household sFswKid, sFswHad;
         static float sFswAge = -1f;
         static bool sFswBug;
@@ -211,23 +230,19 @@ namespace Ts3Agent
                 case "maidchecklazy":
                 {
                     sFswLot = FswLot();
-                    sFswMan = FswSend(Maid.Instance, sFswLot);
-                    ServiceSituation job = ServiceSituation.FindServiceSituationInvolving(sFswMan);
-                    job.SetState(new MaidSituation.Cleaning((MaidSituation)job));
-                    sFswMan.InteractionQueue.CancelAllInteractions();
-                    InteractionInstance work = null;
-                    foreach (GameObject g in Sims3.Gameplay.Queries.GetObjects<GameObject>())
-                    {
-                        if (g.Interactions == null) continue;
-                        foreach (InteractionObjectPair p in g.Interactions)
-                            if (p.Tradeoff != null && p.Tradeoff.SatisfiesCommodity(CommodityKind.BeMaid)) { work = p.InteractionDefinition.CreateInstance(p.Target, sFswMan, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true); work.InteractionObjectPair = p; break; }
-                        if (work != null) break;
-                    }
-                    if (work == null) throw new McpException("maidchecklazy_force: nothing in town that a maid cleans");
-                    sFswMan.InteractionQueue.AddNext(work);
+                    FswMaid();
                     break;
                 }
             }
+        }
+
+        // A maid whose job is at its cleaning stage
+        static void FswMaid()
+        {
+            sFswMan = FswSend(Maid.Instance, sFswLot);
+            ServiceSituation job = ServiceSituation.FindServiceSituationInvolving(sFswMan);
+            job.SetState(new MaidSituation.Cleaning((MaidSituation)job));
+            sFswMan.InteractionQueue.CancelAllInteractions();
         }
 
         static void FswTrigger(int part, Dictionary<string, object> r)
@@ -276,8 +291,12 @@ namespace Ts3Agent
                 {
                     int[] n = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                     int had = n[81049];
+                    ServiceSituation at = sFswMan.HasBeenDestroyed || sFswMan.InteractionQueue == null ? null : ServiceSituation.FindServiceSituationInvolving(sFswMan);
+                    if (at == null || !(at.Child is MaidSituation.Cleaning)) { FswBack(); FswMaid(); }  // the game took her away
                     InteractionInstance i = sFswMan.InteractionQueue.GetHeadInteraction();
-                    if (i == null || !i.SatisfiesCommodity(CommodityKind.BeMaid)) throw new McpException("maidchecklazy_force: she does not clean");
+                    if (i == null || !i.SatisfiesCommodity(CommodityKind.BeMaid)) { sFswWork = FswClean(sFswMan); i = sFswMan.InteractionQueue.GetHeadInteraction(); }  // ordered here: a short work is over before the next step
+                    if (i == null || !i.SatisfiesCommodity(CommodityKind.BeMaid))
+                        throw new McpException("maidchecklazy_force: she does not clean" + (sFswWork == null ? "" : ", asked for " + sFswWork) + "; first in the queue of " + sFswMan.InteractionQueue.Count + ": " + (i == null ? "nothing" : i.GetType().Name + " yet"));
                     bool go = ((FswBoolFn)FswFn(typeof(FswBoolFn), ServiceSituation.FindServiceSituationInvolving(sFswMan).Child, typeof(MaidSituation.Cleaning), "ShouldMaidContinueCleaning"))();
                     if (!go) throw new McpException("maidchecklazy_force: the answer changed");
                     sFswBug = n[81049] == had;  // the search itself leaves no trace; the counter says that it was left out
