@@ -330343,6 +330343,245 @@
     }
   },
   {
+    "id": "newlywedpining-saveload",
+    "bug": "A save made with EA's own classes of the two moodlets must load whole, with the switches on and off (docs/12567)",
+    "fix": "ts3fixes BuffOwnCode.cs: slobnotdisgusted, newlywedpining (default on, EA bug fix), docs/12567",
+    "save": "any",
+    "note": "A real save and reload, game paused. One of a couple gets My Love with his lover, another Sim gets Disgusted; saved; loaded with the switches on, then again with the switches off. Delete the save h1227-buffcode afterwards. Built 2026-12-27, not yet run in game.",
+    "expect": "Both moodlets are there after each load, the lover too, 'broken 0'. On: table BuffMyLove. Off: table Buff.",
+    "switches": [
+      "slobnotdisgusted",
+      "newlywedpining"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "evening, couples at home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slobnotdisgusted": true,
+          "newlywedpining": true
+        },
+        "mustMatch": "\"newlywedpining\":true",
+        "waitS": 1,
+        "note": "switches on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlobnotdisgustedCheck",
+          "args": [
+            "apply"
+          ]
+        },
+        "mustMatch": "applied: Buff",
+        "note": "the moodlet table follows the switch"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewlywedpiningCheck",
+          "args": [
+            "apply"
+          ]
+        },
+        "mustMatch": "applied: Buff",
+        "note": "the moodlet table follows the switch"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "pause"
+        },
+        "waitS": 1,
+        "note": "nothing ends or removes the moodlets"
+      },
+      {
+        "cmd": "newlywedpining_force",
+        "args": {
+          "op": "hold"
+        },
+        "mustMatch": "moodlets given: my love 1 \\(with lover 1\\), disgusted [1-9]\\d*, broken 0, table BuffMyLove",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "both moodlets given"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "h1227-buffcode"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1227-buffcode.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1227-buffcode.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session (EA in-game load path); the game stays paused"
+      },
+      {
+        "cmd": "newlywedpining_force",
+        "args": {
+          "op": "held"
+        },
+        "mustMatch": "moodlets found: my love 1 \\(with lover 1\\), disgusted [1-9]\\d*, broken 0, table BuffMyLove",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on: the moodlets are there and whole"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slobnotdisgusted": false,
+          "newlywedpining": false
+        },
+        "mustMatch": "\"newlywedpining\":false",
+        "waitS": 1,
+        "note": "switches off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlobnotdisgustedCheck",
+          "args": [
+            "apply"
+          ]
+        },
+        "mustMatch": "applied: Buff\\b(?!\\w)",
+        "note": "the moodlet table follows the switch"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewlywedpiningCheck",
+          "args": [
+            "apply"
+          ]
+        },
+        "mustMatch": "applied: Buff\\b(?!\\w)",
+        "note": "the moodlet table follows the switch"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1227-buffcode.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1227-buffcode.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session (EA in-game load path); the game stays paused"
+      },
+      {
+        "cmd": "newlywedpining_force",
+        "args": {
+          "op": "held"
+        },
+        "mustMatch": "moodlets found: my love 1 \\(with lover 1\\), disgusted [1-9]\\d*, broken 0, table Buff\\b",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off: the moodlets are there and whole"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slobnotdisgusted": true,
+          "newlywedpining": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "moodlets given: my love 1 \\(with lover 1\\), disgusted [1-9]\\d*, broken 0, table BuffMyLove": {
+        "match": [
+          "{\"line\": \"moodlets given: my love 1 (with lover 1), disgusted 1, broken 0, table BuffMyLove\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets given: my love 1 (with lover 0), disgusted 1, broken 0, table BuffMyLove\"}",
+          "{\"line\": \"moodlets given: my love 1 (with lover 1), disgusted 1, broken 0, table Buff\"}"
+        ]
+      },
+      "moodlets found: my love 1 \\(with lover 1\\), disgusted [1-9]\\d*, broken 0, table BuffMyLove": {
+        "match": [
+          "{\"line\": \"moodlets found: my love 1 (with lover 1), disgusted 1, broken 0, table BuffMyLove\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets found: my love 1 (with lover 1), disgusted 1, broken 0, table Buff\"}",
+          "{\"line\": \"moodlets found: my love 1 (with lover 1), disgusted 1, broken 1, table BuffMyLove\"}"
+        ]
+      },
+      "moodlets found: my love 1 \\(with lover 1\\), disgusted [1-9]\\d*, broken 0, table Buff\\b": {
+        "match": [
+          "{\"line\": \"moodlets found: my love 1 (with lover 1), disgusted 1, broken 0, table Buff\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets found: my love 1 (with lover 1), disgusted 1, broken 0, table BuffMyLove\"}",
+          "{\"line\": \"moodlets found: my love 1 (with lover 0), disgusted 1, broken 0, table Buff\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

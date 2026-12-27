@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
@@ -17,6 +18,7 @@ namespace Ts3Agent
     //   the length of the call when nobody has it), control = a Sim without it, who takes the moodlet in both arms.
     // newlywedpining_force: a real couple of the town counts as just married for the length of the call and has the My Love moodlet;
     //   EA's own SimUpdate.CheckForLover is called for one of them. run = he plays the reaction, control = married long ago, nothing.
+    //   hold / held: for newlywedpining-saveload, see FboHold.
     // Lines: "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG", "<switch> control, switch off|on: ...; verdict: OK|WRONG".
     public static partial class Handlers
     {
@@ -37,6 +39,8 @@ namespace Ts3Agent
         static object ForceNewlywedpining(Args a)
         {
             RequireLive();
+            string op = a.Str("op", "run");
+            if (op == "hold" || op == "held") return FboHold(op == "hold");
             return FboRun(a, "newlywedpining", "NewlywedpiningCheck", kFboWed);
         }
 
@@ -151,6 +155,53 @@ namespace Ts3Agent
             bug = there && found && !played;
             right = there && (control ? !found && !played : found && played);
             return (control ? "married 10 days ago" : "just married") + ", moodlet there " + there + ", lover seen " + found + ", reaction played " + played;
+        }
+
+        // For the save test, game paused: hold = one of a couple has My Love with his lover, another Sim is disgusted; both ops count
+        // these moodlets in the world and look whether each has its table entry, a sane effect and a place in the mood.
+        static object FboHold(bool give)
+        {
+            RequireLive();
+            if (give)
+            {
+                Sim one = null, other = null;
+                foreach (Sim s in new List<Sim>(LotManager.Actors))
+                {
+                    if (!FboFree(s)) continue;
+                    SimDescription p = s.SimDescription.Partner;
+                    if (one == null && p != null && p.CreatedSim != null) one = s;
+                    else if (other == null && !s.TraitManager.HasElement(TraitNames.Slob)) other = s;
+                }
+                if (one == null || other == null) throw new McpException("setup: no couple, or nobody without the Slob trait, in the world");
+                one.BuffManager.RemoveElement(BuffNames.MyLove);
+                FboAdd(one.BuffManager, BuffNames.MyLove, Origin.FromLover);
+                BuffMyLove.BuffInstanceMyLove love = one.BuffManager.GetElement(BuffNames.MyLove) as BuffMyLove.BuffInstanceMyLove;
+                if (love != null) love.Lover = one.SimDescription.Partner.CreatedSim;
+                other.BuffManager.AddElementPaused(BuffNames.Disgusted, Origin.FromVomitPile);
+            }
+            int loves = 0, lovers = 0, disgusted = 0, wrong = 0;
+            BuffInstance entry;
+            foreach (Sim s in new List<Sim>(LotManager.Actors))
+            {
+                if (s == null || s.BuffManager == null) continue;
+                foreach (BuffNames n in new BuffNames[] { BuffNames.MyLove, BuffNames.Disgusted })
+                {
+                    BuffInstance b = s.BuffManager.GetElement(n);
+                    if (b == null) continue;
+                    if (n == BuffNames.Disgusted) disgusted++;
+                    else
+                    {
+                        loves++;
+                        BuffMyLove.BuffInstanceMyLove love = b as BuffMyLove.BuffInstanceMyLove;
+                        if (love != null && love.Lover != null && love.Lover == (s.SimDescription.Partner == null ? null : s.SimDescription.Partner.CreatedSim)) lovers++;
+                    }
+                    if (!BuffManager.BuffDictionary.TryGetValue((ulong)n, out entry) || b.mBuff != entry.mBuff || b.EffectValue == 0 || string.IsNullOrEmpty(b.BuffName)) wrong++;
+                }
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["line"] = "moodlets " + (give ? "given" : "found") + ": my love " + loves + " (with lover " + lovers + "), disgusted " + disgusted + ", broken " + wrong
+                + ", table " + BuffManager.BuffDictionary[(ulong)BuffNames.MyLove].mBuff.GetType().Name;
+            return r;
         }
 
         static void FboAdd(BuffManager buffs, BuffNames name, Origin origin)

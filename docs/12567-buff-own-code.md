@@ -30,3 +30,4 @@ Code claims are [verified, decompiled] (`BuffManager.ParseBuffData`, `BuffDisgus
 
 - `slobnotdisgusted-force`: EA's `AddElement` gives a slob the moodlet of a vomit pile. Off: `verdict: BROKEN`. On: `verdict: FIXED`. Control: a Sim without the trait gets it in both arms.
 - `newlywedpining-force`: a married couple of the town counts as just married for the length of one call of EA's `CheckForLover`. Off: `verdict: BROKEN`. On: `verdict: FIXED`. Control: married 10 days ago, no reaction in both arms.
+- `newlywedpining-saveload`: both moodlets are given, saved, and loaded with the switches on and then off; each time they must be there and whole.
