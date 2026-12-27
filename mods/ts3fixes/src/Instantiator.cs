@@ -1692,6 +1692,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kLunacySocials = true;    // lunacysocials (docs/572 §1): only the last Sim given Lunacy does lunatic socials; none after a load
         [Tunable] public static bool kFairyAuraTimer = true;    // fairyauratimer (docs/572 §2): a fairy Creative or Mind aura gets its full time back on every load
         [Tunable] public static bool kNpcSeasonalParty = true;    // npcseasonalparty (docs/572 §3): after a holiday reload the player's party no longer cancels the NPC holiday party
+        [Tunable] public static bool kWalkshamehome = true;  // ON by default (EA bug fix); walkshamehome (docs/12566): every Sim loses Walk of Shame when he comes home
+        [Tunable] public static bool kCprwait = true;  // ON by default (EA bug fix); cprwait (docs/12566): an injured beach visitor waits for the lifeguard who is on the way
         [Tunable] public static bool kProfessorTerm = true;    // professorterm (docs/572 §4): university professors are fired at every term end and never replaced
         [Tunable] public static bool kProtestLastDay = true;    // protestlastday (docs/572 §5): the NPC protest cooldown static survives a world quit
         [Tunable] public static bool kSeasickPaused = true;    // seasickpaused (docs/572 §6): Seasick stays paused forever after leaving a sailing houseboat or boarding a parked one
