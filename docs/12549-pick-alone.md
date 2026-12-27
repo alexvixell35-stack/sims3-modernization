@@ -1,6 +1,6 @@
 # 12549. Orders that need a choice from the player's window, chosen by a Sim on his own (2026-12-27)
 
-Status: built from code, NOT RUN in game. Sources `mods/ts3fixes/src/PickAlone.cs`, `PickAloneRule.cs` (pure rules, `tools/selftest/pickalone/run.ts`), checks in `PickAloneChecks.cs`.
+Status: main cases proven in game 2026-12-27 (`pickaloneno-force`, `pickalone-force`). Sources `mods/ts3fixes/src/PickAlone.cs`, `PickAloneRule.cs` (pure rules, `tools/selftest/pickalone/run.ts`), checks in `PickAloneChecks.cs`.
 Code claims are [verified, decompiled] unless marked. Mutation run: skipped (small fix). The stroller, the same bug, is docs/12548.
 
 | Switch | Default | Counters | What it does |
