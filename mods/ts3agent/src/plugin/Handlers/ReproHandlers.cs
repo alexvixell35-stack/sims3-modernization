@@ -516,6 +516,7 @@ namespace Ts3Agent
         {
             RequireLive();
             Sim s = Util.FindSim(a, "sim");
+            if (a.Bool("room_middle", false) || a.Has("beside")) return PlaceSimInRoom(s, a);
             Vector3 p = s.Position;
             p.x = (float)a.Double("x");
             p.z = (float)a.Double("z");
@@ -526,6 +527,64 @@ namespace Ts3Agent
             r["sim"] = s.FullName;
             r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
             return r;
+        }
+
+        // place_sim {sim, room_middle: true} the spot of the home lot's ground floor rooms with the most room round it (same room 1 m
+        // to 5 m each way); place_sim {sim, beside: another Sim, dist?: 3}: a spot of that Sim's room, dist m away (socialjigmemo-forced)
+        static object PlaceSimInRoom(Sim s, Args a)
+        {
+            Lot home = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
+            if (home == null) throw new McpException("place_sim: the played household has no home lot");
+            Vector3 best = Vector3.Zero;
+            int free = 0;
+            if (a.Has("beside"))
+            {
+                Sim o = Util.FindSim(a, "beside");
+                float dist = (float)a.Double("dist", 3);
+                for (int dir = 0; dir < 8 && free == 0; dir++)
+                {
+                    double ang = dir * Math.PI / 4;
+                    Vector3 p = o.Position + new Vector3((float)Math.Sin(ang) * dist, 0f, (float)Math.Cos(ang) * dist);
+                    if (o.RoomId != 0 && RoomAt(p) == o.RoomId && RoomReach(p, o.RoomId, 1) == 1) { best = p; free = 1; }
+                }
+            }
+            else
+                foreach (CommonDoor d in home.GetObjects<CommonDoor>())
+                {
+                    if (d == null || d.HasBeenDestroyed) continue;
+                    for (int x = -9; x <= 9; x++)
+                        for (int z = -9; z <= 9; z++)
+                        {
+                            Vector3 p = new Vector3((float)Math.Floor(d.Position.x) + 0.5f + x, d.Position.y, (float)Math.Floor(d.Position.z) + 0.5f + z);
+                            int room = RoomAt(p), n = room != 0 && LotManager.GetLotAtPoint(p) == home ? RoomReach(p, room, 5) : 0;
+                            if (n > free) { free = n; best = p; }
+                        }
+                }
+            if (free == 0 || (a.Bool("room_middle", false) && free < 2)) throw new McpException("place_sim: no free place in a room of the home lot");
+            s.InteractionQueue.CancelAllInteractions();
+            s.SetPosition(best);
+            Dictionary<string, object> r = Util.Obj();
+            r["in_room"] = true;
+            r["at"] = Pos(best);
+            r["free_m"] = free;
+            return r;
+        }
+
+        static int RoomAt(Vector3 p)
+        {
+            LotLocation l = LotLocation.Invalid;
+            World.GetLotLocation(p, ref l);
+            return l.mRoom;
+        }
+
+        // How many metres (up to max) p's room goes on in all eight directions.
+        static int RoomReach(Vector3 p, int room, int max)
+        {
+            for (int n = 1; n <= max; n++)
+                for (int x = -1; x <= 1; x++)
+                    for (int z = -1; z <= 1; z++)
+                        if (RoomAt(new Vector3(p.x + x * n, p.y, p.z + z * n)) != room) return n - 1;
+            return max;
         }
 
         // sim_strand {sim, lot?, tries?}: stand the Sim on a spot of `lot` (default: the lot it is on) that fails the game's

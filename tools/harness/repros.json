@@ -330209,31 +330209,29 @@
         "max": 300
       },
       {
-        "cmd": "go_at",
+        "cmd": "place_sim",
+        "setup": true,
         "args": {
           "sim": "Bo Jigmemo",
-          "near": "@type:Door",
-          "forward": -4.5,
-          "right": 0
+          "room_middle": true
         },
-        "note": "setup: Bo to the middle of the room",
+        "note": "setup: Bo to the middle of the house's room",
         "max": 300,
-        "waitS": 10
+        "mustMatch": "\"in_room\":true",
+        "waitS": 3
       },
       {
         "cmd": "sim_where",
         "args": {
-          "sim": "Bo Jigmemo",
-          "near": "@type:Door"
+          "sim": "Bo Jigmemo"
         },
-        "note": "setup gate: Bo stands in the middle of the room",
-        "max": 200,
+        "note": "setup gate: Bo stands still, no interaction",
+        "max": 300,
         "waitS": 1,
         "until": {
           "cmd": "sim_where",
           "args": {
-            "sim": "Bo Jigmemo",
-            "near": "@type:Door"
+            "sim": "Bo Jigmemo"
           },
           "all": [
             {
@@ -330241,12 +330239,12 @@
               "equals": false
             },
             {
-              "path": "forward",
-              "atLeast": -5.5
+              "path": "standing",
+              "equals": true
             },
             {
-              "path": "forward",
-              "atMost": -3.5
+              "path": "interaction",
+              "equals": null
             }
           ],
           "failOn": "error",
@@ -330309,27 +330307,30 @@
         "waitS": 2
       },
       {
-        "cmd": "go_at",
+        "cmd": "place_sim",
+        "setup": true,
         "args": {
           "sim": "Cy Jigmemo",
-          "near": "@type:Door",
-          "forward": -1.5,
-          "right": 2.5
+          "beside": "Bo Jigmemo",
+          "dist": 3
         },
-        "note": "OFF arm: Cy inside the room, outside the ring, about 4 m from Bo",
+        "note": "OFF arm: Cy inside the room, outside the ring, 3 m from Bo",
         "max": 300,
-        "waitS": 10
+        "mustMatch": "\"in_room\":true",
+        "waitS": 3
       },
       {
-        "cmd": "do_interaction",
+        "cmd": "social",
         "args": {
           "sim": "Cy Jigmemo",
           "target": "Bo Jigmemo",
-          "interaction": "Friendly... / Chat"
+          "name": "Chat",
+          "household": true
         },
-        "note": "OFF arm: Cy, Chat with Bo: Bo's SocialInteractionB runs SetupTwoPersonSocial",
+        "note": "OFF arm: Cy, Chat with Bo: Bo's SocialInteractionB runs SetupTwoPersonSocial (queued directly: the pie menu is empty for a Sim who cannot reach Bo)",
         "max": 300,
-        "waitS": 20
+        "waitS": 20,
+        "mustMatch": "\"queued\":true"
       },
       {
         "cmd": "patches",
@@ -330370,27 +330371,30 @@
         "waitS": 2
       },
       {
-        "cmd": "go_at",
+        "cmd": "place_sim",
+        "setup": true,
         "args": {
           "sim": "Cy Jigmemo",
-          "near": "@type:Door",
-          "forward": -1.5,
-          "right": 2.5
+          "beside": "Bo Jigmemo",
+          "dist": 3
         },
-        "note": "ON arm: Cy inside the room, outside the ring, about 4 m from Bo (fresh state)",
+        "note": "ON arm: Cy inside the room, outside the ring, 3 m from Bo",
         "max": 300,
-        "waitS": 10
+        "mustMatch": "\"in_room\":true",
+        "waitS": 3
       },
       {
-        "cmd": "do_interaction",
+        "cmd": "social",
         "args": {
           "sim": "Cy Jigmemo",
           "target": "Bo Jigmemo",
-          "interaction": "Friendly... / Chat"
+          "name": "Chat",
+          "household": true
         },
-        "note": "ON arm: Cy, Chat with Bo: Bo's SocialInteractionB runs SetupTwoPersonSocial (fresh state)",
+        "note": "ON arm: Cy, Chat with Bo: Bo's SocialInteractionB runs SetupTwoPersonSocial (fresh state) (queued directly: the pie menu is empty for a Sim who cannot reach Bo)",
         "max": 300,
-        "waitS": 20
+        "waitS": 20,
+        "mustMatch": "\"queued\":true"
       },
       {
         "cmd": "patches",

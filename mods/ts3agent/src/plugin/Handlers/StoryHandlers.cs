@@ -208,14 +208,14 @@ namespace Ts3Agent
         // except the active one (the party brings in ones not in the world). Returns host, lot and guest count.
         // social {sim, target, name (an EA social: Chat, Insult, Fight!, Tell Joke, Flirt...)}: queues EA's SocialInteractionA
         // on the actor, the way GoToCommunityLot pushes Chat. For townie pairs the pie menu (list_interactions) offers no
-        // socials at all (al337-al339: 0 enabled), so the stress drip names them. Townies only: never the active household.
+        // socials at all (al337-al339: 0 enabled), so the stress drip names them. Townies only, unless household: true (forced repros).
         static object Social(Args a)
         {
             RequireLive();
             Sim actor = Util.FindSim(a, "sim"), target = Util.FindSim(a, "target");
             if (actor == target) throw new McpException("sim and target are the same Sim");
             Household act = Household.ActiveHousehold;
-            if (act != null && (actor.Household == act || target.Household == act)) throw new McpException("townies only: the active household stays untouched");
+            if (!a.Bool("household", false) && act != null && (actor.Household == act || target.Household == act)) throw new McpException("townies only: the active household stays untouched");
             string name = a.Str("name");
             if (Sims3.Gameplay.Socializing.ActionData.Get(name) == null) throw new McpException("no EA social named " + name);
             InteractionInstance i = new Sims3.Gameplay.Socializing.SocialInteractionA.Definition(name, new string[0], null, false)
