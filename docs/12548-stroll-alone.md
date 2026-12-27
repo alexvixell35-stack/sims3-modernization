@@ -16,7 +16,7 @@ How often a Sim chooses the stroll on his own is not measured.
 
 ## Fix
 
-- On his own and with nothing picked, he takes one of EA's own valid children (`GetValidFollowers`): awake, his own before the others of the household. EA's body then runs as for a player's order.
+- On his own and with nothing picked, he takes one of EA's own valid children (`GetValidFollowers`): awake, not in somebody else's arms (EA refuses such a walk), his own before the others of the household. EA's body then runs as for a player's order.
 - On his own the test also says no when it is night now or at the end of the walk, in rain, snow or hail, in a heat or cold wave, when every child sleeps, and when his work or school runs now or starts within the walk's length (EA's 120 minutes) plus an hour.
 - No tuning is changed.
 

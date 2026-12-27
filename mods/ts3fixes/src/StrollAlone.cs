@@ -69,13 +69,15 @@ namespace Ts3Fixes
                 StaWorkSoon(a.Occupation, busy) || StaWorkSoon(a.School, busy));
         }
 
-        // The child he takes: awake, his own before the others of the household. Null: nobody. Reads only.
+        // The child he takes: awake, not in somebody else's arms, his own before the others of the household. Null: nobody. Reads only.
         static Sim StaChild(Sim a, Stroller s)
         {
             Sim other = null;
             foreach (Sim c in s.GetValidFollowers(a))
             {
                 if (c == null || c.HasBeenDestroyed || c.IsSleeping) continue;
+                Sim holder = c.Posture == null ? null : c.Posture.Container as Sim;
+                if (holder != null && holder != c && holder != a) continue;  // in somebody else's arms: EA refuses the walk (Age_HeldByOtherSim)
                 if (a.Genealogy != null && c.Genealogy != null && a.Genealogy.Children.Contains(c.Genealogy)) return c;
                 if (other == null) other = c;
             }

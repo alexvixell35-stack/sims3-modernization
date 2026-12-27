@@ -128,6 +128,7 @@ namespace Ts3Agent
             s.Stroller.SetOwnerLot(parent.LotHome);
             List<Sim> valid = s.Stroller.GetValidFollowers(parent);
             if (valid.Count == 0) return false;
+            foreach (Sim v in valid) if (v.Posture != null && v.Posture.Container is Sim && v.Posture.Container != v) return false;  // two busy with each other: another family
             foreach (Sim v in valid) StafPut(s, v, typeof(Sim), "mIsSleeping", false);
             s.Own = valid[valid.Count - 1];
             if (valid.Count > 1) s.Other = valid[0];
