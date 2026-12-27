@@ -330022,16 +330022,26 @@
     ],
     "steps": [
       {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "after work: a carpool took the active Sim away from the tub"
+      },
+      {
         "cmd": "buy_object",
         "args": {
           "type": "HotTubBase",
           "name": "hot tub",
           "free": true,
+          "near": "home",
           "must_place": true
         },
         "waitS": 3,
         "max": 600,
-        "note": "a hot tub next to the active Sim (class match)"
+        "note": "a hot tub on the ground of the home lot: on an upper floor locked doors were in the way"
       },
       {
         "cmd": "spawn_sims",
@@ -330123,7 +330133,7 @@
         "args": {
           "op": "trigger3"
         },
-        "waitS": 2,
+        "waitS": 10,
         "note": "off arm (b): autonomous GetIn on a third NPC while two walk to the one free seat"
       },
       {
@@ -330227,7 +330237,7 @@
         "args": {
           "op": "trigger3"
         },
-        "waitS": 2,
+        "waitS": 10,
         "note": "on arm (b): autonomous GetIn on a third NPC while two walk to the one free seat"
       },
       {
