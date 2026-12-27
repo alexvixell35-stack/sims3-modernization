@@ -270744,13 +270744,12 @@
           "doorstopstep (switch on, household on, on at load no): marked 0"
         ]
       },
-      "\"off_by_m\":0(\\.\\d+)?[,}]": {
+      "\"inner_door\":true": {
         "match": [
-          "{\"off_by_m\":0,\"sim\":\"Ben Doorstop\"}",
-          "{\"off_by_m\":0.12}"
+          "{\"inner_door\":true,\"at\":[1,2,3]}"
         ],
         "noMatch": [
-          "{\"off_by_m\":1.5}"
+          "{\"error\":\"place_sim: no door between two rooms on the home lot\"}"
         ]
       },
       "stage: Ben Doorstop at .* before ": {
@@ -270988,16 +270987,13 @@
         "setup": true,
         "args": {
           "sim": "Ben Doorstop",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "mustMatch": "\"inner_door\":true",
         "hollow": "Ben is not on his tile",
-        "note": "off: Ben on the tile just south of the inner door (the map's D wall line); the front door (X) is two tiles further"
+        "note": "off: Ben beside the door between the two rooms, so stage picks that door and not the front door"
       },
       {
         "cmd": "reflect_call",
@@ -271117,16 +271113,13 @@
         "setup": true,
         "args": {
           "sim": "Ben Doorstop",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
+        "mustMatch": "\"inner_door\":true",
         "hollow": "Ben is not on his tile",
-        "note": "on: Ben on the tile just south of the inner door (the map's D wall line); the front door (X) is two tiles further"
+        "note": "on: Ben beside the door between the two rooms, so stage picks that door and not the front door"
       },
       {
         "cmd": "reflect_call",
