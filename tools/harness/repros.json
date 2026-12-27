@@ -330052,8 +330052,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "off arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction)"
+        "waitS": 5,
+        "note": "off arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction); both moodlets last 3 sim hours, so the read follows the failure closely (it is asked again until the repair has failed)"
       },
       {
         "cmd": "robotrepairshock_force",
@@ -330104,8 +330104,8 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "on arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction)"
+        "waitS": 5,
+        "note": "on arm: queues EA's Computer.RepairComputer for the robot (the real Run fails its repair and reaches SingeViaInteraction); both moodlets last 3 sim hours, so the read follows the failure closely (it is asked again until the repair has failed)"
       },
       {
         "cmd": "robotrepairshock_force",
