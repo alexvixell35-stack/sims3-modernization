@@ -330112,24 +330112,6 @@
         "max": 300
       },
       {
-        "cmd": "game_state",
-        "note": "OFF arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule (the liking read next proves which prompt it was)",
-        "until": {
-          "cmd": "auto_dialog",
-          "all": [
-            {
-              "path": "open",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 150,
-          "hollow": "the move-in prompt never opened"
-        },
-        "waitS": 1,
-        "max": 300
-      },
-      {
         "cmd": "repro_moveinreject",
         "args": {
           "op": "check"
@@ -330150,8 +330132,8 @@
             }
           ],
           "everyS": 2,
-          "maxS": 30,
-          "hollow": "the no never reached the liking"
+          "maxS": 150,
+          "hollow": "EA's question was never answered (the autopilot answers it)"
         }
       },
       {
@@ -330185,24 +330167,6 @@
         "max": 300
       },
       {
-        "cmd": "game_state",
-        "note": "ON arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule (fresh state) (the liking read next proves which prompt it was)",
-        "until": {
-          "cmd": "auto_dialog",
-          "all": [
-            {
-              "path": "open",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 150,
-          "hollow": "the move-in prompt never opened"
-        },
-        "waitS": 1,
-        "max": 300
-      },
-      {
         "cmd": "repro_moveinreject",
         "args": {
           "op": "check"
@@ -330223,8 +330187,8 @@
             }
           ],
           "everyS": 2,
-          "maxS": 30,
-          "hollow": "the no never reached the liking"
+          "maxS": 150,
+          "hollow": "EA's question was never answered (the autopilot answers it)"
         }
       },
       {
