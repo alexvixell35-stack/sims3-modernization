@@ -330066,12 +330066,20 @@
           "{\"applied\":\"ok\",\"takeariskscale_scaled\":2,\"takeariskscale_errors\":10}"
         ]
       },
-      "\"promote_restored\":true": {
+      "verdict: BROKEN": {
         "match": [
-          "{\"owner\":\"Ann Smith\",\"career\":\"Political\",\"promote_restored\":true}"
+          "{\"line\":\"takeariskscale: 40 risks, promoted 0, boss likes more 0, boss likes less 40; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "{\"error\":\"repro_takeariskscale: no townie with a career in the world\"}"
+          "{\"line\":\"takeariskscale: 40 risks, promoted 4, boss likes more 28, boss likes less 8; verdict: FIXED\"}"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "{\"line\":\"takeariskscale: 40 risks, promoted 4, boss likes more 28, boss likes less 8; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"takeariskscale: 40 risks, promoted 0, boss likes more 0, boss likes less 40; verdict: BROKEN\"}"
         ]
       }
     },
@@ -330079,7 +330087,8 @@
       {
         "cmd": "patches",
         "args": {
-          "takeariskscale": false
+          "takeariskscale": false,
+          "takeariskscalehh": false
         },
         "waitS": 1,
         "mustMatch": "\"takeariskscale\":false",
@@ -330089,7 +330098,8 @@
         "cmd": "repro_takeariskscale",
         "args": {},
         "waitS": 1,
-        "note": "off: EA's PoliticalTakeARisk on a townie career"
+        "note": "off: EA's PoliticalTakeARisk 40 times on a townie career, outcomes read from the career and the boss",
+        "mustMatch": "verdict: BROKEN"
       },
       {
         "cmd": "patches",
@@ -330101,7 +330111,8 @@
       {
         "cmd": "patches",
         "args": {
-          "takeariskscale": true
+          "takeariskscale": true,
+          "takeariskscalehh": true
         },
         "waitS": 1,
         "mustMatch": "\"takeariskscale\":true",
@@ -330111,8 +330122,8 @@
         "cmd": "repro_takeariskscale",
         "args": {},
         "waitS": 1,
-        "note": "on: EA's PoliticalTakeARisk on a townie career",
-        "mustMatch": "\"promote_restored\":true"
+        "note": "on: EA's PoliticalTakeARisk 40 times on a townie career, outcomes read from the career and the boss",
+        "mustMatch": "verdict: FIXED"
       },
       {
         "cmd": "patches",
