@@ -229,7 +229,9 @@ namespace Ts3Agent
                 }
                 case "tripfundstell":
                 {
-                    TravelUtil.SitInCarToTriggerTravel car = (TravelUtil.SitInCarToTriggerTravel)TravelUtil.SitInCarToTriggerTravel.Singleton.CreateInstance(LotManager.GetWorldLot(), me, new InteractionPriority(InteractionPriorityLevel.High), false, false);
+                    // EA's own trip: NRaas Traveler puts its own version into Singleton, and the fix does not act on that one
+                    InteractionDefinition ea = (InteractionDefinition)Activator.CreateInstance(typeof(TravelUtil.SitInCarToTriggerTravel).GetNestedType("Definition", kFtsAll), true);
+                    TravelUtil.SitInCarToTriggerTravel car = (TravelUtil.SitInCarToTriggerTravel)ea.CreateInstance(LotManager.GetWorldLot(), me, new InteractionPriority(InteractionPriorityLevel.High), false, false);
                     car.TravelCost = int.MaxValue;
                     car.Followers = new List<Sim>();
                     sFtsNotes = FtsNotes();
