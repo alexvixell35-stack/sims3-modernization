@@ -134,7 +134,7 @@ namespace Ts3Agent
 
         static object SffRun(string name, int slot)
         {
-            if (sSffLot == null || sSffExit == null || sSffHeard == null || sSffRunning == null || sSffClub == null) throw new McpException(name + "_force: a field of EA's classes was not found");
+            if (sSffLot == null || sSffExit == null || sSffHeard == null || sSffQueue == null || sSffClub == null) throw new McpException(name + "_force: a field of EA's classes was not found");
             Household own = Household.ActiveHousehold;
             Lot home = own != null ? own.LotHome : null;
             if (home == null) throw new McpException(name + "_force: no played household with a home");
