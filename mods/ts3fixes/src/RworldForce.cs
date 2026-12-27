@@ -152,7 +152,7 @@ namespace Ts3Fixes
                 if (missing.Length == 0)
                 {
                     foreach (CommonDoor d in lot.GetObjects<CommonDoor>())
-                        if (d.LockType == CommonDoor.tLock.Nobody) { d.SetLockType(CommonDoor.tLock.Anybody); locked.Add(d); }
+                        if (d.LockType == CommonDoor.tLock.Anybody) { d.SetLockType(CommonDoor.tLock.Nobody); locked.Add(d); }  // EA names who may pass, not who is kept out
                     foreach (Sim s in new Sim[] { npc, hh })
                     {
                         GoToLot g = GoToLot.Singleton.CreateInstance(lot, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true) as GoToLot;
@@ -165,7 +165,7 @@ namespace Ts3Fixes
             catch (Exception e) { missing = EpJoin(missing, "threw " + e.GetType().Name); }
             finally
             {
-                foreach (CommonDoor d in locked) { try { d.SetLockType(CommonDoor.tLock.Nobody); } catch (Exception) { } }
+                foreach (CommonDoor d in locked) { try { d.SetLockType(CommonDoor.tLock.Anybody); } catch (Exception) { } }
                 if (hh != null && hh.SimDescription != null) sLockVisit.Remove(hh.SimDescription.SimDescriptionId);
                 if (npc != null && npc.SimDescription != null) sLockVisit.Remove(npc.SimDescription.SimDescriptionId);
             }
@@ -174,10 +174,11 @@ namespace Ts3Fixes
         }
 
         // ---- limoleak ----------------------------------------------------------------------------------------------------
-        // force: an NPC gets EA's FortuneTeller career at the ScamArtist limo level (AcquireOccupation, then the career's own
-        // SetLevelBasic with SharedData's level row), then EA's leak site SimRoutingComponent.UpdateRoutingOptionsFromLeader
-        // runs for it: GetOwnedAndUsableVehicle builds an out-of-world CarLimo that the site only type-tests. Off: the limo is
-        // left (would, BROKEN); on: destroyed when the site returns (FIXED). The job loads the save fresh; the career stays.
+        // force: an NPC gets a copy of EA's FortuneTeller career at the ScamArtist limo level (the career's own SetLevelBasic with
+        // SharedData's level row; not hired, since a town without the gypsy wagon has no work place for it), then EA's leak site
+        // SimRoutingComponent.UpdateRoutingOptionsFromLeader runs for it: GetOwnedAndUsableVehicle builds an out-of-world CarLimo
+        // that the site only type-tests. Off: the limo is left (would, BROKEN); on: destroyed when the site returns (FIXED).
+        // The career is taken back.
         public static object LimoLeakCheck(string what)
         {
             int[] c = PatchCounters();
@@ -187,35 +188,47 @@ namespace Ts3Fixes
             string missing = sLimoReady ? "" : "limoleak swaps";
             int d0 = c[6635], w0 = c[6637];
             string who = "";
+            FieldInfo job = typeof(CareerManager).GetField("mJob", BindingFlags.Instance | BindingFlags.NonPublic);
+            Sim npc = null;
+            bool made = false;
             try
             {
-                Sim npc = null;
                 foreach (Sim s in LotManager.Actors)
                     if (s != null && !IsPlayerSim(s) && LimoScam(s)) { npc = s; break; }
                 if (npc == null)
                     foreach (Sim s in LotManager.Actors)
                     {
                         if (s == null || s.SimDescription == null || !s.IsHuman || !s.SimDescription.YoungAdultOrAdult || IsPlayerSim(s) || s.CareerManager == null || s.CareerManager.Occupation != null) continue;
-                        if (!s.CareerManager.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.FortuneTeller, false, false))) continue;
-                        Career car = s.CareerManager.OccupationAsCareer;
+                        if (s.GetReservedVehicle() != null || s.CurrentInteraction is Sim.ISelectVehicleInteraction) continue;  // EA answers with that car first
+                        Occupation ea = CareerManager.GetStaticOccupation(OccupationNames.FortuneTeller);
+                        Career car = ea != null ? ea.Clone() as Career : null;
                         Dictionary<int, CareerLevel> rows;
                         CareerLevel lvl;
-                        if (car == null || car.CareerLevels == null || !car.CareerLevels.TryGetValue("ScamArtist", out rows) || !rows.TryGetValue(FortuneTellerCareer.kLevelNeededForLimoRide, out lvl)) continue;
+                        if (car == null || car.CareerLevels == null || !car.CareerLevels.TryGetValue("ScamArtist", out rows) || !rows.TryGetValue(FortuneTellerCareer.kLevelNeededForLimoRide, out lvl)) { missing = EpJoin(missing, "FortuneTeller career"); break; }
                         MethodInfo set = typeof(Career).GetMethod("SetLevelBasic", BindingFlags.Instance | BindingFlags.NonPublic);
-                        if (set == null) { missing = EpJoin(missing, "Career.SetLevelBasic"); break; }
+                        if (set == null || job == null) { missing = EpJoin(missing, "Career.SetLevelBasic, CareerManager.mJob"); break; }
+                        car.OwnerDescription = s.SimDescription;
                         set.Invoke(car, new object[] { lvl });
-                        if (LimoScam(s)) { npc = s; break; }
+                        job.SetValue(s.CareerManager, car);
+                        npc = s; made = true;
+                        if (!LimoScam(s)) missing = EpJoin(missing, "a scam artist with a limo");
+                        break;
                     }
                 if (npc == null) missing = EpJoin(missing, "an NPC as ScamArtist level " + FortuneTellerCareer.kLevelNeededForLimoRide);
                 MethodInfo site = typeof(SimRoutingComponent).GetMethod("UpdateRoutingOptionsFromLeader", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(Sim), typeof(Route) }, null);
                 if (site == null) missing = EpJoin(missing, "SimRoutingComponent.UpdateRoutingOptionsFromLeader");
                 if (missing.Length == 0)
                 {
-                    who = npc.FullName;
+                    int left = c[6636], err = c[6638];
                     ((RwLeaderFn)Bind(typeof(RwLeaderFn), npc.SimRoutingComponent, site))(npc, npc.CreateRoute());  // not Invoke: RworldLeads.cs hooks it
+                    left = c[6636] - left; err = c[6638] - err;
+                    Vehicle own = npc.GetOwnedAndUsableVehicle(npc.LotHome, false, false, false, true);
+                    who = npc.FullName + " (in use after all " + left + ", errors " + err + ", his vehicle " + (own == null ? "none" : own.GetType().Name + ", in the world " + own.InWorld + ", goes with its user " + own.DestroyOnRelease + ", driver " + (own.Driver != null)) + ")";
+                    if (own is CarLimo && !own.InWorld) own.Destroy();
                 }
             }
             catch (Exception e) { missing = EpJoin(missing, "threw " + (e.InnerException != null ? e.InnerException.GetType().Name : e.GetType().Name)); }
+            finally { if (made) job.SetValue(npc.CareerManager, null); }
             int destroyed = c[6635] - d0, would = c[6637] - w0;
             return RwForceLine("limoleak", on, "scam artist " + who + " leader route options: limos left (would) +" + would + ", destroyed +" + destroyed,
                 would > 0, destroyed > 0, missing);
