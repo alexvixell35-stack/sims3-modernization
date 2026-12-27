@@ -62,7 +62,13 @@ namespace Ts3Agent
                 }
                 r["before"] = before;
                 Vector3 p = s.Position;
+                // Sim.Dispose (which drops the alarms and unsets CreatedSim) runs only after this script yields.
+                Sim old = s;
                 s.Destroy();
+                int waited = 0;
+                while (!old.HasBeenDestroyed && waited < 120) { Sims3.SimIFace.Simulator.Sleep(0); waited++; }
+                r["old_gone"] = old.HasBeenDestroyed;
+                if (!old.HasBeenDestroyed) throw new McpException("repro_cooldownloss: the old Sim object is still there after " + waited + " ticks");
                 s = d.Instantiate(p);
                 r["recreated"] = s != null;
                 if (kind == "convention")

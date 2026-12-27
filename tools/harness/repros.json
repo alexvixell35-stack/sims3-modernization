@@ -330027,14 +330027,6 @@
           "{\"applied\":\"x\",\"deflectcooldown\":true,\"deflectcooldown_errors\":0}"
         ]
       },
-      "\"before\":true": {
-        "match": [
-          "{\"kind\":\"deflect\",\"sim\":\"A B\",\"career\":\"none\",\"before\":true,\"recreated\":true,\"stale_read\":true}"
-        ],
-        "noMatch": [
-          "{\"kind\":\"deflect\",\"sim\":\"A B\",\"career\":\"none\",\"before\":false,\"recreated\":true,\"stale_read\":false}"
-        ]
-      },
       "\"deflectcooldown_would\":[1-9]": {
         "match": [
           "{\"applied\":\"\",\"deflectcooldown_would\":1,\"deflectcooldown_errors\":0}",
@@ -330070,6 +330062,25 @@
           "{\"deflectcooldown_fixed\":1,\"deflectcooldown_errors\":3}",
           "{\"deflectcooldown_errors\":10}"
         ]
+      },
+      "^(?=.*\"before\":true)(?=.*\"stale_read\":true)": {
+        "match": [
+          "{\"kind\":\"deflect\",\"before\":true,\"recreated\":true,\"stale_read\":true}"
+        ],
+        "noMatch": [
+          "{\"kind\":\"deflect\",\"before\":true,\"recreated\":true,\"stale_read\":false}",
+          "{\"kind\":\"deflect\",\"before\":false,\"recreated\":true,\"stale_read\":true}"
+        ]
+      },
+      "^(?=.*\"before\":true)(?=.*\"stale_read\":false)": {
+        "match": [
+          "{\"kind\":\"deflect\",\"before\":true,\"recreated\":true,\"stale_read\":false}",
+          "{\"stale_read\":false,\"before\":true}"
+        ],
+        "noMatch": [
+          "{\"kind\":\"deflect\",\"before\":true,\"recreated\":true,\"stale_read\":true}",
+          "{\"kind\":\"deflect\",\"before\":false,\"recreated\":true,\"stale_read\":false}"
+        ]
       }
     },
     "steps": [
@@ -330089,11 +330100,11 @@
         "args": {
           "kind": "deflect"
         },
-        "note": "OFF arm: fresh NPC gets EA's SetDeflectScandalCooldown(600), then its Sim object is destroyed and re-instantiated; CanDeflectScandal is read once",
-        "mustMatch": "\"before\":true",
-        "hollow": "the deflect cooldown was not set before the re-creation",
+        "note": "OFF arm: fresh NPC gets EA's SetDeflectScandalCooldown(600), then its Sim object is destroyed and re-instantiated; CanDeflectScandal is read once: EA keeps it greyed",
+        "mustMatch": "^(?=.*\"before\":true)(?=.*\"stale_read\":true)",
         "waitS": 1,
-        "max": 300
+        "max": 300,
+        "hollow": "the deflect cooldown was not set before the re-creation, or the last read is not what this arm must show"
       },
       {
         "cmd": "patches",
@@ -330119,11 +330130,11 @@
         "args": {
           "kind": "deflect"
         },
-        "note": "ON arm: fresh NPC gets EA's SetDeflectScandalCooldown(600), then its Sim object is destroyed and re-instantiated; CanDeflectScandal is read once (fresh state)",
-        "mustMatch": "\"before\":true",
-        "hollow": "the deflect cooldown was not set before the re-creation",
+        "note": "ON arm: fresh NPC gets EA's SetDeflectScandalCooldown(600), then its Sim object is destroyed and re-instantiated; CanDeflectScandal is read once (fresh state): the deflect is open again",
+        "mustMatch": "^(?=.*\"before\":true)(?=.*\"stale_read\":false)",
         "waitS": 1,
-        "max": 300
+        "max": 300,
+        "hollow": "the deflect cooldown was not set before the re-creation, or the last read is not what this arm must show"
       },
       {
         "cmd": "patches",
