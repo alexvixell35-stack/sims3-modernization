@@ -8,13 +8,12 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.SimIFace;
-using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
     // repro_invpickhide {op: "arm" | "check" | "cleanup"} (repro-1221; forced repro invpickhide-forced). Any world.
-    //   arm: a fresh cheap catalog object that is ICarryable, has an ItemComp, does not spoil, is not ICustomCarryable and
-    //     offers EA's inventory "Put Down" goes into the active Sim's inventory (EA's Inventory.TryToAdd); EA's Put Down is
+    //   arm: a fresh Newspaper (else Homework: ICarryable, not ICustomCarryable, has an ItemComp; the catalogue sells no such
+    //     object) goes into the active Sim's inventory (EA's Inventory.TryToAdd); EA's PutDown.Singleton is
     //     queued on it (RunFromInventory -> CarrySystem.PickUpFromSimInventory(Sim, ICarryable, true): TryToRemove, AddToWorld,
     //     SetHiddenFlags(Everything), carry machine, "PickUp" clip, SetHiddenFlags(Nothing) only after the clip). A task polls
     //     every frame and resets the Sim (EA's SetObjectToReset) as soon as the object is out of the inventory and hidden,
@@ -31,14 +30,6 @@ namespace Ts3Agent
         static GameObject sRihItem;
         static int sRihReset;
         static readonly List<GameObject> sRihMade = new List<GameObject>();
-
-        static InteractionDefinition RihPutDown(GameObject go)
-        {
-            InteractionDefinition def = null;
-            foreach (InteractionObjectPair iop in go.ItemComp.InteractionsInventory)
-                if (iop.InteractionDefinition.GetType().FullName.IndexOf("PutDown+") >= 0) def = iop.InteractionDefinition;
-            return def;
-        }
 
         static object ReproInvPick(Args a)
         {
@@ -73,25 +64,20 @@ namespace Ts3Agent
             }
             if (op != "arm") throw new McpException("repro_invpickhide: op arm|check|cleanup");
             GameObject item = null;
-            int tries = 0;
-            foreach (BuildBuyProduct p in Catalog())
+            foreach (string name in new string[] { "Newspaper", "Homework" })  // EA's carry-and-put-down objects; the catalogue sells none
             {
-                if (++tries > 400) break;
-                if (p.Price > 200) continue;
-                GameObject go = null;
-                try { go = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { go = null; }
+                GameObject go = GlobalFunctions.CreateObjectOutOfWorld(name) as GameObject;
                 if (go == null) continue;
-                bool good = go is ICarryable && go.ItemComp != null && !(go is Sims3.Gameplay.Objects.FoodObjects.ISpoilable) && !(go is ICustomCarryable);
+                bool good = go is ICarryable && !(go is ICustomCarryable) && go.ItemComp != null;
                 if (!good || !me.Inventory.TryToAdd(go)) { go.Destroy(); continue; }
-                if (RihPutDown(go) == null) { me.Inventory.TryToRemove(go); go.Destroy(); continue; }
                 item = go;
                 break;
             }
-            if (item == null) throw new McpException("repro_invpickhide: no carryable catalog object with Put Down found");
+            if (item == null) throw new McpException("repro_invpickhide: neither Newspaper nor Homework went into the inventory");
             sRihMade.Add(item);
             sRihItem = item;
             sRihReset = 0;
-            InteractionInstance ii = RihPutDown(item).CreateInstance(item, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstance ii = PutDown.Singleton.CreateInstance(item, me, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             r["item"] = item.GetType().Name;
             r["in_inventory"] = item.InInventory;
             r["queued"] = me.InteractionQueue.Add(ii);
