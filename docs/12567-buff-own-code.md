@@ -1,6 +1,6 @@
 # 12567. Two moodlets get the code EA wrote for them (2026-12-27)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/BuffOwnCode.cs`, checks in `BuffOwnCodeChecks.cs`. No tuning value changes.
+Status: proven in game 2026-12-27 (forced tests and a save test, Sunset Valley, one run each, simler90's core in the game). Source `mods/ts3fixes/src/BuffOwnCode.cs`, checks in `BuffOwnCodeChecks.cs`. No tuning value changes.
 Code claims are [verified, decompiled] (`BuffManager.ParseBuffData`, `BuffDisgusted`, `BuffMyLove`, `SimUpdate`); the table was read from the installed `GameplayData.package`, which holds the only copy. simler90's core has both classes too. Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |

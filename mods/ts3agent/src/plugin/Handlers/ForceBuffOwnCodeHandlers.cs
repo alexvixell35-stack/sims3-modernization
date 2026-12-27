@@ -145,7 +145,7 @@ namespace Ts3Agent
                 FboAdd(one.BuffManager, BuffNames.MyLove, Origin.FromLover);
                 there = one.BuffManager.HasElement(BuffNames.MyLove);
                 played = false;
-                found = ((FboLook)Delegate.CreateDelegate(typeof(FboLook), update, look))(two, r, ref played);
+                found = ((FboLook)Delegate.CreateDelegate(typeof(FboLook), update, look))(two, r, ref played);  // bind-ok: SimUpdate.CheckForLover is not hooked, ran in game (solo-2195c)
             }
             finally
             {

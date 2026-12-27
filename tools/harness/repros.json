@@ -330015,7 +330015,7 @@
     "bug": "The moodlet table does not name EA's class for Disgusted, so its rule against slobs and toddlers never runs: slobs are disgusted by vomit, dirty stalls and stink juice (docs/12567)",
     "fix": "ts3fixes BuffOwnCode.cs: slobnotdisgusted (default on, EA bug fix), docs/12567",
     "save": "Baseline-SV-Spring",
-    "note": "Given by the test: EA's AddElement gives the moodlet of a vomit pile; a Sim gets a hidden Slob trait for the length of the call when nobody has it. Needs one adult Sim in the world, else the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "note": "Given by the test: EA's AddElement gives the moodlet of a vomit pile; a Sim gets a hidden Slob trait for the length of the call when nobody has it. Needs one adult Sim in the world, else the command answers \"setup: ...\". Proven in game 2026-12-27.",
     "expect": "off: the slob is disgusted, 'verdict: BROKEN' (would 120576 up). on: he is not, 'verdict: FIXED' (fixed 120577 up). Control, a Sim without the trait: disgusted, 'verdict: OK' in both arms. errors 120578 = 0.",
     "switches": [
       "slobnotdisgusted"
@@ -330181,7 +330181,7 @@
     "bug": "The moodlet table does not name EA's class for My Love, so SimUpdate.CheckForLover never finds its instance and the pining reaction of newlyweds never plays (docs/12567)",
     "fix": "ts3fixes BuffOwnCode.cs: newlywedpining (default on, EA bug fix), docs/12567",
     "save": "Baseline-SV-Spring",
-    "note": "Given by the test: a married couple of the town counts as just married for the length of one call of EA's CheckForLover, and the moodlet is there already. Needs a married couple in the world with liking above 0, else the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "note": "Given by the test: a married couple of the town counts as just married for the length of one call of EA's CheckForLover, and the moodlet is there already. Needs a married couple in the world with liking above 0, else the command answers \"setup: ...\". Proven in game 2026-12-27.",
     "expect": "off: no reaction, 'verdict: BROKEN' (would 120579 up). on: the reaction plays, 'verdict: FIXED' (fixed 120580 up). Control, married 10 days ago: nothing, 'verdict: OK' in both arms. errors 120581 = 0.",
     "switches": [
       "newlywedpining"
@@ -330347,7 +330347,7 @@
     "bug": "A save made with EA's own classes of the two moodlets must load whole, with the switches on and off (docs/12567)",
     "fix": "ts3fixes BuffOwnCode.cs: slobnotdisgusted, newlywedpining (default on, EA bug fix), docs/12567",
     "save": "any",
-    "note": "A real save and reload, game paused. One of a couple gets My Love with his lover, another Sim gets Disgusted; saved; loaded with the switches on, then again with the switches off. Delete the save h1227-buffcode afterwards. Built 2026-12-27, not yet run in game.",
+    "note": "A real save and reload, game paused. One of a couple gets My Love with his lover, another Sim gets Disgusted; saved; loaded with the switches on, then again with the switches off. Delete the save h1227-buffcode afterwards. Proven in game 2026-12-27.",
     "expect": "Both moodlets are there after each load, the lover too, 'broken 0'. On: table BuffMyLove. Off: table Buff.",
     "switches": [
       "slobnotdisgusted",
