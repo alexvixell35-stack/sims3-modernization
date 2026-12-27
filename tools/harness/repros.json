@@ -330096,6 +330096,14 @@
         "note": "a fresh stage light on the home lot (Showtime; the job FAILs here if no stage light can be bought)"
       },
       {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the light's own task needs running time"
+      },
+      {
         "cmd": "reflect_set",
         "args": {
           "path": "@type:StageLightObject.mTransitioning",
@@ -330143,6 +330151,26 @@
         "mustMatch": "\"stagelightstuck\":true",
         "waitS": 1,
         "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "StageLightObject",
+          "free": true,
+          "must_place": true,
+          "label": "stl2"
+        },
+        "waitS": 2,
+        "max": 300,
+        "note": "a fresh stage light on the home lot (Showtime; the job FAILs here if no stage light can be bought)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "the light's own task needs running time"
       },
       {
         "cmd": "reflect_set",
