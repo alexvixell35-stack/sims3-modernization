@@ -42,6 +42,23 @@ namespace Ts3Agent
             return s.SimDescription.TraitChipManager == null || !s.SimDescription.TraitChipManager.HasElement(10uL);
         }
 
+        // No toddler in town: a townie family gets one, where a grown Sim of it stands.
+        static Sim TcfqToddler()
+        {
+            foreach (Sim p in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (p == null || p.HasBeenDestroyed || !p.InWorld || !p.IsHuman || p.IsSelectable || !p.SimDescription.YoungAdultOrAbove || p.Household == null || p.Household.IsSpecialHousehold || p.LotHome == null || p.LotCurrent == null || p.LotCurrent.IsWorldLot || p.SimDescription.IsGhost) continue;
+                SimDescription d = Genetics.MakeSim(Sims3.SimIFace.CAS.CASAgeGenderFlags.Toddler, Sims3.SimIFace.CAS.CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+                if (d == null) throw new McpException("the game made no toddler");
+                d.FirstName = "Test"; d.LastName = p.SimDescription.LastName;
+                p.Household.Add(d);
+                Sim k = d.Instantiate(p.Position);
+                if (k == null) throw new McpException("the toddler did not appear");
+                return k;
+            }
+            throw new McpException("no townie family for a toddler");
+        }
+
         static object ForceToddlerCarer(Args a)
         {
             RequireLive();
@@ -49,6 +66,9 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 sTcfqHh = null; sTcfqKid = null; sTcfqCensusKid = null;
+                bool kids0 = false;
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.ToddlerOrBelow && !s.IsSelectable && s.Household != null && !s.Household.IsSpecialHousehold) kids0 = true;
+                if (!kids0) { TcfqToddler(); throw new McpException("toddlercarer_force: the new toddler is not in the world yet"); }
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
                     if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || !s.SimDescription.ToddlerOrBelow || s.LotCurrent == null) continue;
@@ -57,6 +77,19 @@ namespace Ts3Agent
                     if (sTcfqHh != null || hh == null) continue;
                     foreach (Sim m in hh.Sims) if (TcfqUnchippedBot(m)) { sTcfqHh = hh; sTcfqKid = s; break; }
                 }
+                if (sTcfqHh == null)  // no family with such a bot in town: a townie family with a toddler gets one
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    {
+                        if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || !s.SimDescription.ToddlerOrBelow || s.LotCurrent == null) continue;
+                        if (s.Household == null || s.Household == Household.ActiveHousehold || s.Household.IsSpecialHousehold) continue;
+                        SimDescription d = Sims3.Gameplay.ActorSystems.OccultRobot.MakeRobot(Sims3.SimIFace.CAS.CASAgeGenderFlags.Adult, Sims3.SimIFace.CAS.CASAgeGenderFlags.Male, Sims3.SimIFace.CAS.RobotForms.Humanoid);
+                        if (d == null) throw new McpException("toddlercarer_force: OccultRobot.MakeRobot failed (Into the Future missing?)");
+                        s.Household.Add(d);
+                        Sim bot = Genetics.InstantiateRobotAndGrantPhone(d, s.Position);
+                        if (!TcfqUnchippedBot(bot)) throw new McpException("toddlercarer_force: the new bot is gone or has the nanny chip");
+                        sTcfqHh = s.Household; sTcfqKid = s;
+                        break;
+                    }
                 sTcfqBase = (int[])TcfqCounters().Clone(); sTcfqAfter = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["bot_household"] = sTcfqHh != null ? sTcfqHh.Name : "none"; r["census_kid"] = sTcfqCensusKid != null ? sTcfqCensusKid.FullName : "none";
