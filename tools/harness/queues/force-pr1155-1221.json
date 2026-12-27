@@ -1,0 +1,81 @@
+{
+  "note": "Forced repros of PR 1155 (2026-12-21): savestaleflag-force. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-savestaleflag",
+      "note": "[est 6 min] savestaleflag off then on (runtime switch, default on): stale OptionsModel save-in-progress flag set, the fix's world-load handler run; off = flag kept (would 24600), on = cleared (fixed 24601).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "savestaleflag-force"
+      },
+      "timeoutMin": 16,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSaveStaleFlag(, |$)": 1,
+        "^ts3fixes: savestaleflag result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: savestaleflag result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: savestaleflag result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSaveStaleFlag(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSaveStaleFlag, kZzz",
+            "ts3fixes: settings on: kSaveStaleFlag"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSaveStaleFlagX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: savestaleflag result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: savestaleflag result (switch off): would 24600=0, fixed 24601=0, errors 24602=0",
+            "ts3fixes: savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0",
+            "savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0"
+          ]
+        },
+        "^ts3fixes: savestaleflag result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: savestaleflag result (switch on): would 24600=1, fixed 24601=0, errors 24602=0",
+            "ts3fixes: savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0",
+            "savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0"
+          ]
+        },
+        "^ts3fixes: savestaleflag result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=2"
+          ],
+          "noMatch": [
+            "ts3fixes: savestaleflag result (switch on): would 24600=1, fixed 24601=1, errors 24602=0",
+            "ts3fixes: savestaleflag result (switch off): would 24600=1, fixed 24601=0, errors 24602=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "note": "Forced repro worldgate-force (2026-12-22): tombfogskip and scubalotskip off then on (runtime switches, default on): tomb/fog/scuba checks on the active lot's objects, timed in both arms; same answers, off = EA's path (would), on = answered at once (skipped). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-worldgate",
+      "note": "[est 8 min] tombfogskip + scubalotskip off then on: off = would 32811/32814, on = skipped 32810/32813, answers equal, us per arm in the step line.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "worldgate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTombFogSkip(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kScubaLotSkip(, |$)": 1,
+        "^ts3fixes: worldgate result \\(switches off, off\\): .*tomb would \\d+=[1-9].*scuba would \\d+=[1-9]": 1,
+        "^ts3fixes: worldgate result \\(switches on, on\\): .*tomb skipped \\d+=[1-9].*scuba skipped \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: worldgate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTombFogSkip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTombFogSkip, kZzz",
+            "ts3fixes: settings on: kTombFogSkip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTombFogSkipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kScubaLotSkip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kScubaLotSkip, kZzz",
+            "ts3fixes: settings on: kScubaLotSkip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kScubaLotSkipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: worldgate result \\(switches off, off\\): .*tomb would \\d+=[1-9].*scuba would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: worldgate result (switches off, off): scans 32808=1, content 32809=0, tomb skipped 32810=0, tomb would 32811=39000, tomb errors 32812=0, scuba skipped 32813=0, scuba would 32814=1300, scuba errors 32815=0, wcf errors 32816=0"
+          ],
+          "noMatch": [
+            "worldgate result (switches off, off): scans 32808=1, content 32809=0, tomb skipped 32810=0, tomb would 32811=39000, tomb errors 32812=0, scuba skipped 32813=0, scuba would 32814=1300, scuba errors 32815=0, wcf errors 32816=0"
+          ]
+        },
+        "^ts3fixes: worldgate result \\(switches on, on\\): .*tomb skipped \\d+=[1-9].*scuba skipped \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: worldgate result (switches on, on): scans 32808=1, content 32809=0, tomb skipped 32810=39000, tomb would 32811=39000, tomb errors 32812=0, scuba skipped 32813=1300, scuba would 32814=1300, scuba errors 32815=0, wcf errors 32816=0"
+          ],
+          "noMatch": [
+            "ts3fixes: worldgate result (switches on, on): scans 32808=1, content 32809=0, tomb skipped 32810=0, tomb would 32811=39000, tomb errors 32812=0, scuba skipped 32813=0, scuba would 32814=1300, scuba errors 32815=0, wcf errors 32816=0"
+          ]
+        },
+        "^ts3fixes: worldgate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: worldgate result (switches on, on): scans 32808=1, content 32809=0, tomb skipped 32810=1, tomb would 32811=1, tomb errors 32812=0, scuba skipped 32813=1, scuba would 32814=1, scuba errors 32815=0, wcf errors 32816=2"
+          ],
+          "noMatch": [
+            "ts3fixes: worldgate result (switches on, on): scans 32808=1, content 32809=0, tomb skipped 32810=1, tomb would 32811=1, tomb errors 32812=0, scuba skipped 32813=1, scuba would 32814=1, scuba errors 32815=0, wcf errors 32816=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
