@@ -330112,6 +330112,44 @@
         "note": "EA lets only young adults and older run the booth"
       },
       {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "cancel_interactions",
+        "setup": true,
+        "args": {},
+        "waitS": 1,
+        "note": "a Sim still on a walk leaves the box before it is closed",
+        "until": {
+          "cmd": "reflect_get",
+          "args": {
+            "path": "@sim.CurrentInteraction"
+          },
+          "all": [
+            {
+              "path": "",
+              "equals": null
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 4
+      },
+      {
         "cmd": "box_in",
         "args": {},
         "waitS": 2,
