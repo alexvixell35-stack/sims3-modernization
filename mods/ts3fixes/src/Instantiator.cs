@@ -9,6 +9,8 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kDegreeonce = true;  // ON by default (EA bug fix); degreeonce (docs/12543): a known degree is stored once, no empty degree row in the relationship tooltip
+        [Tunable] public static bool kKnowntravel = true;  // ON by default (EA bug fix); knowntravel (docs/12543): that a Sim knows another's school and degrees survives a trip
         [Tunable] public static bool kBabymachineleft = true;  // ON by default (EA bug fix); babymachineleft (docs/12285): a partner who no longer takes part in the baby machine is not taken home
         [Tunable] public static bool kMealguestleft = true;  // ON by default (EA bug fix); mealguestleft (docs/12285): a guest whose order at the restaurant has ended is not fed from afar
         [Tunable] protected static bool kInstantiator = false;
