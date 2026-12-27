@@ -330098,7 +330098,7 @@
       {
         "cmd": "reflect_set",
         "args": {
-          "path": "@label:stl.mTransitioning",
+          "path": "@type:StageLightObject.mTransitioning",
           "value": true
         },
         "note": "OFF arm: stale transition flag on the light (the state a reset mid-sequence leaves)",
@@ -330108,7 +330108,7 @@
       {
         "cmd": "repro_stagelightstuck",
         "args": {
-          "target": "@label:stl"
+          "target": "@type:StageLightObject"
         },
         "waitS": 3,
         "note": "OFF arm: EA's StartSequence() on its own task",
@@ -330119,7 +330119,7 @@
       {
         "cmd": "reflect_set",
         "args": {
-          "path": "@label:stl.mTransitioning",
+          "path": "@type:StageLightObject.mTransitioning",
           "value": false
         },
         "waitS": 2,
@@ -330147,7 +330147,7 @@
       {
         "cmd": "reflect_set",
         "args": {
-          "path": "@label:stl.mTransitioning",
+          "path": "@type:StageLightObject.mTransitioning",
           "value": true
         },
         "note": "ON arm: stale transition flag on the light (the state a reset mid-sequence leaves) (fresh state)",
@@ -330157,7 +330157,7 @@
       {
         "cmd": "repro_stagelightstuck",
         "args": {
-          "target": "@label:stl"
+          "target": "@type:StageLightObject"
         },
         "waitS": 3,
         "note": "ON arm: EA's StartSequence() on its own task (fresh state)",
@@ -330168,7 +330168,7 @@
       {
         "cmd": "reflect_set",
         "args": {
-          "path": "@label:stl.mTransitioning",
+          "path": "@type:StageLightObject.mTransitioning",
           "value": false
         },
         "waitS": 2,
@@ -330268,20 +330268,20 @@
           "{\"scheduled\":false}"
         ]
       },
-      "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"": {
+      "^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"NullReferenceException\"": {
         "match": [
-          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
+          "{^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"NullReferenceException\"}"
         ],
         "noMatch": [
-          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"}"
+          "{^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"\"}"
         ]
       },
-      "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"": {
+      "^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"\"": {
         "match": [
-          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"}"
+          "{^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"\"}"
         ],
         "noMatch": [
-          "{\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"}"
+          "{^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"NullReferenceException\"}"
         ]
       }
     },
@@ -330313,7 +330313,7 @@
           "phase": "result"
         },
         "waitS": 1,
-        "mustMatch": "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"NullReferenceException\"",
+        "mustMatch": "^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"NullReferenceException\"",
         "max": 300,
         "note": "OFF arm: the volunteer was gone and EA's Run threw on its null queue"
       },
@@ -330352,7 +330352,7 @@
           "phase": "result"
         },
         "waitS": 1,
-        "mustMatch": "\"done\":true,\"volunteerGone\":true,\"returned\":false,\"threw\":\"\"",
+        "mustMatch": "^(?=.*\"done\":true)(?=.*\"volunteerGone\":true)(?=.*\"returned\":false).*\"threw\":\"\"",
         "max": 300,
         "note": "ON arm: the volunteer was gone and Run returned false without a throw"
       },
