@@ -26,16 +26,16 @@ static class AutShadowLocalTest
     static void Main()
     {
         const int H = UnseenFallbackCore.kHousehold, U = UnseenFallbackCore.kSeen;
-        // flag off = never posted, whatever else holds (household untouched with HouseholdToo=0)
+        // autt2local off = never posted, whatever else holds (HouseholdToo no longer gates, docs/1024)
         int[] whys = { -1, UnseenFallbackCore.kSeen, UnseenFallbackCore.kNotLive, UnseenFallbackCore.kGone, H, UnseenFallbackCore.kActiveLot, UnseenFallbackCore.kOnScreen };
         foreach (int w in whys)
             for (int b = 0; b < 4; b++)
             {
-                Check(P(true, false, true, false, false, false, true, false, w, (b & 1) != 0), AutShadowLocalCore.kOff, "HouseholdToo=0 never posts, why " + w);
                 Check(P(false, true, true, false, false, false, true, false, w, (b & 2) != 0), AutShadowLocalCore.kOff, "autt2local=0 never posts, why " + w);
             }
         Check(P(true, true, true, false, false, false, true, false, H, true), AutShadowLocalCore.kPost, "lifted household posts");
-        Check(P(true, true, true, false, false, false, true, false, H, false), AutShadowLocalCore.kScopeHh, "household without lift = game");
+        Check(P(true, false, true, false, false, false, true, false, H, false), AutShadowLocalCore.kPost, "HouseholdToo=0 household posts (docs/1024)");
+        Check(P(true, true, true, false, false, false, true, false, H, false), AutShadowLocalCore.kPost, "household without lift posts (docs/1024)");
         Check(P(true, true, true, false, false, false, true, false, -1, true), AutShadowLocalCore.kScopeUnknown, "unknown scope (-1) = game, even lifted");
         Check(P(true, true, true, false, false, false, true, false, UnseenFallbackCore.kNotLive, true), AutShadowLocalCore.kScopeUnknown, "not live = game");
         Check(P(true, true, true, false, false, false, true, false, UnseenFallbackCore.kGone, true), AutShadowLocalCore.kScopeUnknown, "gone = game");

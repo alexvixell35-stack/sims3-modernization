@@ -29,6 +29,7 @@ import { appendFileSync, copyFileSync, createWriteStream, existsSync, mkdirSync,
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { killTracked, killTree as treeKill, track } from '../proctree.ts';
 import { asiVersion, loadDb, type Build } from '../builds.ts';
 import { dumpHungGame } from './game-alive.ts';
 import { clearJob, markJob, waitHold } from './hold.ts';
@@ -121,7 +122,8 @@ function waitGameGone(log: (s: string) => void, maxMs = 180000) {
     sleep(5000);
   }
 }
-const killTree = (c?: ChildProcess) => { if (c?.pid && c.exitCode === null) try { execFileSync('taskkill', ['/T', '/F', '/PID', String(c.pid)], { windowsHide: true, stdio: 'ignore', timeout: 15000 }); } catch { c.kill(); } };
+// mutant: ["killTree does nothing", "try { if (!treeKill(c.pid)) c.kill(); } catch { c.kill(); }", "try { } catch { c.kill(); }"]
+const killTree = (c?: ChildProcess) => { if (c?.pid && c.exitCode === null) try { if (!treeKill(c.pid)) c.kill(); } catch { c.kill(); } };
 
 function restoreCmd() {
   if (!existsSync(MARKER)) { console.log('nothing to restore (no probe-out/apex/restore-pending.json)'); return 0; }
@@ -156,7 +158,7 @@ async function main(v: Record<string, any>) {
   if (existsSync(MARKER)) fail(`an earlier apex run did not restore Bin (${MARKER}): node tools/harness/apex-run.ts --restore`);
   if (existsSync(apexPending)) fail(`Apex restore pending (${apexPending}): close TS3W.exe, then run.ps1 -Restore <its run dir>`);
   if (gameRunning()) fail(`${GAME_EXE} is running: close it first`);
-  { const st = strayAsi(BIN); if (st.length) fail(`Bin holds ${st.join(', ')}: not a Bin-state module (a killed queue's extraAsi?): run a queue start or turbo-compat restore, or remove it`); }
+  { const st = strayAsi(BIN); if (st.length) fail(`Bin holds ${st.join(', ')}: not a Bin-state module (a killed queue's extraAsi?): run a queue start or turbo-compat restore, or remove it (your own module that stays in Bin: name it in TS3_STATE_ASI or tools/harness/local-state-asi.json, extra-asi.ts)`); }
   if (existsSync(summary)) fail(`${out} already has a run: pass another --tag`);
   // the test agent is per checkout (ignored outputs/): a fresh Apex worktree has none and run.ps1 throws "No test agent" in 2 s
   // (chain-1117g 11-17: all 9 GI steps on gi-merge-r4 / gi-s2-06 "runner exit 1, 0 min"); built from this checkout's agent source
@@ -192,7 +194,7 @@ async function main(v: Record<string, any>) {
     say(`done${stopWhy ? ` (stopped: ${stopWhy})` : ''}; ${crashes} crash(es); summary ${summary}`);
     return ok;
   };
-  process.on('exit', () => { if (!restored) finish(); });
+  process.on('exit', () => { if (!restored) finish(); killTracked(); });   // not guardExit(): the signal handlers below give the runner 90 s to put Bin back
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => {
     if (stopReq) { killTree(child); return; }
     stopReq = stopWhy = sig;
@@ -213,7 +215,7 @@ async function main(v: Record<string, any>) {
       say(`load ${n}/${plan.length} ${arm}: ${pairName(BIN, db).line}`);
       const ws = createWriteStream(base + '.log');
       let last = Date.now();
-      child = spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', runPs1, ...rargs], { cwd: apex, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      child = track(spawn('pwsh', ['-NoProfile', '-NonInteractive', '-File', runPs1, ...rargs], { cwd: apex, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }));
       for (const s of [child.stdout!, child.stderr!]) s.on('data', d => { last = Date.now(); ws.write(d); });
       const stall = setInterval(() => { if (Date.now() - last > STALL_MS) { say(`load ${n}: no runner output for 15 min: killed`); stopWhy = `stall in load ${n}`; killTree(child); } }, 30000);
       const exit = await new Promise<number | null>(r => { child!.on('exit', c => r(c)); child!.on('error', e => { say(`runner did not start: ${e.message}`); r(null); }); });
@@ -243,7 +245,7 @@ async function main(v: Record<string, any>) {
   return process.exitCode ?? (crashes || stopWhy || runnerFail ? 1 : 0);
 }
 
-function selfCheck() {
+async function selfCheck() {
   const d = mkdtempSync(join(tmpdir(), 'apex-run-'));
   try {
     assert.deepEqual(armsPlan(['with', 'alone'], 5), ['with', 'alone', 'with', 'alone', 'with']);
@@ -288,6 +290,15 @@ function selfCheck() {
     writeFileSync(mk, JSON.stringify({ tag: 't', pid: 1, at: '', bin, before, files: { 'ts3native.asi': sha(join(before, 'ts3native.asi')), 'ts3native.ini': null } } satisfies Marker));
     assert.equal(restoreBin(mk, s => lines.push(s), db, () => {}), true);
     assert.ok(!existsSync(join(bin, 'ts3native.ini')) && lines.some(l => l.startsWith('WARN')), lines.join(' | '));
+    // killTree ends a live child (proctree)
+    // wait for the exit event: on Linux a killed child stays a zombie (kill(pid, 0) still finds it) until the event loop reaps it
+    const kc = spawn(process.execPath, ['-e', 'setInterval(()=>{},1000)'], { windowsHide: true, stdio: 'ignore' });
+    let to: NodeJS.Timeout | undefined;
+    const ended = new Promise<boolean>(r => { kc.once('exit', () => { clearTimeout(to); r(true); }); to = setTimeout(() => r(false), 5000); });
+    killTree(kc);
+    const gone = await ended;
+    if (!gone) kc.kill('SIGKILL');
+    assert.ok(gone, 'killTree ends the child');
     console.log('apex-run self-check ok');
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
@@ -297,7 +308,7 @@ if (import.meta.main) {
     'apex-repo': { type: 'string' }, job: { type: 'string' }, 'apex-asi': { type: 'string' }, variant: { type: 'string' }, ab: { type: 'boolean' }, profiler: { type: 'string' }, 'keep-saves': { type: 'boolean' },
     release: { type: 'boolean' }, ts3native: { type: 'string' }, ini: { type: 'string' }, 'no-ts3native': { type: 'boolean' }, loads: { type: 'string' }, arms: { type: 'string' },
     'stop-on-crash': { type: 'boolean' }, 'ok-bisect': { type: 'boolean' }, tag: { type: 'string' }, 'dry-run': { type: 'boolean' }, restore: { type: 'boolean' }, 'self-check': { type: 'boolean' } } });
-  if (values['self-check']) selfCheck();
+  if (values['self-check']) await selfCheck();
   else if (values.restore) process.exit(restoreCmd());
   else process.exit(await main(values));
 }

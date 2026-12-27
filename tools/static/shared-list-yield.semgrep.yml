@@ -1,0 +1,52 @@
+# Sibling rule of the lineswitch bug (docs/970 §4, §8): a static (shared) collection walked with foreach while the loop
+# body calls something that can yield the Sim's task (route plans, Simulator.Sleep, animation waits). Another task can
+# change the collection during the yield and the enumerator throws ("Collection was modified" / "List has changed" /
+# "out of sync"). Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/shared-list-yield.semgrep.yml --json <dir>
+rules:
+  - id: shared-collection-walk-across-yield
+    languages: [csharp]
+    severity: WARNING
+    message: static collection $F walked with foreach while the loop body may yield ($Y); another task can change it meanwhile
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              class $C { ... static $T $F = $INIT; ... }
+          - pattern-inside: |
+              class $C { ... static $T $F; ... }
+          - pattern-inside: |
+              class $C { ... static readonly $T $F = $INIT; ... }
+      - pattern-either:
+          - pattern: |
+              foreach ($E $V in $F) { ... $O.$Y(...); ... }
+          - pattern: |
+              foreach ($E $V in $F) { ... $X = $O.$Y(...); ... }
+          - pattern: |
+              foreach ($E $V in $F) { ... if (<... $O.$Y(...) ...>) $S; ... }
+          - pattern: |
+              foreach ($E $V in $F) { ... $Y(...); ... }
+          - pattern: |
+              foreach ($E $V in $C.$F) { ... $O.$Y(...); ... }
+      - metavariable-regex:
+          metavariable: $T
+          regex: (List|ArrayList|Dictionary|HashSet|Queue|Stack|SortedList|LinkedList)\b
+      - metavariable-regex:
+          metavariable: $Y
+          regex: ^(Sleep|Plan\w*|DoRoute\w*|Route\w*|RouteTo\w*|PlanToPoint\w*|Animate|AnimateSim|WaitForSyncComplete|DoTimedLoop|DoLoop|WaitFor\w*|RequestState|Yield\w*|BeginCommodityUpdates|ProcessOneInteraction|RunInteraction\w*|PushSimInteraction|Wait)$
+  # Wider net (leads, hand-checked): a field or property of another object walked with foreach across a strong yield
+  # (route plan / route / Simulator.Sleep). Many such members return a fresh copy (safe); the hits are checked by hand.
+  - id: member-collection-walk-across-yield
+    languages: [csharp]
+    severity: INFO
+    message: member collection $A.$F walked with foreach while the loop body may yield ($Y); safe only if $F returns a copy
+    patterns:
+      - pattern-either:
+          - pattern: |
+              foreach ($E $V in $A.$F) { ... $O.$Y(...); ... }
+          - pattern: |
+              foreach ($E $V in $A.$F) { ... $X = $O.$Y(...); ... }
+          - pattern: |
+              foreach ($E $V in $A.$F) { ... if (<... $O.$Y(...) ...>) $S; ... }
+      - metavariable-regex:
+          metavariable: $Y
+          regex: ^(Sleep|PlanToPoint\w*|DoRoute\w*|RouteTo\w*|RouteToObjectRadialRange|RouteToPoint\w*|DoTimedLoop|WaitForSyncComplete)$

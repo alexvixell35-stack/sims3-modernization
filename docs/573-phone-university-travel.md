@@ -182,7 +182,7 @@ The broken state is not carried over; the new phone works, as in EA's own code.
 
 | Lead | Why parked |
 |---|---|
-| Tuition lost when `SitInMovingVanToTriggerTravelToUniversity.Run` is reset or throws after `ModifyFunds(-TravelCost)` (only the failed-boarding branch refunds) | [verified code, trigger inferred]. A body swap of a yielding Run; needs a design (refund in Cleanup when travel never started) |
+| Tuition lost when `SitInMovingVanToTriggerTravelToUniversity.Run` is reset or throws after `ModifyFunds(-TravelCost)` (only the failed-boarding branch refunds) | [verified code, trigger inferred]. **Fixed 2026-12-14 in docs/2052 §6** (`tripcostreset`): the van's trigger hook marks the Run, and a Run that throws before its trigger refunds the tuition; no body swap |
 | "Leave University" (phone or computer) drops the Sim out at once; a failed home van then leaves them in the University world with `IsDroppingOut` and greyed-out social calls until the term ends | [verified code, route failure inferred]. Needs a retry of the van, which moves the Sim; next batch |
 | `ReturnHomeBehaviorInHomeWorld.SetupReturnHomeInteractions`: "Attended University" topic given to every traveller but the first, on every kind of return | cosmetic |
 | `Career.ShowUploadResumeTns` notice index has 4 slots per degree but 5 grades, so an F picks the next degree's notice | reachable only through cheats or mods |

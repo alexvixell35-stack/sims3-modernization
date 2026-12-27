@@ -61,6 +61,7 @@ namespace Ts3Fixes
         {
             public void ResetHook()
             {
+                RcProbe(this);  // resetcleanuplog (InUseDirect.cs, docs/961 §7.4): reads the queue before EA clears it
                 ResetOrig();
                 try
                 {

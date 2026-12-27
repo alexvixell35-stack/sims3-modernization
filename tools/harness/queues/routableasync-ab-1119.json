@@ -2,13 +2,13 @@
  "note": "routableasync-ab-1119 (PREPARED, NOT RUN, for next week's chain; repin first; timing jobs need quiet machine: Spotify, IDE and java closed, other CPU < 10%). Rodney 2026-11-19: [RouteAsync] Kinds=2 + routableasync ON in master (PR #469, docs/584 §3) on Dalexlol's soak evidence (13 jobs, 12 PASS, 0 stuck; 17-job soak 11-19 clean), no A/B yet. Correctness: BP/IP/SV 10 min each, gates arStartedPlanFromPoint >= 1, arScopeRefused >= 1, arPrereqRefused < 1, hhTooLift < 1, 0 script errors; read unseen-NPC reset placements (moved lines) and ufplan `src routable` lines. Timing: BP/IP/SV 27 min in-load ABBA --ab asyncreplan (Kinds flips at runtime through arMode, so no separate loads); read route + rtLock + rtOtherLock + rtJob ms/s, sim ms/s, hitch p99 / max per arm. Regression (correctness FAIL, hitch regression or net main-thread loss beyond ~2% per the offload rule) = back to Kinds=0 (and H2Ic=0, KdOwnPlanFromPointMs=250).",
  "stopQueueOnFail": false,
  "regexCases": {
-  "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": {
+  "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": {
    "match": [
-    "route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+    "route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate Mode 1 needs H2Ic + RefcountGuard"
    ],
    "noMatch": [
     "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=1, own gate none (Kinds=0)",
-    "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+    "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=1, own gate Mode 1 needs H2Ic + RefcountGuard"
    ]
   },
   "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": {
@@ -37,7 +37,7 @@
    ],
    "noMatch": [
     "OK   H2 IC window: 7 of 7 IC slots (Mode=1: no job starts while one runs on the sim thread)",
-    "route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+    "route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate Mode 1 needs H2Ic + RefcountGuard"
    ]
   }
  },
@@ -65,7 +65,7 @@
    "RouteAsync.KdOwnPlanFromPointMs": 0
   },
   "logRequire": {
-   "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": 1,
+   "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": 1,
    "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
    "^OK   refcount guard: .*\\(Mode=1": 1
   },
@@ -109,7 +109,7 @@
     "RouteAsync.KdOwnPlanFromPointMs": 0
    },
    "logRequire": {
-    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": 1,
+    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },
@@ -151,7 +151,7 @@
     "RouteAsync.KdOwnPlanFromPointMs": 0
    },
    "logRequire": {
-    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": 1,
+    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },
@@ -193,7 +193,7 @@
     "RouteAsync.KdOwnPlanFromPointMs": 0
    },
    "logRequire": {
-    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": 1,
+    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },
@@ -235,7 +235,7 @@
     "RouteAsync.KdOwnPlanFromPointMs": 0
    },
    "logRequire": {
-    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": 1,
+    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },
@@ -280,7 +280,7 @@
     "RouteAsync.KdOwnPlanFromPointMs": 0
    },
    "logRequire": {
-    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": 1,
+    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },
@@ -325,7 +325,7 @@
     "RouteAsync.KdOwnPlanFromPointMs": 0
    },
    "logRequire": {
-    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate unseen routes only": 1,
+    "^route async A10: Kinds=2 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 6, WatchdogKind2=1, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },

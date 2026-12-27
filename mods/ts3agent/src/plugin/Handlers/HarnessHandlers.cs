@@ -27,7 +27,12 @@ namespace Ts3Agent
             Dispatcher.Register("world_households", WorldHouseholds);
             Dispatcher.Register("houseboats", Houseboats);
             RegisterRepro();
+            RegisterReproRegRoleNull(); // ReproRegRoleNullHandlers.cs, repro-1221 regrolenull
+            RegisterReproPetSaveChess(); // ReproPetSaveChessHandlers.cs, repro-1221 petsavechess
+            RegisterReproBeeAttack(); // ReproBeeAttackHandlers.cs, repro-1221 beeattackstale
+            RegisterReproReady();
             RegisterRare();
+            RegisterReproTraitWeights(); // ReproTraitWeightsHandlers.cs, repro traitweights-forced (docs/2092)
             RegisterRareVehicles();
             RegisterVehicleCensus(); // VehicleCensusHandlers.cs, docs/544
             RegisterTownieTrips(); // TownieTripsHandlers.cs, docs/544 §5
@@ -43,16 +48,20 @@ namespace Ts3Agent
             RegisterMainThreadRepro();
             RegisterLabels();
             RegisterTravel();
+            RegisterLotsSpecial();   // LotsSpecialHandlers.cs (docs/370 sec. 59 repros)
             RegisterRouteFreeze();
             RegisterDesignedRepros(); // DesignedReproHandlers.cs (lane L10 2026-11-15)
             RegisterStoveWall();
             RegisterLayout();
+            RegisterGarden();         // GardenHandlers.cs: garden_plant (repro tendskip-check, docs/895)
+            RegisterPlantAlarm();     // PlantAlarmHandlers.cs: plant_alarm (repro plant-alarm-repair)
             RegisterForcedRepro();
             RegisterPkgAbba();
             RegisterStory();
             RegisterHouseholds();
             RegisterStartPaths();
             RegisterFixedWork();
+            RegisterReproOutfitIdxSync(); // ReproOutfitIdxSyncHandlers.cs, docs/2110 forced repro
             Dispatcher.Register("patch_test", PatchTest);
             Dispatcher.Register("method_handle", MethodHandle);
             Dispatcher.Register("patch_test_cold", PatchTestCold);
@@ -580,6 +589,10 @@ namespace Ts3Agent
             // Actor career event (2026-12-02 BP natural run stopped at 38 min: "A fellow actor approached <Sim> and asked if she would be willing to share
             // more screen time with them..." buttons 'Share the Spotlight' / 'Deny Fellow Actor'): either is normal play; deny keeps performance as it was.
             new[] { new[] { "share more screen time" }, new[] { "deny" } },
+            // Coworker small-talk events (2026-12-04 farstack4b BP run killed at 59 min: "At the coffee machine, your coworker, <Sim>, ask you
+            // for some advice ... Ice-cream cake or chocolate cake?" buttons 'chocolate cake' / 'ice-cream cake!'). The family is trivia, any
+            // answer is fine, so take the first enabled button ("" matches every caption) instead of one rule per question.
+            new[] { new[] { "at the coffee machine, your coworker" }, new[] { "" } },
             new[] { new[] { "mod scripts found" }, new[] { "accept", "ok", "continue" } },
         };
 

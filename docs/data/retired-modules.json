@@ -1,0 +1,4 @@
+{
+  "comment": "Every module file we shipped once and retired (renamed or removed between releases), docs/1025. Add an entry in the release that retires it (docs/RELEASE.md checklist); one sha256 per released version of the file. After editing: node tools/gen-retired-modules.ts --write",
+  "modules": []
+}

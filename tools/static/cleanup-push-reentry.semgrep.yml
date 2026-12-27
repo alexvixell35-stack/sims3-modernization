@@ -1,0 +1,22 @@
+# Sibling rule of the HorseJump.Jump.Cleanup bug (docs/993 §3): an interaction's Cleanup() adds an interaction to its
+# own actor's queue. Cleanup also runs for an instance that never ran, when InteractionQueue removes it from the queue
+# (RemoveLowerPriorityInteractions inside InsertInteraction, a cancel, a reset). If the push does not depend on state
+# that only a run of this instance sets, the instance pushed from Cleanup can be removed by the same insert, its Cleanup
+# pushes again, and the chain only ends at the interpreter's frame limit (StackOverflowException, Sim reset).
+# Run over the decompiled gameplay code and mods/:
+#   semgrep --config tools/static/cleanup-push-reentry.semgrep.yml --json <dir>
+# Every hit is checked by hand: safe when the push is guarded by a flag the instance's Run sets (and a never-run
+# instance leaves false), or when the pushed interaction's Cleanup does not push again.
+rules:
+  - id: cleanup-pushes-interaction
+    languages: [csharp]
+    severity: WARNING
+    message: Cleanup() pushes an interaction ($M); check that a never-run instance cannot push, or the push can re-enter Cleanup
+    patterns:
+      - pattern-either:
+          - pattern: $Q.$M(...)
+      - pattern-inside: |
+          $RET Cleanup() { ... }
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(PushAsContinuation|TryPushAsContinuation|AddNext|AddAfterCheckingForDuplicates|AddNextIfPossible|PushImmediately|AddInteraction|InsertInteraction)$

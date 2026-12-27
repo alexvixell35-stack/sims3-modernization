@@ -40,5 +40,5 @@ Pushing a tag `v*` runs the `release` job after `native` and `node` pass:
 
 - No EA game files, decompiled code, saves or dumps in the repository or in CI.
 - New behaviour is off by default and switchable at run time (docs/adr/0007).
-- Household Sims stay untouched (docs/adr/0006).
+- Household Sims are exempt only from teleports, fakes and save changes (docs/adr/0011, replaces 0006).
 - Scripts work on Windows, Ubuntu and macOS unless they are Windows-only by nature (CONTRIBUTING.md).

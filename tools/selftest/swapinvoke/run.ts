@@ -5,7 +5,8 @@
 // Matched by method name, whatever the lookup type: an interface MethodInfo (IAlarmOption.PerformAlarm) dispatches to the
 // swapped class method too (OverwatchSpread.cs sOwPerform). Scope: MethodInfos looked up as `<expr>.GetMethod("M"` or
 // through the B12M(type, "M", ...) helper (Batch590Logic.cs; v0.3.2's harvestextras reset was Batch593 sHeJournal, a
-// B12M lookup) and invoked by the same variable name; Invoke(null, ...) passes.
+// B12M lookup) and invoked by the same variable name; Invoke(null, ...) passes. A lookup line marked `// swapinvoke-ok: <why>`
+// (reviewed: the swapped method of that name is on an unrelated type) passes.
 //   node tools/selftest/swapinvoke/run.ts
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -18,6 +19,8 @@ export function findSwapInvokes(files: Record<string, string>): string[] {
   for (const [name, text] of Object.entries(files)) {
     for (const m of text.matchAll(/(\w+)\s*=\s*(?:[^;=]|==)*?(?:\.GetMethod\(|\bB12M\([^,;]+,\s*)"(\w+)"/g)) {
       if (!patched.has(m[2])) continue;
+      const end = text.indexOf('\n', m.index! + m[0].length);   // a reviewed lookup on a type the patch cannot reach: // swapinvoke-ok: <why> on that line
+      if (text.slice(m.index!, end < 0 ? undefined : end).includes("swapinvoke-ok")) continue;
       const call = new RegExp(`\\b${m[1]}\\.Invoke\\((?!\\s*null\\b)`, 'g');
       for (const c of text.matchAll(call))
         hits.push(`${name}:${text.slice(0, c.index).split('\n').length}: ${m[1]}.Invoke on swapped ${m[2]}`);

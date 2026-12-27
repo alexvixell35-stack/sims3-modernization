@@ -61,6 +61,7 @@ namespace Ts3Fixes
             {
                 sHsSoloSince.Clear();
                 sHsIdle = new List<Sim>();
+                sHsKept = new List<HorseshoeCourt>();
                 if (AlarmManager.Global == null) return;
                 if (sHsAlarm != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sHsAlarm);
                 sHsAlarm = AlarmManager.Global.AddAlarmRepeating(kHsPassMinutes, TimeUnit.Minutes, delegate { HsPass(); }, kHsPassMinutes, TimeUnit.Minutes, "Ts3Fixes.HorseshoeSolo", AlarmType.NeverPersisted, null);
@@ -76,7 +77,7 @@ namespace Ts3Fixes
                 bool on = ShortcutOn("horseshoesolo");
                 float now = SimClock.ElapsedTime(TimeUnit.Hours);
                 List<Sim> idle = new List<Sim>(), solo = new List<Sim>();
-                foreach (HorseshoeCourt court in Sims3.Gameplay.Queries.GetObjects<HorseshoeCourt>())
+                foreach (HorseshoeCourt court in HsCourts())
                 {
                     try { HsCourt(court, on, now, idle, solo); }
                     catch (Exception) { PatchCounters()[2194]++; }
@@ -87,6 +88,48 @@ namespace Ts3Fixes
                 sHsIdle = idle;
             }
             catch (Exception) { PatchCounters()[2194]++; }
+        }
+
+        // horseshoeactors (docs/960 §4.3, off): the courts this pass reads, without the native walk over every object of the
+        // world that Queries.GetObjects<HorseshoeCourt>() is (~3 ms a pass on Isla Paradiso, s1400): every court a Sim's running
+        // or queued interaction targets (LotManager.Actors: players, waiters, Sims on their way), plus the courts that still had
+        // a queue at the last pass. A court whose queue holds only Sims that left before any pass saw them, with nobody coming,
+        // is read again once a Sim comes to play there; nobody waits on it meanwhile. Counters [5733] passes / [5734] courts
+        // found / [5735] errors.
+        static List<HorseshoeCourt> sHsKept = new List<HorseshoeCourt>();
+        static IEnumerable<HorseshoeCourt> HsCourts()
+        {
+            if (!ShortcutOn("horseshoeactors")) return Sims3.Gameplay.Queries.GetObjects<HorseshoeCourt>();
+            int[] c = PatchCounters();
+            c[5733]++;
+            List<HorseshoeCourt> courts = new List<HorseshoeCourt>();
+            try
+            {
+                foreach (HorseshoeCourt k in sHsKept) if (k != null && !k.HasBeenDestroyed && !courts.Contains(k)) courts.Add(k);
+                foreach (Sim s in Sims3.Gameplay.Core.LotManager.Actors)
+                {
+                    if (s == null || s.HasBeenDestroyed) continue;
+                    HsAddTarget(courts, s.CurrentInteraction);
+                    if (s.InteractionQueue == null) continue;
+                    foreach (InteractionInstance i in s.InteractionQueue.InteractionList) HsAddTarget(courts, i);
+                }
+            }
+            catch (Exception) { c[5735]++; return Sims3.Gameplay.Queries.GetObjects<HorseshoeCourt>(); }
+            List<HorseshoeCourt> kept = new List<HorseshoeCourt>();
+            foreach (HorseshoeCourt k in courts)
+            {
+                Queue<Sim> q = sHsQueue.GetValue(k) as Queue<Sim>;
+                if (q != null && q.Count > 0) kept.Add(k);
+            }
+            sHsKept = kept;  // read again at the next pass even if no Sim targets it then (two-pass idle rule, gone Sims)
+            c[5734] += courts.Count;
+            return courts;
+        }
+
+        static void HsAddTarget(List<HorseshoeCourt> courts, InteractionInstance i)
+        {
+            HorseshoeCourt k = i == null ? null : i.Target as HorseshoeCourt;
+            if (k != null && !k.HasBeenDestroyed && !courts.Contains(k)) courts.Add(k);
         }
 
         static void HsCourt(HorseshoeCourt court, bool on, float now, List<Sim> idle, List<Sim> solo)

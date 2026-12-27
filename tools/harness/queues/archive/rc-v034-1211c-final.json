@@ -1,0 +1,172 @@
+{
+  "note": "rc-v034-1211c-final (2026-12-11): ON-switch proofs for the v0.3.4 RC after the HOLLOW triage (bugfix/rc-final-1211): reachuse2, fire-clip, vhomefadewalk, stairnear (stairchain dropped: no forced case yet) on set rc-v034-1211c with agent rc-final-1211. Jobs are independent (stopQueueOnFail false). Runs from backlog/07-rc-final.sh after rc-final.ready.",
+  "stopQueueOnFail": false,
+  "independentJobs": true,
+  "rewind": "auto",
+  "reuseSession": {
+    "maxJobs": 12,
+    "onFail": "restart"
+  },
+  "agentPackage": "game-copy/ts3agent.package.rc-final-1211",
+  "jobs": [
+    {
+      "id": "sv-onsw-reachuse2-force-rc1211f",
+      "note": "[rc-v034-1211c-final 2026-12-11: triage of rc-v034-onswitch-1211 + rc-v034-1211c-steam + rc-v034-1211c-fixes HOLLOW verdicts on bugfix/rc-final-1211; set rc-v034-1211c (0.36.338-rc1211b), agent rc-final-1211 (patches exports the reachuse2/vhomefadewalk/stair* counters)] [est 25 min] ON-switch check for reachuse2 via repro reachuse2-force on Baseline-SV (household on a vacant lot, build_layout, toilet in front of the fridge, ABBA arms). Repro fix: each fridge order is polled until EA's random recipe passes Test (rc1211 on2/off2 hollow: refused FruitPunch); on1/on2 45 s results mustMatch hand-overs >= 1 / >= 2 (cumulative). Pass: repro steps ok, fixesRequire reachuse2_handover>=2,reachuse2_errors<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-final-1211 (builds.json) [previous] EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1211b, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-SV",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 17,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "reachuse2-force",
+          "fixesReport": "reachuse2",
+          "fixesRequire": "reachuse2_handover>=2,reachuse2_errors<1"
+        }
+      },
+      "timeoutMin": 40,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-fire-clip-rc1211f",
+      "note": "[rc-v034-1211c-final 2026-12-11: triage of rc-v034-onswitch-1211 + rc-v034-1211c-steam + rc-v034-1211c-fixes HOLLOW verdicts on bugfix/rc-final-1211; set rc-v034-1211c (0.36.338-rc1211b), agent rc-final-1211 (patches exports the reachuse2/vhomefadewalk/stair* counters)] [est 14 min] ON-switch check for fireclip via repro fire-clip on Baseline-BP (room fire on the household bedroom, off then on). Repro fix: the on arm waits for its own case (fireclip_cases >= 2) and its result mustMatch put out after >= 1 OR react plans repaired >= 1 with errors 0 (rc1211c: the case was resolved by the ReactToFire plan repair, put_out stayed 0, docs/629). Pass: repro steps ok, fixesRequire fireclip_cases>=2,fireclip_errors<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-final-1211 (builds.json) [previous] EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1211b, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 15,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "fire-clip",
+          "fixesReport": "fireclip",
+          "fixesRequire": "fireclip_cases>=2,fireclip_errors<1"
+        }
+      },
+      "timeoutMin": 32,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-vhomefadewalk-force-rc1211f",
+      "note": "[rc-v034-1211c-final 2026-12-11: triage of rc-v034-onswitch-1211 + rc-v034-1211c-steam + rc-v034-1211c-fixes HOLLOW verdicts on bugfix/rc-final-1211; set rc-v034-1211c (0.36.338-rc1211b), agent rc-final-1211 (patches exports the reachuse2/vhomefadewalk/stair* counters)] [est 10 min] ON-switch check for vhomefadewalk via repro vhomefadewalk-force on Baseline-BP (forced RouteToLot failure, off then on; the repro mustMatch walked 8500>=1, errors 8504=0 gates the on arm). rc1211c was a real PASS judged HOLLOW only by the missing counter export; vhomenodest (8505) is not exercised by this repro and is left out of fixesReport. Pass: repro steps ok, fixesRequire vhomefadewalk_walked>=1,vhomefadewalk_errors<1, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-final-1211 (builds.json) [previous] EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1211b, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "vhomefadewalk-force",
+          "fixesReport": "vhomefadewalk",
+          "fixesRequire": "vhomefadewalk_walked>=1,vhomefadewalk_errors<1"
+        }
+      },
+      "timeoutMin": 27,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    },
+    {
+      "id": "bp-onsw-stairnear-check-rc1211f",
+      "note": "[rc-v034-1211c-final 2026-12-11: triage of rc-v034-onswitch-1211 + rc-v034-1211c-steam + rc-v034-1211c-fixes HOLLOW verdicts on bugfix/rc-final-1211; set rc-v034-1211c (0.36.338-rc1211b), agent rc-final-1211 (patches exports the reachuse2/vhomefadewalk/stair* counters)] [est 10 min] ON-switch check for stairnear via repro stairnear-check on Baseline-BP; repro forced via a reset mid-walk on the stairs (stairreset camera case, UNVERIFIED in game; stairadj/stairobjpass not forced) (rc1211c-steam: every 7760-7779 counter 0, truly hollow). Pass: repro steps ok, fixesRequire, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/ts3native.asi.rc-v034-1211c",
+      "iniBase": "game-copy/ts3native.ini.rc-v034-1211c",
+      "fixesPackage": "game-copy/ts3fixes.package.rc-v034-1211c",
+      "pinReason": "v0.3.4 contributor RC Steam set rc-v034-1211c (release/v034-rc 3e9737bd9 = source 077dfc7d8 of Lenovo's rc-v034-1210; clouding OFF: [Clouded] Born=0, 37 kClouded* False): asi game-copy/ts3native.asi.rc-v034-1211c (0.36.338-rc1211b), ini game-copy/ts3native.ini.rc-v034-1211c, ts3fixes game-copy/ts3fixes.package.rc-v034-1211c, agent game-copy/ts3agent.package.rc-final-1211 (builds.json) [previous] EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1211b, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 6,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "stairnear-check",
+          "fixesReport": "stairreset,stairadj,stairobjpass",
+          "fixesRequire": "stairreset_cam_off>=1,stairnear_errors<1"
+        }
+      },
+      "timeoutMin": 24,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1211b ": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ],
+  "regexCases": {
+    "^ts3native 0\\.36\\.338-rc1211b ": {
+      "match": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.309-m1203 2026-12-03 04:30:00",
+        "ts3native 0.36.308-m1201 2026-11-30 16:40:14",
+        "ts3native 0.36.303-m1124b 2026-11-25 00:30:00",
+        "ts3native 0.36.309-m1203b 2026-12-03 04:30:00",
+        "ts3native 0.36.308-jit1129c 2026-11-29 12:00:00",
+        "ts3native 0.36.338-cc1208x 2026-12-10 12:00:00",
+        "ts3native 0.36.339-cc1208x2 2026-12-11 02:00:00"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    }
+  }
+}

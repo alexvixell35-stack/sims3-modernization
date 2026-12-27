@@ -1,0 +1,46 @@
+# docs/964 situation states with no way out. Rule 1: a ChildSituation state that pushes situation interactions and sets no
+# alarm (advances only from callbacks). Rule 2: a failure/cancel callback with an empty body. tools/static/situ-stuck-scan.py
+# runs rule 1 and classifies each push's failure callback (null / empty / real).
+id: situ-callback-only-state
+language: csharp
+severity: warning
+message: situation state advances only from interaction callbacks (no alarm in the state); a lost or failed interaction leaves it stuck
+rule:
+  kind: class_declaration
+  has:
+    kind: base_list
+    regex: 'ChildSituation<'
+  all:
+    - has:
+        stopBy: end
+        kind: invocation_expression
+        regex: '^(ForceSituationSpecificInteraction|CreateSituationSpecificInteraction|AddSituationSpecificInteraction)\('
+    - not:
+        has:
+          stopBy: end
+          kind: invocation_expression
+          regex: 'AddAlarm|AddRepeatingAlarm|AddAlarmRepeating|AddAlarmDay'
+---
+id: situ-empty-failure-callback
+language: csharp
+severity: warning
+message: situation callback for a failed route/interaction does nothing; the state may never advance
+rule:
+  kind: method_declaration
+  has:
+    field: name
+    regex: '(?i)(fail|cancel)'
+  all:
+    - has:
+        field: body
+        kind: block
+        not:
+          has:
+            any:
+              - kind: expression_statement
+              - kind: return_statement
+              - kind: if_statement
+              - kind: local_declaration_statement
+              - kind: foreach_statement
+              - kind: try_statement
+              - kind: throw_statement

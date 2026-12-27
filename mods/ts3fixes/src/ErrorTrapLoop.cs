@@ -30,7 +30,10 @@ namespace Ts3Fixes
             public bool ErrHook(Exception e)
             {
                 SidProxyNote((ScriptCore.ScriptProxy)(object)this, e);  // swapinvokediag (SwapInvokeDiag.cs): a TargetException that reached a task
+                bool first = ShortcutOn("errfirstlog");  // Stab1205.cs (docs/993): the error as it arrives, before the handler can run out of frames
+                if (first) ErrFirstNote((ScriptCore.ScriptProxy)(object)this, e);
                 bool rerun = ErrOrig(e);
+                if (first) ErrFirstFlush();
                 if (!rerun || !ShortcutOn("errortraploop")) return rerun;
                 PatchCounters()[2784]++;
                 try { return !ErrLoopSeen((ScriptCore.ScriptProxy)(object)this, e); }

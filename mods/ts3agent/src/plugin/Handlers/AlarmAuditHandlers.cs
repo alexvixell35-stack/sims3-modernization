@@ -23,9 +23,8 @@ namespace Ts3Agent
     {
         static void RegisterAlarmAudit() { Dispatcher.Register("alarm_audit", AlarmAudit); }
 
-        static object AlarmAudit(Args a)
+        static List<AlarmManager> AllAlarmManagers()
         {
-            int top = (int)a.Long("top", 15);
             List<AlarmManager> mgrs = new List<AlarmManager>();
             if (AlarmManager.Global != null) mgrs.Add(AlarmManager.Global);
             foreach (object o in LotManager.AllLots)
@@ -34,6 +33,13 @@ namespace Ts3Agent
                 AlarmManager m = null; try { m = l.AlarmManager; } catch (Exception) { }
                 if (m != null && !mgrs.Contains(m)) mgrs.Add(m);
             }
+            return mgrs;
+        }
+
+        static object AlarmAudit(Args a)
+        {
+            int top = (int)a.Long("top", 15);
+            List<AlarmManager> mgrs = AllAlarmManagers();
             string[] kinds = { "not_queued", "unregistered", "overdue", "duplicate", "bad_repeat", "far_future" };
             Dictionary<string, Dictionary<string, int>> by = new Dictionary<string, Dictionary<string, int>>();
             Dictionary<string, int> counts = new Dictionary<string, int>();

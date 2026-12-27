@@ -25,8 +25,8 @@
 // Only "unlocked" is kept: a "locked" answer has a managed side effect per plan (LockedDoorsDuringPlan.Add, docs/159 §4.1).
 // Every DoorShareCheck-th answer is asked anyway and compared; one difference turns DoorShare off for the session
 // (`FAIL door share`). Mode 2 (shadow) answers nothing and compares every valid row.
-// Who: jobs of scope 2 / 3 (unseen, seen NPC). Household, selected and unknown scope ask live unless DoorShareHousehold=1
-// (or [Experimental] HouseholdToo); a route ts3fixes marked as the selected Sim's own command always asks live.
+// Who: every job (docs/1024, 2026-12-17): household, selected, unknown scope and the selected Sim's own command included.
+// [RouteSnap] DoorShareHousehold is read and logged but has no effect since then.
 // Needs DoorMemoX's door stub, the route snapshot's hooks (its IC slots and World_FireEvent detour call DsIcBump /
 // DsWevBump), ts3fixes doorgen (armed) and ts3fixes doorshare.
 // Also counts, in every mode but 0: door asks by part of the job, different keys with and without the router, live-ask wait,
@@ -161,9 +161,7 @@ static bool DsBefore(const DWORD* key, DWORD deleg, LONGLONG now, DsAsk* a) {
         return false;
     }
     a->row = row;
-    // household, selected and unknown scope: only with DoorShareHousehold, or where [Experimental] HouseholdToo lifts the rule
-    const bool hhOk = t_hcScope != 2 && t_hcScope != 3 && (c.household != 0 || !HhExempt(true));
-    const int why = DsMayTake((uint32_t)t_dsBits, k9[2], k9[3], t_hcScope, hhOk ? 1 : 0, row->kind);
+    const int why = DsMayTake((uint32_t)t_dsBits, k9[2], k9[3], row->kind);
     if (why != DS_TAKE_OK) { InterlockedIncrement(&c.noTake[why]); return false; }
     if (mode != 1 || DsCheckDue(&g_dsCheckSeq, c.checkN)) return false;  // shadow, or this one is asked anyway (DsAfter compares)
     a->row = NULL;

@@ -1,0 +1,20 @@
+# inventorybuffsweep (docs/793 §2b) sibling rule, shape D: where EA drops an inventory entry without RemoveInternal, so no
+# UpdateBuffCounters(-1) and no OnRemoveFromInventory event run for it (Inventory.RemoveDeadItems: dead objects and
+# AttractionGift). Every state an add handler set for that item stays.
+# Run: ast-grep scan --no-ignore vcs --no-ignore parent -r tools/static/inventory-silent-drop.astgrep.yml game-copy/decompiled --json=stream
+id: inventory-silent-drop
+language: csharp
+severity: info
+message: an inventory stack entry dropped without RemoveInternal (no UpdateBuffCounters, no OnRemoveFromInventory event); every state an add handler set for that item stays
+rule:
+  kind: invocation_expression
+  regex: '^(\w+\.)*(List|list\d*|mItems)\.(RemoveAt|Remove|Clear)\s*\('
+  inside:
+    stopBy: end
+    kind: class_declaration
+    regex: '\bclass\s+(Inventory|InventoryStack|SharedFamilyInventory)\b'
+  not:
+    inside:
+      stopBy: end
+      kind: method_declaration
+      regex: '^[^{(]*\b(RemoveInternal|RemoveItem|ItemCompRemoval)\s*\('

@@ -318,3 +318,22 @@ rules:
       - metavariable-regex:
           metavariable: $ENTER
           regex: ^(RouteToAndEnter\w*|Enter\w*|FadeOut|AddToUseList|ParentToSlot|SetHiddenFlags)$
+  # docs/698 frontdoornull: a "validated"/"cached" flag set only when the search found something; a search that finds
+  # nothing returns null with the flag clear, so every later call searches again (Lot.GetFrontDoor).
+  - id: cache-flag-only-on-hit
+    languages: [csharp]
+    severity: WARNING
+    message: cache flag set only when the result is non-null; a "none" result is searched again on every call
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if ($X != null) { ... $F = true; ... }
+              ...
+              return $X;
+          - pattern: |
+              if ($X != null) { ... this.$F = true; ... }
+              ...
+              return $X;
+      - metavariable-regex:
+          metavariable: $F
+          regex: (?i).*(validated|cached|calculated|computed|initialized).*

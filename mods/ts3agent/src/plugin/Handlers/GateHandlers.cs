@@ -30,6 +30,7 @@ namespace Ts3Agent
             Dispatcher.Register("go_here", Gate(kLiveOnly, GoHere));
             Dispatcher.Register("sim_visit_lot", Gate(kLiveOnly, SimVisitLot));
             Dispatcher.Register("sim_route_to", Gate(kLiveOnly, SimRouteTo));
+            Dispatcher.Register("ungreeted_go_in", Gate(kLiveOnly, UngreetedGoIn));
             Dispatcher.Register("place_sim", Gate(kLiveOnly, PlaceSim));
             Dispatcher.Register("setup_sims", Gate(kLiveOnly, SetupSims));
             Dispatcher.Register("sim_go_home", Gate(kLiveOnly, SimGoHome));

@@ -222,9 +222,9 @@ namespace Ts3Fixes
         {
             public bool StartHook(Sim s)
             {
-                AlarmHandle h = SweArm(this, s);
+                AlarmHandle h = SweArm(this, s), hh = SweArmHh(this, s);  // stairwaitend, stairwaitendhh (StairDup82.cs)
                 try { return StartOrig(s); }
-                finally { SweDisarm(h); }
+                finally { SweDisarm(h); SweDisarm(hh); }
             }
             public bool StartOrig(Sim s) { return false; }
         }
