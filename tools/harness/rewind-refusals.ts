@@ -29,7 +29,8 @@ const KINDS: [string, RegExp, string][] = [
   ['module-guard', /module \S+ is (still )?loaded/, '§8, §24, §36 (gone wait)'],
   ['handle-replaced', /was closed or replaced after the snapshot/, '§35, §36'],
   ['gui-thread-handle', /made after the snapshot is protected from close/, '§36 (a thread made after the snapshot that called win32k)'],
-  ['gui-objects', /window-system objects changed/, '§36'],
+  ['gui-objects', /window-system objects changed/, '§36, §45 (exact GDI and window sets, additions within a budget)'],
+  ['kernel-held-alloc', /made after the snapshot is held by the kernel/, '§45 (win32k-secured page, e.g. a first solid brush)'],
   ['sound', /sound (device|module)/, '§23'],
   ['no-park', /did not park|did not come back to its idle wait/, '§21, §27'],
   ['no-coop', /no cooperation block/, '§9.1'],
@@ -127,6 +128,11 @@ function selfCheck() {
   assert.equal(C('handle 654 made after the snapshot is protected from close (window-system state of a thread)'), 'gui-thread-handle ?');
   assert.equal(C('handle 26c (Event) made after the snapshot is protected from close (window-system state of a thread)'), 'gui-thread-handle ?');
   assert.equal(C('window-system objects changed (GDI 170 -> 194, USER 76 -> 86): they are not rewound'), 'gui-objects ?');
+  // docs/270 §45 forms: a snapshot object gone, the budget, the other-USER count guard, a kernel-held page
+  assert.equal(C('window-system objects changed: 1 window handle(s) of the snapshot gone or of another type now (first 3a0b2c): restored memory would use dead handles'), 'gui-objects ?');
+  assert.equal(C("window-system objects changed: 2001 GDI handle(s) added since the snapshot over this process's rewinds, past the budget of 2000"), 'gui-objects ?');
+  assert.equal(C('window-system objects changed (USER 103 -> 166, windows 20 -> 30: other USER objects 83 -> 136, count guard): they are not rewound'), 'gui-objects ?');
+  assert.equal(C('allocation 035F0000 (+1000) made after the snapshot is held by the kernel (protection change refused: error 87): it cannot be freed'), 'kernel-held-alloc ?');
   assert.equal(C('module frida-agent.dll is still loaded 30 s after the probe detached: another Frida session is in the game (a kept frames session?)'), 'module-guard frida-agent.dll');
   assert.equal(C('handle 7a8 (target ended) was closed after the snapshot'), 'new ?', 'non-match: closed without "or replaced"');
   assert.equal(C('something nobody has seen'), 'new ?', 'non-match: an unknown reason is a new kind');
