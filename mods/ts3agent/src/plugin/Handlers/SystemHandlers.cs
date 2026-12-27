@@ -103,7 +103,7 @@ namespace Ts3Agent
             RegisterForceHeirFamilyInv(); // ForceHeirFamilyInvHandlers.cs, repro heirfamilyinv-force (docs/2183)
             RegisterForceFamilyFire(); // ForceFamilyFireHandlers.cs, repros fireinsurecar-force, fireownedlot-force, firebravepanic-force, firesafe-force, orphanroommate-force (docs/12150)
             RegisterForceContainerGiveBack(); // ForceContainerGiveBackHandlers.cs, repro containergiveback-force (docs/2185)
-            RegisterForceSimBots(); // ForceSimBotsHandlers.cs, repros simbotfullhome-force, bestfriendarrive-force, simbotcurefire-force, simbothum-force, simbotwalkwater-force, simbotguards-force, lovetesterhuman-force (docs/7202)
+            RegisterForceSimBots(); // ForceSimBotsHandlers.cs, repros simbotfullhome-force, bestfriendarrive-force, simbotcurefire-force, simbothum-force, simbotwalkwater-force, simbotguards-force (docs/7202)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForceRakePick(); // ForceRakePickHandlers.cs, repro rakepick-force (docs/2503)

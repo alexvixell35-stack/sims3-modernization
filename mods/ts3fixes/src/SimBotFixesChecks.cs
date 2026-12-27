@@ -13,7 +13,6 @@ namespace Ts3Fixes
         public static object SimBotHumCheck(string what) { return SbCheck("simbothum", what, kSbHum); }
         public static object SimBotWalkWaterCheck(string what) { return SbCheck("simbotwalkwater", what, kSbWater); }
         public static object SimBotGuardsCheck(string what) { return SbCheck("simbotguards", what, kSbGuard); }
-        public static object LoveTesterHumanCheck(string what) { return SbCheck("lovetesterhuman", what, kSbLove); }
 
         // would / fixed / errors are three slots in a row
         static object SbCheck(string sw, string what, int would)
@@ -28,8 +27,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = SbSea(Sims3.Gameplay.Actors.Sim.WalkStyle.ScubaDive) && !SbSea(Sims3.Gameplay.Actors.Sim.WalkStyle.Wade) && SbWithHuman(OccultTypes.Vampire, OccultTypes.None, OccultTypes.Vampire)
-                && SbWithHuman(OccultTypes.None, OccultTypes.Witch, OccultTypes.Witch) && !SbWithHuman(OccultTypes.Vampire, OccultTypes.Fairy, OccultTypes.Vampire);
+            bool rows = SbSea(Sims3.Gameplay.Actors.Sim.WalkStyle.ScubaDive) && !SbSea(Sims3.Gameplay.Actors.Sim.WalkStyle.Wade);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

@@ -31,19 +31,16 @@ namespace Ts3Fixes
     //   simbothum         [61069-61071] a SimBot hums again after it left the world and came back
     //   simbotwalkwater   [61072-61074] a SimBot dives, snorkels and windsurfs with those moves, not walking along the sea bed
     //   simbotguards      [61075-61077] Repair and Reprogram on a SimBot that is not lying shut down, and Smash Into Scrap cut short, no longer throw
-    //   lovetesterhuman   [61078-61080] the love tester knows EA's rules for a human with a vampire or a witch
-    // 61081-61089 spare. Counters: would / fixed / errors.
+    // 61078-61089 spare. Counters: would / fixed / errors.
     public static partial class Fixes
     {
-        const int kSbHome = 61060, kSbFriend = 61063, kSbCure = 61066, kSbHum = 61069, kSbWater = 61072, kSbGuard = 61075, kSbLove = 61078;
+        const int kSbHome = 61060, kSbFriend = 61063, kSbCure = 61066, kSbHum = 61069, kSbWater = 61072, kSbGuard = 61075;
         const BindingFlags kSbAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Type sSbMake = typeof(InventionWorkbench).GetNestedType("MakeFrankensim", kSbAll);
         static readonly FieldInfo sSbProgress = typeof(InventionWorkbench).GetField("mInventionProgress", kSbAll);
         static readonly Type sSbIntro = typeof(OccultFrankenstein).GetNestedType("MyBestFriendIntroduction", kSbAll);
         static readonly FieldInfo sSbIntroDef = sSbIntro != null ? sSbIntro.GetField("Singleton", kSbAll) : null;
         static readonly FieldInfo sSbWho = typeof(SimWalkStyleRules).GetField("mRoutingSim", kSbAll), sSbFx = typeof(OccultFrankenstein.SmashIntoScrap).GetField("mWhirlwindFX", kSbAll);
-        static readonly Type sSbTester = typeof(LoveTesterMachine).GetNestedType("UseWith", kSbAll);
-        static readonly FieldInfo sSbOther = sSbTester != null ? sSbTester.GetField("mOtherSim", kSbAll) : null;
 
         static bool SbAct(string sw, int would)
         {
@@ -64,12 +61,6 @@ namespace Ts3Fixes
         {
             return s == Sim.WalkStyle.ScubaDive || s == Sim.WalkStyle.Snorkel || s == Sim.WalkStyle.BoatWindSurfBoard || s == Sim.WalkStyle.BoatWindSurfBoardFail || s == Sim.WalkStyle.BoatWindSurfBoardTrick1
                 || s == Sim.WalkStyle.BoatWindSurfBoardTrick2 || s == Sim.WalkStyle.BoatWindSurfBoardTrick3 || s == Sim.WalkStyle.BoatWindSurfBoardTrick4;
-        }
-
-        // Pure: one of the two is of this kind and the other is an ordinary human. EA asks HasOccultType(None), which is never true.
-        internal static bool SbWithHuman(OccultTypes a, OccultTypes b, OccultTypes kind)
-        {
-            return ((a & kind) != 0 && b == OccultTypes.None) || ((b & kind) != 0 && a == OccultTypes.None);
         }
 
         static void ApplySimBotFixes()
@@ -96,11 +87,6 @@ namespace Ts3Fixes
                 if (SbHave("simbotguards", sSbFx, "SmashIntoScrap.mWhirlwindFX")
                     && Patch(typeof(OccultFrankenstein.SmashIntoScrap), "StartFX", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(SbSmashHook), "FxHook", "FxOrig"))
                     Patch(typeof(OccultFrankenstein.SmashIntoScrap), "Run", none, typeof(SbSmashHook), "RunHook", "RunOrig");
-            }
-            if (ShortcutOn("lovetesterhuman") && SbHave("lovetesterhuman", sSbOther, "LoveTesterMachine.UseWith.mOtherSim"))
-            {
-                Patch(sSbTester, "IsOccultWithHighChemistry", none, typeof(SbLoveHook), "HighHook", "HighOrig");
-                Patch(sSbTester, "IsOccultWithLowChemistry", none, typeof(SbLoveHook), "LowHook", "LowOrig");
             }
         }
 
@@ -338,27 +324,6 @@ namespace Ts3Fixes
                 if (stand != null && stand != sSbFx.GetValue(this)) stand.Dispose();
             }
             public void FxOrig(StateMachineClient smc, IEvent evt) { }
-        }
-
-        // ---- lovetesterhuman -----------------------------------------------------------------------------------------------------
-
-        static bool SbLove(object use, OccultTypes kind)
-        {
-            try
-            {
-                Sim a = ((Interaction<Sim, LoveTesterMachine>)use).Actor, b = sSbOther.GetValue(use) as Sim;
-                return a != null && b != null && SbWithHuman(a.OccultManager.CurrentOccultTypes, b.OccultManager.CurrentOccultTypes, kind) && SbAct("lovetesterhuman", kSbLove);
-            }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kSbLove + 2]++; return false; }
-        }
-
-        public class SbLoveHook
-        {
-            public bool HighHook() { return HighOrig() || SbLove(this, OccultTypes.Vampire); }
-            public bool HighOrig() { return false; }
-            public bool LowHook() { return LowOrig() || SbLove(this, OccultTypes.Witch); }
-            public bool LowOrig() { return false; }
         }
     }
 }

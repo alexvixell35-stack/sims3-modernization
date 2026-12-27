@@ -113,7 +113,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kSimBotHum = true;  // ON by default (EA bug fix); simbothum (docs/7202): a SimBot hums again after it left the world and came back
         [Tunable] public static bool kSimBotWalkWater = true;  // ON by default (EA bug fix); simbotwalkwater (docs/7202): a SimBot dives, snorkels and windsurfs with those moves instead of its walk
         [Tunable] public static bool kSimBotGuards = true;  // ON by default (EA bug fix); simbotguards (docs/7202): Repair and Reprogram on a SimBot that is not lying shut down, and Smash Into Scrap cut short, end without an error
-        [Tunable] public static bool kLoveTesterHuman = true;  // ON by default (EA bug fix); lovetesterhuman (docs/7202): the love tester applies EA's rules for a human with a vampire (good) and a human with a witch (bad)
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kTraitWeights = true;  // ON (EA intent, 2026-12-21); traitweights (docs/2092): a baby's inherited parent and grandparent traits are drawn with their own RandomWeight (EA builds the weight list positive-first and reads the drawn index negative-first)

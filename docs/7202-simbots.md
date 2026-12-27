@@ -12,9 +12,8 @@ marked otherwise.
 | `simbothum` | `kSimBotHum` | on | 61069 / 61070 / 61071 |
 | `simbotwalkwater` | `kSimBotWalkWater` | on | 61072 / 61073 / 61074 |
 | `simbotguards` | `kSimBotGuards` | on | 61075 / 61076 / 61077 |
-| `lovetesterhuman` | `kLoveTesterHuman` | on | 61078 / 61079 / 61080 |
 
-61081-61089 are spare.
+61078-61089 are spare.
 
 ## simbotfullhome
 
@@ -58,10 +57,10 @@ same way for Plumbots.
   Both end quietly now, and a SimBot that still has the moodlet gets its shutdown back after what it is doing.
 - Smash Into Scrap stops an effect that is made by an animation event. Cut short before it, EA's code throws and the Sim is reset.
 
-## lovetesterhuman
+## The love tester
 
-Found while reading every line that tests for a SimBot. The love tester has good chemistry for a vampire with a human and bad
-chemistry for a witch with a human. It asks `HasOccultType(None)`, a bit test that is never true, so neither rule ever worked.
+Its test for a human with a vampire or a witch never fires (`HasOccultType(None)`). `lovetesteroccult` (docs/2045, released) repairs that, so this
+branch has no switch for it: a forced run on 2026-12-27 showed the right answer with this branch's former switch off.
 
 ## The SimBot sweep
 
@@ -80,7 +79,7 @@ death, repair service, voodoo, sauna, hypnotizer and potions are consistent. Not
 
 `fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the SimBot is in its own household
 and has a home (when the world has a shell lot), it is no longer hidden, the trait is gone, a new hum belongs to the new Sim object, the
-shutdown was accepted by the queue. `simbotwalkwater` and `lovetesterhuman` change an answer only.
+shutdown was accepted by the queue. `simbotwalkwater` changes an answer only.
 
 ## Forced repros
 
@@ -92,4 +91,3 @@ shutdown was accepted by the queue. `simbotwalkwater` and `lovetesterhuman` chan
 | `simbothum-force` | EA's setup runs again with the old sound kept | old sound | new sound |
 | `simbotwalkwater-force` | the walk style of a dive | FrankenSimWalk | ScubaDive |
 | `simbotguards-force` | Repair on a SimBot that is awake | throws | ends |
-| `lovetesterhuman-force` | a human and a vampire | no chemistry | high chemistry |

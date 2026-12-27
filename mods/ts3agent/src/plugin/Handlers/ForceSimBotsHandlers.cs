@@ -25,7 +25,6 @@ namespace Ts3Agent
     //   simbothum_force:        EA's SetupInstantiatedSim for a SimBot whose hum is kept from before. BROKEN = the old sound is kept.
     //   simbotwalkwater_force:  EA's PostProcessWalkStyle for a SimBot that dives. BROKEN = FrankenSimWalk.
     //   simbotguards_force:     EA's Repair on a SimBot that is not shut down. BROKEN = it throws.
-    //   lovetesterhuman_force:  the love tester's occult test for a human and a vampire. BROKEN = no high chemistry.
     // undo destroys everybody who was made.
     public static partial class Handlers
     {
@@ -37,11 +36,10 @@ namespace Ts3Agent
             Dispatcher.Register("simbothum_force", delegate (Args a) { return SbfqRun(a, 3); });
             Dispatcher.Register("simbotwalkwater_force", delegate (Args a) { return SbfqRun(a, 4); });
             Dispatcher.Register("simbotguards_force", delegate (Args a) { return SbfqRun(a, 5); });
-            Dispatcher.Register("lovetesterhuman_force", delegate (Args a) { return SbfqRun(a, 6); });
         }
 
-        static readonly string[] kSbfqSwitch = { "simbotfullhome", "bestfriendarrive", "simbotcurefire", "simbothum", "simbotwalkwater", "simbotguards", "lovetesterhuman" };
-        static readonly int[] kSbfqWould = { 61060, 61063, 61066, 61069, 61072, 61075, 61078 };
+        static readonly string[] kSbfqSwitch = { "simbotfullhome", "bestfriendarrive", "simbotcurefire", "simbothum", "simbotwalkwater", "simbotguards" };
+        static readonly int[] kSbfqWould = { 61060, 61063, 61066, 61069, 61072, 61075 };
         const BindingFlags kSbfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sSbfqBase;
         static bool sSbfqSet;
@@ -51,7 +49,6 @@ namespace Ts3Agent
         static Household sSbfqHome;
         static Sim sSbfqMaker, sSbfqBot;
         static SimDescription sSbfqDesc;
-        static LoveTesterMachine sSbfqTester;
         static bool sSbfqBug;
         static string sSbfqWhat;
 
@@ -100,23 +97,9 @@ namespace Ts3Agent
                 for (int i = 0; i < 8; i++) sSbfqHome.Add(Genetics.MakeSim(CASAgeGenderFlags.YoungAdult));
                 sSbfqMaker = sSbfqHome.AllSimDescriptions[0].Instantiate(Vector3.OutOfWorld);
             }
-            if (part == 6)
-            {
-                if (sSbfqMaker.OccultManager.CurrentOccultTypes != OccultTypes.None) throw new McpException("lovetesterhuman_force: the active Sim must be an ordinary human");
-                foreach (LoveTesterMachine m in Sims3.Gameplay.Queries.GetObjects<LoveTesterMachine>()) if (m != null && !m.HasBeenDestroyed) { sSbfqTester = m; break; }
-                if (sSbfqTester == null) throw new McpException("lovetesterhuman_force: no love tester in the world (the repro's buy_object step buys one)");
-                sSbfqDesc = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult);
-                Household.NpcHousehold.Add(sSbfqDesc);
-                sSbfqDesc.OccultManager.AddOccultType(OccultTypes.Vampire, false, false, false);
-                if (!sSbfqDesc.IsVampire) throw new McpException("no vampire (Late Night is not installed)");
-                sSbfqBot = sSbfqDesc.Instantiate(Vector3.OutOfWorld);
-            }
-            else
-            {
-                sSbfqBot = OccultFrankenstein.CreateFrankenStein(sSbfqMaker, CASAgeGenderFlags.None, true);
-                if (sSbfqBot == null || !sSbfqBot.SimDescription.IsFrankenstein) throw new McpException("no SimBot (Ambitions is not installed)");
-                sSbfqDesc = sSbfqBot.SimDescription;
-            }
+            sSbfqBot = OccultFrankenstein.CreateFrankenStein(sSbfqMaker, CASAgeGenderFlags.None, true);
+            if (sSbfqBot == null || !sSbfqBot.SimDescription.IsFrankenstein) throw new McpException("no SimBot (Ambitions is not installed)");
+            sSbfqDesc = sSbfqBot.SimDescription;
             if (part == 1)
             {
                 if (!sSbfqMaker.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Human)) throw new McpException("bestfriendarrive_force: the active household is full");
@@ -163,21 +146,13 @@ namespace Ts3Agent
                 sSbfqBug = style == Sim.WalkStyle.FrankenSimWalk;
                 sSbfqWhat = "walk style of a diving SimBot " + style;
             }
-            else if (part == 5)
+            else
             {
                 InteractionInstance i = OccultFrankenstein.RepairFrankenstein.Singleton.CreateInstance(sSbfqBot, sSbfqMaker, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 sSbfqBug = false;
                 try { ((SbfqBool)Delegate.CreateDelegate(typeof(SbfqBool), i, typeof(OccultFrankenstein.RepairFrankenstein).GetMethod("Run", kSbfqAll | BindingFlags.DeclaredOnly)))(); }  // bind-ok: EA's concrete method
                 catch (NullReferenceException) { sSbfqBug = true; }
                 sSbfqWhat = "Repair on a SimBot that is awake throws " + sSbfqBug;
-            }
-            else
-            {
-                Type use = typeof(LoveTesterMachine).GetNestedType("UseWith", kSbfqAll);
-                InteractionInstance i = ((InteractionDefinition)use.GetField("Singleton", kSbfqAll).GetValue(null)).CreateInstance(sSbfqTester, sSbfqMaker, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                use.GetField("mOtherSim", kSbfqAll).SetValue(i, sSbfqBot);
-                sSbfqBug = !((SbfqBool)Delegate.CreateDelegate(typeof(SbfqBool), i, use.GetMethod("IsOccultWithHighChemistry", kSbfqAll)))();  // bind-ok: EA's concrete private method
-                sSbfqWhat = "human and vampire without high chemistry " + sSbfqBug;
             }
         }
 
@@ -205,7 +180,7 @@ namespace Ts3Agent
                 foreach (SimDescription d in new List<SimDescription>(sSbfqHome.AllSimDescriptions)) { if (d.CreatedSim != null) d.CreatedSim.Destroy(); sSbfqHome.RemoveSimKeepHousehold(d); d.Dispose(); }
                 sSbfqHome.Destroy();
             }
-            sSbfqHome = null; sSbfqMaker = sSbfqBot = null; sSbfqDesc = null; sSbfqTester = null; sSbfqBug = false; sSbfqWhat = null;
+            sSbfqHome = null; sSbfqMaker = sSbfqBot = null; sSbfqDesc = null; sSbfqBug = false; sSbfqWhat = null;
             sSbfqSet = false; sSbfqBase = null;
         }
     }

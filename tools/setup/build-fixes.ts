@@ -137,7 +137,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSimBotHum value="True" />
     <kSimBotWalkWater value="True" />
     <kSimBotGuards value="True" />
-    <kLoveTesterHuman value="True" />
     <kInstantiator value="True" />
     <kAutoSkillDesire value="True" />
     <kGoHomeShortcut value="True" />

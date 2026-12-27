@@ -17520,7 +17520,7 @@
       "from": 7202,
       "to": 7202,
       "by": "geniebot-build-1222",
-      "what": "simbotfullhome, bestfriendarrive, simbotcurefire, simbothum, simbotwalkwater, simbotguards, lovetesterhuman",
+      "what": "simbotfullhome, bestfriendarrive, simbotcurefire, simbothum, simbotwalkwater, simbotguards",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -17530,7 +17530,7 @@
       "from": 61060,
       "to": 61089,
       "by": "geniebot-build-1222",
-      "what": "simbotfullhome 61060-61062, bestfriendarrive 61063-61065, simbotcurefire 61066-61068, simbothum 61069-61071, simbotwalkwater 61072-61074, simbotguards 61075-61077, lovetesterhuman 61078-61080, the rest spare",
+      "what": "simbotfullhome 61060-61062, bestfriendarrive 61063-61065, simbotcurefire 61066-61068, simbothum 61069-61071, simbotwalkwater 61072-61074, simbotguards 61075-61077, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }
