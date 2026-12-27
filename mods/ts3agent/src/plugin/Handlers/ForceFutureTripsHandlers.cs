@@ -11,6 +11,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Miscellaneous;
@@ -74,6 +75,41 @@ namespace Ts3Agent
             throw new McpException("Ts3Fixes.Fixes." + name + " not found (an older ts3fixes package)");
         }
 
+        static Opportunity sFtfqOther;
+        static Dictionary<ulong, Opportunity> FtfqQuests(Sim s)
+        {
+            return (Dictionary<ulong, Opportunity>)typeof(GenericManager<OpportunityNames, Opportunity, Opportunity>).GetField("mValues", kFtfqAll).GetValue(s.OpportunityManager);
+        }
+
+        // EA refuses the quest while its own conditions are not met (another one of its kind, asked before): put a copy into his list
+        static bool FtfqGive(Sim s, OpportunityNames quest)
+        {
+            Opportunity v;
+            Dictionary<ulong, Opportunity> known = (Dictionary<ulong, Opportunity>)typeof(GenericManager<OpportunityNames, Opportunity, Opportunity>).GetField("sDictionary", kFtfqAll).GetValue(null);
+            if (!known.TryGetValue((ulong)quest, out v) || v == null) return false;
+            Opportunity o = v.Clone();
+            o.Actor = s;
+            o.WorldStartedIn = GameUtils.GetCurrentWorld();
+            // else the time is up at once: the quest fails, and that destroys all power cells
+            o.SetTime(SimClock.Add(SimClock.CurrentTime(), TimeUnit.Days, 3f), true);
+            o.SetTime(SimClock.Add(SimClock.CurrentTime(), TimeUnit.Days, 3f), false);
+            // a quest that waits for nothing counts as done at the next look, and that destroys the power cells too
+            o.AddListener(EventTracker.AddListener(EventTypeId.kCollectedPowerCells, delegate (Event e) { return ListenerAction.Keep; }, s));
+            Dictionary<ulong, Opportunity> all = FtfqQuests(s);
+            ulong slot = (ulong)o.OpportunityCategory;
+            Opportunity other;
+            if (all.TryGetValue(slot, out other) && other != null) sFtfqOther = other;  // his other one of this kind comes back in undo
+            all[slot] = o;
+            return true;
+        }
+
+        static string FtfqWhy(InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            return i.InteractionDefinition.Test(ref p, ref tip).ToString();
+        }
+
         static object FtfqRun(Args a, int part)
         {
             RequireLive();
@@ -107,8 +143,9 @@ namespace Ts3Agent
                 {
                     sFtfqSim = Sim.ActiveActor;
                     if (sFtfqSim == null || sFtfqSim.OpportunityManager == null) throw new McpException("no active Sim");
-                    if (sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest) || !sFtfqSim.OpportunityManager.AddOpportunityNow(kFtfqQuest, false, false) || !sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest))
-                        throw new McpException("tripquestlater_force: the Sim does not get the quest (he has another special one, or Into the Future is missing)");
+                    if (sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest)) throw new McpException("tripquestlater_force: the Sim has the quest already");
+                    if (!sFtfqSim.OpportunityManager.AddOpportunityNow(kFtfqQuest, false, false) && !FtfqGive(sFtfqSim, kFtfqQuest))
+                        throw new McpException("tripquestlater_force: the game does not know the quest (Into the Future is missing)");
                     sFtfqGave = true;
                     break;
                 }
@@ -135,6 +172,9 @@ namespace Ts3Agent
                     if (sFtfqSim.LotCurrent == null || sFtfqSim.LotCurrent.IsWorldLot) throw new McpException("portalcells_force: the active Sim must be on a lot");
                     sFtfqCount = PowerCell.CollectPowerCell.PowerCellsCollected;
                     PowerCell.CollectPowerCell.PowerCellsCollected = 0;
+                    // Not by EA's own call: in a town without a time portal it drops the quest again, and destroys all power cells.
+                    sFtfqNoQuest = !sFtfqSim.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01);
+                    if (sFtfqNoQuest && !FtfqGive(sFtfqSim, OpportunityNames.EP11_HelpingTheTimeTraveler01)) throw new McpException("portalcells_force: the Sim does not get the quest of the time traveler");
                     for (int n = 0; n < 3; n++)
                     {
                         PowerCell p = GlobalFunctions.CreateObjectOutOfWorld("powerCell", ProductVersion.EP11) as PowerCell;
@@ -144,8 +184,6 @@ namespace Ts3Agent
                         if (!GlobalFunctions.FindGoodLocationNearby(p, ref at, ref to)) throw new McpException("portalcells_force: no room for the power cells");
                         p.SetPosition(at); p.SetForward(to); p.AddToWorld();
                     }
-                    sFtfqNoQuest = !sFtfqSim.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01);
-                    if (sFtfqNoQuest && !sFtfqSim.OpportunityManager.AddOpportunityNow(OpportunityNames.EP11_HelpingTheTimeTraveler01, false, false)) throw new McpException("portalcells_force: the Sim does not get the quest of the time traveler");
                     break;
                 }
                 case "portalon":
@@ -168,6 +206,7 @@ namespace Ts3Agent
             {
                 case "tripquestlater":
                 {
+                    if (!sFtfqSim.OpportunityManager.HasOpportunity(kFtfqQuest) && !FtfqGive(sFtfqSim, kFtfqQuest)) throw new McpException("tripquestlater_force: the Sim has no quest");  // the game can end a quest that does not suit this world
                     object trip = FtfqMod("FtpIn").Invoke(null, new object[] { sFtfqSim, null });  // a trip that ends before the last check, as when there is no way to the portal
                     try { sFtfqSim.OpportunityManager.CancelOpportunity(kFtfqQuest); }  // EA's call before the walk
                     finally { FtfqMod("FtpOut").Invoke(null, new object[] { trip }); }
@@ -205,16 +244,30 @@ namespace Ts3Agent
                     Sim s = sFtfqSim;
                     s.Motives.MaxEverything();
                     s.InteractionQueue.CancelAllInteractions();
+                    if (!s.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01)) FtfqGive(s, OpportunityNames.EP11_HelpingTheTimeTraveler01);  // the game can end a quest that does not suit this world
+                    if (sFtfqMade[0].HasBeenDestroyed) throw new McpException("portalcells_force: the game took the power cells away before the order, quest " + s.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01));
                     InteractionInstance i = PowerCell.CollectPowerCell.PickUpSingleton.CreateInstance(sFtfqMade[0], s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    if (!s.InteractionQueue.AddNext(i)) throw new McpException("portalcells_force: the order was refused");
+                    if (!s.InteractionQueue.AddNext(i)) throw new McpException("portalcells_force: the order was refused: " + FtfqWhy(i) + ", quest " + s.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01));
                     sFtfqWhat = "the first power cell has not been picked up";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
-                        for (int n = 0; n < 900 && !s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
+                        string ends = "";
+                        for (int again = 0; again < 4 && sFtfqMade.Count > 0 && !sFtfqMade[0].InInventory; again++)
+                        {
+                            if (again > 0)  // the game can end the quest, or the Sim's own wishes can come first
+                            {
+                                PowerCell c = sFtfqMade[0];
+                                ends += " " + s.ExitReason + " (" + (c.HasBeenDestroyed ? "the cell is gone" : "in the world " + c.InWorld + ", " + s.GetDistanceToObject(c).ToString("F1") + " m away, held by " + c.Parent + ", used by " + c.UseCount + ", fits the pocket " + s.Inventory.CanAdd(c) + ", same lot " + (c.LotCurrent == s.LotCurrent)) + ")";
+                                if (!s.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01)) { ends += " no quest"; FtfqGive(s, OpportunityNames.EP11_HelpingTheTimeTraveler01); }
+                                i = PowerCell.CollectPowerCell.PickUpSingleton.CreateInstance(sFtfqMade[0], s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                                if (!s.InteractionQueue.AddNext(i)) { ends += " refused " + FtfqWhy(i); break; }
+                            }
+                            for (int n = 0; n < 300 && !s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
+                        }
                         bool got = sFtfqMade.Count > 0 && sFtfqMade[0].InInventory, on = false;
                         foreach (InteractionInstance q in s.InteractionQueue.InteractionList) on |= q != i && q is PowerCell.CollectPowerCell;
                         sFtfqBug = got && !on;
-                        sFtfqWhat = "first power cell in the pocket " + got + ", on the way to the next one " + on;
+                        sFtfqWhat = "first power cell in the pocket " + got + ", on the way to the next one " + on + (ends.Length > 0 ? "; earlier orders ended:" + ends : "");
                     }));
                     break;
                 }
@@ -254,6 +307,7 @@ namespace Ts3Agent
                     if (sFtfqNoQuest && sFtfqSim.OpportunityManager.HasOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01)) sFtfqSim.OpportunityManager.CancelOpportunity(OpportunityNames.EP11_HelpingTheTimeTraveler01);
                     PowerCell.CollectPowerCell.PowerCellsCollected = sFtfqCount;
                 }
+                if (sFtfqOther != null) { FtfqQuests(sFtfqSim)[(ulong)sFtfqOther.OpportunityCategory] = sFtfqOther; sFtfqOther = null; }
                 sFtfqSim.SetOpacity(1f, 0f);
             }
             foreach (PowerCell p in sFtfqMade) if (p != null && !p.HasBeenDestroyed) p.Destroy();
