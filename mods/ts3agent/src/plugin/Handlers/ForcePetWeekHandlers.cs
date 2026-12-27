@@ -205,7 +205,10 @@ namespace Ts3Agent
             return r;
         }
 
-        // petwayout, switch on: a dog upstairs beside a balcony door has to go down to the ground, not onto the balcony.
+        static bool sFpwFrontFloor;  // EA's own way, by the front door, ends on a built floor (a porch) too
+
+        // petwayout, switch on: a dog upstairs beside a balcony door has to go down to the ground, not onto the balcony. A built floor
+        // on level 0 gets a puddle as well (DogPee.PeePuddle): no worse than EA's only when the front door has such a porch (else PORCH).
         static object FpwBalcony(Args a)
         {
             RequireLive();
@@ -235,6 +238,7 @@ namespace Ts3Agent
                             && World.GetTerrainType(up.GetDestPoint()) == TerrainType.LotFloor
                             && l.RouteToDoor(front, pet, Sim.MinDistanceFromDoorWhenGoingIntoYard, Sim.MaxDistanceFromDoorWhenGoingIntoYard, ref used, true, ref down, false, true, null, float.MaxValue))
                         {
+                            sFpwFrontFloor = World.GetTerrainType(down.GetDestPoint()) == TerrainType.LotFloor;
                             r["lot"] = l.Name;
                             return r;
                         }
@@ -248,6 +252,8 @@ namespace Ts3Agent
             {
                 Sim dog = FpwStillThere();
                 sFpwDone = false; sFpwWhat = "the action has not ended; verdict: NOBUG";
+                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                int byFix = c != null && c.Length > 97001 ? c[97001] : 0;
                 dog.Motives.SetValue(CommodityKind.Bladder, -50f);
                 InteractionInstance i = Sim.DogPee.PeeOutdoorSingleton.CreateInstance(dog, dog, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);  // autonomous, as EA's DogPeeStart gives it
                 if (!dog.InteractionQueue.Add(i)) throw new McpException("petwayout_balcony_force: the order was refused" + FpwWhy(i, dog));
@@ -256,7 +262,9 @@ namespace Ts3Agent
                     FpwWaitEnd(dog, i, 3000);
                     bool floor = World.GetTerrainType(dog.Position) == TerrainType.LotFloor;
                     sFpwWhat = "the dog ended " + (dog.IsOutside ? "outside" : "indoors") + " on level " + dog.Level + (floor ? ", on a built floor" : ", on the ground")
-                        + "; verdict: " + (!dog.IsOutside ? "NOBUG" : dog.Level > 0 && floor ? "BALCONY" : "YARD");
+                        + ", by the fix's door " + (c != null && c.Length > 97001 && c[97001] > byFix) + ", front door " + (sFpwFront.Position - dog.Position).Length().ToString("0.0")
+                        + " m away, EA's way by it ends on a built floor " + sFpwFrontFloor
+                        + "; verdict: " + (!dog.IsOutside ? "NOBUG" : dog.Level > 0 && floor ? "BALCONY" : floor && !sFpwFrontFloor ? "PORCH" : "YARD");
                 });
                 return r;
             }

@@ -330219,8 +330219,8 @@
     "bug": "own fault in the first version of petwayout: a pet upstairs beside a balcony door took the balcony as the nearest way out and left a puddle on its floor (docs/11000)",
     "fix": "ts3fixes PetWeek.cs: petwayout (default on, better choice with EA's own helper), docs/11000",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a dog upstairs, one step from a balcony door, is told to pee outside. EA sends it down and out by the front door; the first version of petwayout sent it onto the balcony, which the game counts as outside. Only the switch on: with it off EA's way is right. A setup error = no lot with such a balcony, no verdict. Not yet run in game. The outdoor action is given as autonomous, as EA's own first step gives it (also after the player's click); the tuning refuses it as an order of the player.",
-    "expect": "on: 'verdict: YARD', errors 97002 = 0. 'verdict: BALCONY' = the repair does not hold.",
+    "note": "Case trace: a dog upstairs, one step from a balcony door, is told to pee outside. EA sends it down and out by the front door; the first version of petwayout sent it onto the balcony, which the game counts as outside. Only the switch on: with it off EA's way is right. A setup error = no lot with such a balcony, no verdict. The outdoor action is given as autonomous, as EA's own first step gives it (also after the player's click); the tuning refuses it as an order of the player.",
+    "expect": "on: 'verdict: YARD', errors 97002 = 0. 'verdict: BALCONY' = the repair does not hold. 'verdict: PORCH' = it went to a built floor on level 0 (a puddle there) although EA's way by the front door ends on the ground.",
     "switches": [
       "petwayout"
     ],
