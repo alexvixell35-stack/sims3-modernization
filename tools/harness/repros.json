@@ -330112,11 +330112,11 @@
   },
   {
     "id": "knowntravel-trip",
-    "bug": "After a trip a Sim has forgotten the school and the degrees he knew of a Sim who stayed at home (docs/12543)",
+    "bug": "Abroad the relationship panel doesn't show the known school of those left at home, and when a Sim met in another world comes to town, the school and degrees known of them are forgotten (docs/12543)",
     "fix": "ts3fixes KnownDegree.cs: knowntravel (default on, EA bug fix), docs/12543",
     "save": "Baseline-BP-Spring",
-    "note": "Needs University Life and World Adventures. Two real trips to France and back, switch off and on: run it alone. The degree given to the other Sim stays, so the save is thrown away. Built 2026-12-27 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (school and degree forgotten). on: 'verdict: FIXED' (both known).",
+    "note": "Needs University Life and World Adventures. Two real trips to France and back, switch off and on: run it alone. Reads the only two places where EA uses the entry written for a trip. Coming home itself loses nothing (solo-2171d). The degrees given stay and the guest has no home, so the save is thrown away. Built 2026-12-27.",
+    "expect": "off: 'verdict: BROKEN' twice (panel abroad: school missing; guest from abroad: school and degree forgotten). on: 'verdict: FIXED' twice.",
     "switches": [
       "knowntravel"
     ],
@@ -330152,11 +330152,11 @@
       {
         "cmd": "knowntravel_trip",
         "args": {
-          "op": "start"
+          "op": "home"
         },
         "waitS": 3,
         "max": 400,
-        "mustMatch": "before: school known, degree known .*has it 1x",
+        "mustMatch": "home, before: school known, degree known",
         "note": "the Sim knows the school and a finished degree of somebody who stays"
       },
       {
@@ -330235,6 +330235,35 @@
           "sameMaxS": 200
         },
         "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": false
+        },
+        "mustMatch": "\"knowntravel\":false",
+        "waitS": 1,
+        "note": "still the same arm"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "panel"
+        },
+        "waitS": 2,
+        "max": 400,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "abroad: what the panel shows of the one left at home"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "away"
+        },
+        "waitS": 2,
+        "max": 400,
+        "mustMatch": "away, before: school known, degree known",
+        "note": "the traveller gets to know somebody there"
       },
       {
         "cmd": "travel_state",
@@ -330315,12 +330344,12 @@
       {
         "cmd": "knowntravel_trip",
         "args": {
-          "op": "read"
+          "op": "guest"
         },
         "waitS": 3,
         "max": 400,
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "at home again"
+        "note": "at home again: the one met abroad is unpacked as for a visit"
       },
       {
         "cmd": "patches",
@@ -330334,11 +330363,11 @@
       {
         "cmd": "knowntravel_trip",
         "args": {
-          "op": "start"
+          "op": "home"
         },
         "waitS": 3,
         "max": 400,
-        "mustMatch": "before: school known, degree known .*has it 1x",
+        "mustMatch": "home, before: school known, degree known",
         "note": "the Sim knows the school and a finished degree of somebody who stays"
       },
       {
@@ -330419,6 +330448,35 @@
         "note": "a first visit starts at minute 480; the clock stands still until the game's camera flight has ended"
       },
       {
+        "cmd": "patches",
+        "args": {
+          "knowntravel": true
+        },
+        "mustMatch": "\"knowntravel\":true",
+        "waitS": 1,
+        "note": "still the same arm"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "panel"
+        },
+        "waitS": 2,
+        "max": 400,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "abroad: what the panel shows of the one left at home"
+      },
+      {
+        "cmd": "knowntravel_trip",
+        "args": {
+          "op": "away"
+        },
+        "waitS": 2,
+        "max": 400,
+        "mustMatch": "away, before: school known, degree known",
+        "note": "the traveller gets to know somebody there"
+      },
+      {
         "cmd": "travel_state",
         "until": {
           "cmd": "travel_state",
@@ -330497,12 +330555,12 @@
       {
         "cmd": "knowntravel_trip",
         "args": {
-          "op": "read"
+          "op": "guest"
         },
         "waitS": 3,
         "max": 400,
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "at home again"
+        "note": "at home again: the one met abroad is unpacked as for a visit"
       }
     ],
     "cleanup": [

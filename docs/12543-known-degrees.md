@@ -1,12 +1,12 @@
 # 12543. Known degrees and the known school (2026-12-27)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/KnownDegree.cs`, check in `KnownDegreeChecks.cs`. No tuning value changes.
+Status: both switches proven by forced runs (27 December 2026, off BROKEN, on FIXED); the real trip of `knowntravel` is open. Source `mods/ts3fixes/src/KnownDegree.cs`, check in `KnownDegreeChecks.cs`. No tuning value changes.
 Code claims are [verified, decompiled] (`InformationLearnedAboutSim`, `MiniSimDescription`, `MiniRelationship`, `HudModel`). Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `degreeonce` | on | 120506 / 120507 / 120508 | a known degree is stored once; the tooltip shows one icon per degree and no empty row |
-| `knowntravel` | on | 120509 / 120510 / 120511 | the school and the degrees a Sim knows of another one survive a trip |
+| `knowntravel` | on | 120509 / 120510 / 120511 | abroad the relationship panel shows the known school of those left at home; a Sim met in another world who comes to town keeps what is known of the school and degrees |
 
 `knowntravel` changes what is written for a trip. It needs a test with a real trip before it is merged.
 
@@ -17,7 +17,7 @@ Code claims are [verified, decompiled] (`InformationLearnedAboutSim`, `MiniSimDe
 - `HudModel.GetKnownInfoList` adds the degree row even when none of the known degrees is finished: a row without icon and text.
 - `AddMiniRelationship` never writes the flag for the known school, and `UpdateFromMiniRelationship` reads it (always false) and does not read the degrees at all. Whoever is read back from an entry has forgotten both.
 
-A normal trip uses these entries: they are written for all Sims of the world before leaving, and read when a Sim gets a body in a world that is not his own or while the trip is still running. That is the traveller and the people at home after coming home, the traveller and the locals of a world visited before, and a foreign friend who comes to visit. Two travellers of one trip keep their knowledge without the fix (`CopyRelationship`).
+The entries are written for all Sims of the world before leaving. They are read in two places. Abroad the relationship panel shows those left at home from them (`GetKnownInfo`): the school is missing. And a Sim of another world who comes to town, as a guest from abroad, for a role or to move in, gets the relationship from them (`UnpackSimAndUpdateRel`): school and degrees are forgotten. **Coming home itself loses nothing**: in a real trip to France and back with the switch off the traveller still knew both of somebody who had stayed at home.
 
 ## Fix
 
@@ -29,8 +29,7 @@ A normal trip uses these entries: they are written for all Sims of the world bef
 ## Not covered
 
 - What was forgotten on earlier trips does not come back. Entries written without the mod have no school flag.
-- EA writes finished degrees only, so a known degree that is not finished is still forgotten by a trip.
-- Not traced: that the traveller's body is made while the game still counts as travelling. The trip test must show it.
+- EA writes finished degrees only, so a known degree that is not finished is still forgotten in both places.
 
 ## Test
 
@@ -38,7 +37,7 @@ Repros `degreeonce-force` and `knowntravel-force`, queues `tools/harness/queues/
 
 | Test | Off (`verdict: BROKEN`) | On (`verdict: FIXED`) |
 |---|---|---|
-| `degreeonce-force` | learned 2, icons 2, empty rows 1, kept 2 | learned 1, icons 1, empty rows 0, kept 1 |
+| `degreeonce-force` | learned 2, icons 2, empty rows 1, kept 1 with simler90's core (2 without) | learned 1, icons 1, empty rows 0, kept 1 |
 | `knowntravel-force` | school forgotten, degrees 0 of 1 | school known, degrees 1 of 1 |
 
-Open: a real trip. Before it, the Sim learns the school and a finished degree of a Sim who stays at home; after coming home both must still be in the tooltip.
+`knowntravel-trip`: two real trips to France, switch off and on. Abroad it reads the panel's rows of somebody left at home; at home it unpacks somebody met in France, as EA does for a guest, and reads what the traveller knows of them.

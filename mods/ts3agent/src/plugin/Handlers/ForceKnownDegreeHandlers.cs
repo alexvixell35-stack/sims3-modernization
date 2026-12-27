@@ -180,55 +180,93 @@ namespace Ts3Agent
             return "after the trip: school " + (school ? "known" : "forgotten") + ", degrees " + n + " of 1";
         }
 
-        // The pair of the real trip: found again by id, every world load makes new objects.
-        static ulong sKdtMe, sKdtOther, sKdtDegree;
+        // The pairs of the real trip: found again by id, every world load makes new objects. Home: somebody who stays in town; away: somebody met there.
+        static ulong sKdtMe, sKdtHome, sKdtAway, sKdtDegree;
+        static readonly List<ulong> sKdtUsed = new List<ulong>();
 
-        // Real trip (repro knowntravel-trip). start: the selected Sim gets to know the school and one finished degree of somebody in town who
-        // is not of the household; read: what the Sim still knows of it at home. The degree is a real one and stays: scratch save only.
+        // Real trip (repro knowntravel-trip). EA reads the entry written for a trip in two places, and only there: the relationship panel shows
+        // those left behind from it (panel), and a Sim of another world who comes to town as a guest or moves in gets the relationship from it (guest).
+        // home / away: the traveller gets to know the school and one finished degree of somebody in this town. The degrees stay: scratch save only.
         static object KnownTravelTrip(Args a)
         {
             RequireLive();
             string op = a.Str("op");
-            if (op == "start")
-            {
-                Sim s = PlumbBob.SelectedActor;
-                if (s == null || !s.SimDescription.IsHuman) throw new McpException("knowntravel_trip: no selected human Sim");
-                SimDescription who = null;
-                foreach (Household h in Household.sHouseholdList)
-                {
-                    if (h == null || h == s.Household || h.IsSpecialHousehold || h.LotHome == null) continue;
-                    foreach (SimDescription d in h.SimDescriptions) if (who == null && KdfFits(d, s.SimDescription) && d.YoungAdultOrAbove) who = d;
-                }
-                if (who == null) throw new McpException("knowntravel_trip: nobody in town fits");
-                AcademicDegreeStaticData data = null;
-                foreach (DictionaryEntry kv in (IDictionary)sKdfGm.GetField("sDictionary", kKdfAll).GetValue(null))
-                    if (data == null && ((AcademicDegreeStaticData)kv.Value).RequiredNumberOfCredit > 0) data = (AcademicDegreeStaticData)kv.Value;
-                if (data == null) throw new McpException("knowntravel_trip: no degrees (needs University Life)");
-                IDictionary<ulong, AcademicDegree> has = (IDictionary<ulong, AcademicDegree>)sKdfValues.GetValue(who.CareerManager.DegreeManager);
-                has[(ulong)data.AcademicDegreeName] = new AcademicDegree(data.AcademicDegreeName, data, data.RequiredNumberOfCredit);
-                sKdtMe = s.SimDescription.SimDescriptionId; sKdtOther = who.SimDescriptionId; sKdtDegree = (ulong)data.AcademicDegreeName;
-                Relationship made = Relationship.Get(s.SimDescription, who, true);
-                made.LTR.UpdateLiking(40f);
-                InformationLearnedAboutSim learned = made.InformationAbout(who);
-                sKdfSchool.SetValue(learned, true);
-                sKdfKnown.SetValue(learned, new List<AcademicDegreeNames>(new AcademicDegreeNames[] { data.AcademicDegreeName }));
-            }
-            else if (op != "read") throw new McpException("knowntravel_trip: op start|read");
-            SimDescription me = SimDescription.Find(sKdtMe), other = SimDescription.Find(sKdtOther);
-            Relationship r = me != null && other != null ? Relationship.Get(me, other, false) : null;
-            if (r == null) throw new McpException("knowntravel_trip: the pair is not here (me " + (me != null) + ", other " + (other != null) + ")");
-            InformationLearnedAboutSim info = r.InformationAbout(other);
-            bool school = (bool)sKdfSchool.GetValue(info), degree = info.KnowsDegree((AcademicDegreeNames)sKdtDegree);
-            int finished = 0;
-            foreach (IDegreeEntry e in other.CareerManager.DegreeManager.GetCompletedDegreeEntries()) if (e.DegreeGuid == sKdtDegree) finished++;
             bool? on = ModOn("knowntravel");
-            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            string arm = "knowntravel trip (switch " + (on == true ? "on" : "off") + "): ", text;
+            bool school, degree;
+            if (op == "home" || op == "away")
+            {
+                if (op == "home")
+                {
+                    if (PlumbBob.SelectedActor == null || !PlumbBob.SelectedActor.SimDescription.IsHuman) throw new McpException("knowntravel_trip: no selected human Sim");
+                    sKdtMe = PlumbBob.SelectedActor.SimDescription.SimDescriptionId;
+                }
+                SimDescription who = KdtTeach(KdtMe());
+                if (op == "home") sKdtHome = who.SimDescriptionId; else sKdtAway = who.SimDescriptionId;
+                sKdtUsed.Add(who.SimDescriptionId);
+                InformationLearnedAboutSim info = Relationship.Get(KdtMe(), who, false).InformationAbout(who);
+                text = op + ", before: school " + KdtWord(info.AlmaMaterKnown) + ", degree " + KdtWord(info.KnowsDegree((AcademicDegreeNames)sKdtDegree));
+                arm = "knowntravel trip, ";
+            }
+            else if (op == "panel")
+            {
+                MiniSimDescription mine = MiniSimDescription.Find(sKdtMe), his = MiniSimDescription.Find(sKdtHome);
+                MiniRelationship entry = mine == null || his == null ? null : mine.GetMiniRelationship(his) as MiniRelationship;
+                if (entry == null || SimDescription.Find(sKdtHome) != null) throw new McpException("knowntravel_trip: no entry of somebody left at home");
+                school = degree = false;
+                foreach (KnownInfo row in entry.GetKnownInfo(mine, his)) { school |= row.mType == KnownInfoType.AlmaMater; degree |= row.mType == KnownInfoType.Degree && row.mDegreeIcons.Count > 0; }
+                text = "panel abroad: school " + (school ? "shown" : "missing") + ", degree " + (degree ? "shown" : "missing") + (his.AlmaMater == Sims3.SimIFace.CAS.AlmaMater.None ? " (he has no school)" : "")
+                    + "; verdict: " + (on == true ? school && degree ? "FIXED" : "BROKEN" : !school ? "BROKEN" : "NOBUG");
+            }
+            else if (op == "guest")
+            {
+                MiniSimDescription his = MiniSimDescription.Find(sKdtAway);
+                if (his == null || his.Instantiated) throw new McpException("knowntravel_trip: nobody of the other world to unpack");
+                SimDescription guest = his.UnpackSimAndUpdateRel();  // what EA does for a guest from abroad
+                Relationship r = guest == null ? null : Relationship.Get(KdtMe(), guest, false);
+                if (r == null) throw new McpException("knowntravel_trip: the guest has no relationship with the traveller");
+                InformationLearnedAboutSim info = r.InformationAbout(guest);
+                school = info.AlmaMaterKnown;
+                degree = info.KnowsDegree((AcademicDegreeNames)sKdtDegree);
+                text = "guest from abroad: school " + KdtWord(school) + ", degree " + KdtWord(degree) + ", liking " + (int)r.LTR.Liking + "; verdict: " + (on == true ? school && degree ? "FIXED" : "BROKEN" : !school && !degree ? "BROKEN" : "NOBUG");
+            }
+            else throw new McpException("knowntravel_trip: op home|away|panel|guest");
             Dictionary<string, object> o = Util.Obj();
-            string text = "school " + (school ? "known" : "forgotten") + ", degree " + (degree ? "known" : "forgotten") + " (" + info.NumDegreesKnown() + " known, the other one has it " + finished + "x), liking " + (int)r.LTR.Liking
-                + "; counters " + c[kKdfTravel] + "/" + c[kKdfTravel + 1] + "/" + c[kKdfTravel + 2];
-            string verdict = op == "start" || finished == 0 ? "" : "; verdict: " + (on == true ? school && degree ? "FIXED" : "BROKEN" : !school && !degree ? "BROKEN" : "NOBUG");
-            o["line"] = op == "start" ? "knowntravel trip, before: " + text : "knowntravel trip (switch " + (on == true ? "on" : "off") + "): at home again: " + text + verdict;
+            o["line"] = arm + text;
             return o;
+        }
+
+        static string KdtWord(bool known) { return known ? "known" : "forgotten"; }
+
+        static SimDescription KdtMe()
+        {
+            SimDescription me = SimDescription.Find(sKdtMe);
+            if (me == null) throw new McpException("knowntravel_trip: the traveller is not here");
+            return me;
+        }
+
+        static SimDescription KdtTeach(SimDescription me)
+        {
+            SimDescription who = null;
+            foreach (Household h in Household.sHouseholdList)
+            {
+                if (h == null || h == me.Household || h.IsSpecialHousehold || h.LotHome == null) continue;
+                foreach (SimDescription d in h.SimDescriptions)
+                    if (who == null && KdfFits(d, me) && d.YoungAdultOrAbove && d.AlmaMater != Sims3.SimIFace.CAS.AlmaMater.None && !sKdtUsed.Contains(d.SimDescriptionId)) who = d;
+            }
+            if (who == null) throw new McpException("knowntravel_trip: nobody in town fits");
+            AcademicDegreeStaticData data = null;
+            foreach (DictionaryEntry kv in (IDictionary)sKdfGm.GetField("sDictionary", kKdfAll).GetValue(null))
+                if (data == null && ((AcademicDegreeStaticData)kv.Value).RequiredNumberOfCredit > 0) data = (AcademicDegreeStaticData)kv.Value;
+            if (data == null) throw new McpException("knowntravel_trip: no degrees (needs University Life)");
+            sKdtDegree = (ulong)data.AcademicDegreeName;
+            ((IDictionary<ulong, AcademicDegree>)sKdfValues.GetValue(who.CareerManager.DegreeManager))[sKdtDegree] = new AcademicDegree(data.AcademicDegreeName, data, data.RequiredNumberOfCredit);
+            Relationship made = Relationship.Get(me, who, true);
+            made.LTR.UpdateLiking(40f);
+            InformationLearnedAboutSim learned = made.InformationAbout(who);
+            sKdfSchool.SetValue(learned, true);
+            sKdfKnown.SetValue(learned, new List<AcademicDegreeNames>(new AcademicDegreeNames[] { data.AcademicDegreeName }));
+            return who;
         }
     }
 }
