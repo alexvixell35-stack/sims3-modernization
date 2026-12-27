@@ -110,7 +110,7 @@ namespace Ts3Agent
             try { ia.Cleanup(); }
             catch (NullReferenceException) { tail = "NullReferenceException (no rabbit hole)"; }
             int[] c = HcfCounters();
-            bool rFunOn = HcfState(rider, rk) == 1, hFunOn = HcfState(horse, hk) == 1, rHungerOn = HcfOnK(rider, CommodityKind.Hunger);
+            bool rFunOn = HcfState(rider, resume ? rk.FindAll(delegate(CommodityKind k) { return k != CommodityKind.Hunger; }) : rk) == 1, hFunOn = HcfState(horse, hk) == 1, rHungerOn = HcfOnK(rider, CommodityKind.Hunger);
             foreach (CommodityKind k in rk) HcfPut(rider, k, !rWas.Contains(k));
             foreach (CommodityKind k in hk) HcfPut(horse, k, !hWas.Contains(k));
             HcfPut(rider, CommodityKind.Hunger, rHunger);
