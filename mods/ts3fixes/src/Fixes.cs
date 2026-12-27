@@ -753,7 +753,7 @@ namespace Ts3Fixes
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
-            ApplyRelGlowStale();       // docs/2134 (RelGlowStale.cs): relglowstale, off by default; swaps RelationshipsPanel.Repopulate only when it is on at load
+            ApplyRelGlowStale();       // docs/2134 (RelGlowStale.cs): relglowstale, on by default; swaps RelationshipsPanel.Repopulate only when it is on at load
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -2344,7 +2344,7 @@ namespace Ts3Fixes
                 case "motivebar": return Instantiator.kMotiveBarImageCache;
                 case "buffgrid": return Instantiator.kBuffGridInPlace;
                 case "buffgridtick": return Instantiator.kBuffGridTick;
-                case "relglowstale": return Instantiator.kRelGlowStale;  // off (RelGlowStale.cs, docs/2134)
+                case "relglowstale": return Instantiator.kRelGlowStale;  // on (RelGlowStale.cs, docs/2134)
                 case "buffgridreuse": return Instantiator.kBuffGridReuse;
                 case "namecache": return Instantiator.kSimNameCache;
                 case "detailprio": return Instantiator.kDetailPriorityCache;

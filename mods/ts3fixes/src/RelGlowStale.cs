@@ -6,7 +6,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // relglowstale (tuning kRelGlowStale, default off; UI only, nothing saved; docs/2134). EA bug [verified, ilspycmd UI.dll]:
+    // relglowstale (tuning kRelGlowStale, default on; UI only, nothing saved; docs/2134). EA bug [verified, ilspycmd UI.dll]:
     // the Relationships panel keeps a list of Sims whose relationship (LTR) changed, mSimLTRChangedList. OnTick (run after a
     // RelationshipsChanged) adds a Sim when its LTR text changed. When nothing else changed it shows the glow (window 37) on
     // those rows and clears the list. When something else changed in the same pass (a new or lost relationship, a new

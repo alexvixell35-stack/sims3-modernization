@@ -4,7 +4,7 @@ Static bug hunt over the live-mode UI (HUD panels, TNS, map view, skill journal,
 Sims3GameplaySystems read with ilspycmd (1.67). No EA code is reproduced here, only class, method and field names.
 Claim marks: **[verified]** = read in the IL/decompile; **[inferred]** = our reading, not proven in game.
 
-**Status: `relglowstale` built 2026-12-19, default off, selftest passes, not yet run in game.**
+**Status: `relglowstale` built 2026-12-19, selftest passes, proven in game 2026-12-27 (`relglowstale-forced`: with the switch off the spent list stays after the rebuild, with it on the list is cleared, 0 errors), default on.**
 
 ## 1. The bug [verified]
 
