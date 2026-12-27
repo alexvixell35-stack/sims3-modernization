@@ -22,8 +22,8 @@ namespace Ts3Fixes
     // searches took >= 200 ms gets one line (40 a session), every Sim; compare it with the hitch record of that frame.
     // Counters [1353] picks timed, [1354] slow picks, [1355] ms in slow picks' searches, [1356] errors.
     //
-    // venuepickfast (tuning kVenuePickFast, OFF since the 2026-11-20 import (no verdict); timing only, NPCs only: a household, selected or unknown-scope
-    // Sim (IsPlayerSim) keeps EA's single slice, because other tasks running between its searches could change what it picks). Why one pick can take seconds [verified,
+    // venuepickfast (tuning kVenuePickFast, OFF since the 2026-11-20 import (no verdict); timing only, every Sim (docs/1024: a timing change, so
+    // household, selected and unknown-scope Sims get it too; other tasks running between searches may change the pick, as in play)). Why one pick can take seconds [verified,
     // decompiled simler90 Autonomy]: each motive's FindBestActionForCommodityOnLot is a full FindBestAction on the venue lot
     // (mOverriddenLocalAutonomyLot; nothing off the lot is gathered, so there is nothing to filter): every lot object pair
     // for that commodity, the actor's own and inventory maps, and the commodity map of every other Sim on the lot (socials),
@@ -66,43 +66,67 @@ namespace Ts3Fixes
                 new Type[] { typeof(CommodityKind), typeof(Lot), typeof(bool), typeof(AutonomySearchType), typeof(InteractionFlags) }, typeof(VenuePickHook), "FindHook", "FindOrig");
         }
 
+        // The open pick is a record of ours (VpPick) in sVpPicks, looked up again by task after the waiting call: a class of ours in a local of the
+        // hook frame fails the Sim's whole save while it sleeps in PickOrig / FindOrig (docs/handoff/unsavable-frames-rc4-1220.md).
+        static bool VpBegin(MetaAutonomyVenueType venueType, Sim sim, Lot lot)
+        {
+            if (!(ShortcutOn("venuepicktime") || ShortcutOn("venuepickfast"))) return false;
+            try
+            {
+                VpPick p = new VpPick();
+                p.Task = Simulator.CurrentTask;
+                p.Sim = sim;
+                p.Lot = lot;
+                p.Venue = venueType;
+                p.T0 = SrcNowUs();
+                p.LastEnd = p.T0;
+                VpPick old = VpOpen();  // a pick nested in a pick (not seen in EA code): the inner one is timed
+                if (old != null) sVpPicks.Remove(old);
+                if (sVpPicks.Count >= 8) sVpPicks.RemoveAt(0);
+                sVpPicks.Add(p);
+                return true;
+            }
+            catch (Exception) { PatchCounters()[1356]++; return false; }
+        }
+
+        static void VpEndOpen()
+        {
+            VpPick p = VpOpen();
+            if (p != null) VpEnd(p);
+        }
+
+        // before FindOrig: true = a pick is open (timed); the yield of venuepickfast runs here
+        static bool VpFindBefore()
+        {
+            VpPick p = sVpPicks.Count == 0 ? null : VpOpen();
+            if (p == null) return false;
+            if (ShortcutOn("venuepickfast")) VpYield(p);
+            return true;
+        }
+
+        static void VpSearchOpen(CommodityKind commodity, uint t0, InteractionInstance r)
+        {
+            VpPick p = VpOpen();
+            if (p != null) VpSearch(p, commodity, t0, r);
+        }
+
         public class VenuePickHook
         {
             public void PickHook(MetaAutonomyVenueType venueType, Sim sim)
             {
-                VpPick p = null;
-                if (ShortcutOn("venuepicktime") || ShortcutOn("venuepickfast"))
-                {
-                    try
-                    {
-                        p = new VpPick();
-                        p.Task = Simulator.CurrentTask;
-                        p.Sim = sim;
-                        p.Lot = (Lot)(object)this;
-                        p.Venue = venueType;
-                        p.T0 = SrcNowUs();
-                        p.LastEnd = p.T0;
-                        VpPick old = VpOpen();  // a pick nested in a pick (not seen in EA code): the inner one is timed
-                        if (old != null) sVpPicks.Remove(old);
-                        if (sVpPicks.Count >= 8) sVpPicks.RemoveAt(0);
-                        sVpPicks.Add(p);
-                    }
-                    catch (Exception) { PatchCounters()[1356]++; p = null; }
-                }
+                bool began = VpBegin(venueType, sim, (Lot)(object)this);
                 try { PickOrig(venueType, sim); }
-                finally { if (p != null) VpEnd(p); }
+                finally { if (began) VpEndOpen(); }
             }
             public void PickOrig(MetaAutonomyVenueType venueType, Sim sim) { } // Lot.MakeSimDoSomethingAfterArrivingAtVenue
 
             public InteractionInstance FindHook(CommodityKind commodity, Lot lot, bool prioritizeDistance, AutonomySearchType searchType, InteractionFlags flags)
             {
-                VpPick p = sVpPicks.Count == 0 ? null : VpOpen();
-                if (p == null) return FindOrig(commodity, lot, prioritizeDistance, searchType, flags);
-                if (ShortcutOn("venuepickfast")) VpYield(p);
+                if (!VpFindBefore()) return FindOrig(commodity, lot, prioritizeDistance, searchType, flags);
                 uint t0 = SrcNowUs();
                 InteractionInstance r = null;
                 try { r = FindOrig(commodity, lot, prioritizeDistance, searchType, flags); return r; }
-                finally { VpSearch(p, commodity, t0, r); }
+                finally { VpSearchOpen(commodity, t0, r); }
             }
             public InteractionInstance FindOrig(CommodityKind commodity, Lot lot, bool prioritizeDistance, AutonomySearchType searchType, InteractionFlags flags) { return null; } // Autonomy.FindBestActionForCommodityOnLot (5 arguments)
         }
@@ -112,7 +136,7 @@ namespace Ts3Fixes
         static void VpYield(VpPick p)
         {
             bool own = false;
-            try { own = p.Sim != null && p.Task == p.Sim.ObjectId && !IsPlayerSim(p.Sim) && MayYield(); }
+            try { own = p.Sim != null && p.Task == p.Sim.ObjectId && MayYield(); }
             catch (Exception) { PatchCounters()[1359]++; }
             if (!own) { PatchCounters()[1358]++; return; }
             PatchCounters()[1357]++;

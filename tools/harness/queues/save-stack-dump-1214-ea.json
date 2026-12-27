@@ -1,0 +1,112 @@
+{
+  "note": "save-stack-dump-1214-ea (2026-12-14), RUN FIRST, before savestackmap is turned on anywhere: do the stack positions in a real save fit the formula of the save stack map (docs/1016)? Correctness only, nothing in the save changes. The package is the one of the savestackmap queues, with savestackdump on and savestackmap off. Pass: off=0 and frames other than #0 that fit; the numbers are the line counts of the rules and the last 'savestackdump: stack' line.",
+  "edition": "ea",
+  "stopQueueOnFail": true,
+  "gateBranch": "feature/save-stack-map-b-1214",
+  "agentPackage": "game-copy/ts3agent.package.save-stack-map3-1214-ea169",
+  "rewind": "off",
+  "regexCases": {
+    "^ts3native 0\\.36\\.350-v035rc1 ": {
+      "match": [
+        "ts3native 0.36.350-v035rc1 2026-12-12 21:20:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.338-rc1211b 2026-12-11 14:00:00"
+      ]
+    },
+    "savestackdump: #[1-9]\\d* fits,": {
+      "match": [
+        "ts3fixes: savestackdump: #1 fits, ret=48 args=40 depth=2"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackdump: #0 fits, ret=0 args=0 depth=2",
+        "ts3fixes: savestackdump: #2 OFF, wanted ret=16 args=16, ret=20 args=16"
+      ]
+    },
+    "savestackdump: stack \\d+ task=\\w+ frames=\\d+, session: fits=[1-9]\\d* off=0 ": {
+      "match": [
+        "ts3fixes: savestackdump: stack 12 task=1f frames=4, session: fits=40 off=0 unknown=1"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackdump: stack 12 task=1f frames=4, session: fits=40 off=3 unknown=1",
+        "ts3fixes: savestackdump: stack 1 task=1f frames=1, session: fits=0 off=0 unknown=1"
+      ]
+    },
+    "savestackdump: #\\d+ OFF,": {
+      "match": [
+        "ts3fixes: savestackdump: #2 OFF, wanted ret=16 args=16, ret=20 args=16"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackdump: #1 fits, ret=48 args=40"
+      ]
+    },
+    "savestackdump: stack \\d+ \\w+Exception ": {
+      "match": [
+        "ts3fixes: savestackdump: stack 3 NullReferenceException Object reference"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackdump: stack 12 task=1f frames=4, session: fits=40 off=0 unknown=1"
+      ]
+    },
+    "savestackdump lines capped|other lines capped": {
+      "match": [
+        "ts3fixes: savestackdump lines capped at 8000"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackdump: stack 12 task=1f frames=4, session: fits=40 off=0 unknown=1"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL detour Route_GetOption"
+      ],
+      "noMatch": [
+        "OK   detour Route_GetOption at 0x0074DF80"
+      ]
+    },
+    "savestackmap: written=": {
+      "match": [
+        "ts3fixes: savestackmap: written=812, mapped=40, no hook frame=700, left as today=72, our code sleeps=72, refused=0"
+      ],
+      "noMatch": [
+        "ts3fixes: savestackdump: stack 1 task=1f frames=1"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "ssd-dump-ea",
+      "note": "[est 8 min] Baseline-BP, dump on, two Sim hours, one save",
+      "asi": "game-copy/earc-v035-1213b/ts3native.asi",
+      "iniBase": "game-copy/earc-v035-1213b/ts3native.ini",
+      "ini": {
+        "UserDiag.LinesPerPrefix": 8000
+      },
+      "fixesPackage": "game-copy/save-stack-map-b-1214-ea169/ts3fixes.package",
+      "pinReason": "script-only change: the savestackmap package with the v0.3.5 asi and ini (earc-v035-1213b), the pair players get",
+      "releaseDefaults": true,
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-stack-dump"
+      },
+      "timeoutMin": 12,
+      "scriptErrorsMax": 0,
+      "logRequire": {
+        "^ts3native 0\\.36\\.350-v035rc1 ": 1,
+        "savestackdump: #[1-9]\\d* fits,": 20,
+        "savestackdump: stack \\d+ task=\\w+ frames=\\d+, session: fits=[1-9]\\d* off=0 ": 10
+      },
+      "logForbid": {
+        "^FAIL\\b": 0,
+        "savestackdump: #\\d+ OFF,": 0,
+        "savestackdump: stack \\d+ \\w+Exception ": 0,
+        "savestackdump lines capped|other lines capped": 0,
+        "savestackmap: written=": 0
+      }
+    }
+  ]
+}

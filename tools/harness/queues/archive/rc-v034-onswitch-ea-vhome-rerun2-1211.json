@@ -1,0 +1,92 @@
+{
+  "note": "rc-v034-onswitch-ea-vhome-rerun2 (2026-12-11): rerun1 r1 FAILed in the OFF arm (borrowed townie sent home by its own autonomy during the 3 s gap between setup and go, go answered no test Sim); repro now sets fail on and the marker first and runs setup right before go, both arms. rc-v034-onswitch-ea-vhome-rerun1 (2026-12-11): rerun of bp-onsw-vhomefadewalk-force-earc1210 after a hollow repro (2026-12-10 19:20 EA laptop: the switch fired, ts3native.log \"walked off 23 m toward an off-screen road spot, then EA's fade\", but the go step waited a fixed 10 s, so the walk and the fade were over before the walking check). Repro fix bugfix/rc-vhomefade-1211: go waits 1 s, the walking check polls state every 1 s (max 30 s) for moved >= 3 m while not gone; the fade check polls the bare answer (path \"\", was \"result\", which never matched a string answer). Same pins, run from a checkout with this repros.json. rc-v034-onswitch-ea (2026-12-10): v0.3.4 RC ON-switch check on the EA laptop (TS3_MACHINE=ea-laptop TS3_LAUNCH=ea, EA app 1.69.47, DXVK, no Apex; correctness only, no timing): one job per forced repro of an RC default-ON ts3fixes switch (25 repros, 30 switches), proving each switch fired in game. Pins: asi game-copy/earc-v034-1210/ts3native.asi, iniBase game-copy/earc-v034-1210/ts3native.ini, ts3fixes game-copy/earc-v034-1210/ts3fixes.package, agent game-copy/ts3agent.package.earc-v034-1210 (EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)). Every job: releaseDefaults, version read-backs 0.36.338-rc1210 EA + host EA app 1.69.47, logForbid ^FAIL, 0 script errors, -disablestoryprogression. reuseSession (onFail restart): consecutive jobs on one save share a load; stopQueueOnFail false so one switch failing does not hide the rest. Saves: Baseline-BP (pure checks, flagwait, cast-quick, vhomefadewalk, fire-clip, owidlehome), Baseline-SV (reachuse2), Baseline-IP (sprinkler-basement, basement-sweep). Est total ~196 min (4 fresh loads ~9 min each: BP jobs 1 and 13 (maxJobs 12), SV, IP; reused window +2 min; each drift reload, e.g. after vhomefadewalk-force or fire-clip, adds ~9 min). rewind auto: the EA laptop has no apex-rewind Bin state, so queue.ts drops the rewind groups at the start and reuseSession decides (TS3_REWIND=off dry-run shows the plan). Fired-counter rules only for fireclip (fireclip_cases>=1, fireclip_put_out>=1, fireclip_errors<1) and owidlehome (owidlehome_skipped>=1, owidlehome_errors<1); errors-only rules slot4019<1 (playpenflags) and slot4022<1 (voodoobindwait). No fired-counter rule, verdict read from the repro jsonl by hand: playpenflags voodoobindwait saunawoohoopreg frontdoornull stairstop stairchain stairadj stairobjpass stairreset celebwaitreact autographfan celebimpress inusesweep siteatchair napseat tileguard showstagerelease npcshowautonomy penwait whackwatchnull horsejumploop flagwait castquick castcolornow vhomefadewalk reachuse2 sprinklerbasement randposbasement. Known test-side gaps: cast-quick's \"$on\" patches args become false outside a repro loop (both switches OFF during the bench); sprinkler-basement and basement-sweep need agent stair_force, absent from ts3agent earc-v034-1210 (expected FAIL at step 3). RC ON switches with no repro (not run; judged by offline selftests / earlier in-game evidence, 38): watchdogocean fakemetaseen modsubclass standwaitnodest alarmquitremove imageshaasync safespotradius shorememo portalask boxstallwait fglnmemo fglnadjroom fglnsaneany fglsocialmid fglropfloor elevhold bathtwin beeperend skipworkstale medalarmnull ladderkeep spiralkeep tvdisclisten fryertarget lineswitchaio weatherstonestuck fertilitybuff doorbumpdedup instnullguard servicesloopguard servicerobotnull sendhomenull portalbeamgone waterjumpgone watchfirefail linestale servicefadewalk autonomyfailcooldown. Dropped before the first run (2026-12-10): cast-quick (its \"$on\" step args only resolve inside a repro loop, so castquick / castcolornow would run OFF) and sprinkler-basement / basement-sweep (steps call agent command stair_force, which no agent source has): castquick, castcolornow, sprinklerbasement, randposbasement have no runnable repro on this agent and are judged by their offline selftests / PR evidence like the no-repro list.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "reuseSession": {
+    "maxJobs": 12,
+    "onFail": "restart"
+  },
+  "agentPackage": "game-copy/ts3agent.package.earc-v034-1210",
+  "jobs": [
+    {
+      "id": "bp-onsw-vhomefadewalk-force-earc1210-r2",
+      "note": "[est 10 min] ON-switch check (EA 1.69.47, correctness only) for vhomefadewalk via repro vhomefadewalk-force on Baseline-BP. forced RouteToLot failure, off then on; the repro's own mustMatch 'walked 8500=[1-9].*errors 8504=0' gates the on arm; 8500-8504 not exported by the agent. vhomefadewalk: no fired-counter rule: verdict read from the repro jsonl by hand (the step mustMatch is the in-game proof). Pass: repro steps ok, no fired-counter rule, 0 FAIL lines, 0 script errors, version read-backs.",
+      "asi": "game-copy/earc-v034-1210/ts3native.asi",
+      "iniBase": "game-copy/earc-v034-1210/ts3native.ini",
+      "fixesPackage": "game-copy/earc-v034-1210/ts3fixes.package",
+      "pinReason": "EA 1.69.47 v0.3.4 RC set earc-v034-1210 (release/v034-rc 077dfc7d8, clouding off): ts3native-ea169.asi.earc-v034-1210 (0.36.338-rc1210, sha256 c8eef1d722a6), ts3native-ea169.ini.earc-v034-1210 (1ff8cb38d31c), ts3fixes.package.earc-v034-1210 (e6817cbb9119, tuning 5799ed56ae0d), ts3agent.package.earc-v034-1210 (aa304400c1bf)",
+      "save": "Baseline-BP",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "run": {
+        "profile": {
+          "minutes": 8,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "vhomefadewalk-force",
+          "fixesReport": "vhomefadewalk,vhomenodest"
+        }
+      },
+      "timeoutMin": 27,
+      "logRequire": {
+        "^ts3native 0\\.36\\.338-rc1210 ": 1,
+        "^release: 0\\.36\\.338-rc1210 EA$": 1,
+        "^host build: EA app 1.69.47": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      }
+    }
+  ],
+  "regexCases": {
+    "^ts3native 0\\.36\\.338-rc1210 ": {
+      "match": [
+        "ts3native 0.36.338-rc1210 2026-12-10 12:30:00"
+      ],
+      "noMatch": [
+        "ts3native 0.36.309-m1203 2026-12-03 12:30:00",
+        "ts3native 0.36.305-eam1124d2 2026-11-25 00:30:00",
+        "ts3native 0.36.303-eam1124b2 2026-11-25 00:30:00",
+        "ts3native 0.36.308-m1201 2026-12-01 10:00:00",
+        "ts3native 0.36.309-m12031 2026-12-03 12:30:00"
+      ]
+    },
+    "^release: 0\\.36\\.338-rc1210 EA$": {
+      "match": [
+        "release: 0.36.338-rc1210 EA"
+      ],
+      "noMatch": [
+        "release: 0.36.309-m1203 EA",
+        "release: 0.36.338-rc1210 retail",
+        "release: 0.36.305-eam1124d2 EA",
+        "release: 0.36.303-eam1124b2 EA",
+        "release: 0.36.308-m1201 EA"
+      ]
+    },
+    "^host build: EA app 1.69.47": {
+      "match": [
+        "host build: EA app 1.69.47"
+      ],
+      "noMatch": [
+        "host build: Steam 1.67",
+        "host build: retail 1.67"
+      ]
+    },
+    "^FAIL\\b": {
+      "match": [
+        "FAIL cas trim: WriteTrap=1 needs Detect=1 (the save's inventory pass picks the cells): off",
+        "FAIL uaf check: ring (err 8)"
+      ],
+      "noMatch": [
+        "OK   cas trim realm shape sites: 5 call sites",
+        "FAILED to open x",
+        "SKIP uaf check: EA heap Free not as expected"
+      ]
+    }
+  }
+}

@@ -249,6 +249,27 @@ namespace Ts3Fixes
             public bool CrimeOrig(StakeoutInteractionCompleteListener listener) { return false; } // receives Stakeout.InitiateCrimeToWitness's original body
         }
 
+        static long PeTakeLock(object inst)
+        {
+            PeLock l = null;
+            lock (sPeLocks) { if (sPeLocks.TryGetValue(inst, out l)) sPeLocks.Remove(inst); }
+            return SaveHold.Put(l);
+        }
+
+        static void PeRestoreHeld(long h, Door used)
+        {
+            PeLock l = SaveHold.Get<PeLock>(h);
+            SaveHold.Drop(h);
+            if (l == null || !PeRestoreLock(ShortcutOn("privateeyecase"), used != null && ReferenceEquals(used, l.Door), l.Type == CommonDoor.tLock.Anybody)) return;
+            try
+            {
+                if (l.Door.HasBeenDestroyed) return;
+                l.Door.SetLockTypeAndOwner(l.Type, l.Owner, l.OneWay);
+                PatchCounters()[2502]++;
+            }
+            catch (Exception) { PatchCounters()[2503]++; }
+        }
+
         // (d)
         public class PeBreakHook
         {
@@ -273,7 +294,18 @@ namespace Ts3Fixes
             }
             public bool RunOrig() { return false; } // receives PrivateEyeInteractions.BreakIntoHouse.Run's original body
 
+            // Cleanup sleeps in the original: the frame keeps a SaveHold token, not the PeLock (docs/1016 §20); a token lost to a load = no restore
             public void CleanupHook()
+            {
+                long h = PeTakeLock(this);
+                Door used = null;
+                if (h != 0) { try { used = sPeDoor.GetValue((object)this) as Door; } catch (Exception) { PatchCounters()[2503]++; } }
+                try { CleanupOrig(); }
+                catch { SaveHold.Drop(h); throw; }
+                PeRestoreHeld(h, used);
+            }
+            // CleanupHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public void CleanupHook_v035()
             {
                 PeLock l = null;
                 lock (sPeLocks) { if (sPeLocks.TryGetValue(this, out l)) sPeLocks.Remove(this); }

@@ -1,0 +1,49 @@
+file:line	class	mechanism	switch	reason	edit
+mods/ts3fixes/src/UserDiag.cs:112	NA	world summary diag line	-	counts active household members for a log line	
+mods/ts3fixes/src/VehicleLeaks.cs:164	REMOVE	dead seat refs clearing	vehseatdestroy=false	VlWho hh: at :333 hh behaves like other (both keep), but at :471 'if (hh) return;' skips EA-bug dead-ref clearing when a live household Sim rides along	at :471 drop 'if (hh) return;' and at :486 change '&& !other' to '&& !other && !hh' (release still never with a live household Sim inside)
+mods/ts3fixes/src/VehicleLeaks.cs:207	REMOVE	dead parking reservation clear	vehparkreserve=false	VlParkKept keeps dead reservations on the active household's lot; unreserving a destroyed/inventoried vehicle's spot is an EA bug fix	at :208 reduce to 'if (lot == null) return true;' (drop the act.Household/LotHome clause and the act local)
+mods/ts3fixes/src/VehicleLeaks.cs:333	REMOVE	leaked get-in vehicle release	vehgetinleak=false	release of a throwaway vehicle left by a get-in is a bug fix; but the inventory branch adds a vehicle to the Sim's inventory = household data in the save, keep that exempt. ask: partial removal	at :333 'IsPlayerSim(s) || hh || other' -> '(IsPlayerSim(s) && !VlThrowaway(v)) || hh || other'
+mods/ts3fixes/src/VehicleLeaks.cs:351	NA	vehgetinleak check arm	vehgetinleak=false	check-only arm resetting an NPC inside a get-in (repro Sim pick)	
+mods/ts3fixes/src/VehicleLeaks.cs:453	REMOVE	destroyed-seated Sim refs clear	vehseatdestroy=false	+1l (:466 '|| deadHh'): a household Sim destroyed while seated keeps EA's dangling refs; clearing refs of a destroyed Sim is a bug fix, no save/teleport/fake	at :466 drop '|| deadHh'; then the deadHh param and :453 hh capture are unused (remove)
+mods/ts3fixes/src/VenueIntensity.cs:21	NA	header comment	venueintensity=true	comment states the IsPlayerSim exemption; update text with :65	
+mods/ts3fixes/src/VenueIntensity.cs:65	REMOVE	venue intensity column swap	venueintensity=true	EA bug fix (wrong Intensity column per world); household gets EA's wrong value today	at :65-66 replace 'if (IsPlayerSim(sim)) c[4238]++; else swap = true;' with 'swap = true;' (slot 4238 becomes unused)
+mods/ts3fixes/src/VenueIntensity.cs:99	NA	check picks NPC Sim	venueintensity=true	check picks a non-player Sim; still valid after the change (does not assert the exemption)	
+mods/ts3fixes/src/VenuePickTime.cs:26	NA	header comment	venuepickfast=false	comment of the venuepickfast household rule; update with :115	
+mods/ts3fixes/src/VenuePickTime.cs:115	REMOVE	yield between venue searches	venuepickfast=false	timing slice (Sleep(0) between motive searches), EA code still picks; a throttle/timing change, not fake	at :115 drop '&& !IsPlayerSim(p.Sim)'
+mods/ts3fixes/src/VenuePickTime.cs:159	NA	log scope label	venuepicktime=true	hh/unseen/seen label in a diag line	
+mods/ts3fixes/src/VhomeFadeWalk.cs:25	NA	header comment	vhomefadewalk=true	comment; update with :86/:242	
+mods/ts3fixes/src/VhomeFadeWalk.cs:86	REMOVE	walk off before EA fade	vhomefadewalk=true	EA bug fix (seen Sim vanishes on failed home route); walk is an ordinary route, fade stays EA's; not teleport/fake/save	at :86 'bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);' -> 'bool household = false;' (Core.Decide unchanged; selftest stays valid)
+mods/ts3fixes/src/VhomeFadeWalk.cs:134	NA	comment	vhomefadewalk=true	comment on VfwSeen	
+mods/ts3fixes/src/VhomeFadeWalk.cs:137	NA	UfWhy seen gate	vhomefadewalk=true	UfWhy for :86/:242/:305 rows: CURRENT UfWhy is fine (kHousehold = seen -> walk, the fix); a no-household variant would send off-screen household Sims to EA's fade, also vanilla	
+mods/ts3fixes/src/VhomeFadeWalk.cs:177	NA	log seen label	vhomefadewalk=true	diag line	
+mods/ts3fixes/src/VhomeFadeWalk.cs:242	REMOVE	walk off before EA fade (no lot)	vhomefadewalk=true	same fix, GoToVirtualHome without a lot	at :242 -> 'bool household = false;'
+mods/ts3fixes/src/VhomeFadeWalk.cs:305	REMOVE	service worker walk before fade	servicefadewalk=true	+1l (:313 '!household &&' in the UfWhy arg; current UfWhy OK): service worker in the active household/selectable is rare; EA bug fix	at :305 -> 'bool household = false;' (or drop it and '!household &&' at :313)
+mods/ts3fixes/src/VhomeFadeWalk.cs:472	NA	VhomeFadeWalkForce test output	vhomefadewalk=true	test command	
+mods/ts3fixes/src/VhomeFadeWalk.cs:488	NA	VhomeFadeWalkForce test output	vhomefadewalk=true	test command	
+mods/ts3fixes/src/VhomeFadeWalk.cs:508	NA	test setup selected Sim	vhomefadewalk=true	repro setup anchor	
+mods/ts3fixes/src/VhomeFadeWalk.cs:523	NA	test picks townie	vhomefadewalk=true	repro Sim pick excludes active household	
+mods/ts3fixes/src/VhomeFadeWalk.cs:543	NA	test borrows townie	vhomefadewalk=true	+2l (:545 IsPlayerSim): repro Sim pick	
+mods/ts3fixes/src/VhomeFadeWalkCore.cs:14	NA	comment	-	comment	
+mods/ts3fixes/src/VhomeFadeWalkCore.cs:25	NA	comment	-	comment	
+tools/selftest/vhomefadewalk/VhomeFadeWalkTest.cs:14	TEST	Decide/ServiceDecide household arm	-	+:20, :53 assert household -> kExempt in Core; still pass if callers pass false; must change only if the household param is dropped from Core	none if edit is caller-side
+mods/ts3fixes/src/ViewLenient.cs:174	REMOVE	view from where it stands	viewlenient=true, viewlenienthh=true	relaxed routing for view/contemplate; household already on via viewlenienthh (default ON), fold it into viewlenient	at :174 pass 'false' instead of 'IsPlayerSim(sim)' (viewlenienthh then unused; retire it)
+tools/selftest/viewlenient/ViewLenientTest.cs:92	TEST	viewlenienthh household-only arm	viewlenienthh=true	asserts BlockedUseCore hh switch semantics; unchanged if only the caller changes, drop if viewlenienthh is retired	
+mods/ts3fixes/src/ViewLenient.cs:295	NA	lot diag from selected Sim	viewlenient=true	diagnostic command	
+mods/ts3fixes/src/VisitTooLate.cs:68	KEEP-fake	send late guest home	visittoolate=true	!guest.IsSelectable: pushes EA's MakeSimGoHome on a player-controlled Sim. ask: not strictly teleport/fake/save, new rule would say REMOVE (EA bug fix), but it overrides player control	(if REMOVE) at :68 pass 'true' for guestNpc
+mods/ts3fixes/src/VisitTooLateChecks.cs:22	TEST	control case guestNpc=false	visittoolate=true	check asserts a selectable guest is never sent home (control); must change if :68 becomes REMOVE and the param is dropped	
+mods/ts3fixes/src/VisitTooLateChecks.cs:34	NA	check live log selectable label	visittoolate=true	diag text	
+mods/ts3fixes/src/WakePark.cs:18	NA	comment	wakeprobe	comment	
+mods/ts3fixes/src/WakePark.cs:27	NA	comment	-	comment	
+mods/ts3fixes/src/WakePark.cs:31	NA	comment	-	comment	
+mods/ts3fixes/src/WakePark.cs:64	NA	IsActiveSim hook plumbing	wakepark=false	patchability check, EA's IsActiveSim, not a household exemption	
+mods/ts3fixes/src/WakePark.cs:74	NA	IsActiveSim hook plumbing	wakepark=false	patch install	
+mods/ts3fixes/src/WakePark.cs:104	NA	comment	-	comment	
+mods/ts3fixes/src/WakePark.cs:114	REMOVE	park unseen SimUpdate passes	wakepark=false (kWakeParkTicks)	+1l (:117): throttle gated on UfWhy==0; UfWhyBody kHousehold keeps household never unseen -> needs the NO-HOUSEHOLD UfWhy variant here; the 'active' skip at :186 (EA active Sim) may stay	at :114 and :117 call the UfWhy variant without the IsPlayerSim line (e.g. UfWhyNoHh(s)); variant still returns seen for the selected Sim's on-screen/near-viewer reasons
+mods/ts3fixes/src/WakePark.cs:141	NA	view-change detection	wakepark=false	active household id is part of the wake-all view key	
+mods/ts3fixes/src/WakePark.cs:192	NA	comment	-	comment	
+mods/ts3fixes/src/WakePark.cs:210	NA	IsActiveSim hook body	-	worker guard, not household	
+mods/ts3fixes/src/WakePark.cs:226	NA	hook orig stub	-	stub	
+mods/ts3fixes/src/WalkHand.cs:134	KEEP-save	walk-style request hand-over at save	savestackmap=false	changes what the saved stack holds; code comment already says save change	
+mods/ts3fixes/src/WalkHandCore.cs:16	NA	comment	-	comment documenting the KEEP-save rule	
+mods/ts3fixes/src/WildLotSkip.cs:35	NA	header comment	wildlotskip=false	+1l (:36) comment; update with :53	
+mods/ts3fixes/src/WildLotSkip.cs:53	REMOVE	wild animal lot repick / long-walk cancel	wildlotskip=false	repick from EA weights + deadline cancel of a long GoToLot; HouseholdExempt||IsPlayerSim guard (adopted pet/selected/unknown scope)	at :53 'return s == null || HouseholdExempt(s) || IsPlayerSim(s);' -> 'return s == null;'

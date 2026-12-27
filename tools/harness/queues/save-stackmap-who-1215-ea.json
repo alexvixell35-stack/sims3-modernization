@@ -1,0 +1,61 @@
+{
+  "note": "save-stackmap-who-1215-ea (2026-12-15): the open point of chain ssm6. The save made with savestackmap on is loaded twice without our mod, the save of the unmodded game once. Every few seconds: all Sim descriptions, all Sims in the world, all cars with their drivers. Reads only, correctness only. Needs the saves SaveSm-on and SaveSm-van of chain ssm6 (save-stackmap-1214-ea) in the Saves folder.",
+  "edition": "ea",
+  "stopQueueOnFail": false,
+  "gateBranch": "test/stack-map-round2-1215",
+  "agentPackage": "game-copy/ts3agent.package.save-stack-map3-1214-ea169",
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "ssw-on-removed-a-ea",
+      "note": "[est 4 min] the switch-on save without our mod, first time",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveSm-on",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-stackmap-load-who"
+      },
+      "timeoutMin": 13,
+      "agentArm": "sim_gone_load",
+      "scriptErrorsMax": 0
+    },
+    {
+      "id": "ssw-on-removed-b-ea",
+      "note": "[est 4 min] the same save again",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveSm-on",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-stackmap-load-who"
+      },
+      "timeoutMin": 13,
+      "agentArm": "sim_gone_load",
+      "scriptErrorsMax": 0
+    },
+    {
+      "id": "ssw-van-ea",
+      "note": "[est 4 min] control: the save of the unmodded game",
+      "asi": "none",
+      "ourMods": false,
+      "save": "SaveSm-van",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "noiseCheck": false,
+      "run": {
+        "repro": "save-stackmap-load-who"
+      },
+      "timeoutMin": 13,
+      "agentArm": "sim_gone_load",
+      "scriptErrorsMax": 0
+    }
+  ]
+}

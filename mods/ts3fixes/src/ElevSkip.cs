@@ -273,6 +273,7 @@ namespace Ts3Fixes
             public bool StartHook(Sim s)
             {
                 long t0 = SimClock.CurrentTicks;
+                EhdArm(this, s);  // docs/952 (ElevHold.cs): the held car's checks for riders who can still come
                 bool r = StartOrig(s);
                 try
                 {

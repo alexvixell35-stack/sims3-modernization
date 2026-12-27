@@ -126,6 +126,7 @@ export function verdictTable(file: string, baseline?: string): string {
     add(row.job + tag, row, row.repros?.length ? null : row.profileTag ?? null, row.minutes ?? '-', t);
     for (const rr of row.repros ?? []) add(`${row.job}${tag} / ${rr.id}`, subPass(rr), rr.tag, '', rr.timing ? { timing: rr.timing, why: rr.timingWhy ?? '' } : (t as any).windows?.[rr.id]);
   }
+  for (const row of rows) for (const l of row.verdict ?? []) if (/^REPORT: mem@load:/.test(l)) out.push('', `${row.job}: ${l.slice(8)}`); // memAtLoad jobs (mem-at-load.ts)
   out.push('', `${count.PASS} PASS, ${count.FAIL} FAIL, ${count.VOID} VOID, ${count['N/A']} N/A of ${count.PASS + count.FAIL + count.VOID + count['N/A']}. Timing (docs/168 §10): valid = in-load A/B usable as timing evidence, valid-half = valid once pooled with the opposite-order run (same job, same build), valid-single = one side of a cross-run comparison (hitch-ab.ts --reuse). A/B runs: off / on. p99 '<50' = below the profiler's 50 ms hitch threshold.`);
   return out.join('\n');
 }

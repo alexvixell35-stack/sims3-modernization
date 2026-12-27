@@ -319,7 +319,7 @@ namespace Ts3Agent
                         Vector3 cam = Plus(centre, ez, -12f);
                         CameraController.SetPositionAndTarget(new Vector3(cam.x, centre.y + 12f, cam.z), Plus(centre, ez, 1f));
                         Ticks(30);
-                        sHomography = null;
+                        ResetCalib();
                         int farWall = 0;
                         for (int k = 0; k < W; k++)
                             if (World.WallExistsBetween(lot.LotId, new LotLocation(x0 + k, z1 - 1, 0, 0), new LotLocation(x0 + k, z1, 0, 0))) farWall++;

@@ -38,16 +38,16 @@
    ],
    "noMatch": [
     "OK   H2 IC window: 7 of 7 IC slots (Mode=1: no job starts while one runs on the sim thread)",
-    "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=0, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+    "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=0, own gate Mode 1 needs H2Ic + RefcountGuard"
    ]
   },
-  "^route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=\\d, own gate unseen routes only": {
+  "^route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=\\d, own gate": {
    "match": [
-    "route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard"
+    "route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0, own gate Mode 1 needs H2Ic + RefcountGuard"
    ],
    "noMatch": [
-    "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=0, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard",
-    "route async A10: Kinds=4 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0, own gate unseen routes only, Mode 1 needs H2Ic + RefcountGuard",
+    "route async A10: Kinds=3 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 7, WatchdogKind2=0, own gate Mode 1 needs H2Ic + RefcountGuard",
+    "route async A10: Kinds=4 KindsMode=0 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0, own gate Mode 1 needs H2Ic + RefcountGuard",
     "route async A10: Kinds=0 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=0, own gate none (Kinds=0)"
    ]
   }
@@ -78,7 +78,7 @@
    },
    "logRequire": {
     "^ts3native 0.36.281-offloada2 ": 1,
-    "^route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=\\d, own gate unseen routes only": 1,
+    "^route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=\\d, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },
@@ -121,7 +121,7 @@
    },
    "logRequire": {
     "^ts3native 0.36.281-offloada2 ": 1,
-    "^route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=\\d, own gate unseen routes only": 1,
+    "^route async A10: Kinds=4 KindsMode=1 ForeignKinds=4 ForeignKindsMode=1, hooked mask 4, WatchdogKind2=\\d, own gate": 1,
     "^OK   H2 IC window: 7 of 7 IC slots \\(Mode=1": 1,
     "^OK   refcount guard: .*\\(Mode=1": 1
    },

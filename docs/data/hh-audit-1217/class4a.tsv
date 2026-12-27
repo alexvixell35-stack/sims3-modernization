@@ -1,0 +1,59 @@
+site	class	mechanism	switch	reason	edit
+mods/ts3fixes/src/StrayLeave.cs:24	NA	comment	strayleave=off	doc comment (+1l :25)	
+mods/ts3fixes/src/StrayLeave.cs:78	REMOVE	stray sent home EA bug fix	strayleave=off	[verified] walk via EA MakeSimGoHome, no teleport/fake; stray pets are NPC pool anyway	pass `false` for the exempt arg of sSl.Step at :78 (drop `HouseholdExempt(s) || IsPlayerSim(s)`); counter [4176] goes unused; update header :24-25
+mods/ts3fixes/src/StuckJobs83.cs:14	NA	comment		header comment (+1l :15)	reword after REMOVE of :69/:189
+mods/ts3fixes/src/StuckJobs83.cs:23	NA	comment EA semantics		describes EA's IsSelectable skip	
+mods/ts3fixes/src/StuckJobs83.cs:69	REMOVE	rabbit hole exit wait skip	rhexitunseen=on	[verified] skip of EA pacing wait; household Sims are selectable so EA skips anyway; unknown-scope ones now get it	at :69 `bool player = false, unseen = RhxUnseen(sim);` (or drop player arg of RhxSkip); TEST: RhExitUnseenCheck :97 `!RhxSkip(true,false,true,true)`
+mods/ts3fixes/src/StuckJobs83.cs:97	TEST	RhExitUnseenCheck controls	rhexitunseen=on	[verified] asserts player=true keeps EA wait	drop `&& !RhxSkip(true, false, true, true)` from controls; reword text :135 'household Sim keep the wait'
+mods/ts3fixes/src/StuckJobs83.cs:108	NA	check picks repro NPC		Checks code picks an unseen NPC	
+mods/ts3fixes/src/StuckJobs83.cs:124	NA	check live replay		Checks code; EA answer for selected Sim (+2l :125-126)	
+mods/ts3fixes/src/StuckJobs83.cs:189	REMOVE	tips loop low-LOD cap end	tipsnpcend=on	[verified] deadline that ends a loop with EA's own Finished cap; not fake (EA Run ending pays tips)	at :189 `bool player = false, unseen = RhxUnseen(a);`; TEST :210
+mods/ts3fixes/src/StuckJobs83.cs:210	TEST	TipsNpcEndCheck controls	tipsnpcend=on	[verified] asserts `!TneEnd(true,true,true,600f,420f)` (household kept)	drop that clause; reword text :245
+mods/ts3fixes/src/StuckJobs83.cs:227	NA	check picks repro NPC		Checks code (+ :234-235 pass IsPlayerSim(npc)=false of the picked NPC)	
+mods/ts3fixes/src/UnseenFallback.cs:82	NA	scope-gap counter flag		counters only	
+mods/ts3fixes/src/UnseenFallback.cs:98	NA	driverless counters		[verified] UfDriverless counts/logs only	
+mods/ts3fixes/src/UnseenFallback.cs:109	REMOVE	driverless route why	unseenfbplan=on,goalhhexempt=on	[verified] UfDriverlessWhy (+:115,:119,:122) gives kHousehold to ownable / household-occupied vehicles; feeds :1206 why -> native KindDeadlines (kdWhy) and plan cut/no-retry; split, teleports keep it	add cut-why: at :1206 compute `cutWhy` with driverless=0 for KdScopeOp/NoRetry/unseenfbplan cut; keep UfDriverlessWhy for pre/teleport/CutRecover
+mods/ts3fixes/src/UnseenFallback.cs:232	NA	UfWhy wrapper		probe wrapper (+:234-236, :239, :241)	
+mods/ts3fixes/src/UnseenFallback.cs:244	KEEP-teleport	UfWhyBody household line		[verified] teleport/fake callers keep it; needs sibling UfWhyCut (same body without :244, still kGone/kNotLive) for REMOVE callers :1087, :1206 cut path	add `UfWhyCut(Sim)` = UfWhyBody minus :244 line
+mods/ts3fixes/src/UnseenFallback.cs:255	NA	viewer-only counter flag		counters	
+mods/ts3fixes/src/UnseenFallback.cs:265	KEEP-teleport	social target household seen		ask: NPC with household social target = kSocialSeen; not a household Sim exemption itself, but cutting the NPC route changes the household's social; keep in UfWhyCut too?	
+mods/ts3fixes/src/UnseenFallback.cs:269	NA	comment			
+mods/ts3fixes/src/UnseenFallback.cs:322	NA	houseboat view position pick	unseenhouseboatview=off	visibility helper (which position to test); household already kHousehold in UfWhy	
+mods/ts3fixes/src/UnseenFallback.cs:324	NA	active lot = seen (houseboat)	unseenhouseboatview=off	lot visibility rule, not a Sim exemption (+:364, :378)	
+mods/ts3fixes/src/UnseenFallback.cs:413	NA	active household lot seen		ask: lot visibility rule; UfWhyCut still returns kActiveLot for household Sims at home, so cuts stay off there - decide if that is wanted	
+mods/ts3fixes/src/UnseenFallback.cs:519	REMOVE	vehicle rider deadline scope	goalhhexempt=on	[verified] UfVehicleNpcOnly only feeds kdWhy (native KindDeadlines); household occupant keeps the rider held = deadline exemption	at :519 drop the IsPlayerSim loop (aboard=false; keep riding/carry checks); catch path too
+mods/ts3fixes/src/UnseenFallback.cs:561	KEEP-teleport	relaxed group placement	unseenroute=off	[verified] members placed by the goal with the leader = teleport	
+mods/ts3fixes/src/UnseenFallback.cs:572	KEEP-teleport	pre-place goal lot rule	unseenfbpre=on	UfPreLot refuses active household lot for D placement (teleport)	
+mods/ts3fixes/src/UnseenFallback.cs:585	KEEP-teleport	relaxed goal lot rule	unseenroute=off	relaxed D placement goal (teleport)	
+mods/ts3fixes/src/UnseenFallback.cs:906	KEEP-teleport	placed-Sim repair sweep	unseenroute=off	UrRepairSim after a placement	
+mods/ts3fixes/src/UnseenFallback.cs:938	KEEP-teleport	ghost tier scope	unseenfbghost=on	UfTierOf: far hold+place / ghost walk = teleport	
+mods/ts3fixes/src/UnseenFallback.cs:1030	KEEP-teleport	hold abort family started	unseenfbpre=on	[verified] UfHold before placement (+:1040, :1048)	
+mods/ts3fixes/src/UnseenFallback.cs:1071	KEEP-teleport	lot trip hold	unseenfbtrip=off,unseenfbtriphold=off	[verified] caller places the Sim (+:1073)	
+mods/ts3fixes/src/UnseenFallback.cs:1085	NA	EA stuck-check mirror	unseenfbstuck=on	mirrors EA early return / world-lot branch	
+mods/ts3fixes/src/UnseenFallback.cs:1087	REMOVE	stuck check defer	unseenfbstuck=on	ask: defers EA stuck alarm for unseen Sims = skip/throttle; household stuck-rescue would be deferred too	at :1087 use `UfWhyCut(sim)` instead of UfWhy
+mods/ts3fixes/src/UnseenFallback.cs:1206	REMOVE	plan scope: deadlines, cuts, no-retry	unseenfbplan=on	[verified] one why feeds kdWhy/KdScopeOp (native deadlines), NoRetry FailFast memo, unseenfbplan cut, and also pre/leave/CutRecover teleports; split	add `cutWhy = SafeUfWhyCut(who)` for kdWhy/GvaSend/NoRetry/unseenfbplan path; keep `why` gating pre (:1243), leave (:1229), UrRepair (:1227), UfCutRecover (:1272); TEST UnseenFbTest.cs:18
+mods/ts3fixes/src/UnseenFallback.cs:1209	NA	viewer-only counter		counters	
+mods/ts3fixes/src/UnseenFallback.cs:1290	KEEP-teleport	goalhhexempt NPC to household	goalhhexempt=on	ask: NPC (not household) heading to household lot/target; keeps teleports off; with split, should cutWhy skip UfGoalWhy? (+:1296-1297, :1322)	
+mods/ts3fixes/src/UnseenFallback.cs:1434	KEEP-teleport	UfPre placement	unseenfbpre=on	[verified fn] pre-placement	
+mods/ts3fixes/src/UnseenFallback.cs:1549	KEEP-teleport	UfSnap	unseenfbpre=on	snap to destination	
+mods/ts3fixes/src/UnseenFallback.cs:1620	KEEP-teleport	UfArrive	unseenfbarrive=on	arrive at destination	
+mods/ts3fixes/src/UnseenFallback.cs:1676	KEEP-teleport	UfLeave split route	unseenfbleave=on	hold then place (+:1678)	
+mods/ts3fixes/src/UnseenFallback.cs:1717	KEEP-teleport	UfNoSync ghost cut	unseenfbnosync=on	[verified] recovery = hold+place or ghost (+:1720)	
+mods/ts3fixes/src/UnseenFallback.cs:1816	KEEP-teleport	UfGhostCut	unseenfbghost=on	teleport recovery	
+mods/ts3fixes/src/UnseenFallback.cs:1843	KEEP-teleport	UfTeleport	unseenfbteleport=on	teleport (+:1858)	
+mods/ts3fixes/src/UnseenFallbackCore.cs:10	NA	why codes		constants	
+mods/ts3fixes/src/UnseenFallbackCore.cs:15	KEEP-teleport	pure Why household		pure mirror of :244; keep; add WhyCut variant if UfWhyCut gets a pure core	
+mods/ts3fixes/src/UnseenFallbackCore.cs:28	NA	HouseholdScope predicate		predicate	
+mods/ts3fixes/src/UnseenFallbackCore.cs:96	REMOVE	IaFailMemo eligibility	iafailmemo=off	[verified] memo of failed plans (cached answer); caller RouteBackoff.cs:807	make Eligible return true (or drop the check at RouteBackoff.cs:807); TEST UnseenFbTest.cs:402
+mods/ts3fixes/src/UnseenFallbackCore.cs:147	KEEP-teleport	UnseenForTier	unseenfbghost=on	tier gate for teleport recovery	
+mods/ts3fixes/src/UnseenFallbackCore.cs:289	NA	EA door lock types		EA semantics (+:297)	
+mods/ts3fixes/src/UnseenFallbackCore.cs:594	NA	comment		(+:615, :809)	
+mods/ts3fixes/src/UnseenFallbackFinish.cs:17	NA	comment			
+mods/ts3fixes/src/UnseenFallbackFinish.cs:147	KEEP-fake	finish end lot check	unseenfbfinish=off	ask: not read in detail; unseenfbfinish = fake completion of an unseen route (+:148, :219, :253)	
+mods/ts3fixes/src/UnseenFallbackLoop.cs:21	NA	comment			
+mods/ts3fixes/src/UnseenFallbackLoop.cs:57	NA	loop detector log	unseenfbloopdet=on	[verified] logging why only	
+mods/ts3fixes/src/UnseenFallbackLoop.cs:107	KEEP-fake	loop break motives maxed	unseenfbloopbreak=off	[verified] MaxEverything + moodlets removed = fake state	
+mods/ts3fixes/src/UnseenFallbackLoop.cs:156	KEEP-fake	loop break lot fixes	unseenfbloopbreak=off	[verified] objects cleaned/repaired without EA code on household-owned lots	
+tools/selftest/unseenfb/UnseenFbTest.cs:18	TEST	Why household		asserts kHousehold; stays valid if Why kept; add WhyCut cases	
+tools/selftest/unseenfb/UnseenFbTest.cs:402	TEST	IaFailMemo.Eligible	iafailmemo=off	asserts selectable/no-household/active refused	change to Eligible true for all
+tools/selftest/unseenfb/UnseenFbTest.cs:465	TEST	UnseenForTier		asserts household not unseen (kept, KEEP-teleport)	none

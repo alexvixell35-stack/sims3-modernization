@@ -3783,7 +3783,7 @@ static bool ApplyReplay(const wchar_t* ini) {
     Ts3nCounters& k = ts3native_counters;
     wchar_t lots[32];
     GetPrivateProfileStringW(L"RouteSnap", L"Lots", L"none", lots, 32, ini);
-    if (_wcsicmp(lots, L"replay")) { Log("route snapshot lots: none (Lots=%ls)", lots); return false; }
+    if (_wcsicmp(lots, L"replay")) { Log("route snapshot lots: none (Lots=%ls)", lots); return false; }  // log-path: ok [RouteSnap] Lots ini value
     g_rpAuditEvery = (DWORD)Clamp(GetPrivateProfileIntW(L"RouteSnap", L"ReplayAuditEvery", 4, ini), 0, 100000);
     g_rpAuditLots = (DWORD)Clamp(GetPrivateProfileIntW(L"RouteSnap", L"ReplayAuditLots", 2, ini), 0, 1024);
     g_rpCapBytes = Clamp(GetPrivateProfileIntW(L"RouteSnap", L"ReplayCapMB", 128, ini), 16, 512) << 20;

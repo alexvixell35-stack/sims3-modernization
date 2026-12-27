@@ -30,9 +30,9 @@ namespace Ts3Fixes
     //   - autonomy does not pick EmptyTrash on an indoor can of a remembered lot (refused in EmptyTrash.Definition.Test).
     //   After every call we made, a bag still held by the Sim is put down (TrashPile.PutTrashDown, not destroyed): the held
     //   object is never lost and never left parented to the Sim.
-    // Household rule: Fixes.HouseholdExempt and IsPlayerSim (unknown scope = household; the selected Sim is never touched).
+    // Household rule (docs/1024): EA's own non-forced disposal, the bag never lost, is an EA bug fix, so every Sim gets it.
     // Counters [1936] non-forced fallbacks, [1937] bags put down (EA's failure remembered, or no receptacle), [1938] EmptyTrash
-    // picks refused, [1939] exempt (household, selected, unknown scope), [1940] errors (and bags we had to put down after a call).
+    // picks refused, [1939] exempt (no actor), [1940] errors (and bags we had to put down after a call).
     public static partial class Fixes
     {
         static readonly TrashOutsideFallbackCore sTof = new TrashOutsideFallbackCore();
@@ -46,7 +46,6 @@ namespace Ts3Fixes
             if (sTofLogged++ < 10 && sTofLines++ < 300) DiagLine("trashoutsidefallback: " + s);
         }
 
-        static bool TofExempt(Sim s) { return HouseholdExempt(s) || IsPlayerSim(s); }
 
         static long TofSpan()
         {
@@ -124,7 +123,7 @@ namespace Ts3Fixes
                 {
                     a = interaction.InstanceActor;
                     held = a != null ? a.GetObjectInRightHand() : null;
-                    bool exempt = a == null || TofExempt(a);
+                    bool exempt = a == null;
                     bool known = !exempt && held != null && TofKnown(a.LotCurrent);
                     what = TrashOutsideFallbackCore.Decide(true, true, exempt, known, known && TofReceptacle(a, held));
                 }
@@ -185,7 +184,7 @@ namespace Ts3Fixes
                 try
                 {
                     if (sTof.Count == 0) return r;
-                    bool exempt = TofExempt(a);
+                    bool exempt = false;
                     if (TrashOutsideFallbackCore.Refuse(true, true, true, exempt, true, !exempt && TofKnown(target.LotCurrent)))
                     {
                         PatchCounters()[1938]++;

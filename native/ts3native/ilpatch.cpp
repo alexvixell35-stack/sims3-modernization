@@ -459,7 +459,7 @@ static bool ApplyIlPatch(const wchar_t* ini) {
     int armed = 0;
     for (int i = 0; i < kIlpSpecN; i++) {
         g_ilpArmed[i] = GetPrivateProfileIntW(L"IlPatch", kIlpSpecs[i].key, 0, ini) != 0;
-        if (g_ilpArmed[i]) { armed++; Log("il patch: %s armed ([IlPatch] %ls=1): %s, %lu known build(s), %lu edit(s)", kIlpSpecs[i].id, kIlpSpecs[i].key, kIlpSpecs[i].method, kIlpSpecs[i].nBuilds, kIlpSpecs[i].nEdits); }
+        if (g_ilpArmed[i]) { armed++; Log("il patch: %s armed ([IlPatch] %ls=1): %s, %lu known build(s), %lu edit(s)", kIlpSpecs[i].id, kIlpSpecs[i].key, kIlpSpecs[i].method, kIlpSpecs[i].nBuilds, kIlpSpecs[i].nEdits); }  // log-path: ok ini key name
     }
     if (!armed) { Log("il patch: Enabled=1 but no fix switch is set ([IlPatch] <switch>=1 per fix): nothing to do"); return false; }
     if (!IlpShaInit()) { Log("SKIP il patch: SHA-256 (bcrypt.dll) unavailable: no fix applied"); return false; }
