@@ -104,22 +104,43 @@ namespace Ts3Agent
             foreach (BuildBuyProduct p in SortedCatalog())
             {
                 if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(hint, StringComparison.Ordinal) < 0) continue;
-                if (++tries > 12) break;
+                if (++tries > 40) break;
                 GameObject g = null;
                 try { g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; }
                 catch (NullReferenceException) { }  // a product without its script
                 T t = g as T;
                 if (t == null) { if (g != null) g.Destroy(); continue; }
-                sPkafMade.Add(t);
-                Vector3 pos = sPkafActor.Position, fwd = Vector3.UnitZ;
-                if (!GlobalFunctions.FindGoodLocationNearby(t, ref pos, ref fwd)) { sPkafNote.Add(typeof(T).Name + ": no free spot"); return null; }
-                t.SetPosition(pos);
-                t.SetForward(fwd);
-                t.AddToWorld();
-                return t;
+                return PkafPlace(t);
             }
-            sPkafNote.Add(typeof(T).Name + ": none in the catalogue");
+            // Not sold in the catalogue: one like an object of this class in town, else by the class's name.
+            foreach (T like in Sims3.Gameplay.Queries.GetObjects<T>())
+            {
+                if (like == null || like.HasBeenDestroyed || sPkafMade.Contains(like)) continue;
+                T t = GlobalFunctions.CreateObjectOutOfWorld(like.GetResourceKey()) as T;
+                if (t != null) return PkafPlace(t);
+            }
+            foreach (ProductVersion v in new ProductVersion[] { ProductVersion.BaseGame, ProductVersion.EP2, ProductVersion.EP5, ProductVersion.EP11 })
+            {
+                GameObject g = null;
+                try { g = GlobalFunctions.CreateObjectOutOfWorld(typeof(T).Name, v) as GameObject; }
+                catch (NullReferenceException) { }
+                if (g is T) return PkafPlace((T)g);
+                if (g != null) g.Destroy();
+            }
+            sPkafNote.Add(typeof(T).Name + ": none found");
             return null;
+        }
+
+        // On the actor's lot; a wall object has no free spot of its own and hangs next to him: EA's tests read the lot, not the wall.
+        static T PkafPlace<T>(T t) where T : GameObject
+        {
+            sPkafMade.Add(t);
+            Vector3 pos = sPkafActor.Position, fwd = Vector3.UnitZ;
+            if (!GlobalFunctions.FindGoodLocationNearby(t, ref pos, ref fwd)) { pos = sPkafActor.Position; fwd = Vector3.UnitZ; }
+            t.SetPosition(pos);
+            t.SetForward(fwd);
+            t.AddToWorld();
+            return t;
         }
 
         static T PkafFind<T>() where T : GameObject
@@ -336,7 +357,7 @@ namespace Ts3Agent
         {
             if (item == null) throw new McpException("item not made");
             sPkafBack.Add(delegate { to.Inventory.TryToRemove(item); item.Destroy(); });
-            if (!to.Inventory.TryToAdd(item)) throw new McpException("item refused by the inventory");
+            if (!to.Inventory.TryToAddTemporary(item)) throw new McpException("item refused by the inventory");
         }
 
         static void PkafIngredient(Sim to, bool herb)
@@ -381,6 +402,8 @@ namespace Ts3Agent
 
         static void PkafLove()
         {
+            sPkafActor.SimDescription.IncreaseGenderPreferenceFemale();
+            sPkafPartner.SimDescription.IncreaseGenderPreferenceMale();
             Relationship r = Relationship.Get(sPkafActor, sPkafPartner, true);
             r.LTR.ForceChangeState(LongTermRelationshipTypes.Partner);
             r.LTR.SetLiking(100f);  // both Sims go at the end of the test
