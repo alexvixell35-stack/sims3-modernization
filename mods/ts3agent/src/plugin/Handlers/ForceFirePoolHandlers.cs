@@ -22,13 +22,24 @@ namespace Ts3Agent
 
         static void RegisterForceFirePool()
         {
-            Dispatcher.Register("firesvcnull_force", delegate (Args a) { return FfpRun("firesvcnull", 16351, 12790); });
-            Dispatcher.Register("reporeschedfire_force", delegate (Args a) { return FfpRun("reporeschedfire", 12792, 12791); });
+            Dispatcher.Register("firesvcnull_force", FfpFireSvcNull);
+            Dispatcher.Register("reporeschedfire_force", FfpRepoResched);
+        }
+
+        static object FfpFireSvcNull(Args a)
+        {
+            RequireLive();
+            return FfpRun("firesvcnull", 16351, 12790);
+        }
+
+        static object FfpRepoResched(Args a)
+        {
+            RequireLive();
+            return FfpRun("reporeschedfire", 12792, 12791);
         }
 
         static object FfpRun(string sw, int wouldSlot, int fixedSlot)
         {
-            RequireLive();
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 16352) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (Repoman.Instance == null) throw new McpException("this town has no repoman service");
