@@ -146,14 +146,18 @@ namespace Ts3Fixes
 
         // ---- sellcountonce ----------------------------------------------------------------------------------------------
 
-        static readonly List<ObjectGuid> sUbbTold = new List<ObjectGuid>();  // sales the game has reported through the hand tool
+        static readonly List<object> sUbbTold = new List<object>();  // the objects of sales the game has reported through the hand tool
         static object sUbbGone, sUbbNever;  // the object whose end must not repeat the sale; the one that was never owned
 
         public class UbbSoldHook
         {
             public static void SoldHook(object sender, World.HandToolEventArgs args)
             {
-                try { if (args != null && !sUbbTold.Contains(args.ObjectId)) sUbbTold.Add(args.ObjectId); }
+                try
+                {
+                    IScriptProxy p = args == null ? null : Simulator.GetProxyPreInit(args.ObjectId);  // as EA's own lines do
+                    if (p != null && p.Target != null && !sUbbTold.Contains(p.Target)) sUbbTold.Add(p.Target);
+                }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kUbbOnce + 2]++; }
                 SoldOrig(sender, args);
@@ -171,7 +175,7 @@ namespace Ts3Fixes
                 {
                     GameObject o = (GameObject)(object)this;
                     List<GameObject> bought = sUbbNew.GetValue(null) as List<GameObject>;
-                    int kind = UbbSaleKind(sUbbTold.Remove(o.ObjectId), bought != null && bought.Contains(o));
+                    int kind = UbbSaleKind(sUbbTold.Remove(o), bought != null && bought.Contains(o));
                     if (kind != 0 && UbbTry("sellcountonce", kUbbOnce))
                     {
                         sUbbGone = this;

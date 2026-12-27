@@ -312,6 +312,8 @@ namespace Ts3Agent
                 case "handsold":  // by the money, so a sale that is not reported to the seller shows too
                     FbsMode("BuyModeState");
                     r["reports"] = sFbsSales;
+                    foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+                        if (a.GetType("Ts3Fixes.Fixes") != null) r["told"] = ((System.Collections.ICollection)a.GetType("Ts3Fixes.Fixes").GetField("sUbbTold", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null)).Count;
                     r["sold"] = World.HandToolGetObjectHeld() != sFbsSold.ObjectId && Household.ActiveHousehold.FamilyFunds > sFbsFunds;
                     break;
                 case "build":
@@ -345,6 +347,7 @@ namespace Ts3Agent
                     Type st = typeof(ShoppingController);
                     ShoppingController shop = FbsShop();
                     TableContainer t = (TableContainer)FbsGet(shop, st, "mStoreTable");
+                    t.SelectedItem = 0;  // the first of the two clicks
                     UIGridMouseEventArgs a = new UIGridMouseEventArgs();
                     a.Init(0u, t.InternalGrid, t.InternalGrid, 0, 0, (int)Grid.CursorHitTestResult.CellArea, (float)(int)MouseKeys.kMouseLeft, (float)(int)Modifiers.kModifierMaskShift, 0f, 0f, false, null);
                     ((FbsGridFn)FbsFn(typeof(FbsGridFn), t, typeof(TableContainer), "OnGridDoubleClick"))(t.InternalGrid, a);
@@ -427,12 +430,14 @@ namespace Ts3Agent
                     foreach (ShoppingRabbitHole s in Sims3.Gameplay.Queries.GetObjects<ShoppingRabbitHole>()) if (s.ItemDictionary != null && s.ItemDictionary.Count > 0) { goods = s.ItemDictionary; break; }
                     if (goods == null) throw new McpException("no shop in town");
                     List<GameObject> mine = new List<GameObject>(sFbsMade);
-                    ShoppingRabbitHole.StartShopping(me, goods, 0f, 0f, 0, null, me.Inventory, null, delegate { }, delegate (Sim who)
+                    Inventory pocket = me.Inventory;
+                    OwnDialogs(true);  // the autopilot would close the shop
+                    RunAsync("open the shop", delegate { ShoppingRabbitHole.StartShopping(me, goods, 0f, 0f, 0, null, pocket, null, delegate { }, delegate (Sim who)
                     {
                         List<ISellableUIItem> all = new List<ISellableUIItem>();
                         foreach (GameObject g in mine) all.Add(new SellableUIItem(g, "ts3shift", 5));
                         return all;
-                    }, true);
+                    }, true); });
                     break;
                 }
             }
@@ -457,7 +462,7 @@ namespace Ts3Agent
                 }
                 case "sandjigfoot":
                 {
-                    PlayInSandJig j = GlobalFunctions.CreateObjectOutOfWorld("SocialJigOnePerson", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.Environment.PlayInSandJig,Sims3GameplayObjects", null) as PlayInSandJig;
+                    PlayInSandJig j = GlobalFunctions.CreateObjectOutOfWorld("playInSand_jig", ProductVersion.BaseGame) as PlayInSandJig;  // the game's own model: another one has no such footprint
                     if (j == null) throw new McpException("no sand-play spot");
                     sFbsMade.Add(j);
                     if (!GlobalFunctions.PlaceAtGoodLocation(j, new World.FindGoodLocationParams(Household.ActiveHousehold.LotHome.EntryPoint()), false)) throw new McpException("no place for the spot at home");
@@ -522,6 +527,7 @@ namespace Ts3Agent
             if (sFbsSold != null && !sFbsSold.HasBeenDestroyed) sFbsSold.Destroy();
             foreach (GameObject g in sFbsMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFbsMade.Clear();
+            OwnDialogs(false);
             sFbsSold = null; sFbsWhat = null; sFbsBug = false; sFbsSales = 0;
             sFbsSet = false; sFbsBase = null;
             sFbsFail = null; lock (sFbsModes) sFbsModes.Clear();
