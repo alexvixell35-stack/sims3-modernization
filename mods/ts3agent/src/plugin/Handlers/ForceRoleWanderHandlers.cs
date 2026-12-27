@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.Interfaces;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Roles;
@@ -31,6 +32,69 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kRwfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
+        }
+
+        static Sim sRwfMade;
+        static bool sRwfAdded;
+        static string sRwfTest;
+
+        static string RwfTest(Sims3.Gameplay.Interactions.InteractionInstance i)
+        {
+            Sims3.Gameplay.Interactions.InteractionInstanceParameters p = i.GetInteractionParameters();
+            Sims3.SimIFace.GreyedOutTooltipCallback c = null;
+            return i.InteractionDefinition.Test(ref p, ref c).ToString();
+        }
+
+        // No salon in this town: a townie gets the role of a styling station or tattoo chair that the repro bought.
+        static Sim RwfMake()
+        {
+            if (sRwfMade != null && !sRwfMade.HasBeenDestroyed) return RwfAtStation() ? RwfPush() : null;
+            IRoleGiver giver = null;
+            foreach (IRoleGiver g in Sims3.Gameplay.Queries.GetObjects<IRoleGiver>())
+                if (g != null && g.InWorld && g.LotCurrent != null && !g.LotCurrent.IsWorldLot && (g.RoleType == Role.RoleType.Stylist || g.RoleType == Role.RoleType.TattooArtist)) { giver = g; break; }
+            Sim who = giver == null ? null : TbNpc(delegate (Sim s) { return s.Occupation == null && s.School == null && (s.OccultManager == null || !s.OccultManager.HasAnyOccultType()); });  // a werewolf changes shape instead, a job calls the Sim away
+            if (who == null) return null;
+            RoleLocationMerchant r = new RoleLocationMerchant();  // any Role class: the loop asks only for type, active and giver
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            typeof(Role).GetField("mType", all).SetValue(r, giver.RoleType);
+            typeof(Role).GetField("mSim", all).SetValue(r, who.SimDescription);
+            typeof(Role).GetField("mRoleGivingObject", all).SetValue(r, giver);
+            typeof(Role).GetField("mIsActive", all).SetValue(r, true);
+            who.SimDescription.AssignedRole = r;
+            sRwfMade = who;
+            who.Autonomy.AllowedToRunMetaAutonomy = false;  // no trip to another lot
+            return RwfAtStation() ? RwfPush() : null;
+        }
+
+        // The Sim of the first arm has wandered off: brought back, and the step is asked again.
+        static bool RwfAtStation()
+        {
+            IRoleGiver at = sRwfMade.SimDescription.AssignedRole.RoleGivingObject;
+            if (sRwfMade.LotCurrent == at.LotCurrent) return true;
+            SetupSimsAt(new List<Sim> { sRwfMade }, at.LotCurrent, at.Position + at.ForwardVector * 2f, true, true, true, false);
+            throw new McpException("rolewander_force: " + sRwfMade.FullName + " is not at the station yet");
+        }
+
+        static Sim RwfPush()
+        {
+            sRwfMade.InteractionQueue.CancelAllInteractions();
+            RwfHang(sRwfMade);
+            return sRwfMade;
+        }
+
+        // A styling station pushes nothing itself, a tattoo chair a visit to its lot: the hang-around order they both offer.
+        static void RwfHang(Sim s)
+        {
+            if (s.InteractionQueue.Count == 0) s.ClearExitReasons();
+            if (s.LotCurrent != null) s.GreetSimOnLot(s.LotCurrent);  // the bought station is at the player's home: EA refuses its orders to a stranger who was not asked in
+            IRoleGiver at = s.SimDescription.AssignedRole.RoleGivingObject;
+            Type d = at.GetType();
+            while (d != null && d.GetNestedType("HangAround", BindingFlags.Public | BindingFlags.NonPublic) == null) d = d.BaseType;
+            if (d == null) { at.PushRoleStartingInteraction(s); return; }
+            Sims3.Gameplay.Interactions.InteractionDefinition def = (Sims3.Gameplay.Interactions.InteractionDefinition)Activator.CreateInstance(d.GetNestedType("HangAround", BindingFlags.Public | BindingFlags.NonPublic), true);
+            Sims3.Gameplay.Interactions.InteractionInstance ord = def.CreateInstance(at, s, new Sims3.Gameplay.Interactions.InteractionPriority(Sims3.Gameplay.Interactions.InteractionPriorityLevel.ESRB), true, false);
+            sRwfTest = RwfTest(ord);
+            sRwfAdded = s.InteractionQueue.AddNext(ord);
         }
 
         static RoleHangAround RwfLoop(Sim s)
@@ -65,6 +129,7 @@ namespace Ts3Agent
                         if (pick != null) break;
                     }
                 }
+                if (pick == null) { pick = RwfMake(); how = "role made for the test"; }
                 Dictionary<string, object> res = Util.Obj();
                 res["case"] = pick != null;
                 if (pick == null) { res["line"] = "rolewander force: no role Sim with RoleHangAround and no active Stylist / TattooArtist role in this world: NOCASE"; return res; }
@@ -77,6 +142,14 @@ namespace Ts3Agent
             if (op == "kick")
             {
                 RoleHangAround h = RwfLoop(sRwfSim);
+                if (h == null)
+                {
+                    Sims3.Gameplay.Interactions.InteractionInstance now = sRwfSim.CurrentInteraction;
+                    Role role = sRwfSim.SimDescription.AssignedRole;
+                    if (sRwfSim == sRwfMade && role != null) RwfAtStation();
+                    if (sRwfSim.InteractionQueue.Count == 0 && role != null && role.RoleGivingObject != null) RwfHang(sRwfSim);
+                    throw new McpException("rolewander_force: " + sRwfSim.FullName + " has not started to hang around yet (now " + (now == null ? "nothing" : now.GetType().FullName) + ", queued " + sRwfSim.InteractionQueue.Count + ", last order taken " + sRwfAdded + " (test " + sRwfTest + ")" + ", role " + (role == null ? "none" : role.Type + " active " + role.IsActive) + ", exit " + sRwfSim.ExitReason + ")");
+                }
                 Dictionary<string, object> k = Util.Obj();
                 k["running"] = h != null;
                 if (h != null && sRwfLast != null) { sRwfLast.SetValue(h, -100000f); k["count"] = sRwfCount == null ? -1 : (int)sRwfCount.GetValue(h); }

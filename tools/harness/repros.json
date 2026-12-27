@@ -330031,6 +330031,19 @@
         "note": "set the hour for the case"
       },
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "StylingStation",
+          "name": "styl",
+          "max_tries": 20000,
+          "near": "home",
+          "free": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a styling station at home: its role starts EA's hang-around loop when the town has no salon"
+      },
+      {
         "cmd": "patches",
         "args": {
           "rolewander": false
