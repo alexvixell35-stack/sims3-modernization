@@ -423,7 +423,7 @@
         "docs/data/results/2026-11-10-queue-deadsim8-1110.md",
         "PLAN.md (#324 dead-Sim passes 2026-11-10)"
       ],
-      "reason": "not among the 8 switches deadsim8 proved; Rodney kept them off 11-10."
+      "reason": "not among the 8 switches deadsim8 proved; the owner kept them off 11-10."
     },
     {
       "id": "savedata-fixes",
@@ -534,10 +534,10 @@
         }
       },
       "evidence": [
-        "PLAN.md (blanktns experimental ON, Rodney 2026-11-23)",
+        "PLAN.md (blanktns experimental ON, the owner 2026-11-23)",
         "docs/869-blank-notification-sender.md (diagnostic; Dalexlol PR #647 offline selftest, import = build + selftests)"
       ],
-      "reason": "Rodney 2026-11-23: diagnostic for testers, ON in experimental builds only, OFF in the release (master default False). Only effect: a notification with empty text shows '[blank notice] sent by ...'; no Sim, save or household effect. No in-game correctness job run yet (docs/869 §6)."
+      "reason": "the owner 2026-11-23: diagnostic for testers, ON in experimental builds only, OFF in the release (master default False). Only effect: a notification with empty text shows '[blank notice] sent by ...'; no Sim, save or household effect. No in-game correctness job run yet (docs/869 §6)."
     },
     {
       "id": "woohoosnap",
@@ -562,7 +562,7 @@
         "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
         "docs/686-stand-wait-mutual.md (§48)"
       ],
-      "reason": "Rodney 2026-11-29 (#659, #713): ON, household too as an explicit exception (a backup after EA's route failed); forced repros pass. Master default ON since the merge."
+      "reason": "the owner 2026-11-29 (#659, #713): ON, household too as an explicit exception (a backup after EA's route failed); forced repros pass. Master default ON since the merge."
     },
     {
       "id": "queuewake",
@@ -581,7 +581,7 @@
         "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
         "docs/686-stand-wait-mutual.md (§48)"
       ],
-      "reason": "Rodney 2026-11-29 (#711): ON; bundle job clean. Master default ON since the merge."
+      "reason": "the owner 2026-11-29 (#711): ON; bundle job clean. Master default ON since the merge."
     },
     {
       "id": "partnerpull",
@@ -600,7 +600,7 @@
         "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
         "docs/686-stand-wait-mutual.md (§48)"
       ],
-      "reason": "Rodney 2026-11-29 (#712 + #785): ON with the household/selected exemption; partnerpullhh stays off. Master default ON since the merge."
+      "reason": "the owner 2026-11-29 (#712 + #785): ON with the household/selected exemption; partnerpullhh stays off. Master default ON since the merge."
     },
     {
       "id": "standwaitsocial",
@@ -621,7 +621,7 @@
         "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
         "docs/686-stand-wait-mutual.md (§48)"
       ],
-      "reason": "Rodney 2026-11-29 (#729): ON with its dependency standwaitfix; standwaitsocialhh off. Master default ON since the merge."
+      "reason": "the owner 2026-11-29 (#729): ON with its dependency standwaitfix; standwaitsocialhh off. Master default ON since the merge."
     },
     {
       "id": "privacyroom",
@@ -642,7 +642,7 @@
         "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
         "docs/686-stand-wait-mutual.md (§48)"
       ],
-      "reason": "Rodney 2026-11-29 (#741): privacyroom + bathroomwait ON; both acted in the BP bundle job. Master default ON since the merge."
+      "reason": "the owner 2026-11-29 (#741): privacyroom + bathroomwait ON; both acted in the BP bundle job. Master default ON since the merge."
     },
     {
       "id": "nextplan",
@@ -667,7 +667,7 @@
         "docs/data/results/2026-11-29-queue-dalexlol-on-correct-1129.md (bp-dalexlol-on-bundle PASS: BP 10 min, switches read back on, 0 script errors; sv-dalexlol-on-repros PASS: woohoosnap-force, pairsnap-force, pairsnapjig-force on arms act, errors 0)",
         "docs/686-stand-wait-mutual.md (§48)"
       ],
-      "reason": "Rodney 2026-11-29 (#752 + #743 planner): ON; bundle job clean. Master default ON since the merge."
+      "reason": "the owner 2026-11-29 (#752 + #743 planner): ON; bundle job clean. Master default ON since the merge."
     },
     {
       "id": "minirelset",
@@ -685,7 +685,7 @@
       "evidence": [
         "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 1943=20/4, 0 of 245 lists differ, 0 errors; ip-hotpaths-natural PASS, minirelset_ours 0->3822)"
       ],
-      "reason": "Rodney 2026-11-29 (#669): exact O(n) dedup, same lists; master default ON"
+      "reason": "the owner 2026-11-29 (#669): exact O(n) dedup, same lists; master default ON"
     },
     {
       "id": "nearestlotlazy",
@@ -703,7 +703,7 @@
       "evidence": [
         "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 0 of 8 answers differ, EA 190 ms vs ours 4 ms)"
       ],
-      "reason": "Rodney 2026-11-29 (#669): same lot as EA, nearest first; master default ON"
+      "reason": "the owner 2026-11-29 (#669): same lot as EA, nearest first; master default ON"
     },
     {
       "id": "stucktaskflag",
@@ -721,7 +721,7 @@
       "evidence": [
         "docs/data/results/2026-11-29-queue-dalexlol-hotpaths-correct-1129-i669.md (ip-hotpaths-correct PASS: 1946=2, check FIXED; ip-hotpaths-natural PASS, other_tasks 0->44)"
       ],
-      "reason": "Rodney 2026-11-29 (#669): bug fix in our own stuck-check wrapper; master default ON"
+      "reason": "the owner 2026-11-29 (#669): bug fix in our own stuck-check wrapper; master default ON"
     },
     {
       "id": "doorfast",
@@ -750,7 +750,7 @@
         "docs/data/results/2026-11-29-queue-doorfast-shadow-ip-1129.md (ip-doorfast-shadow PASS 12.2 min, Baseline-IP-Spring, Mode=1 shadow + doormirror + EaCrashFixes.LotLevelPastEnd=1: dfAsks +128716, dfMatch +89195, dfFail 0, dfMisA..dfMisG 0, 0 crashes)",
         "docs/269-door-fast-path.md"
       ],
-      "reason": "Rodney 2026-11-29 (#395): clean IP shadow = ON; master default [DoorFast] Mode=1 since 2026-12-03 (Rodney: Dalexlol saw the first Mode=2 mismatch; Mode=2 returns after the fix is re-proven); was Mode=2 (NPC asks only: household, selected and unknown-scope actors and doors predicted locked always asked) + doormirror ON since the merge"
+      "reason": "the owner 2026-11-29 (#395): clean IP shadow = ON; master default [DoorFast] Mode=1 since 2026-12-03 (the owner: Dalexlol saw the first Mode=2 mismatch; Mode=2 returns after the fix is re-proven); was Mode=2 (NPC asks only: household, selected and unknown-scope actors and doors predicted locked always asked) + doormirror ON since the merge"
     },
     {
       "id": "watchdogbusydefer",
@@ -848,7 +848,7 @@
         "docs/2013-no-trait-tips.md",
         "#1085 body https://github.com/rodneypantonial/sims3-modernization/pull/1085"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1085), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (notraittips; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1085), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (notraittips; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1087-offon",
@@ -868,7 +868,7 @@
         "docs/2023-social-reply-rules.md",
         "#1087 comment 7683206217 https://github.com/rodneypantonial/sims3-modernization/pull/1087#issuecomment-7683206217"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1087), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (socialruleties; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" v0.3.6 2026-12-20: switch(es) class RETURN (no recorded off-bad/on-good result, docs/data/v036-keep-return-1220.json), default OFF, not verified."
+      "reason": "Contributor-reported (Dalexlol, PR #1087), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (socialruleties; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" v0.3.6 2026-12-20: switch(es) class RETURN (no recorded off-bad/on-good result, docs/data/v036-keep-return-1220.json), default OFF, not verified."
     },
     {
       "id": "dalexlol-1087-on",
@@ -892,7 +892,7 @@
         "docs/2023-social-reply-rules.md",
         "#1087 comment 7683206217 https://github.com/rodneypantonial/sims3-modernization/pull/1087#issuecomment-7683206217"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1087, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1087, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1088-offon",
@@ -914,7 +914,7 @@
         "docs/2024-dead-tuning-fixes.md",
         "#1088 comment 7683210718 https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7683210718"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1088), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (consignskillcurve, consignskillcurvehh; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" v0.3.6 2026-12-20: switch(es) class RETURN (no recorded off-bad/on-good result, docs/data/v036-keep-return-1220.json), default OFF, not verified."
+      "reason": "Contributor-reported (Dalexlol, PR #1088), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (consignskillcurve, consignskillcurvehh; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" v0.3.6 2026-12-20: switch(es) class RETURN (no recorded off-bad/on-good result, docs/data/v036-keep-return-1220.json), default OFF, not verified."
     },
     {
       "id": "dalexlol-1088-on",
@@ -945,7 +945,7 @@
         "#1088 comment 7683210718 https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7683210718",
         "#1088 comment 7683458130 https://github.com/rodneypantonial/sims3-modernization/pull/1088#issuecomment-7683458130"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1088, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1088, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1089-on",
@@ -979,7 +979,7 @@
         "docs/2025-simbot-water-fixes.md",
         "#1089 comment 7683211485 https://github.com/rodneypantonial/sims3-modernization/pull/1089#issuecomment-7683211485"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1089, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1089, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1090-offon",
@@ -1001,7 +1001,7 @@
         "#1090 comment 7683212174 https://github.com/rodneypantonial/sims3-modernization/pull/1090#issuecomment-7683212174",
         "#1090 comment 7713268161 https://github.com/rodneypantonial/sims3-modernization/pull/1090#issuecomment-7713268161"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1090), transcribed from his PR text, not re-run by us: a repro PASS with the fix acting in his harness (moveapplyguard; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1090), transcribed from his PR text, not re-run by us: a repro PASS with the fix acting in his harness (moveapplyguard; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1101-on",
@@ -1043,7 +1043,7 @@
         "docs/2026-social-relationship-fixes.md",
         "#1101 body https://github.com/rodneypantonial/sims3-modernization/pull/1101"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1101, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: stcdecayoffender 31, contextswitchfun 415): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1101, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: stcdecayoffender 31, contextswitchfun 415): no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1101-off",
@@ -1099,7 +1099,7 @@
         "docs/2028-chance-scale-fixes.md",
         "#1103 body https://github.com/rodneypantonial/sims3-modernization/pull/1103"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1103, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: consignfeedbackscale 36): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1103, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: consignfeedbackscale 36): no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1104-on",
@@ -1137,7 +1137,7 @@
         "docs/2029-reaction-fixes.md",
         "#1104 body https://github.com/rodneypantonial/sims3-modernization/pull/1104"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1104, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: interviewanims 2): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1104, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: interviewanims 2): no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1104-off",
@@ -1197,7 +1197,7 @@
         "docs/2032-social-availability-fixes.md",
         "#1105 body https://github.com/rodneypantonial/sims3-modernization/pull/1105"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1105, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: saaallgroups 1120): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1105, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: saaallgroups 1120): no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1106-on",
@@ -1233,7 +1233,7 @@
         "docs/2031-lifetime-wish-fixes.md",
         "#1106 body https://github.com/rodneypantonial/sims3-modernization/pull/1106"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1106, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1106, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1108-on",
@@ -1255,7 +1255,7 @@
         "docs/2033-leftover-ea-fixes.md",
         "#1108 body https://github.com/rodneypantonial/sims3-modernization/pull/1108"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1108, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: traitlearnempty 43): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1108, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: traitlearnempty 43): no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1109-offon",
@@ -1279,7 +1279,7 @@
         "docs/2030-family-and-spawn-fixes.md",
         "#1109 body https://github.com/rodneypantonial/sims3-modernization/pull/1109"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1109), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (marrymovefunds, marrymovefundshh, movesharegiver; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1109), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (marrymovefunds, marrymovefundshh, movesharegiver; lines and runs in the evidence page). No queue result file of ours. The repro is in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1109-on",
@@ -1311,7 +1311,7 @@
         "docs/2030-family-and-spawn-fixes.md",
         "#1109 body https://github.com/rodneypantonial/sims3-modernization/pull/1109"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1109, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1109, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1110-on",
@@ -1347,7 +1347,7 @@
         "docs/2036-occult-fixes.md",
         "#1110 body https://github.com/rodneypantonial/sims3-modernization/pull/1110"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1110, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: mermaidtimer 2): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1110, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: mermaidtimer 2): no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1110-off",
@@ -1419,7 +1419,7 @@
         "docs/2037-life-stage-fixes.md",
         "#1111 body https://github.com/rodneypantonial/sims3-modernization/pull/1111"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1111, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1111, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1112-on",
@@ -1461,7 +1461,7 @@
         "docs/2035-career-fixes.md",
         "#1112 body https://github.com/rodneypantonial/sims3-modernization/pull/1112"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1112, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: careerclonefresh 15,): no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1112, transcribed, not re-run by us) is arm check / soak with counter only (soak counters: careerclonefresh 15,): no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1113-on",
@@ -1513,7 +1513,7 @@
         "docs/2038-pet-fixes.md",
         "#1113 body https://github.com/rodneypantonial/sims3-modernization/pull/1113"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1113, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1113, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1113-off",
@@ -1559,7 +1559,7 @@
         "docs/2042-household-move-fixes.md",
         "#1117 comment 7722169048 https://github.com/rodneypantonial/sims3-modernization/pull/1117#issuecomment-7722169048"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1117), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (automoveinventory, marrymovehomevalue, marrymoveinventory, movebiokeep; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1117), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (automoveinventory, marrymovehomevalue, marrymoveinventory, movebiokeep; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1117-on",
@@ -1596,7 +1596,7 @@
         "#1117 comment 7722169048 https://github.com/rodneypantonial/sims3-modernization/pull/1117#issuecomment-7722169048",
         "#1117 body https://github.com/rodneypantonial/sims3-modernization/pull/1117"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1117, transcribed, not re-run by us) is arm check / forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1117, transcribed, not re-run by us) is arm check / forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1117-off",
@@ -1641,7 +1641,7 @@
         "docs/2043-spawn-population-fixes.md",
         "#1118 comment 7715010227 https://github.com/rodneypantonial/sims3-modernization/pull/1118#issuecomment-7715010227"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1118), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (npcanimalbigpark, occultpopdenom; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1118), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (npcanimalbigpark, occultpopdenom; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1118-on",
@@ -1662,7 +1662,7 @@
         "#1118 comment 7715010227 https://github.com/rodneypantonial/sims3-modernization/pull/1118#issuecomment-7715010227",
         "#1118 body https://github.com/rodneypantonial/sims3-modernization/pull/1118"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1118, transcribed, not re-run by us) is forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1118, transcribed, not re-run by us) is forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1119-offon",
@@ -1692,7 +1692,7 @@
         "docs/2045-seasons-fixes.md",
         "#1119 comment 7715011465 https://github.com/rodneypantonial/sims3-modernization/pull/1119#issuecomment-7715011465"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1119), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (giftpileempty, insideoutsidespam, kissboothpay, lovetesteroccult, snowballhitchance, snowdayoff, vaccinationfill; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kInsideOutsideSpam."
+      "reason": "Contributor-reported (Dalexlol, PR #1119), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (giftpileempty, insideoutsidespam, kissboothpay, lovetesteroccult, snowballhitchance, snowdayoff, vaccinationfill; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kInsideOutsideSpam."
     },
     {
       "id": "dalexlol-1119-on",
@@ -1722,7 +1722,7 @@
         "docs/2045-seasons-fixes.md",
         "#1119 body https://github.com/rodneypantonial/sims3-modernization/pull/1119"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1119, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1119, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1119-off",
@@ -1769,7 +1769,7 @@
         "docs/2034-autonomy-motive-fixes.md",
         "#1122 comment 7717166544 https://github.com/rodneypantonial/sims3-modernization/pull/1122#issuecomment-7717166544"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1122), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (bedtimeenergydesire, decayfreezerestore, resortpoolhygiene; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1122), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (bedtimeenergydesire, decayfreezerestore, resortpoolhygiene; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1122-on",
@@ -1793,7 +1793,7 @@
         "docs/2034-autonomy-motive-fixes.md",
         "#1122 body https://github.com/rodneypantonial/sims3-modernization/pull/1122"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1122, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1122, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1122-off",
@@ -1837,7 +1837,7 @@
         "docs/2048-household-move-hangs.md",
         "#1123 comment 7715014381 https://github.com/rodneypantonial/sims3-modernization/pull/1123#issuecomment-7715014381"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1123), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (movefinish, moveflagkeep, movereachguard; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kMoveFinish."
+      "reason": "Contributor-reported (Dalexlol, PR #1123), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (movefinish, moveflagkeep, movereachguard; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kMoveFinish."
     },
     {
       "id": "dalexlol-1123-on",
@@ -1862,7 +1862,7 @@
         "#1123 comment 7715014381 https://github.com/rodneypantonial/sims3-modernization/pull/1123#issuecomment-7715014381",
         "#1123 body https://github.com/rodneypantonial/sims3-modernization/pull/1123"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1123, transcribed, not re-run by us) is arm check / forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1123, transcribed, not re-run by us) is arm check / forced check N/A only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1125-offon",
@@ -1883,7 +1883,7 @@
         "#1125 body https://github.com/rodneypantonial/sims3-modernization/pull/1125",
         "#1125 comment 7715017292 https://github.com/rodneypantonial/sims3-modernization/pull/1125#issuecomment-7715017292"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1125), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (designerfunds; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1125), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (designerfunds; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1126-offon",
@@ -1918,7 +1918,7 @@
         "#1126 comment 7715018495 https://github.com/rodneypantonial/sims3-modernization/pull/1126#issuecomment-7715018495",
         "#1126 body https://github.com/rodneypantonial/sims3-modernization/pull/1126"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1126), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (attractioncallgate, ceremonylisten, datenpcask, dateresult, groupmotiveraise, jiltbreakup, nemesispartner, phonedatecooldown; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1126), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (attractioncallgate, ceremonylisten, datenpcask, dateresult, groupmotiveraise, jiltbreakup, nemesispartner, phonedatecooldown; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1126-on",
@@ -1946,7 +1946,7 @@
         "docs/2050-dating-fixes.md",
         "#1126 body https://github.com/rodneypantonial/sims3-modernization/pull/1126"
       ],
-      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1126, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "ON at Dalexlol's PR default. Contributor-reported evidence (PR #1126, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1127-offon",
@@ -1977,7 +1977,7 @@
         "#1127 comment 7716694812 https://github.com/rodneypantonial/sims3-modernization/pull/1127#issuecomment-7716694812",
         "#1127 body https://github.com/rodneypantonial/sims3-modernization/pull/1127"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1127), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (dyingtripend, earlydepcap, lasttriptime, midlifetripmerge, portalboarding, tripbillsmerge, tripcostreset, vachomerezone; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kDyingTripEnd, kPortalBoarding."
+      "reason": "Contributor-reported (Dalexlol, PR #1127), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (dyingtripend, earlydepcap, lasttriptime, midlifetripmerge, portalboarding, tripbillsmerge, tripcostreset, vachomerezone; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\" Removed from this entry (RETURN, default OFF): kDyingTripEnd, kPortalBoarding."
     },
     {
       "id": "dalexlol-1128-offon",
@@ -1998,7 +1998,7 @@
         "#1128 body https://github.com/rodneypantonial/sims3-modernization/pull/1128",
         "#1128 comment 7715020026 https://github.com/rodneypantonial/sims3-modernization/pull/1128#issuecomment-7715020026"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1128), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (straycap; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). Rodney 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1128), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (straycap; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON (his PR default). the owner 2026-12-16: \"Turn them back on.\"; standing rule \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1115-offon",
@@ -2022,7 +2022,7 @@
         "docs/2040-service-fixes.md",
         "#1115 comment 7702514573 https://github.com/rodneypantonial/sims3-modernization/pull/1115#issuecomment-7702514573"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1115), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (burglarcriminal, policeprank, repoarrivesettle; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON in the base since the v0.3.5 import of #1115 / #1116 (3fe9e285b, deefbd23c), unchanged here. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1115), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (burglarcriminal, policeprank, repoarrivesettle; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON in the base since the v0.3.5 import of #1115 / #1116 (3fe9e285b, deefbd23c), unchanged here. Standing rule (the owner): \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1115-on",
@@ -2046,7 +2046,7 @@
         "docs/2040-service-fixes.md",
         "#1115 comment 7696028699 https://github.com/rodneypantonial/sims3-modernization/pull/1115#issuecomment-7696028699"
       ],
-      "reason": "ON in the base since the v0.3.5 import. Contributor-reported evidence (PR #1115, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+      "reason": "ON in the base since the v0.3.5 import. Contributor-reported evidence (PR #1115, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Standing rule (the owner): \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1115-off",
@@ -2102,7 +2102,7 @@
         "#1127 body https://github.com/rodneypantonial/sims3-modernization/pull/1127",
         "#1116 comment 7712358924 https://github.com/rodneypantonial/sims3-modernization/pull/1116#issuecomment-7712358924"
       ],
-      "reason": "Contributor-reported (Dalexlol, PR #1116), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (fulfilledaxis, meditatementalcat, singedreact, travelbuffsideeffects, zeromoodbuffs; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON in the base since the v0.3.5 import of #1115 / #1116 (3fe9e285b, deefbd23c), unchanged here. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+      "reason": "Contributor-reported (Dalexlol, PR #1116), transcribed from his PR text, not re-run by us: in-game off/on outcome checks PASS in his harness (fulfilledaxis, meditatementalcat, singedreact, travelbuffsideeffects, zeromoodbuffs; lines and runs in the evidence page). No queue result file of ours. His forced repro bp-forced-1214 is not in tools/harness/repros.json. Master default ON in the base since the v0.3.5 import of #1115 / #1116 (3fe9e285b, deefbd23c), unchanged here. Standing rule (the owner): \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1116-on",
@@ -2128,7 +2128,7 @@
         "docs/2041-buff-fixes.md",
         "#1116 comment 7696029196 https://github.com/rodneypantonial/sims3-modernization/pull/1116#issuecomment-7696029196"
       ],
-      "reason": "ON in the base since the v0.3.5 import. Contributor-reported evidence (PR #1116, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Standing rule (Rodney): \"Do not turn off features when they are already on.\""
+      "reason": "ON in the base since the v0.3.5 import. Contributor-reported evidence (PR #1116, transcribed, not re-run by us) is arm check only: no off/on outcome case, so unverified here; the experimental build keeps master's ON. Standing rule (the owner): \"Do not turn off features when they are already on.\""
     },
     {
       "id": "dalexlol-1116-off",
@@ -2149,6 +2149,24 @@
         "#1116 comment 7696029196 https://github.com/rodneypantonial/sims3-modernization/pull/1116#issuecomment-7696029196"
       ],
       "reason": "OFF on this branch, as before this entry. Evidence (PR #1116, contributor-reported, transcribed): singedreacthh: arm check `bufffix-check` PASS 6.2 min (hooks 11/11 in his PR, errors 0); soak `bp-basefix-soak4-kc` PASS 28.9 min, counters 0; his default off (needs an A/B first)."
+    },
+    {
+      "id": "rakepickhh",
+      "status": "unverified",
+      "on": {
+        "tunables": {
+          "kRakePickHh": "True"
+        }
+      },
+      "off": {
+        "tunables": {
+          "kRakePickHh": "False"
+        }
+      },
+      "evidence": [
+        "docs/2503-autonomous-rake-pick.md"
+      ],
+      "reason": "ON by default since 2026-12-24 (the owner): static analysis only, no game test."
     }
   ],
   "knownIssues": [
