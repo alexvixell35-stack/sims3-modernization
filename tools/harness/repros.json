@@ -330073,6 +330073,14 @@
         "waitS": 1
       },
       {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16
+        },
+        "waitS": 3,
+        "note": "after school: the new child must not be sent there"
+      },
+      {
         "cmd": "repro_treehouseslot",
         "args": {
           "op": "setup"
@@ -330161,6 +330169,14 @@
         "mustMatch": "\"treehouseslot\":true",
         "note": "ON arm: switch read-back",
         "waitS": 1
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16
+        },
+        "waitS": 3,
+        "note": "after school: the new child must not be sent there"
       },
       {
         "cmd": "repro_treehouseslot",
