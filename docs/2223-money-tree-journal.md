@@ -1,11 +1,11 @@
 # 2223: Gardening journal, the Money Tree row outside English
 
 2026-12-19. Static: decompiled game code, found by the `localized-compare` rule of `tools/static/ea-shapes-1219.py`
-(round 2). Not yet run in game.
+(round 2). Forced test `moneytreejournal-force` passed in game on 2026-12-27 (off BROKEN, on FIXED).
 
 Marks: **[verified]** = code read end to end; **[inferred]** = follows from the code, not checked in game.
 
-Switch: `moneytreejournal` (off). No `hh` variant: the fix changes one text column of a journal tab and nothing a Sim,
+Switch: `moneytreejournal` (default on). No `hh` variant: the fix changes one text column of a journal tab and nothing a Sim,
 household or save holds. Code: `mods/ts3fixes/src/MoneyTreeJournal.cs`, rule in `MoneyTreeJournalCore.cs`, self-check
 `tools/selftest/moneytreejournal` (12 rows, 5 mutants). Counters 12150-12152 (reservation `fixes-12150`).
 
@@ -39,5 +39,6 @@ column, exception): EA's list as built, counter 12152.
 
 ## 3. Proof status
 
-Built from code (the ts3fixes package builds; CI builds the release), offline self-check green. Not yet run in game: the
-effect needs a non-English game with a harvested Money Tree and the journal open; counter 12150 counts each fixed row.
+Built from code (the ts3fixes package builds; CI builds the release), offline self-check green. Forced in game on 2026-12-27: for one
+call the Money Tree has another plant's name, as in a game language other than English. Off, its row shows "N/A" and sorts
+as -1; on, it shows the largest bag. Not checked in a real non-English game; counter 12150 counts each fixed row there.

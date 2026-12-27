@@ -671,4 +671,4 @@ reachmemofirehh
 # agingscan / startdup / activeactornull (docs/746), default off, built 2026-12-09 from code, NOT RUN in game:
 #   agingscan
 # townmatch, townjobs (docs/12385), built 2026-12-23: default ON (better choice for NPCs), so not listed.
-# moneytreejournal (docs/2223, Gardening journal Money Tree row shows the largest money bag in every game language), built 2026-12-19, not yet run in game:
+# moneytreejournal (docs/2223, Gardening journal Money Tree row shows the largest money bag in every game language), built 2026-12-19, forced test 2026-12-27 off BROKEN / on FIXED:

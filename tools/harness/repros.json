@@ -330011,6 +330011,59 @@
     "cleanup": []
   },
   {
+    "id": "moneytreejournal-force",
+    "bug": "EA picks the journal's Money Tree row by comparing the translated plant name with the English \"Money Tree\", so in every other game language the row shows a quality instead of the largest money bag (docs/2223)",
+    "fix": "ts3fixes MoneyTreeJournal.cs: moneytreejournal (default on, EA bug fix), docs/2223",
+    "save": "Baseline-BP-Spring",
+    "note": "A Gardening skill made for the test holds a Money Tree with a largest bag of 1234 and the harvest of another plant. While EA builds the plants tab, the Money Tree takes the other plant's text key, so its name is not the English one, as in every other game language.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "normal speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreejournal": false
+        },
+        "mustMatch": "\"moneytreejournal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moneytreejournal_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the plants tab of the journal, the Money Tree under another name"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moneytreejournal": true
+        },
+        "mustMatch": "\"moneytreejournal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moneytreejournal_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the plants tab of the journal, the Money Tree under another name"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
