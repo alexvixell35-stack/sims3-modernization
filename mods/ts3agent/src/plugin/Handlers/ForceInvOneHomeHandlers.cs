@@ -169,7 +169,9 @@ namespace Ts3Agent
             sWohClicks = sWohNoMenu = sWohParent = sWohTwice = sWohHand = sWohGone = 0;
             sWohPart = "";
             for (int i = 0; i < 8; i++) { Exception e; GameObject o = SfpFind(i); sWohClick[i] = o == null ? 0 : SfpClick(o, out e); }
-            if (sWohClick[0] <= 0) throw new McpException("the fridge has no menu even without the seeds");
+            // A Sim who cannot reach the fridge gets no menu from it. The clicks are only an extra (WohLook leaves such an object out):
+            // the drags and the verdict read the inventories.
+            if (sWohClick[0] <= 0) SfpLog("dragrefused force: the fridge has no menu even without the seeds, so it is not clicked");
         }
 
         static void WohDragTrigger()
