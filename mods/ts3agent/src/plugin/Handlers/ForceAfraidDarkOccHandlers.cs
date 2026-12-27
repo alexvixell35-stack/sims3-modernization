@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Controllers;
 
 namespace Ts3Agent
@@ -48,25 +49,12 @@ namespace Ts3Agent
             bool had = s.BuffManager.HasElement(BuffNames.AfraidOfTheDark);
             if (had) s.BuffManager.RemoveElement(BuffNames.AfraidOfTheDark);
             FieldInfo f = typeof(BuffManager).GetField("mDelayedBuffs", BindingFlags.Instance | BindingFlags.NonPublic);
-            System.Collections.IList waiting = f == null ? null : f.GetValue(s.BuffManager) as System.Collections.IList;
+            ListSorted<BuffTimer> waiting = f == null ? null : f.GetValue(s.BuffManager) as ListSorted<BuffTimer>;
             if (waiting == null) throw new McpException("afraiddarkocc_force: BuffManager.mDelayedBuffs not readable");
-            for (int i = waiting.Count - 1; i >= 0; i--)
-            {
-                object buff = FadBuff(waiting[i]);
-                if (buff == null || (ulong)buff != (ulong)BuffNames.AfraidOfTheDark) continue;
-                waiting.RemoveAt(i);
-                had = true;
-            }
+            BuffTimer found = null;
+            foreach (BuffTimer t in waiting) if (t.Buff == BuffNames.AfraidOfTheDark) { found = t; break; }
+            if (found != null) { waiting.Remove(found); had = true; }
             return had;
-        }
-
-        static object FadBuff(object timer)
-        {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            FieldInfo f = timer.GetType().GetField("Buff", all);
-            if (f != null) return Convert.ToUInt64(f.GetValue(timer));
-            PropertyInfo p = timer.GetType().GetProperty("Buff", all);
-            return p == null ? null : (object)Convert.ToUInt64(p.GetValue(timer, null));
         }
 
         static object ForceAfraidDarkOcc(Args a)
