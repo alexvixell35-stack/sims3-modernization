@@ -58,7 +58,7 @@ namespace Ts3Fixes
         static List<CommonDoor> DfDoors(Lot lot)
         {
             List<CommonDoor> r = new List<CommonDoor>();
-            foreach (CommonDoor d in lot.GetObjects<CommonDoor>()) if (d != null && d.InWorld && r.Count < 8) r.Add(d);
+            foreach (CommonDoor d in lot.GetObjects<CommonDoor>()) if (d != null && d.InWorld && r.Count < 40) r.Add(d);  // a ready house has its inner doors anywhere in the list
             return r;
         }
 
@@ -96,12 +96,14 @@ namespace Ts3Fixes
             return BuValid(p) && DoorAdjCore.PortalNear(BuFlat(d.Position, p), d.Position.y - p.y, kDaReach);
         }
 
-        // Fixed spots beside each door: on either side of the doorway (s), left or right of it (t), 0.5 / 0.9 m out from the
-        // wall, 1.0 / 1.4 m along it, facing across the doorway's front or away from the wall. First spot with the case wins.
+        // Fixed spots beside each door: on either side of the doorway (s), left or right of it (t), 0.5 / 0.7 / 0.9 m out from the
+        // wall, 0.8 / 1.0 / 1.4 m along it, facing across the doorway's front or away from the wall. First spot with the case wins.
         static bool DfPlace(GameObject o, Lot lot, bool slotGroup, out string why)
         {
             why = "no door on the lot";
-            float[] outs = { 0.5f, 0.9f }, alongs = { 1.0f, 1.4f };
+            float[] outs = { 0.5f, 0.7f, 0.9f }, alongs = { 0.8f, 1.0f, 1.4f };
+            int noStart = 0, sides = 0;
+            string best = "";  // why the last tried spot was refused: a side without a start spot must not hide it
             foreach (CommonDoor d in DfDoors(lot))
             {
                 Vector3 f = d.ForwardVector;
@@ -111,13 +113,14 @@ namespace Ts3Fixes
                 Vector3 r = new Vector3(f.z, 0f, -f.x);
                 for (int s = 1; s >= -1; s -= 2)
                 {
-                    if (!DfStarts(d, f, s)) { why = "no free start spot on that side of the door"; continue; }
+                    if (!DfStarts(d, f, s)) { noStart++; continue; }
+                    sides++;
                     for (int t = 1; t >= -1; t -= 2)
                         foreach (float a in outs)
                             foreach (float b in alongs)
                                 for (int face = 0; face < 2; face++)
                                 {
-                                    if (sDfPlans > kDfMaxPlans) { why = "no spot after " + sDfPlans + " plans (" + why + ")"; return false; }
+                                    if (sDfPlans > kDfMaxPlans) { why = "no spot after " + sDfPlans + " plans (" + best + ")"; return false; }
                                     Vector3 pos = new Vector3(d.Position.x + f.x * s * a + r.x * t * b, d.Position.y, d.Position.z + f.z * s * a + r.z * t * b);
                                     Vector3 fw = face == 0 ? new Vector3(-r.x * t, 0f, -r.z * t) : new Vector3(f.x * s, 0f, f.z * s);
                                     o.SetPosition(pos);
@@ -129,10 +132,11 @@ namespace Ts3Fixes
                                         string c = DfCase(sDfHh, o, w, slotGroup);
                                         if (c.Length == 0) c = DfCase(sDfNpc, o, w, slotGroup);
                                         if (c.Length == 0) { sDfDoor = d; sDfSlot = w; why = ""; return true; }
-                                        why = c;
+                                        best = c;
                                     }
                                 }
                 }
+                why = "no spot at any door; last refusal: " + (best.Length == 0 ? "no slot near a door" : best) + "; door sides tried " + sides + ", without a free start spot " + noStart;
             }
             return false;
         }
@@ -213,11 +217,20 @@ namespace Ts3Fixes
             return true;
         }
 
-        // Puts both Sims about 2.5 m out from the door on side s; the second one finds a spot beside the first.
+        // Puts both Sims 1.8 to 3.2 m out from the door on side s; the second one finds a spot beside the first.
         static bool DfStarts(CommonDoor d, Vector3 f, int s)
         {
-            Vector3 want = new Vector3(d.Position.x + f.x * s * 2.5f, d.Position.y, d.Position.z + f.z * s * 2.5f);
-            if (!DfStart(sDfHh, want) || !DfStart(sDfNpc, want)) return false;
+            // Inner rooms are small and furnished: nearer and further places too, on the doorway's line or 1 m to a side.
+            float[] outs = { 2.5f, 1.8f, 3.2f }, sides = { 0f, 1f, -1f };
+            bool found = false;
+            foreach (float a in outs)
+                foreach (float b in sides)
+                {
+                    if (found) break;
+                    Vector3 want = new Vector3(d.Position.x + f.x * s * a + f.z * b, d.Position.y, d.Position.z + f.z * s * a - f.x * b);
+                    found = DfStart(sDfHh, want) && DfStart(sDfNpc, want);
+                }
+            if (!found) return false;
             sDfStart = sDfHh.Position;
             sDfNpcStart = sDfNpc.Position;
             return true;
