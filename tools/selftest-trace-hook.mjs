@@ -4,9 +4,11 @@
 import fs from 'node:fs';
 import cp from 'node:child_process';
 import path from 'node:path';
+import util from 'node:util';
 import { registerHooks, syncBuiltinESMExports } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const OUT = process.env.TRACE_OUT, ROOT = path.resolve(process.env.TRACE_ROOT).toLowerCase();
+const originals = { execFile: cp.execFile, exec: cp.exec };
 const append = fs.appendFileSync, exists0 = fs.existsSync, seen = new Set();
 const rec = (p, cwd) => {
   try {
@@ -37,6 +39,11 @@ for (const n of ['spawn', 'spawnSync', 'execFile', 'execFileSync', 'fork']) {
 for (const n of ['exec', 'execSync']) {
   const o = cp[n];
   cp[n] = function (c, opts, ...r) { argRec([c], typeof opts === 'object' ? opts : undefined); return o.call(this, c, opts, ...r); };
+}
+// promisify(execFile/exec) resolves { stdout, stderr } only through the original's custom symbol: keep it, recording args
+for (const n of ['execFile', 'exec']) {
+  const w = cp[n], custom = util.promisify.custom, orig = originals[n][custom];
+  w[custom] = (file, ...r) => { const a = Array.isArray(r[0]) ? r[0] : []; argRec([file, ...a], Array.isArray(r[0]) ? r[1] : r[0]); return orig(file, ...r); };   // ...r: the original appends its callback
 }
 syncBuiltinESMExports();
 registerHooks({ load(url, ctx, next) { if (url.startsWith('file:')) rec(url); return next(url, ctx); } });
