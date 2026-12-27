@@ -26,8 +26,9 @@ namespace Ts3Agent
         static bool SpfUsable(GameObject o, Type owner)
         {
             if (o == null || o.HasBeenDestroyed || o.InUse) return false;
-            MethodInfo m = o.GetType().GetMethod("OnLoad", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
-            if (m == null || m.DeclaringType != owner) return false;  // a subclass with its own OnLoad may never reach the swapped one
+            // a subclass with its own OnLoad may never reach the swapped one (a swapped method's DeclaringType is the hook class)
+            for (Type t = o.GetType(); t != null && t != owner; t = t.BaseType)
+                if (t.GetMethod("OnLoad", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null) != null) return false;
             SittableComponent s = o.Sittable;
             Dictionary<PartArea, PartData> stored = s == null ? null : ((PartComponent)s).PartDataList;
             if (stored == null || stored.Count == 0) return false;
