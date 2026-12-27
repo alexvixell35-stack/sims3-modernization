@@ -130,9 +130,14 @@ namespace Ts3Agent
                 }
                 case "convertputback":
                 {
-                    Sim s = FrwPick();
+                    Sim s = Sim.ActiveActor;
                     sFrwSims[0] = s;
-                    if (!s.SimDescription.IsWitch) { s.TraitManager.AddHiddenElement(TraitNames.WitchHiddenTrait); sFrwWitch = true; }
+                    if (!s.SimDescription.IsWitch)
+                    {
+                        sFrwWitch = true;
+                        if (!s.OccultManager.AddOccultType(Sims3.UI.Hud.OccultTypes.Witch, false, false, false)) throw new McpException("this Sim cannot become a witch");
+                        if (!s.HasTrait(TraitNames.WitchHiddenTrait)) s.TraitManager.AddHiddenElement(TraitNames.WitchHiddenTrait);
+                    }
                     s.SkillManager.AddElement(SkillNames.Spellcasting);
                     s.SkillManager.GetElement(SkillNames.Spellcasting).ForceSkillLevelUp(10);
                     MagicWand w = GlobalFunctions.CreateObjectOutOfWorld("magicWandClassic", ProductVersion.EP7) as MagicWand;
@@ -171,18 +176,47 @@ namespace Ts3Agent
                 {
                     Sim s = sFrwSims[0];
                     GameObject item = sFrwItem;
-                    InteractionInstance i = MagicWand.CastConvert.Singleton.CreateInstance(item, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    if (!s.InteractionQueue.Add(i)) throw new McpException("the witch does not take the order");
+                    if (!sFrwHeld) { s.Autonomy.IncrementAutonomyDisabled(); sFrwHeld = true; }
+                    if (s.InteractionQueue.Count > 0 || s.Posture != s.Standing)
+                    {
+                        string does = s.InteractionQueue.GetHeadInteraction() == null ? "nothing" : s.InteractionQueue.GetHeadInteraction().GetType().Name;
+                        s.InteractionQueue.CancelAllInteractions();
+                        if (s.InteractionQueue.Count == 0) s.PopPosture();
+                        throw new McpException("convertputback_force: the witch does not stand and wait yet (" + does + ", " + s.Posture + ")");
+                    }
+                    // no result is cheap enough for this witch: the spell always fails, by EA's own rule
+                    int[] most = (int[])FrwGet(null, typeof(MagicWand.CastConvert), "kMaxConversionValue");
+                    if (sFrwMost == null) sFrwMost = (int[])most.Clone();
+                    for (int k = 0; k < most.Length; k++) most[k] = -1;
+                    // and where EA draws no result at all the chance decides: far below zero for a witch of level 10
+                    if (sFrwRate == null) sFrwRate = FrwGet(null, typeof(MagicWand), "kSkillLevelSuccessRateMultiplier");
+                    FrwSet(null, typeof(MagicWand), "kSkillLevelSuccessRateMultiplier", -1000f);
+                    // a disaster uses the item up by EA's rule: only the plain failure leaves it lying there
+                    foreach (MagicWand any in s.Inventory.FindAll<MagicWand>(false))
+                    {
+                        Type t = any.GetType();
+                        if (sFrwEpic.ContainsKey(t)) continue;
+                        sFrwEpic[t] = FrwGet(null, t, "kEpicFailChance");
+                        FrwSet(null, t, "kEpicFailChance", -1f);
+                    }
+                    // EA's own spell: NRaas Hybrid puts its own version into Singleton, and the fix does not act on that one
+                    InteractionDefinition eaSpell = (InteractionDefinition)Activator.CreateInstance(typeof(MagicWand.CastConvert).GetNestedType("Definition", kFrwAll), true);
+                    sFrwWhat = null; sFrwTries = "";
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                     {
-                        // the player cancels while she bends down with the item: after her walk, before it lies there
-                        bool walked = false;
-                        for (int n = 0; n < 3000 && !item.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i); n++)
+                        // EA lays the item down first; where there is no way to a table and no room on the ground the spell does not begin: then from another spot of the yard
+                        for (int again = 0; again < 5 && item.InInventory && !item.HasBeenDestroyed; again++)
                         {
-                            if (s.IsRouting) walked = true;
-                            else if (walked && item.InInventory) { s.AddExitReason(ExitReason.UserCanceled); return; }
-                            Simulator.Sleep(0u);
+                            Vector3 spot = s.LotHome.GetRandomPosition(false, true, TerrainType.LotTerrain);
+                            if (spot == Vector3.OutOfWorld || !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(spot), false)) { sFrwTries += " no spot;"; continue; }
+                            Simulator.Sleep(30u);  // his lot and room change with the next tick
+                            InteractionInstance i = eaSpell.CreateInstance(item, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                            if (!s.InteractionQueue.Add(i)) { sFrwTries += " refused, posture " + s.Posture + ", orders " + s.InteractionQueue.Count + ";"; continue; }
+                            while (!s.HasBeenDestroyed && s.InteractionQueue.HasInteraction(i)) Simulator.Sleep(5u);
+                            sFrwTries += " ended by " + s.ExitReason + ", item in the pocket " + item.InInventory + ";";
+                            if (item.HasBeenDestroyed || FrwNow(105063) != sFrwBase[105063] || FrwNow(105064) != sFrwBase[105064]) break;
                         }
+                        sFrwWhat = "over";
                     }));
                     break;
                 }
@@ -220,23 +254,38 @@ namespace Ts3Agent
             }
             if (sw == "convertputback")
             {
+                if (sFrwWhat == null) throw new McpException("convertputback_force: the spell is still being cast:" + sFrwTries);
                 bool gone = sFrwItem.HasBeenDestroyed;
                 bug = !gone && !sFrwItem.InInventory && sFrwItem.InWorld;
-                return "the spell was cancelled: the item was used up " + gone + ", lies on the ground " + bug;
+                return "the spell failed: the item was used up " + gone + ", lies on the ground " + bug + (bug ? "" : " (in the pocket " + sFrwItem.InInventory + ", in the world " + sFrwItem.InWorld + "; tries:" + sFrwTries + ")");
             }
             if (sFrwWhat == null) throw new McpException(sw + "_force: not done yet");
             bug = sFrwBug;
             return sFrwWhat;
         }
 
+        static string sFrwTries = "";
+        static int FrwNow(int i) { return ((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters"))[i]; }
+        static int[] sFrwMost;
+        static object sFrwRate;
+        static readonly Dictionary<Type, object> sFrwEpic = new Dictionary<Type, object>();
+        static bool sFrwHeld;
         static void FrwUndo()
         {
+            if (sFrwMost != null) sFrwMost.CopyTo((int[])FrwGet(null, typeof(MagicWand.CastConvert), "kMaxConversionValue"), 0);
+            if (sFrwRate != null) FrwSet(null, typeof(MagicWand), "kSkillLevelSuccessRateMultiplier", sFrwRate);
+            sFrwRate = null;
+            foreach (KeyValuePair<Type, object> e in sFrwEpic) FrwSet(null, e.Key, "kEpicFailChance", e.Value);
+            sFrwEpic.Clear();
+            sFrwMost = null;
+            if (sFrwHeld && sFrwSims[0] != null && !sFrwSims[0].HasBeenDestroyed) sFrwSims[0].Autonomy.DecrementAutonomyDisabled();
+            sFrwHeld = false;
             if (sFrwLoops != null) { FrwSet(null, sFrwTalk, "kInterviewLoops", sFrwLoops); FrwSet(null, sFrwTalk, "kChanceOfTakingOffense", sFrwChance); }
             foreach (Sim s in sFrwSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
             if (sFrwSims[0] != null && !sFrwSims[0].HasBeenDestroyed && sFrwMade.Exists(delegate (GameObject g) { return g is MagicWand; }))
             {
                 sFrwSims[0].SkillManager.RemoveElement(SkillNames.Spellcasting);
-                if (sFrwWitch) sFrwSims[0].TraitManager.RemoveElement(TraitNames.WitchHiddenTrait);
+                if (sFrwWitch) { sFrwSims[0].OccultManager.RemoveOccultType(Sims3.UI.Hud.OccultTypes.Witch); sFrwSims[0].TraitManager.RemoveElement(TraitNames.WitchHiddenTrait); }
             }
             foreach (GameObject o in sFrwMade)
                 if (o != null && !o.HasBeenDestroyed)
