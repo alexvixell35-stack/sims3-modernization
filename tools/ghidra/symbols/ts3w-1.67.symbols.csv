@@ -4,7 +4,7 @@ address,name,type,comment
 0x004A2A70,ResourceConfig_PatternList,function,[verified: function entry in our Ghidra database] <docs/08>
 0x004A7030,DBPF_PackedFile_Decompress2,function,[verified: function entry in our Ghidra database] <docs/15 Phase 6>
 0x004A7360,DBPF_PackedFile_Decompress,function,"[verified: function entry in our Ghidra database] <docs/08, 15 Phase 6>"
-0x004A7910,DBPF_PackedFile_WriteRecord,function,[verified: function entry in our Ghidra database] <docs/15 Phase 7>
+0x004A7910,DBPF_PackedFile_WriteRecord,function,"[unverified: name doubtful, the body closes every open record of a packed file ; function entry in our Ghidra database] <docs/15 Phase 7>"
 0x004A7AD0,DBPF_HeaderValidate,function,[verified: function entry in our Ghidra database] <docs/08>
 0x004A8380,DBPF_PackedFile_ReadDecompress,function,[verified: function entry in our Ghidra database] <docs/08>
 0x004A8500,DBPF_PackedFile_Commit,function,[verified: function entry in our Ghidra database] vtable +0x1C <docs/15 Phase 7>
@@ -246,7 +246,7 @@ address,name,type,comment
 0x0063DCB0,RoomGraph_ConnectedRooms,function,[verified: function entry in our Ghidra database] From IC World_GetConnectedRoomsImpl 0x7929F0 <docs/18>
 0x0063E340,LotPortalAStar,function,"[verified: function entry in our Ghidra database] Portal graph A*, no budget <docs/11, 20>"
 0x0063EC40,LotPortalSearch,function,[verified: function entry in our Ghidra database] <docs/18>
-0x0063F490,LotPlanner_GoalRooms,function,[verified: function entry in our Ghidra database] <docs/18>
+0x0063F490,LotPlanner_TestRoomsConnected,function,[verified]
 0x0063F6E0,LotPlan_Inner,function,"[verified: function entry in our Ghidra database] <docs/11, 18>"
 0x00640E00,LotSearch_Entry,function,[verified: function entry in our Ghidra database] From 0x65E0D0 and 0xC75920 to 0x63EC40 <docs/18>
 0x006410B0,LotPlan,function,[verified: function entry in our Ghidra database] Lot leg; one retry per goal room on failure <docs/11>
@@ -263,7 +263,7 @@ address,name,type,comment
 0x0066A040,QuadTreeCellPos_B,function,[verified: function entry in our Ghidra database] <docs/20>
 0x0066B090,QuadTreeCellPos_C,function,[verified: function entry in our Ghidra database] <docs/20>
 0x0066DC50,WaterRoute_NearStartOrGoal,function,"[unverified: from our docs only] Cell within 3 cells of start (+0x10) or goal (+0x18), Chebyshev; pure {thiscall (vtable slot 1)} <docs/15 Phase 9>"
-0x00671930,WaterPath_Plan,function,"[verified: function entry in our Ghidra database] ""PathPlan/path"", ""Routing/waterPath"" <docs/11, 15 Phase 9>"
+0x00671930,WaterPath_Plan,function,[verified]
 0x006734E0,RouteCost_Default,function,"[unverified: from our docs only] Default travel mode {cdecl, 8 args, float in ST0} <docs/15 Phase 4>"
 0x00673850,RouteCost_Mode2,function,"[verified: function entry in our Ghidra database] Travel mode 2 {cdecl, 8 args, float in ST0} <docs/11, 15 Phase 4>"
 0x00673B60,WorldAStar_OpenPop,function,[verified: function entry in our Ghidra database] Pop/sift <docs/11>
@@ -423,7 +423,7 @@ address,name,type,comment
 0x0083CED0,Locomotion_Update,function,"[verified: function entry in our Ghidra database] Called from Simulate when [0x11D9140] is set; 2.4% of sim samples <docs/18, 20>"
 0x00846B70,RouteFollow_A,function,[verified: function entry in our Ghidra database] Route follow/steering <docs/11>
 0x00847390,ObstacleAvoidance,function,"[verified: function entry in our Ghidra database] ""Locomotion/IgnoreList"" <docs/20>"
-0x0085B470,RouteFollow_B,function,[verified: function entry in our Ghidra database] Route follow/steering <docs/11>
+0x0085B470,RouteFollow_B,function,"[unverified: name doubtful, the body is a yes/no footprint check ; function entry in our Ghidra database] Route follow/steering <docs/11>"
 0x0085D980,ObstacleAvoidance_B,function,[verified: function entry in our Ghidra database] <docs/20>
 0x0085F5A0,RouteFollow_EditPath,function,"[verified: function entry in our Ghidra database] Route edits via IC_Route_SetAGS, InsertCustomPathAtIndex, ... <docs/11, 18>"
 0x0085FD10,Locomotion_ObstacleCheck,function,"[verified: function entry in our Ghidra database] <docs/11, 18>"
@@ -520,7 +520,7 @@ address,name,type,comment
 0x00D81C73,Simulate_anim_pass_update,label,[unverified: from our docs only] Calls 0x571B90 (animation update pass) <docs/22>
 0x00D81FDE,Simulate_call_IdleSimulationCycle,label,[unverified: from our docs only] S3SS Smooth Patch (Precise) redirect site <docs/03 §1.1>
 0x00D8A8E0,ScriptHost_NativeToManaged,function,[verified: function entry in our Ghidra database] Another native->managed entry; runs on a fresh interpreter state (a yield there aborts) <docs/18>
-0x00D9B130,ScriptHost_GlueCaller,function,[verified: function entry in our Ghidra database] Script-host glue that calls 0xD8A8E0 [inferred name] <docs/18>
+0x00D9B130,MonoType_ctor_NativeBody,function,"[verified: function entry in our Ghidra database] Native body of System.MonoType::.ctor(object), binder table 0xE3E570 entry 3 [verified]; was ScriptHost_GlueCaller <docs/18>"
 0x00DA5970,ValueType_DefaultEquals_NativeBody,function,"[verified: disassembly] EA binder body #152 System.ValueType::DefaultEquals(object,object); calls [0x11EE6CC] = InternalEquals 0xE7A590; was ScriptHost_ICallTrampoline (docs/20) <docs/258>"
 0x00DA5910,ValueType_DefaultEquals_Bind,function,"[verified: disassembly] binder init for #152: [0x11EE6C8] = callee at IL 0x0A, [0x11EE6CC] = its icall pointer, [0x11EE6D0] = callee at IL 0x30 <docs/258>"
 0x00DA7FB0,Enum_Equals_NativeBody,function,[verified: disassembly] EA binder body #194 System.Enum::Equals(object); calls 0xDA5970 when [0x11EE5B4]+0x28 is set <docs/258>
@@ -552,7 +552,7 @@ address,name,type,comment
 0x00E4B8D0,GC_hot_2,function,[verified: function entry in our Ghidra database] GC hot function in samples [role inferred] <docs/20>
 0x00E4BA90,GC_alloc_large,function,[verified: function entry in our Ghidra database] <docs/13>
 0x00E4C3E0,GC_mark_hot,function,"[verified: function entry in our Ghidra database] Hottest GC function in samples (6.1%) [role inferred: mark] <docs/04 F5, 20>"
-0x00E4D270,GC_per_frame_path_a,function,"[verified: function entry in our Ghidra database] Per-frame GC path, caller of 0xE4C3E0 <docs/04 F5>"
+0x00E4D270,GC_mark_some_inner,function,[verified]
 0x00E4D460,GC_per_frame_path_b,function,"[verified: function entry in our Ghidra database] Per-frame GC path, caller of 0xE4C3E0 <docs/04 F5>"
 0x00E4D9F0,GC_add_roots,function,[verified: function entry in our Ghidra database] S3PP LocalizedStringCache calls it <docs/17 §8>
 0x00E4E160,GC_init,function,"[verified: function entry in our Ghidra database] Reads GC_* env vars once (MSVCR80 getenv); guarded by GC_is_initialized <docs/13 Q1, 15 Phase 1>"
@@ -895,8 +895,8 @@ address,name,type,comment
 0x005AD120,IC_CASUtils_TextSearchAddKeywordImpl,icall,[verified: script binding table] ScriptCore.CASUtils::CASUtils_TextSearchAddKeywordImpl
 0x005AD3F0,IC_CASUtils_TextSearchCreateImpl,icall,[verified: script binding table] ScriptCore.CASUtils::CASUtils_TextSearchCreateImpl
 0x005AD420,IC_CASUtils_TextSearchFreeImpl,icall,[verified: script binding table] ScriptCore.CASUtils::CASUtils_TextSearchFreeImpl
-0x005BFB90,IC_EATrace_AssertImpl,icall,[verified: script binding table] ScriptCore.EATrace::EATrace_AssertImpl | ScriptCore.EATrace::EATrace_FailImpl | ScriptCore.EATrace::EATrace_LogImpl | ScriptCore.EATrace::EATrace_NotifyImpl | ScriptCore.EATrace::EATrace_TraceImpl | ScriptCore.EATrace::EATrace_VerifyImpl | ScriptCore.EATrace::EATrace_WarnImpl | ScriptCore.GameUtils::GameUtils_GetFrameNumber
-0x00620D60,IC_EATrace_ShouldLogImpl,icall,[verified: script binding table] ScriptCore.EATrace::EATrace_ShouldLogImpl | ScriptCore.GameUtils::GameUtils_IsCallstackProfilingEnabled | ScriptCore.World::World_ObjectDesigner_SaveCurrentPresetAsXmlImpl
+0x005BFB90,Stub_Return0,function,"[verified: body, callers and pointers read] Shared address: xor eax,eax; ret; 85 calls, 13 corlib table slots, script natives, Mono GC hooks; earlier name IC_EATrace_AssertImpl; [verified: script binding table] ScriptCore.EATrace::EATrace_AssertImpl | ScriptCore.EATrace::EATrace_FailImpl | ScriptCore.EATrace::EATrace_LogImpl | ScriptCore.EATrace::EATrace_NotifyImpl | ScriptCore.EATrace::EATrace_TraceImpl | ScriptCore.EATrace::EATrace_VerifyImpl | ScriptCore.EATrace::EATrace_WarnImpl | ScriptCore.GameUtils::GameUtils_GetFrameNumber"
+0x00620D60,Stub_ReturnFalseAl,function,"[verified: body, callers and pointers read] Shared address: xor al,al; ret; 360 data pointers, 11 corlib table slots, script natives; earlier name IC_EATrace_ShouldLogImpl; [verified: script binding table] ScriptCore.EATrace::EATrace_ShouldLogImpl | ScriptCore.GameUtils::GameUtils_IsCallstackProfilingEnabled | ScriptCore.World::World_ObjectDesigner_SaveCurrentPresetAsXmlImpl"
 0x0067DEE0,IC_RouteManager_GetSteeringObjectRadius,icall,[verified: script binding table] ScriptCore.RouteManager::RouteManager_GetSteeringObjectRadius
 0x00739FF0,IC_Animation_GetClipInstanceId,icall,[verified: script binding table] ScriptCore.Animation::Animation_GetClipInstanceId
 0x0073A040,IC_Animation_GetClipInstanceIdForAges,icall,[verified: script binding table] ScriptCore.Animation::Animation_GetClipInstanceIdForAges
@@ -2172,7 +2172,7 @@ address,name,type,comment
 0x00797C60,IC_World_ObjectFootprintContainsPoints,icall,[verified: script binding table] ScriptCore.World::World_ObjectFootprintContainsPoints
 0x007980D0,IC_World_ObjectGetFootprintNameHashes,icall,[verified: script binding table] ScriptCore.World::World_ObjectGetFootprintNameHashes
 0x007981F0,IC_World_GetDoorRoomsImpl,icall,[verified: script binding table] ScriptCore.World::World_GetDoorRoomsImpl
-0x007EAEA0,IC_GameUtils_AddOrConfigureLogReporter,icall,[verified: script binding table] ScriptCore.GameUtils::GameUtils_AddOrConfigureLogReporter | ScriptCore.GameUtils::GameUtils_AddOrConfigureProfiler
+0x007EAEA0,Stub_ReturnTrueAl,function,"[verified: body, callers and pointers read] Shared address: mov al,1; ret; 36 game calls, 545 data pointers, corlib ThreadPool.SetMinThreads, script natives; earlier name IC_GameUtils_AddOrConfigureLogReporter; [verified: script binding table] ScriptCore.GameUtils::GameUtils_AddOrConfigureLogReporter | ScriptCore.GameUtils::GameUtils_AddOrConfigureProfiler"
 0x00863970,IC_Audio_StartSoundByIdImpl,icall,[verified: script binding table] ScriptCore.Audio::Audio_StartSoundByIdImpl
 0x008639B0,IC_Audio_StopSoundImpl,icall,[verified: script binding table] ScriptCore.Audio::Audio_StopSoundImpl
 0x008639D0,IC_Audio_SetSoundPropertyImpl,icall,[verified: script binding table] ScriptCore.Audio::Audio_SetSoundPropertyImpl
@@ -2258,7 +2258,7 @@ address,name,type,comment
 0x00999DE0,IC_DownloadContent_StoreHouseholdContentsImpl,icall,[verified: script binding table] ScriptCore.DownloadContent::DownloadContent_StoreHouseholdContentsImpl
 0x0099A0F0,IC_DownloadContent_StoreInventoryImpl,icall,[verified: script binding table] ScriptCore.DownloadContent::DownloadContent_StoreInventoryImpl
 0x0099A7E0,IC_DownloadContent_StoreLotContentsImpl,icall,[verified: script binding table] ScriptCore.DownloadContent::DownloadContent_StoreLotContentsImpl
-0x00C0FD60,IC_Animation_SetMissingAnimationCallback,icall,[verified: script binding table] ScriptCore.Animation::Animation_SetMissingAnimationCallback | ScriptCore.DownloadContent::DownloadContent_ShutdownImpl | ScriptCore.GameUtils::GameUtils_BeginLoadEvent | ScriptCore.GameUtils::GameUtils_DumpProfilerScopeAverages | ScriptCore.GameUtils::GameUtils_EndLoadEvent | ScriptCore.GameUtils::GameUtils_ResetLoadEvents | ScriptCore.GameUtils::GameUtils_ResetProfilerPeaks | ScriptCore.GameUtils::GameUtils_ResetProfilerScopeAverages | ScriptCore.GameUtils::GameUtils_UpdateLocalAutonomyRadiusDisplay | ScriptCore.ProfilerUtils::ProfilerUtils_BeginEventImpl | ScriptCore.ProfilerUtils::ProfilerUtils_CounterImpl | ScriptCore.ProfilerUtils::ProfilerUtils_DeltaImpl | ScriptCore.ProfilerUtils::ProfilerUtils_EndEventImpl | ScriptCore.ProfilerUtils::ProfilerUtils_MarkerImpl | ScriptCore.RouteManager::RouteManager_SetCarSpeedGlobalMultiplier | ScriptCore.StreamHost::StreamHost_Flush
+0x00C0FD60,Nop_RetStub,function,"[verified: body, callers and pointers read] Shared address: one ret; 326 calls, 11 corlib table slots, script natives; earlier name IC_Animation_SetMissingAnimationCallback; [verified: script binding table] ScriptCore.Animation::Animation_SetMissingAnimationCallback | ScriptCore.DownloadContent::DownloadContent_ShutdownImpl | ScriptCore.GameUtils::GameUtils_BeginLoadEvent | ScriptCore.GameUtils::GameUtils_DumpProfilerScopeAverages | ScriptCore.GameUtils::GameUtils_EndLoadEvent | ScriptCore.GameUtils::GameUtils_ResetLoadEvents | ScriptCore.GameUtils::GameUtils_ResetProfilerPeaks | [cut]"
 0x00C95D00,IC_CTProductModularObject_FreeImpl,icall,[verified: script binding table] ScriptCore.CTProductModularObject::CTProductModularObject_FreeImpl
 0x00C95D40,IC_CTProductModularObject_GetModularObjectTypeImpl,icall,[verified: script binding table] ScriptCore.CTProductModularObject::CTProductModularObject_GetModularObjectTypeImpl
 0x00C95D80,IC_CTProductModularObject_LoadImpl,icall,[verified: script binding table] ScriptCore.CTProductModularObject::CTProductModularObject_LoadImpl
@@ -2476,7 +2476,7 @@ address,name,type,comment
 0x00C65A20,WorldManager_RemoveLot,function,"[verified: function entry in our Ghidra database] Removes the lot from WM+0x9C, optional detach <docs/38>"
 0x00C65E00,WorldManager_CreateLotsFromLayer,function,[verified: function entry in our Ghidra database] Allocates World/Lot objects and Lot/ObjMgr - Layer groups from the layer file <docs/38>
 0x00C671E0,WorldManager_Init,function,"[verified: function entry in our Ghidra database] Lot lists, partitions, houseboat lots, Streaming live settings <docs/38>"
-0x00C678D0,WorldManager_LoadLots,function,"[verified: function entry in our Ghidra database] Lot::Load per lot via vtable +0x18, stream adaptors <docs/38>"
+0x00C678D0,WorldManager_LoadObjectManagers,function,[verified]
 0x00C688A0,WorldManager_LotGridLookup,function,"[verified: function entry in our Ghidra database] Lot at (x,z) through a lazily rebuilt hash grid (WM+0x1CC dirty) <docs/38>"
 0x00C69FF0,WorldManager_AnyActiveLotPending,function,[unverified: meaning of the checks inferred] True when an active lot still waits on render resources <docs/38>
 0x00C6A080,WorldManager_ActivateAllLots,function,[unverified: trigger WM+0xD8 inferred] SetActive on every lot instead of scoring <docs/38>
@@ -3142,7 +3142,7 @@ address,name,type,comment
 0x00810310,WorldRoutingData_ctor,function,"[unverified: role inferred from allocator tags and callers] ""Routing/RoutingDataCT/streets|footpaths|waypoints"": world road and footpath graph; only reached from save/BuildRoutingData without world+0x918 <docs/60>"
 0x00810720,WorldRoutingData_LoadChunks,function,"[unverified: role inferred from allocator tags and callers] ""Routing/RTData/chunkOffset|rawData"" <docs/60>"
 0x008125D0,WorldRoutingData_BuildFootprints,function,"[unverified: role inferred from allocator tags and callers] ""Routing/poly"", ""Routing/FootprintVector"", ""Routing/trackingList"" <docs/60>"
-0x0062F8A0,LotRouting_QuadTreeBuild,function,"[unverified: role inferred from allocator tags and callers] ""Routing/QuadTree""; per-lot routing quadtree <docs/60>"
+0x0062F8A0,RoutingWorld_GetOrCreateLevelQuadTree,function,[verified]
 0x00C68680,WorldManager_RebuildLotIndex,function,[verified: decompiled in our Ghidra database] Rebuilds the lot index vectors +0x1F4/+0x204 under lock [WM+0x228]; readers via 0xC68960 take no lock <docs/60>
 0x00C68960,WorldManager_GetLotList,function,"[verified: decompiled in our Ghidra database] Checks dirty flag +0x1CC unlocked, rebuilds via 0xC68680, returns the vector without a lock <docs/60>"
 0x0083B3A0,Routing_PhysicsRangeQuery,function,[unverified: role inferred from allocator tags and callers] Physics loose-quadtree range query used by routing; RouteGate worker proxy target (docs/18 S0) <docs/60>
@@ -3164,7 +3164,7 @@ address,name,type,comment
 0x008336F0,RoutingWorld_UpdateLotFloorFootprints,function,[verified: takes world+0x918 (Lock_Acquire 0x4E16F0 with ecx = world+0x918)] Role from tags and callers [inferred] <docs/60>
 0x00834370,RoutingWorld_AddDiscourageFootprint,function,[verified: takes world+0x918 (Lock_Acquire 0x4E16F0 with ecx = world+0x918)] Role from tags and callers [inferred] <docs/60>
 0x00834860,RoutingWorld_RemoveDiscourageFootprint,function,[verified: takes world+0x918 (Lock_Acquire 0x4E16F0 with ecx = world+0x918)] Role from tags and callers [inferred] <docs/60>
-0x0082F0B0,RoutingWorld_GoalFootprintGather,function,[verified: takes world+0x918 (Lock_Acquire 0x4E16F0 with ecx = world+0x918)] Role from tags and callers [inferred] <docs/60>
+0x0082F0B0,Routing_GetFootprintsWithinNode_TwoPoints,function,[verified]
 0x00E4BE30,GC_malloc,function,"[verified: bytes match the Steam 1.67 exe] Small-object fast path on GC_objfreelist 0x12226E8 (kind 1), no lock; slow path GC_generic_malloc(lb,1) <docs/57>"
 0x00E4BDC0,GC_malloc_atomic,function,"[verified: bytes match the Steam 1.67 exe] Fast path on GC_aobjfreelist 0x1222EEC (kind 0), no lock <docs/57>"
 0x00E4BF90,GC_malloc_uncollectable,function,"[verified: bytes match the Steam 1.67 exe] Kind 2, GC_uobjfreelist 0x12236F0, adds to GC_non_gc_bytes; host callers only (docs/30 called it mono_gc_malloc) <docs/57>"
@@ -3281,7 +3281,7 @@ address,name,type,comment
 0x00E78BF0,mono_gchandle_free,label,[unverified: inferred name; verified no lock] No Ghidra function; clears the bitmap bit with a non-atomic and <docs/58>
 0x00E78A70,mono_gchandle_get_target,function,[unverified: inferred name] Reads gc_handles unlocked <docs/58>
 0x00E78630,object_register_finalizer,function,[verified: gc.c assert] Domain lock (MonoDomain+0) around domain+0xA0 <docs/58>
-0x00E53070,mono_interp_get_runtime_method,function,[verified: disassembly] Hash 0x11F4168 under 0x11F4130; installed by mono_interp_init <docs/58>
+0x00E53070,mono_create_method_pointer,function,[verified]
 0x011F4290,appdomains_mutex,data,[unverified: inferred name] Guards domain table 0x11F42A8-0x11F42B4 <docs/58>
 0x0044CC70,EAMessageServer_ctor,function,"[verified: decompiled] 0xB8-byte EAMessage server: queue (Services/EAMessage/Queue), handler map (Services/EAMessage/Map), options +0xB0..+0xB5 all 1; vtable 0xFA1AF8; used for MessageServer and ScriptMessageServer <docs/61>"
 0x00FA1AF8,EAMessageServer_vtable,data,"[verified: stored by 0x44CC70] +0x18 Send, +0x1C Post, +0x20 PostFn, +0x24/+0x28 AddHandler, +0x2C/+0x30 RemoveHandler, +0x34 ProcessQueueTimed, +0x38 ProcessQueue <docs/61>"
@@ -3493,7 +3493,7 @@ address,name,type,comment
 0x00632460,InRoom_ApplyPortalLockFootprints,function,"[verified: decompiled] Per room portal: footprint bit 8 = Portal_IsLocked for this Sim, quadtree remove/reinsert on change; shared write during plans <docs/92>"
 0x006338A0,LotPlan_PortalPointCheck,function,"[verified: decompiled] ""Routing/PortalCheckCache"" point test on portal endpoints from PortalEdgeCost [role inferred] <docs/92>"
 0x0062C920,LotRouting_LoadPortal,function,"[verified: decompiled] ""Routing/Portal"": deserializes portals at lot load (Portal_ctor) <docs/92>"
-0x0080CB40,DoorRouting_AddDoorPortals,function,"[verified: strings] RoutingSlot_Door%i_Front/Rear; vtable 0xFEB948 slot [owner class inferred] <docs/92>"
+0x0080CB40,ObjectFootprint_RebuildPolygons,function,[verified]
 0x00829520,RoutingWorld_SetOceanPortalOwner,function,[verified: disassembly] Stores the ocean portal owner id at world+0x988/+0x98C <docs/92>
 0x008294E0,RoutingAgent_GetOptions,function,[verified: disassembly] Returns agent+0x28 (the route options object) or 0 <docs/92>
 0x0081C810,RoutingOptions_Set,function,"[verified: disassembly] Sets/clears RouteOption (O+0x28) or RouteOption2 (O+0x30) bits <docs/92>"
@@ -3735,7 +3735,7 @@ address,name,type,comment
 0x0074EFE0,RouteDestPoint_TypeId,function,[verified: returns 0x7216AB6; slot 0 of 0x10041C8 (not a destructor)] <docs/106>
 0x0074F0E0,RouteDestSlotArray_TypeId,function,[verified: returns 0x7216AAD; slot 0 of 0x100421C (not a destructor)] <docs/106>
 0x0074F3C0,RouteDestRadial_TypeId,function,[verified: returns 0x7216A82; slot 0 of vt_RadialRangeDestination 0x100423C (not a destructor)] <docs/106>
-0x00619EF0,Stub_Return1,function,[verified: returns 1; slot 0 of the footprint vtables (type query) and slot +0x40 of the Lot-type check in WorldManager_FindLotByIdTyped] <docs/106>
+0x00619EF0,Stub_Return1,function,"[verified: body, callers and pointers read] Shared address: mov eax,1; ret; footprint vtables and 3 corlib table slots; [verified: returns 1; slot 0 of the footprint vtables (type query) and slot +0x40 of the Lot-type check in WorldManager_FindLotByIdTyped] <docs/106>"
 0x0083F5F0,Stub_Return3,function,[verified: returns 3; slot 0 of 0xFEB848/0xFEB970 (type query)] <docs/106>
 0x006646F0,LotQuadTree_SetBounds,function,"[verified: offline run, inroom-test] thiscall(tree)(owner, minX, minZ, maxX, maxZ, cell, ...); bounds rounded outward, levels +0x40, root side +0x38 = cell*2^(levels-1), default class +0x2C = 12 <docs/98>"
 0x006653A0,LotQuadTree_InsertEntryAt,function,"[verified: disassembly] Recursive insert of one FootprintMapEntry into a quadtree node; deepest level: eighth mask via 0x662FF0; above: slot +0x38 contains -> mask all ones, else split <docs/98>"
@@ -3840,3 +3840,4 @@ address,name,type,comment
 0x0075AF4C,GoalPoint_Validate_HitJumpTable,data,"[verified: bytes] 4 targets 0x75A6FD (type 1 object test), 0x75A8C0 (reject), 0x75A87E (record id + reject), 0x75A901 (skip); byte index table 0x75AF5C indexed by type-1 <docs/250 §13>"
 0x00565970,RefPtr_Assign,function,"[verified: disassembly] Stores the pointer and LOCK +1 on [p+4] (pairs with RefPtr_Release 0x7460F0) <docs/250 §13>"
 0x0055CFA0,FootprintRef_Release,function,"[verified: disassembly] Plain -1 on [[ecx]+4]; at 0 sets 1 and calls vtable slot 0 (delete) <docs/250 §13>"
+0x00E99B10,ves_icall_System_Runtime_InteropServices_Marshal_PtrToStructure_type,function,"[verified: registered native call] exe corlib icall table, 0x10B4EA0 / 0x10B5838, tools/ghidra/names/corlib-table.py, slot 398 PtrToStructure(intptr,System.Type); body agrees"
