@@ -453,7 +453,6 @@ botshutdownclean_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test 
 botlovechipboth_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test set-up): two Plumbots who like each other, one of them with the love chip; asks EA's Sim.CanGetRomantic for the pair",stress,,handler,none
 botchargekeep_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test set-up): a Plumbot is sent to a charging station; gives the bot EA's flat battery moodlet",stress,,handler,none
 vacationbotnull_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test set-up): a Plumbot made for the test; runs EA's RemoveFromAdultsBeforeLeaving on the bot with EA's lists as they are before the pickup",stress,,handler,none
-botstationinuse_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test set-up): two Plumbots; the first one charges at a station; sends the second bot to the same station",stress,,handler,none
 newbotcredit_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test set-up): two Plumbots in one household with money, one as the builder; runs the step after a creation that EA ended early",stress,,handler,none
 soldbotgone_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test set-up): a Plumbot made for the test; runs EA's removal of a sold bot",stress,,handler,none
 arenahorsenews_force,ForcePlumbotFixesHandlers,Live,"none (forced repro, test set-up): nothing to prepare; ends the competition of a bot arena object that is not in the world",stress,,handler,none

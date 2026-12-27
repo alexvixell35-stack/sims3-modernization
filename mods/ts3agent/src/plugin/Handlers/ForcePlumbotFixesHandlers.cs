@@ -29,7 +29,7 @@ namespace Ts3Agent
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // Every step but the last works on one or two Plumbots made for the test (as EA's makeRobot cheat makes them), in a household of
     // their own next to the selected Sim (Into the Future needed).
-    // The bots of the three steps that run an interaction (botshutdownclean, botchargekeep, botstationinuse) join the selected Sim's household, as
+    // The bots of the two steps that run an interaction (botshutdownclean, botchargekeep) join the selected Sim's household, as
     // EA's makeRobot cheat does it: EA allows the forced power down only for a bot that has a home lot, and the queue drops it without a word
     // (12-22 load). A push that EA's test refuses now stops the step with EA's reason. Op "ready" answers {ready} once the set-up state is
     // there (it pushes again when the interaction is gone, and keeps the battery at 0); op "over" once the trigger has had its effect. The
@@ -39,7 +39,6 @@ namespace Ts3Agent
     //   botchargekeep_force:    setup sends a bot to a charging station (bought by the repro); trigger gives it EA's flat battery moodlet.
     //                           BROKEN = the charging was cancelled.
     //   vacationbotnull_force:  trigger takes a dying bot off the list of parents who leave. BROKEN = EA's method throws.
-    //   botstationinuse_force:  a bot that charges at a station; trigger sends a second bot there. BROKEN = both use it.
     //   newbotcredit_force:     trigger runs the step after a creation that EA ended early (ts3fixes' PlbCredit). BROKEN = nothing paid.
     //   soldbotgone_force:      trigger is EA's removal of a sold bot. BROKEN = its description is still valid.
     //   arenahorsenews_force:   an arena object that is not in the world; trigger ends its competition. BROKEN = a horse race event.
@@ -52,13 +51,12 @@ namespace Ts3Agent
             Dispatcher.Register("botlovechipboth_force", delegate (Args a) { return PlfRun(a, 1); });
             Dispatcher.Register("botchargekeep_force", delegate (Args a) { return PlfRun(a, 2); });
             Dispatcher.Register("vacationbotnull_force", delegate (Args a) { return PlfRun(a, 3); });
-            Dispatcher.Register("botstationinuse_force", delegate (Args a) { return PlfRun(a, 4); });
             Dispatcher.Register("newbotcredit_force", delegate (Args a) { return PlfRun(a, 5); });
             Dispatcher.Register("soldbotgone_force", delegate (Args a) { return PlfRun(a, 6); });
             Dispatcher.Register("arenahorsenews_force", delegate (Args a) { return PlfRun(a, 7); });
         }
 
-        static readonly string[] kPlfSwitch = { "botshutdownclean", "botlovechipboth", "botchargekeep", "vacationbotnull", "botstationinuse", "newbotcredit", "soldbotgone", "arenahorsenews" };
+        static readonly string[] kPlfSwitch = { "botshutdownclean", "botlovechipboth", "botchargekeep", "vacationbotnull", null, "newbotcredit", "soldbotgone", "arenahorsenews" };
         static readonly int[] kPlfWould = { 63000, 63003, 63006, 63009, 63012, 63015, 63018, 63021 };
         const BindingFlags kPlfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sPlfBase;
@@ -143,21 +141,17 @@ namespace Ts3Agent
                 if (!down && !PlfQueued(sPlfA, sPlfPushed)) PlfPush(sPlfA, BuffBatteriesDepleted.ForcedPowerDown.Singleton, sPlfA);
                 return down;
             }
-            if (part != 2 && part != 4) return true;
+            if (part != 2) return true;
             PlfFlat(sPlfA);
-            if (part == 4) PlfFlat(sPlfB);
             bool at = sPlfStation.IsActorUsingMe(sPlfA);
             if (!at && !PlfQueued(sPlfA, sPlfPushed)) PlfPush(sPlfA, BotChargingStation.Recharge.Singleton, sPlfStation);
             return at;
         }
 
-        // The trigger has had its effect. For the station the first bot stays on it: his battery is kept low.
+        // The trigger has had its effect.
         static bool PlfOver(int part)
         {
-            if (part == 0) return !(sPlfA.CurrentInteraction is BuffBatteriesDepleted.ForcedPowerDown);
-            if (part != 4) return true;
-            PlfFlat(sPlfA);
-            return sPlfStation.IsActorUsingMe(sPlfB) || !PlfQueued(sPlfB, sPlfPushed);
+            return part != 0 || !(sPlfA.CurrentInteraction is BuffBatteriesDepleted.ForcedPowerDown);
         }
 
         static OccultRobot PlfRobot(Sim s) { return s.OccultManager.GetOccultType(Sims3.UI.Hud.OccultTypes.Robot) as OccultRobot; }
@@ -200,16 +194,16 @@ namespace Ts3Agent
         static void PlfSetup(int part, Dictionary<string, object> r)
         {
             if (part == 7) return;
-            if (part == 2 || part == 4)
+            if (part == 2)
             {
                 Sim me = PlumbBob.SelectedActor;
                 foreach (BotChargingStation o in Sims3.Gameplay.Queries.GetObjects<BotChargingStation>())
                     if (o != null && o.InWorld && !o.InUse && me != null && o.LotCurrent == me.LotHome) { sPlfStation = o; break; }  // the one the repro bought
                 if (sPlfStation == null) throw new McpException("no free charging station on the home lot (the repro buys one first)");
             }
-            sPlfA = PlfBot(r, part == 0 || part == 2 || part == 4);
+            sPlfA = PlfBot(r, part == 0 || part == 2);
             sPlfDesc = sPlfA.SimDescription;
-            if (part == 1 || part == 4 || part == 5) sPlfB = PlfBot(r, part == 4);
+            if (part == 1 || part == 5) sPlfB = PlfBot(r, false);
             if (part == 1)
             {
                 sPlfA.TraitManager.AddHiddenElement(TraitNames.CapacityToLoveChip);  // as TraitChip.AddTraitChipToSim; AddElement refuses a trait without a CAS group
@@ -264,11 +258,6 @@ namespace Ts3Agent
                 }
                 sPlfWhat = "EA's method threw " + sPlfBug;
             }
-            else if (part == 4)
-            {
-                if (!sPlfStation.IsActorUsingMe(sPlfA)) throw new McpException("botstationinuse_force: the first bot is not charging (poll op ready first)");
-                PlfPush(sPlfB, BotChargingStation.Recharge.Singleton, sPlfStation);
-            }
             else if (part == 5)
             {
                 int before = sPlfA.FamilyFunds;
@@ -304,11 +293,6 @@ namespace Ts3Agent
                 return "after the reset the bot is marked as shut down " + bug;
             }
             if (part == 2) { bug = !(sPlfA.CurrentInteraction is BotChargingStation.Recharge); return "charging cancelled by the empty battery " + bug; }
-            if (part == 4)
-            {
-                bug = sPlfStation.IsActorUsingMe(sPlfA) && sPlfStation.IsActorUsingMe(sPlfB);
-                return "second bot on the charging station of the first " + bug + ", first still there " + sPlfStation.IsActorUsingMe(sPlfA);
-            }
             bug = sPlfBug;
             return sPlfWhat;
         }

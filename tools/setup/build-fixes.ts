@@ -135,7 +135,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBotLoveChipBoth value="True" />
     <kBotChargeKeep value="True" />
     <kVacationBotNull value="True" />
-    <kBotStationInUse value="True" />
     <kNewBotCredit value="True" />
     <kSoldBotGone value="True" />
     <kArenaHorseNews value="True" />

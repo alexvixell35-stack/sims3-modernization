@@ -1,6 +1,6 @@
-# 7400. Plumbots: eight small EA bugs (2026-12-22)
+# 7400. Plumbots: seven small EA bugs (2026-12-22)
 
-Status: built from code; four of the eight proven in game (see Proof status). Source `mods/ts3fixes/src/PlumbotFixes.cs`, checks in `PlumbotFixesChecks.cs`. Each swap goes in,
+Status: all seven proven in game with their forced repros (2026-12-22 and 2026-12-27). Source `mods/ts3fixes/src/PlumbotFixes.cs`, checks in `PlumbotFixesChecks.cs`. Each swap goes in,
 with an original stub, only when its switch is on at load. No tuning value changes. All Sims (docs/1024).
 
 | Switch | Tuning | Default | Counters (would / fixed / errors) |
@@ -9,12 +9,11 @@ with an original stub, only when its switch is on at load. No tuning value chang
 | `botlovechipboth` | `kBotLoveChipBoth` | on (EA bug fix) | 63003 / 63004 / 63005 |
 | `botchargekeep` | `kBotChargeKeep` | on (EA bug fix) | 63006 / 63007 / 63008 |
 | `vacationbotnull` | `kVacationBotNull` | on (EA bug fix) | 63009 / 63010 / 63011 |
-| `botstationinuse` | `kBotStationInUse` | on (EA bug fix) | 63012 / 63013 / 63014 |
 | `newbotcredit` | `kNewBotCredit` | on (EA bug fix) | 63015 / 63016 / 63017 |
 | `soldbotgone` | `kSoldBotGone` | on (EA bug fix) | 63018 / 63019 / 63020 |
 | `arenahorsenews` | `kArenaHorseNews` | on (EA bug fix) | 63021 / 63022 / 63023 |
 
-63024-63039 are spare. All code claims below are [verified, decompiled and shipped tuning].
+63012-63014 and 63024-63039 are spare. All code claims below are [verified, decompiled and shipped tuning].
 
 ## Causes and fixes
 
@@ -32,9 +31,6 @@ with an original stub, only when its switch is on at load. No tuning value chang
   on, and does not shut down.
 - **`vacationbotnull`**: on a free vacation the chip list of a bot parent is null until the pickup. A bot that dies at the pickup, or one that was
   not picked up, throws. The first case stops the clean-up of the pickup. Fix: an empty list.
-- **`botstationinuse`**: the charging station (two interactions) and the bot pedestal (three) route without a look at who is there, so two stand
-  in each other. The pedestal even drops the `checkInUse` its callers pass. Fix: EA's `RouteToSlotAndCheckInUse`, as on its other one-place
-  objects. The second one gives up with EA's "in use" reason.
 - **`newbotcredit`**: a new bot joins the household first. If it has not started its part after 40 minutes, EA returns before the payment, the chip
   slots of the builder's level, the event for wishes and the skill credit. Fix: those four steps, with EA's price.
 - **`soldbotgone`**: a sold bot leaves the household and the world, but keeps its job, its partner and its chips. It goes on as a co-worker, and its
@@ -67,12 +63,12 @@ Forced repros `<switch>-force`, queues `force-<switch>-1222`, agent steps `<swit
 installed. `newbotcredit` runs the step after EA's early return, because Create-a-Bot cannot be driven. The old-save pass, the pedestal, Quick
 Charge and the way back from the vacation are not forced; their counters show them in normal play.
 
-Load of 2026-12-22: `vacationbotnull`, `newbotcredit`, `soldbotgone` and `arenahorsenews` BROKEN off, FIXED on. The other four have no verdict:
+Load of 2026-12-22: `vacationbotnull`, `newbotcredit`, `soldbotgone` and `arenahorsenews` BROKEN off, FIXED on. The other four had no verdict then:
 - `botshutdownclean`: the test bot had no home lot. EA's tuning allows the forced power down only at home, so the queue dropped it.
 - `botlovechipboth`: the love chip's trait has no CAS group. It has to go in with `AddHiddenElement`, as EA's `TraitChip` does.
 - `botchargekeep`: the bot was not at the charger after 3 s.
-- `botstationinuse`: "NOBUG", with would 0. The hook counts at the start of `Recharge.Run` when the station is in use, so the bot's order never got
-  that far. That says nothing about the bug. In the code it stands: neither the test nor `Run` asks for `InUse`, `RouteToSlot` does not either
-  (`RouteToSlotAndCheckInUse` is the call that does), and `StandardEntry` adds the second user.
-The bots of three steps now live in the selected Sim's household, a refused order stops the step with EA's reason, and every wait is polled.
-`botstationinuse` now uses two real bots: one charges, the second is sent there.
+- `botstationinuse` (removed 2026-12-27): EA's own route is said to let two bots stand in one charging station, because neither the test nor
+  `Run` asks for `InUse`. In game it did not happen: a second bot next to the station was sent to it several times while the first charged there. Its
+  order started each time (counter 63012 went up) and ended after a second or two, and it never used the station. No bug was seen, so the fix is
+  gone. The bot pedestal has the same code and was not tried.
+The bots of the steps that run an interaction now live in the selected Sim's household, a refused order stops the step with EA's reason, and every wait is polled.

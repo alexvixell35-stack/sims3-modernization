@@ -11,7 +11,6 @@ namespace Ts3Fixes
         public static object BotLoveChipBothCheck(string what) { return PlbCheck("botlovechipboth", what, kPlbLove); }
         public static object BotChargeKeepCheck(string what) { return PlbCheck("botchargekeep", what, kPlbCharge); }
         public static object VacationBotNullCheck(string what) { return PlbCheck("vacationbotnull", what, kPlbTrip); }
-        public static object BotStationInUseCheck(string what) { return PlbCheck("botstationinuse", what, kPlbUse); }
         public static object NewBotCreditCheck(string what) { return PlbCheck("newbotcredit", what, kPlbNew); }
         public static object SoldBotGoneCheck(string what) { return PlbCheck("soldbotgone", what, kPlbSold); }
         public static object ArenaHorseNewsCheck(string what) { return PlbCheck("arenahorsenews", what, kPlbNews); }

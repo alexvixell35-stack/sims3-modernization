@@ -21,7 +21,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Eight small Plumbot fixes (docs/7400), each with its own switch, all ON by default (EA bug fixes). Every Sim (docs/1024).
+    // Seven small Plumbot fixes (docs/7400), each with its own switch, all ON by default (EA bug fixes). Every Sim (docs/1024).
     // All causes [verified, decompiled].
     //   botshutdownclean: Sim.PowerDown and BuffBatteriesDepleted.ForcedPowerDown set OccultRobot.mIsShutdown before their loop and
     //     clear it after it. A reset or a throw in the loop leaves it set, it is saved, and InteractionDefinitionUtilities then
@@ -32,17 +32,16 @@ namespace Ts3Fixes
     //   botchargekeep: BuffBatteriesDepleted.OnAddition cancels everything before ForcedPowerDown's own test asks whether the bot
     //     is charging. A bot that is on its way to the charger or in it keeps charging.
     //   vacationbotnull: ParentsLeavingTownSituation keeps null as the chip list of a bot until the pickup; two places use it.
-    //   botstationinuse: the charging station (two interactions) and the bot pedestal route without EA's in-use check.
     //   newbotcredit: BotMakingStation.CreateServobot returns before the payment, the chip slots, the event and the skill credit
     //     when the new bot is slow to start, although the bot is in the household.
     //   soldbotgone: ServoBotPedestal.DisposeActor leaves the sold bot's description with its job, partner and chips.
     //   arenahorsenews: ServoBotArena.EndCompetition reports a horse race (EquestrianCompetitionEvent) to the newspaper.
     // Counters: would / fixed / errors each: [63000-63002] botshutdownclean, [63003-63005] botlovechipboth, [63006-63008]
-    // botchargekeep, [63009-63011] vacationbotnull, [63012-63014] botstationinuse, [63015-63017] newbotcredit, [63018-63020]
-    // soldbotgone, [63021-63023] arenahorsenews. 63024-63039 spare.
+    // botchargekeep, [63009-63011] vacationbotnull, [63015-63017] newbotcredit, [63018-63020]
+    // soldbotgone, [63021-63023] arenahorsenews. 63012-63014 and 63024-63039 spare.
     public static partial class Fixes
     {
-        const int kPlbShut = 63000, kPlbLove = 63003, kPlbCharge = 63006, kPlbTrip = 63009, kPlbUse = 63012, kPlbNew = 63015, kPlbSold = 63018, kPlbNews = 63021;
+        const int kPlbShut = 63000, kPlbLove = 63003, kPlbCharge = 63006, kPlbTrip = 63009, kPlbNew = 63015, kPlbSold = 63018, kPlbNews = 63021;
         static readonly FieldInfo sPlbShut = typeof(OccultRobot).GetField("mIsShutdown", kInstAll);
         static readonly FieldInfo sPlbLink = typeof(BotMakingStation.CreateServobot).GetField("mLinkedInteraction", kInstAll);
         static readonly FieldInfo sPlbCost = typeof(BotMakingStation).GetField("kCostToBuildServoBot", kStaticAll);
@@ -68,12 +67,6 @@ namespace Ts3Fixes
             {
                 Patch(typeof(ParentsLeavingTownSituation), "RemoveFromAdultsBeforeLeaving", new Type[] { typeof(Sim) }, typeof(PlbTripHook), "RemoveHook", "RemoveOrig");
                 Patch(sPlbBack, "BringAdultsBackToWorld", Type.EmptyTypes, typeof(PlbTripHook), "BackHook", "BackOrig");
-            }
-            if (ShortcutOn("botstationinuse"))
-            {
-                Patch(typeof(BotChargingStation.Recharge), "Run", Type.EmptyTypes, typeof(PlbRechargeHook), "RunHook", "RunOrig");
-                Patch(typeof(BotChargingStation.QuickCharge), "Run", Type.EmptyTypes, typeof(PlbQuickHook), "RunHook", "RunOrig");
-                Patch(typeof(ServoBotPedestal), "RouteToPedestal", new Type[] { typeof(Sim), typeof(bool) }, typeof(PlbPedestalHook), "RouteHook", "RouteOrig");
             }
             if (PlbOn("newbotcredit", sPlbLink != null && sPlbCost != null, "BotMakingStation.CreateServobot.mLinkedInteraction or kCostToBuildServoBot"))
                 Patch(typeof(BotMakingStation.CreateServobot), "Run", Type.EmptyTypes, typeof(PlbNewHook), "RunHook", "RunOrig");
@@ -240,51 +233,6 @@ namespace Ts3Fixes
                 BackOrig();
             }
             public void BackOrig() { }
-        }
-
-        // ---- botstationinuse --------------------------------------------------------------------------------------------
-
-        // EA's checked route in place of its plain one. False = somebody else is using the object, or no way there.
-        static bool PlbReach(Sim a, GameObject o, Slot slot)
-        {
-            bool ok = a.RouteToSlotAndCheckInUse(o, slot);
-            if (!ok && a.HasExitReason(ExitReason.ObjectInUse)) PatchCounters()[kPlbUse + 1]++;
-            return ok;
-        }
-
-        static void PlbUseWould(Sim a, GameObject o) { if (o.InUse && !o.IsActorUsingMe(a)) PatchCounters()[kPlbUse]++; }
-
-        static bool PlbMayCharge(InteractionInstance i)
-        {
-            Sim a = i.InstanceActor as Sim;
-            GameObject o = i.Target as GameObject;
-            if (ShortcutOn("botstationinuse")) return PlbReach(a, o, Slot.RoutingSlot_0);
-            PlbUseWould(a, o);
-            return true;
-        }
-
-        public class PlbRechargeHook
-        {
-            public bool RunHook() { return PlbMayCharge((InteractionInstance)(object)this) && RunOrig(); }  // EA's own route is then done at once
-            public bool RunOrig() { return false; }
-        }
-
-        public class PlbQuickHook
-        {
-            public bool RunHook() { return PlbMayCharge((InteractionInstance)(object)this) && RunOrig(); }
-            public bool RunOrig() { return false; }
-        }
-
-        public class PlbPedestalHook
-        {
-            public bool RouteHook(Sim actor, bool checkInUse)
-            {
-                ServoBotPedestal p = (ServoBotPedestal)(object)this;
-                if (checkInUse && ShortcutOn("botstationinuse")) return PlbReach(actor, p, Slot.RoutingSlot_3);
-                if (checkInUse) PlbUseWould(actor, p);
-                return RouteOrig(actor, checkInUse);
-            }
-            public bool RouteOrig(Sim actor, bool checkInUse) { return false; }
         }
 
         // ---- newbotcredit -----------------------------------------------------------------------------------------------
