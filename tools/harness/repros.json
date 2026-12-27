@@ -330087,8 +330087,7 @@
       {
         "cmd": "patches",
         "args": {
-          "takeariskscale": false,
-          "takeariskscalehh": false
+          "takeariskscale": false
         },
         "waitS": 1,
         "mustMatch": "\"takeariskscale\":false",
@@ -330111,8 +330110,7 @@
       {
         "cmd": "patches",
         "args": {
-          "takeariskscale": true,
-          "takeariskscalehh": true
+          "takeariskscale": true
         },
         "waitS": 1,
         "mustMatch": "\"takeariskscale\":true",
