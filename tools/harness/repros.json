@@ -330011,6 +330011,338 @@
     "cleanup": []
   },
   {
+    "id": "slobnotdisgusted-force",
+    "bug": "The moodlet table does not name EA's class for Disgusted, so its rule against slobs and toddlers never runs: slobs are disgusted by vomit, dirty stalls and stink juice (docs/12567)",
+    "fix": "ts3fixes BuffOwnCode.cs: slobnotdisgusted (default on, EA bug fix), docs/12567",
+    "save": "Baseline-SV-Spring",
+    "note": "Given by the test: EA's AddElement gives the moodlet of a vomit pile; a Sim gets a hidden Slob trait for the length of the call when nobody has it. Needs one adult Sim in the world, else the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: the slob is disgusted, 'verdict: BROKEN' (would 120576 up). on: he is not, 'verdict: FIXED' (fixed 120577 up). Control, a Sim without the trait: disgusted, 'verdict: OK' in both arms. errors 120578 = 0.",
+    "switches": [
+      "slobnotdisgusted"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "evening, couples at home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slobnotdisgusted": false
+        },
+        "mustMatch": "\"slobnotdisgusted\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "slobnotdisgusted_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlobnotdisgustedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slobnotdisgusted_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm control"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slobnotdisgusted": true
+        },
+        "mustMatch": "\"slobnotdisgusted\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "slobnotdisgusted_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm control"
+      },
+      {
+        "cmd": "slobnotdisgusted_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlobnotdisgustedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slobnotdisgusted": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"slobnotdisgusted force (switch off): slob at a vomit pile: disgusted True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slobnotdisgusted force (switch on): slob at a vomit pile: disgusted False; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"slobnotdisgusted control, switch off: Sim without the Slob trait at a vomit pile: disgusted True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"slobnotdisgusted force (switch on): slob at a vomit pile: disgusted False; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slobnotdisgusted force (switch off): slob at a vomit pile: disgusted True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"slobnotdisgusted control, switch on: Sim without the Slob trait at a vomit pile: disgusted True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"slobnotdisgusted control, switch off: Sim without the Slob trait at a vomit pile: disgusted True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slobnotdisgusted control, switch on: Sim without the Slob trait at a vomit pile: disgusted True; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"slobnotdisgusted control, switch off: Sim without the Slob trait at a vomit pile: disgusted False; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"slobnotdisgusted control, switch on: Sim without the Slob trait at a vomit pile: disgusted True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slobnotdisgusted control, switch off: Sim without the Slob trait at a vomit pile: disgusted True; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"slobnotdisgusted control, switch on: Sim without the Slob trait at a vomit pile: disgusted False; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "slobnotdisgusted result (switch off): would 120576=1, fixed 120577=0, errors 120578=0"
+        ],
+        "noMatch": [
+          "slobnotdisgusted result (switch off): would 120576=0, fixed 120577=0, errors 120578=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "slobnotdisgusted result (switch on): would 120576=0, fixed 120577=1, errors 120578=0"
+        ],
+        "noMatch": [
+          "slobnotdisgusted result (switch on): would 120576=0, fixed 120577=1, errors 120578=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "newlywedpining-force",
+    "bug": "The moodlet table does not name EA's class for My Love, so SimUpdate.CheckForLover never finds its instance and the pining reaction of newlyweds never plays (docs/12567)",
+    "fix": "ts3fixes BuffOwnCode.cs: newlywedpining (default on, EA bug fix), docs/12567",
+    "save": "Baseline-SV-Spring",
+    "note": "Given by the test: a married couple of the town counts as just married for the length of one call of EA's CheckForLover, and the moodlet is there already. Needs a married couple in the world with liking above 0, else the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: no reaction, 'verdict: BROKEN' (would 120579 up). on: the reaction plays, 'verdict: FIXED' (fixed 120580 up). Control, married 10 days ago: nothing, 'verdict: OK' in both arms. errors 120581 = 0.",
+    "switches": [
+      "newlywedpining"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "evening, couples at home"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newlywedpining": false
+        },
+        "mustMatch": "\"newlywedpining\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "newlywedpining_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewlywedpiningCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "newlywedpining_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm control"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newlywedpining": true
+        },
+        "mustMatch": "\"newlywedpining\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "newlywedpining_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm control"
+      },
+      {
+        "cmd": "newlywedpining_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewlywedpiningCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "newlywedpining": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"newlywedpining force (switch off): just married, moodlet there True, lover seen True, reaction played False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newlywedpining force (switch on): just married, moodlet there True, lover seen True, reaction played True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"newlywedpining control, switch off: married 10 days ago, moodlet there True, lover seen False, reaction played False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"newlywedpining force (switch on): just married, moodlet there True, lover seen True, reaction played True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newlywedpining force (switch off): just married, moodlet there True, lover seen True, reaction played False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"newlywedpining control, switch on: married 10 days ago, moodlet there True, lover seen False, reaction played False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"newlywedpining control, switch off: married 10 days ago, moodlet there True, lover seen False, reaction played False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newlywedpining control, switch on: married 10 days ago, moodlet there True, lover seen False, reaction played False; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"newlywedpining control, switch off: married 10 days ago, moodlet there True, lover seen True, reaction played True; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"newlywedpining control, switch on: married 10 days ago, moodlet there True, lover seen False, reaction played False; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newlywedpining control, switch off: married 10 days ago, moodlet there True, lover seen False, reaction played False; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"newlywedpining control, switch on: married 10 days ago, moodlet there True, lover seen True, reaction played True; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "newlywedpining result (switch off): would 120579=1, fixed 120580=0, errors 120581=0"
+        ],
+        "noMatch": [
+          "newlywedpining result (switch off): would 120579=0, fixed 120580=0, errors 120581=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "newlywedpining result (switch on): would 120579=0, fixed 120580=1, errors 120581=0"
+        ],
+        "noMatch": [
+          "newlywedpining result (switch on): would 120579=0, fixed 120580=1, errors 120581=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
