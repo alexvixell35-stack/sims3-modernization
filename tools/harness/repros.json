@@ -330207,12 +330207,12 @@
         "cmd": "build_layout",
         "args": {
           "map": [
-            "E E E",
-            "E E E",
-            "w D w",
-            "E E E",
-            "E E E",
-            "E X E"
+            "E E E E E",
+            "E E E E E",
+            "w w D w w",
+            "E E E E E",
+            "E E E E E",
+            "E E X E E"
           ],
           "house": true,
           "margin": 0,
