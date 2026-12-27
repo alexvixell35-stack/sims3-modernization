@@ -85,9 +85,18 @@ namespace Ts3Agent
         }
         // An idle NPC without a job who takes this active career for the test; undo ends it.
         static Sim sFgiHired;
-        static Sim FgiHire(Sims3.Gameplay.Careers.OccupationNames career, int level)
+        // played: the played Sim. The game empties the pocket of another Sim of things it can make again, and some mods give NPCs no experience.
+        static Sim FgiHire(Sims3.Gameplay.Careers.OccupationNames career, int level) { return FgiHire(career, level, false); }
+        static Sim FgiHire(Sims3.Gameplay.Careers.OccupationNames career, int level, bool played)
         {
             Sim s = null;
+            if (played)
+            {
+                s = Sim.ActiveActor;
+                if (s == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot) throw new McpException("the played Sim is not on a lot");
+                if (s.Occupation != null) s.Occupation.LeaveJob(false, Sims3.Gameplay.Careers.Career.LeaveJobReason.kQuit);
+            }
+            else
             foreach (Sim c in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (c != null && !c.HasBeenDestroyed && c.InWorld && c.IsHuman && !c.IsSelectable && c.SimDescription.YoungAdultOrAbove && !c.SimDescription.Elder && !c.SimDescription.IsPregnant && !c.SimDescription.IsGhost && !c.SimDescription.IsRobot
                     && !c.SimDescription.IsMummy && c.Service == null && c.SimDescription.AssignedRole == null && c.Occupation == null && c.SimDescription.CareerManager.School == null && c.LotCurrent != null && !c.LotCurrent.IsWorldLot && c.Household != null && c.Parent == null)
@@ -186,9 +195,10 @@ namespace Ts3Agent
             {
                 case "pitoolsback":
                 {
-                    Sim s = FgiHire(OccupationNames.PrivateEye, 2);
+                    Sim s = FgiHire(OccupationNames.PrivateEye, 4, true);  // hired again he starts at half of his level
                     foreach (IGameObject g in s.Inventory.FindAllOfType(typeof(IMagnifyingGlass))) s.Inventory.RemoveByForce(g);  // as leaving the career does
-                    if (s.Occupation.Level != 2) throw new McpException("pitoolsback_force: level " + s.Occupation.Level);
+                    foreach (IGameObject g in s.Inventory.FindAllOfType(typeof(IDustingKit))) s.Inventory.RemoveByForce(g);
+                    if (s.Occupation.Level != 4) throw new McpException("pitoolsback_force: level " + s.Occupation.Level);
                     break;
                 }
                 case "pistationpay":
@@ -198,10 +208,10 @@ namespace Ts3Agent
                 }
                 case "spiritrelease":
                 {
-                    Sim s = FgiHire(OccupationNames.GhostHunter, 1);
+                    Sim s = FgiHire(OccupationNames.GhostHunter, 1, true);
                     if (s.LotCurrent.GetMetaAutonomyType == Lot.MetaAutonomyType.Graveyard) throw new McpException("spiritrelease_force: the Sim is at a graveyard");
                     GameObject jar = GlobalFunctions.CreateObjectOutOfWorld("spiritJar", ProductVersion.EP2) as GameObject;
-                    if (jar == null || !s.Inventory.TryToAdd(jar)) throw new McpException("spiritrelease_force: no spirit jar");
+                    if (jar == null || !s.Inventory.TryToAddTemporary(jar)) throw new McpException("spiritrelease_force: no spirit jar");
                     sFgiMade.Add(jar);
                     sFgiWas = (float)FgiGet(s.Occupation, typeof(XpBasedCareer), "mXp");
                     break;
@@ -226,7 +236,8 @@ namespace Ts3Agent
                     one.mLot = s.LotCurrent;
                     sFgiJob = new GhostHunter.GhostHunterJob(one);
                     FgiBook(sFgiJob, one.mLot, TaskId.FindGhost);
-                    IGameObject o = GlobalFunctions.CreateObjectOutOfWorld("SocialJigOnePerson");  // a marker at a place where nobody fits
+                    IGameObject o = GlobalFunctions.CreateObjectOutOfWorld("SocialJigOnePerson");
+                    o.SetPosition(new Vector3(-9000f, 0f, -9000f));  // a marker at a place where nobody fits
                     sFgiMade.Add((GameObject)o);
                     Sims3.Gameplay.Utilities.PairedListDictionary<int, List<IGameObject>> all = new Sims3.Gameplay.Utilities.PairedListDictionary<int, List<IGameObject>>();
                     all[1] = new List<IGameObject>(new IGameObject[] { o });
@@ -291,7 +302,7 @@ namespace Ts3Agent
                 {
                     sFgiHired.Occupation.OnRejoiningQuitCareer();
                     sFgiBug = !sFgiHired.Inventory.ContainsType(typeof(IMagnifyingGlass), 1);
-                    sFgiWhat = "hired again at level 2, no magnifying glass " + sFgiBug;
+                    sFgiWhat = "hired again at level " + sFgiHired.Occupation.Level + ", no magnifying glass " + sFgiBug;
                     break;
                 }
                 case "pistationpay":
@@ -324,8 +335,11 @@ namespace Ts3Agent
                 }
                 case "ghostretry":
                 {
-                    try { sFgiJob.UnhideGhostsInRoom(1); } catch (NullReferenceException) { sFgiBug = true; }
-                    sFgiWhat = "a ghost without a place ends the scan with a script error " + sFgiBug;
+                    string error = "none";
+                    try { sFgiJob.UnhideGhostsInRoom(1); } catch (Exception e) { error = e.GetType().Name; }
+                    bool marked = ((Sims3.Gameplay.Utilities.PairedListDictionary<int, List<IGameObject>>)FgiGet(sFgiJob, typeof(GhostHunter.GhostHunterJob), "mJigs")).ContainsKey(1);
+                    sFgiBug = error != "none" || !marked;
+                    sFgiWhat = "a ghost without a place is lost for the scan " + sFgiBug + " (script error " + error + ", its marker is kept " + marked + ")";
                     break;
                 }
                 case "ghostdrive":
@@ -391,6 +405,8 @@ namespace Ts3Agent
         {
             if (part == 2)
             {
+                foreach (InteractionInstance i in sFgiHired.InteractionQueue.InteractionList)
+                    if (i.Target == sFgiMade[0]) throw new McpException("spiritrelease_force: the spirit is not released yet");
                 float now = (float)FgiGet(sFgiHired.Occupation, typeof(XpBasedCareer), "mXp");
                 bug = now > sFgiWas;
                 return "released at home, away from a graveyard, experience for the graveyard " + bug;

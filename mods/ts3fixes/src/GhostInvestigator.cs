@@ -60,6 +60,7 @@ namespace Ts3Fixes
         static readonly Type sGpiReleaseType = typeof(Spirit.SpiritJar).GetNestedType("Release", BindingFlags.Public | BindingFlags.NonPublic);
         static readonly FieldInfo sGpiHardPay = typeof(PrivateEyeWorkHardTone).GetField("kWorkHardExtraMoney", kGpiAll), sGpiJarXp = sGpiReleaseType == null ? null : sGpiReleaseType.GetField("kXpGainSpiritReleasedGraveyard", kGpiAll),
             sGpiOutside = typeof(Spirit).GetField("kSpiritInvasionMChanceToAllowOutside", kGpiAll), sGpiJigs = typeof(GhostHunter.GhostHunterJob).GetField("mJigs", kGpiAll),
+            sGpiSims = typeof(GhostHunter.GhostHunterJob).GetField("mSims", kGpiAll),
             sGpiWork = typeof(HangWithCoworkersTone).GetField("mNumSwitches", kGpiAll), sGpiCops = typeof(PrivateEyeHangWithCopsTone).GetField("mNumSwitches", kGpiAll);
         static readonly MethodInfo sGpiAddTool = typeof(PrivateEye).GetMethod("AddObjectToInventory", kGpiAll), sGpiMakeGhost = typeof(GhostHunter.GhostHunterJob).GetMethod("CreateAngryGhost", kGpiAll, null, new Type[] { typeof(Vector3), typeof(SimDescription).MakeByRefType() }, null),
             sGpiUnmanage = typeof(Job).GetMethod("RemoveFromManagedObjectList", kGpiAll);
@@ -97,7 +98,7 @@ namespace Ts3Fixes
                 Patch(typeof(Spirit), "MoveToNewLocation", Type.EmptyTypes, typeof(GpiMoveHook), "MoveHook", "MoveOrig");
                 Patch(typeof(SpiritMaker), "MoveToNewLocation", new Type[] { typeof(ISpirit), typeof(Lot) }, typeof(GpiPlaceHook), "PlaceHook", "PlaceOrig");
             }
-            if (ShortcutOn("ghostretry") && GpiHave("ghostretry", sGpiJigs, "GhostHunterJob.mJigs") && GpiHave("ghostretry", sGpiMakeGhost, "GhostHunterJob.CreateAngryGhost") && GpiHave("ghostretry", sGpiUnmanage, "Job.RemoveFromManagedObjectList"))
+            if (ShortcutOn("ghostretry") && GpiHave("ghostretry", sGpiJigs, "GhostHunterJob.mJigs") && GpiHave("ghostretry", sGpiSims, "GhostHunterJob.mSims") && GpiHave("ghostretry", sGpiMakeGhost, "GhostHunterJob.CreateAngryGhost") && GpiHave("ghostretry", sGpiUnmanage, "Job.RemoveFromManagedObjectList"))
                 Patch(typeof(GhostHunter.GhostHunterJob), "UnhideGhostsInRoom", new Type[] { typeof(int) }, typeof(GpiGhostHook), "FindHook", "FindOrig");
             if (ShortcutOn("ghostdrive"))
                 Patch(typeof(GhostHunter.GhostHunterJob), "ShutDown", Type.EmptyTypes, typeof(GpiDriveHook), "DownHook", "DownOrig");
@@ -145,7 +146,7 @@ namespace Ts3Fixes
         {
             if (s.Inventory.ContainsType(tool, 1)) return true;
             if (s.Household != null && s.Household.SharedFamilyInventory != null && s.Household.SharedFamilyInventory.Inventory.ContainsType(tool, 1)) return true;
-            if (s.LotHome != null) foreach (Sims3.Gameplay.Objects.HobbiesSkills.PrivateEyeObject o in s.LotHome.GetObjects<Sims3.Gameplay.Objects.HobbiesSkills.PrivateEyeObject>()) if (tool.IsAssignableFrom(o.GetType())) return true;
+            if (s.LotHome != null) foreach (Sims3.Gameplay.Objects.HobbiesSkills.PrivateEyeObject o in s.LotHome.GetObjects<Sims3.Gameplay.Objects.HobbiesSkills.PrivateEyeObject>()) if (o.InWorld && tool.IsAssignableFrom(o.GetType())) return true;  // what quitting took out of the pockets stays out of the world, and is lost
             return false;
         }
 
@@ -306,14 +307,23 @@ namespace Ts3Fixes
 
         // ---- ghostretry ------------------------------------------------------------------------------------------------------
 
+        static int GpiGhosts(object job)
+        {
+            List<Sim> l = (List<Sim>)sGpiSims.GetValue(job);
+            return l == null ? 0 : l.Count;
+        }
+
         public class GpiGhostHook
         {
             public bool FindHook(int roomId)
             {
                 if (!ShortcutOn("ghostretry"))
                 {
+                    PairedListDictionary<int, List<IGameObject>> marks = (PairedListDictionary<int, List<IGameObject>>)sGpiJigs.GetValue((object)this);
+                    List<IGameObject> room;
+                    int want = marks != null && marks.TryGetValue(roomId, out room) ? room.Count : 0, had = GpiGhosts(this);
                     try { return FindOrig(roomId); }
-                    catch (NullReferenceException) { PatchCounters()[kGpiGhost]++; throw; }
+                    finally { if (GpiGhosts(this) - had < want) PatchCounters()[kGpiGhost]++; }  // the marker is gone, or a script error ended the scan
                 }
                 GhostHunter.GhostHunterJob job = (GhostHunter.GhostHunterJob)(object)this;
                 PairedListDictionary<int, List<IGameObject>> all = (PairedListDictionary<int, List<IGameObject>>)sGpiJigs.GetValue(job);
