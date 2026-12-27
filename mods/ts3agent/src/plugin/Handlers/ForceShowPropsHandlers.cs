@@ -167,7 +167,13 @@ namespace Ts3Agent
                     sFspqRing = FspqProp<GiantRingOfFire>(s.Occupation);
                     sFspqRing.SimOwner = s.SimDescription;
                     Vector3 pos = s.Position, fwd = s.ForwardVector;
-                    if (!GlobalFunctions.FindGoodLocationNearby(sFspqRing, ref pos, ref fwd)) throw new McpException("ringfirecancel_force: no place for the ring near the Sim");
+                    if (!GlobalFunctions.FindGoodLocationNearby(sFspqRing, ref pos, ref fwd))
+                    {
+                        // full round the Sim: anywhere in the garden of that lot
+                        pos = s.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain | TerrainType.LotFloor, 0);
+                        fwd = Vector3.UnitZ;
+                        if (pos == Vector3.Invalid || !GlobalFunctions.FindGoodLocationNearby(sFspqRing, ref pos, ref fwd)) throw new McpException("ringfirecancel_force: no place for the ring there yet");
+                    }
                     sFspqRing.SetPosition(pos); sFspqRing.SetForward(fwd); sFspqRing.AddToWorld();
                     s.BuffManager.RemoveElement(BuffNames.Embarrassed);
                     s.BuffManager.RemoveElement(BuffNames.BornToDoThis);  // with it EA's loop would stop the game
