@@ -40,9 +40,12 @@ namespace Ts3Agent
             {
                 Lot lot = RthEmptyLot();
                 sRthTree = RthPlace(lot);
+                // MakeRandomSim makes a child only on a lot whose household has a teen or older: the parent moves in first.
+                if (Sim.MakeRandomSim(sRthTree.Position + new Vector3(-3f, 0f, 3f), CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female) == null)
+                    throw new McpException("repro_treehouseslot: the game made no parent");
                 sRthChild = Sim.MakeRandomSim(sRthTree.Position + new Vector3(3f, 0f, 3f), CASAgeGenderFlags.Child, CASAgeGenderFlags.Female);
                 if (sRthChild == null) throw new McpException("repro_treehouseslot: the game made no child");
-                r["lot"] = lot.Name; r["tree"] = sRthTree.GetType().Name; r["child"] = sRthChild.FullName; r["free"] = RthFree();
+                r["lot"] = lot.Name; r["tree"] = sRthTree.GetType().Name; r["child"] = true; r["free"] = RthFree();
                 return r;
             }
             if (sRthTree == null || sRthChild == null) throw new McpException("repro_treehouseslot: setup first");
