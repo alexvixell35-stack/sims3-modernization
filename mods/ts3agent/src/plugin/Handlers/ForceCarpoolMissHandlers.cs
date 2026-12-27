@@ -83,10 +83,25 @@ namespace Ts3Agent
             {
                 string t = reason + " (car " + FcmCarState() + (sFcmRide != null && sFcmRide.Cancelled ? ", ride cancelled" : "") + ")";
                 if (sFcmLog.Length < 300 && !sFcmLog.EndsWith(t)) sFcmLog += (sFcmLog.Length > 0 ? " > " : "") + t;
-                // the walk to the car has failed: with the switch on the ring is opened, else the pushed way to work fails at once too (off: nothing is pushed, the ring stays for the on arm)
-                if ((reason & ExitReason.RouteFailed) != 0 && sFcmBox != null && ModOn("carpoolmisshh") == true) Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { FcmOpenBox(); }));
             }
             catch (Exception) { }
+        }
+
+        // The pushed way to work starts at once and fails too (the Sim is still walled in), so it is gone again before a poll
+        // can see it: this looks at the queue on every tick until the test ends.
+        static bool sFcmSaw;
+        static void FcmWatch()
+        {
+            InteractionInstance ride = sFcmRide;
+            Career job = sFcmJob;
+            for (int i = 0; i < 6000 && ride != null && sFcmRide == ride && !sFcmSaw; i++)
+            {
+                Sim s = sFcmSim;
+                if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) return;
+                InteractionInstance w = job.CreateWorkInteractionInstance(), cur = s.CurrentInteraction;
+                if (w != null && (s.InteractionQueue.HasInteractionOfType(w.InteractionDefinition) || (cur != null && cur.InteractionDefinition != null && cur.InteractionDefinition.GetType() == w.InteractionDefinition.GetType()))) sFcmSaw = true;
+                Simulator.Sleep(1);
+            }
         }
 
         static string FcmCarState()
@@ -170,6 +185,8 @@ namespace Ts3Agent
                 if (!s.InteractionQueue.Add(ride)) throw new McpException("carpoolmisshh_force trigger: the queue refused GetInCarpool");
                 sFcmRide = ride;
                 sFcmLog = "";
+                sFcmSaw = false;
+                Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FcmWatch));
                 s.OnExitReasonsAdded -= FcmOnExitReason;
                 s.OnExitReasonsAdded += FcmOnExitReason;
                 r["car_state"] = FcmCarState();
@@ -186,14 +203,12 @@ namespace Ts3Agent
                 if (!sFcmDone && !s.HasBeenDestroyed && !s.InteractionQueue.HasInteraction(sFcmRide) && s.CurrentInteraction != sFcmRide)
                 {
                     // the ride ended: the fix (on) has already run inside GetInCarpool.Run, before the queue dropped the ride
-                    InteractionInstance w = sFcmJob.CreateWorkInteractionInstance();
-                    InteractionInstance cur = s.CurrentInteraction;
-                    bool work = w != null && (s.InteractionQueue.HasInteractionOfType(w.InteractionDefinition) || (cur != null && cur.InteractionDefinition != null && cur.InteractionDefinition.GetType() == w.InteractionDefinition.GetType()));
+                    bool work = sFcmSaw;  // FcmWatch
                     AlarmHandle h = FcmAlarm(sFcmJob);
                     bool alarm = h != AlarmHandle.kInvalidHandle && h != sFcmAlarm0;
                     bool seated = s.Posture is SittingInVehicle;
                     sFcmFacts = "a Sim (household, " + (sFcmSchool ? "school bus" : "carpool") + ") boxed in at home: ride " + (sFcmRan ? "ran and" : "never seen running,") + " ended " + (seated ? "seated in the car" : "without a seat")
-                        + ", exit " + s.ExitReason + " [" + sFcmLog + "; car now " + FcmCarState() + "], work queued " + work + ", go-to-work alarm set " + alarm;
+                        + ", exit " + s.ExitReason + " [" + sFcmLog + "; car now " + FcmCarState() + "], work queued since " + work + ", go-to-work alarm set " + alarm;
                     sFcmVerdict = seated ? "NOBUG" : work || alarm ? "FIXED" : "BROKEN";
                     s.OnExitReasonsAdded -= FcmOnExitReason;
                     sFcmDone = true;
