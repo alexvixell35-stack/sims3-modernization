@@ -68,6 +68,7 @@ namespace Ts3Agent
         delegate void FgsVoidFn();
         static object FgsGet(object o, Type t, string f) { return t.GetField(f, kFgsAll).GetValue(o); }
         static void FgsSet(object o, Type t, string f, object v) { t.GetField(f, kFgsAll).SetValue(o, v); }
+        static Delegate FgsFn(Type d, object o, Type t, string m, Type[] args) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFgsAll, null, args, null)); }  // bind-ok: EA's concrete methods
         static Delegate FgsFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFgsAll)); }  // bind-ok: EA's concrete methods
         static InteractionInstance FgsMake(Type t, IGameObject target, Sim actor)
         {
@@ -81,6 +82,8 @@ namespace Ts3Agent
         static Vector3 sFgsBack;
         static bool sFgsBug;
         static string sFgsWhat;
+        static Relationship sFgsKnown;
+        static float sFgsLiking;
         static object sFgsCall;
         static readonly Type sFgsCallType = typeof(Sims3.Gameplay.Controllers.SimPhoneCall).Assembly.GetType("Sims3.Gameplay.Objects.Electronics.CallboxPhoneCall");
         delegate void FgsMenuFn(InteractionObjectPair iop, Sim actor, ServingContainerGroup target, List<InteractionObjectPair> results);
@@ -141,8 +144,12 @@ namespace Ts3Agent
                 {
                     sFgsSims[0] = Sim.ActiveActor;
                     if (sFgsSims[0] == null || !sFgsSims[0].IsAtHome) throw new McpException("the selected Sim has to be at home");
-                    sFgsSims[1] = FgsPick(sFgsSims);
+                    List<Sim> no = new List<Sim>(sFgsSims);
+                    do { sFgsSims[1] = FgsPick(no.ToArray()); no.Add(sFgsSims[1]); } while (sFgsSims[1].LotCurrent == sFgsSims[0].LotHome);  // the guest of the arm before may still be here
                     sFgsBack = sFgsSims[1].Position;
+                    Relationship known = Relationship.Get(sFgsSims[0], sFgsSims[1], true);  // a home behind an electronic gate: only for friends
+                    if (known != null && known.LTR.Liking < 80f) { sFgsKnown = known; sFgsLiking = known.LTR.Liking; known.LTR.SetLiking(80f); }
+                    if (sw == "invitedletin") FgsBand(sFgsSims[1], sFgsSims[0].LotHome);  // from where he is: nobody is sent to a lot he is on
                     FgsBeside(sFgsSims[1], 2f);
                     break;
                 }
@@ -174,11 +181,8 @@ namespace Ts3Agent
                     VisitSituation old = VisitSituation.FindVisitSituationInvolvingGuest(g);
                     if (old != null) old.Exit();
                     g.RemoveSimGreetedOnLot(home);
-                    // a band member who is called home: is he noted as invited?
+                    bool band = sFgsBand;
                     FgsSet(g.SocialComponent, typeof(SocialComponent), "mInvitedLotId", 0uL);
-                    Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation.GetBandMemberToLot(sFgsSims[0], g.SimDescription, home);
-                    bool band = g.SocialComponent.IsInvitedOver(home);
-                    foreach (Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation b in new List<Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation>(Situation.GetSituations<Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation>())) if (b.Invitee == g.SimDescription) b.Exit();
                     g.InteractionQueue.CancelAllInteractions();
                     r["band"] = band;
                     g.SocialComponent.SetInvitedOver(home);  // what the call does
@@ -187,7 +191,7 @@ namespace Ts3Agent
                     if (sFgsVisit == null || !(sFgsVisit.Child is VisitSituation.VisitorWantsToComeIn)) throw new McpException("he does not wait at the door");
                     FgsFixesOpen(sFgsVisit);
                     bool stands = !g.IsGreetedOnLot(home);
-                    if (stands == band) throw new McpException("the guest is let in " + !stands + ", the band member would be " + band);
+                    if (stands == band) throw new McpException("the guest is let in " + !stands + ", the band member would be " + band + " (" + sFgsBandWhy + ")");
                     sFgsBug = stands;
                     sFgsWhat = "a guest who was called over has rung the bell, he is let in " + !sFgsBug;
                     break;
@@ -204,7 +208,7 @@ namespace Ts3Agent
                     a.Autonomy.SituationComponent.Situations.Insert(0, sFgsGroup);
                     List<InteractionObjectPair> menu = new List<InteractionObjectPair>();
                     ServingContainerGroup.CallToMeal.Definition d = new ServingContainerGroup.CallToMeal.Definition();
-                    try { ((FgsMenuFn)FgsFn(typeof(FgsMenuFn), d, typeof(ServingContainerGroup.CallToMeal.Definition), "AddInteractions"))(new InteractionObjectPair(d, sFgsFood), a, sFgsFood, menu); }
+                    try { ((FgsMenuFn)FgsFn(typeof(FgsMenuFn), d, typeof(ServingContainerGroup.CallToMeal.Definition), "AddInteractions", new Type[] { typeof(InteractionObjectPair), typeof(Sim), typeof(ServingContainerGroup), typeof(List<InteractionObjectPair>) }))(new InteractionObjectPair(d, sFgsFood), a, sFgsFood, menu); }
                     finally { a.Autonomy.SituationComponent.Situations.Remove(sFgsGroup); }
                     bool far = false;
                     foreach (InteractionObjectPair p in menu) if (((List<Sim>)FgsGet(p.InteractionDefinition, typeof(ServingContainerGroup.CallToMeal.Definition), "SelectedSims")).Contains(b)) far = true;
@@ -213,6 +217,25 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        // A band member who is called home: is he noted as invited?
+        static bool sFgsBand;
+        static string sFgsBandWhy;
+        static void FgsBand(Sim g, Lot home)
+        {
+            g.RemoveSimGreetedOnLot(home);
+            FgsSet(g.SocialComponent, typeof(SocialComponent), "mInvitedLotId", 0uL);
+            Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation.GetBandMemberToLot(sFgsSims[0], g.SimDescription, home);
+            sFgsBand = g.SocialComponent.IsInvitedOver(home);
+            sFgsBandWhy = "greeted " + g.IsGreetedOnLot(home) + ", queue";
+            foreach (InteractionInstance i in g.InteractionQueue.InteractionList) sFgsBandWhy += " " + i.GetType().FullName + (i.Target == home ? " to the home lot" : "") + (i.Cancelled ? " (cancelled)" : "");
+            InteractionInstance visit = VisitLot.Singleton.CreateInstance(home, g, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            InteractionInstanceParameters p = visit.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            sFgsBandWhy += "; a visit there: " + visit.InteractionDefinition.Test(ref p, ref tip) + (tip == null ? "" : " (" + tip() + ")");
+            foreach (Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation b in new List<Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation>(Situation.GetSituations<Sims3.Gameplay.Objects.HobbiesSkills.BandInstrumentSituation>())) if (b.Invitee == g.SimDescription) b.Exit();
+            g.InteractionQueue.CancelAllInteractions();
         }
 
         static void FgsBuzz()
@@ -245,6 +268,7 @@ namespace Ts3Agent
                 sFgsSims[1].SetPosition(sFgsBack);
             }
             sFgsCall = null;
+            if (sFgsKnown != null) { sFgsKnown.LTR.SetLiking(sFgsLiking); sFgsKnown = null; }
             if (sFgsVisit != null)
             {
                 Sim g = sFgsSims[1];
