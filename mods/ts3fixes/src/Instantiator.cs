@@ -68,6 +68,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kRidehomeveh = true;  // ON by default (EA bug fix); ridehomeveh (docs/9301): only a Sim who can really drive home himself is left off the bus or carpool home
         [Tunable] public static bool kTeenjobcarpool = true;  // ON by default (EA bug fix); teenjobcarpool (docs/9301): the carpool to a part-time job dresses a teen for work and never calls in sick at school
         [Tunable] public static bool kSchoolbusskip = true;  // ON by default (EA bug fix, crash guard); schoolbusskip (docs/9301): a student who would skip the school bus does not end the ride for everybody
+        [Tunable] public static bool kFriendbuswait = true;  // ON by default (EA bug fix); friendbuswait (docs/12545): no friend and no bus for a pupil in detention, and a friend who comes along leaves his club for the bus
+        [Tunable] public static bool kFriendvisitstale = true;  // ON by default (EA bug fix); friendvisitstale (docs/12545): an after-school visit counts only on its day
         [Tunable] public static bool kTraitlearned = true;  // ON by default (EA bug fix); traitlearned (docs/10002): a trait that shows in an insult or a boast is noted for the Sim who has it, not for the other one
         [Tunable] public static bool kOrderedmoodends = true;  // ON by default (EA bug fix); orderedmoodends (docs/10002): what the player ordered in a talk is forgotten when the talk ends, whoever leaves first
         [Tunable] public static bool kWornjokes = true;  // ON by default (EA bug fix); wornjokes (docs/10002): a joke or compliment that has worn out is no longer picked like a new one
