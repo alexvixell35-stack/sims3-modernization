@@ -85,6 +85,20 @@ namespace Ts3Agent
             return s.Order.Test(ref p, ref tip).ToString();
         }
 
+        // EA's test of the follow-up with one child: on his own / as the player's order
+        static string StafWalkTest(StafSet s, Sim child)
+        {
+            if (child == null) return "-";
+            string t = "";
+            foreach (bool autonomous in new bool[] { true, false })
+            {
+                InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(Stroller.GoOnStrollSocial.Singleton, child), s.Parent, StafPriority(autonomous), autonomous, true);
+                GreyedOutTooltipCallback tip = null;
+                t += (t == "" ? "" : "/") + Stroller.GoOnStrollSocial.Singleton.Test(ref p, ref tip);
+            }
+            return t;
+        }
+
         // Dry, mild, no wave (Seasons only)
         static void StafMild(StafSet s)
         {
@@ -290,6 +304,7 @@ namespace Ts3Agent
                 }
                 else
                 {
+                    string walk = StafWalkTest(s, s.Own) + ", other " + StafWalkTest(s, s.Other);
                     string go = StafGo(s, true, null);
                     string asleep = StafAsleep(s), work = StafWork(s), wave = StafWave(s);
                     Sim pick = s.Other ?? s.Own;
@@ -298,7 +313,7 @@ namespace Ts3Agent
                     verdict = !same ? "NOBUG"
                         : go == "nothing follows" && StafAll("Pass", asleep, work, wave) && c[kStafWould] == would + 1 ? "BROKEN"
                         : go == "walk with own child" && StafAll("no", asleep, work, wave) && c[kStafWould + 1] == done + 1 ? "FIXED" : "NOBUG";
-                    line = "strollalone force" + arm + (s.Other == null ? "one child" : "own and other child") + ": on his own: test " + test + ", " + go + "; test with all asleep " + asleep + ", at work " + work
+                    line = "strollalone force" + arm + (s.Other == null ? "one child" : "own and other child") + ": on his own: test " + test + ", " + go + " (walk alone/ordered: own " + walk + "); test with all asleep " + asleep + ", at work " + work
                         + ", heat wave " + wave + "; player: test " + player + ", other child picked: " + chosen + ", nobody picked: " + empty;
                 }
             }
