@@ -1,6 +1,6 @@
 # 12568. Honey one step too low, and three empty speech bubbles (2026-12-27)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/TableSlips.cs`, checks in `TableSlipsChecks.cs`. No tuning file changes.
+Status: proven in game 2026-12-27 (forced tests, Sunset Valley, one run each, simler90's core in the game). Source `mods/ts3fixes/src/TableSlips.cs`, checks in `TableSlipsChecks.cs`. No tuning file changes.
 Code claims are [verified, decompiled] (`BeekeepingBox.ProduceHoney`, `ThoughtBalloonManager`, `Sim.CreateBalloon`); the tables were read from the installed `GameplayData.package`. simler90's core does not touch them. Mutation run: skipped (small fix).
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |

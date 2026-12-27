@@ -330015,7 +330015,7 @@
     "bug": "EA's list of happiness levels for honey has nine entries, ProduceHoney needs ten: every jar is one quality too low and Outstanding never comes (docs/12568)",
     "fix": "ts3fixes TableSlips.cs: honeyquality (default on, EA bug fix), docs/12568",
     "save": "Baseline-SV-Spring",
-    "note": "Given by the test: EA's ProduceHoney fills a bee box that is made for the call and never placed; its bees are 92, 30 or 99 happy. Built 2026-12-27 from code, not yet run in game.",
+    "note": "Given by the test: EA's ProduceHoney fills a bee box that is made for the call and never placed; its bees are 92, 30 or 99 happy. Proven in game 2026-12-27.",
     "expect": "off: Excellent and Foul, 'verdict: BROKEN' (would 120582 up). on: Outstanding and Bad, 'verdict: FIXED' (fixed 120583 up). Control, 99 happy: Perfect, 'verdict: OK' in both arms. errors 120584 = 0.",
     "switches": [
       "honeyquality"
@@ -330181,7 +330181,7 @@
     "bug": "Three conversations stand misspelled in the balloon table, so their speech bubble is empty (docs/12568)",
     "fix": "ts3fixes TableSlips.cs: balloonnames (default on, EA bug fix), docs/12568",
     "save": "Baseline-SV-Spring",
-    "note": "Given by the test: EA's Sim.CreateBalloon makes the bubble of the three conversations; none is played. Needs one teen or older in the world, else the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "note": "Given by the test: EA's Sim.CreateBalloon makes the bubble of the three conversations; none is played. Needs one teen or older in the world, else the command answers \"setup: ...\". Proven in game 2026-12-27.",
     "expect": "off: 0 of 3 pictures, 'verdict: BROKEN' (would 120585 up). on: 3 of 3, 'verdict: FIXED' (fixed 120586 up). Control, a conversation spelled right: 1 of 1, 'verdict: OK' in both arms. errors 120587 = 0.",
     "switches": [
       "balloonnames"
