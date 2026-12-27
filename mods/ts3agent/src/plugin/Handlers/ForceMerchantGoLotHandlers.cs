@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Roles;
 using Sims3.SimIFace;
 
@@ -31,6 +33,37 @@ namespace Ts3Agent
             return c;
         }
 
+        static bool sMgfqMade;
+
+        // No shop with a merchant in this town: a role made here, given by any role object on a community lot, held by a townie.
+        static Role MgfqMake()
+        {
+            IRoleGiver giver = null;
+            foreach (IRoleGiver g in Sims3.Gameplay.Queries.GetObjects<IRoleGiver>())
+                if (g != null && g.InWorld && g.LotCurrent != null && g.LotCurrent.IsCommunityLot) { giver = g; break; }
+            Sim who = giver == null ? null : TbNpc(delegate (Sim s) { return s.LotCurrent != null && s.LotCurrent != giver.LotCurrent; });
+            if (who == null) return null;
+            RoleLocationMerchant r = new RoleLocationMerchant();
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            typeof(Role).GetField("mType", all).SetValue(r, Role.RoleType.GenericMerchant);
+            typeof(Role).GetField("mSim", all).SetValue(r, who.SimDescription);
+            typeof(Role).GetField("mRoleGivingObject", all).SetValue(r, giver);
+            typeof(Role).GetField("mIsActive", all).SetValue(r, true);
+            who.SimDescription.AssignedRole = r;
+            sMgfqMade = true;
+            return r;
+        }
+
+        static void MgfqDrop()
+        {
+            if (sMgfqMade && sMgfqRole != null && sMgfqRole.SimInRole != null)
+            {
+                sMgfqRole.SimInRole.InteractionQueue.CancelAllInteractions();
+                sMgfqRole.SimInRole.SimDescription.AssignedRole = null;
+            }
+            sMgfqMade = false; sMgfqRole = null;
+        }
+
         static int MgfqCopies(Sim s)
         {
             int n = 0;
@@ -45,7 +78,7 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                sMgfqRole = null; sMgfqAfter = null; sMgfqCopies = -1;
+                MgfqDrop(); sMgfqAfter = null; sMgfqCopies = -1;
                 foreach (Role.RoleType t in new Role.RoleType[] { Role.RoleType.GenericMerchant, Role.RoleType.PetStoreMerchant, Role.RoleType.PotionShopMerchant })
                 {
                     List<Role> roles = RoleManager.GetRolesOfType(t);
@@ -58,6 +91,7 @@ namespace Ts3Agent
                     if (sMgfqRole != null) break;
                 }
                 Dictionary<string, object> res = Util.Obj();
+                if (sMgfqRole == null) sMgfqRole = MgfqMake();
                 if (sMgfqRole == null) { res["case"] = false; res["line"] = "merchantgolot force: no active location-merchant role with its Sim in the world: NOCASE"; return res; }
                 Sim m = sMgfqRole.SimInRole;
                 m.InteractionQueue.CancelAllInteractions();
@@ -99,6 +133,7 @@ namespace Ts3Agent
             Dictionary<string, object> o = Util.Obj();
             o["line"] = "merchantgolot force (switch " + (on == true ? "on" : "off") + "): " + (sim == null ? "?" : sim.FullName) + " (" + sMgfqRole.Type
                 + "), GoToLotThatSatisfiesMyRole copies queued " + sMgfqCopies + "; would " + would + ", fixed " + fixedN + ", errors " + err + "; verdict: " + verdict;
+            MgfqDrop();
             o["would_39431"] = would; o["fixed_39430"] = fixedN; o["errors_39432"] = err;
             return o;
         }
