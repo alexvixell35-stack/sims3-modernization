@@ -48,7 +48,21 @@ namespace Ts3Agent
                 Lot lot = LotManager.ActiveLot;
                 if (lot == null) throw new McpException("bbexitprivacy_force: no active lot");
                 FieldInfo hf = typeof(Lot).GetField("mOnPortalPathPlanHandler", kBxpInst);
-                if (hf != null && hf.GetValue(lot) != null) throw new McpException("bbexitprivacy_force: a privacy situation runs on the lot now; pick a quiet moment");
+                if (hf != null && hf.GetValue(lot) != null) 
+                {
+                    // EA's own Sim.OnPortalPathPlan is always in the list; only a Sim who wants to be alone is in the way
+                    bool any = false;
+                    foreach (Delegate x in ((Delegate)hf.GetValue(lot)).GetInvocationList())
+                    {
+                        Sims3.Gameplay.Situations.PrivacySituation p = x.Target as Sims3.Gameplay.Situations.PrivacySituation;
+                        if (p != null) { any = true; p.Exit(); }
+                    }
+                    if (any)
+                    {
+                        foreach (Sims3.Gameplay.Actors.Sim s in lot.GetSims()) if (s != null && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
+                        throw new McpException("bbexitprivacy_force: a privacy situation on the lot has not ended yet");
+                    }
+                }
                 Door d = null;
                 foreach (Door x in lot.GetObjects<Door>()) if (x != null && !x.HasBeenDestroyed && !x.InInventory && !x.HasVelvetRopes) { d = x; break; }
                 if (d == null) throw new McpException("bbexitprivacy_force: no door on the active lot");
