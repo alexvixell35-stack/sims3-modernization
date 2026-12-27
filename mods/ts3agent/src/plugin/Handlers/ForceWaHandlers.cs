@@ -217,7 +217,7 @@ namespace Ts3Agent
                 case "bikefadegone":
                 {
                     BikeRack rack = WsmNew<BikeRack>("BicycleRack", ProductVersion.BaseGame);
-                    if (!s.Inventory.TryToAdd(sWsmObj)) throw new McpException("bikefadegone_force: the bike did not go into the inventory");
+                    if (!s.Inventory.TryToAddTemporary(sWsmObj)) throw new McpException("bikefadegone_force: the bike did not go into the inventory");
                     Type fade = typeof(BikeRack).GetNestedType("FadeBikeIn", kWsmAll);
                     object f = fade.GetConstructor(kWsmAll, null, new Type[] { typeof(BikeRack), typeof(Bicycle), typeof(int) }, null).Invoke(new object[] { rack, sWsmObj, 0 });
                     ((WsmVoidFn)WsmFn(typeof(WsmVoidFn), f, fade, "Callback"))();
