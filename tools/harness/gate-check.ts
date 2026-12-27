@@ -38,7 +38,7 @@ import { guardExit, killTree, track } from '../proctree.ts';
 import { isSteamGame } from './game-exe.ts';
 import { inflightDir, mutantGateRefusal, runMutantsCli, textHash } from './run-mutants.ts';
 
-type Status = 'PASS' | 'FAIL' | 'WARN';
+type Status = 'PASS' | 'FAIL' | 'WARN' | 'WAIVED';
 type Row = { check: string; status: Status; detail: string[] };
 export type Change = { status: string; path: string };
 export type Ctx = {
@@ -171,10 +171,10 @@ export async function runPool<T>(items: T[], jobs: number, one: (x: T) => Promis
 }
 
 // slot: a machine-wide heavy slot (selftest-lock.ts acquireHeavy) held around each worker; a worker's whole tree dies on timeout, exit and signals
-export function dryRunner(wt: string, memo: string, timeoutMs = DRY_TIMEOUT_MS, script = 'tools/harness/queue.ts', slot?: () => Promise<() => void>) {
+export function dryRunner(wt: string, memo: string, timeoutMs = DRY_TIMEOUT_MS, script = 'tools/harness/queue.ts', slot?: () => Promise<() => void>, base?: string) {
   guardExit(releaseAll);
   const one = (q: string) => new Promise<{ ok: boolean; out: string }>(res => {
-    const p = track(spawn(process.execPath, ['--import', pathToFileURL(join(import.meta.dirname, 'dryrun-memo.ts')).href, script, q, '--dry-run'], { cwd: wt, windowsHide: true, env: { ...process.env, TS3_DRYRUN_MEMO: memo } }));
+    const p = track(spawn(process.execPath, ['--import', pathToFileURL(join(import.meta.dirname, 'dryrun-memo.ts')).href, script, q, '--dry-run'], { cwd: wt, windowsHide: true, env: { ...process.env, TS3_DRYRUN_MEMO: memo, ...(base && { TS3_AUDIT_BASE: base }) } }));
     try { if (p.pid) setPriority(p.pid, constants.priority.PRIORITY_LOW); } catch { /* best effort */ }
     let out = '', late = false; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
     const t = setTimeout(() => { late = true; killTree(p.pid!); }, timeoutMs);
@@ -282,6 +282,15 @@ export function mutantState(mutDir: string): { hashes: Set<string>; inflight: st
 }
 export const runChecks = (c: Ctx): Row[] => [checkSelftest(c), checkMutation(c), checkDocs(c), checkBuild(c), checkHousehold(c), checkAudit(c)];
 
+// One-off waiver (Rodney 2026-12-25, v0.3.7 only): the mutation row of this one fold, for the one head named in the note on refs/notes/waivers
+// ({"check":"mutation","branch","sha","who","date","reason"}). A note sits outside the tree, so recording it does not move the head.
+const WAIVER_BRANCH = 'merge/v037-final-1224';
+export function applyWaiver(rows: Row[], w: any, branch: string, head: string): Row[] {
+  const good = branch === WAIVER_BRANCH && w?.check === 'mutation' && w.branch === branch && w.sha === head && w.who && w.date && w.reason;
+  return rows.map(r => good && r.check === 'mutation' && r.status === 'FAIL' ? { check: r.check, status: 'WAIVED', detail: [`waived by ${w.who} on ${w.date}: ${w.reason} (${r.detail.length} finding(s) not run)`] } : r);
+}
+const waiverNote = (root: string, sha: string): any => { try { return JSON.parse(git(root, 'notes', '--ref=waivers', 'show', sha)); } catch { return undefined; } };
+
 // ---------------------------------------------------------------- real repo wiring
 const git = (cwd: string, ...a: string[]) => execFileSync('git', ['-C', cwd, ...a], { encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 28 });
 // N3 (docs/1015): a gate pass is also a git note on the gated commit (refs/notes/gates), outside the tree so it cannot change what it gates;
@@ -347,7 +356,7 @@ function build(root: string, branch: string, base: string, allQueues = false, jo
     prefetch: async qs => {
       const wt = worktreeOf(root, branch);
       if (!wt) { for (const q of qs) dry.set(q, { ok: false, out: `no worktree has ${branch} checked out: cannot dry-run ${q}` }); return; }
-      const run = dryRunner(wt, join(main, 'probe-out', 'gate-memo'), DRY_TIMEOUT_MS, 'tools/harness/queue.ts', () => acquireHeavy(main, `gate-check ${slugOf(branch)}`));
+      const run = dryRunner(wt, join(main, 'probe-out', 'gate-memo'), DRY_TIMEOUT_MS, 'tools/harness/queue.ts', () => acquireHeavy(main, `gate-check ${slugOf(branch)}`), base);
       await runPool(qs, jobs, async q => { const t0 = Date.now(), r = await run(q); dry.set(q, r); if (Date.now() - t0 > 60_000) console.error(`slow dry-run ${Math.round((Date.now() - t0) / 1000)} s: ${q}`); });
     },
     audit: () => { const wt = worktreeOf(root, branch); return wt ? gateAudit(wt, base, allQ.filter(q => qtext().get(q)?.includes('"saveMatrix"')).map(q => join(wt, q))) : { status: null, out: `no worktree has ${branch} checked out: cannot run test-audit --at gate` }; },
@@ -506,6 +515,10 @@ async function selfCheck() {
     const row = checkBuild(mk({ queuesToRun: () => names, dryRun: q => got.get(q)! }));
     ok(row.status === 'FAIL' && row.detail.length === 2 && row.detail[0].startsWith('bad1:') && row.detail[1].startsWith('bad2:'), 'the two failing dry-runs, and only they, fail the row');
     const hung = await dryRunner(d, join(d, 'memo'), 1500, 'q.ts')('hang'); ok(!hung.ok && hung.out.includes('killed after'), 'a hung dry-run fails');
+    // the dry-run audit judges against the gate's --base (env: an older lane's queue.ts ignores it); none given = unset
+    writeFileSync(join(d, 'base.ts'), "console.log(`base=${process.env.TS3_AUDIT_BASE ?? 'unset'}`);");
+    const seen = async (b?: string) => (await dryRunner(d, join(d, 'memo'), 60_000, 'base.ts', undefined, b)('q')).out.trim();
+    ok(await seen('abc123') === 'base=abc123' && await seen() === 'base=unset', 'the gate base reaches the dry-run');
     // machine-wide cap: a slot of a dead pid is reclaimed, at most n workers at once whatever runs them, none left holding a slot
     mkdirSync(join(d, 'heavy'), { recursive: true }); writeFileSync(join(d, 'heavy', 'slot-0'), JSON.stringify({ pid: spawnSync(process.execPath, ['-e', '0'], { windowsHide: true }).pid, worktree: 'dead', start: new Date().toISOString() }));
     let n2 = 0, peak2 = 0; const capped = dryRunner(d, join(d, 'memo'), 60_000, 'q.ts', async () => { const rel = await acquireHeavy(d, 'sc', 20_000, { file: join(d, 'heavy'), n: 2, pollMs: 50 }); peak2 = Math.max(peak2, ++n2); return () => { n2--; rel(); }; });
@@ -535,6 +548,13 @@ async function selfCheck() {
   ok(checkHousehold(hh('// skip this')).status === 'PASS', 'comment ignored');
   ok(checkHousehold(hh('int x = 1;')).status === 'PASS', 'plain line ok');
   ok(render(runChecks(mk())).split('\n').length >= 6, 'render rows');
+  // one-off mutation waiver
+  { const h = 'a'.repeat(40), b = WAIVER_BRANCH, w = { check: 'mutation', branch: b, sha: h, who: 'x', date: 'd', reason: 'r' };
+    const st = (n: any, br = b, head = h) => applyWaiver([{ check: 'mutation', status: 'FAIL', detail: ['m'] }, { check: 'review', status: 'FAIL', detail: ['v'] }], n, br, head).map(r => r.status).join();
+    ok(st(w) === 'WAIVED,FAIL', 'waived head accepted, the other failing row still FAILs');
+    ok(st(w, b, 'c'.repeat(40)) === 'FAIL,FAIL', 'other sha refused');
+    ok(st(w, 'merge/other') === 'FAIL,FAIL' && st({ ...w, branch: 'merge/other' }, 'merge/other') === 'FAIL,FAIL', 'other branch refused');
+    ok(st(undefined) === 'FAIL,FAIL' && st({ ...w, who: '' }) === 'FAIL,FAIL' && st({ ...w, check: 'review' }) === 'FAIL,FAIL', 'no note, unsigned note, other row: refused'); }
   // mutant-left (docs/1015 12-12)
   ok(checkMutantLeft([{ path: 'a.ts', texts: ['x = 2\r\n', undefined] }], new Set([textHash('x = 2\n')]), []).status === 'FAIL', 'a file equal to a recorded mutant FAILs (CRLF-blind)');
   ok(checkMutantLeft([{ path: 'a.ts', texts: ['x = 1\n'] }], new Set([textHash('x = 2\n')]), []).status === 'PASS', 'other content passes');
@@ -602,12 +622,14 @@ async function main() {
   const dirty = () => wt ? git(wt, 'status', '--porcelain', '--untracked-files=no', '--', 'tools', 'mods', 'docs/data').split('\n').filter(Boolean) : [];
   const edits = dirty();
   await c.prefetch!(qs);
-  const t1 = Date.now(), rows = runChecks(c), tip = git(root, 'rev-parse', v.branch).trim();
+  const t1 = Date.now(), tip = git(root, 'rev-parse', v.branch).trim();
+  let rows = runChecks(c);
   rows.push(checkTip(c.head, tip, [...new Set([...edits, ...dirty()])]));
   rows.push(...pipelineRows(root, v.branch, base, c.head, !!c.fullTiming, c.changes));
   { const ms = mutantState(join(mainRoot(root), 'probe-out', 'mutation')), rd = (p: string) => { try { return wt ? readFileSync(join(wt, p), 'utf8') : undefined; } catch { return undefined; } };
     rows.push(checkMutantLeft(c.changes.filter(x => !x.status.startsWith('D')).map(x => ({ path: x.path, texts: [c.read(x.path), rd(x.path)] })), ms.hashes, ms.inflight)); }
   console.error(`gate-check: ${qs.length} dry-run(s) ${Math.round((t1 - t0) / 1000)} s, other rows ${Math.round((Date.now() - t1) / 1000)} s`);
+  rows = applyWaiver(rows, waiverNote(root, c.head), v.branch, c.head);
   const fail = rows.some(r => r.status === 'FAIL');
   if (v.json) console.log(JSON.stringify({ branch: v.branch, base, sha: c.head, pass: !fail, rows }, null, 1));
   else console.log(`gate-check ${v.branch} (${c.head.slice(0, 10)}) vs ${base}: ${c.changes.length} changed files\n${render(rows)}\nGATE ${fail ? 'FAIL' : 'PASS'}`);
