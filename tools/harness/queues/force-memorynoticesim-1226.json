@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro memorynoticesim-force (2026-12-26): memorynoticesim off then on (runtime switch, default on): the dialog's calls (text, delete, delete again) with the selected Sim on a memory of another Sim of the household; off = BROKEN (would 120497), on = FIXED (fixed 120498). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-memorynoticesim",
+      "note": "[est 8 min] memorynoticesim off then on (runtime switch, default on): the dialog's calls (text, delete, delete again) with the selected Sim on a memory of another Sim of the household; off = BROKEN (would 120497), on = FIXED (fixed 120498).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "memorynoticesim-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMemorynoticesim(, |$)": 1,
+        "^ts3fixes: memorynoticesim result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: memorynoticesim result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: memorynoticesim result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMemorynoticesim(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMemorynoticesim, kZzz",
+            "ts3fixes: settings on: kMemorynoticesim"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMemorynoticesimX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: memorynoticesim result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: memorynoticesim result (switch off): would 120497=1, fixed 120498=0, errors 120499=0"
+          ],
+          "noMatch": [
+            "ts3fixes: memorynoticesim result (switch off): would 120497=0, fixed 120498=0, errors 120499=0",
+            "ts3fixes: memorynoticesim result (switch on): would 120497=1, fixed 120498=1, errors 120499=0",
+            "memorynoticesim result (switch off): would 120497=1, fixed 120498=0, errors 120499=0"
+          ]
+        },
+        "^ts3fixes: memorynoticesim result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: memorynoticesim result (switch on): would 120497=1, fixed 120498=1, errors 120499=0"
+          ],
+          "noMatch": [
+            "ts3fixes: memorynoticesim result (switch on): would 120497=1, fixed 120498=0, errors 120499=0",
+            "ts3fixes: memorynoticesim result (switch off): would 120497=1, fixed 120498=0, errors 120499=0",
+            "memorynoticesim result (switch on): would 120497=1, fixed 120498=1, errors 120499=0"
+          ]
+        },
+        "^ts3fixes: memorynoticesim result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: memorynoticesim result (switch on): would 120497=1, fixed 120498=1, errors 120499=2"
+          ],
+          "noMatch": [
+            "ts3fixes: memorynoticesim result (switch on): would 120497=1, fixed 120498=1, errors 120499=0",
+            "ts3fixes: memorynoticesim result (switch off): would 120497=1, fixed 120498=0, errors 120499=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
