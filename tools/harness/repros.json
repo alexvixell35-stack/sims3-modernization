@@ -330054,7 +330054,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
+        "timeoutS": 170,
+        "until": {
+          "cmd": "nanitetrashrare_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "thrown",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150
+        },
         "note": "off arm: EA's CleanWithNanites on the pile with the Rare terrarium picked (route + throw)"
       },
       {
@@ -330099,7 +330113,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 40,
+        "timeoutS": 170,
+        "until": {
+          "cmd": "nanitetrashrare_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "thrown",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150
+        },
         "note": "on arm: EA's CleanWithNanites on the pile with the Rare terrarium picked (route + throw)"
       },
       {

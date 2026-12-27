@@ -98,15 +98,16 @@ namespace Ts3Agent
             int[] c = NtfCounters();
             int claimed = c[kNtfClaimed] - sNtfBase[kNtfClaimed], would = c[kNtfWould] - sNtfBase[kNtfWould], fixd = c[kNtfFixed] - sNtfBase[kNtfFixed], err = c[kNtfErr] - sNtfBase[kNtfErr];
             string got = "none";
-            foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>(sNtfPos, 3f))
+            foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>(sNtfPos, 12f))
             {
                 InsectData idata;
                 if (j != null && InsectData.sData.TryGetValue(j.InsectType, out idata)) got = j.InsectType + " (" + idata.Rarity + ")";
             }
             bool terrGone = sNtfTerr == null || sNtfTerr.HasBeenDestroyed || !sNtfSim.Inventory.Contains(sNtfTerr);
             bool? on = ModOn("nanitetrashrare");
-            string verdict = err > 0 || claimed == 0 || !terrGone ? "NOBUG" : would > 0 && fixd == 0 ? "BROKEN" : fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || claimed == 0 || !terrGone ? "NOBUG" : would > 0 && fixd == 0 ? "BROKEN" : fixd > 0 && would == 0 && got.EndsWith("(Rare)", StringComparison.Ordinal) ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
+            res["thrown"] = got != "none";
             res["line"] = "nanitetrashrare force (switch " + (on == true ? "on" : "off") + "): " + sNtfSim.FullName + " cleaned a trash pile with a Rare terrarium"
                 + (terrGone ? "" : " (terrarium still in the inventory: Run did not reach the roll)") + ", nanite thrown " + got
                 + "; runs " + claimed + ", left to EA's roll " + would + ", chance zeroed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -123,7 +124,7 @@ namespace Ts3Agent
                 sNtfTerr.Destroy();
             }
             if (sNtfPile != null)
-                foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>(sNtfPos, 3f)) if (j != null && !j.HasBeenDestroyed) j.Destroy();
+                foreach (InsectJig j in Sims3.Gameplay.Queries.GetObjects<InsectJig>(sNtfPos, 12f)) if (j != null && !j.HasBeenDestroyed) j.Destroy();
             sNtfPile = null; sNtfTerr = null; sNtfSim = null; sNtfBase = null;
         }
     }
