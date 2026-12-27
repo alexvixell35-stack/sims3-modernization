@@ -82,11 +82,26 @@ namespace Ts3Agent
             if (sIfrSim == null || sIfrMoved == null) throw new McpException("invfindref_force: run op setup first");
             if (op == "trigger")
             {
+                // last in the apple's stack, whatever the game did with the inventory since the setup
+                InventoryStack now = null;
+                InventoryItem apple = null;
+                List<uint> empty = new List<uint>();
+                foreach (KeyValuePair<uint, InventoryStack> kv in sIfrSim.Inventory.InventoryItems)
+                {
+                    for (int i = kv.Value.List.Count - 1; i >= 0; i--) if (kv.Value.List[i].Object == sIfrTomato) kv.Value.List.RemoveAt(i);
+                    foreach (InventoryItem it in kv.Value.List) if (it.Object == sIfrApple) { now = kv.Value; apple = it; sIfrAppleKey = kv.Key; }
+                    if (kv.Value.List.Count == 0) empty.Add(kv.Key);
+                }
+                foreach (uint k in empty) sIfrSim.Inventory.InventoryItems.Remove(k);
+                if (now == null) throw new McpException("invfindref_force: the apple is gone");
+                sIfrMoved = new InventoryItem(sIfrTomato, sIfrAppleKey);
+                now.List.Add(sIfrMoved);  // sorted by quality: the newest of the same quality goes on top
+                if (now.List[0].Object == sIfrTomato) { now.List.ReplaceAt(0, apple); now.List.ReplaceAt(1, sIfrMoved); }
                 sIfrBase = (int[])IfrfCounters().Clone();
                 sIfrGot = sIfrSim.Inventory.GetStackNumber(sIfrProbe);
                 sIfrAfter = (int[])IfrfCounters().Clone();
                 Dictionary<string, object> tr = Util.Obj();
-                tr["stack_number"] = sIfrGot;
+                tr["stack_number"] = sIfrGot; tr["top"] = now.List[0].Object.GetType().Name; tr["items"] = now.List.Count; tr["stacks_with_top"] = sIfrTomato.StacksWith(now.List[0].Object);
                 return tr;
             }
             if (op != "read") throw new McpException("invfindref_force: op setup|trigger|read|undo");
