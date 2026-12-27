@@ -49,6 +49,18 @@ namespace Ts3Agent
             return f;
         }
 
+        // The active Sim; in the second arm a housemate on the same lot: the first Sim's change of looks was cut off, his outfit stays
+        // pending and EA's BuffTransformation.ShouldAdd refuses every further transform buff.
+        static Sim CafSim()
+        {
+            Sim me = Util.ActiveSim();
+            if (me == null || me != sCafSim && !me.IsOutfitPending()) return me;
+            foreach (Sim s in me.Household.Sims)
+                if (s != null && s != sCafSim && s != me && s.IsHuman && s.SimDescription.ChildOrAbove && !s.SimDescription.IsPregnant
+                    && s.LotCurrent == me.LotCurrent && !s.IsOutfitPending() && s.BuffManager != null && !s.BuffManager.HasTransformBuff()) return s;
+            return me;
+        }
+
         static object ForceCakeAgeUp(Args a)
         {
             RequireLive();
@@ -57,7 +69,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup")
             {
-                Sim s = Util.ActiveSim();
+                Sim s = CafSim();
                 if (s == null || s.HasBeenDestroyed || s.SimDescription == null) throw new McpException("no active Sim");
                 if (s.SimDescription.IsPregnant) throw new McpException(s.FullName + " is pregnant (AgeUp.Execute returns before the cake path)");
                 if (s.LotCurrent == null || s.LotCurrent.IsWorldLot) throw new McpException(s.FullName + " is not on a lot");
