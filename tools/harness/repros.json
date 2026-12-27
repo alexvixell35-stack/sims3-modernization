@@ -271392,7 +271392,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
+        "waitS": 15,
         "note": "off arm: sends one Sim into the booth and cancels the queued order for two of another one"
       },
       {
@@ -271444,7 +271444,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
+        "waitS": 15,
         "note": "on arm: sends one Sim into the booth and cancels the queued order for two of another one"
       },
       {

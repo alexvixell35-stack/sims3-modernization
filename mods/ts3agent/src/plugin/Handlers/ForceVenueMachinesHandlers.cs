@@ -45,7 +45,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && !s.SimInRabbitHolePosture && s.Household != null && s.Parent == null)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -153,7 +153,10 @@ namespace Ts3Agent
                 case "photoboothother":
                 {
                     sFvmBooth = FvmFind<Sims3.Gameplay.Objects.Entertainment.PhotoBooth>("photo booth");
-                    sFvmSims[0] = FvmPick(); sFvmSims[1] = FvmPick(sFvmSims);
+                    sFvmSims[0] = Sim.ActiveActor;  // a townie goes off to work instead
+                    if (sFvmSims[0] == null) throw new McpException("no played Sim");
+                    sFvmSims[0].InteractionQueue.CancelAllInteractions();
+                    sFvmSims[1] = FvmPick(sFvmSims);
                     break;
                 }
                 case "djgrooveodds":
@@ -170,7 +173,7 @@ namespace Ts3Agent
                 case "djboothdance":
                 {
                     sFvmDj = FvmFind<DJTurntable>("DJ booth");
-                    sFvmSims[0] = FvmPick();
+                    sFvmSims[0] = FvmPick(); sFvmSims[1] = FvmPick(sFvmSims);
                     break;
                 }
             }
@@ -211,18 +214,19 @@ namespace Ts3Agent
                 }
                 case "photoboothother":
                 {
-                    sFvmBooth.LockDoor = false;
-                    InteractionInstance one = FvmMake(typeof(Sims3.Gameplay.Objects.Entertainment.PhotoBooth.TakePhoto), sFvmBooth, sFvmSims[0]);
-                    if (!sFvmSims[0].InteractionQueue.AddNext(one)) throw new McpException("photoboothother_force: the photo was not queued");
-                    sFvmWhat = "nobody got into the booth";
-                    Sim other = sFvmSims[1];
+                    // as in EA's TakePhoto.Run after the first Sim has entered: the booth is his and the door is locked
+                    InteractionInstance one = FvmInBooth.Singleton.CreateInstance(sFvmBooth, sFvmSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    if (!sFvmSims[0].InteractionQueue.AddNext(one)) throw new McpException("photoboothother_force: the queue does not take the action");
+                    Sim first = sFvmSims[0], other = sFvmSims[1];
+                    sFvmWhat = "the first Sim has not started";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
-                        for (int n = 0; n < 4000 && sFvmBooth != null && !(one.StandardEntryCalled && sFvmBooth.LockDoor); n++) Simulator.Sleep(1u);
+                        for (int n = 0; n < 2000 && sFvmBooth != null && !(first.CurrentInteraction == one && one.StandardEntryCalled); n++) Simulator.Sleep(1u);
                         if (sFvmBooth == null || !one.StandardEntryCalled) return;
-                        FvmMake(typeof(Sims3.Gameplay.Objects.Entertainment.PhotoBooth.TakePhotoWith), sFvmBooth, other).Cleanup();  // a couple's order is cancelled in the queue
+                        FvmMake(typeof(PhotoBooth.TakePhotoWith), sFvmBooth, other).Cleanup();  // a couple's order is cancelled in the queue
                         sFvmBug = !sFvmBooth.LockDoor;
                         sFvmWhat = "the order of another Sim unlocked the booth in use " + sFvmBug;
+                        first.AddExitReason(ExitReason.Canceled);
                     }));
                     break;
                 }
@@ -260,10 +264,21 @@ namespace Ts3Agent
                 case "djboothdance":
                 {
                     string how = "no error";
-                    try { sFvmDj.PushDanceSoloInteraction(sFvmSims[0], sFvmDj, new InteractionPriority(InteractionPriorityLevel.UserDirected)); }
-                    catch (NullReferenceException) { how = "script error"; }
-                    sFvmBug = true;
-                    foreach (InteractionInstance i in sFvmSims[0].InteractionQueue.InteractionList) if (i is DJTurntable.DanceSolo) sFvmBug = false;
+                    bool on = sFvmDj.TurnedOn;
+                    DJTurntable.DJTurntableStates state = sFvmDj.DJTurntableState;
+                    Sim dj = sFvmDj.DJOwnerSim;
+                    try
+                    {
+                        // EA refuses every dance at a booth that is silent or has no DJ, so it plays during this call
+                        sFvmDj.TurnedOn = true; sFvmDj.DJTurntableState = DJTurntable.DJTurntableStates.Updating; sFvmDj.DJOwnerSim = sFvmSims[1];
+                        string no = ForceHelp.Refused(FvmMake(typeof(DJTurntable.DanceSolo), sFvmDj, sFvmSims[0]));
+                        if (no != null) throw new McpException("djboothdance_force: EA refuses a dance at this booth for " + sFvmSims[0].FullName + ": " + no);
+                        try { sFvmDj.PushDanceSoloInteraction(sFvmSims[0], sFvmDj, new InteractionPriority(InteractionPriorityLevel.UserDirected)); }
+                        catch (NullReferenceException) { how = "script error"; }
+                        sFvmBug = true;
+                        foreach (InteractionInstance i in sFvmSims[0].InteractionQueue.InteractionList) if (i is DJTurntable.DanceSolo) sFvmBug = false;
+                    }
+                    finally { sFvmDj.TurnedOn = on; sFvmDj.DJTurntableState = state; sFvmDj.DJOwnerSim = dj; }
                     sFvmWhat = "the Sim who was told to dance does so " + !sFvmBug + ", " + how;
                     break;
                 }
@@ -276,11 +291,33 @@ namespace Ts3Agent
             return sFvmWhat;
         }
 
+        [DoesntRequireTuning]
+        class FvmInBooth : Interaction<Sim, PhotoBooth>
+        {
+            [DoesntRequireTuning]
+            class Definition : InteractionDefinition<Sim, PhotoBooth, FvmInBooth>
+            {
+                protected override bool Test(Sim a, PhotoBooth target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
+                protected override string GetInteractionName(Sim a, PhotoBooth target, InteractionObjectPair iop) { return "ts3agent: in the photo booth"; }
+            }
+
+            internal static readonly InteractionDefinition Singleton = new Definition();
+
+            protected override bool Run()
+            {
+                Target.LockDoor = true;
+                StandardEntry();
+                while (!Actor.HasExitReason(ExitReason.Default)) Simulator.Sleep(10);
+                StandardExit();
+                return true;
+            }
+        }
+
         static void FvmUndo()
         {
             for (int i = 0; i < 2; i++) { if (sFvmSims[i] != null && !sFvmSims[i].HasBeenDestroyed) sFvmSims[i].InteractionQueue.CancelAllInteractions(); sFvmSims[i] = null; }
             if (sFvmMachine != null && !sFvmMachine.HasBeenDestroyed) sFvmMachine.SetObjectToReset();
-            if (sFvmBooth != null && !sFvmBooth.HasBeenDestroyed) sFvmBooth.LockDoor = false;
+            if (sFvmBooth != null && !sFvmBooth.HasBeenDestroyed) { sFvmBooth.LockDoor = false; if (sFvmBooth.InUse) sFvmBooth.SetObjectToReset(); }
             foreach (GameObject g in sFvmMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFvmMade.Clear();
             sFvmMachine = null; sFvmBooth = null; sFvmDj = null; sFvmWhat = null; sFvmBug = false;
