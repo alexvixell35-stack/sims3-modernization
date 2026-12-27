@@ -81,6 +81,16 @@ namespace Ts3Agent
             sToeFSit = null; sToeFCan = null; sToeFTriggered = false;
         }
 
+        // EA's own mark of a trick-or-treat prank (a flamingo kicked over, a trash can, ...): its tuning gives TrickOrTreatVandal.
+        static bool ToeFPrank(InteractionInstance ii)
+        {
+            Sims3.Gameplay.Autonomy.InteractionTuning t = ii.InteractionObjectPair == null ? null : ii.InteractionObjectPair.Tuning;
+            if (t == null || t.mTradeoff == null || t.mTradeoff.mOutputs == null) return false;
+            foreach (Sims3.Gameplay.Autonomy.CommodityChange c in t.mTradeoff.mOutputs)
+                if (c != null && c.Commodity == Sims3.Gameplay.Autonomy.CommodityKind.TrickOrTreatVandal) return true;
+            return false;
+        }
+
         static string ToeFQueue(Sim s, out bool egg, out bool vandal)
         {
             egg = false; vandal = false;
@@ -91,7 +101,7 @@ namespace Ts3Agent
                 string n = ii.GetType().Name;
                 names.Add(n);
                 if (ii is TrickOrTreatSituation.TrickOrTreatThrowEggs) egg = true;
-                else if (ii is TrashcanOutside.KnockOver || sToeFCan != null && ii.Target == (IGameObject)sToeFCan) vandal = true;
+                else if (ii is TrashcanOutside.KnockOver || ToeFPrank(ii) || sToeFCan != null && ii.Target == (IGameObject)sToeFCan) vandal = true;
             }
             return string.Join(",", names.ToArray());
         }

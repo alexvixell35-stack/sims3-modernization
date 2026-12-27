@@ -252,7 +252,7 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     .then(x => rereadVerdict(s, x, () => ag(s.cmd, args, s.timeoutS), sleep));  // the `left 0` race: re-read while the fill drains
   if (mm) await bad(s, stepNo, 'FAIL: ' + mm);
   // mutant: ["expected verdict not tested", "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", ""]
-  const vf = verdictFail(r.expect, resF);
+  const vf = verdictFail(r.expect, resF, s.mustMatch);
   if (vf) await bad(s, stepNo, 'FAIL: ' + vf);
   if (resF.ok) prev = resF.result;
   if (s.keep) try { console.log(`${stamp()}   kept ${keepVars(s.keep, resF.ok ? resF.result : undefined, vars)}`); if (r.keepTo) keepStore(keepFile(r.keepTo), vars); } catch (e: any) { await bad(s, stepNo, `FAIL: ${e.message}`); }

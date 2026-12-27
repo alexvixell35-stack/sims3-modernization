@@ -189,9 +189,13 @@ export async function mustMatchRetry<R extends { ok?: boolean; result?: unknown 
 // 2026-12-25 fireblastbake-force FAILed on one as "verdict is missing".
 // mutant: ["wrong verdict passes", "want && got !== want ?", "false ?"]
 // mutant: ["missing verdict passes", "want && got !== want ?", "want && got && got !== want ?"]
-export function verdictFail(expect: string | undefined, r: { ok?: boolean; result?: unknown }): string | null {
-  if (!expect || !r?.ok) return null;
+// A step that itself asks for "verdict: OK" (are the hooks in?) is no arm of the test: its mustMatch judges it. 2026-12-26: six
+// forced tests with the switch on by default stopped there with "switch on verdict is OK, expect says FIXED", before either arm ran.
+// mutant: ["a hooks-in step is judged as an arm", "/verdict: OK/.test(mustMatch ?? '')", "false"]
+export function verdictFail(expect: string | undefined, r: { ok?: boolean; result?: unknown }, mustMatch?: string): string | null {
+  if (!expect || !r?.ok || /verdict: OK/.test(mustMatch ?? '')) return null;
   const text = typeof r.result === 'string' ? r.result : JSON.stringify(r.result);
+  if (!/\bcheck\b|verdict/.test(text)) return null;  // a counter line ("..., spans left to drain (switch off) 1872=0") is no verdict line
   const st = /\(switch (off|on)\)/.exec(text)?.[1];
   const want = st ? new RegExp(`\\b${st}: 'verdict: ([A-Z][A-Z ]*?)'`).exec(expect)?.[1] : undefined;
   const got = /verdict: ([A-Z][A-Z ]*[A-Z])/.exec(text)?.[1];
@@ -319,7 +323,10 @@ if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): verdict: BROKEN' }), 'switch on verdict is BROKEN, expect says FIXED');
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch off): verdict: NO CASE' }), 'switch off verdict is NO CASE, expect says BROKEN');
   assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): no verdict' }), 'switch on verdict is missing, expect says FIXED');
+  assert.equal(verdictFail(ex, { ok: true, result: 'x: spans left to drain (switch off) 1872=0, errors 1873=0; members found=True' }), null);  // counters of plantdormanttime-check
   assert.equal(verdictFail(ex, { ok: true, result: 'x: counters 1=0' }), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): hooks True; verdict: OK' }, 'verdict: OK'), null);
+  assert.equal(verdictFail(ex, { ok: true, result: 'x check (switch on): hooks True; verdict: OK' }), 'switch on verdict is OK, expect says FIXED');
   assert.equal(verdictFail(ex, { ok: true, result: 'fireblastbake result (switch off): would 52046=1, fixed 52047=0, errors 52048=0' }), null);
   assert.equal(verdictFail(ex, { ok: true, result: 'x result (switch on): would 1=0; verdict: BROKEN' }), 'switch on verdict is BROKEN, expect says FIXED');
   assert.equal(verdictFail("live check ok; X off 'verdict: BROKEN'", { ok: true, result: 'x check (switch off): verdict: FIXED' }), null);
