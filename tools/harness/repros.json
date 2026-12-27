@@ -330011,6 +330011,258 @@
     "cleanup": []
   },
   {
+    "id": "pickaloneno-force",
+    "bug": "A Sim chooses on his own an order that needs a choice in the player's window, and nothing follows (docs/12549)",
+    "fix": "ts3fixes PickAlone.cs: pickaloneno (default on, EA bug fix), docs/12549",
+    "save": "Baseline-SV-Spring",
+    "note": "Set-up, call and reading of one case are in one command. A row that EA's own test already refuses, or whose object is missing, reads 'not proven' and does not count. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120538 up). on: 'verdict: FIXED' (fixed 120539 up). errors 120540 = 0.",
+    "switches": [
+      "pickaloneno"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "; ready",
+        "max": 2000,
+        "timeoutS": 90,
+        "waitS": 5,
+        "setup": true,
+        "note": "makes the test Sims and objects on the played home lot; names what the catalogue did not give"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickaloneCheck",
+          "args": [
+            "hooks"
+          ]
+        },
+        "mustMatch": "15 of 15",
+        "max": 400,
+        "note": "every definition was found at load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pickaloneno": false
+        },
+        "mustMatch": "\"pickaloneno\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "no"
+        },
+        "mustMatch": "pickaloneno force no \\(switch off\\).*verdict: BROKEN",
+        "max": 4000,
+        "timeoutS": 60,
+        "note": "off arm: EA's own test of each order, as autonomy and as the player asks it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickaloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pickaloneno result \\(switch off\\): would \\d+=[1-9]",
+        "max": 400,
+        "note": "counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pickaloneno": true
+        },
+        "mustMatch": "\"pickaloneno\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "no"
+        },
+        "mustMatch": "pickaloneno force no \\(switch on\\).*verdict: FIXED",
+        "max": 4000,
+        "timeoutS": 60,
+        "note": "on arm: EA's own test of each order, as autonomy and as the player asks it"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickaloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pickaloneno result \\(switch on\\): .*fixed \\d+=[1-9]",
+        "max": 400,
+        "note": "counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "undo"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pickalone-force",
+    "bug": "An order a Sim gives himself has nobody and nothing picked, so he gives up (docs/12549)",
+    "fix": "ts3fixes PickAlone.cs: pickalone (default on, EA bug fix), docs/12549",
+    "save": "Baseline-SV-Spring",
+    "note": "Set-up, call and reading of one case are in one command. A row that EA's own test already refuses, or whose object is missing, reads 'not proven' and does not count. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120535 up). on: 'verdict: FIXED' (fixed 120536 up). errors 120537 = 0.",
+    "switches": [
+      "pickalone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "; ready",
+        "max": 2000,
+        "timeoutS": 90,
+        "waitS": 5,
+        "setup": true,
+        "note": "makes the test Sims and objects on the played home lot; names what the catalogue did not give"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickaloneCheck",
+          "args": [
+            "hooks"
+          ]
+        },
+        "mustMatch": "15 of 15",
+        "max": 400,
+        "note": "every definition was found at load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pickalone": false
+        },
+        "mustMatch": "\"pickalone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "sims"
+        },
+        "mustMatch": "pickalone force sims \\(switch off\\).*verdict: BROKEN",
+        "max": 4000,
+        "timeoutS": 60,
+        "note": "off arm: orders made as autonomy makes them: the Sim that is picked"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "items"
+        },
+        "mustMatch": "pickalone force items \\(switch off\\).*verdict: BROKEN",
+        "max": 4000,
+        "timeoutS": 60,
+        "note": "off arm: orders made as autonomy makes them: the item that is picked, townsperson and played Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickaloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pickalone result \\(switch off\\): would \\d+=[1-9]",
+        "max": 400,
+        "note": "counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pickalone": true
+        },
+        "mustMatch": "\"pickalone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "sims"
+        },
+        "mustMatch": "pickalone force sims \\(switch on\\).*verdict: FIXED",
+        "max": 4000,
+        "timeoutS": 60,
+        "note": "on arm: orders made as autonomy makes them: the Sim that is picked"
+      },
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "items"
+        },
+        "mustMatch": "pickalone force items \\(switch on\\).*verdict: FIXED",
+        "max": 4000,
+        "timeoutS": 60,
+        "note": "on arm: orders made as autonomy makes them: the item that is picked, townsperson and played Sim"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PickaloneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "pickalone result \\(switch on\\): .*fixed \\d+=[1-9]",
+        "max": 400,
+        "note": "counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "pickalone_force",
+        "args": {
+          "op": "undo"
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

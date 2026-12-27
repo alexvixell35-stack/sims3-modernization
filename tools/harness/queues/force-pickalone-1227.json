@@ -1,0 +1,155 @@
+{
+  "note": "Forced repros pickaloneno-force and pickalone-force (2026-12-27), docs/12549. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-pickaloneno",
+      "note": "[est 10 min] pickaloneno off then on (runtime switch, default on), docs/12549; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "pickaloneno-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPickaloneno(, |$)": 1,
+        "^ts3fixes: pickaloneno result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: pickaloneno result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: pickaloneno result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPickaloneno(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPickaloneno, kZzz",
+            "ts3fixes: settings on: kPickaloneno"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPickalonenoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: pickaloneno result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pickaloneno result (switch off): would 120538=1, fixed 120539=0, errors 120540=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pickaloneno result (switch off): would 120538=0, fixed 120539=0, errors 120540=0",
+            "ts3fixes: pickaloneno result (switch on): would 120538=1, fixed 120539=1, errors 120540=0",
+            "pickaloneno result (switch off): would 120538=1, fixed 120539=0, errors 120540=0"
+          ]
+        },
+        "^ts3fixes: pickaloneno result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pickaloneno result (switch on): would 120538=1, fixed 120539=1, errors 120540=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pickaloneno result (switch on): would 120538=1, fixed 120539=0, errors 120540=0",
+            "ts3fixes: pickaloneno result (switch off): would 120538=1, fixed 120539=0, errors 120540=0",
+            "pickaloneno result (switch on): would 120538=1, fixed 120539=1, errors 120540=0"
+          ]
+        },
+        "^ts3fixes: pickaloneno result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pickaloneno result (switch on): would 120538=1, fixed 120539=1, errors 120540=2"
+          ],
+          "noMatch": [
+            "ts3fixes: pickaloneno result (switch on): would 120538=1, fixed 120539=1, errors 120540=0",
+            "ts3fixes: pickaloneno result (switch off): would 120538=1, fixed 120539=0, errors 120540=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-pickalone",
+      "note": "[est 10 min] pickalone off then on (runtime switch, default on), docs/12549; off = BROKEN, on = FIXED.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "pickalone-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPickalone(, |$)": 1,
+        "^ts3fixes: pickalone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: pickalone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: pickalone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPickalone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPickalone, kZzz",
+            "ts3fixes: settings on: kPickalone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPickaloneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: pickalone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pickalone result (switch off): would 120535=1, fixed 120536=0, errors 120537=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pickalone result (switch off): would 120535=0, fixed 120536=0, errors 120537=0",
+            "ts3fixes: pickalone result (switch on): would 120535=1, fixed 120536=1, errors 120537=0",
+            "pickalone result (switch off): would 120535=1, fixed 120536=0, errors 120537=0"
+          ]
+        },
+        "^ts3fixes: pickalone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pickalone result (switch on): would 120535=1, fixed 120536=1, errors 120537=0"
+          ],
+          "noMatch": [
+            "ts3fixes: pickalone result (switch on): would 120535=1, fixed 120536=0, errors 120537=0",
+            "ts3fixes: pickalone result (switch off): would 120535=1, fixed 120536=0, errors 120537=0",
+            "pickalone result (switch on): would 120535=1, fixed 120536=1, errors 120537=0"
+          ]
+        },
+        "^ts3fixes: pickalone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: pickalone result (switch on): would 120535=1, fixed 120536=1, errors 120537=2"
+          ],
+          "noMatch": [
+            "ts3fixes: pickalone result (switch on): would 120535=1, fixed 120536=1, errors 120537=0",
+            "ts3fixes: pickalone result (switch off): would 120535=1, fixed 120536=0, errors 120537=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

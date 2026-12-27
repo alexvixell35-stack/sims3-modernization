@@ -21,9 +21,14 @@ using Sims3.Gameplay.Objects.ShelvesStorage;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Objects.Gardening;
+using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Objects.Insect;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
 using Sims3.SimIFace.CAS;
+using Sims3.UI.Controller;
 using Sims3.UI.Hud;
 
 namespace Ts3Agent
@@ -354,7 +359,7 @@ namespace Ts3Agent
             foreach (Recipe r in Recipe.NameToRecipeHash.Values)
             {
                 GameObject g = null;
-                try { g = r.CreateFinishedFood(MealQuantity.Group, Quality.Neutral) as GameObject; } catch (NullReferenceException) { }
+                try { g = r.CreateFinishedFood(Recipe.MealQuantity.Group, Sims3.Gameplay.Objects.Quality.Neutral) as GameObject; } catch (NullReferenceException) { }
                 ServingContainer dish = g as ServingContainer;
                 if (dish != null && dish.HasFood) { sPkafMade.Add(dish); return dish; }
                 if (g != null) g.Destroy();
