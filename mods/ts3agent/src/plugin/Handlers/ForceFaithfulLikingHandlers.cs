@@ -119,13 +119,25 @@ namespace Ts3Agent
                     sFtfwSims[0] = FtfwPick(); sFtfwSims[1] = FtfwPick(sFtfwSims);
                     SimDescription a = sFtfwSims[0].SimDescription, b = sFtfwSims[1].SimDescription;
                     sFtfwWas = FtfwGet(a, typeof(SimDescription), "mReputation");
-                    sFtfwGave = !b.TraitManager.HasElement(TraitNames.Good) && b.TraitManager.AddElement(TraitNames.Good);
+                    TraitManager tm = b.TraitManager;
+                    sFtfwGave = !tm.HasElement(TraitNames.Good);
+                    bool fits = !sFtfwGave || tm.AddElement(TraitNames.Good);
+                    foreach (Trait x in new List<Trait>(tm.List))  // in the place of one that he can do without: EA refuses a sixth one and one that does not fit the others
+                    {
+                        if (fits) break;
+                        if (!x.IsVisible || x.IsReward) continue;
+                        tm.RemoveElement(x.Guid);
+                        sFtfwTaken.Add(x.Guid);
+                        fits = tm.AddElement(TraitNames.Good);
+                    }
                     if (!b.TraitManager.HasElement(TraitNames.Good)) throw new McpException("faithfulliking_force: the trait was refused");
                     sFtfwLiked = Relationship.Get(a, b, true).LTR.Liking;
                     break;
                 }
             }
         }
+
+        static readonly List<TraitNames> sFtfwTaken = new List<TraitNames>();
 
         static void FtfwTrigger(int part, Dictionary<string, object> r)
         {
@@ -166,8 +178,10 @@ namespace Ts3Agent
             {
                 FtfwSet(sFtfwSims[0].SimDescription, typeof(SimDescription), "mReputation", sFtfwWas);
                 if (sFtfwGave) sFtfwSims[1].SimDescription.TraitManager.RemoveElement(TraitNames.Good);
+                foreach (TraitNames x in sFtfwTaken) sFtfwSims[1].SimDescription.TraitManager.AddElement(x);
                 Relationship.Get(sFtfwSims[0].SimDescription, sFtfwSims[1].SimDescription, true).LTR.SetLiking(sFtfwLiked);
             }
+            sFtfwTaken.Clear();
             sFtfwWas = null; sFtfwGave = false; sFtfwSims[0] = null; sFtfwSims[1] = null; sFtfwWhat = null; sFtfwBug = false;
             sFtfwSet = false; sFtfwBase = null;
         }
