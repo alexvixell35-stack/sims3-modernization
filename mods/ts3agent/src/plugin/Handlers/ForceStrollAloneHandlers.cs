@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
@@ -143,6 +145,30 @@ namespace Ts3Agent
             throw new McpException("setup: no grown-up with a housemate on the same lot passes EA's test for a player's order (" + families + " tried)");
         }
 
+        // Generations' own keys. Out of the world the object manager refuses it (ObjectManagerFailure), so then in the world beside the active Sim.
+        static Stroller StafMakeStroller()
+        {
+            string why = "";
+            foreach (ulong id in new ulong[] { 0x98A509uL, 0x98A6DDuL })
+            {
+                ResourceKey key = new ResourceKey(id, 0x319E4F1Du, 0x38000000u);
+                for (int way = 0; way < 2; way++)
+                    try
+                    {
+                        Sim a = PlumbBob.SelectedActor;
+                        GameObject g = (way == 0 ? GlobalFunctions.CreateObjectOutOfWorld(key) : GlobalFunctions.CreateObject(key, a.Position, a.Level, a.ForwardVector)) as GameObject;
+                        Stroller made = g as Stroller;
+                        if (made != null) return made;
+                        why += (g == null ? "null" : g.GetType().Name) + "/" + Simulator.sCreateObjectError + "; ";
+                        if (g != null) g.Destroy();
+                    }
+                    catch (Exception e) { why += e.GetType().Name + "/" + Simulator.sCreateObjectError + "; "; }
+            }
+            try { new StrollerCheap(); why += "constructor fine"; }
+            catch (Exception e) { why += "constructor: " + e; }
+            throw new McpException("setup: no stroller: " + why);
+        }
+
         static StafSet StafSetUp(StafSet s)
         {
             Type order = typeof(Stroller).GetNestedType("GoOnStroll", BindingFlags.Public | BindingFlags.NonPublic);
@@ -150,9 +176,7 @@ namespace Ts3Agent
             s.Order = StafField(order, "Singleton").GetValue(null) as InteractionDefinition;
             s.Run = order.GetMethod("RunFromInventory", kStafAll);
             if (s.Order == null || s.Run == null) throw new McpException("setup: an EA member was not found");
-            List<string> log = new List<string>();
-            s.Stroller = CreateVehicle("stroller", null, log) as Stroller;  // Generations keys: the name search in the catalogue finds none
-            if (s.Stroller == null) throw new McpException("setup: no stroller: " + string.Join("; ", log.ToArray()));
+            s.Stroller = StafMakeStroller();
             StafMild(s);
             StafPick(s);
             return s;
