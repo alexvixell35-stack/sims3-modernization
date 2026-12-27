@@ -330467,7 +330467,7 @@
     "id": "badspotstep-force",
     "bug": "Soak logs 2026-12-10..12 (177 runs, 802 lane-holder episodes): Sims hold door lane ends in in-place uses EA places where they stand or on a ring that ignores portals: MopPuddle 99, no interaction 90, SocialInteractionB 80, SocialInteractionA 52, ReactionInteraction 14, ComeAndSee 11, phone 8 (docs/2003 §1). The native Route.IsOkToIdleAtCurrentLocation reads no lane; RadialRangeDestination has no exclusion.",
     "fix": "ts3fixes BadSpotStep.cs (rules BadSpotStepCore.cs): badspotstep (+ badspotstephh), default off, read at load, sites kBadSpotStepSites (radial social phone idle): a ring walk planned onto a door lane or stair end gets the nearest free ring spot; a social's partner, a cell phone caller and an idle Sim with no interaction on one step off first (doorstopstep's short walk) (docs/2003).",
-    "save": "any world with a vacant empty lot (the household is made by the repro)",
+    "save": "any world with a furnished house for sale (the household is made by the repro)",
     "switches": [
       "badspotstep",
       "badspotstephh"
@@ -330489,7 +330489,6 @@
         "cmd": "make_household",
         "args": {
           "name": "Badspot",
-          "empty_lot": true,
           "sims": [
             {
               "key": "a",
@@ -330511,7 +330510,8 @@
                 "Loner"
               ]
             }
-          ]
+          ],
+          "funds": 300000
         },
         "waitS": 5,
         "timeoutS": 120,
@@ -330551,60 +330551,6 @@
           "speed": "normal"
         },
         "waitS": 2
-      },
-      {
-        "cmd": "household_funds",
-        "args": {
-          "household": "Badspot",
-          "set": 20000
-        },
-        "waitS": 1,
-        "note": "funds for the walls and two doors"
-      },
-      {
-        "cmd": "build_layout",
-        "args": {
-          "map": [
-            "E E E",
-            "E E E",
-            "w D w",
-            "E E E",
-            "E E E",
-            "E X E"
-          ],
-          "house": true,
-          "margin": 0,
-          "margin_top": 0,
-          "roof": false,
-          "lights": 0,
-          "sim_timeout_s": 120
-        },
-        "waitS": 3,
-        "timeoutS": 600,
-        "until": {
-          "cmd": "build_layout",
-          "args": {
-            "result": true
-          },
-          "all": [
-            {
-              "path": "passed",
-              "equals": true
-            }
-          ],
-          "failOn": "error",
-          "everyS": 3,
-          "maxS": 400
-        },
-        "note": "back room (tiles z0-z1) | one real door (map D) between tiles 1,1 and 1,2 | hall z3-z5, house door on the +z wall. The waiter stands on tile 1,4: the map door is the nearest door"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 2,
-        "note": "Build and Buy paused the clock"
       },
       {
         "cmd": "lot_layout",
@@ -330705,15 +330651,12 @@
         "setup": true,
         "args": {
           "sim": "Ben Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ben Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "off idle: by the inner door"
       },
       {
@@ -330786,15 +330729,12 @@
         "setup": true,
         "args": {
           "sim": "Ben Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ben Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "off phone: by the inner door"
       },
       {
@@ -330890,15 +330830,12 @@
         "setup": true,
         "args": {
           "sim": "Ben Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ben Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "off social: by the inner door"
       },
       {
@@ -330994,15 +330931,12 @@
         "setup": true,
         "args": {
           "sim": "Ana Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ana Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "off radial: by the inner door"
       },
       {
@@ -331155,15 +331089,12 @@
         "setup": true,
         "args": {
           "sim": "Ben Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ben Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "on idle: by the inner door"
       },
       {
@@ -331249,15 +331180,12 @@
         "setup": true,
         "args": {
           "sim": "Ben Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ben Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "on phone: by the inner door"
       },
       {
@@ -331353,15 +331281,12 @@
         "setup": true,
         "args": {
           "sim": "Ben Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ben Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "on social: by the inner door"
       },
       {
@@ -331457,15 +331382,12 @@
         "setup": true,
         "args": {
           "sim": "Ana Badspot",
-          "layout_tile": [
-            1,
-            2
-          ]
+          "inner_door": true
         },
         "max": 400,
         "waitS": 1,
-        "mustMatch": "\"off_by_m\":0(\\.\\d+)?[,}]",
-        "hollow": "Ana Badspot is not on the tile",
+        "mustMatch": "\"inner_door\":true",
+        "hollow": "no door between two rooms on the home lot",
         "note": "on radial: by the inner door"
       },
       {

@@ -516,6 +516,7 @@ namespace Ts3Agent
         {
             RequireLive();
             Sim s = Util.FindSim(a, "sim");
+            if (a.Bool("inner_door", false)) return PlaceSimInnerDoor(s);
             Vector3 p = s.Position;
             p.x = (float)a.Double("x");
             p.z = (float)a.Double("z");
@@ -526,6 +527,30 @@ namespace Ts3Agent
             r["sim"] = s.FullName;
             r["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
             return r;
+        }
+
+        // place_sim {sim, inner_door: true}: beside the first door of the home lot with an indoor room on both sides (doorstopstep-force:
+        // the layout's place in the world is not known to the repro, so no x/z)
+        static object PlaceSimInnerDoor(Sim s)
+        {
+            Lot home = Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null;
+            if (home == null) throw new McpException("place_sim: the played household has no home lot");
+            foreach (CommonDoor d in home.GetObjects<CommonDoor>())
+            {
+                if (d == null || d.HasBeenDestroyed) continue;
+                Vector3 at = d.Position + d.ForwardVector * 0.8f, back = d.Position - d.ForwardVector * 0.8f;
+                LotLocation la = LotLocation.Invalid, lb = LotLocation.Invalid;
+                World.GetLotLocation(at, ref la);
+                World.GetLotLocation(back, ref lb);
+                if (la.mRoom == 0 || lb.mRoom == 0 || la.mRoom == lb.mRoom) continue;
+                s.InteractionQueue.CancelAllInteractions();
+                s.SetPosition(at);
+                Dictionary<string, object> r = Util.Obj();
+                r["inner_door"] = true;
+                r["at"] = Pos(at);
+                return r;
+            }
+            throw new McpException("place_sim: no door between two rooms on the home lot");
         }
 
         // sim_strand {sim, lot?, tries?}: stand the Sim on a spot of `lot` (default: the lot it is on) that fails the game's
