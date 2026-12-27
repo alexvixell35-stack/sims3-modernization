@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 40,
-        "note": "off arm: lets him have a dream that stays good and asks for the animation six times, as EA does during the dream"
+        "note": "off arm: lets him have a dream that stays good and asks for the animation three times, as EA does during the dream"
       },
       {
         "cmd": "dreamanimstate_force",
@@ -270729,7 +270729,8 @@
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
+        "note": "off arm verdict",
+        "retryS": 240
       },
       {
         "cmd": "reflect_call",
@@ -270773,7 +270774,7 @@
           "op": "trigger"
         },
         "waitS": 40,
-        "note": "on arm: lets him have a dream that stays good and asks for the animation six times, as EA does during the dream"
+        "note": "on arm: lets him have a dream that stays good and asks for the animation three times, as EA does during the dream"
       },
       {
         "cmd": "dreamanimstate_force",
@@ -270781,7 +270782,8 @@
           "op": "read"
         },
         "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
+        "note": "on arm verdict",
+        "retryS": 240
       },
       {
         "cmd": "reflect_call",

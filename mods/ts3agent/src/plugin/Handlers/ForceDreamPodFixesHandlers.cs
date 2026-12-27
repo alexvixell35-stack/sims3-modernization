@@ -38,10 +38,11 @@ namespace Ts3Agent
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FdpPick(params Sim[] not)
         {
+            for (int pass = 0; pass < 2; pass++)  // first someone at home who has no work to go to
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && !s.SimInRabbitHolePosture && (pass == 1 || s.LotCurrent == s.LotHome && s.Occupation == null))
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -64,7 +65,6 @@ namespace Ts3Agent
         }
 
         static readonly List<GameObject> sFdpMade = new List<GameObject>();
-        delegate void FdpVoidFn();
         static object FdpGet(object o, Type t, string f) { return t.GetField(f, kFdpAll).GetValue(o); }
         static void FdpSet(object o, Type t, string f, object v) { t.GetField(f, kFdpAll).SetValue(o, v); }
         static Delegate FdpFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFdpAll)); }  // bind-ok: EA's concrete methods
@@ -121,6 +121,36 @@ namespace Ts3Agent
             return r;
         }
 
+        // The played Sim (no party, job or outing takes them away) lies down in a pod in the open on the home lot, both put there.
+        static void FdpLie()
+        {
+            sFdpSim = Sim.ActiveActor;
+            if (sFdpSim == null || sFdpSim.LotHome == null) throw new McpException("no played Sim with a home");
+            FdpPod();
+            Vector3 door = sFdpSim.LotHome.EntryPoint();
+            if (!GlobalFunctions.PlaceAtGoodLocation(sFdpPod, new World.FindGoodLocationParams(door), false)) throw new McpException("no room for a dream pod on the home lot");
+            FdpOrder();
+        }
+
+        static void FdpOrder()
+        {
+            sFdpSim.InteractionQueue.CancelAllInteractions();
+            sFdpSim.Motives.MaxEverything();
+            if (!GlobalFunctions.PlaceAtGoodLocation(sFdpSim, new World.FindGoodLocationParams(sFdpPod.Position), false)) throw new McpException("no room for the Sim beside the pod");
+            Type lie = typeof(BedDreamPod).Assembly.GetType("Sims3.Gameplay.Objects.Beds.EnterRelaxing");
+            if (!sFdpSim.InteractionQueue.Add(FdpMake(lie, sFdpPod, sFdpSim))) throw new McpException("the Sim does not take the order to lie down in the pod");
+        }
+
+        // The Sim lies in the pod, or is told so again: the way into a pod can be blocked where it stands, so it gets another place.
+        static bool FdpLies()
+        {
+            if (sFdpPod.GetPartContaining(sFdpSim) != null) return true;
+            foreach (InteractionInstance q in sFdpSim.InteractionQueue.InteractionList) if (q.Target == sFdpPod) return false;
+            if (sFdpMade.Contains(sFdpPod) && !sFdpPod.InUse) GlobalFunctions.PlaceAtGoodLocation(sFdpPod, new World.FindGoodLocationParams(sFdpSim.LotHome.GetRandomPosition(false, true)), false);
+            FdpOrder();
+            return false;
+        }
+
         static void FdpSetup(int part, Dictionary<string, object> r)
         {
             string sw = kFdpSwitch[part];
@@ -128,24 +158,12 @@ namespace Ts3Agent
             {
                 case "dreamanimstate":
                 {
-                    sFdpSim = FdpPick();
-                    FdpPod();
-                    Vector3 at = sFdpSim.Position, to = Vector3.UnitZ;
-                    if (!GlobalFunctions.FindGoodLocationNearby(sFdpPod, ref at, ref to)) throw new McpException("no room for a dream pod next to the NPC");
-                    sFdpPod.SetPosition(at); sFdpPod.SetForward(to); sFdpPod.AddToWorld();
-                    Type lie = typeof(BedDreamPod).Assembly.GetType("Sims3.Gameplay.Objects.Beds.EnterRelaxing");
-                    sFdpSim.InteractionQueue.Add(FdpMake(lie, sFdpPod, sFdpSim));  // he lies down
+                    FdpLie();
                     break;
                 }
                 case "dreamcleanupran":
                 {
-                    sFdpSim = FdpPick();
-                    FdpPod();
-                    Vector3 at = sFdpSim.Position, to = Vector3.UnitZ;
-                    if (!GlobalFunctions.FindGoodLocationNearby(sFdpPod, ref at, ref to)) throw new McpException("no room for a dream pod next to the NPC");
-                    sFdpPod.SetPosition(at); sFdpPod.SetForward(to); sFdpPod.AddToWorld();
-                    Type lie = typeof(BedDreamPod).Assembly.GetType("Sims3.Gameplay.Objects.Beds.EnterRelaxing");
-                    sFdpSim.InteractionQueue.Add(FdpMake(lie, sFdpPod, sFdpSim));  // he lies down
+                    FdpLie();
                     break;
                 }
                 case "dreamskillneed":
@@ -171,29 +189,32 @@ namespace Ts3Agent
                 {
                     Sim s = sFdpSim;
                     BedDreamPod pod = sFdpPod;
-                    if (pod.GetPartContaining(s) == null) throw new McpException("dreamanimstate_force: the NPC does not lie in the pod (no way to it?)");
+                    if (!FdpLies()) throw new McpException("dreamanimstate_force: the Sim does not lie in the pod yet" + " (" + (s.CurrentInteraction != null ? s.CurrentInteraction.GetType().Name : "idle") + ", " + s.InteractionQueue.Count + " queued, posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ", exit " + s.ExitReason + ", " + (int)(s.Position - pod.Position).Length() + " m away, room " + s.RoomId + "/" + pod.RoomId + ")");
                     DreamIdentification id = DreamIdentification.kDreamId_Invalid;
                     foreach (DreamIdentification k in BedDreamPod.sNonPersistableDreamDataList.Keys) { id = k; break; }
                     ((FdpDreamFn)FdpFn(typeof(FdpDreamFn), pod, typeof(BedDreamPod), "BeginDream"))(id, s);
                     FdpDream().CurrentDreamScore = (float)FdpGet(null, typeof(BedDreamPod), "kMinScoreForGoodDreamOutcome") * 100f;  // a dream that stays good
                     sFdpSleep = (BedDreamPod.DreamPodSleep)BedDreamPod.DreamPodSleep.Singleton.CreateInstance(pod, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    s.Motives.SetValue(CommodityKind.Energy, -60f);  // a rested Sim gets up again at once
                     s.InteractionQueue.Add(sFdpSleep);
                     sFdpWhat = "the sleep has not begun";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         for (int n = 0; n < 600 && (s.CurrentInteraction != sFdpSleep || !s.IsSleeping); n++) Simulator.Sleep(10u);
-                        if (s.CurrentInteraction != sFdpSleep || FdpDream() == null) return;
-
-                        FdpVoidFn ask = (FdpVoidFn)FdpFn(typeof(FdpVoidFn), sFdpSleep, typeof(BedDreamPod.DreamPodSleep), "RequestSleepAnimation");
-                        string kinds = FdpKind();
+                        // EA asks for the animation itself every five minutes of the sleep; the test only looks, and keeps the dream good
+                        DateAndTime from = SimClock.CurrentTime();
                         int jumps = 0;
-                        for (int n = 0; n < 6; n++)
+                        float min = 0f;
+                        string was = "", kinds = "";
+                        while (jumps < 2 && min < 20f && s.CurrentInteraction == sFdpSleep && FdpDream() != null)
                         {
-                            string was = FdpKind();
-                            ask();  // what EA does every few minutes of the dream
-                            if (FdpKind() != was) jumps++;
-                            kinds += " " + FdpKind();
+                            FdpDream().CurrentDreamScore = (float)FdpGet(null, typeof(BedDreamPod), "kMinScoreForGoodDreamOutcome") * 100f;
+                            string k = FdpKind();
+                            if (k != was) { if (was != "") jumps++; was = k; kinds += " " + k; }
+                            Simulator.Sleep(10u);
+                            min = SimClock.ElapsedTime(TimeUnit.Minutes, from);
                         }
+                        if (jumps == 0 && min < 12f) { sFdpWhat = "the sleep has not begun, or ended after " + (int)min + " minutes (" + s.ExitReason + ", light sleeper " + s.HasTrait(TraitNames.LightSleeper) + ", now " + (s.CurrentInteraction == null ? "idle" : s.CurrentInteraction.GetType().Name) + ")"; return; }
                         sFdpBug = jumps > 0;
                         sFdpWhat = "a dream that is good all the time shows: " + kinds.Replace("k", "") + "; changes " + jumps;
                     }));
@@ -203,12 +224,13 @@ namespace Ts3Agent
                 {
                     Sim s = sFdpSim;
                     BedDreamPod pod = sFdpPod;
-                    if (pod.GetPartContaining(s) == null) throw new McpException("dreamcleanupran_force: the NPC does not lie in the pod (no way to it?)");
+                    if (!FdpLies()) throw new McpException("dreamcleanupran_force: the Sim does not lie in the pod yet" + " (" + (s.CurrentInteraction != null ? s.CurrentInteraction.GetType().Name : "idle") + ", " + s.InteractionQueue.Count + " queued, posture " + (s.Posture != null ? s.Posture.GetType().Name : "none") + ", exit " + s.ExitReason + ", " + (int)(s.Position - pod.Position).Length() + " m away, room " + s.RoomId + "/" + pod.RoomId + ")");
                     DreamIdentification id = DreamIdentification.kDreamId_Invalid;
                     foreach (DreamIdentification k in BedDreamPod.sNonPersistableDreamDataList.Keys) { id = k; break; }
                     ((FdpDreamFn)FdpFn(typeof(FdpDreamFn), pod, typeof(BedDreamPod), "BeginDream"))(id, s);
                     FdpDream().CurrentDreamScore = (float)FdpGet(null, typeof(BedDreamPod), "kMinScoreForGoodDreamOutcome") * 100f;  // a dream that stays good
                     sFdpSleep = (BedDreamPod.DreamPodSleep)BedDreamPod.DreamPodSleep.Singleton.CreateInstance(pod, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    s.Motives.SetValue(CommodityKind.Energy, -60f);  // a rested Sim gets up again at once
                     s.InteractionQueue.Add(sFdpSleep);
                     sFdpWhat = "the sleep has not begun";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
@@ -257,6 +279,7 @@ namespace Ts3Agent
 
         static string FdpRead(int part, out bool bug)
         {
+            if (sFdpWhat.StartsWith("the sleep has not begun")) throw new McpException(kFdpSwitch[part] + "_force: the dream has not been shown to the end yet: " + sFdpWhat + ": the Sim does " + (sFdpSim == null || sFdpSim.CurrentInteraction == null ? "nothing" : sFdpSim.CurrentInteraction.GetType().Name) + ", asleep " + (sFdpSim != null && sFdpSim.IsSleeping) + ", dream " + (FdpDream() != null) + ", shown as " + (sFdpSleep == null ? "-" : FdpKind()));
             bug = sFdpBug;
             return sFdpWhat;
         }
