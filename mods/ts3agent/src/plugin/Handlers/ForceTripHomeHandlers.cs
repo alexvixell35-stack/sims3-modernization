@@ -47,6 +47,7 @@ namespace Ts3Agent
             return me;
         }
 
+        static ulong sFthWhoId;  // the description object of the second one is emptied by the trip
         static ulong sFthMine;  // the first of the two: another Sim can be the selected one on the trip and at home
         static Sim FthOne()
         {
@@ -57,7 +58,7 @@ namespace Ts3Agent
 
         static Relationship FthRel(Sim me)
         {
-            SimDescription other = sFthWho != null ? SimDescription.Find(sFthWho.SimDescriptionId) : null;  // another object in every world
+            SimDescription other = sFthWhoId != 0 ? SimDescription.Find(sFthWhoId) : null;  // another object in every world
             if (other == null) throw new McpException("the second traveller is not here");
             return Relationship.Get(me.SimDescription, other, true);
         }
@@ -76,7 +77,7 @@ namespace Ts3Agent
                 r["days"] = FthAge(one);
                 return r;
             }
-            SimDescription who = SimDescription.Find(sFthWho.SimDescriptionId);
+            SimDescription who = SimDescription.Find(sFthWhoId);
             Sim s = who != null ? who.CreatedSim : null;
             if (what == "leave")
             {
@@ -89,11 +90,11 @@ namespace Ts3Agent
                 return r;
             }
             if (what != "left") throw new McpException("op do: what is change, leave or left");
-            bool left = GameStates.IsEarlyDepartureSim(sFthWho.SimDescriptionId);
+            bool left = GameStates.IsEarlyDepartureSim(sFthWhoId);
             r["left"] = left;
             if (left)
             {
-                SimDescription d = GameStates.GetEarlyDepatureSim(sFthWho.SimDescriptionId);
+                SimDescription d = GameStates.GetEarlyDepatureSim(sFthWhoId);
                 bool here = d.CreatedSim != null && d.CreatedSim.InWorld, wishes = d.DnPExportData != null;
                 sFthBug = here || !wishes;
                 sFthWhat = "a student left university early; the wishes are saved " + wishes + ", the unseen body still stands on the lot " + here;
@@ -137,6 +138,7 @@ namespace Ts3Agent
                     sFthWho = null;
                     foreach (Sim s in me.Household.Sims) if (s != me && s.SimDescription.YoungAdultOrAdult && s.SimDescription.CareerManager != null && s.SimDescription.CareerManager.DegreeManager != null) sFthWho = s.SimDescription;
                     if (sFthWho == null || !me.SimDescription.YoungAdultOrAdult) throw new McpException("the family needs two young adults or adults who can study");
+                    sFthWhoId = sFthWho.SimDescriptionId;
                     break;
                 }
                 case "tripclockstamp":
@@ -144,6 +146,7 @@ namespace Ts3Agent
                     sFthWho = null;
                     foreach (Sim s in me.Household.Sims) if (s != me && !s.SimDescription.ToddlerOrBelow) sFthWho = s.SimDescription;
                     if (sFthWho == null) throw new McpException("the family needs a second traveller");
+                    sFthWhoId = sFthWho.SimDescriptionId;
                     sFthMine = me.SimDescription.SimDescriptionId;
                     FthDate(me).SetValue(FthRel(me).LTR, SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Days, 10f));
                     break;

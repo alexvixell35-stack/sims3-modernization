@@ -330288,6 +330288,41 @@
               "equals": "University"
             },
             {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the world of the university is there"
+      },
+      {
+        "cmd": "uni_move_in",
+        "waitS": 10,
+        "until": {
+          "cmd": "uni_move_in",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the family gets its room, as the player picks it"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "world_type",
+              "equals": "University"
+            },
+            {
               "path": "in_travel",
               "equals": false
             },
@@ -330347,6 +330382,11 @@
           "maxS": 300
         },
         "note": "the student is gone"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 15,
+        "note": "the van takes the student away: he fades out and the order ends"
       },
       {
         "cmd": "dropoutclean_force",
@@ -330483,6 +330523,41 @@
               "equals": "University"
             },
             {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the world of the university is there"
+      },
+      {
+        "cmd": "uni_move_in",
+        "waitS": 10,
+        "until": {
+          "cmd": "uni_move_in",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "the family gets its room, as the player picks it"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "world_type",
+              "equals": "University"
+            },
+            {
               "path": "in_travel",
               "equals": false
             },
@@ -330542,6 +330617,11 @@
           "maxS": 300
         },
         "note": "the student is gone"
+      },
+      {
+        "cmd": "game_state",
+        "waitS": 15,
+        "note": "the van takes the student away: he fades out and the order ends"
       },
       {
         "cmd": "dropoutclean_force",
