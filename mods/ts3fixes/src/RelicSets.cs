@@ -32,6 +32,9 @@ namespace Ts3Fixes
     //    a home world has none. The relic is null, the digging Sim gets nothing, and for a Historical Hoarder the pick throws (it
     //    raises the value of the null). In a world without a culture the relic is now Egyptian, Chinese or French, by the day, so that
     //    the calls of one pick agree. A magic gnome keeps EA's home world version.
+    // 6. The moodlet's broadcaster starts only when a piece is placed by hand (or a house is). A set whose broadcaster was lost (lot
+    //    clean-up disposes it; a placement that threw on a dead entry never made the new one, docs/2083) stands there without the
+    //    moodlet for good. Now a world load starts it for every room with a whole set and no live broadcaster.
     public static partial class Fixes
     {
         static readonly int kSwRelicSets = SwSlot("relicsets");
@@ -45,6 +48,38 @@ namespace Ts3Fixes
             Patch(typeof(RelicStatTracking), "RegisterCollectableFound", new Type[] { typeof(ICollectableRelic), typeof(bool) }, typeof(RlsStatHook), "FoundHook", "FoundOrig");
             Patch(typeof(Relic), "GetCultureForCurrentWorld", Type.EmptyTypes, typeof(RlsCultureHook), "CultureHook", "CultureOrig");
             Patch(typeof(RelicFactory), "GetCultureForCurrentWorld", Type.EmptyTypes, typeof(RlsFactoryHook), "WorldHook", "WorldOrig");
+            World.OnWorldLoadFinishedEventHandler -= RlsWorldLoaded;
+            World.OnWorldLoadFinishedEventHandler += RlsWorldLoaded;
+        }
+
+        static void RlsWorldLoaded(object sender, EventArgs e)
+        {
+            try { if (SwOn(kSwRelicSets)) DiagLine("relicsets: " + RlsRooms(true)); }
+            catch (Exception x) { DiagLine("relicsets: at load: " + x); }
+        }
+
+        delegate void RlsStartFn();
+        // Every room with a whole set: does its broadcaster live? restart: starts the missing ones.
+        static string RlsRooms(bool restart)
+        {
+            HtgDropDead(sHtgRelics.GetValue(null) as IList);
+            MethodInfo has = typeof(CollectableRelic).GetMethod("HasBroadcasterInRoom", kStaticAll), start = typeof(CollectableRelic).GetMethod("StartBroadcasterIfNecessary", kInstAll);
+            List<string> seen = new List<string>();
+            int whole = 0, live = 0;
+            foreach (CollectableRelic r in Sims3.Gameplay.Queries.GetObjects<CollectableRelic>())
+            {
+                Lot lot = r.InInventory ? null : r.LotCurrent;
+                if (lot == null || lot.IsWorldLot) continue;
+                string room = lot.LotId + " " + r.RoomId;
+                if (seen.Contains(room)) continue;
+                seen.Add(room);
+                if (!RlsAnyComplete(lot, r.RoomId)) continue;
+                whole++;
+                object[] at = new object[] { lot, r.RoomId };
+                if ((bool)has.Invoke(null, at)) { live++; continue; }
+                if (restart) ((RlsStartFn)Bind(typeof(RlsStartFn), r, start))();  // swapped: MethodInfo.Invoke would refuse the target
+            }
+            return "rooms with a whole set " + whole + ", moodlet running " + live + (restart ? ", started " + (whole - live) : "");
         }
 
         public class RlsHook
@@ -167,6 +202,9 @@ namespace Ts3Fixes
         //   start   the last jar has its guid again and is placed: the set counts
         //   take    the last jar goes into the selected Sim's inventory: the set no longer counts
         //   hoard   the selected Sim as a Historical Hoarder collects a relic that lies in a tomb: its value
+        //   lose    the set's broadcaster is disposed as lot clean-up does it: its entry stays in the list, dead
+        //   go      needs no jars: the selected Sim stands beside the first relic of a whole set (after a load)
+        //   rooms   needs no jars: rooms with a whole set, and how many have a live broadcaster (after a load)
         //   dig     needs no jars: 60 finds of a generic dig site for the selected Sim as a Historical Hoarder
         static uint sRlsGuid;
         static string RlsDig(Sim a)
@@ -198,6 +236,25 @@ namespace Ts3Fixes
             Sim a = Sim.ActiveActor;
             FieldInfo fG = typeof(CollectableRelic).GetField("mGuid", kInstAll);
             if (a != null && what == "dig") return "switch " + (SwOn(kSwRelicSets) ? "on" : "off") + ", dig: " + RlsDig(a);
+            if (what == "rooms") return "switch " + (SwOn(kSwRelicSets) ? "on" : "off") + ", " + RlsRooms(false) + ", active Sim has it " + (a != null && a.BuffManager.HasElement(Sims3.Gameplay.ActorSystems.BuffNames.WonderousCollection));
+            if (what == "go")
+            {
+                foreach (CollectableRelic r in Sims3.Gameplay.Queries.GetObjects<CollectableRelic>())
+                {
+                    if (a == null || r.InInventory || r.LotCurrent == null || r.LotCurrent.IsWorldLot || !RlsAnyComplete(r.LotCurrent, r.RoomId)) continue;
+                    string was = a.LotCurrent == r.LotCurrent && a.RoomId == r.RoomId ? "in the room" : "in room " + a.RoomId + ", set in room " + r.RoomId;
+                    a.InteractionQueue.CancelAllInteractions();
+                    a.SetPosition(r.Position + r.ForwardVector * 0.6f);
+                    return "active Sim was " + was + ", now beside the set";
+                }
+                return "ran: no whole set";
+            }
+            if (what == "lose")
+            {
+                int lost = 0;
+                foreach (ReactionBroadcaster b in (IList)sHtgRelics.GetValue(null)) { b.Dispose(); lost++; }
+                return "broadcasters disposed " + lost;
+            }
             if (a == null || sHtgJars.Count == 0) return "ran: no active Sim or no jars, place first";
             CollectableRelic last = sHtgJars[sHtgJars.Count - 1], first = sHtgJars[0];
             string head = "switch " + (SwOn(kSwRelicSets) ? "on" : "off") + ", " + what + ": ", tail = "";
@@ -220,7 +277,7 @@ namespace Ts3Fixes
                 }
                 finally { Array.Copy(was, t, t.Length); first.HasBeenAddedToInventory = had; }
             }
-            else return "relicsets <blank|start|take|hoard>";
+            else return "relicsets <blank|start|take|hoard|lose|go|rooms|dig>";
             int n = 0;
             IList list = sHtgRelics.GetValue(null) as IList;
             if (list != null) foreach (ReactionBroadcaster b in list) if (b.BroadcastingObject is CollectableRelic && sHtgJars.Contains((CollectableRelic)b.BroadcastingObject)) n++;

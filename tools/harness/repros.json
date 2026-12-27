@@ -330078,6 +330078,260 @@
     ]
   },
   {
+    "id": "relicsets-saveload",
+    "bug": "A whole relic set whose broadcaster was lost stands there without its moodlet for good (docs/2085, point 6)",
+    "fix": "ts3fixes relicsets: a world load starts the missing ones",
+    "save": "Baseline-BP-Spring",
+    "note": "A set of canopic jars, its broadcaster disposed as lot clean-up does it, save, load with the switch off, load the same save with the switch on.",
+    "switches": [
+      "relicsets"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsets": false
+        },
+        "mustMatch": "\"relicsets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HandToolGuardCheck",
+          "args": [
+            "place"
+          ]
+        },
+        "note": "a set of canopic jars around the selected Sim",
+        "mustMatch": "5 jars",
+        "waitS": 6
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "start"
+          ]
+        },
+        "note": "the last jar is placed: the moodlet starts",
+        "mustMatch": "set counts True",
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "lose"
+          ]
+        },
+        "note": "the broadcaster is disposed, its entry stays dead",
+        "mustMatch": "disposed [1-9]",
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-1226-relics"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-1226-relics.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-1226-relics.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-1226-relics.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "some Sim minutes for the first pulse"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "waitS": 6,
+        "note": "the selected Sim may have walked off since the load: back beside the set, some Sim minutes for a pulse",
+        "mustMatch": "now beside the set"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "rooms"
+          ]
+        },
+        "note": "off: a whole set, no moodlet",
+        "mustMatch": "switch off, rooms with a whole set 1, moodlet running 0, active Sim has it False"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsets": true
+        },
+        "mustMatch": "\"relicsets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-1226-relics.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-1226-relics.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: the same save again"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "some Sim minutes for the first pulse"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "go"
+          ]
+        },
+        "waitS": 6,
+        "note": "the selected Sim may have walked off since the load: back beside the set, some Sim minutes for a pulse",
+        "mustMatch": "now beside the set"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicSetsCheck",
+          "args": [
+            "rooms"
+          ]
+        },
+        "note": "on: the moodlet runs again",
+        "mustMatch": "switch on, rooms with a whole set 1, moodlet running 1, active Sim has it True"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-1226-relics"
+          ]
+        },
+        "optional": true,
+        "note": "remove the scratch save"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relicsets": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
     "id": "relicsets-check",
     "bug": "A relic set that lost a piece keeps its moodlet, a relic without data counts as a jar, the hoarder reward misses relics in tombs, dig sites in a home world give no relic (docs/2085)",
     "fix": "ts3fixes relicsets",
