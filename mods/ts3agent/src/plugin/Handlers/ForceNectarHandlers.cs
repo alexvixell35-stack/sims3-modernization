@@ -111,7 +111,12 @@ namespace Ts3Agent
             for (int i = 0; i < n; i++)
             {
                 Ingredient g = Ingredient.Create(d);
-                if (g == null || !v.TryToAdd(g)) { if (g != null) g.Destroy(); throw new McpException("the fruit did not fit"); }
+                // a test Sim's bag and the machine refuse or destroy things that were not picked in the world
+                bool was = v.IgnoreInventoryValidation, ok = false;
+                v.IgnoreInventoryValidation = true;
+                try { ok = g != null && v.TryToAddTemporary(g); }
+                finally { v.IgnoreInventoryValidation = was; }
+                if (!ok) { if (g != null) g.Destroy(); throw new McpException("the fruit did not fit: " + d.Key); }
                 sNqfMade.Add(g);
             }
         }
@@ -185,7 +190,11 @@ namespace Ts3Agent
                     NectarMaker m = NqfObj<NectarMaker>("NectarMaker");
                     if (!sNqfMade.Contains(m)) throw new McpException("nectarpredict_force: no nectar maker could be made");
                     Vector3 pos, fwd;
-                    if (!GlobalFunctions.FindGoodLocation(m, new World.FindGoodLocationParams(s.Position), out pos, out fwd)) throw new McpException("no room for the nectar maker");
+                    bool room = GlobalFunctions.FindGoodLocation(m, new World.FindGoodLocationParams(s.Position), out pos, out fwd);
+                    if (!room)
+                        foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                            if (o != null && o.InWorld && !o.HasBeenDestroyed && (room = GlobalFunctions.FindGoodLocation(m, new World.FindGoodLocationParams(o.Position), out pos, out fwd))) break;
+                    if (!room) throw new McpException("no room for the nectar maker");
                     m.SetPosition(pos); m.SetForward(fwd); m.AddToWorld();
                     m.CurrentState = NectarMaker.NectarMakerState.FruitAddable;
                     List<IngredientData> fruit = NqfFruit();
