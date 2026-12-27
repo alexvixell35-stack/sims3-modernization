@@ -330030,6 +330030,21 @@
         "note": "live game"
       },
       {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BedDouble",
+          "name": "bed",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a bed on the home lot"
+      },
+      {
         "cmd": "patches",
         "args": {
           "petsleepnear": false

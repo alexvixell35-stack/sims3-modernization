@@ -8,6 +8,7 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
@@ -24,7 +25,15 @@ namespace Ts3Agent
         static void RegisterForcePetSleepNear() { Dispatcher.Register("petsleepnear_force", ForcePetSleepNear); }
 
         static int[] sPsnfBase, sPsnfAfter;
-        static string sPsnfFacts, sPsnfResult;
+        static string sPsnfFacts, sPsnfResult, sPsnfName;
+
+        static string PsnfWhy(Household h)
+        {
+            if (h == null || h.LotHome == null) return "no played household with a home";
+            string w = h.Name + ": beds " + h.LotHome.GetObjects<IBed>().Length + ", Sims " + h.Sims.Count;
+            foreach (SimDescription d in h.SimDescriptions) if (d != null && !d.IsHuman) w += ", " + d.FullName + " " + d.Species + (d.PetManager == null ? " without a pet manager" : "");
+            return w;
+        }
 
         static object ForcePetSleepNear(Args a)
         {
@@ -34,7 +43,8 @@ namespace Ts3Agent
             if (c == null || c.Length <= 47212) throw new McpException("ts3fixes counters missing or too short (need slot 47212)");
             if (op == "trigger")
             {
-                SimDescription pet = null; Sim owner = null;
+                SimDescription pet = null, made0 = null; Sim owner = null, lent = null;
+                IGameObject lentWas = null;
                 List<Household> hhs = new List<Household>();
                 if (Household.ActiveHousehold != null) hhs.Add(Household.ActiveHousehold);
                 foreach (Household h in Household.GetHouseholdsLivingInWorld()) if (h != null && !hhs.Contains(h)) hhs.Add(h);
@@ -43,11 +53,22 @@ namespace Ts3Agent
                     if (h.LotHome == null) continue;
                     Sim bedSim = null;
                     foreach (Sim s in h.Sims) { IGameObject bed = s == null ? null : s.Bed; if (bed != null && bed.LotCurrent == h.LotHome) { bedSim = s; break; } }
+                    if (bedSim == null)  // nobody slept yet: give the first Sim a bed of the house, as EA does when he picks one
+                        foreach (IBed b in h.LotHome.GetObjects<IBed>()) { foreach (Sim s in h.Sims) if (s != null && s.IsHuman) { bedSim = s; lent = s; lentWas = s.Bed; s.Bed = b; break; } if (bedSim != null) break; }
                     if (bedSim == null) continue;
                     foreach (SimDescription d in h.SimDescriptions) if (d != null && (d.IsCat || d.IsADogSpecies) && d.PetManager != null) { pet = d; break; }
                     if (pet != null) { owner = bedSim; break; }
+                    if (lent != null) { lent.Bed = lentWas; lent = null; }
                 }
-                if (pet == null) throw new McpException("petsleepnear_force: no household with a cat or dog and a Sim with a bed on its home lot");
+                Household mine = Household.ActiveHousehold;
+                if (pet == null && mine != null && mine.LotHome != null)  // no pet lives with a Sim who has a bed: a dog for this one call
+                {
+                    IBed[] beds = mine.LotHome.GetObjects<IBed>();
+                    foreach (Sim s in mine.Sims) if (s != null && s.IsHuman && beds.Length > 0) { owner = s; if (s.Bed == null || s.Bed.LotCurrent != mine.LotHome) { lent = s; lentWas = s.Bed; s.Bed = beds[0]; } break; }
+                    made0 = owner == null ? null : GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Male, CASAgeGenderFlags.Dog);
+                    if (made0 != null) { made0.FirstName = "Test"; mine.Add(made0); made0.Instantiate(owner.Position); if (made0.PetManager != null) pet = made0; }
+                }
+                if (pet == null) throw new McpException("petsleepnear_force: no household with a cat or dog and a Sim with a bed on its home lot; " + PsnfWhy(Household.ActiveHousehold));
                 GameObject far = null;
                 foreach (Lot l in LotManager.AllLotsWithoutCommonExceptions)
                 {
@@ -81,9 +102,16 @@ namespace Ts3Agent
                 finally
                 {
                     pm.ChangeSleepingSpot(oldObj, oldPos);
+                    if (lent != null) lent.Bed = lentWas;
                     if (made) Relationship.RemoveRelationship(r); else r.LTR.SetLiking(oldLiking);
+                    sPsnfName = pet.FullName;
+                    if (made0 != null)
+                    {
+                        if (made0.CreatedSim != null) made0.CreatedSim.Destroy();
+                        mine.RemoveSimKeepHousehold(made0);
+                    }
                 }
-                sPsnfFacts = pet.FullName + " (" + (pet.IsCat ? "cat" : "dog") + "), " + owner.FullName + "'s bed at home, slept on " + far.GetType().Name
+                sPsnfFacts = sPsnfName + " (" + (pet.IsCat ? "cat" : "dog") + "), " + owner.FullName + "'s bed at home, slept on " + far.GetType().Name
                     + " on " + far.LotCurrent.Name + ": favourite " + sPsnfResult + " after " + tries + " calls";
                 Dictionary<string, object> r0 = Util.Obj();
                 r0["line"] = "petsleepnear force trigger: " + sPsnfFacts;
