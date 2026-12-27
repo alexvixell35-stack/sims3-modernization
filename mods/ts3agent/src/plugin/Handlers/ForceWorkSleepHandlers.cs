@@ -77,6 +77,7 @@ namespace Ts3Agent
         delegate void FwsBoolFn(bool x);
         static Sim sFwsSim;
         static Career sFwsCareer;
+        static Bed sFwsBed;
         static AlarmClock sFwsClock;
         static Vector3 sFwsClockWas;
         static bool sFwsBug, sFwsLent;
@@ -114,19 +115,26 @@ namespace Ts3Agent
                 case "workwake":
                 {
                     Sim s = null; Bed bed = null;
+                    int jobs = 0, off = 0;
                     foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
-                        if (o == null || o.HasBeenDestroyed || !o.InWorld || !o.IsHuman || o.IsSelectable || !o.SimDescription.YoungAdultOrAbove || o.SimDescription.IsGhost || o.SimDescription.IsRobot || o.SimDescription.IsVampire || o.LotHome == null || o.LotCurrent != o.LotHome || o.Service != null) continue;
+                        if (o == null || o.HasBeenDestroyed || !o.InWorld || !o.IsHuman || o.IsSelectable || !o.SimDescription.YoungAdultOrAbove || o.SimDescription.IsGhost || o.SimDescription.IsRobot || o.SimDescription.IsVampire || o.LotHome == null || o.Parent != null || o.Service != null) continue;
                         Career c = o.OccupationAsCareer;
-                        if (c == null || c.CareerLoc == null || c.CareerLoc.Owner == null || c.IsAtWork || c.HasCarpool) continue;
+                        if (c == null || c.CareerLoc == null || c.CareerLoc.Owner == null) continue;
+                        jobs++;
+                        if (c.IsAtWork || c.HasCarpool && SimClock.HoursUntil(c.CurLevel.StartTime) < 3f) continue;  // the carpool would come meanwhile
+                        off++;
                         foreach (Bed b in o.LotHome.GetObjects<Bed>()) if (b.CanBeUsedAsBed && !b.InUse && !b.InInventory) { bed = b; break; }
                         if (bed != null) { s = o; break; }
                     }
-                    if (s == null) throw new McpException("workwake_force: no NPC with a job at home next to a free bed");
+                    if (s == null) throw new McpException("workwake_force: no NPC with a job, off work, who has a free bed at home (with a job " + jobs + ", off work " + off + ")");
                     sFwsSim = s; sFwsCareer = s.OccupationAsCareer;
                     s.InteractionQueue.CancelAllInteractions();
                     s.Motives.SetValue(CommodityKind.Energy, -60f);
-                    if (!s.InteractionQueue.Add(BedSleep.Singleton.CreateInstance(bed, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true))) throw new McpException("workwake_force: the NPC refused the bed");
+                    sFwsBed = bed;
+                    Vector3 at = bed.PositionOnFloor, to = Vector3.UnitZ;
+                    if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) throw new McpException("workwake_force: no room next to the bed");
+                    s.SetPosition(at); s.SetForward(to);  // home; to bed in the trigger, once he is there
                     break;
                 }
                 case "alarmclockjob":
@@ -178,7 +186,17 @@ namespace Ts3Agent
             {
                 case "workwake":
                 {
-                    if (!sFwsSim.IsSleeping) throw new McpException("workwake_force: the NPC is not asleep yet");
+                    if (!sFwsSim.IsSleeping)
+                    {
+                        if (!sFwsSim.InteractionQueue.HasInteractionOfType(BedSleep.Singleton))
+                        {
+                            sFwsSim.InteractionQueue.CancelAllInteractions();
+                            sFwsSim.Motives.SetValue(CommodityKind.Energy, -60f);
+                            sFwsSim.InteractionQueue.Add(BedSleep.Singleton.CreateInstance(sFwsBed, sFwsSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true));
+                        }
+                        InteractionInstance now = sFwsSim.InteractionQueue.GetHeadInteraction();
+                        throw new McpException("workwake_force: the NPC is not asleep yet (at home " + (sFwsSim.LotCurrent == sFwsSim.LotHome) + ", now " + (now == null ? "nothing" : now.GetType().Name) + ")");
+                    }
                     FwsSet(sFwsCareer, typeof(Occupation), "mIsSpecialWorkTime", true);  // work is open for this NPC at any hour
                     ((FwsVoidFn)FwsFn(typeof(FwsVoidFn), sFwsCareer, typeof(Career), "RegularWorkDayGoToWorkHandle"))();
                     if (!sFwsSim.InteractionQueue.HasInteractionOfType(WorkInRabbitHole.Singleton)) throw new McpException("workwake_force: the way to work was not queued ");
