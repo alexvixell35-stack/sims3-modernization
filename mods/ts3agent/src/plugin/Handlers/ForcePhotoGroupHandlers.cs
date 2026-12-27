@@ -44,7 +44,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && !s.SimInRabbitHolePosture && s.Household != null && s.Parent == null)
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     return s;
@@ -113,11 +113,9 @@ namespace Ts3Agent
                     if (sFpgHole == null) throw new McpException("photogroup_force: no empty city hall, school or science lab in this town");
                     sFpgA = FpgPick();
                     sFpgB = FpgPick(sFpgA);
-                    List<SimDescription> both = new List<SimDescription>();
-                    both.Add(sFpgA.SimDescription);
-                    both.Add(sFpgB.SimDescription);
-                    sFpgHole.PhotoSession = new Sims3.Gameplay.Utilities.GreetingCardTakePhotoHelper(sFpgHole, both, null);
-                    sFpgA.InteractionQueue.Add(sFpgHole.TakePhotoInteraction.CreateInstance(sFpgHole, sFpgA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    sFpgA.Autonomy.IncrementAutonomyDisabled();  // else he takes a new order before the trigger
+                    sFpgB.Autonomy.IncrementAutonomyDisabled();
+                    sFpgHeld = true;
                     break;
                 }
                 case "photopets":
@@ -138,11 +136,20 @@ namespace Ts3Agent
             {
                 case "photogroup":
                 {
-                    if (!(sFpgA.InteractionQueue.GetHeadInteraction() is Sims3.Gameplay.Objects.RabbitHoles.GreetingCardRabbitHole.TakePhoto)) throw new McpException("photogroup_force: the first Sim is not on his way to the photo");
+                    if (sFpgA.InteractionQueue.Count > 0) { string was = FpgHead(sFpgA); sFpgA.InteractionQueue.CancelAllInteractions(); throw new McpException("photogroup_force: the first Sim is still busy with " + was); }
+                    // All in one go: a reset of the building clears the session, and then the order ends at once.
+                    sFpgSession = sFpgHole.PhotoSession = new Sims3.Gameplay.Utilities.GreetingCardTakePhotoHelper(sFpgHole, new List<SimDescription>(new SimDescription[] { sFpgA.SimDescription, sFpgB.SimDescription }), null);
+                    if (!sFpgA.InteractionQueue.AddNext(sFpgHole.TakePhotoInteraction.CreateInstance(sFpgHole, sFpgA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("photogroup_force: the first Sim does not take the order");
                     sFpgHole.RabbitHoleProxy.AddToUseList(sFpgA);  // he counts as inside; the second Sim never took the order
-                    sFpgSession = sFpgHole.PhotoSession;
                     FpgVoidFn look = (FpgVoidFn)FpgFn(typeof(FpgVoidFn), sFpgSession, typeof(Sims3.Gameplay.Utilities.GreetingCardTakePhotoHelper), "TryToTakePhoto");
-                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { look(); }));
+                    sFpgSaid = "the look has not run";
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                    {
+                        List<Sim> inside = sFpgHole.SimsForPhoto();
+                        sFpgSaid = "at the look: inside " + (inside == null ? "none" : inside.Count.ToString()) + ", first Sim does " + FpgHead(sFpgA) + ", second Sim does " + FpgHead(sFpgB);
+                        try { look(); }
+                        catch (Exception e) { sFpgSaid += ", " + DescribeError(e); }
+                    }));
                     break;
                 }
                 case "photopets":
@@ -154,13 +161,22 @@ namespace Ts3Agent
             }
         }
 
+        static string sFpgSaid;
+        static bool sFpgHeld;
+        static string FpgHead(Sim s)
+        {
+            InteractionInstance i = s == null || s.HasBeenDestroyed || s.InteractionQueue == null ? null : s.InteractionQueue.GetHeadInteraction();
+            return i == null ? "nothing" : i.GetType().Name + (i.Target == sFpgHole ? " here" : "");
+        }
+
         static string FpgRead(int part, out bool bug)
         {
             if (part == 0)
             {
                 int state = Convert.ToInt32(FpgGet(sFpgSession, typeof(Sims3.Gameplay.Utilities.GreetingCardTakePhotoHelper), "mCurrentState"));
-                bug = state == 0;
-                return "two Sims were chosen, one is there and one never comes: the session is " + (state == 0 ? "still waiting" : state == 3 ? "done, photo taken" : "at step " + state);
+                bool over = FpgGet(sFpgSession, typeof(Sims3.Gameplay.Utilities.GreetingCardTakePhotoHelper), "mSimsExpected") == null;  // EA empties the session when the last Sim leaves it, and the step is the first one again
+                bug = state == 0 && !over;
+                return "two Sims were chosen, one is there and one never comes: the session is " + (over ? "over, everybody has left it" : state == 0 ? "still waiting" : state == 3 ? "done, photo taken" : "at step " + state) + " (" + sFpgSaid + ")";
             }
             bug = sFpgOffered;
             return "a pet the Sim knows is offered for the photo " + sFpgOffered;
@@ -175,6 +191,8 @@ namespace Ts3Agent
                 sFpgHole = null;
             }
             if (sFpgA != null && !sFpgA.HasBeenDestroyed) sFpgA.InteractionQueue.CancelAllInteractions();
+            if (sFpgHeld) foreach (Sim s in new Sim[] { sFpgA, sFpgB }) if (s != null && !s.HasBeenDestroyed && s.Autonomy != null) s.Autonomy.DecrementAutonomyDisabled();
+            sFpgHeld = false;
             sFpgA = sFpgB = null; sFpgSession = null; sFpgOffered = false;
             sFpgSet = false; sFpgBase = null;
         }
