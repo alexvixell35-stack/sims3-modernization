@@ -101,7 +101,7 @@ namespace Ts3Agent
         static List<IngredientData> NqfFruit()
         {
             List<IngredientData> l = new List<IngredientData>();
-            foreach (IngredientData d in IngredientData.IngredientDataList) if (d != null && ItemTypes.IsOfType(d.Key, "Fruit")) l.Add(d);
+            foreach (IngredientData d in IngredientData.IngredientDataList) if (d != null && !d.IsAbstract && ItemTypes.IsOfType(d.Key, "Fruit")) l.Add(d);
             if (l.Count < 3) throw new McpException("fewer than three kinds of fruit");
             return l;
         }
