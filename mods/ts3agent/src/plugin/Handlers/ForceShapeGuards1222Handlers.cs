@@ -148,7 +148,22 @@ namespace Ts3Agent
             if (sCnhLot == null) throw new McpException("chefnoticenohh_force: run op setup first");
             DeepFryerVegas fryer = null;
             foreach (DeepFryerVegas f in sCnhLot.GetObjects<DeepFryerVegas>()) if (f != null && !f.HasBeenDestroyed) { fryer = f; break; }
-            if (fryer == null || sCnhLot.GetObjects<IceCreamMaker>().Length == 0) throw new McpException("chefnoticenohh_force: no DeepFryerVegas and IceCreamMaker on the far lot (buy_object near @far first)");
+            if (fryer == null || sCnhLot.GetObjects<IceCreamMaker>().Length == 0)
+            {
+                // bought, but the shop found no place for it there: put it on the lot by hand
+                int put = 0;
+                string where = "";
+                foreach (ulong id in new List<ulong>(sBought))
+                {
+                    GameObject g = Sims3.Gameplay.GlobalFunctions.ConvertGuidToObject<GameObject>(new ObjectGuid(id));
+                    if (g == null || g.HasBeenDestroyed || !(g is DeepFryerVegas || g is IceCreamMaker)) continue;
+                    g.SetPosition(sCnhLot.GetCenterPosition() + new Vector3(2f * put++, 0f, 0f));
+                    g.AddToWorld();
+                    where += " " + g.GetType().Name + " in world " + g.InWorld + " on " + (g.LotCurrent == null ? "no lot" : g.LotCurrent.Name) + " at " + g.Position;
+                }
+                if (put == 0) foreach (string n in new string[] { "DeepFryerVegas", "IceCreamMaker" }) where += " " + n + " is not among the bought things";
+                throw new McpException("chefnoticenohh_force: no DeepFryerVegas and IceCreamMaker on the far lot yet (put there: " + put + where + ")");
+            }
             List<Sim> actors = sCnhLot.GetAllActors();
             if (actors.Count == 0) throw new McpException("chefnoticenohh_force: no Sim on the far lot yet (wait for the teleport)");
             Dictionary<Sim, ulong> lhp = new Dictionary<Sim, ulong>();
@@ -167,9 +182,12 @@ namespace Ts3Agent
             shown.SetValue(null, savedShown);
             int gained = 0;
             foreach (KeyValuePair<Sim, ulong> kv in lhp) if (kv.Key.SimDescription.LifetimeHappiness > kv.Value) gained++;
-            sCnhText = "placed on a lot with no household; threw " + threw + ", shown " + shownAfter + ", bonus to " + gained + " of " + actors.Count + " Sims";
+            int played = 0;  // EA's IncrementLifetimeHappiness counts only for Sims the player controls
+            foreach (Sim s in actors) if (s.IsSelectable) played++;
+            int served = sCnhA[46043] - sCnhB[46043];
+            sCnhText = "placed on a lot with no household; threw " + threw + ", shown " + shownAfter + ", " + actors.Count + " Sims there, bonus step done for " + served + ", " + gained + " of " + played + " played Sims have more lifetime happiness";
             sCnhBroken = threw && !shownAfter;
-            sCnhFixed = !threw && shownAfter && gained == actors.Count;
+            sCnhFixed = !threw && shownAfter && served == actors.Count && gained == played;
             Dictionary<string, object> t = Util.Obj();
             t["threw"] = threw; t["gained"] = gained; t["actors"] = actors.Count;
             return t;
