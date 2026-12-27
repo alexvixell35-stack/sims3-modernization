@@ -52,8 +52,8 @@ namespace Ts3Agent
                 foreach (GameObject o in s.LotHome.GetObjects<GameObject>())
                 {
                     if (o is Sim || o.IsOutside || o.Level != 0 || o.RoomId == 0 || !(o is Sims3.Gameplay.Objects.Seating.ChairDining || o is Sims3.Gameplay.Objects.Beds.Bed)) continue;
-                    Vector3 to = o.PositionOnFloor + o.ForwardVector * 1.5f;
-                    if (World.IsPositionOutside(to)) continue;
+                    Vector3 to = o.PositionOnFloor, f = Vector3.UnitZ;
+                    if (!GlobalFunctions.FindGoodLocationNearby(s, ref to, ref f) || World.IsPositionOutside(to) || !s.CreateRoute().PlanToPoint(to).Succeeded()) continue;
                     sFsiSim = s; sFsiTo = to;
                     return;
                 }
@@ -102,6 +102,7 @@ namespace Ts3Agent
                     Vector3 yard = sFsiSim.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain | TerrainType.LotFloor, 0);
                     if (yard == Vector3.Invalid) throw new McpException("swimindoors_force: found no free place in the garden; run setup again");
                     sFsiSim.SetPosition(yard);
+                    sFsiSim.Autonomy.IncrementAutonomyDisabled();
                     break;
                 }
             }
@@ -114,7 +115,13 @@ namespace Ts3Agent
             {
                 case "swimindoors":
                 {
-                    if (!sFsiSim.IsOutside) throw new McpException("swimindoors_force: he does not stand outside; run setup again");
+                    bool out1 = sFsiSim.IsOutside;
+                    if (!out1 || !sFsiSim.CreateRoute().PlanToPoint(sFsiTo).Succeeded())
+                    {
+                        Vector3 yard = sFsiSim.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain | TerrainType.LotFloor, 0);
+                        if (yard != Vector3.Invalid) sFsiSim.SetPosition(yard);
+                        throw new McpException("swimindoors_force: he does not stand outside with a way in yet (outside " + out1 + ")");
+                    }
                     sFsiSim.SwitchToOutfitWithoutSpin(Sim.ClothesChangeReason.Force, OutfitCategories.Swimwear);
                     if (sFsiSim.CurrentOutfitCategory != OutfitCategories.Swimwear) throw new McpException("swimindoors_force: he has no swimwear");
                     InteractionInstance ii = Terrain.GoHere.GetSingleton(sFsiSim, sFsiTo).CreateInstance(Terrain.Singleton, sFsiSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -128,6 +135,7 @@ namespace Ts3Agent
 
         static string FsiRead(int part, out bool bug)
         {
+            if (sFsiSim.IsOutside) throw new McpException("swimindoors_force: he is still outside, in " + sFsiSim.CurrentOutfitCategory);
             OutfitCategories now = sFsiSim.CurrentOutfitCategory;
             bug = now == OutfitCategories.Swimwear;
             return "a Sim comes in from the garden in swimwear: he wears " + now + ", inside " + !sFsiSim.IsOutside;
@@ -138,6 +146,7 @@ namespace Ts3Agent
             if (sFsiMoved && sFsiSim != null && !sFsiSim.HasBeenDestroyed)
             {
                 sFsiSim.InteractionQueue.CancelAllInteractions();
+                sFsiSim.Autonomy.DecrementAutonomyDisabled();
                 sFsiSim.SwitchToOutfitWithoutSpin(sFsiCat, sFsiIndex);
                 sFsiSim.SetPosition(sFsiAt);
             }
