@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro foreignlate-force (2026-12-27): foreignlate off then on (runtime switch, default on): one EA pulse on three late visits from abroad with a scratch guest; off = BROKEN (would 120503), on = FIXED (fixed 120504). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-foreignlate",
+      "note": "[est 8 min] foreignlate off then on (runtime switch, default on): one EA pulse on three late visits from abroad with a scratch guest; off = BROKEN (would 120503), on = FIXED (fixed 120504).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "foreignlate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kForeignlate(, |$)": 1,
+        "^ts3fixes: foreignlate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: foreignlate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: foreignlate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kForeignlate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kForeignlate, kZzz",
+            "ts3fixes: settings on: kForeignlate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kForeignlateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: foreignlate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foreignlate result (switch off): would 120503=1, fixed 120504=0, errors 120505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foreignlate result (switch off): would 120503=0, fixed 120504=0, errors 120505=0",
+            "ts3fixes: foreignlate result (switch on): would 120503=1, fixed 120504=1, errors 120505=0",
+            "foreignlate result (switch off): would 120503=1, fixed 120504=0, errors 120505=0"
+          ]
+        },
+        "^ts3fixes: foreignlate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foreignlate result (switch on): would 120503=1, fixed 120504=1, errors 120505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: foreignlate result (switch on): would 120503=1, fixed 120504=0, errors 120505=0",
+            "ts3fixes: foreignlate result (switch off): would 120503=1, fixed 120504=0, errors 120505=0",
+            "foreignlate result (switch on): would 120503=1, fixed 120504=1, errors 120505=0"
+          ]
+        },
+        "^ts3fixes: foreignlate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: foreignlate result (switch on): would 120503=1, fixed 120504=1, errors 120505=2"
+          ],
+          "noMatch": [
+            "ts3fixes: foreignlate result (switch on): would 120503=1, fixed 120504=1, errors 120505=0",
+            "ts3fixes: foreignlate result (switch off): would 120503=1, fixed 120504=0, errors 120505=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
