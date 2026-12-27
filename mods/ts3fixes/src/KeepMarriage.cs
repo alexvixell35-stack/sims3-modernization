@@ -27,6 +27,10 @@ namespace Ts3Fixes
     // 3. A save that already lost it: at a world load, two living Sims who name each other as partner but are no couple get the state
     //    back that their family record holds (married, engaged, going steady), without events, wishes or moodlets.
     //
+    // 4. The lifetime reward Clean Slate. RomanceVisibilityState.ExecuteCleanSlateBehavior spares the partner, but finds him through his
+    //    SimDescription, which is not loaded when he stayed at home during a trip (or lives in another world). It then makes the
+    //    partner's travel record a plain "Friend" too, and the way home brings that to the couple. Now that record is left alone.
+    //
     // Every other end of a couple without a mark is EA's to do, but it is written to the log with its caller.
     public static partial class Fixes
     {
@@ -44,6 +48,7 @@ namespace Ts3Fixes
             Patch(typeof(LongTermRelationship), "UpdateFromMiniRelationship", new Type[] { typeof(MiniRelationship) }, typeof(KmrHook), "MiniHook", "MiniOrig");
             Patch(typeof(LongTermRelationship), "CopyLtr", new Type[] { typeof(LongTermRelationship) }, typeof(KmrHook), "CopyHook", "CopyOrig");
             Patch(typeof(LongTermRelationship), "ChangeState", new Type[] { typeof(Ltr) }, typeof(KmrHook), "StateHook", "StateOrig");
+            Patch(typeof(MiniRelationship), "CleanSlate", new Type[] { typeof(ulong) }, typeof(KmrSlateHook), "SlateHook", "SlateOrig");
             World.OnWorldLoadFinishedEventHandler -= KmrWorldLoaded;
             World.OnWorldLoadFinishedEventHandler += KmrWorldLoaded;
         }
@@ -136,6 +141,31 @@ namespace Ts3Fixes
                 StateOrig(newState);
             }
             public void StateOrig(Ltr newState) { }
+        }
+
+        public class KmrSlateHook
+        {
+            public void SlateHook(ulong simCleaningSlate)
+            {
+                bool spare = false;
+                try { spare = KmrSpare((MiniRelationship)(object)this, simCleaningSlate); }
+                catch (Exception e) { DiagLine("keepmarriage: clean slate: " + e.GetType().Name); }
+                if (!spare) SlateOrig(simCleaningSlate);
+            }
+            public void SlateOrig(ulong simCleaningSlate) { }
+        }
+
+        // The record of the partner who is not in this world. true: Clean Slate leaves it alone, as EA does for a partner who is here.
+        static bool KmrSpare(MiniRelationship m, ulong id)
+        {
+            SimDescription me = SimDescription.Find(id);
+            Genealogy g = me == null ? null : me.Genealogy;
+            IMiniSimDescription p = g == null || g.Spouse == null ? null : g.Spouse.IMiniSimDescription;
+            if (p == null || p.SimDescriptionId != m.SimDescriptionId) return false;
+            bool on = SwOn(kSwKeepMarriage);
+            if (sKmrLines++ < 20) DiagLine("keepmarriage: " + me.FullName + " + " + p.FullName + ": Clean Slate, " + m.CurrentLtr + " in the record: " + (on ? "kept" : "left to EA"));
+            if (on) sKmrKept++; else sKmrWould++;
+            return on;
         }
 
         // A couple is about to end without a mark. true: refuse it.

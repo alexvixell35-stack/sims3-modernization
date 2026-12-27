@@ -330011,6 +330011,289 @@
     "cleanup": []
   },
   {
+    "id": "keepmarriage-trip",
+    "bug": "The lifetime reward Clean Slate, used on a trip, also wipes the marriage with the partner who stayed at home: back home the couple is Friend, with no ex mark (docs/2090)",
+    "fix": "ts3fixes KeepMarriage.cs: keepmarriage (default on), docs/2090",
+    "save": "Baseline-BP-Spring (any town whose active Sim can travel)",
+    "note": "One real trip to France. The active Sim is married to somebody who stays at home; on the trip EA's Clean Slate runs with the switch on, then with it off, and the Sim goes home with the second result. The town is changed: do not save.",
+    "expect": "on the trip: 'verdict: FIXED' with the switch on, 'verdict: BROKEN' with it off. Back home the couple is Friend, with no ex mark; the pass of a world load mends it with the switch on only.",
+    "switches": [
+      "keepmarriage"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageTrip",
+          "args": [
+            "wed"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "the couple is Spouse",
+        "note": "the active Sim and somebody who stays at home"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "cancel_interactions",
+        "waitS": 3,
+        "note": "a Sim who eats drops the queued trip"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true,
+          "sims": [
+            "active"
+          ]
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France, alone"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keepmarriage": true
+        },
+        "mustMatch": "\"keepmarriage\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageTrip",
+          "args": [
+            "slate"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: Clean Slate leaves the partner's record alone"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keepmarriage": false
+        },
+        "mustMatch": "\"keepmarriage\":false",
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageTrip",
+          "args": [
+            "slate"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's Clean Slate makes it Friend"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageTrip",
+          "args": [
+            "home"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "keepmarriage home result: .*travel record Friend",
+        "note": "what the player sees; the record of the one who stayed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageTrip",
+          "args": [
+            "merge"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "the couple is Friend, no ex mark.*verdict: BROKEN",
+        "note": "off arm: the step of EA's homecoming that gives the one who stayed the state of the record (NRaas Traveler leaves it out)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageTrip",
+          "args": [
+            "load"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: a world load leaves it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keepmarriage": true
+        },
+        "mustMatch": "\"keepmarriage\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeepMarriageTrip",
+          "args": [
+            "load"
+          ]
+        },
+        "max": 1500,
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: a world load mends it"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "keepmarriage": true
+        },
+        "note": "switch back to the default"
+      }
+    ]
+  },
+  {
     "id": "keepmarriage-force",
     "bug": "A trip home, a wrong state calculation or an older save turns a married couple into friends, with no break-up and no ex mark (docs/2090)",
     "fix": "ts3fixes KeepMarriage.cs: keepmarriage (default on), docs/2090",

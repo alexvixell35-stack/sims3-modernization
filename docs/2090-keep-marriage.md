@@ -17,7 +17,12 @@ a copy or a calculation:
 2. **The state calculation.** `LongTermRelationship.CalculateLTRState` answers `Stranger` in simler90's core when the family record of one side has no Sim (EA's
    code crashes there). `ChangeState` then clears the partner, although the bits still say married.
 
-How the record of the reported family got old is not known: EA refreshes all records on departure. The log lines below are there to catch it.
+3. **The lifetime reward Clean Slate, used on a trip.** `RomanceVisibilityState.ExecuteCleanSlateBehavior` is to spare the husband, wife or partner. It
+   finds the partner's id through `Genealogy.Spouse.SimDescription`. A partner who stayed at home, or who lives in another world, has no `SimDescription` in
+   the world the Sim is in, only a travel record. The id is then 0, nobody is spared, and `MiniRelationship.CleanSlate` makes the partner's record a plain
+   `Friend` without the romance, engagement, break-up and divorce bits. The way home (1.) brings that to the couple.
+
+The third is what happened to the reported family: the player had used Clean Slate while travelling.
 
 ## The fix
 
@@ -27,6 +32,8 @@ How the record of the reported family got old is not known: EA refreshes all rec
 - `ChangeState` ignores an answer that ends a couple of two adults while the bits still say couple and no ex bit is set.
 - At a world load, two living Sims who name each other as partner but are no couple get back the state that their family record holds (married,
   engaged, going steady). No events, wishes or moodlets. This repairs a save that already lost it.
+- Clean Slate leaves the travel record of the Sim's own partner alone (`MiniRelationship.CleanSlate`), as EA does for a partner who is in the same world.
+  All other romances are wiped as before.
 - Every other end of a couple without an ex mark is left alone and written to the log with its caller (at most 20 lines in a session).
 
 Orders of the player are not touched: a break-up, a divorce and the relationship commands of NRaas MasterController set or clear the bits first.
@@ -35,7 +42,8 @@ Cost: a compare in `ChangeState`, which runs only when a relationship changes it
 
 Save-safe: the fix writes only the two fields EA writes.
 
-Not covered: NRaas Traveler has its own copy of the homecoming code.
+With NRaas Traveler installed its own homecoming code runs. That code gives those who stayed at home the liking and the romance of the record, but not the state
+[decompiled], so causes 1 and 3 do not reach a couple of which one stayed. The family of the report had no Traveler.
 
 ## Test
 
@@ -51,3 +59,12 @@ simler90's core loaded):
 | a save that already lost it, at a world load | stays Friend | Spouse again |
 | control: divorce on the trip | ExSpouse with the ex mark | the same |
 | control: on the way out, the home world is the newer side | Friend | the same |
+
+`keepmarriage-trip`: a real trip to France; the active Sim is married to somebody who stays at home, and EA's Clean Slate runs on the trip.
+
+| step (2026-12-27, simler90's core and NRaas Traveler loaded) | switch off | switch on |
+|---|---|---|
+| Clean Slate on the trip: the couple in the travel record | Friend | Spouse |
+| back home, by Traveler's own homecoming | Spouse (Traveler leaves out the state), travel record Friend | |
+| the same record read by EA's `MergeTravelInformation`, as EA's homecoming does | Friend, no ex mark, still each other's partner | |
+| the next world load | stays Friend | Spouse again |

@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using Sims3.Gameplay;
+using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Socializing;
 using Sims3.UI.Controller;
@@ -18,12 +19,91 @@ namespace Ts3Fixes
     //   answer    ChangeState(Stranger) while the marks say married
     //   load      the couple stands as Friend, both name each other as partner; the pass of a world load
     // Everything is put back after each case.
+    //
+    // KeepMarriageTrip (repro keepmarriage-trip) is the whole way of the lifetime reward Clean Slate with a real trip; the town is not saved:
+    //   wed       the active Sim is married to somebody who stays at home
+    //   slate     on the trip: EA's Clean Slate; what the partner's travel record says. With the switch on it runs first on the good record
+    //   home      back home: what the couple and the record of the one who stayed are after Clean Slate ran without the fix
+    //   merge     EA's MergeTravelInformation for the one who stayed, as EA's homecoming calls it. NRaas Traveler, if installed, brings the Sims
+    //             home with its own code, which leaves this step out
+    //   load      the pass of a world load over it
     public static partial class Fixes
     {
         delegate void KmrMergeFn(MiniSimDescription msd);
         delegate void KmrMiniFn(MiniRelationship mr);
         delegate void KmrCopyFn(LongTermRelationship ltr);
         delegate void KmrStateFn(Ltr s);
+
+        static ulong sKmtMe, sKmtMate;
+
+        public static object KeepMarriageTrip(string what)
+        {
+            string arm = "(switch " + (SwOn(kSwKeepMarriage) ? "on" : "off") + ")";
+            SimDescription me = what == "wed" ? Sim.ActiveActor.SimDescription : SimDescription.Find(sKmtMe);
+            if (me == null) throw new InvalidOperationException("keepmarriage: wed first");
+            string line;
+            if (what == "wed")
+            {
+                SimDescription mate = me.Partner;
+                if (mate == null)
+                    foreach (SimDescription d in Household.EverySimDescription())
+                        if (d != me && d.IsHuman && d.YoungAdultOrAbove && !d.IsDead && d.IsValidDescription && d.Partner == null && d.Household != me.Household && d.Household != null
+                            && !d.Household.IsSpecialHousehold && d.LotHome != null && d.Genealogy != null && !me.IsBloodRelated(d)) { mate = d; break; }
+                if (mate == null) throw new InvalidOperationException("keepmarriage: nobody to marry in this town");
+                Relationship.Get(me, mate, true).ForceChangeState(Ltr.Spouse);
+                me.Genealogy.Marry(mate.Genealogy);
+                sKmtMe = me.SimDescriptionId; sKmtMate = mate.SimDescriptionId;
+                line = "keepmarriage wed: " + KmtState(me, mate);
+            }
+            else if (what == "slate")
+            {
+                if (SimDescription.Find(sKmtMate) != null) throw new InvalidOperationException("keepmarriage: the partner is in this world");
+                MiniRelationship m = null;
+                foreach (MiniRelationship x in MiniSimDescription.Find(sKmtMe).MiniRelationships) if (x.SimDescriptionId == sKmtMate) m = x;
+                if (m == null) throw new InvalidOperationException("keepmarriage: no travel record of the partner");
+                Ltr was = m.CurrentLtr;
+                bool romance = m.AreRomantic();
+                RomanceVisibilityState.ExecuteCleanSlateBehavior(me.CreatedSim);
+                bool good = was == Ltr.Spouse && m.CurrentLtr == Ltr.Spouse;
+                line = "keepmarriage slate " + arm + ": the partner at home was " + was + (romance ? "" : " (no romance: Clean Slate skips it)") + " in the travel record and is " + m.CurrentLtr
+                    + " after Clean Slate, bits " + m.InteractionBits + "; verdict: " + (!romance ? "NOBUG" : good ? "FIXED" : "BROKEN");
+            }
+            else if (what == "home" || what == "merge" || what == "load")
+            {
+                SimDescription mate = SimDescription.Find(sKmtMate);
+                MiniSimDescription stayed = MiniSimDescription.Find(sKmtMate);
+                MiniRelationship m = stayed == null ? null : stayed.GetMiniRelationship(me) as MiniRelationship;
+                if (what == "load") KmrWorldLoaded(null, null);
+                if (what == "merge")
+                {
+                    FieldInfo data = typeof(GameStates).GetField("sTravelData", kStaticAll), changing = typeof(GameStates).GetField("sIsChangingWorlds", kStaticAll);
+                    object dataWas = data.GetValue(null), changingWas = changing.GetValue(null);
+                    try
+                    {
+                        object t = Activator.CreateInstance(data.FieldType, true);
+                        FieldInfo st = data.FieldType.GetField("mState", kInstAll);
+                        st.SetValue(t, Enum.Parse(st.FieldType, "EndVacation"));
+                        data.SetValue(null, t);
+                        changing.SetValue(null, true);
+                        ((KmrMergeFn)Bind(typeof(KmrMergeFn), mate, typeof(SimDescription).GetMethod("MergeTravelInformation", kInstAll, null, new Type[] { typeof(MiniSimDescription) }, null)))(stayed);
+                    }
+                    finally { data.SetValue(null, dataWas); changing.SetValue(null, changingWas); }
+                }
+                bool good = Relationship.Get(me, mate, true).CurrentLTR == Ltr.Spouse;
+                line = "keepmarriage " + what + (what == "home" ? " result" : " " + arm) + ": " + KmtState(me, mate) + ", travel record " + (m == null ? "none" : m.CurrentLtr.ToString())
+                    + (what == "home" ? "" : "; verdict: " + (good ? "FIXED" : "BROKEN"));
+            }
+            else throw new ArgumentException("keepmarriage trip <wed|slate|home|merge|load>");
+            DiagLine(line);
+            return line;
+        }
+
+        static string KmtState(SimDescription a, SimDescription b)
+        {
+            LongTermRelationship l = Relationship.Get(a, b, true).LTR;
+            return "the couple is " + l.CurrentLTR + ((l.LTRInteractionBits & kKmrOver) != 0 ? ", with an ex mark" : ", no ex mark") + (a.Partner == b && b.Partner == a ? ", still each other's partner" : ", partner gone")
+                + ", family record " + (a.Genealogy.Spouse == b.Genealogy ? a.Genealogy.PartnerType.ToString() : "apart");
+        }
 
         public static object KeepMarriageCheck(string what)
         {
