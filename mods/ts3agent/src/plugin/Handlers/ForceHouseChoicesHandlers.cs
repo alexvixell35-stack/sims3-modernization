@@ -230,11 +230,28 @@ namespace Ts3Agent
                     sFhcHad = sFhcSims[0].HasTrait(TraitNames.Vegetarian);
                     if (sFhcHad) sFhcSims[0].TraitManager.RemoveElement(TraitNames.Vegetarian);
                     sFhcHad1 = sFhcSims[1].HasTrait(TraitNames.Vegetarian);
-                    if (!sFhcHad1) sFhcSims[1].TraitManager.AddHiddenElement(TraitNames.Vegetarian);
+                    if (!sFhcHad1) FhcGive(sFhcSims[1], TraitNames.Vegetarian);
                     if (!sFhcSims[1].HasTrait(TraitNames.Vegetarian) || sFhcSims[1].IsSleeping) throw new McpException("mealforall_force: no awake vegetarian");
                     break;
                 }
             }
+        }
+
+        // Gives a Sim this trait in the place of one that he can do without (EA refuses a sixth one and one that does not fit the others).
+        static readonly List<TraitNames> sFhcTaken = new List<TraitNames>();
+        static bool FhcGive(Sim s, TraitNames t)
+        {
+            TraitManager tm = s.TraitManager;
+            bool fits = tm.HasElement(t) || tm.AddElement(t);
+            foreach (Trait x in new List<Trait>(tm.List))
+            {
+                if (fits) break;
+                if (!x.IsVisible || x.IsReward) continue;
+                tm.RemoveElement(x.Guid);
+                sFhcTaken.Add(x.Guid);
+                fits = tm.AddElement(t);
+            }
+            return fits;
         }
 
         static void FhcTrigger(int part, Dictionary<string, object> r)
@@ -308,7 +325,8 @@ namespace Ts3Agent
             if (sFhcToilet != null && !sFhcToilet.HasBeenDestroyed) { sFhcToilet.Repairable.ForceRepaired(null); sFhcToilet.Cleanable.ForceClean(); }
             if (sFhcOther != null && !sFhcOther.HasBeenDestroyed) sFhcOther.Cleanable.ForceClean();
             if (sFhcHad && sFhcSims[0] != null) sFhcSims[0].TraitManager.AddElement(TraitNames.Vegetarian);
-            if (!sFhcHad1 && sFhcSims[1] != null) sFhcSims[1].TraitManager.RemoveElement(TraitNames.Vegetarian);
+            if (!sFhcHad1 && sFhcSims[1] != null) { sFhcSims[1].TraitManager.RemoveElement(TraitNames.Vegetarian); foreach (TraitNames x in sFhcTaken) sFhcSims[1].TraitManager.AddElement(x); }
+            sFhcTaken.Clear();
             FhcLetGo();
             FhcKidsAway();
             foreach (GameObject o in sFhcMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
