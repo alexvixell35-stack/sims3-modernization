@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro traplaughlot-force (2026-12-22): traplaughlot off then on (runtime switch, default on): triggers the fairy's trap with the other NPC; off = BROKEN (would 53059), on = FIXED (fixed 53060). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-traplaughlot",
+      "note": "[est 8 min] traplaughlot off then on (runtime switch, default on): triggers the fairy's trap with the other NPC; off = BROKEN (would 53059), on = FIXED (fixed 53060).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traplaughlot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTrapLaughLot(, |$)": 1,
+        "^ts3fixes: traplaughlot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: traplaughlot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: traplaughlot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTrapLaughLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTrapLaughLot, kZzz",
+            "ts3fixes: settings on: kTrapLaughLot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTrapLaughLotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: traplaughlot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traplaughlot result (switch off): would 53059=1, fixed 53060=0, errors 53061=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traplaughlot result (switch off): would 53059=0, fixed 53060=0, errors 53061=0",
+            "ts3fixes: traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=0",
+            "traplaughlot result (switch off): would 53059=1, fixed 53060=0, errors 53061=0"
+          ]
+        },
+        "^ts3fixes: traplaughlot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=0"
+          ],
+          "noMatch": [
+            "ts3fixes: traplaughlot result (switch on): would 53059=1, fixed 53060=0, errors 53061=0",
+            "ts3fixes: traplaughlot result (switch off): would 53059=1, fixed 53060=0, errors 53061=0",
+            "traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=0"
+          ]
+        },
+        "^ts3fixes: traplaughlot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=2"
+          ],
+          "noMatch": [
+            "ts3fixes: traplaughlot result (switch on): would 53059=1, fixed 53060=1, errors 53061=0",
+            "ts3fixes: traplaughlot result (switch off): would 53059=1, fixed 53060=0, errors 53061=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

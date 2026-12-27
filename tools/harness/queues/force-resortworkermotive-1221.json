@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro of resortworkermotive (#1334, docs/2584), 2026-12-21: EA's ResortWorkerSituation.Working.Init + CleanUp on one NPC, switch off then on. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortworkermotive",
+      "note": "[est 8 min] resortworkermotive-force: off arm WorkMotive stays RolePerformObjectService (would 14530), on arm None (fixed 13640), errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "resortworkermotive-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortWorkerMotive(, |$)": 1,
+        "^ts3fixes: resortworkermotive result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resortworkermotive result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortworkermotive result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortWorkerMotive(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kDjBooHome, kResortWorkerMotive, kTrickOrEggs",
+            "ts3fixes: settings on: kResortWorkerMotive"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kDjBooHome, kResortWorkerMotiveLog",
+            "ts3fixes: settings on: kDjBooHome"
+          ]
+        },
+        "^ts3fixes: resortworkermotive result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortworkermotive result (switch off): would 14530=1, fixed 13640=0, errors 13641=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortworkermotive result (switch off): would 14530=0, fixed 13640=0, errors 13641=0",
+            "ts3fixes: resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0"
+          ]
+        },
+        "^ts3fixes: resortworkermotive result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortworkermotive result (switch on): would 14530=1, fixed 13640=0, errors 13641=0",
+            "ts3fixes: resortworkermotive result (switch off): would 14530=1, fixed 13640=0, errors 13641=0"
+          ]
+        },
+        "^ts3fixes: resortworkermotive result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=3"
+          ],
+          "noMatch": [
+            "ts3fixes: resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0",
+            "ts3fixes: resortworkermotive result (switch off): would 14530=1, fixed 13640=0, errors 13641=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 4"
+          ],
+          "noMatch": [
+            "ts3fixes: resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0"
+          ]
+        }
+      }
+    }
+  ]
+}
