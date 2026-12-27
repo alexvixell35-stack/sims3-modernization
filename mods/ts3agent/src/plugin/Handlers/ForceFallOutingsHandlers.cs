@@ -20,7 +20,7 @@ namespace Ts3Agent
 {
     // Forced repros for docs/11202 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // rakeon: a real rake order in a garden with a closed-in corner. treatfar, treatgroup: EA's own situation, asked at the step in question.
+    // rakeon: a real rake order in a garden; some leaves lie in a ring of counters. treatfar, treatgroup: EA's own situation, asked at the step in question.
     public static partial class Handlers
     {
         static void RegisterForceFallOutings()
@@ -42,6 +42,7 @@ namespace Ts3Agent
         static LotLocation sFofFirst, sFofShut, sFofFar;
         static readonly List<LotLocation> sFofLeaves = new List<LotLocation>();
         static bool sFofMoved;
+        static object sFofLimit;
         static TrickOrTreatSituation sFofTrip;
         static Lot sFofNext;
         static string sFofAt;
@@ -94,54 +95,112 @@ namespace Ts3Agent
             return r.PlanToPointRadius(p, 1f).Succeeded();
         }
 
-        // Cannot be reached, and nothing around it either (EA looks for a spot nearby)
-        static bool FofShutIn(Sim s, Vector3 p)
+        static readonly List<GameObject> sFofRing = new List<GameObject>();
+        static Lot sFofGround;
+        static DateAndTime sFofDrop;
+
+        // EA's own step for the leaves on this tile (LeafPile.Rake.TryPlaceJig, then the walk): could he rake them?
+        // place = false: only whether the marker fits on the tile itself, so that EA's search does not move it elsewhere
+        static bool FofSpot(Sim s, LotLocation t, bool place)
         {
-            if (FofReach(s, p)) return false;
-            for (int i = 0; i < 8; i++)
+            GameObject jig = GlobalFunctions.CreateObject("rakeJig", ProductVersion.EP8, Vector3.OutOfWorld, 0, Vector3.UnitZ, null, null) as GameObject;
+            if (jig == null) throw new McpException("rakeon_force: no spot marker for raking (Seasons not installed)");
+            try
             {
-                double a = i * Math.PI / 4;
-                if (FofReach(s, new Vector3(p.x + 3f * (float)Math.Cos(a), p.y, p.z + 3f * (float)Math.Sin(a)))) return false;
+                jig.SetOpacity(0f, 0f); jig.AddToWorld();
+                Vector3 at = FofPoint(t), dir = s.ForwardVector;
+                if (!GlobalFunctions.FindGoodLocationNearby(jig, new ObjectGuid[] { s.ObjectId }, ref at, ref dir, 0f, place ? GlobalFunctions.FindGoodLocationStrategies.All : GlobalFunctions.FindGoodLocationStrategies.SamePosition, FindGoodLocationBooleans.Routable)) return false;
+                if (!place) return true;
+                jig.SetPosition(at); jig.SetForward(dir);
+                Route r = s.CreateRoute();
+                r.DoRouteFail = false;
+                r.AddObjectToIgnoreForRoute(jig.ObjectId);
+                return r.PlanToSlot(jig, Slot.RoutingSlot_0).Succeeded();
             }
-            return true;
+            finally { jig.Destroy(); }
         }
 
-        static int FofWay(LotLocation a, LotLocation b) { return (a.mX - b.mX) * (a.mX - b.mX) + (a.mZ - b.mZ) * (a.mZ - b.mZ); }
+        static double FofWay(LotLocation a, LotLocation b) { return Math.Sqrt((a.mX - b.mX) * (a.mX - b.mX) + (a.mZ - b.mZ) * (a.mZ - b.mZ)); }
 
-        // A garden with a closed-in corner: leaves beside the Sim, in the corner, and farther away on free ground. All other leaves are put aside.
-        static void FofLayout()
+        // A ring of kitchen counters, 7 x 7 tiles with free ground inside, around the leaves
+        static void FofFence(LotLocation t)
         {
+            GameObject of = null;
+            foreach (Sims3.Gameplay.Objects.Counters.Counter c in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Counters.Counter>()) if (c != null && !c.HasBeenDestroyed && c.InWorld) { of = c; break; }
+            if (of == null) throw new McpException("rakeon_force: no kitchen counter in town to copy");
+            Vector3 mid = FofPoint(t);
+            for (int x = -3; x <= 3; x++)
+                for (int z = -3; z <= 3; z++)
+                {
+                    if (Math.Abs(x) != 3 && Math.Abs(z) != 3) continue;
+                    GameObject g = GlobalFunctions.CreateObject(of.GetResourceKeyForClone(false), World.SnapToFloor(new Vector3(mid.x + x, mid.y, mid.z + z)), 0, Vector3.UnitZ) as GameObject;
+                    if (g == null) throw new McpException("rakeon_force: no copy of " + of.GetType().Name);
+                    sFofRing.Add(g);
+                }
+        }
+
+        // Leaves beside the Sim, in a ring of counters, and farther away on free ground. All other leaves are put aside.
+        static void FofGarden()
+        {
+            int lots = 0, few = 0;
             foreach (Lot lot in LotManager.AllLots)
             {
                 if (lot == null || lot.IsWorldLot || lot.IsHouseboatLot() || lot.Household == null) continue;
                 Sim who = null;
                 foreach (Sim s in lot.GetSims()) if (s != null && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && s.SimDescription.AssignedRole == null && !s.IsSleeping && s.Parent == null) { who = s; break; }
                 if (who == null) continue;
+                lots++;
                 sFofLot = lot.LotId;
-                List<LotLocation> free = new List<LotLocation>(), shut = new List<LotLocation>();
-                for (int i = 0; i < 40 && (free.Count < 12 || shut.Count == 0); i++)
+                List<LotLocation> free = new List<LotLocation>();
+                for (int i = 0; i < 60 && free.Count < 20; i++)
                 {
                     Vector3 p = lot.GetRandomPosition(false, true, TerrainType.LotTerrain, 0);
                     if (p == Vector3.Invalid) continue;
                     LotLocation t = LotLocation.Invalid;
-                    if (World.GetLotLocationAtFloor(p, ref t) != sFofLot || t.mRoom != 0 || t.mLevel != 0) continue;
-                    if (FofReach(who, p)) free.Add(t); else if (FofShutIn(who, p)) shut.Add(t);
+                    if (World.GetLotLocationAtFloor(p, ref t) != sFofLot || t.mRoom != 0 || t.mLevel != 0 || free.Contains(t)) continue;
+                    if (FofSpot(who, t, false) && FofReach(who, FofPoint(t))) free.Add(t);
                 }
-                foreach (LotLocation c in shut)
-                    foreach (LotLocation a in free)
+                if (free.Count < 3) { few++; continue; }
+                foreach (LotLocation a in free)
+                    foreach (LotLocation c in free)
                         foreach (LotLocation b in free)
-                            if (FofWay(a, c) > 16 && FofWay(a, b) > FofWay(a, c) + 40)
+                            if (FofWay(a, c) >= 7 && FofWay(a, b) >= FofWay(a, c) + 5 && FofWay(b, c) >= 7)
                             {
                                 sFofSim = who; sFofFirst = a; sFofShut = c; sFofFar = b;
                                 who.InteractionQueue.CancelAllInteractions();
                                 sFofWas = who.Position; sFofMoved = true;
                                 who.SetPosition(FofPoint(a));
+                                sFofGround = lot; sFofDrop = lot.NextLeavesUpdateTime;
+                                lot.NextLeavesUpdateTime = SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 48f);  // else EA drops or takes away leaves meanwhile
                                 foreach (LotLocation t in World.GetLeavesTiles(sFofLot, LotLocation.Invalid)) { sFofLeaves.Add(t); World.SetLeaves(sFofLot, t, false); }
-                                World.SetLeaves(sFofLot, a, true); World.SetLeaves(sFofLot, c, true); World.SetLeaves(sFofLot, b, true);
+                                World.SetLeaves(sFofLot, c, true); World.SetLeaves(sFofLot, b, true);
+                                FofFence(c);
                                 return;
                             }
             }
-            throw new McpException("rakeon_force: no garden in this town has a closed-in corner and a neighbour at home (run setup again, or take another town)");
+            throw new McpException("rakeon_force: no garden with three free tiles far enough apart and a neighbour at home (" + lots + " lots with a neighbour, " + few + " of them with fewer than three free tiles)");
+        }
+
+        // Is it as planned? The nearest leaves are those in the ring, he cannot get to them, but to the ones farther away.
+        static void FofGardenCheck()
+        {
+            LotLocation next = LeafPile.Rake.GetClosestLeafPuddle(sFofLot, sFofFirst);
+            bool shut = !FofSpot(sFofSim, sFofShut, true), far = FofSpot(sFofSim, sFofFar, true);
+            if (next != sFofShut || !shut || !far)
+            {
+                int inWorld = 0, open = 0;  // a counter that stands there leaves no room for a second one
+                foreach (GameObject g in sFofRing)
+                {
+                    if (g.InWorld) inWorld++;
+                    Vector3 p = g.Position, dir = Vector3.UnitZ;
+                    if (GlobalFunctions.FindGoodLocationNearby(sFofRing[0], new ObjectGuid[0], ref p, ref dir, 0f, GlobalFunctions.FindGoodLocationStrategies.SamePosition, FindGoodLocationBooleans.None)) open++;
+                }
+                Route way = sFofSim.CreateRoute();
+                way.DoRouteFail = false;
+                string plan = way.PlanToPointRadius(FofPoint(sFofShut), 1f).mType + " " + way.GetDistanceRemaining().ToString("0.0") + " m from " + (sFofSim.Position - FofPoint(sFofShut)).Length().ToString("0.0") + " m; counters in the world " + inWorld + ", places open " + open;
+                throw new McpException("rakeon_force: leaves in the ring there " + World.HasLeaves(sFofLot, sFofShut) + " and the nearest " + (next == sFofShut) + ", out of his reach " + shut + " (counters " + sFofRing.Count
+                    + ", the spot in the ring is free " + FofSpot(sFofSim, sFofShut, false) + "); leaves farther away there " + World.HasLeaves(sFofLot, sFofFar) + ", in his reach " + far + "; way into the ring: " + plan);
+            }
         }
 
         static object FofRun(Args a, int part)
@@ -175,17 +234,28 @@ namespace Ts3Agent
             {
                 case "rakeon":
                 {
-                    FofLayout();
+                    FofGarden();
                     break;
                 }
                 case "treatfar":
                 {
-                    Lot home = Household.ActiveHousehold.LotHome;
-                    if (home == null) throw new McpException("treatfar_force: the played family has no home");
+                    // a mod can have raised the limit until no house is out of reach: then EA's own value counts for the test
+                    object mod = FofGet(null, typeof(TrickOrTreatSituation), "kTrickOrTreatMaxTravelDistance");
+                    if (Convert.ToInt32(mod) > 4000) { if (sFofLimit == null) sFofLimit = mod; FofSet(null, typeof(TrickOrTreatSituation), "kTrickOrTreatMaxTravelDistance", 4000); }
+                    float limit = Convert.ToSingle(FofGet(null, typeof(TrickOrTreatSituation), "kTrickOrTreatMaxTravelDistance")), most = 0f;
+                    Lot home = null;
+                    foreach (Lot at in LotManager.AllLots)
+                        foreach (Lot l in LotManager.AllLots)
+                        {
+                            if (!l.IsResidentialLot || l.Household == null || l == Household.ActiveHousehold.LotHome || at.IsWorldLot) continue;
+                            float way = l.GetDistanceToObjectSquared(at);
+                            if (way > limit && way > most) { most = way; home = at; }
+                        }
+                    if (home == null) throw new McpException("treatfar_force: no house in this town is farther away than the limit of " + Math.Sqrt(limit) + " m");
                     sFofTrip = (TrickOrTreatSituation)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(TrickOrTreatSituation));
                     sFofTrip.DestinationLot = home;
                     sFofTrip.VisitedLots = new List<Lot>();
-                    float limit = Convert.ToSingle(FofGet(null, typeof(TrickOrTreatSituation), "kTrickOrTreatMaxTravelDistance"));
+                    sFofTrip.IsNPC = false;
                     foreach (Lot l in LotManager.AllLots) if (l.IsResidentialLot && l.Household != null && l.GetDistanceToObjectSquared(home) <= limit) sFofTrip.VisitedLots.Add(l);  // the street is done
                     break;
                 }
@@ -210,6 +280,8 @@ namespace Ts3Agent
             {
                 case "rakeon":
                 {
+                    FofGardenCheck();
+                    World.SetLeaves(sFofLot, sFofFirst, true);
                     LeafPile.Rake rake = LeafPile.Rake.Singleton.CreateInstance(Terrain.Singleton, sFofSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as LeafPile.Rake;
                     rake.Hit = new GameObjectHit(GameObjectHitType.LotTerrain);
                     rake.Hit.mPoint = FofPoint(sFofFirst);
@@ -243,14 +315,15 @@ namespace Ts3Agent
         {
             if (part == 0)
             {
+                if (sFofSim.InteractionQueue.HasInteractionOfType(LeafPile.Rake.Singleton)) throw new McpException("rakeon_force: he is still raking");
                 bool near = World.HasLeaves(sFofLot, sFofFirst), far = World.HasLeaves(sFofLot, sFofFar);
                 bug = !near && far;
-                return "leaves beside him, in a closed-in corner and farther away: beside him raked " + !near + ", farther away raked " + !far;
+                return "leaves beside him, in a ring of counters and farther away: beside him raked " + !near + ", in the ring raked " + !World.HasLeaves(sFofLot, sFofShut) + ", farther away raked " + !far;
             }
             if (part == 1)
             {
                 bug = sFofNext == null;
-                return "the houses in the street are done (" + sFofTrip.VisitedLots.Count + "): next house " + (sFofNext == null ? "none, they go home" : "at " + (int)Math.Sqrt(sFofNext.GetDistanceToObjectSquared(sFofTrip.DestinationLot)) + " m");
+                return "the houses in the street are done (" + sFofTrip.VisitedLots.Count + ", limit " + FofGet(null, typeof(TrickOrTreatSituation), "kTrickOrTreatMaxTravelDistance") + (sFofTrip.IsNPC ? ", an NPC trip" : "") + "): next house " + (sFofNext == null ? "none, they go home" : "at " + (int)Math.Sqrt(sFofNext.GetDistanceToObjectSquared(sFofTrip.DestinationLot)) + " m");
             }
             bug = sFofAt == "ChangeIntoCostumes";
             return "two children changed into costumes and one is taken away: the group is at " + sFofAt;
@@ -258,6 +331,8 @@ namespace Ts3Agent
 
         static void FofUndo()
         {
+            if (sFofLimit != null) FofSet(null, typeof(TrickOrTreatSituation), "kTrickOrTreatMaxTravelDistance", sFofLimit);
+            sFofLimit = null;
             if (sFofSim != null && !sFofSim.HasBeenDestroyed)
             {
                 sFofSim.InteractionQueue.CancelAllInteractions();
@@ -265,6 +340,9 @@ namespace Ts3Agent
                 foreach (LotLocation t in new LotLocation[] { sFofFirst, sFofShut, sFofFar }) World.SetLeaves(sFofLot, t, false);
                 foreach (LotLocation t in sFofLeaves) World.SetLeaves(sFofLot, t, true);
             }
+            foreach (GameObject g in sFofRing) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFofRing.Clear();
+            if (sFofGround != null) { sFofGround.NextLeavesUpdateTime = sFofDrop; sFofGround = null; }
             sFofLeaves.Clear(); sFofMoved = false; sFofSim = null;
             if (sFofKid != null)
             {
