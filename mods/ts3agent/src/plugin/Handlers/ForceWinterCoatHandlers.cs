@@ -36,6 +36,7 @@ namespace Ts3Agent
         const BindingFlags kFwcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFwcBase;
         static bool sFwcSet;
+        static SimDescription sFwcKid;
         static Sim sFwcSim;
         static Vector3 sFwcAt, sFwcFrom, sFwcTo;
         static bool sFwcMoved, sFwcDressed, sFwcColdOn;
@@ -116,7 +117,7 @@ namespace Ts3Agent
             {
                 if (d == null || !d.Toddler || !d.IsHuman || d.LotHome == null || d.LotHome.IsHouseboatLot()) continue;
                 Sim s = d.CreatedSim ?? d.Instantiate(d.LotHome);
-                if (s == null || s.Parent != null) continue;
+                if (s == null || s.HasBeenDestroyed || s.RoutingComponent == null || s.Parent != null) continue;
                 if (s.IsOutside || s.LotCurrent == null || s.LotCurrent.IsWorldLot || s.LotCurrent.IsRoomPublic(s.RoomId))
                 {
                     foreach (Sims3.Gameplay.Objects.Beds.Bed b in d.LotHome.GetObjects<Sims3.Gameplay.Objects.Beds.Bed>())
@@ -125,7 +126,19 @@ namespace Ts3Agent
                 }
                 return s;
             }
-            throw new McpException("no toddler in this town with a home (take a save with one)");
+            if (sFwcKid == null)  // the town has none: one is lent to an NPC family for the test
+                foreach (Household h in Household.sHouseholdList)
+                {
+                    if (h.IsSpecialHousehold || h == Household.ActiveHousehold || h.LotHome == null || h.LotHome.IsHouseboatLot() || h.AllSimDescriptions.Count > 7) continue;
+                    bool bed = false;
+                    foreach (Sims3.Gameplay.Objects.Beds.Bed b in h.LotHome.GetObjects<Sims3.Gameplay.Objects.Beds.Bed>()) if (!b.IsOutside && !h.LotHome.IsRoomPublic(b.RoomId)) bed = true;
+                    if (!bed) continue;
+                    sFwcKid = Genetics.MakeSim(CASAgeGenderFlags.Toddler);
+                    sFwcKid.FirstName = "Snow"; sFwcKid.LastName = "Test";
+                    h.Add(sFwcKid);
+                    return FwcToddler();
+                }
+            throw new McpException("no toddler in this town with a home, and no NPC family with a bed to lend one to; lent " + (sFwcKid != null));
         }
 
         static void FwcForget(Sim s)  // the arm before counts as another day, and his clothes were not the player's choice
@@ -222,9 +235,26 @@ namespace Ts3Agent
                 }
                 case "touristcoat":
                 {
-                    FwcTake(FwcPick());
+                    // Somebody who gets a coat from EA without the role (no occult, moodlet, costume or show forbids it): then only the role is in the way.
                     FwcCold();
+                    List<Sim> not = new List<Sim>();
+                    OutfitCategories coat;
+                    Sim s;
+                    while (true)
+                    {
+                        try { s = FwcPick(not.ToArray()); }
+                        catch (McpException)
+                        {
+                            Sim n = not.Count > 0 ? not[not.Count - 1] : null;
+                            FwcUndo();
+                            throw new McpException("touristcoat_force: EA gives none of " + not.Count + " idle NPCs a coat, Seasons on " + Sims3.Gameplay.Seasons.SeasonsManager.Enabled + (n == null ? "" : ", the last wears " + n.CurrentOutfitCategory + ", occult forbids " + n.OccultManager.DisallowClothesChange() + ", moodlet forbids " + n.BuffManager.DisallowClothesChange()));
+                        }
+                        if (s.GetOutfitForClothingChange(Sim.ClothesChangeReason.GoingOutside, out coat) && coat == OutfitCategories.Outerwear) break;
+                        not.Add(s);
+                    }
+                    FwcTake(s);
                     FwcRole(sFwcSim);
+                    if (s.BuffManager.DisallowClothesChange()) throw new McpException("touristcoat_force: a mod lets no Sim on duty change clothes (WorkUniforms does): take it out for this test");
                     break;
                 }
             }
@@ -265,8 +295,15 @@ namespace Ts3Agent
                 }
                 case "toddlercoat":
                 {
+                    if (sFwcSim.HasBeenDestroyed || sFwcSim.RoutingComponent == null)  // EA took the toddler out of the world since setup
+                    {
+                        sFwcMoved = false;
+                        FwcTake(FwcToddler());
+                        FwcForget(sFwcSim);
+                    }
                     sFwcSim.SwitchToOutfitWithoutSpin(Sim.ClothesChangeReason.Force, OutfitCategories.Outerwear);
                     if (sFwcSim.CurrentOutfitCategory != OutfitCategories.Outerwear) throw new McpException("toddlercoat_force: the toddler has no snowsuit");
+                    if (sFwcSim.RoutingComponent == null) throw new McpException("toddlercoat_force: the toddler " + sFwcSim.FullName + " cannot walk, destroyed " + sFwcSim.HasBeenDestroyed + ", in the world " + sFwcSim.InWorld);
                     sFwcSim.RoutingComponent.UpdateDynamicFootprint(sFwcSim, true);  // what EA's DoRoute does at the end of every walk
                     break;
                 }
@@ -301,6 +338,12 @@ namespace Ts3Agent
                 if (sFwcDressed) sFwcSim.SwitchToOutfitWithoutSpin(sFwcCat, sFwcIndex);
                 foreach (uint k in sFwcAdded) sFwcSim.SimDescription.RemoveSpecialOutfit(k);
                 if (sFwcMoved) sFwcSim.SetPosition(sFwcAt);
+            }
+            if (sFwcKid != null)
+            {
+                if (sFwcKid.CreatedSim != null) sFwcKid.CreatedSim.Destroy();
+                if (sFwcKid.Household != null) sFwcKid.Household.Remove(sFwcKid);
+                sFwcKid.Dispose(); sFwcKid = null;
             }
             sFwcAdded.Clear();
             sFwcMoved = sFwcDressed = false; sFwcSim = null;
