@@ -1693,6 +1693,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kFairyAuraTimer = true;    // fairyauratimer (docs/572 §2): a fairy Creative or Mind aura gets its full time back on every load
         [Tunable] public static bool kNpcSeasonalParty = true;    // npcseasonalparty (docs/572 §3): after a holiday reload the player's party no longer cancels the NPC holiday party
         [Tunable] public static bool kProfessorTerm = true;    // professorterm (docs/572 §4): university professors are fired at every term end and never replaced
+        [Tunable] public static bool kHoneyquality = true;  // ON by default (EA bug fix); honeyquality (docs/12568): honey gets the quality the bees earned
+        [Tunable] public static bool kBalloonnames = true;  // ON by default (EA bug fix); balloonnames (docs/12568): three conversations get their picture back
         [Tunable] public static bool kProtestLastDay = true;    // protestlastday (docs/572 §5): the NPC protest cooldown static survives a world quit
         [Tunable] public static bool kSeasickPaused = true;    // seasickpaused (docs/572 §6): Seasick stays paused forever after leaving a sailing houseboat or boarding a parked one
         [Tunable] public static bool kResortWeddingAlarm = true;    // resortweddingalarm (docs/572 §7): a resort never schedules another NPC wedding after one fails late in the day
