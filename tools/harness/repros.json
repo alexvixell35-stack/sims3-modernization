@@ -330011,6 +330011,338 @@
     "cleanup": []
   },
   {
+    "id": "shortseasonholiday-force",
+    "bug": "In a season shorter than 7 days the holiday is set to the day the season ends, and the season changes at 8:00 that day: the holiday lasts from midnight to 8:00 (docs/12565)",
+    "fix": "ts3fixes HolidayDay.cs: shortseasonholiday (default on, EA bug fix), docs/12565",
+    "save": "Baseline-BP-Spring",
+    "note": "Given by the test: a season that began today at 8:00 and lasts 4 days (controls: 7 days and 1 day), written into the game's own fields; then EA's method that sets the date. No holiday is kept and no alarm is set. Needs Seasons; without it, on a holiday or with a party already planned the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 8 hours of holiday, 'verdict: BROKEN' (would 120560 up). on: 32 hours before the change, 'verdict: FIXED' (fixed 120561 up). Control: 'verdict: OK' in both arms. errors 120562 = 0.",
+    "switches": [
+      "shortseasonholiday"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "both commands need a time from 8:00 to 15:00"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortseasonholiday": false
+        },
+        "mustMatch": "\"shortseasonholiday\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shortseasonholiday_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortseasonholidayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shortseasonholiday_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm control"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shortseasonholiday": true
+        },
+        "mustMatch": "\"shortseasonholiday\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shortseasonholiday_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm control"
+      },
+      {
+        "cmd": "shortseasonholiday_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShortseasonholidayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shortseasonholiday": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shortseasonholiday force (switch off): season of 4 days: the holiday begins 8 hours before the season changes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shortseasonholiday force (switch on): season of 4 days: the holiday begins 32 hours before the season changes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shortseasonholiday force (switch on): season of 4 days: the holiday begins 32 hours before the season changes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shortseasonholiday force (switch off): season of 4 days: the holiday begins 8 hours before the season changes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 80 hours before the season changes, season of 1 day: 8; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shortseasonholiday control, switch off: season of 7 days: 56 hours before the season changes, season of 1 day: 8; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"shortseasonholiday control, switch on: season of 7 days: 80 hours before the season changes, season of 1 day: 8; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shortseasonholiday result (switch off): would 120560=1, fixed 120561=0, errors 120562=0"
+        ],
+        "noMatch": [
+          "shortseasonholiday result (switch off): would 120560=0, fixed 120561=0, errors 120562=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shortseasonholiday result (switch on): would 120560=0, fixed 120561=1, errors 120562=0"
+        ],
+        "noMatch": [
+          "shortseasonholiday result (switch on): would 120560=0, fixed 120561=1, errors 120562=1"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ownholidayparty-force",
+    "bug": "The neighbours give their holiday party although the player gives one of the same kind that day: EA listens for the player's call only from midnight of the holiday on, and he usually calls the day before (docs/12565)",
+    "fix": "ts3fixes HolidayDay.cs: ownholidayparty (default on, EA bug fix), docs/12565",
+    "save": "Baseline-BP-Spring",
+    "note": "Given by the test: a party of the season's kind of the selected Sim in 8 hours, without invitations in spring (control: tomorrow); then EA's method that plans the neighbours' party. Both parties are ended in the same step. If EA finds no host the step answers \"setup: ...\". Needs Seasons; without it, on a holiday or with a party already planned the command answers \"setup: ...\". Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: neighbours' party made, 'verdict: BROKEN' (would 120563 up). on: none, 'verdict: FIXED' (fixed 120564 up). Control: 'verdict: OK' in both arms. errors 120565 = 0.",
+    "switches": [
+      "ownholidayparty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "both commands need a time from 8:00 to 15:00"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ownholidayparty": false
+        },
+        "mustMatch": "\"ownholidayparty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ownholidayparty_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwnholidaypartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ownholidayparty_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch off: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "off arm control"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ownholidayparty": true
+        },
+        "mustMatch": "\"ownholidayparty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ownholidayparty_force",
+        "args": {
+          "op": "control"
+        },
+        "mustMatch": "control, switch on: .*verdict: OK",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm control"
+      },
+      {
+        "cmd": "ownholidayparty_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 600,
+        "timeoutS": 60,
+        "note": "on arm"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwnholidaypartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ownholidayparty": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default; each op has put everything else back itself"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ownholidayparty force (switch off): own HouseParty later today, neighbours' party made True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ownholidayparty force (switch on): own HouseParty later today, neighbours' party made False; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"ownholidayparty control, switch off: own HouseParty tomorrow, neighbours' party made True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ownholidayparty force (switch on): own HouseParty later today, neighbours' party made False; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ownholidayparty force (switch off): own HouseParty later today, neighbours' party made True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"ownholidayparty control, switch on: own HouseParty tomorrow, neighbours' party made True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ]
+      },
+      "control, switch off: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"ownholidayparty control, switch off: own HouseParty tomorrow, neighbours' party made True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ownholidayparty control, switch on: own HouseParty tomorrow, neighbours' party made True; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"ownholidayparty control, switch off: own HouseParty tomorrow, neighbours' party made False; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "control, switch on: .*verdict: OK": {
+        "match": [
+          "{\"line\": \"ownholidayparty control, switch on: own HouseParty tomorrow, neighbours' party made True; would 0, fixed 0, errors 0; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ownholidayparty control, switch off: own HouseParty tomorrow, neighbours' party made True; would 0, fixed 0, errors 0; verdict: OK\"}",
+          "{\"line\": \"ownholidayparty control, switch on: own HouseParty tomorrow, neighbours' party made False; would 0, fixed 1, errors 0; verdict: WRONG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ownholidayparty result (switch off): would 120563=1, fixed 120564=0, errors 120565=0"
+        ],
+        "noMatch": [
+          "ownholidayparty result (switch off): would 120563=0, fixed 120564=0, errors 120565=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ownholidayparty result (switch on): would 120563=0, fixed 120564=1, errors 120565=0"
+        ],
+        "noMatch": [
+          "ownholidayparty result (switch on): would 120563=0, fixed 120564=1, errors 120565=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
