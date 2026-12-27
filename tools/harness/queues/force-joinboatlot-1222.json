@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro joinboatlot-force (2026-12-22): joinboatlot off then on (runtime switch, default on): an NPC of a household of two or more with a home lot, and a speed boat made for the test, owned by another lot and reserved by the Sim, then the Sim leaves the household and is added back (EA's Household.Add); off = the bug (would 49600), on = fixed (49601). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-joinboatlot",
+      "note": "[est 8 min] joinboatlot off then on (runtime switch, default on): an NPC of a household of two or more with a home lot, and a speed boat made for the test, owned by another lot and reserved by the Sim, then the Sim leaves the household and is added back (EA's Household.Add); off = the bug (would 49600), on = fixed (49601).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "joinboatlot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kJoinBoatLot(, |$)": 1,
+        "^ts3fixes: joinboatlot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: joinboatlot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: joinboatlot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kJoinBoatLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kJoinBoatLot, kZzz",
+            "ts3fixes: settings on: kJoinBoatLot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kJoinBoatLotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: joinboatlot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: joinboatlot result (switch off): would 49600=1, fixed 49601=0, errors 49602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: joinboatlot result (switch off): would 49600=0, fixed 49601=0, errors 49602=0",
+            "ts3fixes: joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=0",
+            "joinboatlot result (switch off): would 49600=1, fixed 49601=0, errors 49602=0"
+          ]
+        },
+        "^ts3fixes: joinboatlot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=0"
+          ],
+          "noMatch": [
+            "ts3fixes: joinboatlot result (switch on): would 49600=1, fixed 49601=0, errors 49602=0",
+            "ts3fixes: joinboatlot result (switch off): would 49600=1, fixed 49601=0, errors 49602=0",
+            "joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=0"
+          ]
+        },
+        "^ts3fixes: joinboatlot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=2"
+          ],
+          "noMatch": [
+            "ts3fixes: joinboatlot result (switch on): would 49600=1, fixed 49601=1, errors 49602=0",
+            "ts3fixes: joinboatlot result (switch off): would 49600=1, fixed 49601=0, errors 49602=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
