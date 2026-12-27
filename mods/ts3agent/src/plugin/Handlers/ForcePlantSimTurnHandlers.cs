@@ -44,10 +44,10 @@ namespace Ts3Agent
         static int[] sPtfqBase;
         static bool sPtfqSet;
         // An adult human NPC on a lot, without an occult; made a PlantSim for the test (no outfit is changed).
-        static Sim PtfqPick(bool plant, Dictionary<string, object> r, Sim not)
+        static Sim PtfqPick(bool plant, Dictionary<string, object> r, Sim not, bool man = false)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
+                if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && (!man || s.IsMale) && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
                     && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot && !s.SimDescription.IsAlien && s.Service == null && s.SimDescription.AssignedRole == null
                     && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsOutfitPending() && !s.IsSleeping
                     && s.Household != null && !s.DoesSimHaveTransformationBuff() && s.SimDescription.DeathStyle == SimDescription.DeathType.None)
@@ -64,7 +64,9 @@ namespace Ts3Agent
         {
             if (s == null || s.HasBeenDestroyed) return;
             s.InteractionQueue.CancelAllInteractions();
-            if (s.OccultManager.HasOccultType(OccultTypes.PlantSim)) s.OccultManager.RemoveOccultType(OccultTypes.PlantSim);
+            if (!s.OccultManager.HasOccultType(OccultTypes.PlantSim)) return;
+            try { s.OccultManager.RemoveOccultType(OccultTypes.PlantSim); }
+            catch (NullReferenceException) { }  // EA's removal needs outfit data that a PlantSim made without an outfit change can lack; the Sim stays a PlantSim
         }
 
         delegate void PtfqVoid();
@@ -89,6 +91,20 @@ namespace Ts3Agent
             try { sPtfqSim.OccultManager.AddOccultType(OccultTypes.PlantSim, true, false, false, sPtfqOccult); }
             catch (Exception e) { sPtfqError = e.GetType().Name + ": " + e.Message; }
             sPtfqDone = true;
+        }
+
+        // An order of the Sim itself: EA's outfit change and idle work only in the Sim's own task.
+        [DoesntRequireTuning]
+        class PtfqDo : Interaction<Sim, Sim>
+        {
+            [DoesntRequireTuning]
+            class Definition : InteractionDefinition<Sim, Sim, PtfqDo>
+            {
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "ts3agent: plantsprinkler test"; }
+            }
+            internal static readonly InteractionDefinition Singleton = new Definition();
+            protected override bool Run() { PtfqPlay(); return true; }
         }
 
         static void PtfqPlay()
@@ -136,10 +152,14 @@ namespace Ts3Agent
 
         static void PtfqSetup(int part, Dictionary<string, object> r)
         {
-            sPtfqSim = PtfqPick(part == 0 || part == 2 || part == 3 || part == 5, r, null);
+            sPtfqSim = PtfqPick(part == 0 || part == 2 || part == 3 || part == 5, r, null, part == 0);
             if (part == 0)
             {
-                sPtfqOther = PtfqPick(false, r, sPtfqSim);
+                // EA gives the fruit to the woman, and an NPC's pocket drops it at once: the woman is a household Sim, the PlantSim a man
+                sPtfqOther = null;
+                foreach (Sim s in Household.ActiveHousehold.Sims) if (sPtfqOther == null && s.IsHuman && s.IsFemale && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant && !s.SimDescription.IsPlantSim) sPtfqOther = s;
+                if (sPtfqOther == null) throw new McpException("plantwoohoonull_force: no woman in the active household");
+                r["sim2"] = sPtfqOther.FullName;
                 if (PtfqFruit().Count > 0) throw new McpException("plantwoohoonull_force: an NPC already carries a forbidden fruit");
             }
             if (part == 1 && !sPtfqSim.OccultManager.AddOccultType(OccultTypes.Vampire, false, false, false)) throw new McpException("poisonkissturn_force: could not make the NPC a vampire");
@@ -187,7 +207,8 @@ namespace Ts3Agent
                 sPtfqBug = now != had;
                 sPtfqText = "hair colour " + had.ToString("X8") + ", after a restore " + now.ToString("X8");
             }
-            else Simulator.AddObject(new OneShotFunctionTask(part == 4 ? new Function(PtfqTurn) : new Function(PtfqPlay)));
+            else if (part == 4) Simulator.AddObject(new OneShotFunctionTask(PtfqTurn));
+            else if (!sPtfqSim.InteractionQueue.Add(PtfqDo.Singleton.CreateInstance(sPtfqSim, sPtfqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("plantsprinkler_force: the queue refused the test order");
         }
 
         static string PtfqRead(int part, out bool bug)
