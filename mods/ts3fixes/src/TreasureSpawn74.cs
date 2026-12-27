@@ -67,7 +67,7 @@ namespace Ts3Fixes
             if (d == null) return 0;
             int n = 0;
             foreach (Delegate x in d.GetInvocationList())
-                if (ReferenceEquals(x.Target, sp) && x.Method == sTspHandler) { n++; one = x; }
+                if (ReferenceEquals(x.Target, sp) && x.Method.Name == sTspHandler.Name && x.Method.DeclaringType == typeof(TreasureSpawnPoint)) { n++; one = x; }  // a kept MethodInfo is another object than Delegate.Method here
             return n;
         }
 
@@ -100,6 +100,31 @@ namespace Ts3Fixes
             public void SetupOrig() { } // receives TreasureSpawnPoint.SetupEventListening
         }
 
+        delegate void TspSetupFn();
+        // "live" (repro tspawninvdup-force): EA's SetupEventListening once more on every spawner of this world that holds a treasure, which
+        // is what OnTravelComplete does after OnStartup on each arrival; then the handler copies on the treasures.
+        static string TspLive()
+        {
+            int points = 0, most = 0, doubled = 0, before = 0;
+            int[] c = PatchCounters();
+            int removed = c[3388], would = c[3389], err = c[3390];
+            foreach (TreasureSpawnPoint sp in Sims3.Gameplay.Queries.GetObjects<TreasureSpawnPoint>())
+            {
+                ITreasureSpawnableObject t = sTspSpawned.GetValue(sp) as ITreasureSpawnableObject;
+                Delegate one;
+                if (t == null || t.ItemComp == null) continue;
+                before = Math.Max(before, TspCopies(sp, t.ItemComp, out one));
+                ((TspSetupFn)Bind(typeof(TspSetupFn), sp, typeof(TreasureSpawnPoint).GetMethod("SetupEventListening", kInstAll)))();
+                int n = TspCopies(sp, t.ItemComp, out one);
+                points++; most = Math.Max(most, n); if (n > 1) doubled++;
+            }
+            string line = "tspawninvdup live (switch " + (ShortcutOn("tspawninvdup") ? "on" : "off") + "): " + points + " treasures on their spawn points, handler copies before " + before + ", after one more set-up "
+                + most + ", treasures with more than one " + doubled + "; removed " + (c[3388] - removed) + ", left " + (c[3389] - would) + ", errors " + (c[3390] - err)
+                + "; verdict: " + (points == 0 || c[3390] != err ? "NOBUG" : doubled > 0 ? "BROKEN" : c[3388] > removed ? "FIXED" : "NOBUG");
+            DiagLine(line);
+            return line;
+        }
+
         // TreasureSpawnInvDupCheck run: copies after a vacation arrival and after a placed treasure, EA vs ours (pure),
         // plus the swap and members live. Controls: a spawner set up once (a fresh world without travel) has one copy
         // either way; EA's arrival does leave two (the bug is real).
@@ -107,7 +132,8 @@ namespace Ts3Fixes
         {
             string counters = B582Counters("tspawninvdup", 3388, new[] { "extra subscriptions removed", "extras seen with switch off", "errors" }, sTspMissing);
             if (what == "result") return counters;
-            if (what != "run") return "tspawninvdup <run|result>";
+            if (what == "live") return TspLive();
+            if (what != "run") return "tspawninvdup <run|result|live>";
             bool on = ShortcutOn("tspawninvdup");
             bool fixedPure = false, controls = false;
             string ctl = "", missing = sTspMissing;
