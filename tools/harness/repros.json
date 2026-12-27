@@ -330011,6 +330011,162 @@
     "cleanup": []
   },
   {
+    "id": "insulttextfoe-force",
+    "bug": "A Sim on his own sends insult texts to friends and partners and never to an enemy (docs/12547)",
+    "fix": "ts3fixes InsultText.cs: insulttextfoe (default on, EA bug fix), docs/12547",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: every text uses the chat's lower liking limit. Controls in both arms: the chat text goes to the friend, the player's order passes and still offers the friend. Needs a townsperson with a phone, on a lot, no Party Animal. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120526 up). on: 'verdict: FIXED' (fixed 120527 up). errors 120528 = 0.",
+    "switches": [
+      "insulttextfoe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insulttextfoe": false
+        },
+        "mustMatch": "\"insulttextfoe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "insulttextfoe_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "note": "off arm: EA's own test and choice of receiver for an insult text, sender with a friend at +60 and an enemy at -60; a chat text and the player's window as controls; set-up, calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsulttextfoeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 400,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "insulttextfoe": true
+        },
+        "mustMatch": "\"insulttextfoe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "insulttextfoe_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "note": "on arm: EA's own test and choice of receiver for an insult text, sender with a friend at +60 and an enemy at -60; a chat text and the player's window as controls; set-up, calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InsulttextfoeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "max": 400,
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
+    "id": "phonenodial-force",
+    "bug": "A Sim on his own takes the phone out and puts it away, because nobody he may call is left (docs/12547)",
+    "fix": "ts3fixes InsultText.cs: phonenodial (default on, EA bug fix), docs/12547",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the test takes any Sim who can be called, the list also wants the liking limit and no played household. Controls in both arms: with a friend known the text goes to him, the player's order passes. Needs a townsperson with a phone, on a lot, no Party Animal. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120529 up). on: 'verdict: FIXED' (fixed 120530 up). errors 120531 = 0.",
+    "switches": [
+      "phonenodial"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonenodial": false
+        },
+        "mustMatch": "\"phonenodial\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "phonenodial_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 900,
+        "note": "off arm: EA's own test and choice of receiver for a chat text, sender who knows only an enemy, then only the played household, then a friend too; set-up, calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhonenodialCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "max": 400,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonenodial": true
+        },
+        "mustMatch": "\"phonenodial\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "phonenodial_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 900,
+        "note": "on arm: EA's own test and choice of receiver for a chat text, sender who knows only an enemy, then only the played household, then a friend too; set-up, calls, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhonenodialCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "max": 400,
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

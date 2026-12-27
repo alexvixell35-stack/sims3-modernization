@@ -45,4 +45,5 @@ Not run in game yet. Queue `tools/harness/queues/force-phonelistfast-1222.json`.
 
 ## Overlap
 - `gradvisitors` (PhoneLogic.cs) hooks the 2-argument `GetAllValidCallees(Sim, float)`. That overload calls the 8-argument one, so the two stack.
+- `insulttextfoe` (InsultText.cs, docs/12547) hooks `GetAllValidTextees` after this fix, so it stacks on the hook here: only insult texts change.
 - No other hook on these methods. No NRaas, zoezoe or simler90 code read.
