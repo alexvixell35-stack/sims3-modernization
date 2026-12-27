@@ -330259,6 +330259,170 @@
     ]
   },
   {
+    "id": "shotmove-house",
+    "bug": "Flu shot, allergy shot and last sickness are lost when a household goes through EA's export and import, as on a move to another town or a library copy (docs/12562)",
+    "fix": "ts3fixes SmallFinds.cs: shotmove (default on, EA bug fix), docs/12562",
+    "save": "any world where a household with two human Sims lives",
+    "note": "Case trace: Household.ExportContent > SimDescription.ExportContent > HealthManager.ExportContent, and back with ImportContent and PostImport; SimDescription gives a copy its health data only from this key, so nothing else can fill the dates. All in memory: no library file, no lot, no Sim objects. A copy of a household of the town gets the known state (one Sim with three dates, one with none); that copy is exported and placed. The town's own household is only read. Then each arm reads the export of the other. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120547 up). on: 'verdict: FIXED' (fixed 120548 up). cross in both arms: 'verdict: LOADS'. copies left 0, errors 120549 = 0.",
+    "switches": [
+      "shotmove"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shotmove": false
+        },
+        "mustMatch": "\"shotmove\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "mustMatch": "shotmove force \\(switch off\\): .*verdict: BROKEN",
+        "max": 700,
+        "note": "off arm: the copy has lost the three dates"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShotmoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: remove the copies"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shotmove": true
+        },
+        "mustMatch": "\"shotmove\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "mustMatch": "shotmove force \\(switch on\\): .*verdict: FIXED",
+        "max": 700,
+        "note": "on arm: the copy has all three dates, never stays never"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShotmoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "shotmove cross \\(switch on\\): .*verdict: LOADS",
+        "max": 700,
+        "note": "control: an export made with the switch off loads as in EA's game"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: remove the copies"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shotmove": false
+        },
+        "mustMatch": "\"shotmove\":false",
+        "waitS": 1,
+        "note": "off again: what a game without the fix makes of our export"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "shotmove cross \\(switch off\\): .*verdict: LOADS",
+        "max": 700,
+        "note": "control: an export made with the switch on loads as in EA's game"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "remove the last copy"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "left"
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"left\":0\\b",
+        "note": "every copy is gone"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shotmove": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "shotmove_house",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "note": "remove the copies"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

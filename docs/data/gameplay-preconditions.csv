@@ -588,4 +588,5 @@ containergiveback_force,ForceContainerGiveBackHandlers,Live,"none: creates a cat
 ownchildreact_force,ForceSmallFindsHandlers,Live,"none (forced repro, test set-up): the selected Sim is a parent of a baby or toddler for this one command and is asked for two reactions; family tie and queue are put back in the same command",stress,,handler,live
 fanwow_force,ForceSmallFindsHandlers,Live,"none (forced repro, test set-up): another grown Sim is an alien, then a zombie for this one command, and EA's listener gets chat events; marks and moodlet are put back in the same command",stress,,handler,live
 shotmove_force,ForceSmallFindsHandlers,Live,"none (forced repro, test set-up): two scratch HealthManagers, EA's export and import between them; the Sim's own data is not touched",stress,,handler,live
+shotmove_house,ForceSmallFindsHandlers,Live,"none (forced repro, test set-up): copies of a household with two human Sims, in memory and in no house; undo destroys them",stress,,handler,live
 aging_alarm,AgingAlarmHandlers,Live,"none (read: one Sim's aging alarm; docs/512 §6)",harness,,handler,none

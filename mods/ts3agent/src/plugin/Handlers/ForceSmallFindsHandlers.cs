@@ -28,6 +28,7 @@ namespace Ts3Agent
             Dispatcher.Register("ownchildreact_force", OwnChildReactForce);
             Dispatcher.Register("fanwow_force", FanWowForce);
             Dispatcher.Register("shotmove_force", ShotMoveForce);
+            Dispatcher.Register("shotmove_house", ShotMoveHouse);
         }
 
         static int[] SffCounters(int last)
@@ -143,11 +144,10 @@ namespace Ts3Agent
             int[] c = SffCounters(120549);
             Sim s = PlumbBob.SelectedActor;
             if (s == null) throw new McpException("shotmove_force: no selected Sim");
-            string[] names = { "mVaccinationDate", "mAllergyShotDate", "mSickDate", "mAllergyDate" };
             HealthManager from = new HealthManager(s.SimDescription, false), to = new HealthManager(s.SimDescription, false);
             long now = SimClock.CurrentTicks, hour = SimClock.ConvertToTicks(1f, TimeUnit.Hours);
             // the last one stays "never"
-            for (int i = 0; i < 3; i++) typeof(HealthManager).GetField(names[i], kSffAll).SetValue(from, new DateAndTime(now - (i + 1) * hour));
+            for (int i = 0; i < 3; i++) SmhField(kSmhDates[i]).SetValue(from, new DateAndTime(now - (i + 1) * hour));
             int[] before = SffRead(c, 120547);
             PropertyStreamWriter w = new PropertyStreamWriter();
             PropertyStreamReader r = new PropertyStreamReader();
@@ -166,11 +166,177 @@ namespace Ts3Agent
             int kept = 0, lost = 0;
             for (int i = 0; i < 3; i++)
             {
-                long t = ((DateAndTime)typeof(HealthManager).GetField(names[i], kSffAll).GetValue(to)).Ticks;
+                long t = SmhTicks(to, i);
                 if (t == now - (i + 1) * hour) kept++; else if (t == 0) lost++;
             }
-            bool never = ((DateAndTime)typeof(HealthManager).GetField(names[3], kSffAll).GetValue(to)).Ticks == 0;
+            bool never = SmhTicks(to, 3) == 0;
             return SffAnswer("shotmove", 120547, c, before, "after export and import: dates kept " + kept + " of 3, lost " + lost + ", never stays never " + never, ok && lost == 3 && never, ok && kept == 3 && never);
+        }
+
+        // ---- shotmove_house: a whole household through EA's own Household.ExportContent / ImportContent / PostImport, in memory only. A copy of a
+        // household of the town gets the known state; that copy is exported and placed again. op run: "verdict: BROKEN|FIXED|NOBUG" and the export is kept;
+        // op cross: the export of the OTHER arm is read with the switch as it is now ("verdict: LOADS|BAD"); op undo removes the copies, op left counts
+        // them a step later. "setup:" errors say nothing about the fix.
+
+        static readonly string[] kSmhDates = { "mVaccinationDate", "mAllergyShotDate", "mSickDate", "mAllergyDate" };
+        const string kSmhName = "ShotMoveTest";
+        static readonly List<Household> sSmhMade = new List<Household>();
+        // index 0 = written with the switch off, 1 = on. Shot = index of the Sim with the dates, None = of the one without.
+        class SmhFile { public byte[] Bytes; public ResKeyTable Keys = new ResKeyTable(); public ObjectIdTable Ids = new ObjectIdTable(); public string Names; public int Shot, None; }
+        static readonly SmhFile[] sSmhFiles = new SmhFile[2];
+
+        static FieldInfo SmhField(string name)
+        {
+            FieldInfo f = typeof(HealthManager).GetField(name, kSffAll);
+            if (f == null) throw new McpException("setup: no field " + name);
+            return f;
+        }
+
+        static long SmhTicks(HealthManager m, int i) { return ((DateAndTime)SmhField(kSmhDates[i]).GetValue(m)).Ticks; }
+
+        static void SmhSet(HealthManager m, long now, int type)
+        {
+            // flu shot 2, allergy shot 3, last sickness 4 days ago; the last haze stays "never". now = 0: never had anything.
+            for (int i = 0; i < 4; i++) SmhField(kSmhDates[i]).SetValue(m, new DateAndTime(now == 0 || i == 3 ? 0 : now - SimClock.ConvertToTicks(i + 2f, TimeUnit.Days)));
+            FieldInfo t = SmhField("mAllergyType");
+            t.SetValue(m, Enum.ToObject(t.FieldType, (byte)type));
+        }
+
+        static string SmhNames(Household h)
+        {
+            string s = "";
+            foreach (SimDescription d in h.AllSimDescriptions) s += d.FirstName + " " + d.LastName + "|";
+            return s;
+        }
+
+        static string SmhState(Household h)
+        {
+            string s = SmhNames(h);
+            foreach (SimDescription d in h.AllSimDescriptions)
+            {
+                if (d.HealthManager == null) { s += "none;"; continue; }
+                for (int i = 0; i < 4; i++) s += SmhTicks(d.HealthManager, i) + ",";
+                s += SmhField("mAllergyType").GetValue(d.HealthManager) + ";";
+            }
+            return s;
+        }
+
+        static SmhFile SmhWrite(Household h)
+        {
+            SmhFile f = new SmhFile();
+            MemoryStream s = new MemoryStream();
+            PropertyStreamWriter w = new PropertyStreamWriter();
+            w.Open(new BinaryWriter(s));
+            bool ok;
+            try { ok = h.ExportContent(f.Keys, f.Ids, w); } finally { w.Close(); }
+            if (!ok) throw new McpException("setup: EA's export of the household failed");
+            f.Bytes = s.ToArray(); f.Names = SmhNames(h);
+            return f;
+        }
+
+        static Household SmhPlace(SmhFile f)
+        {
+            Household.CleanupOldIdToNewSimDescriptionMap();
+            Household h = Household.Create();
+            sSmhMade.Add(h);
+            PropertyStreamReader r = new PropertyStreamReader();
+            r.Open(new BinaryReader(new MemoryStream(f.Bytes)));
+            bool ok;
+            try { ok = h.ImportContent(f.Keys, f.Ids, r); } finally { r.Close(); }
+            h.Name = kSmhName;
+            if (!ok) throw new McpException("setup: EA's import of the household failed");
+            h.PostImport();
+            return h;
+        }
+
+        // the copy as text; right / lost: the three dates. others: everybody there, the other Sim and the last haze "never", both allergy types kept
+        static string SmhRead(Household h, SmhFile f, out bool right, out bool lost, out bool others)
+        {
+            right = lost = others = false;
+            if (SmhNames(h) != f.Names) return "MEMBERS MISSING OR CHANGED";
+            HealthManager a = h.AllSimDescriptions[f.Shot].HealthManager, b = h.AllSimDescriptions[f.None].HealthManager;
+            if (a == null || b == null) return "NO HEALTH DATA";
+            int kept = 0, gone = 0, never = 0;
+            string days = "";
+            long now = SimClock.CurrentTicks, hour = SimClock.ConvertToTicks(1f, TimeUnit.Hours);
+            for (int i = 0; i < 3; i++)
+            {
+                long t = SmhTicks(a, i);
+                if (t == 0) gone++; else if (Math.Abs(now - t - SimClock.ConvertToTicks(i + 2f, TimeUnit.Days)) <= hour) kept++;
+                days += (i == 0 ? "" : "/") + (t == 0 ? "never" : SimClock.ConvertFromTicks(now - t, TimeUnit.Days).ToString("0.0"));
+            }
+            for (int i = 0; i < 4; i++) if (SmhTicks(b, i) == 0) never++;
+            FieldInfo type = SmhField("mAllergyType");
+            bool types = Convert.ToInt32(type.GetValue(a)) == 1 && Convert.ToInt32(type.GetValue(b)) == 2, haze = SmhTicks(a, 3) == 0;
+            right = kept == 3; lost = gone == 3; others = never == 4 && haze && types;
+            return "all " + h.AllSimDescriptions.Count + " members there, flu shot/allergy shot/sickness " + days + " days ago (set 2/3/4), last haze never " + haze + ", the other Sim never " + (never == 4)
+                + ", allergy types kept " + types;
+        }
+
+        static object ShotMoveHouse(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "run");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo")
+            {
+                r["undone"] = sSmhMade.Count;
+                foreach (Household h in sSmhMade) { h.CleanupRelationships(); h.Destroy(); }
+                sSmhMade.Clear();
+                return r;
+            }
+            if (op == "left")
+            {
+                int n = 0;
+                foreach (Household h in Household.sHouseholdList) if (h.Name == kSmhName) n++;
+                r["left"] = n;
+                return r;
+            }
+            int[] c = SffCounters(120549), before;
+            int on = ModOn("shotmove") == true ? 1 : 0;
+            bool right, lost, others;
+            string got;
+            if (op == "cross")
+            {
+                SmhFile other = sSmhFiles[1 - on];
+                if (other == null) throw new McpException("setup: no export of the other arm");
+                before = SffRead(c, 120547);
+                got = SmhRead(SmhPlace(other), other, out right, out lost, out others);
+                int f = c[120548] - before[1], e = c[120549] - before[2];
+                r["line"] = "shotmove cross (switch " + (on == 1 ? "on" : "off") + "): a household written with the switch " + (on == 1 ? "off" : "on") + " is read without an exception: " + got + "; fixed " + f
+                    + ", errors " + e + "; verdict: " + (lost && others && f == 0 && e == 0 ? "LOADS" : "BAD");
+                return r;
+            }
+            if (op != "run") throw new McpException("op run|cross|undo|left");
+
+            Household home = null;
+            foreach (Household h in Household.sHouseholdList)
+            {
+                int humans = 0;
+                if (h.IsSpecialHousehold || h.LotHome == null || sSmhMade.Contains(h)) continue;
+                foreach (SimDescription d in h.AllSimDescriptions) if (d.IsHuman) humans++;
+                if (humans >= 2 && (home == null || h.AllSimDescriptions.Count < home.AllSimDescriptions.Count)) home = h;
+            }
+            if (home == null) throw new McpException("setup: no household with two human Sims lives in this town");
+            string homeWas = SmhState(home);
+            Household from = SmhPlace(SmhWrite(home));
+            int shot = -1, none = -1;
+            for (int i = 0; i < from.AllSimDescriptions.Count; i++)
+            {
+                HealthManager m = from.AllSimDescriptions[i].HealthManager;
+                if (m == null) continue;
+                if (from.AllSimDescriptions[i].IsHuman && shot < 0) shot = i; else if (from.AllSimDescriptions[i].IsHuman && none < 0) none = i;
+                SmhSet(m, i == shot ? SimClock.CurrentTicks : 0, i == shot ? 1 : 2);
+            }
+            if (none < 0) throw new McpException("setup: the copy has no two Sims with health data");
+            string fromWas = SmhState(from);
+            before = SffRead(c, 120547);
+            SmhFile file = SmhWrite(from);
+            file.Shot = shot; file.None = none;
+            sSmhFiles[on] = file;
+            got = SmhRead(SmhPlace(file), file, out right, out lost, out others);
+            bool same = SmhState(home) == homeWas && SmhState(from) == fromWas;
+            return SffAnswer("shotmove", 120547, c, before, "household exported and imported: " + got + "; the original household unchanged " + same, lost && others && same, right && others && same);
         }
     }
 }

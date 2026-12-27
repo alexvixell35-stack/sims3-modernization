@@ -20,7 +20,7 @@ Code claims are [verified, decompiled] (`HealthManager`). Mutation run: skipped 
 
 ## Not covered
 
-- A real move between towns and a real library copy: NOT tested, also not by the repro below.
+- A real move between towns and a real library file: NOT tested. `shotmove-house` runs EA's export and import of a household in memory, in one town with one clock; no library file, no lot, no other town.
 - Shots lost in an earlier move do not come back.
 
 ## Test
@@ -29,3 +29,9 @@ Repro `shotmove-force`, queue `tools/harness/queues/force-shotmove-1227.json`. A
 
 - off: 0 of 3 dates kept: `verdict: BROKEN`
 - on: 3 of 3 kept, the fourth stays "never": `verdict: FIXED`
+
+Repro `shotmove-house`, second job of the same queue. A copy of a household of the town gets a known state: one Sim with flu shot, allergy shot and last sickness 2, 3 and 4 days ago and allergies, one Sim with none of it. That copy goes through EA's own `Household.ExportContent`, `ImportContent` and `PostImport`, in memory only. The town's household is only read and must be unchanged; the copies are removed and counted.
+
+- off: the three dates read "never": `verdict: BROKEN`
+- on: all three right to within an hour, "never" stays never, allergy types kept: `verdict: FIXED`
+- cross, in both arms: the export written with the other switch position is read without an exception, everybody is there, no dates (as in EA's game): `verdict: LOADS`
