@@ -1,0 +1,160 @@
+address,name,type,comment
+0x00401000,RWFS_AsyncOp_ctor,function,"[unverified: a second check did not confirm the name] clears the op, status +0x04 = -3 (idle), callback +0x18 = no-op default <docs/08>"
+0x00401040,RWFS_AsyncOp_dtor,function,"[unverified: a second check did not confirm the name] clears status, handle and device fields <docs/08>"
+0x00401170,RWFS_AsyncOp_DoRead,function,"[unverified: inferred, body read in part] op body at +0x44: driver seek (slot 0x1C), read (slot 0x18), tell (slot 0x20), advances the device position +0xC0 <docs/08>"
+0x00401230,RWFS_AsyncOp_SetPriority,function,"[unverified: a second check did not confirm the name] no-op when unchanged, else re-queues through 0x401E20 <docs/08>"
+0x00401260,RWFS_AsyncOp_Cancel,function,"[unverified: a second check did not confirm the name] pending ops only, through 0x401810 <docs/08>"
+0x00401290,RWFS_AsyncOp_WaitTimeout,function,"[unverified: a second check did not confirm the name] waits up to *timeout ms when non-zero, returns the status +0x04 <docs/08>"
+0x004012C0,RWFS_AsyncOp_WaitResult32,function,"[unverified: a second check did not confirm the name] waits, then returns the result at +0x10 (open: handle) <docs/08>"
+0x004012F0,RWFS_AsyncOp_WaitResult64,function,"[unverified: a second check did not confirm the name] waits, then returns the 64-bit result at +0x38 (bytes moved) <docs/08>"
+0x004013A0,RWFS_AsyncOp_BeginClose,function,"[unverified: a second check did not confirm the name] fills the op for a handle, op body 0x401060, queues it <docs/08>"
+0x00401480,RWFS_AsyncOp_BeginRead,function,"[unverified: a second check did not confirm the name] offset +0x20, size +0x28, buffer +0x30, op body 0x401170, queues it <docs/08>"
+0x00401500,RWFS_AsyncOp_BeginOpen,function,"[unverified: inferred, body read in part] copies the path to +0x30, finds the device, op body 0x401320, queues it <docs/08>"
+0x004015B0,RWFS_StrICmp,function,[unverified: a second check did not confirm the name] ASCII case-insensitive compare of two strings <docs/08>
+0x00401620,RWFS_AsyncOp_WaitUntilDone,function,[unverified: a second check did not confirm the name] loops on the device semaphore until the status is non-zero or the tick deadline passes <docs/08>
+0x00401660,RWFS_OpList_Remove,function,"[unverified: a second check did not confirm the name] unlinks one node from the singly linked list with count, optional search hint; true when removed <docs/08>"
+0x004016F0,RWFS_DeviceDriver_AddName,function,"[unverified: a second check did not confirm the name] appends a copied device name to the driver name list, count +0x0C <docs/08>"
+0x00401740,RWFS_Device_dtor,function,"[unverified: a second check did not confirm the name] stops the I/O thread (flag +0x05, signal, Sleep loop), closes thread and sync objects, clears the queue <docs/08>"
+0x00401810,RWFS_Device_CancelQueued,function,"[unverified: a second check did not confirm the name] under the device lock +0x18: removes the op, status -1, runs the callback <docs/08>"
+0x00401860,RWFS_DeviceDriver_ctor,function,"[unverified: a second check did not confirm the name] vtable 0xF97F88, empty name list, adds one name <docs/08>"
+0x004018A0,RWFS_DeviceDriver_dtor,function,"[unverified: a second check did not confirm the name] vtable 0xF97F88, unlinks the name list <docs/08>"
+0x004018E0,RWFS_DeviceDriver_deletingDtor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] dtor plus EA_Free on flag 1 <docs/08>"
+0x00401900,RWFS_DeviceDriver_FreeNames,function,[unverified: a second check did not confirm the name] removes and frees every name node <docs/08>
+0x00401940,RWFS_Manager_ResolvePath,function,"[unverified: inferred, body read in part] makes the path absolute with the current directory and finds the device by its prefix before the colon <docs/08>"
+0x00401AC0,RWFS_Device_PickNearestOp,function,"[unverified: inferred from callers, callees and body] among equal-priority reads takes the one whose driver location plus offset is nearest after the head position +0xC0 <docs/08>"
+0x00401E20,RWFS_Device_ChangeOpPriority,function,"[unverified: a second check did not confirm the name] under the device lock +0x18: remove, set +0x0C, queue again <docs/08>"
+0x00401E70,RWFS_Device_ctor,function,"[unverified: a second check did not confirm the name] mutex, semaphore and thread objects, driver +0xBC, starts the I/O thread when flag 1 is not set <docs/08>"
+0x00401EF0,RWFS_Alloc,function,"[verified: body read in the Ghidra decompile, Steam 1.67] allocator [0x11AF58C] slot 4, tag filesystem/Manager/Allocate <docs/08>"
+0x00401F10,RWFS_Free,function,[unverified: a second check did not confirm the name] allocator [0x11AF58C] slot 0x0C <docs/08>
+0x00401F30,RWFS_Manager_SetSearchPath,function,"[unverified: a second check did not confirm the name] splits a semicolon list into directory entries, each with its device <docs/08>"
+0x00402080,RWFS_DefaultAllocator_AlignedAlloc,function,"[unverified: a second check did not confirm the name] _aligned_malloc(size, alignment) <docs/08>"
+0x004020A0,RWFS_DefaultAllocator_Free,function,[unverified: a second check did not confirm the name] _aligned_free <docs/08>
+0x004020B0,RWFS_Manager_ctor,function,"[unverified: a second check did not confirm the name] copies the init parameters, clears the device list <docs/08>"
+0x00402100,RWFS_Manager_Init,function,"[verified: body read in the Ghidra decompile, Steam 1.67] sets the allocator, allocates the 0x48-byte manager [0x11AF588], runs 0x402410 <docs/08>"
+0x00402160,RWFS_Manager_GetInstance,function,"[verified: body read in the Ghidra decompile, Steam 1.67] returns [0x11AF588], creates it with default parameters on first use <docs/08>"
+0x004021D0,RWFS_Manager_AddDevice,function,[unverified: a second check did not confirm the name] allocates a 200-byte device for a driver and appends it to the manager list <docs/08>
+0x00402240,RWFS_Manager_RemoveDevice,function,"[unverified: a second check did not confirm the name] unlinks, destroys and frees one device <docs/08>"
+0x00402280,RWFS_Manager_dtor,function,"[unverified: inferred, body read in part] frees the search path and destroys all devices <docs/08>"
+0x00402410,RWFS_Manager_InitDevices,function,"[verified: body read in the Ghidra decompile, Steam 1.67] allocates path buffers, adds the null: device and the drive devices, search path = current directory <docs/08>"
+0x004024B0,RWFS_Manager_Shutdown,function,"[unverified: a second check did not confirm the name] destroys and frees [0x11AF588], clears the allocator <docs/08>"
+0x004024F0,RWFS_Handle_ctor,function,"[unverified: inferred, body read in part] opens the path through the device driver (slot 0x0C), tries each search-path entry for a relative path <docs/08>"
+0x00402670,RWFS_Handle_dtor,function,"[unverified: a second check did not confirm the name] closes through driver slot 0x10, clears the fields <docs/08>"
+0x004026C0,RWFS_NullDeviceDriver_deletingDtor,function,"[unverified: inferred from callers, callees and body] vtable 0xF98040, base dtor, free on flag 1 <docs/08>"
+0x004026F0,RWFS_Handle_GetPosition,function,"[unverified: inferred from callers, callees and body] returns the 64-bit field +0x18 that seek and read refresh from driver slot 0x20 <docs/08>"
+0x00402700,RWFS_Handle_GetLocation,function,"[unverified: inferred from callers, callees and body] driver slot 0x28 on the handle (used to order reads) <docs/08>"
+0x00402780,RWStream_SubBufferedBytes,function,"[unverified: a second check did not confirm the name] under the stream lock +0x08: +0x84 -= n, raises the read priority when it drops under the threshold +0x7C <docs/08>"
+0x004027E0,RWStream_AllocRequest,function,[unverified: a second check did not confirm the name] pops a request from the free list +0xA0 and gives it a new serial id <docs/08>
+0x00402850,RWStream_AppendRequest,function,"[unverified: a second check did not confirm the name] links the request at the tail +0x9C, state 1 (queued) <docs/08>"
+0x004028D0,RWStream_FreeRequest,function,[unverified: a second check did not confirm the name] unlinks the request and pushes it on the free list +0xA0 <docs/08>
+0x00402A50,RWStream_StartNextRequest,function,"[unverified: inferred, body read in part] moves the next queued request to state 2 and opens its file or starts on its memory block <docs/08>"
+0x00402C20,RWStream_CloseFile,function,"[unverified: a second check did not confirm the name] close op on +0x1AC, waits for it, clears the handle <docs/08>"
+0x00402C80,RWStream_QueueRequest,function,"[unverified: a second check did not confirm the name] file request: name, offset, end position, start and end callbacks; starts reading when the stream is idle <docs/08>"
+0x00402D70,RWStream_QueueFile,function,"[unverified: inferred from callers, callees and body] QueueRequest with a fixed empty name argument at 0xF97F7A <docs/08>"
+0x00402DA0,RWStream_QueueMemory,function,[unverified: a second check did not confirm the name] request type 1 on a caller buffer; starts the stream when idle <docs/08>
+0x00402E50,RWStream_GetChunk,function,[unverified: a second check did not confirm the name] under the stream lock +0x08: takes the next ready chunk of a reader and moves the reader on <docs/08>
+0x00402F00,RWStream_GetRequestBytes,function,"[unverified: inferred from callers, callees and body] field +0x138 of the request with this id, 0 when stale; checked in the disassembly <docs/08>"
+0x00402F40,RWStream_GetState,function,[unverified: a second check did not confirm the name] returns the stream state +0x70 <docs/08>
+0x00402F50,RWStream_IsReaderDone,function,"[unverified: inferred from callers, callees and body] true when the stream state +0x70 is 0 and the reader byte count +0x0C is 0; checked in the disassembly <docs/08>"
+0x00402F70,RWStream_GetReaderRequestId,function,"[unverified: inferred from callers, callees and body] id of the request whose buffer range holds the read position of the reader, 0 without data; under the stream lock +0x08 <docs/08>"
+0x00402FF0,RWStream_GetRequestState,function,"[unverified: a second check did not confirm the name] state of the request with this id, 0 when the id is stale <docs/08>"
+0x00403030,RWStream_ctor,function,"[unverified: inferred, body read in part] magic 0x4D525453, request array of 0x140 bytes each, buffer range +0x64..+0x6C, read block +0x208 <docs/08>"
+0x00403220,RWStream_FreeLists,function,"[unverified: inferred, body read in part] frees the chunk, parser and reader lists <docs/08>"
+0x004033E0,RWStream_Create,function,"[unverified: a second check did not confirm the name] allocates 0x218 bytes, constructs, returns the first reader +0x4C <docs/08>"
+0x00403420,RWStream_AddParser,function,"[unverified: inferred from callers, callees and body] adds a (function, context, id) node to list +0x40 that 0x4035A0 walks per chunk <docs/08>"
+0x004034C0,RWStream_SetPriorityThreshold,function,[unverified: a second check did not confirm the name] sets +0x7C and changes the priority of the running read when the level crosses it <docs/08>
+0x00403520,RWStream_AddReader,function,[unverified: a second check did not confirm the name] appends a new 0x14-byte reader to list +0x4C <docs/08>
+0x00403570,RWStream_QueueFileNamed,function,"[unverified: inferred from callers, callees and body] QueueRequest with a zero second argument <docs/08>"
+0x004035A0,RWStream_ParseChunks,function,"[unverified: inferred, body read in part] runs the parsers over the bytes between +0x8C and +0x90 and adds chunk nodes <docs/08>"
+0x004037B0,RWStream_OnReadDone,function,"[unverified: inferred, body read in part] read callback: advances the file and buffer positions, sets end-of-file, parses, starts the next read <docs/08>"
+0x00403910,RWStream_StartRead,function,"[unverified: inferred from callers, callees and body] frees released chunks, computes the ring-buffer room and begins the next read; body partly read <docs/08>"
+0x00403BB0,RWStream_CancelRequest,function,"[unverified: inferred, body read in part] by id: a queued one is freed, a running one goes to state 4 and its chunks are released <docs/08>"
+0x00403CD0,RWStream_CancelAll,function,"[unverified: inferred, body read in part] cancels all requests, drops all chunks and the buffered byte count <docs/08>"
+0x00403E00,RWStream_ReleaseChunk,function,"[unverified: a second check did not confirm the name] chunk state 2, subtracts its size, restarts the read when the stream was full (state 2) <docs/08>"
+0x00403E80,RWStream_Destroy,function,"[unverified: a second check did not confirm the name] cancels all, waits in a Sleep loop for the running read, closes the file, frees the lists <docs/08>"
+0x00403F50,RWFS_WinDriver_Close,function,[unverified: a second check did not confirm the name] CloseHandle and frees the handle block <docs/08>
+0x00404520,RWFS_WinDriver_deletingDtor,function,"[unverified: a second check did not confirm the name] vtable 0xF98098, base dtor, free on flag 1 <docs/08>"
+0x004046B0,RWFS_AddDriveDevices,function,"[unverified: a second check did not confirm the name] GetLogicalDrives, one device per drive letter <docs/08>"
+0x00404760,Memset32,function,"[unverified: inferred, body read in part] fills with a 32-bit pattern in 32, 8, 4, 2 and 1 byte steps <docs/08>"
+0x00404800,ParseHexU32,function,"[unverified: inferred from callers, callees and body] skips to the first hex digit or minus sign, then accumulates hex digits <docs/08>"
+0x004048B0,StrCpy_NarrowToWide,function,[unverified: a second check did not confirm the name] zero-extends bytes to 16-bit characters <docs/08>
+0x004048E0,MemCpyBlocks,function,"[unverified: inferred from callers, callees and body] aligned copy with a separate path for sizes from 0x200; body partly read <docs/08>"
+0x00404A20,Stopwatch_CalibrateTsc,function,"[unverified: inferred, body read in part] real-time priority, compares rdtsc with QueryPerformanceCounter <docs/08>"
+0x00404C70,Stopwatch_SetUnits,function,[unverified: a second check did not confirm the name] unit code to ticks-to-unit factor at +0x20 <docs/08>
+0x00404D30,Stopwatch_InitFactors,function,"[unverified: inferred, body read in part] factors for ns to hours and the call overhead of the counters <docs/08>"
+0x00404F60,Stopwatch_ctor,function,"[unverified: a second check did not confirm the name] calibrates on first use, sets units, optional start <docs/08>"
+0x004050A0,Stopwatch_GetElapsedFloat,function,"[unverified: a second check did not confirm the name] running plus accumulated ticks minus the call overhead, times the unit factor <docs/08>"
+0x004A0980,ResourceConfig_AcceptToken,function,[unverified: a second check did not confirm the name] case-insensitive compare with the current token; true and advances on a match; checked in the disassembly <docs/08>
+0x004A09B0,ResourceConfig_ReportError,function,"[unverified: inferred from callers, callees and body] stores the code at +0x2EC and calls the handler +0x2E4 <docs/08>"
+0x004A0A00,RefPtr_AssignSubobject,function,"[verified: body read in the Ghidra decompile, Steam 1.67] add-ref new and release old through the interface at +0x04 <docs/08>"
+0x004A0A40,CopyBackward20,function,[unverified: a second check did not confirm the name] backward copy of 20-byte elements <docs/08>
+0x004A0FF0,WStrHash_FindInChain,function,[unverified: a second check did not confirm the name] walks a bucket chain (next +0x08) with a 16-bit string compare; null when absent <docs/08>
+0x004A1040,PtrVector_FreeStorage,function,[unverified: a second check did not confirm the name] returns the 4-byte element storage to its allocator <docs/08>
+0x004A11E0,WStrHash_FindInChainNext4,function,[unverified: a second check did not confirm the name] same as 0x4A0FF0 with next at +0x04 <docs/08>
+0x004A19F0,WString_FreeStorage,function,[unverified: a second check did not confirm the name] frees a 16-bit string buffer unless it is the inline one <docs/08>
+0x004A1A80,Vector20_PushBack,function,"[unverified: a second check did not confirm the name] 20-byte elements, grows through 0x49E9E0 <docs/08>"
+0x004A1B80,PathString_ctorCopy,function,"[verified: body read in the Ghidra decompile, Steam 1.67] tag Services/EAIO/PathString <docs/08>"
+0x004A1BA0,Vector4_PushBack,function,"[unverified: a second check did not confirm the name] 4-byte elements, grows through 0x93B2C0 <docs/08>"
+0x004A3870,ScopedLock_ctor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] stores the argument and acquires that lock (0xFB217C is the deadline argument) <docs/08>"
+0x004A3890,ResourceKey_Equals,function,"[unverified: a second check did not confirm the name] compares all four dwords; true when equal, checked in the disassembly <docs/08>"
+0x004A3A50,ResourceKey_Less,function,"[unverified: a second check did not confirm the name] order: dword 0, 1, 3, 2, unsigned; checked in the disassembly <docs/08>"
+0x004A3CF0,ResourceKey_LessFunctor,function,"[unverified: a second check did not confirm the name] same order as 0x4A3A50, callee cleans the stack <docs/08>"
+0x004A42C0,DDFRecord_ctor,function,[unverified: a second check did not confirm the name] file stream plus 16-byte key at +0x230 and owner +0x240 <docs/08>
+0x004A4330,DDFRecord_deletingDtor,function,"[unverified: a second check did not confirm the name] file stream dtor, free on flag 1 <docs/08>"
+0x004A4460,DDFFolder_Close,function,[unverified: a second check did not confirm the name] clears the folder path and frees the key-to-file tree <docs/08>
+0x004A4740,DDFFolder_ctor,function,"[unverified: inferred, body read in part] empty path and tree, tag ResourceMan/DDF/DDFS <docs/08>"
+0x004A47A0,DDFFolder_dtor,function,"[unverified: a second check did not confirm the name] close, then frees the tree and the path <docs/08>"
+0x004A49D0,ResourceKeyVector_PushBack,function,"[unverified: a second check did not confirm the name] 16-byte elements, grows through 0x6D3810 <docs/08>"
+0x004A6030,DDFDatabase_deletingDtor,function,"[unverified: inferred from callers, callees and body] vtable 0xFB2420, dtor 0x4A5620, free on flag 1 <docs/08>"
+0x004A6820,DBPF_PackedFile_NewRecordRead,function,"[verified: body read in the Ghidra decompile, Steam 1.67] allocates the 0x68-byte RecordRead <docs/08>"
+0x004A68E0,DBPF_PackedFile_NewModifiableIndex,function,"[verified: body read in the Ghidra decompile, Steam 1.67] allocates 0x30 bytes and builds IndexMap_A <docs/08>"
+0x004A6950,DBPF_PackedFile_FreeRange,function,[unverified: a second check did not confirm the name] adds offset and size to a hole table through 0x4AC610 and sets the dirty byte +0x38C <docs/08>
+0x004A69B0,DBPF_PackedFile_SetWriteOptions,function,"[unverified: inferred from callers, callees and body] flags +0x33C and a ratio +0x340 when it is at least the constant 0xF98964 <docs/08>"
+0x004A6AB0,KeyValue20_ctor,function,[unverified: a second check did not confirm the name] copies a 16-byte key and one dword <docs/08>
+0x004A6AE0,DBPF_PackedFile_Close,function,"[verified: body read in the Ghidra decompile, Steam 1.67] commits when opened for access, resets the file stream, releases the index <docs/08>"
+0x004A6BD0,DBPF_PackedFile_IndexSlot1C,function,"[unverified: inferred from callers, callees and body] under the package lock +0x270 forwards two arguments to index slot 0x1C <docs/08>"
+0x004A6C30,DBPF_PackedFile_IndexSlot20,function,"[unverified: inferred from callers, callees and body] under the package lock +0x270 forwards one argument to index slot 0x20 <docs/08>"
+0x004A6DC0,DBPF_PackedFile_SetCallback,function,"[unverified: inferred from callers, callees and body] under the package lock +0x270 stores two values at +0x2DC/+0x2E0 and sets +0x338 <docs/08>"
+0x004A6EB0,DBPF_PackedFile_GetField344,function,"[verified: body read in the Ghidra decompile, Steam 1.67] under the package lock +0x270 <docs/08>"
+0x004A7450,DBPF_PackedFile_SeekTo,function,"[unverified: a second check did not confirm the name] file stream slot 0x28, or the memory image position +0x26C <docs/08>"
+0x004A74F0,DBPF_PackedFile_WriteBytes,function,"[unverified: inferred from callers, callees and body] file stream slot 0x38 when no memory image +0x264; low byte 0 otherwise <docs/08>"
+0x004A7510,DBPF_PackedFile_GetSize,function,[unverified: a second check did not confirm the name] under the package stream lock +0x2A0: file stream slot 0x1C or memory image size +0x268 <docs/08>
+0x004A7560,DBPF_PackedFile_SetSize,function,"[unverified: inferred from callers, callees and body] under the package stream lock +0x2A0: file stream slot 0x20 <docs/08>"
+0x004A7630,DBPF_PackedFile_Flush,function,"[unverified: inferred from callers, callees and body] under the package stream lock +0x2A0: file stream slot 0x34 <docs/08>"
+0x004A7680,DBPF_PackedFile_GetStreamState,function,"[unverified: inferred from callers, callees and body] file stream slot 0x14 when no memory image <docs/08>"
+0x004A76A0,RbTree28_FreeSubtree,function,[unverified: a second check did not confirm the name] recursive free of 0x28-byte nodes <docs/08>
+0x004A8400,RbTree28_Erase,function,[unverified: a second check did not confirm the name] erases one node of 0x28 bytes and returns the next <docs/08>
+0x004A8D00,DBPF_PackedFile_deletingDtor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] dtor 0x4A8440, free on flag 1 <docs/08>"
+0x004A8D30,DBPF_PackedFile_SetPath,function,"[verified: body read in the Ghidra decompile, Steam 1.67] only while not open: clears the memory image fields and assigns the path string <docs/08>"
+0x004A9480,ByteVector_ctorZeroed,function,[unverified: a second check did not confirm the name] allocates and clears n bytes <docs/08>
+0x004A9B20,DBPF_PackedFile_Compact,function,"[unverified: a second check did not confirm the name] WriteCompact once (guard +0x38D), whole rewrite under the package lock +0x270 <docs/08>"
+0x004AA4E0,DBPF_HoleTable_TotalBytes,function,"[verified: body read in the Ghidra decompile, Steam 1.67] walks the whole tree and sums +0x14 <docs/08>"
+0x004AA5E0,RbTree_EraseNode,function,"[unverified: a second check did not confirm the name] unlink, rebalance, EA_Free, returns the next node <docs/08>"
+0x004AB070,DBPF_HoleTable_Reset,function,"[verified: body read in the Ghidra decompile, Steam 1.67] frees the tree and sets the first field <docs/08>"
+0x004AB5A0,DBPF_IndexCompressed_deletingDtor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] dtor 0x4AAFF0, free on flag 1 <docs/08>"
+0x004AB5C0,DBPF_HoleTable_ctor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] empty tree, tag PackedFile/HoleTable <docs/08>"
+0x004AB670,ResourceKeyHashMap_Insert,function,"[unverified: inferred from callers, callees and body] hash = dword 0 xor dword 3 (group not used), returns the existing node or adds a 0x28-byte one <docs/08>"
+0x004AD920,DBPF_RecordWrite_DeleteTempFile,function,[unverified: a second check did not confirm the name] closes the temp stream at +0x58 when open and deletes its file <docs/08>
+0x004AD9D0,DBPF_RecordWrite_GetStream,function,"[unverified: a second check did not confirm the name] temp file stream +0x58 when open, else memory stream +0x2C <docs/08>"
+0x004ADA20,DBPF_RecordWrite_GetSize,function,[unverified: a second check did not confirm the name] forwards slot 0x1C to the temp file or the memory stream <docs/08>
+0x004ADA50,DBPF_RecordWrite_SetSize,function,[unverified: a second check did not confirm the name] forwards slot 0x20 <docs/08>
+0x004ADA90,DBPF_RecordWrite_GetPosition,function,[unverified: a second check did not confirm the name] forwards slot 0x24 <docs/08>
+0x004ADAD0,DBPF_RecordWrite_SetPosition,function,[unverified: a second check did not confirm the name] forwards slot 0x28 <docs/08>
+0x004ADB10,DBPF_RecordWrite_GetAvailable,function,[unverified: a second check did not confirm the name] forwards slot 0x2C <docs/08>
+0x004ADB40,DBPF_RecordWrite_Read,function,[unverified: a second check did not confirm the name] forwards slot 0x30 <docs/08>
+0x004ADB80,DBPF_RecordWrite_Flush,function,[unverified: a second check did not confirm the name] forwards slot 0x34 <docs/08>
+0x004AE3C0,DBPF_RecordWrite_dtor,function,"[unverified: a second check did not confirm the name] notifies the owner through slot 0x3C, drops the temp file and both streams <docs/08>"
+0x004AE420,DBPF_RecordRead_deletingDtor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] dtor plus free on flag 1 <docs/08>"
+0x004AE440,DBPF_RecordWrite_deletingDtor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] dtor plus free on flag 1 <docs/08>"
+0x004AE7C0,String_ctorFill,function,[unverified: a second check did not confirm the name] n copies of one byte plus terminator <docs/08>
+0x004AEB70,HashStringFNV24,function,"[unverified: inferred from callers, callees and body] 0x7CFCC0 hash folded to 24 bits (low 24 xor high 8) <docs/08>"
+0x004AECC0,Interface_Cast226A1DE,function,"[unverified: inferred from callers, callees and body] asks slot 0x0C for interface id 0x0226A1DE, null-safe <docs/08>"
+0x004AF130,ResourceKey_Swap,function,[unverified: a second check did not confirm the name] swaps two 16-byte keys <docs/08>
+0x004AF670,ResourceKey_AdjacentFind,function,[unverified: a second check did not confirm the name] first pair of equal neighbours in a key range <docs/08>
+0x004AFD40,DatabasePriorityLess,function,"[unverified: inferred from callers, callees and body] higher dword 3 first, then dwords 0 to 2 ascending; checked in the disassembly <docs/08>"
+0x004B0250,RefPtrPair_ReleaseRange,function,[unverified: a second check did not confirm the name] releases the first pointer of every 8-byte element <docs/08>
+0x004B0B00,RbTree20_FreeSubtree,function,[unverified: a second check did not confirm the name] recursive free of 0x20-byte nodes <docs/08>
+0x004B0DD0,RbTree20_Erase,function,[unverified: a second check did not confirm the name] erases one 0x20-byte node and returns the next <docs/08>
+0x004B35A0,ResourceMan_Manager_deletingDtor,function,"[verified: body read in the Ghidra decompile, Steam 1.67] dtor 0x4B30B0, free on flag 1 <docs/08>"
+0x004B35C0,StreamRecord_Close,function,"[unverified: a second check did not confirm the name] closes the owned stream at +0x0C once (slot 0x18), deletes it when +0x21 is set <docs/08>"
+0x004B3600,StreamRecord_dtor,function,"[unverified: a second check did not confirm the name] vtable 0xFB2F30, same close and delete <docs/08>"
+0x004B3650,StreamRecord_ctor,function,"[unverified: a second check did not confirm the name] vtable 0xFB2F30: owner, stream, 16-byte key, close and delete flags <docs/08>"
