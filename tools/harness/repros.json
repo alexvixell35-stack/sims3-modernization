@@ -330011,6 +330011,90 @@
     "cleanup": []
   },
   {
+    "id": "memorynoticesim-force",
+    "bug": "The dialog behind a memory's notice takes the selected Sim for the memory's owner: wrong name in the text, and Delete lowers the wrong Sim's count of memories; deleting twice lowers it twice (docs/12540)",
+    "fix": "ts3fixes MemoryNotice.cs: memorynoticesim (default on, EA bug fix), docs/12540",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: both Sims get empty lists with one scratch memory each, so no other path of EA can change the two counters; lists and counters are put back in the same command. make_sim adds a second Sim (the household may have one only). The dialog window itself is not opened. Built 2026-12-26 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120497 up). on: 'verdict: FIXED' (fixed 120498 up). errors 120499 = 0.",
+    "switches": [
+      "memorynoticesim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "make_sim",
+        "args": {
+          "age": "Adult"
+        },
+        "setup": true,
+        "optional": true,
+        "waitS": 10,
+        "note": "a second Sim of the household, in case there is one only (refused when the household is full)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorynoticesim": false
+        },
+        "mustMatch": "\"memorynoticesim\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "memorynoticesim_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the dialog's calls (text, delete, delete again) with the selected Sim on a memory of another Sim of the household; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemorynoticesimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorynoticesim": true
+        },
+        "mustMatch": "\"memorynoticesim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "memorynoticesim_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the dialog's calls (text, delete, delete again) with the selected Sim on a memory of another Sim of the household; set-up, call, reading and clean-up in one command"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemorynoticesimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -333195,89 +333279,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "memorynoticesim-force",
-    "bug": "The dialog behind a memory's notice takes the selected Sim for the memory's owner: wrong name in the text, and Delete lowers the wrong Sim's count of memories; deleting twice lowers it twice (docs/12540)",
-    "fix": "ts3fixes MemoryNotice.cs: memorynoticesim (default on, EA bug fix), docs/12540",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: both Sims get empty lists with one scratch memory each, so no other path of EA can change the two counters; lists and counters are put back in the same command. make_sim adds a second Sim (the household may have one only). The dialog window itself is not opened. Built 2026-12-26 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 120497 up). on: 'verdict: FIXED' (fixed 120498 up). errors 120499 = 0.",
-    "switches": [
-      "memorynoticesim"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "make_sim",
-        "args": {
-          "age": "Adult"
-        },
-        "setup": true,
-        "optional": true,
-        "waitS": 10,
-        "note": "a second Sim of the household, in case there is one only (refused when the household is full)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "memorynoticesim": false
-        },
-        "mustMatch": "\"memorynoticesim\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "memorynoticesim_force",
-        "args": {},
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: the dialog's calls (text, delete, delete again) with the selected Sim on a memory of another Sim of the household; set-up, call, reading and clean-up in one command"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MemorynoticesimCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "memorynoticesim": true
-        },
-        "mustMatch": "\"memorynoticesim\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "memorynoticesim_force",
-        "args": {},
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: the dialog's calls (text, delete, delete again) with the selected Sim on a memory of another Sim of the household; set-up, call, reading and clean-up in one command"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MemorynoticesimCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ]
   }
 ]
