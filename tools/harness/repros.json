@@ -330029,18 +330029,10 @@
       },
       "\"queued\":true": {
         "match": [
-          "{\"asker\":\"A B\",\"active\":\"C D\",\"test\":\"Pass\",\"queued\":true,\"liking\":90}"
+          "{\"test\":\"Pass\",\"queued\":true,\"liking\":90}"
         ],
         "noMatch": [
-          "{\"asker\":\"A B\",\"active\":\"C D\",\"test\":\"Root_Fail\",\"queued\":false,\"liking\":90}"
-        ]
-      },
-      "\"rejected\":true": {
-        "match": [
-          "{\"asker\":\"A B\",\"liking\":70,\"delta\":-20,\"rejected\":true,\"queue\":0}"
-        ],
-        "noMatch": [
-          "{\"asker\":\"A B\",\"liking\":90,\"delta\":0,\"rejected\":false,\"queue\":1}"
+          "{\"test\":\"Root_Fail\",\"queued\":false,\"liking\":90}"
         ]
       },
       "\"moveinrejectonce_would_skip\":[1-9]": {
@@ -330078,6 +330070,22 @@
           "{\"moveinrejectonce_skipped\":1,\"moveinrejectonce_errors\":3}",
           "{\"moveinrejectonce_errors\":10}"
         ]
+      },
+      "\"hits\":2": {
+        "match": [
+          "{\"liking\":70,\"delta\":-20,\"rejected\":true,\"hits\":2,\"queue\":0}"
+        ],
+        "noMatch": [
+          "{\"liking\":80,\"delta\":-10,\"rejected\":true,\"hits\":1,\"queue\":0}"
+        ]
+      },
+      "\"hits\":1": {
+        "match": [
+          "{\"liking\":80,\"delta\":-10,\"rejected\":true,\"hits\":1,\"queue\":0}"
+        ],
+        "noMatch": [
+          "{\"liking\":70,\"delta\":-20,\"rejected\":true,\"hits\":2,\"queue\":0}"
+        ]
       }
     },
     "steps": [
@@ -330105,13 +330113,13 @@
       },
       {
         "cmd": "game_state",
-        "note": "OFF arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule",
+        "note": "OFF arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule (the liking read next proves which prompt it was)",
         "until": {
           "cmd": "auto_dialog",
           "all": [
             {
-              "path": "rule",
-              "matches": "move in"
+              "path": "open",
+              "equals": true
             }
           ],
           "everyS": 2,
@@ -330127,9 +330135,24 @@
           "op": "check"
         },
         "waitS": 5,
-        "note": "OFF arm: the asker's liking dropped (EA: -20 off, -10 with the fix)",
-        "mustMatch": "\"rejected\":true",
-        "max": 300
+        "note": "OFF arm: the asker's liking: two hits (-20), EA's double",
+        "mustMatch": "\"hits\":2",
+        "max": 300,
+        "until": {
+          "cmd": "repro_moveinreject",
+          "args": {
+            "op": "check"
+          },
+          "all": [
+            {
+              "path": "rejected",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30,
+          "hollow": "the no never reached the liking"
+        }
       },
       {
         "cmd": "patches",
@@ -330163,13 +330186,13 @@
       },
       {
         "cmd": "game_state",
-        "note": "ON arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule (fresh state)",
+        "note": "ON arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule (fresh state) (the liking read next proves which prompt it was)",
         "until": {
           "cmd": "auto_dialog",
           "all": [
             {
-              "path": "rule",
-              "matches": "move in"
+              "path": "open",
+              "equals": true
             }
           ],
           "everyS": 2,
@@ -330185,9 +330208,24 @@
           "op": "check"
         },
         "waitS": 5,
-        "note": "ON arm: the asker's liking dropped (EA: -20 off, -10 with the fix) (fresh state)",
-        "mustMatch": "\"rejected\":true",
-        "max": 300
+        "note": "ON arm: the asker's liking: one hit (-10), the repeat skipped",
+        "mustMatch": "\"hits\":1",
+        "max": 300,
+        "until": {
+          "cmd": "repro_moveinreject",
+          "args": {
+            "op": "check"
+          },
+          "all": [
+            {
+              "path": "rejected",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30,
+          "hollow": "the no never reached the liking"
+        }
       },
       {
         "cmd": "patches",

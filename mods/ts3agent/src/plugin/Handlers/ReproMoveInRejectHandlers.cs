@@ -17,8 +17,8 @@ namespace Ts3Agent
     //     NPCAskToMoveIn.Test: the target is the active Sim, households differ, the asker has a household and a home lot),
     //     puts it 1.3 m from the active Sim, sets its liking for the active Sim to 90 (>= MovingSituation.RelationshipForMoveIn)
     //     and queues EA's NPCAskToMoveIn on it. EA's MoveInPrompt (AcceptCancelDialog) is then answered "no" by the next
-    //     repro step (auto_dialog, its move-in rule). Answer: {"asker":..,"active":..,"test":"Pass","queued":true,"liking":90}.
-    //   check: {"asker":..,"liking":<now>,"delta":<now - 90>,"rejected":<delta <= -5>,"queue":<asker's queue count>}.
+    //     repro step (auto_dialog, its move-in rule). Answer: {"test":"Pass","queued":true,"liking":90}.
+    //   check: {"liking":<now>,"delta":<now - 90>,"rejected":<delta <= -5>,"hits":<0|1|2>,"queue":<asker's queue count>}.
     //     EA's "no" runs OnMoveInRequestRejected twice (-20); ts3fixes skips the repeat with the switches on (-10).
     //   The switches themselves are flipped by the repro's `patches` steps, never here.
     public static partial class Handlers
@@ -41,10 +41,10 @@ namespace Ts3Agent
                 if (sRmiAsker == null) throw new McpException("repro_moveinreject: arm first");
                 Relationship rel = Relationship.Get(sRmiAsker, me, false);
                 float now = rel != null ? rel.LTR.Liking : 0f;
-                r["asker"] = sRmiAsker.FullName;
                 r["liking"] = now;
                 r["delta"] = now - sRmiLiking;
                 r["rejected"] = now - sRmiLiking <= -5f;
+                r["hits"] = now - sRmiLiking <= -15f ? 2 : now - sRmiLiking <= -5f ? 1 : 0;  // EA: -10 a hit
                 r["queue"] = sRmiAsker.InteractionQueue != null ? sRmiAsker.InteractionQueue.Count : -1;
                 return r;
             }
@@ -70,6 +70,7 @@ namespace Ts3Agent
             sRmiAsker = pick;
             pick.InteractionQueue.CancelAllInteractions();
             pick.SetPosition(me.Position + new Vector3(1.3f, 0f, 0.6f));
+            if (me.LotCurrent != null && !me.LotCurrent.IsWorldLot) pick.GreetSimOnLot(me.LotCurrent);  // may walk to the active Sim indoors
             Relationship relA = Relationship.Get(pick, me, true);
             relA.LTR.SetLiking(90f);
             sRmiLiking = relA.LTR.Liking;
@@ -78,8 +79,6 @@ namespace Ts3Agent
             GreyedOutTooltipCallback gt = null;
             InteractionTestResult tr = ii.InteractionDefinition.Test(ref prm, ref gt);
             bool test = tr == InteractionTestResult.Pass;
-            r["asker"] = pick.FullName;
-            r["active"] = me.FullName;
             r["test"] = tr.ToString();
             r["queued"] = test && pick.InteractionQueue.Add(ii);
             r["liking"] = sRmiLiking;
