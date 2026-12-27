@@ -331101,7 +331101,22 @@
           "op": "mount"
         },
         "mustMatch": "\"queued\":true",
-        "waitS": 45,
+        "timeoutS": 170,
+        "until": {
+          "cmd": "petfix_force",
+          "args": {
+            "op": "mounted"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150
+        },
+        "waitS": 2,
         "note": "off arm: EA's Mount, time to walk up and mount"
       },
       {
@@ -331172,7 +331187,22 @@
           "op": "mount"
         },
         "mustMatch": "\"queued\":true",
-        "waitS": 45,
+        "timeoutS": 170,
+        "until": {
+          "cmd": "petfix_force",
+          "args": {
+            "op": "mounted"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150
+        },
+        "waitS": 2,
         "note": "on arm: EA's Mount, time to walk up and mount"
       },
       {
@@ -331353,7 +331383,22 @@
           "op": "mount"
         },
         "mustMatch": "\"queued\":true",
-        "waitS": 45,
+        "timeoutS": 170,
+        "until": {
+          "cmd": "petfix_force",
+          "args": {
+            "op": "mounted"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150
+        },
+        "waitS": 2,
         "note": "off arm: EA's Mount, time to walk up and mount"
       },
       {
@@ -331424,7 +331469,22 @@
           "op": "mount"
         },
         "mustMatch": "\"queued\":true",
-        "waitS": 45,
+        "timeoutS": 170,
+        "until": {
+          "cmd": "petfix_force",
+          "args": {
+            "op": "mounted"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 150
+        },
+        "waitS": 2,
         "note": "on arm: EA's Mount, time to walk up and mount"
       },
       {

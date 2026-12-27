@@ -18,6 +18,7 @@ namespace Ts3Agent
     //   {op: "setup", fix}    the pet (little dog indoors beside a household Sim; horse outdoors beside it, or for horsesleepspot a
     //                         SimDescription only), with the traits and the liking that split EA's rule from the fixed one.
     //   {op: "mount"}         horsemountltr, horsethrowrider: queues EA's Mount for the Sim on the horse; wait before trigger / read.
+    //   {op: "mounted"}       settled: the Sim rides, or EA's Mount is over (refused).
     //   {op: "trigger"}       EA's own method, called directly (the hook runs), as often as its dice need; counts what EA did.
     //   {op: "read"}          line "<fix> force (switch off|on): ...; would n, fixed n, errors n; verdict: BROKEN|FIXED|NOBUG".
     //   {op: "release"}       resets Sim and horse (off the mount) before undo.
@@ -113,7 +114,8 @@ namespace Ts3Agent
                     int beds = 0;
                     foreach (Sim s in hh.Sims)
                         if (s != null && s.Bed != null && s.Bed.LotCurrent == home) { FmLiking(d, s.SimDescription, 100f); beds++; }
-                    if (beds == 0) throw new McpException("petfix_force: no household Sim owns a bed at home (let one sleep first)");
+                    if (beds == 0 && FmClaimBed(home, host)) { FmLiking(d, host.SimDescription, 100f); beds = 1; }
+                    if (beds == 0) throw new McpException("petfix_force: no household Sim owns a bed at home and none is free");
                     FmTrait(d, TraitNames.LoyalPet);  // EA's weight for the spot near a liked Sim's bed
                     r["beds"] = beds;
                     return;
@@ -222,6 +224,16 @@ namespace Ts3Agent
             }
         }
 
+        // A new household has slept nowhere yet: EA's own claim of a free bed, as when a Sim lies down in it.
+        static bool FmClaimBed(Lot home, Sim host)
+        {
+            foreach (Sims3.Gameplay.Objects.Beds.Bed b in home.GetObjects<Sims3.Gameplay.Objects.Beds.Bed>())
+                if (b.PartComp != null && b.PartComp.PartDataList != null)
+                    foreach (Sims3.Gameplay.Objects.Beds.BedData part in b.PartComp.PartDataList.Values)
+                        if (part.Owner == null) { b.ClaimOwnership(host, part); if (host.Bed == b) return true; break; }
+            return false;
+        }
+
         static object ForcePetFix(Args a)
         {
             RequireLive();
@@ -248,6 +260,14 @@ namespace Ts3Agent
                 r["queued"] = sFmHost.InteractionQueue.Add(mount);
                 return r;
             }
+            if (op == "mounted")  // settled: he rides, or EA's Mount has left his queue
+            {
+                int waiting = 0;
+                foreach (InteractionInstance i in sFmHost.InteractionQueue.InteractionList) if (i is Sim.Mount) waiting++;
+                bool rides = sFmPet.CreatedSim != null && sFmPet.CreatedSim.BeingRiddenPosture != null;
+                r["rides"] = rides; r["settled"] = rides || waiting == 0;
+                return r;
+            }
             if (op == "trigger")
             {
                 FmTrigger();
@@ -255,7 +275,7 @@ namespace Ts3Agent
                 r["calls"] = sFmCalls; r["hits"] = sFmHits;
                 return r;
             }
-            if (op != "read") throw new McpException("petfix_force: op setup|mount|trigger|read|release|undo");
+            if (op != "read") throw new McpException("petfix_force: op setup|mount|mounted|trigger|read|release|undo");
             if (sFmAfter == null) throw new McpException("petfix_force: run op trigger before read");
             int w = FmWouldSlot(sFmFix);
             int would = sFmAfter[w] - sFmBase[w], fixd = sFmAfter[w + 1] - sFmBase[w + 1], err = sFmAfter[w + 2] - sFmBase[w + 2];
