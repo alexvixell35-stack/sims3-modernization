@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro overtimetone-force (2026-12-22): overtimetone off then on (runtime switch, default on): the end-of-shift alarm on an NPC at work with a +5 tone sum; off = sum 0 (would 30240), on = sum kept (fixed 30241). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-overtimetone",
+      "note": "[est 8 min] overtimetone off then on (runtime switch, default on): the end-of-shift alarm on an NPC at work with a +5 tone sum; off = sum 0 (would 30240), on = sum kept (fixed 30241).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "overtimetone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOvertimeTone(, |$)": 1,
+        "^ts3fixes: overtimetone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: overtimetone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: overtimetone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOvertimeTone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOvertimeTone, kZzz",
+            "ts3fixes: settings on: kOvertimeTone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOvertimeToneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: overtimetone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0"
+          ],
+          "noMatch": [
+            "ts3fixes: overtimetone result (switch off): would 30240=0, fixed 30241=0, errors 30242=0",
+            "ts3fixes: overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0",
+            "overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0"
+          ]
+        },
+        "^ts3fixes: overtimetone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0"
+          ],
+          "noMatch": [
+            "ts3fixes: overtimetone result (switch on): would 30240=2, fixed 30241=0, errors 30242=0",
+            "ts3fixes: overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0",
+            "overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0"
+          ]
+        },
+        "^ts3fixes: overtimetone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=2"
+          ],
+          "noMatch": [
+            "ts3fixes: overtimetone result (switch on): would 30240=2, fixed 30241=2, errors 30242=0",
+            "ts3fixes: overtimetone result (switch off): would 30240=2, fixed 30241=0, errors 30242=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
