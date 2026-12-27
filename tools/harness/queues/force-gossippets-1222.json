@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gossippets-force (2026-12-22): gossippets off then on (runtime switch, default on): 3000 draws of EA's made-up gossip subject with a grown animal in the world; off = animals are returned (would 28616), on = none is (fixed 28617). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gossippets",
+      "note": "[est 8 min] gossippets off then on (runtime switch, default on): 3000 draws of EA's made-up gossip subject with a grown animal in the world; off = animals are returned (would 28616), on = none is (fixed 28617).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gossippets-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGossipPets(, |$)": 1,
+        "^ts3fixes: gossippets result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gossippets result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gossippets result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGossipPets(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGossipPets, kZzz",
+            "ts3fixes: settings on: kGossipPets"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGossipPetsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gossippets result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gossippets result (switch off): would 28616=1, fixed 28617=0, errors 28618=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gossippets result (switch off): would 28616=0, fixed 28617=0, errors 28618=0",
+            "ts3fixes: gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=0",
+            "gossippets result (switch off): would 28616=1, fixed 28617=0, errors 28618=0"
+          ]
+        },
+        "^ts3fixes: gossippets result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gossippets result (switch on): would 28616=1, fixed 28617=0, errors 28618=0",
+            "ts3fixes: gossippets result (switch off): would 28616=1, fixed 28617=0, errors 28618=0",
+            "gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=0"
+          ]
+        },
+        "^ts3fixes: gossippets result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gossippets result (switch on): would 28616=1, fixed 28617=1, errors 28618=0",
+            "ts3fixes: gossippets result (switch off): would 28616=1, fixed 28617=0, errors 28618=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
