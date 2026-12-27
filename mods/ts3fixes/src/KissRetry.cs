@@ -18,7 +18,7 @@ namespace Ts3Fixes
     // The condition is inverted: it loops while the route succeeds and stops after the first failure (after the 90-tick
     // wait), so the 2 retries never happen. On that failure EA restores everything Run set (selectable attendant field,
     // the booth footprint) and returns false.
-    // Fix: when Run returns false in that shape (the Sim is not cancelled, not in the booth posture, and no Sim attends the
+    // Fix: when Run returns false in that shape (the Sim has no exit reason but EA's RouteFailed, not in the booth posture, and no Sim attends the
     // booth), EA's Run is run again, up to 3 tries in all as EA's counter says; each failed try already waited 90 ticks inside
     // EA's loop. Every other path is EA's. Retries walk (no teleport). The attendant may be a household Sim: household,
     // selected and unknown-scope Sims need kissretryhh.
@@ -51,7 +51,8 @@ namespace Ts3Fixes
         static bool KrRouteFailShape(Sim a, KissingBooth t)
         {
             if (a == null || t == null || a.HasBeenDestroyed || t.HasBeenDestroyed) return false;
-            if (a.HasExitReason()) return false;
+            // EA's DoRoute marks every failed walk with RouteFailed; any other reason (cancelled, needs, reset) ends it as EA does
+            if (a.HasExitReason(~ExitReason.RouteFailed)) return false;
             if (a.Posture != null && a.Posture.Satisfies(CommodityKind.AttendingKissingBooth, t)) return false;
             return t.GetSimCurrentlyAttendingBooth() == null;
         }
@@ -86,6 +87,7 @@ namespace Ts3Fixes
                     if (d == 2) c[kKrHhLeft]++;
                     if (d != 1) return r;
                     c[hh ? kKrHh : kKrNpc]++;
+                    ((Sim)ii.InstanceActor).RemoveExitReason(ExitReason.RouteFailed);  // of the walk just failed: the next one would stop at once
                     r = RunOrig();  // EA's Run again: its preamble re-checks the booth, then one more route try
                     if (r) c[kKrWon]++;
                 }
