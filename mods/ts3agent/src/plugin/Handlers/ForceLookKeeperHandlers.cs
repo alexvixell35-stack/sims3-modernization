@@ -78,6 +78,7 @@ namespace Ts3Agent
         static object sFlkDna;
         static bool sFlkBug, sFlkGi;
         static SimOutfit sFlkOldDay;
+        static string sFlkWhy;
 
         static Sims3.Gameplay.Skills.MartialArts FlkArts() { return sFlkSim.SimDescription.SkillManager.GetSkill<Sims3.Gameplay.Skills.MartialArts>(Sims3.Gameplay.Skills.SkillNames.MartialArts); }
 
@@ -94,7 +95,7 @@ namespace Ts3Agent
             SimOutfit day = d.GetOutfit(OutfitCategories.Everyday, 0);
             SimBuilder b = new SimBuilder();
             b.UseCompression = true;
-            OutfitUtils.SetOutfit(b, day, null);
+            OutfitUtils.SetOutfit(b, day, d);
             SimOutfit other = Sim.ActiveActor.SimDescription.GetOutfit(OutfitCategories.Everyday, 0);
             foreach (SimOutfit.BlendInfo i in day.Blends) b.SetFacialBlend(i.key, 0f);
             foreach (SimOutfit.BlendInfo i in other.Blends) b.SetFacialBlend(i.key, i.amount);
@@ -126,8 +127,8 @@ namespace Ts3Agent
 
         static object FlkRun(Args a, int part)
         {
-            RequireLive();
             string sw = kFlkSwitch[part], op = a.Str("op", "read");
+            if (op != "do") RequireLive();  // "do" looks whether Create-a-Sim is open
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FlkUndo(); sFlkSet = true; FlkSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFlkSet; FlkUndo(); return r; }
@@ -196,7 +197,14 @@ namespace Ts3Agent
                     if (sFlkGi) d.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.MartialArts);
                     Sims3.Gameplay.Skills.MartialArts m = FlkArts();
                     if (m.SkillLevel < 1) m.ForceSkillLevelUp(1);
-                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { m.ChangeIntoKarateGi(); sFlkSim.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday); FlkNewFace(); }));
+                    // EA's own maker of the first suit, without the change of clothes: that one can wait for a long time.
+                    sFlkWhy = "the task has not ended";
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                    {
+                        try { typeof(Sims3.Gameplay.Skills.MartialArts).GetMethod("EnsureAtLeastOneMartialArtsOutfit", kFlkAll).Invoke(m, null); FlkNewFace(); sFlkWhy = "the task has ended"; }
+                        catch (ResetException) { throw; }
+                        catch (Exception e) { sFlkWhy = (e.InnerException ?? e).GetType().Name + " " + (e.InnerException ?? e).Message; }
+                    }));
                     break;
                 }
             }
@@ -226,8 +234,18 @@ namespace Ts3Agent
                 }
                 case "giface":
                 {
-                    if (sFlkSim.SimDescription.GetOutfits(OutfitCategories.MartialArts).Count == 0 || sFlkOldDay == null) throw new McpException("the Sim has no suit or no new face");
+                    if (sFlkSim.SimDescription.GetOutfits(OutfitCategories.MartialArts).Count == 0 || sFlkOldDay == null) throw new McpException("the Sim has no suit or no new face: suits " + sFlkSim.SimDescription.GetOutfits(OutfitCategories.MartialArts).Count + ", level " + FlkArts().SkillLevel + ", new face " + (sFlkOldDay != null) + ", " + sFlkWhy);
                     if (FlkSameFace()) throw new McpException("the new face is the old one");
+                    if (sFlkSim.CurrentOutfitCategory == OutfitCategories.MartialArts)  // he still wears it from the first arm; nobody changes a suit that is worn
+                    {
+                        sFlkSim.InteractionQueue.CancelAllInteractions();
+                        sFlkSim.SwitchToOutfitWithoutSpin(OutfitCategories.Everyday);
+                        if (sFlkSim.CurrentOutfitCategory == OutfitCategories.MartialArts) throw new McpException("giface_force: he has not taken the suit off yet");
+                    }
+                    r["day"] = sFlkSim.SimDescription.GetOutfit(OutfitCategories.Everyday, 0).AgeGenderSpecies.ToString();
+                    r["suit"] = sFlkSim.SimDescription.GetOutfit(OutfitCategories.MartialArts, 0).AgeGenderSpecies.ToString();
+                    r["wears"] = sFlkSim.CurrentOutfitCategory.ToString();
+                    r["may_change"] = !sFlkSim.SimDescription.OccultManager.DisallowClothesChange();
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { FlkArts().ChangeIntoKarateGi(); }));
                     break;
                 }
