@@ -116,6 +116,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTripgrowbed value="True" />
     <kFleawash value="True" />
     <kSingedtwin value="True" />
+    <kSecondroommate value="True" />
     <kMagnetroof value="True" />
     <kBabymachineleft value="True" />
     <kMealguestleft value="True" />

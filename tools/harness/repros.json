@@ -330011,6 +330011,82 @@
     "cleanup": []
   },
   {
+    "id": "secondroommate-force",
+    "bug": "The second friend who says yes to 'Ask to be Roommate' does not move in: the first ask set the service's maximum to 1, and AddRoommate's refusal is ignored (docs/12541)",
+    "fix": "ts3fixes SecondRoommate.cs: secondroommate (default on, EA bug fix), docs/12541",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: with the service on, the callback only calls AddRoommate, whose one refusal is count >= maximum; no fallback of EA adds the Sim later (the 9:00 check stops at the maximum too). The command refuses when the service is on already or the household has no room for two more. The social itself is not played. Built 2026-12-27 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 120500 up). on: 'verdict: FIXED' (fixed 120501 up). errors 120502 = 0.",
+    "switches": [
+      "secondroommate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondroommate": false
+        },
+        "mustMatch": "\"secondroommate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "secondroommate_force",
+        "args": {},
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's callback of 'Ask to be Roommate' for two test Sims in a row, service off before; set-up, calls, reading and clean-up in one command",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondroommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "secondroommate": true
+        },
+        "mustMatch": "\"secondroommate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "secondroommate_force",
+        "args": {},
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: EA's callback of 'Ask to be Roommate' for two test Sims in a row, service off before; set-up, calls, reading and clean-up in one command",
+        "max": 400
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SecondroommateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
