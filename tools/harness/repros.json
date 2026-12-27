@@ -270753,14 +270753,15 @@
           },
           "all": [
             {
-              "path": "visible",
+              "path": "known_row",
               "equals": true
             }
           ],
           "everyS": 2,
           "maxS": 30,
-          "hollow": "the Relationships panel did not open"
-        }
+          "hollow": "the known Sim got no row in the Relationships panel"
+        },
+        "waitS": 3
       },
       {
         "cmd": "repro_relglowstale",
@@ -270806,14 +270807,15 @@
           },
           "all": [
             {
-              "path": "visible",
+              "path": "known_row",
               "equals": true
             }
           ],
           "everyS": 2,
           "maxS": 30,
-          "hollow": "the Relationships panel did not open"
-        }
+          "hollow": "the known Sim got no row in the Relationships panel"
+        },
+        "waitS": 3
       },
       {
         "cmd": "repro_relglowstale",
