@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro discouragetrait-force (2026-12-21): discouragetrait off then on (runtime switch, default on): an NPC with a Neat-conflicting trait scored by EA's ScoreList; off = EA's score kept (would 14000), on = kDiscourageTraitScore added (fixed 13110). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-discouragetrait",
+      "note": "[est 8 min] discouragetrait off then on (runtime switch, default on): an NPC with a Neat-conflicting trait scored by EA's ScoreList; off = EA's score kept (would 14000), on = kDiscourageTraitScore added (fixed 13110).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "discouragetrait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDiscourageTrait(, |$)": 1,
+        "^ts3fixes: discouragetrait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: discouragetrait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: discouragetrait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDiscourageTrait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDiscourageTrait, kZzz",
+            "ts3fixes: settings on: kDiscourageTrait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDiscourageTraitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: discouragetrait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: discouragetrait result (switch off): would 14000=0, fixed 13110=0, fixed hh 13111=0, errors 13112=0",
+            "ts3fixes: discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0",
+            "discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
+          ]
+        },
+        "^ts3fixes: discouragetrait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0"
+          ],
+          "noMatch": [
+            "ts3fixes: discouragetrait result (switch on): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0",
+            "ts3fixes: discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0",
+            "discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0"
+          ]
+        },
+        "^ts3fixes: discouragetrait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=2"
+          ],
+          "noMatch": [
+            "ts3fixes: discouragetrait result (switch on): would 14000=1, fixed 13110=1, fixed hh 13111=0, errors 13112=0",
+            "ts3fixes: discouragetrait result (switch off): would 14000=1, fixed 13110=0, fixed hh 13111=0, errors 13112=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
