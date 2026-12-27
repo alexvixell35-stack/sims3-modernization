@@ -113,10 +113,20 @@ namespace Ts3Agent
                 if (mb == null) throw new McpException("trickoreggs_force: no mailbox on " + lot.Name);
                 FieldInfo chance = ToeFChanceField();
                 if (chance == null) throw new McpException("trickoreggs_force: kTrickOrTreatVandalismChanceThrowEggs not found (Seasons not loaded?)");
-                sToeFCan = GlobalFunctions.CreateObjectOutOfWorld("TrashcanOutside", ProductVersion.BaseGame) as TrashcanOutside;
-                if (sToeFCan == null) throw new McpException("trickoreggs_force: TrashcanOutside could not be made");
-                Vector3 pos = mb.Position + mb.ForwardVector * 2f, fwd = Vector3.UnitZ;
-                if (!GlobalFunctions.FindGoodLocationNearby(sToeFCan, ref pos, ref fwd) || LotManager.GetLotAtPoint(pos) != lot)
+                sToeFCan = GlobalFunctions.CreateObjectOutOfWorld("TrashcanOutdoor", ProductVersion.BaseGame) as TrashcanOutside;
+                if (sToeFCan == null) throw new McpException("trickoreggs_force: TrashcanOutdoor could not be made");
+                // the mailbox stands at the lot's edge: the spot nearest to it that is on the lot, from the mailbox towards the middle
+                Vector3 pos = mb.Position, fwd = Vector3.UnitZ, inward = lot.GetCenterPosition() - mb.Position;
+                inward.y = 0f;
+                inward = inward.Normalize();
+                bool spot = false;
+                for (int m = 2; m <= 8 && !spot; m += 2)
+                {
+                    pos = mb.Position + inward * m;
+                    fwd = Vector3.UnitZ;
+                    spot = GlobalFunctions.FindGoodLocationNearby(sToeFCan, ref pos, ref fwd) && LotManager.GetLotAtPoint(pos) == lot;
+                }
+                if (!spot)
                 {
                     sToeFCan.Destroy(); sToeFCan = null;
                     throw new McpException("trickoreggs_force: no spot for the trash can by the mailbox of " + lot.Name);
@@ -133,7 +143,7 @@ namespace Ts3Agent
                 if (!GlobalFunctions.FindGoodLocation(child, fgl, out at, out afwd) || LotManager.GetLotAtPoint(at) != lot)
                 {
                     ToeFEnd();
-                    throw new McpException("trickoreggs_force: no spot for " + child.FullName + " by the trash can");
+                    throw new McpException("trickoreggs_force: no spot for the child by the trash can");
                 }
                 child.SetPosition(at);
                 if (child.Posture != child.Standing) child.Posture = child.Standing;
@@ -143,7 +153,7 @@ namespace Ts3Agent
                 sToeFChance = (float)chance.GetValue(null);
                 chance.SetValue(null, 1f);  // EA's egg roll always taken (test only)
                 sToeFBase = ToeFCounters();
-                r["line"] = "trickoreggs force setup (switch " + swTxt + "): child " + child.FullName + " (" + child.SimDescription.Age + ", npc "
+                r["line"] = "trickoreggs force setup (switch " + swTxt + "): child (" + child.SimDescription.Age + ", npc "
                     + child.IsNPC + ") on " + lot.Name + " lotcurrent=" + (child.LotCurrent == lot) + ", trash can placed, egg chance 1 (was " + sToeFChance + ")";
                 return r;
             }
