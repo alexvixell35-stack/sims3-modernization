@@ -57,10 +57,14 @@ namespace Ts3Fixes
         delegate float StrJobFn(Sim actor, Sim celebrity, OccupationNames job, bool repeated);
         delegate float StrWealthFn(Sim actor, Sim celebrity, bool repeated);
         delegate bool StrTakesFn(Sim actor, Sim target, float points);
+        delegate List<ulong> StrRefusedFn(ulong trait);
         static StrSkillFn sStrSkill;
         static StrJobFn sStrJob;
         static StrWealthFn sStrWealth;
         static StrTakesFn sStrTakes;
+        static StrRefusedFn sStrNoSkill, sStrNoJob;
+        static readonly MethodInfo sStrNoSkillM = StrList("GetAutoRejectSkills"), sStrNoJobM = StrList("GetAutoRejectOccupations");
+        static MethodInfo StrList(string name) { Type t = typeof(CelebrityManager).Assembly.GetType("Sims3.Gameplay.CelebritySystem.CelebrityUtil"); return t == null ? null : t.GetMethod(name, kStrAll); }
 
         static void ApplyStarNights()
         {
@@ -69,12 +73,14 @@ namespace Ts3Fixes
             if (ShortcutOn("barsvisited") && StrHave("barsvisited", sStrCount, "CelebrityManager.mBarsVisitedCount"))
                 Patch(typeof(CelebrityManager), "PerformCelebritySystemUpdates", new Type[] { typeof(Sim) }, typeof(StrVisitHook), "VisitHook", "VisitOrig");
             if (ShortcutOn("impresson") && StrHave("impresson", sStrSkillM, "GetCelebrityImpressPointsForTalkAboutSkill") && StrHave("impresson", sStrJobM, "GetCelebrityImpressPointsForTalkAboutOccupation")
-                && StrHave("impresson", sStrWealthM, "GetCelebrityImpressPointsForTalkAboutWealth") && StrHave("impresson", sStrTakesM, "DoImpressPointsTriggerAcceptingSocial") && StrHave("impresson", sStrWealthDef, "TalkAboutWealth+Definition"))
+                && StrHave("impresson", sStrNoSkillM, "GetAutoRejectSkills") && StrHave("impresson", sStrNoJobM, "GetAutoRejectOccupations") && StrHave("impresson", sStrWealthM, "GetCelebrityImpressPointsForTalkAboutWealth") && StrHave("impresson", sStrTakesM, "DoImpressPointsTriggerAcceptingSocial") && StrHave("impresson", sStrWealthDef, "TalkAboutWealth+Definition"))
             {
                 sStrSkill = (StrSkillFn)Delegate.CreateDelegate(typeof(StrSkillFn), sStrSkillM);  // bind-ok: static
                 sStrJob = (StrJobFn)Delegate.CreateDelegate(typeof(StrJobFn), sStrJobM);  // bind-ok: static
                 sStrWealth = (StrWealthFn)Delegate.CreateDelegate(typeof(StrWealthFn), sStrWealthM);  // bind-ok: static
                 sStrTakes = (StrTakesFn)Delegate.CreateDelegate(typeof(StrTakesFn), sStrTakesM);  // bind-ok: static
+                sStrNoSkill = (StrRefusedFn)Delegate.CreateDelegate(typeof(StrRefusedFn), sStrNoSkillM);  // bind-ok: static
+                sStrNoJob = (StrRefusedFn)Delegate.CreateDelegate(typeof(StrRefusedFn), sStrNoJobM);  // bind-ok: static
                 Type[] a = { typeof(Sim), typeof(Sim), typeof(string), typeof(ActiveTopic), typeof(InteractionInstance) };
                 Patch(typeof(SocialCallback), "OnImpressCelebrityTalkAboutSkillSuccess", a, typeof(StrSaidSkillHook), "SaidHook", "SaidOrig");
                 Patch(typeof(SocialCallback), "OnImpressCelebrityTalkAboutOccupationSuccess", a, typeof(StrSaidJobHook), "SaidHook", "SaidOrig");
@@ -160,22 +166,33 @@ namespace Ts3Fixes
 
         // ---- impresson ---------------------------------------------------------------------------------------------------
 
+        // Does a trait of the star rule this skill or job out? EA's AutoRejectSkill and AutoRejectOccupation read the topic from the talk
+        // that runs now and fail when that talk is about something else, so its lists are asked here.
+        static bool StrRefuses(Sim star, StrRefusedFn list, ulong topic)
+        {
+            foreach (Trait t in star.TraitManager.List)
+            {
+                List<ulong> no = list(t.TraitGuid);
+                if (no != null && no.Contains(topic)) return true;
+            }
+            return false;
+        }
+
         // The best topic he has himself: a skill, his job, his money. EA decides what is accepted and how much it is worth. A topic that a
         // trait of the star rules out is left alone. null: nothing of his works any more.
         static InteractionDefinition StrTopic(Sim a, Sim star)
         {
             InteractionDefinition best = null;
             float top = 0f;
-            if (CelebrityManager.AutoRejectSkill(a, star) == null)
-                foreach (Skill k in a.SkillManager.List)
-                {
-                    if (k == null || k.SkillLevel <= 0 || k.IsHiddenSkill(CASAGSAvailabilityFlags.HumanAdult)) continue;
-                    float p = sStrSkill(a, star, k.Guid, true);
-                    if (!StrBetter(p > top && sStrTakes(a, star, sStrSkill(a, star, k.Guid, false)), p, top)) continue;
-                    top = p;
-                    best = new TalkAboutSkill.Definition(k.Guid);
-                }
-            if (a.Occupation != null && CelebrityManager.AutoRejectOccupation(a, star) == null)
+            foreach (Skill k in a.SkillManager.List)
+            {
+                if (k == null || k.SkillLevel <= 0 || k.IsHiddenSkill(CASAGSAvailabilityFlags.HumanAdult) || StrRefuses(star, sStrNoSkill, (ulong)k.Guid)) continue;
+                float p = sStrSkill(a, star, k.Guid, true);
+                if (!StrBetter(p > top && sStrTakes(a, star, sStrSkill(a, star, k.Guid, false)), p, top)) continue;
+                top = p;
+                best = new TalkAboutSkill.Definition(k.Guid);
+            }
+            if (a.Occupation != null && !StrRefuses(star, sStrNoJob, (ulong)a.Occupation.CareerGuid))
             {
                 OccupationNames job = (OccupationNames)a.Occupation.CareerGuid;
                 float p = sStrJob(a, star, job, true);
