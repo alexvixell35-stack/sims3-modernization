@@ -271,7 +271,7 @@ namespace Ts3Agent
                 {
                     if (round == 1 && s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.YoungAdultOrAbove && s.IsSleeping) FpshStill(s);
                     if (!FpshAdult(s)) continue;
-                    if (s != was) { sFpshWas = was; PlumbBob.SelectActor(s); }
+                    if (s != was) { sFpshWas = was; Util.SelectGuard(s, new Args(new Dictionary<string, object>())); PlumbBob.SelectActor(s); }
                     return s;
                 }
             throw new McpException("no grown-up in the played family who can take a shower");
@@ -475,7 +475,7 @@ namespace Ts3Agent
             foreach (FpshLove l in sFpshLove) FpshUnlike(l);
             if (sFpshBath != null) sFpshBath.HavingWooHoo = false;
             TstgBack();
-            if (sFpshWas != null && !sFpshWas.HasBeenDestroyed) PlumbBob.SelectActor(sFpshWas);
+            if (sFpshWas != null && !sFpshWas.HasBeenDestroyed) { Util.SelectGuard(sFpshWas, new Args(new Dictionary<string, object>())); PlumbBob.SelectActor(sFpshWas); }
             if (sFpshShower != null && !sFpshShower.HasBeenDestroyed) sFpshShower.Destroy();
         }
 
