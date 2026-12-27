@@ -119,16 +119,22 @@ namespace Ts3Agent
                 IDictionary dict = dictF != null ? dictF.GetValue(null) as IDictionary : null;
                 if (dict == null) throw new McpException("vacimportfix_force: EA's opportunity table not found");
                 List<OpportunityNames> cands = new List<OpportunityNames>();
+                int simTargets = 0, held = 0;
+                s.OpportunityManager.CancelAllOpportunities();  // one of each category at a time; the save is not kept
+                for (int pass = 0; pass < 2 && cands.Count == 0; pass++)  // second pass: also those with an object of their own or another world
                 foreach (object v in dict.Values)
                 {
                     Opportunity o = v as Opportunity;
-                    if (o == null || o.TargetData == null || o.TargetData.Equals("TimeTraveler") || o.TargetWorldRequired != WorldName.Undefined
-                        || o.SharedData.mTargetType != OpportunityTargetTypes.Sim || o.SetupObjectType != OpportunityObjectTypes.Undefined) continue;
-                    if (s.OpportunityManager.HasOpportunity(o.OpportunityCategory) || s.OpportunityManager.HasOpportunity(o.Guid)) continue;
+                    if (o == null || o.TargetData == null || o.TargetData.Equals("TimeTraveler") || o.SharedData.mTargetType != OpportunityTargetTypes.Sim) continue;
+                    simTargets++;
+                    WorldName w0 = o.TargetWorldRequired;
+                    if (w0 != WorldName.Undefined && w0 != GameUtils.GetCurrentWorld() && !(w0 == WorldName.SunsetValley && s.SimDescription.HomeWorld == GameUtils.GetCurrentWorld())) continue;  // EA refuses it before it asks for the target
+                    if (pass == 0 && (w0 != WorldName.Undefined || o.SetupObjectType != OpportunityObjectTypes.Undefined)) continue;
+                    if (s.OpportunityManager.HasOpportunity(o.OpportunityCategory) || s.OpportunityManager.HasOpportunity(o.Guid)) { held++; continue; }
                     if (o.Guid == sVifGuid) cands.Insert(0, o.Guid); else cands.Add(o.Guid);  // the one EA dropped in the off arm first
-                    if (cands.Count >= 25) break;
+                    if (cands.Count >= 200) break;
                 }
-                if (cands.Count == 0) throw new McpException("vacimportfix_force: no opportunity with a Sim target in a category the active Sim does not hold");
+                if (cands.Count == 0) throw new McpException("vacimportfix_force: no opportunity with a Sim target in a category the active Sim does not hold (" + dict.Count + " in the table, " + simTargets + " with a Sim target, " + held + " held)");
                 sVifSim = s; sVifDesc = pick; sVifCands = cands; sVifBase = null; sVifAfter = null; sVifHeld = -1; sVifWaiting = 0;
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = s.FullName; r["target"] = pick.FullName; r["candidates"] = cands.Count;
