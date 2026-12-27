@@ -58,19 +58,23 @@ namespace Ts3Agent
                 }
                 if (!s.Inventory.TryToAdd(t)) { t.Destroy(); throw new McpException("nanitetrashrare_force: the terrarium did not fit the Sim's inventory"); }
                 sNtfSim = s; sNtfTerr = t;
-                FutureTrashPile.FutureTrashPileData.ParseData();
-                if (FutureTrashPile.FutureTrashPileData.sFutureTrashPileData.Count == 0) throw new McpException("nanitetrashrare_force: no FutureTrashPileData rows (Into the Future not installed?)");
-                FutureTrashPile.FutureTrashPileData d = FutureTrashPile.FutureTrashPileData.sFutureTrashPileData[0];
-                FutureTrashPile pile = GlobalFunctions.CreateObjectOutOfWorld(d.mMedatorName, d.mProductVersion) as FutureTrashPile;
-                if (pile == null) throw new McpException("nanitetrashrare_force: could not create the trash pile " + d.mMedatorName);
+                // FutureTrashPileData lists what a Sim finds in a pile (Flamingo, ...), not the piles: they are EP11's own objects.
+                const string kPile = "trashPileFutureSmall";
+                GameObject made = GlobalFunctions.CreateObjectOutOfWorld(kPile, ProductVersion.EP11) as GameObject;
+                FutureTrashPile pile = made as FutureTrashPile;
+                if (pile == null)
+                {
+                    if (made != null) made.Destroy();
+                    throw new McpException("nanitetrashrare_force: could not create the trash pile " + kPile);
+                }
                 sNtfPile = pile;
                 Vector3 pos = s.Position + s.ForwardVector * 2f, fwd = s.ForwardVector;
-                if (!GlobalFunctions.FindGoodLocationNearby(pile, ref pos, ref fwd)) throw new McpException("nanitetrashrare_force: no free spot for the trash pile near " + s.FullName);
+                if (!GlobalFunctions.FindGoodLocationNearby(pile, ref pos, ref fwd)) throw new McpException("nanitetrashrare_force: no free spot for the trash pile near the Sim");
                 pile.SetPosition(pos); pile.SetForward(fwd); pile.AddToWorld();
                 sNtfPos = pos;
                 sNtfBase = (int[])NtfCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = s.FullName; r["terrarium"] = rare.ToString(); r["pile"] = d.mMedatorName;
+                r["terrarium"] = rare.ToString(); r["pile"] = kPile;
                 return r;
             }
             if (op == "undo") { bool had = sNtfPile != null; NtfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
