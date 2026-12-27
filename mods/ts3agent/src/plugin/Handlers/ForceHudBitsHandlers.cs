@@ -124,6 +124,16 @@ namespace Ts3Agent
 
         static Grid FhbGrid(ItemGrid g) { return (Grid)typeof(ItemGrid).GetProperty("InternalGrid", kFhbAll).GetValue(g, null); }
 
+        static string sFhbShopEnd;
+
+        static string sFhbDeal;
+        static void FhbOpenShop()
+        {
+            try { RewardTraitsShopDialog.Show(); sFhbShopEnd = "it was closed again"; }
+            catch (Sims3.SimIFace.ResetException) { throw; }
+            catch (Exception e) { sFhbShopEnd = DescribeError(e); }
+        }
+
         static RewardTraitsShopDialog FhbShop() { return typeof(RewardTraitsShopDialog).GetField("mDialog", kFhbAll).GetValue(null) as RewardTraitsShopDialog; }
 
         static void FhbPicker()
@@ -139,7 +149,7 @@ namespace Ts3Agent
         {
             WindowBase m = UIManager.GetModalWindow();
             ObjectPicker k = m != null ? FindPicker(m) : null;
-            if (k == null) throw new McpException("the list did not open");
+            if (k == null) throw new McpException("the list did not open or was closed again; window " + FbsWindow());
             return k;
         }
 
@@ -201,7 +211,9 @@ namespace Ts3Agent
                     sFhbPoints = (float)FhbSpend.GetValue(me.SimDescription);
                     me.SimDescription.IncrementLifetimeHappiness(100000f);
                     if (me.TraitManager.HasElement(TraitNames.SteelBladder)) throw new McpException("the played Sim has a steel bladder already");
-                    Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(RewardTraitsShopDialog.Show));
+                    sFhbShopEnd = "it is open or never started";
+                    OwnDialogs(true);  // the autopilot would close the shop
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FhbOpenShop));
                     break;
                 }
                 case "selfinfojob":
@@ -219,7 +231,8 @@ namespace Ts3Agent
                         rows.Add(new ObjectPicker.RowInfo(i, cols));
                     }
                     sFhbRows = rows;
-                    Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(FhbPicker));
+                    OwnDialogs(true);  // the autopilot would cancel the list
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FhbPicker));
                     break;
                 }
                 case "occultinfoshare":
@@ -242,7 +255,9 @@ namespace Ts3Agent
                     Type t = p.GetType();
                     List<ITraitEntryInfo> all = (List<ITraitEntryInfo>)t.GetField("mCurrentTraits", kFhbAll).GetValue(p);
                     if (all == null || all.Count < 2) throw new McpException("the played Sim has fewer than two traits");
-                    all.Reverse();  // the list and the panel are in different order, as with a degree or social group trait
+                    WindowBase top = FhbGrid((ItemGrid)t.GetField("mCurrentTraitsGrid", kFhbAll).GetValue(p)).GetCellWindow(0, 0);
+                    ITraitEntryInfo first = top != null ? top.Tag as ITraitEntryInfo : null;
+                    if (first == null || first.TraitGuid == all[0].TraitGuid) all.Reverse();  // the list and the panel are in different order, as with a degree or social group trait; the other arm may have turned it already
                     ((FhbGlowFn)FhbFn(typeof(FhbGlowFn), p, t, "OnTraitUseUpdated"))(0uL);
                     ((FhbGlowFn)FhbFn(typeof(FhbGlowFn), p, t, "OnTraitUseUpdated"))(all[0].TraitGuid);
                     Grid g = FhbGrid((ItemGrid)t.GetField("mCurrentTraitsGrid", kFhbAll).GetValue(p));
@@ -301,7 +316,7 @@ namespace Ts3Agent
                 case "rewardshopopen":
                 {
                     RewardTraitsShopDialog d = FhbShop();
-                    if (d == null) throw new McpException("the reward shop did not open");
+                    if (d == null) throw new McpException("the reward shop did not open: " + sFhbShopEnd);
                     Type t = typeof(RewardTraitsShopDialog);
                     TableContainer table = (TableContainer)t.GetField("mTraitInventoryTable", kFhbAll).GetValue(d);
                     int at = -1;
@@ -314,6 +329,14 @@ namespace Ts3Agent
                     }
                     if (at < 0) throw new McpException("the shop does not offer Steel Bladder");
                     t.GetField("mRewardToBuy", kFhbAll).SetValue(d, at);
+                    RewardTraitStoreInventoryRowController pick = (RewardTraitStoreInventoryRowController)table.GetRow(at).RowController;
+                    sFhbDeal = "price " + pick.PriceEach + ", points " + ((IHudModel)t.GetField("mHudModel", kFhbAll).GetValue(d)).CurrentLifetimePoints + ", forbidden " + pick.ShopItem.IsTraitDisabled();
+                    foreach (object line in (System.Collections.IEnumerable)AppDomain.CurrentDomain.GetData("ts3fixes.applied"))
+                        if (line != null && (line.ToString().IndexOf("OnAcceptClick") >= 0 || line.ToString().IndexOf("rewardshopopen") >= 0)) sFhbDeal += "; " + line;
+                    // the player opens the shop from this panel, so it has read the Sim's rewards by then
+                    Type panel = typeof(RewardTraitsShopDialog).Assembly.GetType("Sims3.UI.Hud.RewardTraitsPanel");
+                    object open = panel.GetField("sInstance", kFhbAll).GetValue(null);
+                    if (open != null) ((FhbVoidFn)FhbFn(typeof(FhbVoidFn), open, panel, "PopulateTraits"))();
                     ((FhbClickFn)FhbFn(typeof(FhbClickFn), d, t, "OnAcceptClick"))(null, new UIButtonClickEventArgs());
                     sFhbWhat = "bought";
                     break;
@@ -383,7 +406,7 @@ namespace Ts3Agent
             {
                 if (!Sim.ActiveActor.TraitManager.HasElement(TraitNames.SteelBladder)) throw new McpException("rewardshopopen_force: nothing was bought");
                 sFhbBug = FhbShop() == null;
-                sFhbWhat = "the reward shop closed after one purchase " + sFhbBug;
+                sFhbWhat = "the reward shop closed after one purchase " + sFhbBug + " (" + sFhbDeal + ")";
             }
             if (kFhbSwitch[part] == "pickerkeepsel")
             {
@@ -401,7 +424,7 @@ namespace Ts3Agent
             if ((sFhbRows != null || sFhbModel != null) && UIManager.GetModalWindow() != null)
             {
                 Dictionary<string, object> no = Util.Obj();
-                no["button"] = sFhbRows != null ? "Cancel" : "#3";
+                no["button"] = sFhbRows != null ? "#99576786" : "#3";
                 RespondDialog(new Args(no));
             }
             if (sFhbPoints >= 0f && Sim.ActiveActor != null)
@@ -412,6 +435,7 @@ namespace Ts3Agent
                 FhbLife.SetValue(Sim.ActiveActor.SimDescription, sFhbLife);
                 FhbSpend.SetValue(Sim.ActiveActor.SimDescription, sFhbPoints);
             }
+            OwnDialogs(false);
             sFhbPoints = -1f;
             sFhbNot.Clear();
             sFhbRows = null; sFhbModel = null; sFhbSim = null; sFhbWhat = null; sFhbBug = false;
