@@ -113,7 +113,7 @@ namespace Ts3Agent
         {
             Sim s = sDmfqSim;
             Type go = typeof(GameObject), sim = typeof(Sim);
-            object lot = DmfqGet(s, go, "mLotCurrent"), posture = DmfqGet(s, sim, "mPosture");
+            object lot = DmfqGet(s, go, "mLotCurrent"), floor = DmfqGet(s, go, "mLevel"), posture = DmfqGet(s, sim, "mPosture");
             int level = sDmfqLot.RequiredDivingLevel;
             bool skilled = s.SkillManager.GetElement(SkillNames.ScubaDiving) != null;
             List<InteractionInstance> before = new List<InteractionInstance>(s.InteractionQueue.InteractionList);
@@ -127,6 +127,8 @@ namespace Ts3Agent
                 DmfqSet(s, go, "mLotCurrent", sDmfqLot);
                 swim = new SwimmingInPool(Ocean.Singleton, s);
                 DmfqSet(s, sim, "mPosture", swim);
+                // Level 0 of a dive lot is the sea floor (GameObject.IsOnDivingFloor): there EA refuses the order to dive. A swimmer is above it.
+                DmfqSet(s, go, "mLevel", 1);
                 if (level > 0) sDmfqLot.RequiredDivingLevel = 0;
                 s.BuffManager.AddElement(BuffNames.Repressurizing, Origin.FromScubaDiving);
                 if (!s.BuffManager.HasElement(BuffNames.Repressurizing)) throw new McpException("diveagain_force: the pause for breath did not begin");
@@ -137,7 +139,7 @@ namespace Ts3Agent
                 InteractionInstanceParameters asked = ask.GetInteractionParameters();
                 GreyedOutTooltipCallback why = null;
                 InteractionTestResult answer = Sims3.Gameplay.Scuba.ScubaDive.Singleton.Test(ref asked, ref why);
-                if (!InteractionDefinitionUtilities.IsPass(answer)) throw new McpException("setup: EA refuses the dive in the simulated state: " + answer);
+                if (!InteractionDefinitionUtilities.IsPass(answer)) throw new McpException("setup: EA refuses the dive in the simulated state: " + answer + " (level " + s.Level + ", on the sea floor " + s.IsOnDivingFloor + ")");
                 DmfqFixes("DvmLook").Invoke(null, null);
                 bool again = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Scuba.ScubaDive.Singleton);
                 sDmfqBug = !again;
@@ -150,6 +152,7 @@ namespace Ts3Agent
                 if (level > 0) sDmfqLot.RequiredDivingLevel = level;
                 DmfqSet(s, sim, "mPosture", posture);
                 try { if (swim != null) swim.OnExitPosture(); } catch (Exception) { }  // its wake, alarm and place in the sea's use list
+                DmfqSet(s, go, "mLevel", floor);
                 DmfqSet(s, go, "mLotCurrent", lot);
                 if (!skilled) s.SkillManager.RemoveElement(SkillNames.ScubaDiving);
             }
