@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro groupieclear-force (2026-12-22): groupieclear off then on (runtime switch, default on): the selected Sim groups with two NPCs (EA's StartGroupingSituation), the first is set as the Excellent Groupie, then leaves (EA's LeaveGroup); off = the group still names the gone Sim (would 43661), on = cleared (fixed 43660). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-groupieclear",
+      "note": "[est 8 min] groupieclear off then on (runtime switch, default on): the selected Sim groups with two NPCs (EA's StartGroupingSituation), the first is set as the Excellent Groupie, then leaves (EA's LeaveGroup); off = the group still names the gone Sim (would 43661), on = cleared (fixed 43660).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "groupieclear-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupieClear(, |$)": 1,
+        "^ts3fixes: groupieclear result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: groupieclear result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupieclear result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupieClear(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupieClear, kZzz",
+            "ts3fixes: settings on: kGroupieClear"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupieClearX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: groupieclear result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupieclear result (switch off): would 43661=1, fixed 43660=0, errors 43662=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupieclear result (switch off): would 43661=0, fixed 43660=0, errors 43662=0",
+            "ts3fixes: groupieclear result (switch on): would 43661=1, fixed 43660=1, errors 43662=0",
+            "groupieclear result (switch off): would 43661=1, fixed 43660=0, errors 43662=0"
+          ]
+        },
+        "^ts3fixes: groupieclear result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupieclear result (switch on): would 43661=0, fixed 43660=1, errors 43662=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupieclear result (switch on): would 43661=0, fixed 43660=0, errors 43662=0",
+            "ts3fixes: groupieclear result (switch off): would 43661=1, fixed 43660=0, errors 43662=0",
+            "groupieclear result (switch on): would 43661=0, fixed 43660=1, errors 43662=0"
+          ]
+        },
+        "^ts3fixes: groupieclear result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupieclear result (switch on): would 43661=0, fixed 43660=1, errors 43662=2"
+          ],
+          "noMatch": [
+            "ts3fixes: groupieclear result (switch on): would 43661=0, fixed 43660=1, errors 43662=0",
+            "ts3fixes: groupieclear result (switch off): would 43661=1, fixed 43660=0, errors 43662=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
