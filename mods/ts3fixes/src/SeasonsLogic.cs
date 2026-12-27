@@ -186,6 +186,7 @@ namespace Ts3Fixes
                     }
                 }
                 catch (Exception) { PatchCounters()[2611]++; }
+                if (HdSkipNpcParty()) return;  // ownholidayparty (HolidayDay.cs, docs/12565)
                 ScheduleOrig();
             }
             public static void ScheduleOrig() { }
