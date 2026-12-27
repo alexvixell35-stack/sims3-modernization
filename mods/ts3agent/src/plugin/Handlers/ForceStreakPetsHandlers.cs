@@ -105,8 +105,7 @@ namespace Ts3Agent
                     Vector3 p = sSkfSim.Position;
                     Sim ps = pup.Instantiate(new Vector3(p.x + 1.5f, p.y, p.z));
                     if (ps == null) { SkfUndo1411(); throw new McpException("streakpets_force: the puppy did not instantiate"); }
-                    sSkfPet = SkfNear(sSkfSim, false);
-                    if (sSkfPet == null) { SkfUndo1411(); throw new McpException("streakpets_force: the new puppy is not within " + sSkfRadius + " m of " + sSkfSim.FullName); }
+                    sSkfPet = ps;  // EA's area query sees it only after the tick: the trigger waits for that
                 }
                 sSkfBase = (int[])SkfCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
@@ -118,7 +117,7 @@ namespace Ts3Agent
             if (sSkfSim == null || sSkfBase == null) throw new McpException("streakpets_force: run op setup first");
             if (op == "trigger")
             {
-                if (!SkfCanStreak(sSkfSim) || SkfNear(sSkfSim, false) == null) throw new McpException("streakpets_force: the setup no longer holds (run op setup again)");
+                if (!SkfCanStreak(sSkfSim) || SkfNear(sSkfSim, false) == null) throw new McpException("streakpets_force: no adult Sim with a baby animal near him yet (run op setup again)");
                 sSkfSim.InteractionQueue.CancelAllInteractions();
                 InteractionInstance ii = Sim.Streak.Singleton.CreateInstance(sSkfSim, sSkfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                 sSkfBase = (int[])SkfCounters().Clone();
