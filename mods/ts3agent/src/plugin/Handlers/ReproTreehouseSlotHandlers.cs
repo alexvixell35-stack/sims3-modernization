@@ -53,7 +53,8 @@ namespace Ts3Agent
             {
                 InteractionDefinition def = typeof(Treehouse).GetNestedType("GetIn", BindingFlags.Public | BindingFlags.NonPublic)
                     .GetField("Singleton", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null) as InteractionDefinition;
-                InteractionInstance ii = def.CreateInstance(sRthTree, sRthChild, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                // EA's tuning allows Get In only as a Sim's own idea, so the order counts as autonomous.
+                InteractionInstance ii = def.CreateInstance(sRthTree, sRthChild, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
                 InteractionInstanceParameters prm = ii.GetInteractionParameters();
                 GreyedOutTooltipCallback gt = null;
                 r["test"] = ii.InteractionDefinition.Test(ref prm, ref gt).ToString();
