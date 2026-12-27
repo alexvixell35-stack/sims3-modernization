@@ -207,7 +207,8 @@ namespace Ts3Fixes
                 try
                 {
                     if (!sRslBusy && r != null && parts != null && parts.Count > 0 && r.Follower != null) s = r.Follower.Target as Sim;
-                    if (s != null && SlrHuman(s) && Simulator.CurrentTask == s.ObjectId)
+                    // EA plans the last segment again from a routing event of the engine: no Sim's task runs then
+                    if (s != null && SlrHuman(s) && (lastSegment || Simulator.CurrentTask == s.ObjectId))
                     {
                         // the containers of the list and every Sim filed under any of them
                         boxes = new List<GameObject>();

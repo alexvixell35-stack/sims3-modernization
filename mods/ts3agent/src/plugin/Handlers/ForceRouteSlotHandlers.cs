@@ -10,6 +10,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Routing;
+using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.Environment;
 using Sims3.Gameplay.Objects.Seating;
 using Sims3.SimIFace;
@@ -44,6 +45,10 @@ namespace Ts3Agent
         static int[] sRsfC0;
         static bool sRsfDone, sRsfQueued;
         static InteractionInstance sRsfHide;
+        static SimDescription sRsfDesc;   // hide: the pet, also after it was sent home
+        static string sRsfTrace = "";
+        static RsfWalk sRsfWalk;
+        static int sRsfWait;
 
         static int[] RsfCounters()
         {
@@ -72,13 +77,63 @@ namespace Ts3Agent
             return true;
         }
 
+        // The bug is the walk to the first seat; against a wall or a table EA has to take another one.
+        static bool RsfFirstSeatOpen(GameObject o)
+        {
+            foreach (PartData p in RsfParts(o))
+            {
+                if (Array.IndexOf(p.RoutingSlot, Slot.RoutingSlot_0) < 0) continue;
+                Route r = Sim.ActiveActor.CreateRoute();
+                r.DoRouteFail = false;
+                return r.PlanToSlot(p.RouteTarget, p.RoutingSlot[0]).Succeeded();
+            }
+            return false;
+        }
+
+        // hide: the seat the pet itself can walk to, from where it stands
+        static GameObject RsfPetSeat(Sim s)
+        {
+            string why = "";
+            List<GameObject> all = new List<GameObject>(s.LotCurrent.GetObjects<GameObject>());
+            all.Sort(delegate(GameObject x, GameObject y) { return (y.IsOutside ? 1 : 0) - (x.IsOutside ? 1 : 0); });  // the bed bought for the test stands free in the yard
+            foreach (GameObject o in all)
+            {
+                if (o == null || o.HasBeenDestroyed || !o.InWorld || !RsfAllFree(RsfParts(o)) || !(o.Sittable != null || o is IBed) || !o.CanPetSitUnder || o is IMurphyBed) continue;
+                why += "; " + o.GetType().Name + (o.IsOutside ? " outside" : " room " + o.RoomId);
+                foreach (PartData p in RsfParts(o))
+                    foreach (Slot sl in p.RoutingSlot)
+                    {
+                        SitData sd = p as SitData;
+                        if (sd != null && sd.GetSitDirection(sl) != SitDirection.N) continue;  // EA walks to the front slot only
+                        Route r = s.CreateRoute();
+                        r.DoRouteFail = false;
+                        if (r.PlanToSlot(o, sl).Succeeded()) return o;
+                        why += " " + r.PlanResult.mType;
+                    }
+            }
+            throw new McpException("rslot_force trigger: " + s.FullName + " (room " + s.RoomId + ", outside " + s.IsOutside + ") can walk to no seat yet" + why);
+        }
+
+        // hide: a seat no part of which can be walked to shows no walk, only the plans
+        static bool RsfAnySeatOpen(GameObject o)
+        {
+            foreach (PartData p in RsfParts(o))
+                foreach (Slot sl in p.RoutingSlot)
+                {
+                    Route r = Sim.ActiveActor.CreateRoute();
+                    r.DoRouteFail = false;
+                    if (r.PlanToSlot(p.RouteTarget, sl).Succeeded()) return true;
+                }
+            return false;
+        }
+
         static GameObject RsfPickTarget(Lot lot, string k)
         {
             foreach (GameObject o in lot.GetObjects<GameObject>())
             {
                 if (o == null || o.HasBeenDestroyed || !o.InWorld || !RsfAllFree(RsfParts(o))) continue;
-                if (k == "dust") { if (o is MultiSeatObject || o is PicnicTable) return o; continue; }
-                if (k == "hide") { if ((o.Sittable != null || o is IBed) && o.CanPetSitUnder && !(o is IMurphyBed)) return o; continue; }
+                if (k == "dust") { if ((o is MultiSeatObject || o is PicnicTable) && RsfFirstSeatOpen(o)) return o; continue; }
+                if (k == "hide") { if ((o.Sittable != null || o is IBed) && o.CanPetSitUnder && !(o is IMurphyBed) && RsfAnySeatOpen(o)) return o; continue; }
                 if (o is IBed && !(o is IMurphyBed)) return o;
             }
             return null;
@@ -88,14 +143,14 @@ namespace Ts3Agent
         {
             return x != null && !x.HasBeenDestroyed && x.InWorld && x.SimDescription != null && x.Household != null
                 && (pet ? x.IsPet && x.SimDescription.ChildOrAbove : x.SimDescription.IsHuman && x.SimDescription.TeenOrAbove)
-                && !x.IsInBeingRiddenPosture;
+                && !x.IsInBeingRiddenPosture && x.SimDescription.AssignedRole == null;  // a paparazzo walks off after a celebrity
         }
 
         static Sim RsfPickSim(Household hh, bool wantHh, bool pet, Sim not)
         {
             foreach (Sim x in new List<Sim>(LotManager.Actors))
             {
-                if (x == not || !RsfFree(x, pet)) continue;
+                if (x == not || !RsfFree(x, pet) || (pet && !x.SimDescription.IsCat)) continue;  // EA's tuning refuses the hide order for dogs
                 bool inHh = x.Household == hh;
                 if (wantHh ? inHh : !inHh && !x.IsSelectable && x != PlumbBob.SelectedActor) return x;
             }
@@ -117,6 +172,24 @@ namespace Ts3Agent
                 Lot lot = hh != null ? hh.LotHome : null;
                 if (lot == null) throw new McpException("rslot_force setup: no active household home lot");
                 GameObject t = RsfPickTarget(lot, k);
+                if (k == "hide") foreach (BedDouble b in lot.GetObjects<BedDouble>()) if (b.IsOutside && b.InWorld && RsfAllFree(RsfParts(b)) && b.CanPetSitUnder) t = b;
+                if (t == null && k == "dust")  // somebody sat down at the table: they get up, and the step is asked again
+                {
+                    int users = 0;
+                    foreach (PicnicTable p in lot.GetObjects<PicnicTable>())
+                        foreach (Sim u in new List<Sim>(p.ActorsUsingMe)) if (u != null) { users++; u.InteractionQueue.CancelAllInteractions(); }
+                    if (users > 0) throw new McpException("rslot_force setup: the picnic table is still in use by " + users);
+                    string why = "";
+                    foreach (PicnicTable p in lot.GetObjects<PicnicTable>())
+                    {
+                        why += "; " + p.GetType().Name + " in the world " + p.InWorld + ", parts";
+                        foreach (PartData d in RsfParts(p)) { Route way = Sim.ActiveActor.CreateRoute(); way.DoRouteFail = false; why += " " + (d.InUse ? "used by " + d.ContainedSim : d.RoutingSlot == null || d.RoutingSlot.Length == 0 ? "no slot" : way.PlanToSlot(d.RouteTarget, d.RoutingSlot[0]).mType.ToString()); }
+                    }
+                    // a seat with something in front of it cannot be reached: the bought table goes to another spot of the yard, and the step is asked again
+                    foreach (PicnicTable p in lot.GetObjects<PicnicTable>())
+                        if (p.IsOutside) GlobalFunctions.PlaceAtGoodLocation(p, new World.FindGoodLocationParams(lot.GetRandomPosition(false, true)), false);
+                    throw new McpException("rslot_force setup: no free table yet for " + Sim.ActiveActor.FullName + " (outside " + Sim.ActiveActor.IsOutside + ", at home " + (Sim.ActiveActor.LotCurrent == lot) + ", does " + Sim.ActiveActor.CurrentInteraction + ")" + why);
+                }
                 if (t == null) throw new McpException("rslot_force setup: no " + (k == "dust" ? "sofa or picnic table" : k == "hide" ? "seat or bed a pet can hide under" : "bed") + " with two or more free parts on " + lot.Name);
                 Sim s = RsfPickSim(hh, hhArm, k == "hide", null);
                 if (s == null) throw new McpException("rslot_force setup: no " + (k == "hide" ? "pet" : "teen-or-older human") + " " + (hhArm ? "in the active household" : "outside the active household") + " in the world" + (k == "hide" ? " (pet_adopt first)" : ""));
@@ -132,9 +205,15 @@ namespace Ts3Agent
                 f.Normalize();
                 Vector3 spot = t.Position + f * 2f;
                 List<Sim> move = new List<Sim>(); move.Add(s); if (w != null) move.Add(w);
+                if (k == "hide")
+                {
+                    Vector3 good, dir;
+                    if (GlobalFunctions.FindGoodLocation(s, new World.FindGoodLocationParams(spot), out good, out dir)) spot = good;  // a cat inside a coffee table's footprint walks nowhere
+                    if (!hhArm) s.GreetSimOnLot(lot);  // a pet nobody let in goes home
+                }
                 SetupSimsAt(move, lot, spot, true, true, true, false);
                 sRsfCase = k; sRsfWho = hhArm ? "household" : "npc"; sRsfSim = s; sRsfWalker = w; sRsfTarget = t;
-                sRsfFacts = ""; sRsfVerdictHint = ""; sRsfDone = false; sRsfQueued = false; sRsfHide = null;
+                sRsfTrace = ""; sRsfDesc = s.SimDescription; sRsfFacts = ""; sRsfVerdictHint = ""; sRsfDone = false; sRsfQueued = false; sRsfHide = null;
                 sRsfC0 = (int[])c.Clone();
                 r["sim"] = s.FullName; r["who"] = sRsfWho; r["target"] = t.GetType().Name; r["parts"] = RsfParts(t).Count;
                 if (w != null) r["walker"] = w.FullName;
@@ -145,10 +224,16 @@ namespace Ts3Agent
                 Sim s = sRsfSim;
                 if (s == null || sRsfTarget == null || !RsfFree(s, sRsfCase == "hide")) throw new McpException("rslot_force trigger: run setup first (the picked Sim is gone)");
                 if (s.LotCurrent != sRsfTarget.LotCurrent) throw new McpException("rslot_force trigger: " + s.FullName + " is not on the object's lot yet (teleport not done)");
-                if (!RsfAllFree(RsfParts(sRsfTarget))) throw new McpException("rslot_force trigger: a part of " + sRsfTarget.GetType().Name + " is in use");
+                if (sRsfCase == "hide") sRsfTarget = RsfPetSeat(s);
+                if (!RsfAllFree(RsfParts(sRsfTarget)))
+                {
+                    foreach (Sim u in new List<Sim>(sRsfTarget.ActorsUsingMe)) if (u != null && u != s) u.InteractionQueue.CancelAllInteractions();  // somebody sat down after the setup
+                    throw new McpException("rslot_force trigger: a part of " + sRsfTarget.GetType().Name + " is still in use");
+                }
                 s.InteractionQueue.CancelAllInteractions();
-                InteractionPriority pr = new InteractionPriority(InteractionPriorityLevel.High);
+                InteractionPriority pr = new InteractionPriority(sRsfCase == "hide" ? InteractionPriorityLevel.RequiredNPCBehavior : InteractionPriorityLevel.High);  // a visiting pet's Go Home pushes a lower order out
                 InteractionInstance ii;
+                sRsfWait = 0;
                 if (sRsfCase == "hide") ii = sRsfHide = Sim.HideUnderObject.Singleton.CreateInstance(sRsfTarget, s, pr, true, true);
                 else
                 {
@@ -161,9 +246,14 @@ namespace Ts3Agent
                     }
                     RsfWalk mi = RsfWalk.Singleton.CreateInstance(sRsfTarget, s, pr, true, true) as RsfWalk;
                     mi.Role = sRsfCase;
-                    ii = mi;
+                    ii = sRsfWalk = mi;
                 }
-                if (ii == null || !s.InteractionQueue.Add(ii)) throw new McpException("rslot_force trigger: the game refused the " + sRsfCase + " action for " + s.FullName);
+                if (ii == null || !s.InteractionQueue.Add(ii)) 
+                {
+                    string no = "no action";
+                    if (ii != null) { InteractionInstanceParameters ip = ii.GetInteractionParameters(); GreyedOutTooltipCallback tip = null; no = ii.InteractionDefinition.Test(ref ip, ref tip).ToString(); InteractionTuning tu = ii.InteractionObjectPair != null ? ii.InteractionObjectPair.Tuning : null; if (tu != null) no += ", allowed for " + tu.Availability.AgeSpeciesAvailabilityFlags + ", it is " + s.SimDescription.Species + " " + s.SimDescription.Age; }
+                    throw new McpException("rslot_force trigger: the game has not accepted the " + sRsfCase + " action for " + s.FullName + " yet: " + no + ", " + sRsfTarget.GetType().Name + " outside " + sRsfTarget.IsOutside + ", in the world " + sRsfTarget.InWorld + ", in use " + sRsfTarget.InUse);
+                }
                 sRsfQueued = true;
                 r["queued"] = sRsfCase; r["actor"] = s.FullName;
                 return r;
@@ -172,13 +262,59 @@ namespace Ts3Agent
             {
                 if (sRsfCase == "hide" && sRsfQueued && !sRsfDone && sRsfSim != null)
                 {
+                    if (sRsfSim.HasBeenDestroyed)  // sent home, out of the world: back beside the seat
+                    {
+                        sRsfTrace += " | gone";
+                        Vector3 good, dir;
+                        if (!GlobalFunctions.FindGoodLocation(sRsfTarget, new World.FindGoodLocationParams(sRsfTarget.Position), out good, out dir)) good = sRsfTarget.Position;
+                        sRsfSim = sRsfDesc.CreatedSim ?? sRsfDesc.Instantiate(good);
+                        if (sRsfWho == "npc") sRsfSim.GreetSimOnLot(sRsfTarget.LotCurrent);
+                        sRsfHide = null; r["now"] = sRsfTrace;
+                        r["done"] = false; r["case"] = sRsfCase; r["facts"] = "";
+                        return r;
+                    }
                     PartData at = sRsfTarget.PartComponent != null ? sRsfTarget.PartComponent.GetPartSimIsIn(sRsfSim) : null;
-                    bool queued = sRsfHide != null && sRsfSim.InteractionQueue.HasInteraction(sRsfHide);
-                    if (at != null || !queued)
+                    bool queued = sRsfHide != null && (sRsfSim.InteractionQueue.HasInteraction(sRsfHide) || sRsfSim.CurrentInteraction is Sim.HideUnderObject);  // the running order is not in the list
+                    bool ran = c[kRsfSlots[RsfIndex("hide"), 2]] != sRsfC0[kRsfSlots[RsfIndex("hide"), 2]];
+                    if (at == null && (sRsfWait < 4 || !ran && sRsfWait < 20) && RsfFree(sRsfSim, true))
+                    {
+                        // the pet's own plans pushed the order out, cut the walk short or keep running: order it again
+                        ++sRsfWait;
+                        if (!queued) { sRsfHide = Sim.HideUnderObject.Singleton.CreateInstance(sRsfTarget, sRsfSim, new InteractionPriority(InteractionPriorityLevel.RequiredNPCBehavior), true, true); sRsfSim.InteractionQueue.Add(sRsfHide); }
+                        string way = "";
+                        try
+                        {
+                            way = "at " + sRsfSim.Position + " room " + sRsfSim.RoomId + " (seat " + sRsfTarget.RoomId + "), exit " + sRsfSim.ExitReason + ", ways";
+                            foreach (PartData p in RsfParts(sRsfTarget))
+                            {
+                                if (p.RoutingSlot == null) { way += " no slots"; continue; }
+                                foreach (Slot sl in p.RoutingSlot) { Route w = sRsfSim.CreateRoute(); if (w == null) { way += " no route"; continue; } w.DoRouteFail = false; way += " " + sl + " " + w.PlanToSlot(sRsfTarget, sl).mType; }
+                            }
+                        }
+                        catch (Exception e) { way += " " + e.GetType().Name; }
+                        sRsfTrace += " | " + sRsfWait + (ran ? " ran" : "") + (queued ? " queued" : "") + " does " + sRsfSim.CurrentInteraction + ", " + way;
+                        r["now"] = sRsfTrace.Length > 1400 ? sRsfTrace.Substring(0, 700) + " ... " + sRsfTrace.Substring(sRsfTrace.Length - 700) : sRsfTrace;
+                    }
+                    else if (at != null || !queued)
                     {
                         sRsfDone = true;
-                        sRsfFacts = sRsfSim.FullName + " (" + sRsfWho + " pet) -> " + sRsfTarget.GetType().Name + " (" + RsfParts(sRsfTarget).Count + " free parts): " + (at != null ? "under a part" : "action ended without a part");
+                        sRsfFacts = sRsfSim.FullName + " (" + sRsfWho + " pet) -> " + sRsfTarget.GetType().Name + " (" + RsfParts(sRsfTarget).Count + " free parts): " + (at != null ? "under a part after " : "not under a part after ") + (sRsfWait + 1) + " orders";
                     }
+                }
+                if (sRsfCase != "hide" && sRsfQueued && !sRsfDone && RsfFree(sRsfSim, false) && sRsfWalk != null)
+                {
+                    // a passer-by's own plans can push the order out or keep running: order it again, and after a while stop what the Sim does
+                    Sim s = sRsfSim;
+                    bool has = s.InteractionQueue.HasInteraction(sRsfWalk), runs = s.CurrentInteraction == sRsfWalk;
+                    if (!runs && ++sRsfWait % 8 == 0) { s.SetObjectToReset(); has = false; }
+                    if (!has)
+                    {
+                        string role = sRsfWalk.Role;
+                        sRsfWalk = RsfWalk.Singleton.CreateInstance(sRsfTarget, s, new InteractionPriority(InteractionPriorityLevel.High), true, true) as RsfWalk;
+                        sRsfWalk.Role = role;
+                        s.InteractionQueue.Add(sRsfWalk);
+                    }
+                    r["now"] = s.FullName + (runs ? " walks" : " does " + s.CurrentInteraction) + ", at the table's lot " + (s.LotCurrent == sRsfTarget.LotCurrent) + ", waits " + sRsfWait;
                 }
                 r["done"] = sRsfDone; r["case"] = sRsfCase; r["facts"] = sRsfFacts;
                 return r;
@@ -197,7 +333,8 @@ namespace Ts3Agent
                 if (sRsfCase == "hide") { broken = true; fixd = true; }  // EA's per-part loop vs one plan: told by the counters
                 if (sRsfCase == "claim") broken = broken && dSelf > 0;
                 // a household Sim with only the base switch on: the fix leaves it to EA's code on purpose
-                if (on && dExempt > 0 && dWould == 0 && dFixed == 0 && sRsfWho == "household" && ModOn(sw + "hh") != true && broken) verdict = "LEFT ALONE";
+                // (claim: other walkers in town count too; that this Sim changed sides on the way is EA's own answer)
+                if (on && dExempt > 0 && dWould == 0 && (dFixed == 0 || sRsfCase == "claim") && sRsfWho == "household" && ModOn(sw + "hh") != true && broken) verdict = "LEFT ALONE";
                 else if (dWould > 0 && dFixed == 0 && broken) verdict = "BROKEN";
                 else if (dFixed > 0 && dWould == 0 && fixd) verdict = "FIXED";
             }
@@ -344,18 +481,26 @@ namespace Ts3Agent
             }
             if (ii.Role == "claim")
             {
-                // from another room: the walk's completed segment runs EA's re-plan (lastSegment) with the Sim itself in the
-                // object's routing reference list; compare the first plan's part with the part reached
-                if (!RsfFarStart(s, t, true)) { sRsfFacts = who + ": no reachable start 6-12 m away"; sRsfDone = true; return false; }
-                bool room = s.RoomId != t.RoomId;
-                Route probe = s.CreateRoute();
-                bool close;
-                SimRoutingComponent.PlanToUnusedPart(probe, ps, null, true, out close);
-                probe.Plan();
-                int first = RsfPartAt(ps, probe.PlanResult.mDestination);
-                bool ok = s.RouteToUnusedPart(ps, null, out routed, out part);
-                int got = part != null ? ps.IndexOf(part) : RsfPartAt(ps, s.Position);
-                sRsfFacts = who + (room ? ", from another room" : ", same room") + ": first plan side " + first + ", result " + ok + ", walked to side " + got;
+                // EA plans again at the end of a walk segment (a door), with the Sim itself in the object's routing reference list.
+                // The same second plan is made here 4 m before the end, on the Sim's own thread, as EA's callback does.
+                if (!RsfFarStart(s, t, false)) { sRsfFacts = who + ": no reachable start 6-12 m away"; sRsfDone = true; return false; }
+                int first = -1, got = -1;
+                bool close, own = false;
+                Route walk = s.CreateRoute();
+                SimRoutingComponent.PlanToUnusedPart(walk, ps, null, false, out close);
+                walk.RegisterCallback(delegate(Route r0, RouteEvent re)
+                {
+                    bool c2;
+                    Route again = s.CreateRoute();
+                    first = RsfPartAt(ps, r0.PlanResult.mDestination);
+                    own = Simulator.CurrentTask == s.ObjectId;
+                    SimRoutingComponent.PlanToUnusedPart(again, ps, null, true, out c2);
+                    again.Plan();
+                    if (again.PlanResult.Succeeded()) got = RsfPartAt(ps, again.PlanResult.mDestination);
+                }, RouteCallbackType.TriggerOnce, RouteCallbackConditions.LessThan(4f));
+                walk.Plan();
+                bool ok = s.DoRoute(walk);
+                sRsfFacts = who + ": first plan side " + first + ", planned again on the way (in the Sim's own task " + own + "): side " + got + ", walk " + ok;
                 sRsfVerdictHint = first >= 0 && got >= 0 && got != first ? "BROKEN" : first >= 0 && got == first ? "FIXED" : "";
                 sRsfDone = true;
                 return false;
