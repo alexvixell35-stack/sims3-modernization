@@ -43,6 +43,32 @@ namespace Ts3Agent
             if (on) s.Motives.RestoreDecay(k); else s.Motives.FreezeDecay(k, false);
         }
 
+        // The kinds EA's tuning freezes for that part (kRiderCommoditiesToFreeze / kHorseCommoditiesToFreeze) which the Sim has.
+        static List<CommodityKind> HcfTuned(Sim s, string field)
+        {
+            FieldInfo f = typeof(EquestrianCenter).GetField(field, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            CommodityKind[] all = f != null ? f.GetValue(null) as CommodityKind[] : null;
+            if (all == null) throw new McpException("horsecompfreeze_force: EquestrianCenter." + field + " not found");
+            List<CommodityKind> l = new List<CommodityKind>();
+            foreach (CommodityKind k in all) if (s.Motives.GetMotive(k) != null && !l.Contains(k)) l.Add(k);
+            return l;
+        }
+
+        // 1 every kind decays, 0 none does, 2 mixed
+        static int HcfState(Sim s, List<CommodityKind> kinds)
+        {
+            int on = 0;
+            foreach (CommodityKind k in kinds) if (HcfOnK(s, k)) on++;
+            return on == kinds.Count ? 1 : on == 0 ? 0 : 2;
+        }
+
+        static string HcfNames(List<CommodityKind> kinds)
+        {
+            string r = "";
+            foreach (CommodityKind k in kinds) r += (r.Length > 0 ? "+" : "") + k;
+            return r;
+        }
+
         static object ForceHorseCompFreeze(Args a)
         {
             RequireLive();
@@ -51,24 +77,27 @@ namespace Ts3Agent
             Sim rider = Sim.ActiveActor;
             if (rider == null || rider.HasBeenDestroyed || !rider.InWorld || rider.Motives == null || rider.Motives.GetMotive(CommodityKind.Fun) == null)
                 throw new McpException("horsecompfreeze_force: no active Sim with Fun in the world");
-            Sim horse = null, other = null;
+            Sim horse = null;
             foreach (Sim x in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
-                if (x == null || x == rider || x.HasBeenDestroyed || !x.InWorld || x.Motives == null || x.Motives.GetMotive(CommodityKind.Fun) == null) continue;
+                if (x == null || x == rider || x.HasBeenDestroyed || !x.InWorld || x.Motives == null) continue;
                 if (x.IsHorse) { horse = x; break; }
-                if (other == null) other = x;
             }
-            if (horse == null) horse = other ?? rider;
+            if (horse == null) throw new McpException("horsecompfreeze_force: no horse in the world (spawn_horse first)");
+            List<CommodityKind> rk = HcfTuned(rider, "kRiderCommoditiesToFreeze"), hk = HcfTuned(horse, "kHorseCommoditiesToFreeze");
+            string kindText = "kinds rider " + HcfNames(rk) + ", horse " + HcfNames(hk);
+            if (rk.Count == 0 || hk.Count == 0) throw new McpException("horsecompfreeze_force: EA's tuning freezes nothing here: " + kindText);
             bool resume = cs == "resume";
-            bool rFun = HcfOnK(rider, CommodityKind.Fun), hFun = HcfOnK(horse, CommodityKind.Fun), rHunger = HcfOnK(rider, CommodityKind.Hunger);
-            rider.Motives.RestoreDecay(CommodityKind.Fun);
-            horse.Motives.RestoreDecay(CommodityKind.Fun);
+            bool rHunger = HcfOnK(rider, CommodityKind.Hunger);
+            List<CommodityKind> rWas = rk.FindAll(delegate(CommodityKind k) { return !HcfOnK(rider, k); }), hWas = hk.FindAll(delegate(CommodityKind k) { return !HcfOnK(horse, k); });
+            foreach (CommodityKind k in rk) rider.Motives.RestoreDecay(k);
+            foreach (CommodityKind k in hk) horse.Motives.RestoreDecay(k);
             if (resume) rider.Motives.FreezeDecay(CommodityKind.Hunger, false); // another owner's freeze
             int[] b = (int[])HcfCounters().Clone();
             EquestrianCenter.EnterEquestrianCompetition ia = new EquestrianCenter.EnterEquestrianCompetition();
             ia.FreezeRiderMotives(rider);
             ia.FreezeHorseMotives(horse);
-            bool frozeR = !HcfOnK(rider, CommodityKind.Fun), frozeH = !HcfOnK(horse, CommodityKind.Fun);
+            bool frozeR = HcfState(rider, rk) == 0, frozeH = HcfState(horse, hk) == 0;
             if (resume)
             {
                 MethodInfo mi = typeof(EquestrianCenter.EnterEquestrianCompetition).GetMethod("ResumeMotives", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
@@ -81,8 +110,10 @@ namespace Ts3Agent
             try { ia.Cleanup(); }
             catch (NullReferenceException) { tail = "NullReferenceException (no rabbit hole)"; }
             int[] c = HcfCounters();
-            bool rFunOn = HcfOnK(rider, CommodityKind.Fun), hFunOn = HcfOnK(horse, CommodityKind.Fun), rHungerOn = HcfOnK(rider, CommodityKind.Hunger);
-            HcfPut(rider, CommodityKind.Fun, rFun); HcfPut(horse, CommodityKind.Fun, hFun); HcfPut(rider, CommodityKind.Hunger, rHunger);
+            bool rFunOn = HcfState(rider, rk) == 1, hFunOn = HcfState(horse, hk) == 1, rHungerOn = HcfOnK(rider, CommodityKind.Hunger);
+            foreach (CommodityKind k in rk) HcfPut(rider, k, !rWas.Contains(k));
+            foreach (CommodityKind k in hk) HcfPut(horse, k, !hWas.Contains(k));
+            HcfPut(rider, CommodityKind.Hunger, rHunger);
             int would = c[29616] - b[29616], fixedN = c[29617] - b[29617], kinds = c[29618] - b[29618], perKind = c[29619] - b[29619], err = c[29623] - b[29623];
             string verdict;
             Dictionary<string, object> res = Util.Obj();
@@ -90,8 +121,8 @@ namespace Ts3Agent
             {
                 bool? on = ModOn("horsecompfreeze");
                 verdict = err > 0 || !frozeR || !frozeH ? "NOBUG" : would > 0 && fixedN == 0 && !rFunOn && !hFunOn ? "BROKEN" : fixedN > 0 && would == 0 && rFunOn && hFunOn ? "FIXED" : "NOBUG";
-                res["line"] = "horsecompfreeze force (switch " + (on == true ? "on" : "off") + ") reset: rider " + rider.FullName + ", horse " + horse.FullName + (horse.IsHorse ? "" : " (not a horse)")
-                    + ", Fun frozen by the competition " + frozeR + "/" + frozeH + ", after Cleanup Fun decay rider " + (rFunOn ? "on" : "off") + ", horse " + (hFunOn ? "on" : "off")
+                res["line"] = "horsecompfreeze force (switch " + (on == true ? "on" : "off") + ") reset: rider " + rider.FullName + ", horse " + horse.FullName + ", " + kindText
+                    + ", frozen by the competition " + frozeR + "/" + frozeH + ", after Cleanup decay rider " + (rFunOn ? "on" : "off") + ", horse " + (hFunOn ? "on" : "off")
                     + "; would " + would + ", fixed " + fixedN + " (kinds " + kinds + "), errors " + err + ", EA cleanup tail " + tail + "; verdict: " + verdict;
             }
             else
@@ -99,7 +130,7 @@ namespace Ts3Agent
                 bool? on = ModOn("horsecompfreezekinds");
                 verdict = err > 0 || !frozeR ? "NOBUG" : rFunOn && rHungerOn && perKind == 0 ? "SHARED" : rFunOn && hFunOn && !rHungerOn && perKind > 0 ? "OWN" : "NOBUG";
                 res["line"] = "horsecompfreeze force (kinds " + (on == true ? "on" : "off") + ") resume: rider " + rider.FullName + ", horse " + horse.FullName
-                    + ", after ResumeMotives Fun decay rider " + (rFunOn ? "on" : "off") + ", horse " + (hFunOn ? "on" : "off") + ", rider Hunger (other owner) " + (rHungerOn ? "on" : "off")
+                    + ", after ResumeMotives decay rider " + (rFunOn ? "on" : "off") + ", horse " + (hFunOn ? "on" : "off") + ", rider Hunger (other owner) " + (rHungerOn ? "on" : "off")
                     + "; resume per kind " + perKind + ", Cleanup fixed " + fixedN + ", errors " + err + ", EA cleanup tail " + tail + "; verdict: " + verdict;
             }
             res["would_29616"] = would; res["fixed_29617"] = fixedN; res["kinds_29618"] = kinds; res["resume_kinds_29619"] = perKind; res["errors_29623"] = err;

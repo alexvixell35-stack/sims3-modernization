@@ -330014,7 +330014,7 @@
     "id": "horsecompfreeze-force",
     "bug": "EquestrianCenter.EnterEquestrianCompetition.InRabbitHole freezes the rider's and the horse's Fun (FreezeRiderMotives / FreezeHorseMotives) and resumes them only on the normal path; Cleanup does not, so a reset or error inside the race leaves Fun frozen.",
     "fix": "ts3fixes HorseCompFreeze.cs: horsecompfreeze (default on, restores EA intent), horsecompfreezekinds (default on, improvement), docs/2197",
-    "save": "Baseline-BP-Spring (any save with an active Sim; a horse is used when the world has one, else another Sim stands in)",
+    "save": "any save with an active Sim and a townie household with room for a horse (Pets)",
     "note": "Case trace: InRabbitHole calls FreezeRiderMotives(Actor) and FreezeHorseMotives(Horse) after the pre-race wait, then DoLoop, then ResumeMotives(Horse) / ResumeMotives(Actor) (blanket RestoreDecays). A reset ends InRabbitHole inside DoLoop; InteractionQueue.OnReset then runs Cleanup, which only hides the panel and clears the rabbit hole flag; nothing else restores the decay. The step calls EA's two freeze methods on a new competition instance and then Cleanup (no rabbit hole: EA's Cleanup ends with a NullReferenceException on its Target, caught by the step after the hook ran), and puts the touched kinds back per kind.",
     "expect": "off: 'verdict: BROKEN' (Fun still frozen, would 29616 up). on: 'verdict: FIXED' (Fun back on, fixed 29617 up). errors 29623 = 0. Improvement arm (horsecompfreeze on): horsecompfreezekinds off SHARED, on OWN (29619 up).",
     "switches": [
@@ -330030,6 +330030,17 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "spawn_horse",
+        "args": {
+          "count": 1
+        },
+        "setup": true,
+        "waitS": 5,
+        "max": 600,
+        "mustMatch": "\"picked\":\"picked:1\"",
+        "note": "setup: a real horse in the world (a Sim standing in for it did not get frozen, run of 26 Dec)"
       },
       {
         "cmd": "patches",
