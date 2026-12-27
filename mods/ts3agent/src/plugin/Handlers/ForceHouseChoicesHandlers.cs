@@ -187,9 +187,12 @@ namespace Ts3Agent
                 case "cleannext":
                 {
                     sFhcToilet = FhcHome<Toilet>();
+                    foreach (Toilet t in sFhcToilet.LotCurrent.GetObjects<Toilet>())  // a portable toilet neither breaks nor gets dirty
+                        if (t.InWorld && !t.InUse && t.Repairable != null && t.Cleanable != null) { sFhcToilet = t; break; }
+                    if (sFhcToilet.Repairable == null || sFhcToilet.Cleanable == null) throw new McpException("cleannext_force: only portable toilets on the home lot");
                     sFhcSims[0] = FhcGrown(sFhcToilet.Position, false);
                     foreach (GameObject o in sFhcToilet.LotCurrent.GetObjects<GameObject>())
-                        if (o != sFhcToilet && o.IsCleanable && !o.InUse && o.InWorld && o.Repairable == null | o.Repairable != null && !o.Repairable.Broken) { sFhcOther = o; if (o is Sink) break; }
+                        if (o != sFhcToilet && o.IsCleanable && !o.InUse && o.InWorld && (o.Repairable == null || !o.Repairable.Broken)) { sFhcOther = o; if (o is Sink) break; }
                     if (sFhcOther == null) throw new McpException("cleannext_force: nothing else on the lot can get dirty");
                     sFhcOther.Cleanable.ForceDirty();
                     sFhcToilet.Cleanable.ForceDirty();
