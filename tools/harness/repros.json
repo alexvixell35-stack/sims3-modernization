@@ -330232,14 +330232,6 @@
           "{\"tipsperformer\":false}"
         ]
       },
-      "verdict: OK": {
-        "match": [
-          "tipsperformer check (switch on): rows True, hooks in; verdict: OK"
-        ],
-        "noMatch": [
-          "tipsperformer check (switch on): rows False, hooks in; verdict: UNEXPECTED"
-        ]
-      },
       "verdict: (FIXED|NOBUG)": {
         "match": [
           "{\"line\": \"tipsperformer force (switch on): start 1, indoors at home, trip ordered, performance ordered, performs on a community lot; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
