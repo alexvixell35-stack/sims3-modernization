@@ -167,3 +167,9 @@ Agent `patches` switch `socialunlinkend`; read-back `socialunlinkend_ended`, `_e
 
 Test plan: Isla Paradiso and Twinbrook OFF/ON pair with `synctime` on; expect B-side `(no link)` Routed fail lines with
 minutes > 0 to drop to ~0 for NPC receivers, 4140 > 0, household receivers unchanged, no new stuck Sims or exceptions.
+
+## Known limit: record and clear keys (docs/650, 2026-12-24)
+
+A failure is recorded on the interaction's Target; a success clears only `Route.DestObj`. A pair whose failing leg led to a
+second object keeps its count until the window or block ends (1 sim-hour block, autonomy only). Not changed: clearing the
+Target on any successful plan would wipe the count after a good first leg.
