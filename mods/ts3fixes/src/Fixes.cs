@@ -188,6 +188,7 @@ namespace Ts3Fixes
             ApplyFieldTripAdult();    // docs/565 §2 (FieldTripAdult.cs)
             ApplyPenWait();    // docs/939 §2 (PenWait.cs)
             ApplyFlagWait();    // docs/939 §5 (FlagWait.cs)
+            ApplySilentRouteFail();    // SilentRouteFail.cs (docs/2100): InteractionQueue.ShouldUpdateBlockTime, Sim.PlayRouteFailThoughtBalloon
             ApplyAutonomyFailBlock();    // docs/565 §3 (AutonomyFailBlock.cs)
             ApplyVisitTooLate();    // docs/565 §5 (VisitTooLate.cs)
             ApplySpoonReset();    // docs/565 §6 (SpoonReset.cs)
@@ -3130,6 +3131,7 @@ namespace Ts3Fixes
                 case "simresetalarmprobe": return Instantiator.kSimResetAlarmProbe;  // diagnostics only, off (SimResetAlarms.cs, docs/357)
                 case "visitgreetalarm": return Instantiator.kVisitGreetAlarm;
                 case "fieldtripadult": return Instantiator.kFieldTripAdult;
+                case "silentroutefail": return Instantiator.kSilentRouteFail;  // SilentRouteFail.cs (docs/2100): an order that ends because the Sim finds no way shows the route failure
                 case "autonomyfailblock": return Instantiator.kAutonomyFailBlock;
                 case "visittoolate": return Instantiator.kVisitTooLate;
                 case "spoonreset": return Instantiator.kSpoonReset;

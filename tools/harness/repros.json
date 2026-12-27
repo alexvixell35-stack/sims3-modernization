@@ -330011,6 +330011,208 @@
     "cleanup": []
   },
   {
+    "id": "silentroutefail-force",
+    "bug": "An order that ends because the Sim finds no way just leaves the queue: no route failure shows (docs/2100)",
+    "fix": "ts3fixes SilentRouteFail.cs: silentroutefail (default on), docs/2100",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "silentroutefail"
+    ],
+    "note": "The active Sim gets an order that plans a way to the middle of a bed and gives up when the plan fails, as about 60 of EA's interactions do. EA's own queue, planner and route failure run.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "silentroutefail": false
+        },
+        "note": "the switch off",
+        "waitS": 1
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "plan"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "drop"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "route"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "route failures shown 1"
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "auto"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "route failures shown 0"
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "other"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "route failures shown 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "silentroutefail": true
+        },
+        "note": "the switch on",
+        "waitS": 1
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "plan"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "drop"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "route"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "route failures shown 1"
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "auto"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "route failures shown 0"
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "run",
+          "way": "other"
+        },
+        "timeoutS": 60,
+        "waitS": 6
+      },
+      {
+        "cmd": "silentroutefail_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "route failures shown 0"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

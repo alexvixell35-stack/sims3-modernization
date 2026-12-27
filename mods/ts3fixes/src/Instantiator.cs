@@ -803,6 +803,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kSimResetAlarmProbe = false; // simresetalarmprobe: diagnostics only, logs every Sim reset with the lot kind and the alarms kept or dropped
         [Tunable] public static bool kVisitGreetAlarm = true;    // visitgreetalarm (docs/565 §1): leaked "waiting to be greeted" alarm sends a let-in guest home / reroutes an ended visit
         [Tunable] public static bool kFieldTripAdult = true;    // fieldtripadult (docs/565 §2): field-trip chaperone search hangs with no candidate; pets / on-duty service NPCs as chaperone; deleted-chaperone NRE
+        [Tunable] public static bool kSilentRouteFail = true;  // silentroutefail (docs/2100): an order that ends because the Sim finds no way shows the route failure instead of just leaving the queue
         [Tunable] public static bool kAutonomyFailBlock = true;    // autonomyfailblock (docs/565 §3): autonomous action failing on an unreachable posture leaves no failure block (object re-picked)
         [Tunable] public static bool kVisitTooLate = true;    // visittoolate (docs/565 §5): NPC visitors told to leave late at night stand in the yard all night
         [Tunable] public static bool kSpoonReset = true;    // spoonreset (docs/565 §6): spooning Sim kept in the pair (spoon pose, skipped wake checks) after its partner was reset

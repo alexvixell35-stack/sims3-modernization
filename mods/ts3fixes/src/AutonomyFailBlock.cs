@@ -44,6 +44,29 @@ namespace Ts3Fixes
         {
             public void FailedHook(InteractionInstance i)
             {
+                if (sSrf.Count != 0 && SrfDue(i)) i.InstanceActor.SimRoutingComponent.PlayRouteFailureIfAppropriate(i.Target as Sims3.Gameplay.Abstracts.GameObject);  // silentroutefail (SilentRouteFail.cs, docs/2100)
+                if (ShortcutOn("autonomyfailblock") && i != null && i.Autonomous)
+                {
+                    try
+                    {
+                        Sim actor = i.InstanceActor;
+                        bool valid = i.IsTargetValid(), cancelled = i.Cancelled, reason = actor == null || actor.ExitReason != ExitReason.None;
+                        bool simTarget = i.Target is Sim;
+                        bool pre = AfbShouldBlock(true, true, valid, cancelled, reason, simTarget, true);
+                        if (pre && AfbShouldBlock(true, true, valid, cancelled, reason, simTarget, i.Test()))
+                        {
+                            i.Target.UpdateBlockTime();
+                            PatchCounters()[2530]++;
+                        }
+                        else PatchCounters()[2531]++;
+                    }
+                    catch (Exception) { PatchCounters()[2532]++; }
+                }
+                FailedOrig(i);
+            }
+            // AfbHook.FailedHook as released in v0.3.6, kept unused for a Sim saved asleep in it (docs/1021-old-hook-bodies.md). Frozen.
+            public void FailedHook_v036(InteractionInstance i)
+            {
                 if (ShortcutOn("autonomyfailblock") && i != null && i.Autonomous)
                 {
                     try

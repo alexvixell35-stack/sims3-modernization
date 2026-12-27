@@ -192,6 +192,7 @@ namespace Ts3Fixes
         static void NotePlanResult(IScriptProxy follower, bool ok, ScriptCore.Route route, bool memo)
         {
             if (follower == null || sInOwnCheck) return;
+            SrfPlan(ok);  // silentroutefail (SilentRouteFail.cs, docs/2100)
             if (ok)
             {
                 // routefailflagfix (RouteFailFlagCore.cs): EA's route-fail turn in place is a successful plan too; on, it keeps the count

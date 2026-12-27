@@ -1034,6 +1034,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSimResetAlarmProbe value="False" />
     <kVisitGreetAlarm value="True" />
     <kFieldTripAdult value="True" />
+    <kSilentRouteFail value="True" />
     <kAutonomyFailBlock value="True" />
     <kVisitTooLate value="True" />
     <kSpoonReset value="True" />
