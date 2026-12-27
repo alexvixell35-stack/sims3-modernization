@@ -81,6 +81,8 @@ namespace Ts3Agent
         static string sFhgWhat;
         delegate void FhgCleanFn(StateMachineClient smc, InteractionInstance.LoopData ld);
         delegate void FhgLoseFn(Sim opponent);
+        delegate ChessTablePiece FhgPieceFn();
+        static readonly List<TraitNames> sFhgTaken = new List<TraitNames>();
 
         static void FhgFour()
         {
@@ -102,14 +104,20 @@ namespace Ts3Agent
                 int had = FhgWins(sFhgSims[2]) + FhgWins(sFhgSims[3]);
                 Type t = typeof(ChessTable).GetNestedType("PracticeChess", kFhgAll);
                 InteractionInstance g = FhgMake(t, sFhgTable, sFhgSims[0]);
-                g.EnterStateMachine("chess", "Enter", "x", "chesstable");
+                object piece = ((FhgPieceFn)FhgFn(typeof(FhgPieceFn), sFhgTable, typeof(ChessTable), "CreateChessPiece"))();
+                FhgSet(g, t, "mChessPiece", piece);
+                g.EnterStateMachine("chess", "Enter", "x", "chesstable");  // as EA's Run: chair, piece, side, idle
+                g.SetActor("chairdining", FhgObj<Sims3.Gameplay.Objects.Seating.ChairDining>());
+                g.SetActor("chesstablepiece", (GameObject)piece);
+                g.SetParameter("IsOnWhiteSide", true);
+                g.AnimateSim("Chess_Idle");
                 sFhgSims[0].SynchronizationTarget = sFhgSims[1]; sFhgSims[1].SynchronizationTarget = sFhgSims[0];
                 sFhgSims[0].SynchronizationLevel = Sim.SyncLevel.Completed; sFhgSims[1].SynchronizationLevel = Sim.SyncLevel.Completed;
                 ((FhgLoseFn)FhgFn(typeof(FhgLoseFn), g, t, "ActorLosesTheGame"))(sFhgSims[1]);
                 sFhgBug = FhgWins(sFhgSims[2]) + FhgWins(sFhgSims[3]) != had;
                 sFhgWhat = "a normal game was booked as the ranked match of two others " + sFhgBug;
             }
-            catch (Exception e) { sFhgWhat = "the game ended with " + e.GetType().Name; }
+            catch (Exception e) { sFhgWhat = "the game ended with " + e.GetType().Name + " " + e.Message; }
         }
 
         // bowlingturn: once both bowl, Sim 0 is made done and given the turn, as when the other quits before the last throw.
@@ -175,12 +183,32 @@ namespace Ts3Agent
                     Type lt = typeof(ChessTable).Assembly.GetType("Sims3.Gameplay.Objects.HobbiesSkills.BowlingLane");
                     foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>()) if (lt != null && lt.IsInstanceOfType(o) && o.InWorld && !o.InUse) { sFhgLane = o; break; }
                     if (sFhgLane == null) throw new McpException("bowlingturn_force: no free bowling lane (the repro's buy_object step buys one)");
+                    for (int i = 0; i < 2; i++)  // beside the lane: a walk through town takes longer than the test
+                    {
+                        Vector3 at = sFhgLane.Position, fwd = Vector3.UnitZ;
+                        GlobalFunctions.FindGoodLocationNearby(sFhgSims[i], ref at, ref fwd);
+                        sFhgSims[i].SetPosition(at);
+                        sFhgSims[i].SetForward(fwd);
+                        sFhgSims[i].GreetSimOnLot(sFhgLane.LotCurrent);
+                        sFhgSims[i].Autonomy.IncrementAutonomyDisabled();
+                    }
                     break;
                 }
                 case "tattoolate":
                 {
                     sFhgSims[0] = FhgPick();
                     sFhgSims[0].BuffManager.RemoveElement(BuffNames.SellOut);
+                    TraitManager tm = sFhgSims[0].TraitManager;  // EA gives the moodlet to Rebellious Sims only
+                    bool fits = tm.HasElement(TraitNames.Rebellious) || tm.AddElement(TraitNames.Rebellious);
+                    foreach (Trait x in new List<Trait>(tm.List))
+                    {
+                        if (fits) break;
+                        if (!x.IsVisible || x.IsReward) continue;
+                        tm.RemoveElement(x.Guid);
+                        sFhgTaken.Add(x.Guid);
+                        fits = tm.AddElement(TraitNames.Rebellious);
+                    }
+                    if (!fits) throw new McpException("tattoolate_force: the NPC did not get the Rebellious trait");
                     break;
                 }
                 case "muralstartover":
@@ -271,7 +299,13 @@ namespace Ts3Agent
                 FhgSet(sFhgTable, typeof(ChessTable), "mbPlayingForChessRank", false);
                 sFhgTable.SetObjectToReset();
             }
-            if (sFhgLane != null) for (int i = 0; i < 2; i++) if (sFhgSims[i] != null && !sFhgSims[i].HasBeenDestroyed) sFhgSims[i].InteractionQueue.CancelAllInteractions();
+            if (sFhgLane != null) for (int i = 0; i < 2; i++) if (sFhgSims[i] != null && !sFhgSims[i].HasBeenDestroyed) { sFhgSims[i].InteractionQueue.CancelAllInteractions(); sFhgSims[i].Autonomy.DecrementAutonomyDisabled(); }
+            if (sFhgTaken.Count > 0 && sFhgSims[0] != null && !sFhgSims[0].HasBeenDestroyed)
+            {
+                sFhgSims[0].TraitManager.RemoveElement(TraitNames.Rebellious);
+                foreach (TraitNames x in sFhgTaken) sFhgSims[0].TraitManager.AddElement(x);
+            }
+            sFhgTaken.Clear();
             foreach (GameObject g in sFhgMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFhgMade.Clear();
             for (int i = 0; i < 4; i++) sFhgSims[i] = null;
