@@ -484,13 +484,14 @@ namespace Ts3Agent
                 case "babyoneclaim":
                 {
                     Sim a = sFbnSims[0], b = sFbnSims[1], baby = sFbnKids[0];
+                    if (a.InteractionQueue.Count != 0) { a.InteractionQueue.CancelAllInteractions(); throw new McpException("babyoneclaim_force: the first Sim is still busy"); }
                     baby.Motives.SetValue(CommodityKind.Hunger, -70f);
                     a.InteractionQueue.Add(FbnMake(typeof(PickUpChild), baby, a));
                     if (a.InteractionQueue.GetHeadInteraction() == null) throw new McpException("babyoneclaim_force: the first Sim did not take the action");
                     float pull = baby.GetInUseAutonomyMultiplier(b);
                     bool stops = Motives.IsSimLeavingInfantUnattended(b, baby);
                     sFbnBug = pull > 0f && stops;
-                    sFbnWhat = "a second Sim still wants to go to the same baby " + (pull > 0f) + " and stops his own activity for it " + stops;
+                    sFbnWhat = "a second Sim still wants to go to the same baby " + (pull > 0f) + " and stops his own activity for it " + stops + " (lots " + (a.LotCurrent == baby.LotCurrent) + ", first in line " + a.InteractionQueue.GetHeadInteraction().GetType().Name + ")";
                     if (!sFbnBug && (pull > 0f || stops)) throw new McpException("babyoneclaim_force: only one half works: " + sFbnWhat);
                     a.InteractionQueue.CancelAllInteractions();
                     break;
