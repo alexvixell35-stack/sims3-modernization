@@ -335,9 +335,17 @@ namespace Ts3Fixes
         {
             public static SimDescription StrayHook(Lot lot, out float visitLength)
             {
-                SimDescription d = StrayOrig(lot, out visitLength);
+                SimDescription d = SepPick(lot, out visitLength);  // strayemptypick (StrayEmptyPick.cs, docs/5600): EA's empty pick is no visit
                 if (d == null) return d;
                 return ScStrayMay(d, ShortcutOn("straycap")) ? d : null;  // null: no visit this hour, as when EA finds no free stray
+            }
+
+            // StrayHook as released in v0.3.7, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static SimDescription StrayHook_v037(Lot lot, out float visitLength)
+            {
+                SimDescription d = SepPick(lot, out visitLength);  // strayemptypick (StrayEmptyPick.cs, docs/5600): EA's empty pick is no visit
+                if (d == null || !ShortcutOn("straycap")) return d;
+                return ScStrayMay(d) ? d : null;  // null: no visit this hour, as when EA finds no free stray
             }
 
             // StrayHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
@@ -347,6 +355,7 @@ namespace Ts3Fixes
                 if (d == null || !ShortcutOn("straycap")) return d;
                 return ScStrayMay(d) ? d : null;  // null: no visit this hour, as when EA finds no free stray
             }
+
             public static SimDescription StrayOrig(Lot lot, out float visitLength) { visitLength = 0f; return null; } // receives StrayPets.GetStrayForLot's original body
 
             public static void HorseHook(SimDescription wildHorse)
@@ -361,6 +370,7 @@ namespace Ts3Fixes
                 if (wildHorse != null && ShortcutOn("straycap") && !ScHorseMay(wildHorse)) return;
                 HorseOrig(wildHorse);
             }
+
             public static void HorseOrig(SimDescription wildHorse) { } // receives WildHorses.SpawnWildHorse's original body
 
             public static void UnicornHook(bool forceHouseholdLot)
@@ -384,6 +394,7 @@ namespace Ts3Fixes
                 }
                 UnicornOrig(forceHouseholdLot);
             }
+
             public static void UnicornOrig(bool forceHouseholdLot) { } // receives UnicornPool.SpawnNPCUnicorn's original body
 
             public static SimDescription AnimalHook(PetPoolType petPoolType)
@@ -400,6 +411,7 @@ namespace Ts3Fixes
                 if (d == null || !ShortcutOn("straycap")) return d;
                 return ScMaySpawn(petPoolType, d) ? d : null;  // null: no role filled now, as when EA finds no free animal
             }
+
             public static SimDescription AnimalOrig(PetPoolType petPoolType) { return null; } // receives NPCAnimal.GetNPCAnimalDescription's original body
         }
 
