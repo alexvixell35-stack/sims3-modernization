@@ -48,6 +48,7 @@ namespace Ts3Fixes
 
         static readonly Dictionary<uint, RcDests> sRcDests = new Dictionary<uint, RcDests>();
         static readonly Dictionary<ulong, RcFlood> sRcFloods = new Dictionary<ulong, RcFlood>();
+        static readonly IdentitySerialCore sRcInst = new IdentitySerialCore();  // the flood's interaction key: a serial per instance, not its hash code
         static readonly Dictionary<uint, RcPending> sRcPending = new Dictionary<uint, RcPending>();
         static readonly RcMemo sRcMemo = new RcMemo();
         static readonly LineCapCore sRcCap = new LineCapCore(20, 60000, 300);
@@ -208,7 +209,7 @@ namespace Ts3Fixes
                         || World.GetRoomId(lot.LotId, sim.Position, eRoomDefinition.PlacementBlocking) != start) { c[4827]++; return false; }
                 }
                 InteractionInstance ia = sim.CurrentInteraction;
-                int iaHash = ia != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ia) : 0;
+                int iaHash = sRcInst.Of(ia);  // a serial per instance (0 = none), not its hash code
                 c[4820]++;
                 int v = ReachCacheCore.Verdict(RcReached(sim, lot, start, iaHash, c), rooms, n, true);
                 if (v != ReachCacheCore.kRefuse) return false;

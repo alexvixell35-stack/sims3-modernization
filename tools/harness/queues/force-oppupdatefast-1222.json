@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro oppupdatefast-force (2026-12-22): oppupdatefast off then on (runtime switch, default on): off = EA's full body on each of 500 calls (would 34648), on = the fast path (fast 34649). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-oppupdatefast",
+      "note": "[est 8 min] oppupdatefast off then on (runtime switch, default on): off = EA's full body on each of 500 calls (would 34648), on = the fast path (fast 34649).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "oppupdatefast-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOppUpdateFast(, |$)": 1,
+        "^ts3fixes: oppupdatefast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oppupdatefast result \\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oppupdatefast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOppUpdateFast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOppUpdateFast, kZzz",
+            "ts3fixes: settings on: kOppUpdateFast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOppUpdateFastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: oppupdatefast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppupdatefast result (switch off): would 34648=1, fast 34649=0, errors 34650=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppupdatefast result (switch off): would 34648=0, fast 34649=0, errors 34650=0",
+            "ts3fixes: oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=0",
+            "oppupdatefast result (switch off): would 34648=1, fast 34649=0, errors 34650=0"
+          ]
+        },
+        "^ts3fixes: oppupdatefast result \\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppupdatefast result (switch on): would 34648=1, fast 34649=0, errors 34650=0",
+            "ts3fixes: oppupdatefast result (switch off): would 34648=1, fast 34649=0, errors 34650=0",
+            "oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=0"
+          ]
+        },
+        "^ts3fixes: oppupdatefast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=2"
+          ],
+          "noMatch": [
+            "ts3fixes: oppupdatefast result (switch on): would 34648=1, fast 34649=1, errors 34650=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
