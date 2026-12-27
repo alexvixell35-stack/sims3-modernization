@@ -885,7 +885,7 @@ namespace Ts3Fixes
             ApplyStairNear();          // docs/876 (StairNear.cs): stairadj / stairobjpass / stairreset off, hh variants imported off (act only with the base switch); swaps PortalComponent.IsFullyBlocked (stairreset rides StairDup82's OnPortalStart hook, stairadj RouteBackoff's plan hooks)
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
-            ApplyFireTrapDoors();      // docs/2082 (FireTrapDoors.cs): firetrapdoors, off by default; no swap of its own, arms the trap record in firedoorkeep's LockDoorsInRoom hook only when kFireTrapDoors is True in the package
+            ApplyFireTrapDoors();      // docs/2082 (FireTrapDoors.cs): firetrapdoors, on by default; no swap of its own, arms the trap record in firedoorkeep's LockDoorsInRoom hook only when kFireTrapDoors is True in the package
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
             ApplySpellChance();        // docs/2229 (SpellChance.cs): spellchance / spellchancehh, off by default; swaps both MagicWand.SuccessChance overloads only when on at load
             ApplyBotCopyRules();       // BotCopyRules.cs (docs/2203): botcopyrules, on; swaps SaunaClassic.StartSaunaSeatedCuddleA.Definition.CanCuddle and Computer.LeaveUniversity.Definition.PopulatePieMenuPicker only when on at load
@@ -3298,7 +3298,7 @@ namespace Ts3Fixes
                 case "firebravepanic": return Instantiator.kFirebravepanic;  // FamilyFire.cs (docs/12150): a brave Sim who goes to put out a burning Sim does not panic first, ON (EA bug fix)
                 case "firesafe": return Instantiator.kFiresafe;  // FamilyFire.cs (docs/12150): children and pets leave a burning house, ON (EA bug fix)
                 case "orphanroommate": return Instantiator.kOrphanroommate;  // FamilyFire.cs (docs/12150): a roommate does not count as the adult who looks after the children, off
-                case "firetrapdoors": return Instantiator.kFireTrapDoors;  // off (FireTrapDoors.cs, docs/2082): the doors a large fire locked to trap a Sim open again once that Sim has left the trap
+                case "firetrapdoors": return Instantiator.kFireTrapDoors;  // on (FireTrapDoors.cs, docs/2082): the doors a large fire locked to trap a Sim open again once that Sim has left the trap
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

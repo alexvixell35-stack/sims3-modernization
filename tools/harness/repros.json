@@ -330011,6 +330011,107 @@
     "cleanup": []
   },
   {
+    "id": "firetrapdoors-force",
+    "bug": "the doors EA locks around a Sim that a large fire traps stay locked after the Sim has left the room, until the firefighter's job ends (docs/2082)",
+    "fix": "ts3fixes FireTrapDoors.cs: firetrapdoors (default off, EA bug fix), docs/2082",
+    "save": "Baseline-BP-Spring",
+    "note": "A townie is put in a room of the home lot, and a large-fire job made for the test locks the doors around him by EA's own code. Then he stands at the mailbox, where a reset puts a trapped Sim.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0.",
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "normal speed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firetrapdoors": false
+        },
+        "mustMatch": "\"firetrapdoors\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "off arm: a Sim is trapped in a room"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 20,
+        "note": "off arm: he is out of it"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the doors open again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firetrapdoors": true
+        },
+        "mustMatch": "\"firetrapdoors\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 8,
+        "note": "on arm: a Sim is trapped in a room"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 20,
+        "note": "on arm: he is out of it"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "firetrapdoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the doors open again"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

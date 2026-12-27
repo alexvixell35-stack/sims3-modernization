@@ -1,7 +1,7 @@
 # 2082: Firefighter trap doors stay locked after the trapped Sim is gone, `firetrapdoors`
 
-2026-12-18 (UTC), static (EA code read in a local decompile, not committed). Fix built from code, default off, **not yet run
-in game**. Follows docs/864 (`firedoorkeep`, the job's end) and docs/2001 (`firerescuecount`, PR #1064: the count and the
+2026-12-18 (UTC), static (EA code read in a local decompile, not committed). Forced test `firetrapdoors-force`
+passed in game on 2026-12-27 (off BROKEN, on FIXED); default on since then. Follows docs/864 (`firedoorkeep`, the job's end) and docs/2001 (`firerescuecount`, PR #1064: the count and the
 trapped Sim's reset); not redone here.
 
 ## 1. Question
@@ -51,7 +51,7 @@ are then caught:
   locked front door.
 - Sims placed at the mailbox, or arriving. They are shut out until a firefighter breaks the door or the job ends.
 
-## 3. Fix: `firetrapdoors` (ts3fixes `FireTrapDoors.cs`, `FireTrapDoorsCore.cs`, tuning `kFireTrapDoors`, default off)
+## 3. Fix: `firetrapdoors` (ts3fixes `FireTrapDoors.cs`, `FireTrapDoorsCore.cs`, tuning `kFireTrapDoors`, default on)
 
 This is the "give back when the trapped Sim is moved out" option. It only reverses the job's own locks. It has no swap of
 its own: it rides firedoorkeep's two swaps (`LockDoorsInRoom`, `CleanUpJob`; `FireDoorKeep.cs`), which are installed in
@@ -116,12 +116,10 @@ This fix is on its own branch, `fix/firedoors-1218`, from upstream/main. It does
   mutants, all killed. It runs on Linux with `TS3_CSC`.
 - `Ts3Fixes.Fixes.FireTrapDoorsCheck("run")` is a read-only pure-rule check: off gives `verdict: BROKEN`, on gives
   `verdict: FIXED`. `"result"` gives the counters and the open traps.
-- No forced repro yet (fix-repro-check EXEMPT). One would need these steps:
-  1. a staged LargeFires job (`testingcheatsenabled`, debug Spawn Job) on an NPC lot whose trap room opens onto the front door;
-  2. a reset of the trapped Sim;
-  3. off: the front door stays Nobody until the job ends, [9934] goes up;
-  4. on: the door is Anybody about 10 sim-minutes after the reset, [9931] and [9932] go up.
-- Proof status: **built from code, not yet run in game.**
+- Forced repro `firetrapdoors-force`: a townie stands in a room of the home lot, EA's own `LockDoorsInRoom` of a job made for the
+  test locks its doors, then the townie is moved out. Off: 20 sim-minutes later nobody may pass any of the 6 doors, [9934] goes
+  up. On: all 6 are open again, [9931] and [9932] go up.
+- Proof status: forced in game on 2026-12-27. A whole firefighter job was not played.
 
 ## 7. Unverified / leads
 
