@@ -27,6 +27,7 @@ namespace Ts3Agent
         static ulong sDjbfSim;
         static int[] sDjbfBase;
         static bool sDjbfRan;
+        static object sDjbfSeen;  // read taken by op trigger right after the Run: a townie with no home lot can be gone a moment later
         static readonly int[] sDjbfSlots = { 14510, 13620, 13621, 13622 };  // would, fixed (virtual home), cancellable, errors
 
         static int[] DjbfCounters()
@@ -107,6 +108,7 @@ namespace Ts3Agent
                 sDjbfSim = sim.SimDescription.SimDescriptionId;
                 sDjbfBase = DjbfCounters();
                 sDjbfRan = false;
+                sDjbfSeen = null;
                 r["booth"] = dj.ObjectId.Value;
                 r["line"] = "djboohome force setup: a townie (no home lot) at the DJ booth on " + (dj.LotCurrent == null ? "?" : dj.LotCurrent.Name);
                 return r;
@@ -125,40 +127,43 @@ namespace Ts3Agent
                 try { ((DjbfRunFn)Delegate.CreateDelegate(typeof(DjbfRunFn), inst, run))(); }  // bind-ok: concrete; hooked, so Invoke would throw
                 finally { DJTurntable.BooDJ.kChanceBooingSimWillLeave = chance; }
                 sDjbfRan = true;
+                sDjbfSeen = DjbfRead(sim, dj);
                 r["line"] = "djboohome force trigger: BooDJ.Run on the townie, boo entry left " + dj.SimBooWaitTime.ContainsKey(id);
                 return r;
             }
             if (op != "read") throw new McpException("djboohome_force: op is setup, trigger, read or clean");
+            if (!sDjbfRan) throw new McpException("djboohome_force: run op trigger first");
+            return sDjbfSeen;
+        }
+
+        static object DjbfRead(Sim sim, DJTurntable dj)
+        {
+            Dictionary<string, object> r = Util.Obj();
+            int virt = 0, lot = 0;
+            InteractionInstance cur = sim.InteractionQueue == null ? null : sim.InteractionQueue.GetCurrentInteraction();
+            List<InteractionInstance> all = new List<InteractionInstance>();
+            if (sim.InteractionQueue != null) all.AddRange(sim.InteractionQueue.InteractionList);
+            if (cur != null && !all.Contains(cur)) all.Add(cur);
+            foreach (InteractionInstance ii in all)
             {
-                Sim sim = DjbfSim();
-                DJTurntable dj = DjbfBooth(op == "setup");
-                if (!sDjbfRan) throw new McpException("djboohome_force: run op trigger first");
-                int virt = 0, lot = 0;
-                InteractionInstance cur = sim.InteractionQueue == null ? null : sim.InteractionQueue.GetCurrentInteraction();
-                List<InteractionInstance> all = new List<InteractionInstance>();
-                if (sim.InteractionQueue != null) all.AddRange(sim.InteractionQueue.InteractionList);
-                if (cur != null && !all.Contains(cur)) all.Add(cur);
-                foreach (InteractionInstance ii in all)
-                {
-                    if (ii is Sim.GoToVirtualHome) virt++;
-                    else if (ii is GoToLot) lot++;
-                }
-                bool entryGone = !dj.SimBooWaitTime.ContainsKey(sim.SimDescription.SimDescriptionId);
-                int[] now = DjbfCounters();
-                int[] d = new int[now.Length];
-                for (int i = 0; i < d.Length; i++) d[i] = now[i] - (sDjbfBase == null ? 0 : sDjbfBase[i]);
-                bool? on = ModOn("djboohome");
-                string verdict = !entryGone ? "NOBUG" : virt + lot == 0 ? "BROKEN" : virt > 0 ? "FIXED" : "NOBUG";
-                string line = "djboohome force (switch " + (on == true ? "on" : "off") + "): a townie with no home lot, leave branch "
-                    + (entryGone ? "taken" : "not taken") + ", go-homes queued: virtual home " + virt + ", lot " + lot
-                    + "; would +" + d[0] + ", fixed +" + d[1] + ", errors +" + d[3] + "; verdict: " + verdict;
-                r["line"] = line;
-                r["would"] = d[0];
-                r["fixed"] = d[1];
-                r["cancellable"] = d[2];
-                r["errors"] = d[3];
-                return r;
+                if (ii is Sim.GoToVirtualHome) virt++;
+                else if (ii is GoToLot) lot++;
             }
+            bool entryGone = !dj.SimBooWaitTime.ContainsKey(sim.SimDescription.SimDescriptionId);
+            int[] now = DjbfCounters();
+            int[] d = new int[now.Length];
+            for (int i = 0; i < d.Length; i++) d[i] = now[i] - (sDjbfBase == null ? 0 : sDjbfBase[i]);
+            bool? on = ModOn("djboohome");
+            string verdict = !entryGone ? "NOBUG" : virt + lot == 0 ? "BROKEN" : virt > 0 ? "FIXED" : "NOBUG";
+            string line = "djboohome force (switch " + (on == true ? "on" : "off") + "): a townie with no home lot, leave branch "
+                + (entryGone ? "taken" : "not taken") + ", go-homes queued: virtual home " + virt + ", lot " + lot
+                + "; would +" + d[0] + ", fixed +" + d[1] + ", errors +" + d[3] + "; verdict: " + verdict;
+            r["line"] = line;
+            r["would"] = d[0];
+            r["fixed"] = d[1];
+            r["cancellable"] = d[2];
+            r["errors"] = d[3];
+            return r;
         }
     }
 }
