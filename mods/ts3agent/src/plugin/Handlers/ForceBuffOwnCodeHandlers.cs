@@ -115,6 +115,8 @@ namespace Ts3Agent
         }
 
         // ---- newlywedpining ----
+        delegate bool FboLook(Sim lover, Relationship r, ref bool played);  // SimUpdate.CheckForLover
+
         static string FboWed(bool control, out bool bug, out bool right)
         {
             Sim one = null, two = null;
@@ -139,12 +141,11 @@ namespace Ts3Agent
                 FdtSet(r, typeof(Relationship), "mMarriedInGame", true);
                 FdtSet(r.LTR, typeof(LongTermRelationship), "mWhenStateStarted", control ? SimClock.Subtract(SimClock.CurrentTime(), TimeUnit.Days, 10f) : SimClock.CurrentTime());
                 one.BuffManager.RemoveElement(BuffNames.MyLove);
-                // EA's delay of the first appearance is skipped with the private AddBuff
+                // without EA's delay of the first appearance
                 FboAdd(one.BuffManager, BuffNames.MyLove, Origin.FromLover);
                 there = one.BuffManager.HasElement(BuffNames.MyLove);
-                object[] args = { two, r, false };
-                found = (bool)look.Invoke(update, args);
-                played = (bool)args[2];
+                played = false;
+                found = ((FboLook)Delegate.CreateDelegate(typeof(FboLook), update, look))(two, r, ref played);
             }
             finally
             {
@@ -206,14 +207,14 @@ namespace Ts3Agent
 
         static void FboAdd(BuffManager buffs, BuffNames name, Origin origin)
         {
-            foreach (MethodInfo m in typeof(BuffManager).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
+            Buff.BuffData data = (Buff.BuffData)FdtGet(BuffManager.BuffDictionary[(ulong)name].mBuff, typeof(Buff), "mInfo");
+            var delay = data.mDelayTimer;
+            try
             {
-                ParameterInfo[] p = m.GetParameters();
-                if (m.Name != "AddBuff" || p.Length != 7 || p[0].ParameterType != typeof(BuffNames)) continue;
-                m.Invoke(buffs, new object[] { name, int.MaxValue, float.MaxValue, false, MoodAxis.None, origin, false });
-                return;
+                data.mDelayTimer = 0;
+                buffs.AddElement(name, origin);
             }
-            throw new McpException("setup: BuffManager.AddBuff not found");
+            finally { data.mDelayTimer = delay; }
         }
     }
 }
