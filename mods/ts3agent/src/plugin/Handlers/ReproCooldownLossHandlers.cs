@@ -42,14 +42,28 @@ namespace Ts3Agent
             try
             {
                 bool before;
+                FortuneTellerCareer teller = null;
                 if (kind == "convention")
                 {
                     Career st = CareerManager.GetStaticCareer(OccupationNames.FortuneTeller);
-                    if (st == null || st.Locations == null || st.Locations.Count == 0) throw new McpException("repro_cooldownloss: no Fortune Teller career location (Showtime needed)");
-                    d.AcquireOccupation(new AcquireOccupationParameters(st.Locations[0], false, false));
-                    FortuneTellerCareer ft = d.Occupation as FortuneTellerCareer;
-                    r["career"] = d.Occupation != null ? d.Occupation.GetType().Name : "none";
-                    if (ft == null) throw new McpException("repro_cooldownloss: AcquireOccupation gave no FortuneTellerCareer");
+                    if (st == null) throw new McpException("repro_cooldownloss: no Fortune Teller career (Showtime needed)");
+                    bool place = st.Locations != null && st.Locations.Count > 0;
+                    if (place)
+                    {
+                        d.AcquireOccupation(new AcquireOccupationParameters(st.Locations[0], false, false));
+                        teller = d.Occupation as FortuneTellerCareer;
+                    }
+                    else
+                    {
+                        // SIMULATED: no workplace in this town. EA's own copy of the career with this Sim as its owner (as CareerManager.TryGetNewCareer
+                        // makes it); it is not put in her CareerManager, whose code wants a workplace. The flag, the alarm and the getter need only the owner.
+                        teller = st.Clone() as FortuneTellerCareer;
+                        if (teller != null) teller.OwnerDescription = d;
+                    }
+                    r["workplace"] = place;
+                    FortuneTellerCareer ft = teller;
+                    r["career"] = ft != null ? ft.GetType().Name : "none";
+                    if (ft == null) throw new McpException("repro_cooldownloss: the game gave no FortuneTellerCareer");
                     ft.OnConventionCompleted(FortuneTellerCareer.FortuneTellerEventQuality.Good, 0);
                     before = ft.PsychicConventionOnCooldown;
                 }
@@ -62,13 +76,20 @@ namespace Ts3Agent
                 }
                 r["before"] = before;
                 Vector3 p = s.Position;
+                // Sim.Dispose (which drops the alarms and unsets CreatedSim) runs only after this script yields.
+                Sim old = s;
                 s.Destroy();
+                int waited = 0;
+                while (!old.HasBeenDestroyed && waited < 120) { Sims3.SimIFace.Simulator.Sleep(0); waited++; }
+                r["old_gone"] = old.HasBeenDestroyed;
+                if (!old.HasBeenDestroyed) throw new McpException("repro_cooldownloss: the old Sim object is still there after " + waited + " ticks");
                 s = d.Instantiate(p);
                 r["recreated"] = s != null;
                 if (kind == "convention")
                 {
-                    FortuneTellerCareer ft = d.Occupation as FortuneTellerCareer;
-                    r["stale_read"] = ft != null && ft.PsychicConventionOnCooldown;
+                    bool stale = teller.PsychicConventionOnCooldown;
+                    r["stale_read"] = stale;
+                    r["line"] = "convention cooldown: set " + before + ", new Sim object " + (s != null && s != old) + ", still greyed " + stale;
                 }
                 else r["stale_read"] = !d.CelebrityManager.CanDeflectScandal();
                 return r;
