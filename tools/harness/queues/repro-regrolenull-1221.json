@@ -1,0 +1,35 @@
+{
+  "note": "repro-1221: forced repro of regrolenull (PR #1259): OFF arm counts would-fix, ON arm fixed, errors 0. Built from code, not yet run in game.",
+  "rewind": "auto",
+  "gateBranch": "merge/v037-final-1224",
+  "jobs": [
+    {
+      "id": "repro-regrolenull-1221",
+      "asi": "game-copy/ts3native.asi.v037rc3-1226-steam167",
+      "iniBase": "game-copy/ts3native.ini.v037rc3-1226-steam167",
+      "fixesPackage": "game-copy/ts3fixes.package.v037rc3-1226-steam167",
+      "agentPackage": "game-copy/ts3agent.package.v037rc3-1226-steam167",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "save": "Baseline-BP",
+      "scriptErrorsMax": 0,
+      "scriptErrorsReport": [
+        "TryGetRegister"
+      ],
+      "timeoutMin": 20,
+      "run": {
+        "profile": {
+          "minutes": 1,
+          "seed": 12345,
+          "noSamplers": true,
+          "noProf": true,
+          "repro": "regrolenull-forced",
+          "fixesRequire": "regrolenull_seen_off>=1,regrolenull_answered>=1,regrolenull_errors<1"
+        }
+      }
+    }
+  ]
+}
