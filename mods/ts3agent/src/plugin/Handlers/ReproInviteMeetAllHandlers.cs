@@ -99,8 +99,15 @@ namespace Ts3Agent
             Sim b1 = sRimSims[0], b2 = sRimSims[1];
             foreach (Sim b in new Sim[] { b1, b2 })
                 if (b.LotCurrent != lot) throw new McpException("repro_invitemeetall: a placed Sim has left " + lot.Name);
-            InviteToLotSituation s1 = new InviteToLotSituation(caller, b1, lot);
-            InviteToLotSituation s2 = new InviteToLotSituation(caller, b2, lot);
+            // EA's GoToLot refuses a Sim with local autonomy on the target lot; in play the order is given before the caller gets there.
+            InviteToLotSituation s1, s2;
+            caller.Autonomy.IncrementAutonomyDisabled();
+            try
+            {
+                s1 = new InviteToLotSituation(caller, b1, lot);
+                s2 = new InviteToLotSituation(caller, b2, lot);
+            }
+            finally { caller.Autonomy.DecrementAutonomyDisabled(); }
             sRimMade.Add(s1);
             sRimMade.Add(s2);
             object child = s1.Child;
