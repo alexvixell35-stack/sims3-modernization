@@ -149,8 +149,25 @@ namespace Ts3Agent
             throw new McpException("the household has no adult");
         }
 
+        // The lent career is in its working day: it began days ago (EA gives the day of the start off), and it works on this weekday.
+        static ActiveCareerLevelStaticData sFjsLevel;
+        static DaysOfTheWeek sFjsDays;
+        static void FjsWorkday()
+        {
+            DateAndTime now = SimClock.CurrentTime();
+            FjsSet(sFjsLent, typeof(Occupation), "mWhenCurLevelStarted", new DateAndTime(now.Ticks - SimClock.ConvertToTicks(72f, TimeUnit.Hours)));
+            sFjsLevel = sFjsLent.GetCurrentLevelStaticDataForActiveCareer();
+            if (sFjsLevel == null) throw new McpException("no level data of this career");
+            sFjsDays = sFjsLevel.DaysToWork;
+            FjsSet(sFjsLevel, typeof(ActiveCareerLevelStaticData), "DaysToWork", sFjsDays | now.DayOfWeek);
+            if (sFjsLent.IsDayOff || !sFjsLent.IsWorkHour(now))
+                throw new McpException("no working hours: now " + now.DayOfWeek + " " + now.Hour + ", work " + sFjsLent.DaysOfWeekToWork + " " + sFjsLent.StartTime + " to " + sFjsLent.FinishTime + ", day off " + sFjsLent.IsDayOff);
+        }
+
         static void FjsUnlend()
         {
+            if (sFjsLevel != null) FjsSet(sFjsLevel, typeof(ActiveCareerLevelStaticData), "DaysToWork", sFjsDays);
+            sFjsLevel = null;
             Sims3.Gameplay.Careers.Occupation o = sFjsLent;
             sFjsLent = null;
             if (o == null) return;
@@ -219,6 +236,7 @@ namespace Ts3Agent
             return n;
         }
         static Job sFjsJob;
+        static Lot sFjsLot;
         static bool sFjsBug, sFjsRan;
         static string sFjsWhat;
         static Sims3.Gameplay.EventSystem.EventListener sFjsListener;
@@ -274,14 +292,28 @@ namespace Ts3Agent
                     Sim s = FjsLend(OccupationNames.Stylist);
                     Lot l = FjsLot(true);
                     sFjsJob = FjsPut(new MedicalJob(FjsSpec(sFjsLent, OccupationNames.Medical, JobId.HouseCall, l)), l, false);
+                    FjsSet(sFjsJob, typeof(Job), "bMapTagFirstEnabled", true);  // it was on the map before the player left
+                    FjsWorkday();
                     break;
                 }
                 case "jobontheway":
                 {
                     Sim s = FjsHire(OccupationNames.Stylist, 1);
-                    Lot l = FjsLot(false, s.LotCurrent);
+                    Lot l = null;
+                    InteractionInstance trip = null;
+                    int closed = 0;
+                    foreach (Lot x in LotManager.AllLots)  // a bar is closed by day: the farthest empty lot that EA lets him visit now
+                    {
+                        if (x.IsWorldLot || !x.IsCommunityLot || x == s.LotCurrent || x.GetSimsCount() != 0) continue;
+                        trip = VisitCommunityLot.Singleton.CreateInstance(x, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                        if (!trip.Test()) closed++;
+                        else if (l == null || (x.Position - s.Position).LengthSqr() > (l.Position - s.Position).LengthSqr()) l = x;
+                    }
+                    if (l == null) throw new McpException("jobontheway_force: the game refuses " + s.FullName + " the trip to each of " + closed + " empty community lots");
                     sFjsJob = FjsPut(new MedicalJob(FjsSpec(s.Occupation, OccupationNames.Medical, JobId.Innoculation, l)), l, true, TaskId.Vaccination);
-                    s.InteractionQueue.Add(VisitCommunityLot.Singleton.CreateInstance(l, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                    sFjsLot = l;
+                    s.Autonomy.IncrementAutonomyDisabled();
+                    sFjsQuiet = s;
                     break;
                 }
                 case "jobendnote":
@@ -308,8 +340,8 @@ namespace Ts3Agent
                 }
                 case "jobxpzero":
                 {
-                    FjsHire(OccupationNames.Stylist, 1);
-                    FjsSet(sFjsHired.Occupation, typeof(XpBasedCareer), "mXp", 5f);
+                    FjsLend(OccupationNames.Stylist);  // simler90's UpdateXp does nothing for a Sim who is not played
+                    FjsSet(sFjsLent, typeof(XpBasedCareer), "mXp", 5f);
                     break;
                 }
                 case "jobpension":
@@ -375,10 +407,30 @@ namespace Ts3Agent
                 case "jobontheway":
                 {
                     Sim s = sFjsHired;
-                    if (s.InteractionQueue.GetCurrentInteraction() == null) throw new McpException("jobontheway_force: the trip has not started");
-                    ((FjsVoidFn)FjsFn(typeof(FjsVoidFn), sFjsJob, typeof(Job), "OnJobTimeout"))();
-                    sFjsBug = s.Occupation.JobCount == 0;
-                    sFjsWhat = "the job ran out during the trip " + sFjsBug;
+                    Lot l = sFjsLot;
+                    Job job = sFjsJob;
+                    if (s.LotCurrent == l) throw new McpException("jobontheway_force: the Sim is there already");
+                    s.InteractionQueue.CancelAllInteractions();
+                    if (!s.InteractionQueue.AddNext(VisitCommunityLot.Singleton.CreateInstance(l, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("jobontheway_force: the queue refuses the trip");
+                    sFjsWhat = null;
+                    FjsVoidFn end = (FjsVoidFn)FjsFn(typeof(FjsVoidFn), job, typeof(Job), "OnJobTimeout");
+                    // a trip that nobody sees is over in no time: the job runs out in the tick in which the trip has started
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+                    {
+                        for (int n = 0; n < 1500 && !s.HasBeenDestroyed && sFjsJob == job; n++)
+                        {
+                            InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
+                            if (s.LotCurrent == l) { sFjsWhat = "the Sim was there before the trip was seen"; return; }
+                            if (now != null && !now.Autonomous && now.GetTargetLot() == l)
+                            {
+                                end();
+                                sFjsBug = s.Occupation == null || s.Occupation.JobCount == 0;
+                                sFjsWhat = "the job ran out during the trip " + sFjsBug;
+                                return;
+                            }
+                            Simulator.Sleep(0u);
+                        }
+                    }));
                     break;
                 }
                 case "jobendnote":
@@ -420,11 +472,12 @@ namespace Ts3Agent
                 {
                     bool drawn = false;
                     CareerManager.CareerPerformanceCallback on = delegate { drawn = true; };
-                    sFjsHired.CareerManager.CareerPerformanceChanged += on;
-                    try { ((XpBasedCareer)sFjsHired.Occupation).UpdateXp(-100000f); }
-                    finally { sFjsHired.CareerManager.CareerPerformanceChanged -= on; }
+                    CareerManager m = sFjsLent.OwnerDescription.CareerManager;
+                    m.CareerPerformanceChanged += on;
+                    try { ((XpBasedCareer)sFjsLent).UpdateXp(-100000f); }
+                    finally { m.CareerPerformanceChanged -= on; }
                     sFjsBug = !drawn;
-                    sFjsWhat = "the bar still shows the old experience " + sFjsBug;
+                    sFjsWhat = "experience 5 is now " + FjsGet(sFjsLent, typeof(XpBasedCareer), "mXp") + ", the bar still shows the old experience " + sFjsBug;
                     break;
                 }
                 case "jobpension":
@@ -464,11 +517,15 @@ namespace Ts3Agent
         {
             if (sFjsLate != null) sFjsLate();
             bug = sFjsBug;
+            if (sFjsWhat == null) throw new McpException(kFjsSwitch[part] + "_force: the trip has not started yet");
             return sFjsWhat;
         }
 
+        static Sim sFjsQuiet;
         static void FjsUndo()
         {
+            if (sFjsQuiet != null && !sFjsQuiet.HasBeenDestroyed) sFjsQuiet.Autonomy.DecrementAutonomyDisabled();
+            sFjsQuiet = null;
             if (sFjsListener != null) Sims3.Gameplay.EventSystem.EventTracker.RemoveListener(sFjsListener);
             FjsSet(null, typeof(Occupation), "sChanceToIgnoreCooldown", 0f);
             FjsDropJobs();

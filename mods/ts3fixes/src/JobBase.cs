@@ -201,7 +201,8 @@ namespace Ts3Fixes
                         if (!ShortcutOn("jobreselect")) continue;
                         if (hidden == 1 && o.OwnerSim.MapTagManager != null) o.OwnerSim.MapTagManager.UpdateActiveCareerMapTags(JbsLots(o));
                         // its alarm rang while nobody could see it: announce it now, with its full time
-                        if (!(bool)sJbsTagFirst.GetValue(job) && (AlarmHandle)sJbsTimeout.GetValue(job) == AlarmHandle.kInvalidHandle) job.MakeMapTagForRandomJobVisible();
+                        // (EA's method for that does nothing for a job without a random customer; that one has its tag from the start of the day)
+                        if (spec.mCustomerType == JobCustomerType.Random && !(bool)sJbsTagFirst.GetValue(job) && (AlarmHandle)sJbsTimeout.GetValue(job) == AlarmHandle.kInvalidHandle) job.MakeMapTagForRandomJobVisible();
                         else job.StartDayAtWork();
                         if (JbsShown(job)) shown++;
                     }

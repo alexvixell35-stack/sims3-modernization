@@ -271313,11 +271313,15 @@
       {
         "cmd": "patches",
         "args": {
-          "jobontheway": false
+          "jobontheway": false,
+          "visit": false,
+          "visitlot": false,
+          "gotolot": false,
+          "gotocommunity": false
         },
         "mustMatch": "\"jobontheway\":false",
         "waitS": 1,
-        "note": "arm off"
+        "note": "arm off; the shortcuts for lot trips are off, else the Sim is there in the same tick"
       },
       {
         "cmd": "jobontheway_force",
@@ -271365,11 +271369,15 @@
       {
         "cmd": "patches",
         "args": {
-          "jobontheway": true
+          "jobontheway": true,
+          "visit": false,
+          "visitlot": false,
+          "gotolot": false,
+          "gotocommunity": false
         },
         "mustMatch": "\"jobontheway\":true",
         "waitS": 1,
-        "note": "arm on"
+        "note": "arm on; the shortcuts for lot trips are off, else the Sim is there in the same tick"
       },
       {
         "cmd": "jobontheway_force",
@@ -271417,9 +271425,13 @@
       {
         "cmd": "patches",
         "args": {
-          "jobontheway": true
+          "jobontheway": true,
+          "visit": true,
+          "visitlot": true,
+          "gotolot": true,
+          "gotocommunity": true
         },
-        "note": "switch back to the default"
+        "note": "switches back to the default"
       }
     ],
     "cleanup": [
@@ -272141,7 +272153,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC who becomes a stylist, with little experience"
+        "note": "off arm: a housemate who is a stylist for the test, with little experience"
       },
       {
         "cmd": "jobxpzero_force",
@@ -272193,7 +272205,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC who becomes a stylist, with little experience"
+        "note": "on arm: a housemate who is a stylist for the test, with little experience"
       },
       {
         "cmd": "jobxpzero_force",
