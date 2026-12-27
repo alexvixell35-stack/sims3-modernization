@@ -526,7 +526,7 @@ static bool LlPatch(DWORD* slot) {
 }
 
 static bool ApplyLotLevelPastEnd(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"LotLevelPastEnd", 0, ini)) return false;
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"LotLevelPastEnd", 1, ini)) return false;
 #ifdef TS3A_TABLE
     if (ts3a_noaddr) { Log("SKIP ea fix LotLevelPastEnd ([EaCrashFixes] LotLevelPastEnd): no EA 1.69 address, docs/232 §8"); return false; }
 #endif

@@ -58,7 +58,7 @@
 // its `je` after 0xB793F0, same esp), which ends in the terrain height. One "ea fix: BridgeHeightNaN" line for each of the
 // first 8 hits. Not fixed: why the bridge's curve (0xB73F60 inside 0xB745A0) gives such values.
 //
-// [EaCrashFixes] FglStaleObject (next version, docs/67 §41, no counters; off by default): find-good-location's ignore-list
+// [EaCrashFixes] FglStaleObject (docs/67 §41, no counters; on by default): find-good-location's ignore-list
 // compare reads a looked-up object's id with no NULL test, so an id near the spot whose object was deleted crashed at
 // 0xB11A9C. The compare's entry becomes a jump to FoStub, which sends a NULL object to the game's own missing-object path.
 
@@ -589,7 +589,7 @@ static bool FoPatch(u8* at, const u8* nul) {
 }
 
 static bool ApplyFglStaleObject(const wchar_t* ini) {
-    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"FglStaleObject", 0, ini)) return false;
+    if (!GetPrivateProfileIntW(L"EaCrashFixes", L"FglStaleObject", 1, ini)) return false;
 #ifdef TS3A_TABLE
     if (ts3a_noaddr) { Log("SKIP ea fix FglStaleObject ([EaCrashFixes] FglStaleObject): no EA 1.69 address, docs/232 §8"); return false; }
 #endif

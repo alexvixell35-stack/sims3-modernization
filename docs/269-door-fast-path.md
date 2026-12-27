@@ -3,7 +3,7 @@
 Built, selftests pass; run in game in shadow and answer mode with 0 mismatches, gain not proven (§8). **Default ON since 2026-11-29; Mode dropped from 2 to 1 (shadow) on 2026-12-03**: Rodney's call after Dalexlol saw the first Mode=2 mismatch (it voids runs, PR #395 comments); correctness first, Mode=2 returns after the mismatch is fixed and re-proven. Text below describing the ship as Mode=2 is the 2026-11-29 state
 (`[DoorFast] Mode=2` + ts3fixes `doormirror` on, master set m395-1129 = 0.36.308-m395; code default stays 0): Rodney's call after the
 clean IP shadow job `docs/data/results/2026-11-29-queue-doorfast-shadow-ip-1129.md` (dfAsks +128716, dfMatch +89195, dfFail 0,
-dfMisA..dfMisG 0, 0 crashes). `[EaCrashFixes] LotLevelPastEnd` is not needed by DoorFast and stays default 0. Counters v921a `df*` at 0x6424, v921b coverage at 0x6484, v921c rules c-g at 0x64FC, after
+dfMisA..dfMisG 0, 0 crashes). `[EaCrashFixes] LotLevelPastEnd` is not needed by DoorFast (default 1 since 2026-12-27). Counters v921a `df*` at 0x6424, v921b coverage at 0x6484, v921c rules c-g at 0x64FC, after
 main's v194 with 0x62A8 held for v917 (docs/registry.md; version field stays 912). Source: `native/ts3native/doorfast.cpp`, the door channel in `snap.cpp`, the door stub in
 `hostcalls.cpp`; managed side `mods/ts3fixes/src/DoorMirror.cs` + `DoorMirrorCore.cs` (switch `doormirror`). Tests:
 `native/ts3native/doorfast-test.h`, the "door channel" part of `selftest.cpp`, `tools/selftest/doormirror`.

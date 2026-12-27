@@ -1576,7 +1576,7 @@ Next: rerun `bp-seen-smoke` on a build with this fix; a repeat now names the fau
 - Natural hits with the fix on [verified: ts3native.log, Bridgeport apartment save, 2026-11-16 runs `jh2` and `ji1`, no crash]: `ea fix: LotLevelPastEnd: lot ... id F59000354AE64BD0 has 5 level Group(s) from level -1, object ... id 28590035F9F87070 ... asks for level 4 (index 5, caller 0x00C713A0): answered the top Group`. Over all 2026-11-15/16 test games: 18 such asks, all answered, no crash; 5 by that world-file object on that lot and 13 by runtime-created objects on 11 other lots (10 Bridgeport, 1 Sunset Valley). The script stack logged with each ask shows `ParkingSpace.ParkVehicle < GameObject.ParentToSlot < Slots.AttachToSlot` in 14 of the 18: a vehicle parked into a parking space's slot is the common natural trigger.
 - Forced repro, run `lr4` (2026-11-16, Bridgeport apartment save, a test-only ts3fixes switch that is not in this PR): every 20 sim-minutes it creates a small EA object at a high point of an apartment-shell lot (level 3) and attaches it to `ContainmentSlot_0` of doors and gates on other lots (levels 0-2). Fix on: 21 attaches, 10 past-the-end asks answered with the top Group, PASS (9.5 min). Fix off: crash after 1.6 min, access violation reading at eip `0x006824D0`, the same code words as above [verified: queue log + ts3native.log].
 
-**Fix: `[EaCrashFixes] LotLevelPastEnd`** (`eafix.cpp`, next version, no counters, off by default).
+**Fix: `[EaCrashFixes] LotLevelPastEnd`** (`eafix.cpp`, no counters, on by default since 2026-12-27).
 
 - Lot vtable `0x1065268` slot `+0x6C` at `0x10652D4` (the only reference to `0xAB70B0`) points to `LlGroup`. Installed only when the slot holds `0xAB70B0` and the getter's bytes at `+0` (entry), `+0x4D` (the lowest-level compare), `+0x66` and `+0x79` (the deque reads) are EA's; else one SKIP line. Off: nothing is written.
 - `LlGroup` replays the index with reads only (the component lookup as `QueryComponent 0x935770`: the slot is the count of mask bits below the level id's bit; the deque size as `0xAB6608` computes it). In range: it calls `0xAB70B0`, so the answer is EA's. Past the end: the lot's top Group (EA's own clamp, mirrored upward). An empty table: 0, the realm's root Group, which is what EA returns for an object with no level. No object, no level component or a null component: EA's getter.
@@ -1584,7 +1584,7 @@ Next: rerun `bp-seen-smoke` on a build with this fix; a repeat now names the fau
 - Selftest (`eafix-test.h`): a fake lot whose 5-Group deque spans two blocks, lowest level -1. Levels below the lowest, at both ends and "no level" go to the game's getter; index 5 of 5, the +1 flag and a far level (the subtraction overflows) answer the top Group, not the word past the table; an empty table answers 0; no object, no level component and a null component go to the game's getter; the patch refuses another deque offset and patches the slot once.
 - Not changed [inferred]: the child keeps its stale level until EA refreshes it; for that moment its shape sits in the lot's top Group instead of past the table.
 
-**Next.** Results from a second machine before default-on. With the switch on, PR #395 (DoorFast) can be judged on its own: the `0x6824D0` crashes in its runs were this EA bug.
+**Default on (2026-12-27).** The bug is EA's and crashes ordinary games: the test PC has three more crash reports with it off (2026-10-27, 12-01, 12-19), none with it on. The Bridgeport storm of §48.1 ended with this crash in 2 of 4 games with it off and 0 of 3 with it on. With the switch on, PR #395 (DoorFast) can be judged on its own: the `0x6824D0` crashes in its runs were this EA bug.
 
 ## 41. Crash at `0xB11A9C` (2026-11-15, 4 games): find-good-location reads a deleted object's id
 
@@ -1592,7 +1592,7 @@ Next: rerun `bp-seen-smoke` on a build with this fix; a repeat now names the fau
 
 **Cause** [verified: disassembly, Steam 1.67]. The search (the function holding `0xB11A9C`; the script's `World.FindGoodLocation` / `FindGoodLocationOnWorldAtCustomDepth` with an `objIdsToIgnore` array) walks the object ids near a candidate spot (8-byte ids) and looks each one up with `ObjectService_FindById 0x939560`. An id whose object was deleted gives NULL, and the game expects that: `0xB11ABF` `test esi,esi; je 0xB11AF4` is its own path for a missing object. But the ignore-list compare before it (`0xB11A89`..`0xB11ABD`, taken only when the caller passed ignore ids) reads the object's id at `[esi+8]` first, with no NULL test.
 
-**Fix: `[EaCrashFixes] FglStaleObject`** (`wastar.cpp`, next version, no counters, off by default).
+**Fix: `[EaCrashFixes] FglStaleObject`** (`wastar.cpp`, no counters, on by default since 2026-12-27).
 
 - The compare's first 7 bytes at `0xB11A95` (`33 C0 39 45 54 7E 23`: `xor eax,eax; cmp [ebp+54h],eax; jle 0xB11ABF`) become `jmp FoStub` + 2 `int3`; the game's own NULL test at `0xB11ABF` (`85 F6 74 31`) is checked too. Off: nothing is written.
 - `FoStub`: esi NULL -> `0xB11ABF`, the game's missing-object path. Otherwise it runs the 7 moved bytes: an empty ignore list goes to `0xB11ABF` as the `jle` did, any other goes on at `0xB11A9C`. Only the NULL case changes path; all registers are kept on the log call.
@@ -1600,7 +1600,7 @@ Next: rerun `bp-seen-smoke` on a build with this fix; a repeat now names the fau
 - Selftest (`wastar-test.h`): another NULL test or another frame slot refused, patched once; through the real stub, a live object with an ignore list goes on at `0xB11A9C` (eax 0), an empty list takes the `jle` path, and a NULL object takes the missing-object path with eax, ebx, edi kept, counted once.
 - Run in game [verified: ts3native.log]: on in 5 later games (Twinbrook professions x3, Bridgeport apartment x2, 2026-11-15/16), one hit in each, no crash; each hit was placing an object with vtable `0x01042CA8`.
 
-**Next.** Results from a second machine before default-on; which script call passes the ignore list (the vtable above is the lead).
+**Default on (2026-12-27).** With it off this is the most frequent EA crash of the test PC: 12 more crash reports at `0xB11A9C` from 2026-11-29 to 12-20, none with it on. A forced test (2026-12-27: a trash pile is deleted and a place is searched at its spot in the same tick, with an ignore list) does not reach the state: no hit with the fix on, no crash with it off. Open: which script call passes the ignore list (the vtable above is the lead).
 
 ## 42. Second Swarm sample: 2026-11-17 r71 session (not reproduced)
 
